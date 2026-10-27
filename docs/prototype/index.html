@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praise Everywhere: wireframe prototype</title>
+<link rel="stylesheet" href="wireframe.css">
+</head>
+<body>
+<div class="pw" id="pw" data-hints="on">
+  <div class="pw-hd"><b>Praise Everywhere</b><span>Clickable wireframe prototype · 23 screens, 9 flows, 8 concepts · fake data, nothing is saved · see docs/PROTOTYPE.md</span></div>
+  <div class="pw-top" id="pw-top"></div>
+  <div class="pw-body">
+    <nav class="pw-nav" id="pw-nav" aria-label="Prototype navigator"></nav>
+    <div class="pw-mid" id="pw-mid">
+      <div class="pw-step" id="pw-step" hidden></div>
+      <div class="pw-phone" id="pw-phone" tabindex="0" aria-label="Device frame"><div class="pw-island"></div><div class="pw-scr" id="pw-scr"></div></div>
+      <p class="pw-sub" id="pw-cap" style="text-align:center;margin-top:6px;font-size:11px"></p>
+    </div>
+    <div class="pw-map" id="pw-map" hidden></div>
+    <aside class="pw-notes" id="pw-notes" aria-live="polite"></aside>
+  </div>
+  <input type="hidden" name="preview" id="pw-out" value='{"style":"clean","tapHints":"on"}'>
+</div>
+<script src="flows.js"></script>
+<script src="screens.js"></script>
+<script>
+(function () {
+  const root = document.getElementById('pw'), scr = document.getElementById('pw-scr'), notes = document.getElementById('pw-notes'),
+    stepEl = document.getElementById('pw-step'), phone = document.getElementById('pw-phone'), out = document.getElementById('pw-out'),
+    navEl = document.getElementById('pw-nav'), topEl = document.getElementById('pw-top'), mapEl = document.getElementById('pw-map'),
+    midEl = document.getElementById('pw-mid'), capEl = document.getElementById('pw-cap');
+  let timer = null, toastT = null, holdT = null, lpT = null, lpFired = false, actx = null, tapT = 0;
+  const lastPg = () => SONGS[S.ord[4]].pages - 1;
+  const screenOf = id => SCREENS.find(s => s.id === id);
+  const conceptOf = id => CONCEPTS.find(c => c.id === id);
+  const flowsOf = n => FLOWS.filter(f => f.screens.includes(n));
+
+  /* ---- click sound made by the browser: no audio files ---- */
+  function audio() {
+    if (!actx && !(navigator.userActivation && navigator.userActivation.hasBeenActive)) return;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  }
+  function tick(accent) {
+    if (!actx) return;
+    try {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = accent ? 1100 : 760; g.gain.value = 0.08;
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.03);
+    } catch (e) { /* no audio: the lights still run */ }
+  }
+  function stopMetro() { clearInterval(timer); timer = null; S.metro = false; }
+  function startMetro() {
+    stopMetro(); S.metro = true; audio();
+    let n = 0; const per = beats();
+    timer = setInterval(() => {
+      const Ls = scr.querySelectorAll('#pw-lights i'), ci = scr.querySelector('#pw-ci');
+      if (!Ls.length) { stopMetro(); return; }
+      const bt = n % per;
+      Ls.forEach((x, i) => x.classList.toggle('on', i === bt));
+      tick(bt === 0 && S.accent);
+      const ctn = S.countIn && n < per;
+      if (ci) ci.textContent = ctn ? 'Count-in · ' + (bt + 1) : 'Bar ' + (Math.floor(n / per) + (S.countIn ? 0 : 1)) + ' · beat ' + (bt + 1);
+      if (S.scroll && !ctn) { const m = scr.querySelector('.pw-main'); if (m) m.scrollTop += 4; }
+      n++;
+      if (n > per * 40) { stopMetro(); render(); }
+    }, 60000 / S.tempo);
+  }
+  function toast(t) { S.toast = t; clearTimeout(toastT); toastT = setTimeout(() => { S.toast = ''; render(); }, 3200); }
+  function turn(d) {
+    if (S.v !== 'stage') return;
+    const s = SONGS[S.ord[S.st]];
+    if (d > 0) { if (S.pg < s.pages - 1) S.pg++; else if (S.st < 4) { S.st++; S.pg = 0; } }
+    else if (S.pg > 0) S.pg--; else if (S.st > 0) { S.st--; S.pg = SONGS[S.ord[S.st]].pages - 1; }
+  }
+  function stageOut() {
+    const v = JSON.stringify({ style: S.style, tapHints: S.hints }); out.value = v;
+    if (window.inf && inf.stage) inf.stage('preview', v);
+  }
+  const clamp = (v, a, z) => Math.max(a, Math.min(z, v));
+
+  /* ---- flows ---- */
+  function startFlow(n) {
+    const F = FLOWS.find(f => f.id === n); stopMetro(); F.start();
+    S.flow = n; S.step = 0; S.done = false; S.map = false;
+  }
+  function advance(a) {
+    if (!S.flow || S.done) return;
+    const st = FLOWS.find(f => f.id === S.flow).steps[S.step];
+    const hit = st.ok ? (st.ok() && (a === st.t || st.t === 'page:1')) : a === st.t;
+    if (hit) next();
+  }
+  function next() { const F = FLOWS.find(f => f.id === S.flow); S.step++; if (S.step >= F.steps.length) S.done = true; }
+
+  /* ---- actions ---- */
+  function goto(v) {
+    if (S.v === 'stage' && v !== 'stage') S.sheet = null;
+    if (['chart', 'practice', 'metro', 'stage'].includes(S.v) && v !== S.v) stopMetro();
+    if (v === 'admin' && S.role !== 'owner') { toast('Owner admin shows only for the owner. Switch Role to Owner · Roj.'); return; }
+    if (v === 'audio') S.audioFrom = S.v;
+    S.v = v; S.sheet = null; S.map = false;
+    if (v === 'stage') { S.st = 0; S.pg = 0; }
+  }
+  function act(a) {
+    const i = a.indexOf(':'), k = i < 0 ? a : a.slice(0, i), v = i < 0 ? '' : a.slice(i + 1);
+    const c = S.K[S.ci];
+    let meta = false;
+    switch (k) {
+      case 'role': S.role = v; meta = true; break;
+      case 'net': S.off = v === 'toggle' ? !S.off : v === 'off'; meta = true; break;
+      case 'dev': S.dev = v === 'toggle' ? (S.dev === 'ipad' ? 'phone' : 'ipad') : v; meta = true;
+        if (S.dev === 'ipad' && !['chart', 'stage'].includes(S.v)) toast('iPad sideways is drawn for the song chart and stage mode. Open one of them.'); break;
+      case 'style': S.style = v; stageOut(); meta = true; break;
+      case 'hints': S.hints = v; stageOut(); meta = true; break;
+      case 'view': S.map = v === 'map'; meta = true; break;
+      case 'reset': stopMetro(); resetState(); meta = true; break;
+      case 'flow': startFlow(+v); return render();
+      case 'endflow': S.flow = null; meta = true; break;
+      case 'back': S.step = Math.max(0, S.step - 1); S.done = false; meta = true; break;
+      case 'skip': {
+        const F = FLOWS.find(f => f.id === S.flow), st = F.steps[S.step], was = S.step;
+        if (st.skip) st.skip(); else return act(st.t);
+        if (S.step === was) next();
+        return render();
+      }
+      case 'go': goto(v); break;
+      case 'signin': if (S.off) { toast('Signing in needs a connection. Turn Network back to Online.'); break; } goto('choose'); break;
+      case 'join': if (!S.age) { toast('Tick "I am 16 or older" first.'); break; } if (S.sv.join === 'expired') { toast('This invite has expired.'); break; } S.sv.sunday = 'normal'; goto('sunday'); break;
+      case 'age': S.age = !S.age; break;
+      case 'invite': S.copied = true; toast('Invite link copied. Nothing is sent in this prototype.'); break;
+      case 'notif': S.notif = false; goto('plist'); break;
+      case 'song': {
+        const n = +v;
+        if (n === 3 || n === 4) { stopMetro(); S.flowBack = 'go:' + S.v; S.ci = n; S.tempo = SONGS[n].bpm; S.cpg = 0; goto('chart'); }
+        else toast('Only Amazing Grace and It Is Well with My Soul have a chart in this prototype.');
+        break;
+      }
+      case 'practice': stopMetro(); S.ci = S.ps = +v; S.tempo = SONGS[+v].bpm; goto('practice'); break;
+      case 'stage': goto('stage'); setTimeout(() => phone.focus(), 0); break;
+      case 'stagemenu': S.sheet = 'menu'; break;
+      case 'stagelast': goto('stage'); S.st = 4; S.pg = lastPg(); break;
+      case 'exit': stopMetro(); S.sheet = null; S.v = 'sunday'; S.st = 0; S.pg = 0; break;
+      case 'page': turn(+v); break;
+      case 'sheet': S.sheet = v; break;
+      case 'close': S.sheet = null; break;
+      case 'k': if (L()) { S.pend = v; S.sheet = 'scope'; } else { c.mine = v === c.team ? null : v; S.sheet = null; } break;
+      case 'scope': { const p = S.pend || 'A'; if (v === 'team') { c.team = p; c.mine = null; } else c.mine = p === c.team ? null : p; S.sheet = null; break; }
+      case 'keyme': c.mine = c.team === 'A' ? 'Bb' : 'A'; break;
+      case 'teamkey': c.mine = null; break;
+      case 'c': c.capo = +v; S.sheet = null; break;
+      case 'chord': S.chord = v; S.alt = 0; S.sheet = 'chord'; break;
+      case 'alt': S.alt = (S.alt + (+v) + 3) % 3; break;
+      case 'lyr': S.lyr = !S.lyr; break;
+      case 'notes': S.notesOn = !S.notesOn; break;
+      case 'nash': S.nash = !S.nash; break;
+      case 'size': S.size = clamp(S.size + (+v), -2, 4); break;
+      case 'fit': S.fit = !S.fit; break;
+      case 'cols': S.cols = v; break;
+      case 'line': S.noteLine = `${S.ci}.${v}`; S.sheet = 'note'; S.noteDraft = 'softly here'; break;
+      case 'savenote': S.myNotes[S.noteLine || `${S.ci}.2.0`] = 'softly here'; S.sheet = null; break;
+      case 'cpg': S.cpg = clamp(S.cpg + (+v), 0, 1); break;
+      case 'chip': S.chip = +v; break;
+      case 'metro': if (S.metro) stopMetro(); else { if (S.v === 'stage') S.tempo = SONGS[S.ord[S.st]].bpm; render(); startMetro(); } break;
+      case 'chartclick': S.scroll = true; if (!S.metro) { render(); startMetro(); } break;
+      case 'scroll': S.scroll = !S.scroll; break;
+      case 'tempo': S.tempo = clamp(S.tempo + (+v), 40, 200); if (S.metro) { render(); startMetro(); } break;
+      case 'settempo': S.tempo = +v; if (S.metro) { render(); startMetro(); } break;
+      case 'tap': {
+        const now = Date.now(); S.taps = now - tapT > 2000 ? [now] : S.taps.concat(now).slice(-5); tapT = now;
+        if (S.taps.length > 1) { const d = (S.taps[S.taps.length - 1] - S.taps[0]) / (S.taps.length - 1); S.tempo = clamp(Math.round(60000 / d), 40, 200); if (S.metro) { render(); startMetro(); } }
+        else toast('Tap the button in time with the beat.');
+        break;
+      }
+      case 'mts': S.mts = v; if (S.metro) { render(); startMetro(); } break;
+      case 'accent': S.accent = !S.accent; break;
+      case 'countin': S.countIn = !S.countIn; break;
+      case 'ready': { const n = v === 'practice' ? S.ps : +v; S.ready[n] = !S.ready[n]; break; }
+      case 'filter': S.filter = v; break;
+      case 'sv': { const j = v.indexOf(':'); S.sv[v.slice(0, j)] = v.slice(j + 1); if (v === 'chart:long') S.cpg = 0; break; }
+      case 'pub': S.pub = v === '1'; break;
+      case 'publish': S.pub = true; S.sv.sunday = 'normal'; goto('lineup'); toast('Published. Scheduled members get a notification.'); break;
+      case 'move': { const [n, d] = v.split(':').map(Number), m = n + d; if (m >= 0 && m < 5) { const o = S.ord; [o[n], o[m]] = [o[m], o[n]]; } break; }
+      case 'paste': S.pasted = true; break;
+      case 'credits': S.cred = true; break;
+      case 'save': if (S.pasted && S.cred) { S.saved = true; goto('songs'); toast('Saved. Rock of Ages is in the Library.'); } else toast('Paste the ChordPro text and fill the credits first.'); break;
+      case 'file': S.file = true; break;
+      case 'play': S.play = !S.play; break;
+      case 'ab': { const [w, d] = v.split(':'); if (w === 'A') S.A = clamp(S.A + +d, 0, S.B - 5); else S.B = clamp(S.B + +d, S.A + 5, 100); break; }
+      case 'akey': S.akey = clamp(S.akey + +v, -12, 12); break;
+      case 'atempo': S.atempo = clamp(S.atempo + +v, 50, 150); break;
+      case 'str': S.str = +v; break;
+      case 'ptype': if (v === 'announcement' && !L()) { toast('Only leaders can post announcements.'); break; } S.ptype = v; break;
+      case 'keep': S.keep = !S.keep; break;
+      case 'post': S.posted = true; goto('feed'); break;
+      case 'pray': S.prayed[v] = !S.prayed[v]; break;
+      case 'month': S.month = clamp(S.month + +v, 0, 1); break;
+      case 'assign': S.assign = v.split('.')[2]; S.assignKey = v; S.sheet = 'assign'; break;
+      case 'assignto': S.rota[S.assignKey] = v; S.sheet = null; break;
+      case 'mrole': S.mrole[+v] = S.mrole[+v] ? 0 : 1; break;
+      case 'queue': S.queue = false; toast(v === 'keep' ? 'Kept. The post stays in the feed.' : 'Removed from the feed.'); break;
+      case 'notifs': S.notifs[+v] = !S.notifs[+v]; break;
+      case 'cal': S.cal = !S.cal; break;
+      case 'wf': if (S.sheet !== 'wf') { S.sheet = 'wf'; S.wfs = 0; } else if (S.wfs < 2) S.wfs++; else S.sheet = null; break;
+      case 'app': S.app = v === 'toggle' ? (S.app === 'dark' ? 'light' : 'dark') : v; break;
+      case 'txt': S.txt = clamp(S.txt + +v, -2, 4); toast('Default text size ' + (16 + S.txt) + ' pt'); break;
+      case 'adminv': S.adminV = clamp(S.adminV + +v, 1, 9); break;
+      case 'adm': S.admin[+v] = !S.admin[+v]; break;
+      case 'cpo': S.cpo = +v; break;
+      case 'openc8': stopMetro(); S.ci = 4; S.tempo = 60; S.flowBack = 'go:sunday'; goto('chart'); break;
+      case 'toast': toast(v); meta = true; break;
+    }
+    render();
+    if (!meta) { advance(a); render(); }
+  }
+  // stage appearance has its own action prefix, handled before the generic switch
+  const rawAct = act;
+  act = function (a) {
+    if (/^stage:(light|dark|toggle)$/.test(a)) { const v = a.slice(6); S.stageLight = v === 'toggle' ? !S.stageLight : v === 'light'; render(); return; }
+    return rawAct(a);
+  };
+
+  /* ---- rendering ---- */
+  const SEGS = [
+    ['Role', 'role', [['leader', 'Leader · Anna'], ['member', 'Member · Esther'], ['owner', 'Owner · Roj']], () => S.role],
+    ['Network', 'net', [['on', 'Online'], ['off', 'Offline']], () => (S.off ? 'off' : 'on')],
+    ['Device', 'dev', [['phone', 'iPhone'], ['ipad', 'iPad sideways']], () => S.dev],
+    ['Style', 'style', [['clean', 'Clean boxes'], ['sketch', 'Sketch']], () => S.style],
+    ['Tap hints', 'hints', [['on', 'On'], ['off', 'Off']], () => S.hints],
+    ['View', 'view', [['proto', 'Prototype'], ['map', 'Map']], () => (S.map ? 'map' : 'proto')],
+  ];
+  function renderTop() {
+    topEl.innerHTML = SEGS.map(([l, k, items, cur]) => `<span class="pw-seg" role="group" aria-label="${l}"><span>${l}</span>${items.map(([v, t]) => `<button data-a="${k}:${v}" aria-pressed="${cur() === v}">${t}</button>`).join('')}</span>`).join('')
+      + '<span class="pw-seg"><button data-a="reset">Reset data</button></span>';
+  }
+  function renderNav() {
+    let h = '<h4>Flows</h4>' + FLOWS.map(f => `<button data-a="flow:${f.id}" aria-current="${S.flow === f.id}"><span class="nm">${f.id}</span>${esc(f.name)}</button>`).join('');
+    ['First run', 'Sunday', 'Library', 'Practice', 'Team', 'Settings'].forEach(tab => {
+      h += `<h4>${tab}</h4>` + SCREENS.filter(s => s.tab === tab).map(s => `<button data-a="go:${s.id}" aria-current="${S.v === s.id && !S.flow}"><span class="nm">${s.n}</span>${esc(s.name.replace(/ \(.*\)$/, ''))}${s.id === 'admin' ? ' 🔒' : ''}</button>`).join('');
+    });
+    h += '<h4>Concepts</h4>' + CONCEPTS.map(c => `<button data-a="go:${c.id}" aria-current="${S.v === c.id}"><span class="nm">${c.n}</span>${esc(c.name)}</button>`).join('');
+    navEl.innerHTML = h.replace(/ 🔒/, ' <span class="nm">(owner)</span>');
+  }
+  function renderNotes() {
+    const sc = screenOf(S.v), cn = conceptOf(S.v);
+    let h;
+    if (cn) {
+      const users = SCREENS.filter(s => s.c.includes(cn.n));
+      h = `<h5>Concept ${cn.n} · ${esc(cn.name)}</h5><div class="ref">Explains a rule behind the screens</div><h6>Seen on screens</h6><div class="fl">${users.map(s => b(`go:${s.id}`, `${s.n} · ${esc(s.name.replace(/ \(.*\)$/, ''))}`, 'lkb')).join('') || 'None'}</div>`;
+    } else {
+      const fl = flowsOf(sc.n);
+      h = `<h5>${sc.n} · ${esc(sc.name)}</h5><div class="ref">PRD ${PRD_REF[sc.id]} · ${sc.tab}</div><h6>Purpose</h6>${sc.purpose.map(x => `<p>${esc(x)}</p>`).join('')}`;
+      if (sc.states.length) {
+        h += '<h6>States</h6><ul>' + sc.states.map(x => x.a ? `<li class="y${x.on() ? ' on' : ''}"><button data-a="${x.a}">${esc(x.l)}</button></li>` : `<li>${esc(x.l)}</li>`).join('') + '</ul><p class="lg">● playable here · ○ describe a gesture, not a button</p>';
+      } else h += '<h6>States</h6><p class="lg">One state. Role and Network switches still apply.</p>';
+      h += `<h6>Notes</h6><p>${esc(sc.note)}</p>`;
+      h += `<h6>Flows through this screen</h6><div class="fl">${fl.map(f => b(`flow:${f.id}`, `${f.id} · ${esc(f.name)}`)).join('') || '<span class="lg">None: reach it from its tab.</span>'}</div>`;
+      if (sc.c.length) h += `<h6>Concepts</h6><div class="fl">${sc.c.map(n => b(`go:c${n}`, `${n} · ${esc(CONCEPTS[n - 1].name)}`)).join('')}</div>`;
+    }
+    h += `<h6>Seen as</h6><p>${who()[0]}, ${who()[1]}${who()[2] && who()[1] !== 'owner' ? ' and ' + who()[2] : ''}${S.off ? ', offline' : ''}${isPad() ? ', on iPad' : ''}.</p>`;
+    notes.innerHTML = h;
+  }
+  function renderStep() {
+    if (!S.flow) { stepEl.hidden = true; return; }
+    const F = FLOWS.find(f => f.id === S.flow); stepEl.hidden = false;
+    stepEl.innerHTML = S.done
+      ? `<b>Flow ${F.id} · ${esc(F.name)} · PRD 7.4 flow ${F.id}</b><div class="pw-say">Flow complete.</div><div class="pw-ctl"><button data-a="flow:${F.id}">Play again</button><button data-a="endflow">Close</button></div>`
+      : `<b>Flow ${F.id} · ${esc(F.name)} · step ${S.step + 1} of ${F.steps.length}</b><div class="pw-say">${esc(F.steps[S.step].say)}</div><div class="pw-ctl"><button data-a="back">Back</button><button data-a="skip">Skip step</button><button data-a="endflow">End flow</button></div>`;
+  }
+  function markHot() {
+    if (!S.flow || S.done) return;
+    const t = FLOWS.find(f => f.id === S.flow).steps[S.step].t, sel = `[data-a="${t}"],[data-hot="${t}"]`;
+    let els = scr.querySelectorAll(sel);
+    if (!els.length) els = navEl.querySelectorAll(sel);
+    els.forEach(e => e.classList.add('pw-hot'));
+  }
+  function thumb(s) {
+    const keep = [S.v, S.sheet, S.dev, S.notif]; S.v = s.id; S.sheet = null; S.dev = 'phone'; S.notif = false;
+    let html; try { html = V[s.id](); } finally { [S.v, S.sheet, S.dev, S.notif] = keep; }
+    return `<div class="pw-th" role="button" tabindex="0" data-a="go:${s.id}"><div class="f"><div>${html}</div></div><b>${s.n} · ${esc(s.name.replace(/ \(.*\)$/, ''))}</b><small>${flowsOf(s.n).map(f => 'flow ' + f.id).join(', ') || 'from its tab'}</small></div>`;
+  }
+  function renderMap() {
+    let h = '<p class="pw-sub">All 23 screens grouped by tab, as they look now in the selected role and network. Click one to open it.</p>';
+    ['First run', 'Sunday', 'Library', 'Practice', 'Team', 'Settings'].forEach(tab => {
+      h += `<h4>${tab}</h4><div class="pw-thr">${SCREENS.filter(s => s.tab === tab).map(thumb).join('')}</div>`;
+    });
+    h += '<h4>Flows</h4><div class="pw-fl">' + FLOWS.map(f => b(`flow:${f.id}`, `${f.id} · ${esc(f.name)} (screens ${f.screens.slice().sort((x, y) => x - y).join(', ')})`)).join('') + '</div>';
+    h += '<h4>Concepts</h4><div class="pw-fl">' + CONCEPTS.map(c => b(`go:${c.id}`, `${c.n} · ${esc(c.name)}`)).join('') + '</div>';
+    mapEl.innerHTML = h;
+  }
+  function render() {
+    const pad = isPad();
+    root.classList.toggle('sk', S.style === 'sketch'); root.dataset.hints = S.hints;
+    renderTop(); renderNav(); renderStep();
+    mapEl.hidden = !S.map; midEl.hidden = S.map; notes.hidden = S.map;
+    if (S.map) { renderMap(); return; }
+    phone.classList.toggle('pad', pad);
+    capEl.textContent = pad ? 'iPad held sideways, 1194 by 834 points, drawn smaller' : 'iPhone, 393 by 852 points, drawn at about 0.8';
+    scr.innerHTML = V[S.v]() + (S.toast ? `<div class="pw-toast">${esc(S.toast)}</div>` : '');
+    renderNotes(); markHot();
+  }
+
+  /* ---- events ---- */
+  root.addEventListener('click', ev => {
+    if (lpFired) { lpFired = false; return; }
+    const el = ev.target.closest('[data-a]');
+    if (el && root.contains(el)) { ev.preventDefault(); act(el.dataset.a); }
+  });
+  root.addEventListener('pointerdown', ev => {
+    const h = ev.target.closest('[data-hold]');
+    if (h) { ev.preventDefault(); h.classList.add('go'); clearTimeout(holdT); holdT = setTimeout(() => act('exit'), 900); return; }
+    const lp = ev.target.closest('[data-lp]');
+    if (lp) { clearTimeout(lpT); lpFired = false; lpT = setTimeout(() => { lpFired = true; act('chord:' + lp.dataset.lp); }, 500); }
+  });
+  const cancelPress = () => {
+    clearTimeout(holdT); clearTimeout(lpT);
+    const h = scr.querySelector('.pw-hold'); if (h) h.classList.remove('go');
+  };
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, cancelPress));
+  root.addEventListener('pointerout', ev => { if (ev.target.closest('[data-hold],[data-lp]') && !ev.relatedTarget?.closest?.('[data-hold],[data-lp]')) cancelPress(); });
+  phone.addEventListener('keydown', ev => {
+    if (S.v !== 'stage') return;
+    const onHold = ev.target.closest('[data-hold]');
+    if (onHold && (ev.key === ' ' || ev.key === 'Enter')) { ev.preventDefault(); if (!ev.repeat) { onHold.classList.add('go'); holdT = setTimeout(() => act('exit'), 900); } return; }
+    if (['ArrowRight', 'PageDown', ' '].includes(ev.key)) { ev.preventDefault(); act('page:1'); }
+    else if (['ArrowLeft', 'PageUp'].includes(ev.key)) { ev.preventDefault(); act('page:-1'); }
+  });
+  phone.addEventListener('keyup', ev => { if (ev.key === ' ' || ev.key === 'Enter') cancelPress(); });
+
+  render();
+  window.act = a => act(a);
+  window.pw = { S, act: a => act(a), render };
+})();
+</script>
+</body>
+</html>

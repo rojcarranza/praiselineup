@@ -400,6 +400,12 @@ That [G]saved a [Em]wretch like [D]me
 - Same line, key changed to A: A[A]mazing [A7]grace, how [D]sweet the [A]sound. With capo 2 it shows the G shapes again, with "Capo 2: play G shapes, sounds in A".
 - Chord diagram for the sheet: C major, open position, strings low to high x 3 2 0 1 0 (low E muted; A string fret 3, finger 3; D string fret 2, finger 2; G open; B string fret 1, finger 1; high E open).
 
+### 7.6 Wireframe prototype
+
+A clickable wireframe prototype lets the owner and designers play these screens and flows in a browser before any iOS code or visual design exists. It covers all 23 screens, the 9 key flows and 8 concept pages, on iPhone, with the song chart and stage mode also on iPad held sideways. It uses grays only and fake data from section 7.5, and it saves nothing.
+
+Open `prototype/index.html` in any browser or in Lavish Editor. [PROTOTYPE.md](PROTOTYPE.md) defines its scope: each screen, flow and concept, what is real and what is fake, and how to open it.
+
 ---
 
 ## 8. Song library and licensing rules
