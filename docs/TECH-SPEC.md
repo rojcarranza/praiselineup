@@ -1,0 +1,326 @@
+# Praise Everywhere iOS app: Technical Specification (v1)
+
+| | |
+|---|---|
+| **Repository** | `rojcarranza/Praise-Everywhere` (the frontend) |
+| **Backend** | `rojcarranza/praise-everywhere-backend` (proposed name, PRD Q14), described in its own `docs/TECH-SPEC.md` |
+| **Owner** | Roj Carranza |
+| **Status** | Draft, round 7. The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
+| **Date** | 2026-10-27 |
+| **Companion** | [PRD.md](PRD.md) |
+| **Old system** | Worship Lineup is not changed or connected. Its songs are read once from a downloaded file (section 15). |
+
+Labels: **Fact** comes from a source in section 22. **Inference** is a design judgement or an estimate.
+
+---
+
+## 1. Overview and principles
+
+A native SwiftUI app for iPhone and iPad. It is a client of the Praise Everywhere backend, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
+
+1. **The backend is the security boundary.** The app hides what a role cannot do, but the server's access checks decide.
+2. **ChordPro is the single source of truth.** A song is stored once; every view (key, capo, Nashville, lyrics only, arrangement) is computed on the device.
+3. **Sunday never breaks.** Stage mode reads only the local store. No network is needed on Sunday.
+4. **No silent destructive operations.** Revisions on every chart save; archive instead of delete; "your version or theirs" on conflicts.
+5. **No GPL in the app.** ChordKit is new Swift code; ChordSheetJS is GPL-2.0-only (source 1).
+6. **One door to the backend.** Features call `ChurchStore`. Only `Packages/Backend` imports the generated API client.
+7. **Free in v1.** No StoreKit, paywall or purchase code.
+
+---
+
+## 2. Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language and UI | Swift 6, SwiftUI, Observation; iOS and iPadOS 18 minimum | Native performance and Apple frameworks. Assumption: the team's iPads run iPadOS 18 |
+| Backend client | `PraiseAPIClient`, generated from the backend's `openapi.yaml` by Apple's Swift OpenAPI Generator, with its URLSession transport (sources 6 and 11) | The app and the server share the same generated types |
+| Local store | SQLite through GRDB (Inference) | Explicit SQL for the offline store and the outbox |
+| Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
+| Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
+| Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open fingering data |
+| Sign-in | AuthenticationServices (Sign in with Apple) | The Apple token is exchanged for the server's session token (backend spec section 9) |
+| Push | APNs registration; tokens sent to `PUT /devices/{token}` | Sent by the backend; a push also triggers a fetch |
+| Calendar | EventKit | Writes the member's services into their own calendar |
+| Analytics | TelemetryDeck Swift SDK | Anonymous signals; no personal data (source 3) |
+| Focus | App Intents `SetFocusFilterIntent` | The only Focus hook apps get (source 4) |
+| Session token storage | Keychain | Never in user defaults or files |
+| Android later | Skip (free and open source since January 2026, source 5) | Reuses SwiftUI code on the same backend |
+| CI | Xcode Cloud (Inference) | Included hours with the developer membership |
+
+---
+
+## 3. Architecture
+
+```
++--------------------------------------+        +--------------------------------------+
+| Praise Everywhere (iPhone, iPad)     |        | praise-everywhere-backend            |
+| repo: Praise-Everywhere              |        | Swift server (Vapor)                 |
+|                                      |  HTTPS |  Google Cloud Run, Netherlands       |
+|  Features: Sunday, Library,          | <----> |                                      |
+|  Practice, Team, Settings, Admin     |  JSON  |  openapi.yaml: one contract          |
+|                                      |        |  Access checks on every route        |
+|  ChurchStore (interface)             |        |  Sign in with Apple, session tokens  |
+|   Backend: PraiseAPIClient           |        |  /changes feed, song versions        |
+|     (generated from openapi.yaml)    |        |  Daily cleanup of old prayer posts   |
+|   SyncStore: GRDB + outbox           |        |                                      |
+|  ChordKit | PracticeAudio            |        |  Postgres: Neon, Frankfurt           |
++--------------------------------------+        +--------------------------------------+
+     |           |            |              ^               |
+     v           v            v              |  push says    v
+  EventKit   TelemetryDeck   Focus filter    +-- "fetch" -- APNs
+ (calendar)  (anonymous)     (Worship)                (notifications)
+
++--------------------------------------+
+| Worship Lineup web app + database    |
+|  UNTOUCHED. Songs read once from a   |
+|  downloaded file (section 15).       |
++--------------------------------------+
+```
+
+---
+
+## 4. Repository layout
+
+```
+Praise-Everywhere/
+  App/                          # app target, entry, navigation (tab bar, iPad sidebar)
+  Packages/
+    Domain/                     # models, roles, rules as pure functions
+    ChordKit/                   # parse, transpose, capo, Nashville, arrangement
+    PracticeAudio/              # metronome, tuner, own-audio player
+    Backend/                    # ChurchStore over the generated PraiseAPIClient; session token in Keychain
+    SyncStore/                  # GRDB schema, outbox, change fetch
+  Features/                     # Sunday, Library, Practice, Team, Settings, Admin, Onboarding
+  docs/                         # PRD.md, TECH-SPEC.md
+```
+
+Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`, pinned to a backend release tag.
+
+---
+
+## 5. Modules
+
+| Module | Responsibility |
+|---|---|
+| Domain | Church, Team, Member, Song, Lineup, Rota, Post; role rules as pure functions with unit tests |
+| ChordKit | ChordPro parse; transpose with correct sharps and flats; capo; Nashville; lyrics only; arrangement expansion; credits directives |
+| ChordDiagrams | Guitar fingerings and alternatives per chord from chords-db, bundled so they work offline; a sheet when a chord is tapped (a long press in stage mode); with a capo, the shape played |
+| SongView | The shared toolbar for song chart, practice song and stage mode: key picker, capo, lyrics only, metronome, Nashville, diagram strip, text size; applies the personal or team key (PRD 6.1 C). The metronome bar drives beat lights and auto-scroll from the click's beat callbacks. Also Fit, Columns, A− and A+, and the Notes switch |
+| FitLayout | A custom SwiftUI `Layout` that places sections in one or two columns and finds the largest text size at which the whole song fits (section 9) |
+| SongNotes | Notes anchored to a section and line; private or shared; shown beside their line; hidden by one switch |
+| PracticeAudio.Metronome | Lookahead scheduling on the audio clock, accents, count-in, tempo map per lineup, background audio |
+| PracticeAudio.Tuner | Microphone input tap, YIN pitch detection, cents display |
+| PracticeAudio.Player | Owned audio file, key change -12 to +12 semitones, tempo 50% to 150%, A-B loop (source 2) |
+| Backend | `ChurchStore` methods over the generated client; session token handling; maps server errors to messages |
+| SyncStore | Local tables, outbox, one-call change fetch from `/changes?since=`, conflict prompts |
+| Stage | Full-screen lineup, idle timer off, page turns by swipe and keyboard, long press for a chord diagram, Focus filter |
+| Feed | Posts, praying reactions, report, block |
+| Admin | Owner-only screens for announcements, flags, config and church status |
+
+---
+
+## 6. Local store and sync
+
+- **Kept on the device:** every lineup of the member's churches published in the last 14 days and the next 30 days, all songs those lineups use, the member's preferences, and the starter library.
+- **Fetching:** on launch, on returning to the app, on pull-to-refresh, and when a push arrives. One call to `/changes?since=` returns every changed or deleted row since the last sync. There is no live connection, so the app uses no battery while idle (Inference).
+- **Writes:** saved locally first, then sent from an outbox in order when online.
+- **Conflicts:**
+  - Small fields (ready marks, tempos, notes): last write wins.
+  - Chart text: the app sends the song with the version it started from. If the server answers that a newer version exists (409), the app shows "your version or theirs". Both are kept as revisions.
+- **Stage mode** reads only the local store, so Wi-Fi never matters on Sunday.
+- **Backend version:** the app reads the minimum app version from the server at launch and asks for an update when it is too old.
+- **Slow first request:** after idle time the server takes a few seconds to wake (backend spec section 3). The app shows its stored data at once and syncs in the background.
+
+---
+
+## 7. Sign-in and accounts
+
+- Sign in with Apple through AuthenticationServices. The app sends Apple's identity token to `POST /auth/apple`; the server verifies it and returns its own session token, kept in the Keychain.
+- Email one-time codes come with Android (backend spec section 9). Sign in with Apple is enough for iPhone and iPad.
+- Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6).
+- Delete my account calls `DELETE /me`, then clears the local store and the Keychain (App Store rule 5.1.1(v), source 7).
+
+---
+
+## 8. Audio
+
+**Metronome**
+
+- An AVAudioEngine graph with a player node fed pre-rendered click buffers, scheduled ahead on the audio clock, not on timers.
+- Accent patterns per time signature; count-in of 1 or 2 bars; a tempo map that follows the lineup order.
+- The background audio mode keeps it running when locked. Worship Drummer plans the same behaviour (source 8).
+- **On every song screen** (PRD 6.1 C): one shared metronome service plays while the chart stays on screen. It posts each beat's audio time to the UI, which flashes the beat lights on the display frame nearest that time, so the lights match the sound, not a timer (Inference).
+- **Practice tempo:** a personal tempo per song, stored in the member's song preferences; the lineup's tempo stays the team's.
+- **Auto-scroll:** while the click plays, the chart scrolls at the member's speed for that song (lines per minute), paused by a tap. It does not need to know where each chord falls.
+- **Chord lights on the beat (v1.1, PRD Q16):** needs beats per chord. The song editor would store them in ChordPro grid sections, which the backing band reads too (Inference: check the ChordPro grid syntax when v1.1 starts).
+
+**Tuner**
+
+- Microphone input tap at 44.1 or 48 kHz, YIN pitch detection on 2,048-sample windows, nearest note and cents.
+- Asks for microphone permission only when the tuner first opens.
+
+**Own-audio player**
+
+- Imports from the Files app (MP3, M4A, WAV, AIFF), copied into the app's private storage and never uploaded.
+- Signal path: AVAudioPlayerNode, then AVAudioUnitTimePitch (pitch -1,200 to +1,200 cents; rate 0.5 to 1.5), then the main mixer (source 2).
+- A-B loop by sample frame.
+- Apple Music and Spotify tracks cannot be used (DRM; no audio access, sources 9 and 10).
+
+**v1.1 backing band (design ahead)**
+
+- AVAudioSequencer with AVAudioUnitSampler instruments (bass, kit, pad), driven by ChordKit's chord timeline and a small library of worship style patterns.
+- Estimate: 8 to 12 focused weeks (Inference).
+
+---
+
+## 9. Chord engine (new)
+
+1. Write the test cases first, from music theory and real charts:
+   - all 12 keys, with sharps or flats chosen by the key;
+   - slash chords, F sharp and G flat, D flat;
+   - capo shapes and Nashville numbers;
+   - section and repeat expansion.
+   - The old web app's test list may be read as a checklist of cases. No code is copied.
+2. Write `ChordKit` until every case passes.
+3. View settings come from the member's own preferences: a personal key on library songs, a personal key override on lineup songs (shown with a "Not the team key" badge), capo, lyrics only and text size. They are stored on the server so they follow the member to the iPad, and never change the shared song or lineup.
+4. Each chord is a tappable element that knows its spelled name and, with a capo, its shape name, so the diagram sheet looks up the right fingering.
+5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`. Import maps them to song fields instead of dropping them.
+6. **Fit to one screen** (PRD 6.1 C): the song is laid out as whole sections. FitLayout measures each section at a candidate text size, tries one and two columns, and binary-searches the largest size at which every section fits in the visible area, never below the person's smallest size. Sections stay whole unless one is taller than a column. Repeats render once, then as a one-line reference. Lyrics only, hidden notes, rotation and a size change rerun the fit. If nothing fits at the smallest size, the layout falls back to pages.
+7. **Text size:** A− and A+ step the size and turn Fit off for that song; both are stored in the member's song preferences.
+8. **Appearance:** Automatic, Light or Dark through `preferredColorScheme`, stored on the device, with a separate choice for stage mode. Chords, lyrics and notes use colours checked for contrast in both.
+9. **Song notes:** stored apart from the ChordPro text, anchored by section index and line index, so editing the chart never edits a note. If a chart edit removes the line, the note moves to the start of its section. Private notes sync only to their author's devices.
+10. Fixtures live in `Packages/ChordKit/Tests/Fixtures/` as ChordPro input and expected output.
+
+---
+
+## 10. Stage mode, Focus and pedals
+
+- `UIApplication.isIdleTimerDisabled = true` while stage mode is open.
+- Page turns: swipe, tap zones, and hardware keys through SwiftUI key handling. Bluetooth page turners send arrow or page keys.
+- Leaving stage mode takes a deliberate gesture, so a bumped screen never exits (PRD section 7.3).
+- **Focus filter:** a `SetFocusFilterIntent` named "Worship". When the person's Worship Focus is on, the app opens to stage mode and hides feed badges. Apps cannot turn a Focus on (source 4).
+- **One-time guided setup:** a screen walks the person through a Shortcuts personal automation, "When Praise Everywhere is opened, set the Worship Focus on" (Inference: uses the standard Shortcuts app trigger and Set Focus action).
+
+---
+
+## 11. Notifications and calendar
+
+- **Push:** the app registers with APNs and sends its token to the server. The backend sends: lineup published, rota change, announcement, new post in my team. Each push makes the app fetch changes. Members mute each kind in Settings.
+- **Calendar (EventKit):** when a member turns on "Add my services to Calendar", the app asks for calendar access and writes one event per service they are scheduled for, with the lineup name and their role. It updates or removes those events after a rota change. Updating needs full access; write-only access (iOS 17) may not read events back (Inference, check in R1).
+
+---
+
+## 12. Feed moderation in the app
+
+- A word filter before posting.
+- Report and block from each post's menu.
+- The leader's review queue in Members and teams.
+- A contact address in Settings and on the App Store page (rule 1.2, source 7).
+- A "keep after 30 days" switch on prayer requests; the backend deletes expired ones.
+
+---
+
+## 13. Owner admin screens
+
+- Visible only when `/me` says the signed-in account is the app owner. The server checks again on every admin route.
+- Screens: announcements, maintenance message, minimum app version, feature switches (global and per church), blocked churches, usage counts from `/admin/stats`.
+
+---
+
+## 14. Analytics
+
+- TelemetryDeck signals: screen opened, practice started, stage mode used, lineup published.
+- Never song titles, post text, names or user ids.
+
+---
+
+## 15. Song move from Worship Lineup
+
+- The leader imports the `.cho` files made by the backend repository's `scripts/worship-lineup-import` with the normal ChordPro import (PRD Q12).
+- Nothing in this app connects to Worship Lineup.
+
+---
+
+## 16. Testing
+
+| Layer | What | When |
+|---|---|---|
+| ChordKit unit tests | Fixtures for all 12 keys, slash chords, capo, Nashville, arrangement | Every change |
+| FitLayout | The 30 starter hymns laid out on iPad and iPhone screen sizes: whole sections, never below the smallest size, two columns chosen when they fit at a larger size | Every change |
+| Domain unit tests | Role rules, expiry, sync ordering | Every change |
+| PracticeAudio | Click timing drift under 1 ms over 10 minutes (offline render test); time-pitch settings; beat callbacks match the rendered clicks | Every change |
+| SyncStore | Outbox order, conflict prompt, offline reads, against the backend run locally with Postgres in Docker | Before each TestFlight |
+| UI tests | Stage mode with networking off; onboarding with an invite code | Before each TestFlight |
+| Manual | Two accounts in one church; a Bluetooth pedal; a real Sunday at the owner's church | Each release |
+
+---
+
+## 17. CI and release
+
+- Xcode Cloud builds and tests every pull request and sends a TestFlight build from `main` (Inference).
+- Each TestFlight build pins the `PraiseAPIClient` release tag it was tested against in `Package.resolved`.
+- Releases: TestFlight internal (the owner's church), then external TestFlight (interview churches), then the App Store.
+- Feature switches ship code dark, then switch on per church.
+
+---
+
+## 18. App work with effort
+
+Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 are in the backend spec; the PRD's release totals include both.
+
+| Release | App work | App focused weeks | With backend |
+|---|---|---|---|
+| R1 Your church on TestFlight | Sync and offline store (2 to 3); ChordKit (2 to 3); library, editor, ChordPro import (3 to 4); charts (1 to 2); fit to one screen, columns, text size and appearance (1 to 1.5); song notes (0.5 to 1); lineups, rota and calendar (2 to 3); stage mode (1 to 2); metronome on every song screen, with beat lights and auto-scroll (1.5 to 2.5) | 14 to 22 | 19 to 29 |
+| R2 App Store | Onboarding polish (0.5 to 1); admin screens (0.5 to 1); analytics, privacy texts, App Review (1.5) | 2.5 to 3.5 | 3 to 4.5 |
+| R3 Practice and feed | Tuner (1); own-audio player (1.5 to 2); ready marks (0.5); feed and moderation (1.5 to 2.5) | 4.5 to 6 | 5.5 to 8 |
+
+---
+
+## 19. Technical risks
+
+1. **Long calendar time at 5 hours a week.** Mitigation: three releases; R1 replaces the web app for the owner's church first.
+2. **App and backend drift apart.** Mitigation: both are generated from one `openapi.yaml`; the app pins a client release tag.
+3. **Audio timing on older iPads.** Mitigation: buffer scheduling on the audio clock; test on the team's oldest iPad.
+4. **Offline edits collide.** Mitigation: song versions, a 409 answer and revisions.
+5. **Slow first request after idle time.** Mitigation: stored data shows at once; sync runs in the background.
+
+---
+
+## 20. CLAUDE.md seed for this repository
+
+- Read `docs/PRD.md` and `docs/TECH-SPEC.md` first. They are the source of truth for scope.
+- The backend lives in `praise-everywhere-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
+- Never change the Worship Lineup repository or its database.
+- Features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`.
+- Keep the session token in the Keychain only.
+- No GPL dependencies. ChordKit must pass its fixtures before any chord change merges.
+- Stage mode must work with networking off. Run its UI test before every TestFlight.
+- Keep song credits (title, writers, copyright, CCLI) on every import path.
+- No personal data or content in analytics.
+- Never commit keys, song exports or CSV files.
+- Style for docs: no em dashes, short sections, plain language.
+
+---
+
+## 21. Open technical questions
+
+- What is the oldest iPad the owner's team uses on Sundays?
+- Does write-only calendar access allow updating events the app wrote? Check in R1.
+- Can songs bought from the iTunes Store be read from the Music library for the own-audio player? Check on a device in R3.
+- GRDB or SwiftData for the local store, after a one-day spike? GRDB is the default.
+
+---
+
+## 22. Sources
+
+1. npm: chordsheetjs (GPL-2.0-only): https://www.npmjs.com/package/chordsheetjs ; chords-db (MIT): https://www.npmjs.com/package/@tombatossals/chords-db
+2. Apple, AVAudioUnitTimePitch: https://developer.apple.com/documentation/avfaudio/avaudiounittimepitch
+3. TelemetryDeck: https://telemetrydeck.com/comparison/mixpanel-alternative/
+4. Apple, SetFocusFilterIntent: https://developer.apple.com/documentation/appintents/setfocusfilterintent
+5. Skip open sourced (January 2026): https://www.infoq.com/news/2026/01/swift-skip-open-sourced
+6. Apple, Swift OpenAPI Generator: https://github.com/apple/swift-openapi-generator
+7. Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
+8. Worship Drummer: https://worshipdrummer.app/
+9. Apple forums, Apple Music DRM: https://developer.apple.com/forums/thread/94329
+10. Spotify quota modes: https://developer.spotify.com/documentation/web-api/concepts/quota-modes
+11. Apple, Swift OpenAPI URLSession transport: https://github.com/apple/swift-openapi-urlsession
