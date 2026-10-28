@@ -1,0 +1,240 @@
+import SwiftUI
+
+// MARK: Icon
+
+/// Icons are SF Symbols (the design system uses Lucide names as a stand-in, mapped here).
+struct PEIcon: View {
+    static let symbols: [String: String] = [
+        "sun": "sun.max", "library-big": "books.vertical", "audio-lines": "waveform", "users": "person.2",
+        "metronome": "metronome", "guitar": "guitars", "mic-vocal": "music.mic", "type": "textformat.size",
+        "music-2": "music.note", "play": "play.fill", "pause": "pause.fill", "check": "checkmark",
+        "hand-heart": "hands.sparkles", "book-open": "book", "megaphone": "megaphone", "cloud-off": "icloud.slash",
+        "repeat-2": "repeat", "calendar": "calendar", "bell": "bell", "chevron-left": "chevron.left",
+        "chevron-right": "chevron.right", "plus": "plus", "minus": "minus", "x": "xmark", "ellipsis": "ellipsis",
+        "search": "magnifyingglass", "circle-x": "xmark.circle.fill", "rotate-ccw": "arrow.counterclockwise",
+        "info": "info.circle", "calendar-check": "calendar.badge.checkmark", "calendar-x": "calendar.badge.minus",
+        "circle-alert": "exclamationmark.circle", "pin": "pin", "skip-back": "backward.end.fill",
+        "skip-forward": "forward.end.fill", "square": "stop.fill", "arrow-down-to-line": "arrow.down.to.line",
+        "settings": "gearshape", "presentation": "play.rectangle", "moon-star": "moon.stars",
+        "library": "books.vertical", "user": "person.crop.circle",
+    ]
+
+    let name: String
+    var size: CGFloat = 20
+    var color: Color?
+    var label: String?
+
+    var body: some View {
+        let image = Image(systemName: Self.symbols[name] ?? name)
+            .font(.system(size: size, weight: .semibold))
+            .imageScale(.medium)
+            .frame(width: size, height: size)
+        if let label {
+            image.foregroundStyle(color ?? .primary).accessibilityLabel(label)
+        } else {
+            image.foregroundStyle(color ?? .primary).accessibilityHidden(true)
+        }
+    }
+}
+
+// MARK: Button
+
+enum PEButtonVariant { case filled, tinted, secondary, plain, destructive }
+enum PEButtonSize {
+    case sm, md, lg
+    var height: CGFloat { switch self { case .sm: 32; case .md: 44; case .lg: 56 } }
+    var padding: CGFloat { switch self { case .sm: 14; case .md: 20; case .lg: 26 } }
+    var font: CGFloat { switch self { case .sm: 15; case .md: 17; case .lg: 17 } }
+    var icon: CGFloat { switch self { case .sm: 16; case .md: 18; case .lg: 20 } }
+    var gap: CGFloat { switch self { case .sm: 6; case .md: 8; case .lg: 10 } }
+}
+
+struct PEButton: View {
+    let title: String
+    var variant: PEButtonVariant = .filled
+    var size: PEButtonSize = .md
+    var icon: String?
+    var iconRight: String?
+    var full = false
+    var action: () -> Void = {}
+    @Environment(\.isEnabled) private var enabled
+
+    private var colors: (bg: Color, fg: Color) {
+        switch variant {
+        case .filled: (PEColor.accent, PEColor.textOnAccent)
+        case .tinted: (PEColor.accentSoft, PEColor.accentSoftText)
+        case .secondary: (PEColor.surfaceSunken, PEColor.textPrimary)
+        case .plain: (.clear, PEColor.accent)
+        case .destructive: (PEColor.dangerSoft, PEColor.dangerSoftText)
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: size.gap) {
+                if let icon { PEIcon(name: icon, size: size.icon, color: colors.fg) }
+                Text(title).font(PEFont.sans(600, size.font, relativeTo: .body)).tracking(-0.17)
+                if let iconRight { PEIcon(name: iconRight, size: size.icon, color: colors.fg) }
+            }
+            .foregroundStyle(colors.fg)
+            .padding(.horizontal, size.padding)
+            .frame(maxWidth: full ? .infinity : nil, minHeight: size.height)
+            .background(colors.bg, in: Capsule())
+            .modifier(FilledShadow(on: variant == .filled && enabled))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PEPressStyle(dims: variant != .filled))
+        .opacity(enabled ? 1 : 0.4)
+    }
+}
+
+private struct FilledShadow: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.peShadow(.accent) } else { content }
+    }
+}
+
+enum PEIconButtonVariant { case plain, tinted, filled, secondary, glass }
+
+struct PEIconButton: View {
+    let icon: String
+    var variant: PEIconButtonVariant = .plain
+    var size: CGFloat = 44
+    let label: String
+    var active = false
+    var action: () -> Void = {}
+    @Environment(\.isEnabled) private var enabled
+
+    private var colors: (bg: Color, fg: Color) {
+        if active { return (PEColor.accent, PEColor.textOnAccent) }
+        switch variant {
+        case .plain: return (.clear, PEColor.accent)
+        case .tinted: return (PEColor.accentSoft, PEColor.accentSoftText)
+        case .filled: return (PEColor.accent, PEColor.textOnAccent)
+        case .secondary: return (PEColor.surfaceSunken, PEColor.textPrimary)
+        case .glass: return (.clear, PEColor.textPrimary)
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            PEIcon(name: icon, size: (size * 0.45).rounded(), color: colors.fg)
+                .frame(width: size, height: size)
+                .background { if variant != .glass || active { Circle().fill(colors.bg) } }
+                .modifier(GlassIf(on: variant == .glass && !active))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PEPressStyle(scale: 0.94))
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct GlassIf: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.peGlass(in: Circle()) } else { content }
+    }
+}
+
+// MARK: Badge
+
+enum PEBadgeTone { case neutral, accent, solid, starter, warning, danger }
+
+struct PEBadge: View {
+    let text: String
+    var tone: PEBadgeTone = .neutral
+    var icon: String?
+    var compact = false
+
+    private var colors: (bg: Color, fg: Color, border: Color?) {
+        switch tone {
+        case .neutral: (PEColor.surfaceSunken, PEColor.textSecondary, nil)
+        case .accent: (PEColor.accentSoft, PEColor.accentSoftText, nil)
+        case .solid: (PEColor.accent, PEColor.textOnAccent, nil)
+        case .starter: (.clear, PEColor.accent, PEColor.accent)
+        case .warning: (PEColor.warningSoft, PEColor.warningSoftText, nil)
+        case .danger: (PEColor.dangerSoft, PEColor.dangerSoftText, nil)
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: PESpace.s2) {
+            if let icon { PEIcon(name: icon, size: 12, color: colors.fg) }
+            Text(text).font(PEFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
+        }
+        .foregroundStyle(colors.fg)
+        .padding(.horizontal, PESpace.s4)
+        .frame(minHeight: compact ? 18 : 22)
+        .background(colors.bg, in: Capsule())
+        .overlay { if let b = colors.border { Capsule().strokeBorder(b, lineWidth: 1) } }
+    }
+}
+
+// MARK: Card
+
+enum PECardVariant { case elevated, tint, outline }
+
+struct PECard<Content: View>: View {
+    var variant: PECardVariant = .elevated
+    var padding: CGFloat = PESpace.s6
+    var outlined = false
+    var onTap: (() -> Void)?
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        let inner = content().padding(padding).frame(maxWidth: .infinity, alignment: .leading)
+        let shape = RoundedRectangle(cornerRadius: PERadius.card, style: .continuous)
+        let styled = inner
+            .background {
+                switch variant {
+                case .elevated: shape.fill(PEColor.surfaceCard).peShadow(.card)
+                case .tint: shape.fill(PEColor.surfaceTint)
+                case .outline: shape.strokeBorder(PEColor.borderStrong, lineWidth: 1)
+                }
+            }
+            .overlay { if outlined { shape.strokeBorder(PEColor.palette("dawn-300"), lineWidth: 1.5) } }
+            .contentShape(shape)
+        if let onTap {
+            Button(action: onTap) { styled }.buttonStyle(PEPressStyle(scale: 0.985, dims: false))
+        } else {
+            styled
+        }
+    }
+}
+
+// MARK: Avatar
+
+struct PEAvatar: View {
+    let name: String
+    var size: CGFloat = 32
+    var ready = false
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    private static let hues: [(String, String)] = [("green-100", "green-800"), ("dawn-100", "dawn-600"), ("sky-50", "sky-500"), ("linen-100", "linen-700"), ("red-50", "red-600")]
+
+    private var initials: String { String(name.split(separator: " ").compactMap(\.first).prefix(2)).uppercased() }
+    private var hue: (String, String) {
+        let sum = name.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % Self.hues.count }
+        return Self.hues[sum]
+    }
+
+    var body: some View {
+        let size = self.size * scale
+        return ZStack(alignment: .bottomTrailing) {
+            Circle().fill(PEColor.palette(hue.0))
+                .frame(width: size, height: size)
+                .overlay(Text(initials).font(PEFont.sans(600, (self.size * 0.4).rounded(), relativeTo: .body)).foregroundStyle(PEColor.palette(hue.1)).accessibilityHidden(true))
+            if ready {
+                let d = max(14, size * 0.42)
+                Circle().fill(PEColor.ready).frame(width: d, height: d)
+                    .overlay(PEIcon(name: "check", size: max(9, size * 0.26), color: .white))
+                    .overlay(Circle().strokeBorder(PEColor.surfaceCard, lineWidth: 2))
+                    .offset(x: 2, y: 2)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ready ? "\(name), ready" : name)
+    }
+}

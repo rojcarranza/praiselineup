@@ -1,0 +1,44 @@
+import SwiftUI
+import Observation
+
+enum PEAppearance: String, CaseIterable, Identifiable {
+    case automatic = "Automatic", light = "Light", dark = "Dark"
+    var id: String { rawValue }
+    var colorScheme: ColorScheme? { switch self { case .automatic: nil; case .light: .light; case .dark: .dark } }
+}
+
+enum PEStageAppearance: String, CaseIterable, Identifiable {
+    case dark = "Dark", light = "Light"
+    var id: String { rawValue }
+    var colorScheme: ColorScheme { self == .dark ? .dark : .light }
+}
+
+/// My part (PRD 7.3, design decision 2): what song screens and stage mode show this person.
+enum PEPart: String, CaseIterable, Identifiable {
+    case chords = "Chords", drums = "Drums", vocals = "Vocals"
+    var id: String { rawValue }
+}
+
+/// Display preferences saved on the device.
+@Observable
+final class DisplaySettings {
+    static let minTextSize = 12
+    static let maxTextSize = 20
+    static let defaultTextSize = Int(DesignTokens.chart["chart-size-min"]!)
+
+    private let defaults: UserDefaults
+
+    var appearance: PEAppearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
+    var stageAppearance: PEStageAppearance { didSet { defaults.set(stageAppearance.rawValue, forKey: "stageAppearance") } }
+    var smallestTextSize: Int { didSet { defaults.set(smallestTextSize, forKey: "smallestTextSize") } }
+    var myPart: PEPart { didSet { defaults.set(myPart.rawValue, forKey: "myPart") } }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        appearance = defaults.string(forKey: "appearance").flatMap(PEAppearance.init) ?? .automatic
+        stageAppearance = defaults.string(forKey: "stageAppearance").flatMap(PEStageAppearance.init) ?? .dark
+        let size = defaults.integer(forKey: "smallestTextSize")
+        smallestTextSize = size == 0 ? Self.defaultTextSize : min(max(size, Self.minTextSize), Self.maxTextSize)
+        myPart = defaults.string(forKey: "myPart").flatMap(PEPart.init) ?? .chords
+    }
+}

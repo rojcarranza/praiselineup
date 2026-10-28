@@ -1,0 +1,156 @@
+import SwiftUI
+
+// MARK: List group
+
+/// A rounded group of rows with an optional header and footer. Separators are drawn between rows.
+struct PEListGroup<Content: View>: View {
+    var header: String?
+    var footer: String?
+    var inset = true
+    /// Where separators start (16 for plain rows, 58 under a row icon).
+    var separatorInset: CGFloat = 16
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let header {
+                Text(header).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
+                    .padding(.horizontal, PESpace.s6).accessibilityAddTraits(.isHeader)
+            }
+            VStack(spacing: 0) {
+                Group(subviews: content()) { subviews in
+                    ForEach(Array(subviews.enumerated()), id: \.offset) { i, view in
+                        view
+                        if i < subviews.count - 1 {
+                            Rectangle().fill(PEColor.separator).frame(height: 0.5).padding(.leading, separatorInset)
+                        }
+                    }
+                }
+            }
+            .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
+            .peShadow(.xs)
+            if let footer {
+                Text(footer).peText(.footnote, color: PEColor.textSecondary).padding(.horizontal, PESpace.s6)
+            }
+        }
+        .padding(.horizontal, inset ? PELayout.screenMargin : 0)
+    }
+}
+
+// MARK: List row
+
+enum PERowAccessory { case none, chevron, check }
+
+struct PEListRow<Trailing: View>: View {
+    var icon: String?
+    var iconBg: Color = PEColor.accent
+    let title: String
+    var subtitle: String?
+    var detail: String?
+    var accessory: PERowAccessory = .none
+    var destructive = false
+    var action: (() -> Void)?
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        let row = HStack(spacing: PESpace.s5) {
+            if let icon {
+                PEIcon(name: icon, size: 17, color: .white).frame(width: 30, height: 30)
+                    .background(iconBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).peText(.body, color: destructive ? PEColor.danger : PEColor.textPrimary)
+                if let subtitle { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let detail { Text(detail).peText(.body, color: PEColor.textSecondary) }
+            trailing()
+            switch accessory {
+            case .chevron: PEIcon(name: "chevron-right", size: 18, color: PEColor.textTertiary)
+            case .check: PEIcon(name: "check", size: 20, color: PEColor.accent)
+            case .none: EmptyView()
+            }
+        }
+        .padding(.horizontal, PESpace.s6).padding(.vertical, PESpace.s4)
+        .frame(minHeight: PELayout.rowHeight)
+        .contentShape(Rectangle())
+        if let action {
+            Button(action: action) { row }.buttonStyle(PERowPressStyle())
+        } else {
+            row
+        }
+    }
+}
+
+extension PEListRow where Trailing == EmptyView {
+    init(icon: String? = nil, iconBg: Color = PEColor.accent, title: String, subtitle: String? = nil, detail: String? = nil,
+         accessory: PERowAccessory = .none, destructive: Bool = false, action: (() -> Void)? = nil) {
+        self.init(icon: icon, iconBg: iconBg, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+                  destructive: destructive, action: action, trailing: { EmptyView() })
+    }
+}
+
+struct PERowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.background(configuration.isPressed ? PEColor.surfaceSunken : .clear)
+    }
+}
+
+// MARK: Song row
+
+struct PESongRow: View {
+    var index: Int?
+    let title: String
+    var artist: String?
+    var keyName: String?
+    var tempo: Int?
+    var time: String?
+    var starter = false
+    /// nil hides the ready mark.
+    var ready: Bool?
+    var notTeamKey = false
+    var action: (() -> Void)?
+
+    private var subtitle: String {
+        [artist, time, tempo.map { "\($0) BPM" }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        let row = HStack(spacing: PESpace.s5) {
+            if let index { Text("\(index)").font(PEText.mono.font).foregroundStyle(PEColor.textTertiary).frame(width: 20) }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: PESpace.s3) {
+                    Text(title).peText(.headline)
+                    if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
+                }
+                if !subtitle.isEmpty { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let keyName {
+                Text(keyName).font(PEFont.sans(700, 15, relativeTo: .subheadline))
+                    .foregroundStyle(notTeamKey ? PEColor.warningSoftText : PEColor.accentSoftText)
+                    .padding(.horizontal, PESpace.s4).frame(minWidth: 34, minHeight: 28)
+                    .background(notTeamKey ? PEColor.warningSoft : PEColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityLabel(notTeamKey ? "Key \(keyName), not the team key" : "Key \(keyName)")
+            }
+            if let ready {
+                ZStack {
+                    Circle().fill(ready ? PEColor.ready : .clear)
+                    if !ready { Circle().strokeBorder(PEColor.palette("linen-400"), lineWidth: 1.5) }
+                    if ready { PEIcon(name: "check", size: 13, color: .white) }
+                }
+                .frame(width: 22, height: 22)
+                .accessibilityLabel(ready ? "Ready" : "Not ready")
+            }
+        }
+        .padding(.horizontal, PESpace.s6).padding(.vertical, PESpace.s5)
+        .frame(minHeight: 64)
+        .contentShape(Rectangle())
+        if let action {
+            Button(action: action) { row }.buttonStyle(PERowPressStyle())
+        } else {
+            row
+        }
+    }
+}

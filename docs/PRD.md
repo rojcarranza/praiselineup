@@ -297,7 +297,8 @@ This section lists every v1 screen so a design tool such as Claude Design can dr
 
 ### 7.1 Design principles
 
-- **Apple's own look** unless the owner supplies a style: system font (SF Pro), SF Symbols, standard iOS controls, light and dark mode, with a choice in Settings (assumption 10).
+- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10).
+- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the lineup on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup.
 - **The whole song at a glance.** Song screens fit the whole song on one screen where possible, in one or two columns, because hands are busy on instruments.
 - **Sunday first.** Stage mode is dark by default, with large type readable on a music stand. Chords stand out from lyrics by colour and weight and sit above the syllable they belong to.
 - **Same screens, two roles.** Leaders see edit controls; members see the same screen read-only. No separate leader app.
@@ -557,7 +558,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 ## 15. Assumptions
 
 1. The App Store subtitle is "Worship team chords & practice" (30 characters, the limit), so search finds the app despite the generic name.
-2. The team's iPads can run iPadOS 18, the minimum version (not checked).
+2. The team's iPhones and iPads can run iOS and iPadOS 27.1, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
 3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
 4. Prayer requests expire after 30 days unless the author keeps them.
 5. No start date is set; release times count from the day work starts.

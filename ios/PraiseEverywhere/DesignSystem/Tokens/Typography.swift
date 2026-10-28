@@ -1,0 +1,79 @@
+import SwiftUI
+
+/// The design's text styles. Sizes and weights come from DesignTokens (`--type-*`); faces are the bundled Figtree, Newsreader and JetBrains Mono.
+enum PEText: String, CaseIterable {
+    case displayXL = "type-display-xl", displayL = "type-display-l", displayM = "type-display-m", displayS = "type-display-s"
+    case title1 = "type-title1", title2 = "type-title2", title3 = "type-title3", headline = "type-headline"
+    case body = "type-body", callout = "type-callout", subhead = "type-subhead", footnote = "type-footnote"
+    case caption = "type-caption", caption2 = "type-caption2", overline = "type-overline", mono = "type-mono"
+
+    var token: PETypeToken { DesignTokens.types[rawValue]! }
+
+    /// The Dynamic Type style this one scales with.
+    var relativeTo: Font.TextStyle {
+        switch self {
+        case .displayXL, .displayL: .largeTitle
+        case .displayM, .title1: .title
+        case .displayS, .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .body, .mono: .body
+        case .callout: .callout
+        case .subhead: .subheadline
+        case .footnote: .footnote
+        case .caption, .overline: .caption
+        case .caption2: .caption2
+        }
+    }
+
+    var font: Font { PEFont.font(family: token.family, weight: token.weight, size: token.size, relativeTo: relativeTo) }
+}
+
+enum PEFont {
+    static func faceName(family: PETypeToken.Family, weight: Int, italic: Bool = false) -> String {
+        switch family {
+        case .display: italic ? (weight >= 500 ? "Newsreader-MediumItalic" : "Newsreader-Italic") : "Newsreader-Medium"
+        case .mono: "JetBrainsMono-Medium"
+        case .sans:
+            switch weight {
+            case ..<450: "Figtree-Regular"
+            case ..<550: "Figtree-Medium"
+            case ..<650: "Figtree-SemiBold"
+            default: "Figtree-Bold"
+            }
+        }
+    }
+
+    static func font(family: PETypeToken.Family, weight: Int, size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .body) -> Font {
+        .custom(faceName(family: family, weight: weight, italic: italic), size: size, relativeTo: relativeTo)
+    }
+
+    /// Figtree at any size (for one-off sizes the design gives inside a component).
+    static func sans(_ weight: Int, _ size: CGFloat, relativeTo: Font.TextStyle = .body) -> Font {
+        font(family: .sans, weight: weight, size: size, relativeTo: relativeTo)
+    }
+
+    static func display(_ size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .title) -> Font {
+        font(family: .display, weight: 500, size: size, italic: italic, relativeTo: relativeTo)
+    }
+}
+
+private struct PETextModifier: ViewModifier {
+    let style: PEText
+    var uppercase = false
+    @ScaledMetric private var scale: CGFloat = 1
+    func body(content: Content) -> some View {
+        let t = style.token
+        content
+            .font(style.font)
+            .lineSpacing(max(0, (t.lineHeight - t.size * 1.2) * scale))
+            .textCase(uppercase ? .uppercase : nil)
+            .tracking(uppercase ? t.size * DesignTokens.chart["tracking-overline"]! : 0)
+    }
+}
+
+extension View {
+    func peText(_ style: PEText, color: Color? = nil) -> some View {
+        modifier(PETextModifier(style: style, uppercase: style == .overline)).foregroundStyle(color ?? PEColor.textPrimary)
+    }
+}

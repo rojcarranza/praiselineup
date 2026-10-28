@@ -1,0 +1,176 @@
+import SwiftUI
+
+// MARK: Switch
+
+struct PESwitch: View {
+    @Binding var isOn: Bool
+    let label: String
+
+    var body: some View {
+        Toggle(label, isOn: $isOn).labelsHidden().toggleStyle(PEToggleStyle()).accessibilityLabel(label)
+    }
+}
+
+struct PEToggleStyle: ToggleStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            Capsule().fill(configuration.isOn ? PEColor.accent : PEColor.borderStrong)
+                .frame(width: 51, height: 31)
+                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                    Circle().fill(.white).frame(width: 27, height: 27).padding(2)
+                        .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                }
+                .animation(PEMotion.spring, value: configuration.isOn)
+                .frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+    }
+}
+
+// MARK: Segmented control
+
+struct PEOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let label: String
+    var id: Value { value }
+}
+
+struct PESegmentedControl<Value: Hashable>: View {
+    let options: [PEOption<Value>]
+    @Binding var selection: Value
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options) { o in
+                let on = o.value == selection
+                Button { selection = o.value } label: {
+                    Text(o.label)
+                        .font(PEFont.sans(on ? 600 : 500, compact ? 13 : 14, relativeTo: .subheadline))
+                        .foregroundStyle(PEColor.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
+                        .padding(.horizontal, PESpace.s5)
+                        .background { if on { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(PEColor.surfaceRaised).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1) } }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(PEColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+extension PESegmentedControl where Value == String {
+    init(_ labels: [String], selection: Binding<String>, compact: Bool = false) {
+        self.init(options: labels.map { PEOption(value: $0, label: $0) }, selection: selection, compact: compact)
+    }
+}
+
+// MARK: Text field
+
+struct PETextField: View {
+    var label: String?
+    let placeholder: String
+    @Binding var text: String
+    var helper: String?
+    var error: String?
+    var mono = false
+    var multiline = false
+    var rows = 4
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PESpace.s3) {
+            if let label { Text(label).peText(.footnote, color: PEColor.textSecondary) }
+            Group {
+                if multiline {
+                    TextField(placeholder, text: $text, axis: .vertical).lineLimit(rows...(rows + 8))
+                } else {
+                    TextField(placeholder, text: $text)
+                }
+            }
+            .font(mono ? PEText.mono.font : PEText.body.font)
+            .foregroundStyle(PEColor.textPrimary)
+            .focused($focused)
+            .padding(.horizontal, 14).padding(.vertical, multiline ? 12 : 11)
+            .frame(minHeight: PELayout.hitMin, alignment: .topLeading)
+            .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(error != nil ? PEColor.danger : focused ? PEColor.accent : PEColor.borderSubtle, lineWidth: error != nil || focused ? 1.5 : 1)
+            }
+            .shadow(color: focused && error == nil ? PEColor.focusRing : .clear, radius: 0, x: 0, y: 0)
+            .animation(PEMotion.easeOutFast, value: focused)
+            if let message = error ?? helper {
+                Text(message).peText(.caption, color: error != nil ? PEColor.danger : PEColor.textSecondary)
+            }
+        }
+    }
+}
+
+// MARK: Search field
+
+struct PESearchField: View {
+    @Binding var text: String
+    var placeholder = "Search"
+
+    var body: some View {
+        HStack(spacing: PESpace.s3) {
+            PEIcon(name: "search", size: 17, color: PEColor.textSecondary)
+            TextField(placeholder, text: $text).font(PEText.body.font).foregroundStyle(PEColor.textPrimary)
+            if !text.isEmpty {
+                Button { text = "" } label: { PEIcon(name: "circle-x", size: 17, color: PEColor.textSecondary).frame(width: PELayout.hitMin, height: PELayout.hitMin).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).accessibilityLabel("Clear")
+            }
+        }
+        .padding(.leading, 10)
+        .frame(minHeight: 36)
+        .background(PEColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+// MARK: Stepper
+
+struct PEStepper: View {
+    @Binding var value: Int
+    var unit: String?
+    var caption: String?
+    var range: ClosedRange<Int> = 0...999
+    var size: CGFloat = 40
+
+    var body: some View {
+        HStack(spacing: 10) {
+            round("minus", "Decrease", disabled: value <= range.lowerBound) { value -= 1 }
+            VStack(spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(value)").font(PEFont.sans(600, 22, relativeTo: .title2)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
+                    if let unit { Text(unit).font(PEFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary) }
+                }
+                if let caption { Text(caption).peText(.caption2, color: PEColor.textSecondary) }
+            }
+            .frame(minWidth: 56)
+            .accessibilityElement(children: .combine)
+            round("plus", "Increase", disabled: value >= range.upperBound) { value += 1 }
+        }
+    }
+
+    private func round(_ icon: String, _ label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PEIcon(name: icon, size: size * 0.45, color: PEColor.textPrimary)
+                .frame(width: size, height: size)
+                .background(PEColor.surfaceSunken, in: Circle())
+                .frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle(scale: 0.94))
+        .disabled(disabled).opacity(disabled ? 0.35 : 1)
+        .accessibilityLabel(label)
+    }
+}

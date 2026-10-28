@@ -1,0 +1,582 @@
+import SwiftUI
+
+// MARK: Chord spelling for the chart component
+
+/// Shifts a chord name by semitones. Piece 2 replaces this with the full chord engine; the chart component only needs this much.
+enum PEChordSpelling {
+    static let sharpNames = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+    static let flatNames = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
+    private static let base: [Character: Int] = ["C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11]
+
+    private static func shiftNote(_ note: String, by: Int, flats: Bool) -> String {
+        guard let first = note.first, let root = base[first] else { return note }
+        var index = root
+        if note.count > 1 { index += (note.last == "#" || note.last == "♯") ? 1 : -1 }
+        let i = ((index + by) % 12 + 12) % 12
+        return (flats ? flatNames : sharpNames)[i]
+    }
+
+    static func shift(_ chord: String, by: Int, flats: Bool) -> String {
+        guard by != 0 || chord.contains("#") || chord.contains("b") else { return chord }
+        let parts = chord.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        func split(_ s: String) -> (String, String)? {
+            guard let f = s.first, base[f] != nil else { return nil }
+            var n = String(f); var rest = s.dropFirst()
+            if let a = rest.first, a == "#" || a == "b" { n.append(a); rest = rest.dropFirst() }
+            return (n, String(rest))
+        }
+        guard let (root, quality) = split(parts[0]) else { return chord }
+        var out = shiftNote(root, by: by, flats: flats) + quality
+        if parts.count > 1, let (bass, tail) = split(parts[1]) { out += "/" + shiftNote(bass, by: by, flats: flats) + tail }
+        return out
+    }
+}
+
+// MARK: Chord chart
+
+struct PEChartLine: Hashable {
+    /// ChordPro text, chords in brackets: `A[G]mazing [G7]grace`.
+    var text: String
+    var note: String?
+}
+
+struct PEChartSection: Hashable, Identifiable {
+    var id = UUID()
+    var label: String?
+    var note: String?
+    var lines: [PEChartLine] = []
+    /// Set for a "Verse 1 again" marker instead of lines.
+    var repeatOf: String?
+}
+
+private struct ChartSegment: Hashable {
+    var chord: String?
+    var text: String
+}
+
+private func parseChordPro(_ line: String) -> [ChartSegment] {
+    var segments: [ChartSegment] = []
+    var chord: String?
+    var current = ""
+    var inChord = false
+    var buffer = ""
+    for ch in line {
+        if ch == "[" && !inChord { segments.append(ChartSegment(chord: chord, text: current)); current = ""; inChord = true; buffer = "" }
+        else if ch == "]" && inChord { chord = buffer; inChord = false }
+        else if inChord { buffer.append(ch) }
+        else { current.append(ch) }
+    }
+    segments.append(ChartSegment(chord: chord, text: current))
+    return segments.enumerated().filter { $0.offset > 0 || !$0.element.text.isEmpty }.map(\.element)
+}
+
+struct PEChordChart: View {
+    var sections: [PEChartSection]
+    var transpose = 0
+    var capo = 0
+    var flats = false
+    var lyricsOnly = false
+    var showNotes = true
+    var size: CGFloat = DesignTokens.chart["chart-size"]!
+    var columns = 1
+    var credits: [String] = []
+    var onChordTap: ((String) -> Void)?
+
+    var body: some View {
+        let cols = distribute(sections, into: max(1, columns))
+        VStack(alignment: .leading, spacing: 0) {
+        HStack(alignment: .top, spacing: size * 2.2) {
+            ForEach(Array(cols.enumerated()), id: \.offset) { _, col in
+                VStack(alignment: .leading, spacing: size * 1.1) {
+                    ForEach(col) { section in sectionView(section) }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+        if !credits.isEmpty {
+            VStack(alignment: .leading, spacing: 2) { ForEach(credits, id: \.self) { Text($0).peText(.caption, color: PEColor.textTertiary) } }
+                .padding(.top, PESpace.s4)
+        }
+        }
+    }
+
+    private func distribute(_ items: [PEChartSection], into n: Int) -> [[PEChartSection]] {
+        guard n > 1 else { return [items] }
+        let per = Int((Double(items.count) / Double(n)).rounded(.up))
+        return stride(from: 0, to: items.count, by: max(per, 1)).map { Array(items[$0..<min($0 + per, items.count)]) }
+    }
+
+    private func sectionView(_ s: PEChartSection) -> some View {
+        VStack(alignment: .leading, spacing: size * 0.35) {
+            if s.label != nil || (showNotes && s.note != nil) {
+                HStack(spacing: PESpace.s4) {
+                    if let label = s.label {
+                        Text(label).font(PEFont.sans(700, size * 0.62, relativeTo: .caption)).tracking(size * 0.62 * 0.08)
+                            .textCase(.uppercase).foregroundStyle(PEColor.sectionLabel).accessibilityAddTraits(.isHeader)
+                    }
+                    if showNotes, let note = s.note { noteChip(note, scale: 0.72) }
+                }
+            }
+            if let again = s.repeatOf {
+                HStack(spacing: 6) {
+                    PEIcon(name: "repeat-2", size: size * 0.8, color: PEColor.textSecondary)
+                    Text("\(again) again").font(PEFont.display(size * 0.85, italic: true, relativeTo: .body)).foregroundStyle(PEColor.textSecondary)
+                }
+            } else {
+                ForEach(Array(s.lines.enumerated()), id: \.offset) { _, line in lineView(line) }
+            }
+        }
+    }
+
+    private func noteChip(_ text: String, scale: CGFloat) -> some View {
+        Text(text).font(PEFont.display(size * scale, italic: true, relativeTo: .caption)).foregroundStyle(PEColor.note)
+            .padding(.horizontal, 8).padding(.vertical, 1).background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
+
+    private func lineView(_ line: PEChartLine) -> some View {
+        let segs = parseChordPro(line.text)
+        let hasChords = !lyricsOnly && segs.contains { $0.chord != nil }
+        return PEFlowLayout(alignment: .bottom, spacing: size * 0.6) {
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(Array(segs.enumerated()), id: \.offset) { _, seg in
+                    VStack(alignment: .leading, spacing: 0) {
+                        if hasChords {
+                            let name = seg.chord.map { PEChordSpelling.shift($0, by: transpose - capo, flats: flats) }
+                            Group {
+                                if let name, let onChordTap {
+                                    Button { onChordTap(name) } label: { chordText(name) }.buttonStyle(.plain)
+                                } else {
+                                    chordText(name ?? " ")
+                                }
+                            }
+                            .frame(minHeight: size * 1.25, alignment: .bottomLeading)
+                        }
+                        Text(seg.text.isEmpty && hasChords ? " " : seg.text).font(PEFont.sans(400, size, relativeTo: .body)).foregroundStyle(PEColor.lyric)
+                    }
+                    .fixedSize()
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText(segs, hasChords: hasChords))
+            if showNotes, let note = line.note { noteChip(note, scale: 0.72) }
+        }
+        .padding(.bottom, size * (hasChords ? 0.25 : 0.1))
+    }
+
+    private func chordText(_ name: String) -> some View {
+        Text(name).font(PEFont.sans(Int(DesignTokens.chart["chord-weight"]!), size * DesignTokens.chart["chord-scale"]!, relativeTo: .body))
+            .foregroundStyle(PEColor.chord).padding(.trailing, name == " " ? 0 : size * 0.35)
+    }
+
+    private func accessibilityText(_ segs: [ChartSegment], hasChords: Bool) -> String {
+        segs.map { seg in
+            let chord = hasChords ? seg.chord.map { PEChordSpelling.shift($0, by: transpose - capo, flats: flats) } : nil
+            return [chord.map { "chord \($0)" }, seg.text].compactMap { $0 }.joined(separator: " ")
+        }.joined(separator: " ")
+    }
+}
+
+/// Wraps its children onto new lines, aligning each line to its bottom edge (so chords sit above their syllable).
+struct PEFlowLayout: Layout {
+    var alignment: VerticalAlignment = .bottom
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width ?? .infinity, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrange(width: bounds.width, subviews: subviews)
+        for (i, frame) in result.frames.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
+        var rowStart = 0
+        func closeRow() {
+            for i in rowStart..<frames.count { frames[i].origin.y = y + rowH - frames[i].height }
+            y += rowH; rowStart = frames.count
+        }
+        for s in subviews {
+            let sz = s.sizeThatFits(.unspecified)
+            if x > 0 && x + sz.width > width { closeRow(); x = 0; rowH = 0 }
+            frames.append(CGRect(x: x, y: 0, width: sz.width, height: sz.height))
+            x += sz.width + spacing; rowH = max(rowH, sz.height); maxW = max(maxW, x - spacing)
+        }
+        closeRow()
+        return (CGSize(width: maxW, height: y), frames)
+    }
+}
+
+// MARK: Chord diagram
+
+struct PEFret: Hashable { let value: Int  // -1 muted, 0 open, n fret
+    static let muted = PEFret(value: -1)
+}
+
+struct PEChordDiagram: View {
+    let name: String
+    /// Low string to high string; -1 is muted, 0 is open.
+    var frets: [Int]
+    var fingers: [Int] = []
+    var baseFret = 1
+    var barre: (fret: Int, from: Int, to: Int)?
+    var width: CGFloat = 120
+    var showName = true
+
+    var body: some View {
+        let strings = 6, rows = 5, pad: CGFloat = 14, top: CGFloat = 22
+        let gw = width - pad * 2, cell = gw / CGFloat(strings - 1), rowH = cell * 1.15, gh = rowH * CGFloat(rows)
+        let height = top + gh + 14
+        func x(_ i: Int) -> CGFloat { pad + CGFloat(i) * cell }
+        func y(_ f: Int) -> CGFloat { top + (CGFloat(f - baseFret) + 0.5) * rowH }
+        return VStack(spacing: 6) {
+            if showName { Text(name).font(PEFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PEColor.chord) }
+            ZStack(alignment: .topLeading) {
+                Canvas { ctx, _ in
+                    let ink = PEColor.textPrimary, strong = PEColor.borderStrong, secondary = PEColor.textSecondary
+                    if baseFret == 1 {
+                        ctx.fill(Path(roundedRect: CGRect(x: pad - 1, y: top - 4, width: gw + 2, height: 4), cornerRadius: 1), with: .color(ink))
+                    }
+                    for r in 0...rows {
+                        var p = Path(); p.move(to: CGPoint(x: pad, y: top + CGFloat(r) * rowH)); p.addLine(to: CGPoint(x: pad + gw, y: top + CGFloat(r) * rowH))
+                        ctx.stroke(p, with: .color(strong), lineWidth: 1)
+                    }
+                    for s in 0..<strings {
+                        var p = Path(); p.move(to: CGPoint(x: x(s), y: top)); p.addLine(to: CGPoint(x: x(s), y: top + gh))
+                        ctx.stroke(p, with: .color(secondary), lineWidth: 1.2)
+                    }
+                    if let b = barre {
+                        let r = CGRect(x: x(b.from) - cell * 0.32, y: y(b.fret) - cell * 0.32, width: x(b.to) - x(b.from) + cell * 0.64, height: cell * 0.64)
+                        ctx.fill(Path(roundedRect: r, cornerRadius: cell * 0.32), with: .color(PEColor.accent))
+                    }
+                    for (s, f) in frets.enumerated() where f == 0 {
+                        ctx.stroke(Path(ellipseIn: CGRect(x: x(s) - 3.6, y: top - 12 - 3.6, width: 7.2, height: 7.2)), with: .color(secondary), lineWidth: 1.3)
+                    }
+                    for (s, f) in frets.enumerated() where f > 0 {
+                        let c = CGRect(x: x(s) - cell * 0.36, y: y(f) - cell * 0.36, width: cell * 0.72, height: cell * 0.72)
+                        ctx.fill(Path(ellipseIn: c), with: .color(PEColor.accent))
+                    }
+                }
+                .frame(width: width, height: height)
+                ForEach(Array(frets.enumerated()), id: \.offset) { s, f in
+                    if f < 0 { Text("×").font(PEFont.sans(600, 11, relativeTo: .caption)).foregroundStyle(PEColor.textTertiary).position(x: x(s), y: top - 9) }
+                    else if f > 0, s < fingers.count, fingers[s] > 0 {
+                        Text("\(fingers[s])").font(PEFont.sans(700, cell * 0.42, relativeTo: .caption)).foregroundStyle(PEColor.textOnAccent).position(x: x(s), y: y(f))
+                    }
+                }
+                if baseFret > 1 { Text("\(baseFret)fr").font(PEFont.sans(400, 11, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary).position(x: 12, y: top + rowH * 0.62) }
+            }
+            .frame(width: width, height: height)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name) chord diagram. \(frets.map { $0 < 0 ? "muted" : $0 == 0 ? "open" : "fret \($0)" }.joined(separator: ", "))")
+    }
+}
+
+// MARK: Key picker
+
+struct PEKeyPicker: View {
+    @Binding var value: String
+    var original: String
+    static let keys = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+
+    var body: some View {
+        let i = Self.keys.firstIndex(of: value) ?? 0
+        VStack(spacing: PESpace.s5) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: PESpace.s4), count: 6), spacing: PESpace.s4) {
+                ForEach(Self.keys, id: \.self) { k in
+                    let on = k == value, orig = k == original
+                    Button { value = k } label: {
+                        Text(k).font(PEFont.sans(700, 19, relativeTo: .title3))
+                            .foregroundStyle(on ? PEColor.textOnAccent : PEColor.textPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .overlay(alignment: .bottom) {
+                                if orig { Text("Orig").font(PEFont.sans(600, 9, relativeTo: .caption2)).textCase(.uppercase).tracking(0.4)
+                                    .foregroundStyle(on ? PEColor.textOnAccent : PEColor.accent).padding(.bottom, 3) }
+                            }
+                            .background(on ? PEColor.accent : PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay { if !on { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(orig ? PEColor.accent : PEColor.borderSubtle, lineWidth: orig ? 1.5 : 1) } }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PEPressStyle(scale: PELayout.pressScale, dims: false))
+                    .accessibilityLabel(orig ? "\(k), original key" : k)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            HStack(spacing: PESpace.s4) {
+                step("minus", "½ step down") { value = Self.keys[(i + 11) % 12] }
+                step("rotate-ccw", "Original", tint: true) { value = original }.disabled(value == original)
+                step("plus", "½ step up") { value = Self.keys[(i + 1) % 12] }
+            }
+        }
+    }
+
+    private func step(_ icon: String, _ label: String, tint: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                PEIcon(name: icon, size: 16, color: tint ? PEColor.accent : PEColor.textPrimary)
+                Text(icon == "rotate-ccw" ? "Original" : "½ step").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(tint ? PEColor.accent : PEColor.textPrimary)
+            }
+            .frame(maxWidth: .infinity, minHeight: PELayout.hitMin)
+            .background(PEColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle(scale: PELayout.pressScale))
+        .accessibilityLabel(label)
+    }
+}
+
+// MARK: Beat lights
+
+struct PEBeatLights: View {
+    var beats = 4
+    /// -1 when stopped.
+    var current = -1
+    var size: CGFloat = 10
+
+    var body: some View {
+        HStack(spacing: size * 0.6) {
+            ForEach(0..<beats, id: \.self) { i in
+                let on = i == current, first = i == 0
+                Capsule()
+                    .fill(on ? (first ? PEColor.palette("dawn-400") : PEColor.accent) : PEColor.borderStrong)
+                    .frame(width: first ? size * 2 : size, height: size)
+                    .overlay { if on { Capsule().stroke(first ? PEColor.palette("dawn-400").opacity(0.25) : PEColor.focusRing, lineWidth: 3) } }
+                    .animation(on ? nil : .easeOut(duration: PEMotion.beatFade), value: on)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: Metronome bar
+
+struct PEMetronomeBar: View {
+    @Binding var bpm: Int
+    var teamBpm: Int?
+    var time = "4/4"
+    var playing = false
+    var beat = -1
+    var countIn = false
+    var autoScroll: Bool?
+    var onToggle: () -> Void = {}
+    var onTap: (() -> Void)?
+    var onAutoScroll: (() -> Void)?
+
+    private var personal: Bool { teamBpm != nil && teamBpm != bpm }
+
+    var body: some View {
+        VStack(spacing: PESpace.s4) {
+            HStack(spacing: 10) {
+                Button(action: onToggle) {
+                    PEIcon(name: playing ? "pause" : "play", size: 22, color: PEColor.textOnAccent).frame(width: 48, height: 48)
+                        .background(PEColor.accent, in: Circle()).peShadow(.accent)
+                        .frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                }
+                .buttonStyle(PEPressStyle(scale: 0.94, dims: false))
+                .accessibilityLabel(playing ? "Stop click" : "Start click")
+                VStack(alignment: .leading, spacing: 6) {
+                    PEBeatLights(beats: Int(time.split(separator: "/").first ?? "4") ?? 4, current: playing ? beat : -1, size: 9)
+                    Text(countIn ? "Count-in…" : personal ? "Practising at \(bpm), team tempo \(teamBpm ?? bpm)" : "\(time) · team tempo")
+                        .peText(.caption, color: personal ? PEColor.warningSoftText : PEColor.textSecondary).lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                small("minus", "Slower") { bpm -= 1 }
+                VStack(spacing: 0) {
+                    Text("\(bpm)").font(PEFont.sans(700, 20, relativeTo: .title3)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
+                    Text("BPM").font(PEFont.sans(600, 9, relativeTo: .caption2)).tracking(0.5).foregroundStyle(PEColor.textSecondary)
+                }
+                .frame(minWidth: 38).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute")
+                small("plus", "Faster") { bpm += 1 }
+            }
+            if onTap != nil || onAutoScroll != nil || personal {
+                HStack(spacing: 6) {
+                    if let onTap { pill("Tap tempo", action: onTap) }
+                    if let onAutoScroll {
+                        pill("Auto-scroll", icon: "arrow-down-to-line", on: autoScroll == true, action: onAutoScroll)
+                    }
+                    if personal, let teamBpm { pill("Team tempo", warn: true) { bpm = teamBpm } }
+                }
+            }
+        }
+        .padding(PESpace.s5 - 2)
+        .peGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    }
+
+    private func small(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PEIcon(name: icon, size: 15, color: PEColor.textPrimary).frame(width: 32, height: 32).background(PEColor.surfaceSunken, in: Circle())
+                .frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin).contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle(scale: 0.94)).accessibilityLabel(label)
+    }
+
+    private func pill(_ text: String, icon: String? = nil, on: Bool = false, warn: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let icon { PEIcon(name: icon, size: 14, color: on ? PEColor.accentSoftText : PEColor.textPrimary) }
+                Text(text).font(PEFont.sans(600, 13, relativeTo: .footnote))
+            }
+            .foregroundStyle(warn ? PEColor.warningSoftText : on ? PEColor.accentSoftText : PEColor.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(warn ? PEColor.warningSoft : on ? PEColor.accentSoft : PEColor.surfaceSunken, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PEPressStyle(scale: PELayout.pressScale))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+// MARK: Tempo panel
+
+func peTempoName(_ bpm: Int) -> String {
+    let names: [(Int, String)] = [(40, "Grave"), (60, "Largo"), (66, "Larghetto"), (76, "Adagio"), (108, "Andante"), (120, "Moderato"), (156, "Allegro"), (176, "Vivace"), (200, "Presto"), (999, "Prestissimo")]
+    return names.first { bpm < $0.0 }?.1 ?? "Prestissimo"
+}
+
+struct PETempoPanel: View {
+    var title: String?
+    var feel: String?
+    @Binding var bpm: Int
+    var teamBpm: Int?
+    var time = "4/4"
+    var subdivision: String?
+    var countIn: Int?
+    var playing = false
+    var beat = -1
+    var large = false
+    var locked = false
+    var nextLabel: String?
+    var onToggle: () -> Void = {}
+    var onTap: (() -> Void)?
+    var onPrev: (() -> Void)?
+    var onNext: (() -> Void)?
+    var showsPrev = true
+    var showsNext = true
+    var onSaveTeam: (() -> Void)?
+
+    private var personal: Bool { teamBpm != nil && teamBpm != bpm }
+    private var beats: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
+
+    var body: some View {
+        VStack(spacing: large ? PESpace.s6 : PESpace.s5 - 2) {
+            if let title {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(PEFont.display(large ? 24 : 18, relativeTo: .title2)).foregroundStyle(PEColor.textPrimary).lineLimit(2)
+                    if let feel { Text(feel).peText(.footnote, color: PEColor.textSecondary) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 6) {
+                ForEach(0..<beats, id: \.self) { i in
+                    let on = playing && i == beat, first = i == 0
+                    RoundedRectangle(cornerRadius: large ? 12 : 9, style: .continuous)
+                        .fill(on ? (first ? PEColor.palette("dawn-400") : PEColor.accent) : PEColor.surfaceSunken)
+                        .overlay(alignment: .top) { if first && !on { UnevenRoundedRectangle(topLeadingRadius: large ? 12 : 9, topTrailingRadius: large ? 12 : 9).fill(PEColor.palette("dawn-400")).frame(height: 3) } }
+                        .frame(height: large ? 34 : 22)
+                        .animation(on ? nil : .easeOut(duration: PEMotion.beatFade), value: on)
+                }
+            }
+            .accessibilityHidden(true)
+            HStack(spacing: PESpace.s5) {
+                if !locked { round("minus", "Slower", large ? 52 : 40) { bpm -= 1 } }
+                VStack(spacing: 4) {
+                    Text("\(bpm)").font(PEFont.sans(700, large ? 72 : 48, relativeTo: .largeTitle)).monospacedDigit().tracking(-1.5)
+                        .foregroundStyle(personal ? PEColor.warningSoftText : PEColor.textPrimary).minimumScaleFactor(0.5).lineLimit(1)
+                    Text("BPM · \(peTempoName(bpm))").font(PEFont.sans(600, 11, relativeTo: .caption2)).tracking(1.1).textCase(.uppercase).foregroundStyle(PEColor.textSecondary)
+                }
+                .frame(maxWidth: .infinity).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute, \(peTempoName(bpm))")
+                if !locked { round("plus", "Faster", large ? 52 : 40) { bpm += 1 } }
+            }
+            HStack(spacing: 6) {
+                chip(time)
+                if let subdivision { chip(subdivision) }
+                if let countIn, countIn > 0 { chip("\(countIn)-bar count-in") }
+                if personal, let teamBpm { chip("Team tempo \(teamBpm)", warn: true) }
+            }
+            if personal && !locked, let teamBpm {
+                HStack(spacing: 6) {
+                    wide("Back to \(teamBpm)", tint: false) { bpm = teamBpm }
+                    if let onSaveTeam { wide("Save \(bpm) for team", tint: true, action: onSaveTeam) }
+                }
+            }
+            HStack(spacing: large ? 18 : PESpace.s5) {
+                if showsPrev { round("skip-back", "Previous song", large ? 52 : 40, action: onPrev ?? {}).disabled(onPrev == nil).opacity(onPrev == nil ? 0.3 : 1) }
+                if let onTap, !locked {
+                    Button(action: onTap) {
+                        Text("Tap").font(PEFont.sans(600, 15, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).padding(.horizontal, 18)
+                            .frame(minHeight: large ? 52 : 44).background(PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
+                    }
+                    .buttonStyle(PEPressStyle()).accessibilityLabel("Tap tempo")
+                }
+                Button(action: onToggle) {
+                    PEIcon(name: playing ? "square" : "play", size: (large ? 76 : 56) * 0.42, color: PEColor.textOnAccent)
+                        .frame(width: large ? 76 : 56, height: large ? 76 : 56).background(PEColor.accent, in: Circle()).peShadow(.accent)
+                }
+                .buttonStyle(PEPressStyle(scale: 0.94, dims: false)).accessibilityLabel(playing ? "Stop click" : "Start click")
+                if showsNext { round("skip-forward", "Next song", large ? 52 : 40, action: onNext ?? {}).disabled(onNext == nil).opacity(onNext == nil ? 0.3 : 1) }
+            }
+            if let nextLabel { Text("Next: \(nextLabel)").peText(.footnote, color: PEColor.textSecondary).multilineTextAlignment(.center) }
+        }
+        .padding(large ? 20 : 14)
+        .background(PEColor.surfaceRaised, in: RoundedRectangle(cornerRadius: large ? 28 : 24, style: .continuous))
+        .peShadow(.raised)
+    }
+
+    private func round(_ icon: String, _ label: String, _ size: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PEIcon(name: icon, size: (size * 0.42).rounded(), color: PEColor.textPrimary).frame(width: size, height: size)
+                .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin).contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle(scale: 0.94)).accessibilityLabel(label)
+    }
+
+    private func chip(_ text: String, warn: Bool = false) -> some View {
+        Text(text).font(PEFont.sans(600, 12, relativeTo: .caption)).foregroundStyle(warn ? PEColor.warningSoftText : PEColor.textSecondary)
+            .padding(.horizontal, 10).frame(minHeight: 26).background(warn ? PEColor.warningSoft : PEColor.surfaceSunken, in: Capsule())
+    }
+
+    private func wide(_ text: String, tint: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(text).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(tint ? PEColor.accentSoftText : PEColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 36).background(tint ? PEColor.accentSoft : PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
+        }
+        .buttonStyle(PEPressStyle())
+    }
+}
+
+// MARK: Ready check
+
+struct PEReadyCheck: View {
+    @Binding var ready: Bool
+    var showsLabel = true
+    var large = false
+
+    var body: some View {
+        let h: CGFloat = large ? 56 : 44
+        Button { ready.toggle() } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(ready ? PEColor.ready : PEColor.surfaceCard)
+                    if !ready { Circle().strokeBorder(PEColor.palette("linen-400"), lineWidth: 1.5) }
+                    if ready { PEIcon(name: "check", size: (h - 16) * 0.55, color: .white) }
+                }
+                .frame(width: h - 16, height: h - 16)
+                .scaleEffect(ready ? 1 : 0.92)
+                if showsLabel { Text(ready ? "Ready" : "Mark ready").font(PEFont.sans(600, 16, relativeTo: .body)).foregroundStyle(ready ? PEColor.accentSoftText : PEColor.textPrimary) }
+            }
+            .padding(.leading, 8).padding(.trailing, showsLabel ? 18 : 8)
+            .frame(minHeight: h)
+            .background(ready ? PEColor.accentSoft : PEColor.surfaceSunken, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PEPressStyle(dims: false))
+        .peAnimation(PEMotion.spring, value: ready)
+        .accessibilityLabel(showsLabel ? (ready ? "Ready" : "Mark ready") : "Ready for Sunday")
+        .accessibilityAddTraits(ready ? .isSelected : [])
+    }
+}
