@@ -24,7 +24,7 @@ The delivered files sit one folder down because the team's `readme.md` and this 
 ## Viewing it
 
 - Guidelines cards and `thumbnail.html` open in any browser, offline.
-- Component cards and the `ui_kits/ios` mock load React, ReactDOM, Babel and Lucide icons from unpkg.com, so they need an internet connection.
+- Component cards and the `ui_kits/ios` mock load React, ReactDOM, Babel and Lucide icons from unpkg.com, so they need an internet connection. `Logo Explorations.html` loads its fonts from Google Fonts.
 
 ## Notes for the iOS build
 
