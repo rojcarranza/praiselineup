@@ -111,19 +111,21 @@ final class StageModeUITests: XCTestCase {
 
     func testDrummerTempoPanelIsLockedUntilAdjustAndNeverChangesTheTeamTempo() {
         let app = launch(route: "stage", extra: ["-myPart", "Drums"])
-        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
-        let bpm = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '92 beats per minute'")).firstMatch
+        // Only the stage's own controls count: on the iPad the song page under the cover keeps its click bar, with its own Faster.
+        let stage = app.otherElements["stage-mode"]
+        XCTAssertTrue(stage.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
+        let bpm = stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '92 beats per minute'")).firstMatch
         XCTAssertTrue(bpm.waitForExistence(timeout: 5), "the drummer's header did not show 92 bpm")
-        XCTAssertTrue(app.buttons["Adjust tempo"].exists)
-        XCTAssertTrue(app.buttons["Start click"].exists)
-        XCTAssertFalse(app.buttons["Faster"].exists, "the tempo can be changed while the panel is locked")
-        XCTAssertFalse(app.buttons["Tap tempo"].exists)
-        app.buttons["Adjust tempo"].tap()
-        XCTAssertTrue(app.buttons["Faster"].waitForExistence(timeout: 5), "Adjust did not unlock the panel")
-        app.buttons["Faster"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '93 beats per minute'")).firstMatch.waitForExistence(timeout: 5))
-        app.buttons["Done adjusting tempo"].tap()
-        XCTAssertTrue(app.buttons["Faster"].waitForNonExistence(timeout: 5), "Done did not lock the panel again")
+        XCTAssertTrue(stage.buttons["Adjust tempo"].exists)
+        XCTAssertTrue(stage.buttons["Start click"].exists)
+        XCTAssertFalse(stage.buttons["Faster"].exists, "the tempo can be changed while the panel is locked")
+        XCTAssertFalse(stage.buttons["Tap tempo"].exists)
+        stage.buttons["Adjust tempo"].tap()
+        XCTAssertTrue(stage.buttons["Faster"].waitForExistence(timeout: 5), "Adjust did not unlock the panel")
+        stage.buttons["Faster"].tap()
+        XCTAssertTrue(stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '93 beats per minute'")).firstMatch.waitForExistence(timeout: 5))
+        stage.buttons["Done adjusting tempo"].tap()
+        XCTAssertTrue(stage.buttons["Faster"].waitForNonExistence(timeout: 5), "Done did not lock the panel again")
         // Back on This Sunday the lineup still carries the team tempo.
         app.buttons["Hold to exit"].press(forDuration: 1.3)
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5))

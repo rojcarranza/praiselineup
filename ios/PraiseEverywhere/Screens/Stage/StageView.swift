@@ -56,6 +56,8 @@ struct StageView: View {
         .preferredColorScheme(scheme)
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        // One container for the tests: on the iPad the song page under this cover has its own click bar.
+        .accessibilityElement(children: .contain).accessibilityIdentifier("stage-mode")
         .background { StageKeyCatcher { _ = session.handle($0) }.allowsHitTesting(false) }
         .onAppear { session.activate() }
         .onDisappear { session.deactivate(); if metronome.isPlaying { metronome.stop() } }

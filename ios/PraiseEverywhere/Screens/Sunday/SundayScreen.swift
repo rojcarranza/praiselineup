@@ -17,6 +17,7 @@ struct SundayScreen: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let connectivity = Connectivity.shared
 
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
@@ -98,22 +99,17 @@ struct SundayScreen: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                HStack(spacing: 10) {
-                    HStack(spacing: -6) {
-                        ForEach(team) { PEAvatar(name: $0.name, size: 30, ready: store.isTeammateReady($0)) }
-                    }
-                    .accessibilityElement(children: .combine)
-                    Text("\(teamReady) of \(team.count) teammates ready").peText(.footnote, color: PEColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if store.isLeader {
-                        Button { onOpen(.schedule) } label: {
-                            HStack(spacing: 4) {
-                                PEIcon(name: "pencil", size: 14, color: PEColor.accent)
-                                Text("Edit team").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
-                            }
-                            .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
-                        }
-                        .buttonStyle(PEPressStyle()).accessibilityLabel("Edit team")
+                // At accessibility text sizes the avatars grow and the row cannot hold them, the count and Edit team (the iPad's
+                // column squeezed the button, then the count, to a sliver), so each goes on its own line there.
+                if typeSize.isAccessibilitySize {
+                    avatars(team)
+                    teamCount(teamReady, of: team.count)
+                    if store.isLeader { editTeam }
+                } else {
+                    HStack(spacing: 10) {
+                        avatars(team)
+                        teamCount(teamReady, of: team.count).frame(maxWidth: .infinity, alignment: .leading)
+                        if store.isLeader { editTeam }
                     }
                 }
                 PEButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage)
@@ -135,6 +131,29 @@ struct SundayScreen: View {
                     .accessibilityIdentifier("song-\(song.id)")
             }
         }
+    }
+
+    private func avatars(_ team: [Member]) -> some View {
+        HStack(spacing: -6) {
+            ForEach(team) { PEAvatar(name: $0.name, size: 30, ready: store.isTeammateReady($0)) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func teamCount(_ ready: Int, of total: Int) -> some View {
+        Text("\(ready) of \(total) teammates ready").peText(.footnote, color: PEColor.textSecondary)
+    }
+
+    private var editTeam: some View {
+        Button { onOpen(.schedule) } label: {
+            HStack(spacing: 4) {
+                PEIcon(name: "pencil", size: 14, color: PEColor.accent)
+                Text("Edit team").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+            }
+            .fixedSize(horizontal: true, vertical: false) // never squeezed to a sliver; the count beside it wraps instead
+            .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle()).accessibilityLabel("Edit team")
     }
 
     private var scriptNote: some View {
