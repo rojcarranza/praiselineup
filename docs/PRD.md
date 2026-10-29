@@ -146,8 +146,8 @@ Scope A (practice core) is the v1 goal (owner's answer, Q1). Section 12 ships it
 - A **starter library** of 30 public-domain hymns, charted by the owner, is visible to every user (owner's answer, Q4; section 8).
 - **Add song**, one button in the Library tab, offers three ways:
   1. Type or paste the song in the chord editor, with a live preview of the chart.
-  2. Import ChordPro files from the Files app or the share sheet (SongSelect Premium exports ChordPro, source 14).
-  3. Move the owner's church songs once from Worship Lineup, from a downloaded file. Nothing in Worship Lineup changes (decision Q12).
+  2. Import song files from the Files app: SongSelect chord-sheet PDFs and ChordPro files (SongSelect Premium exports ChordPro, source 14), one file, several or a whole folder. A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
+  3. The owner's church songs come from the church's own SongSelect chord sheets (its Worship Chords folder: 193 files, 140 songs), imported with item 2. Nothing in Worship Lineup changes and nothing is read from it (decision Q12).
 - Starter hymns need no adding: they appear in every church's library with a "Starter" badge.
 - Leaders and church admins add and edit songs; members read them (recommended answer, Q15).
 - Every song keeps its credits: title, writers, copyright line, CCLI song number. Charts show the church's CCLI licence number.
@@ -264,7 +264,6 @@ Song chart, practice song and stage mode share one toolbar.
 - **Backing band from the chart:** bass, drums and pad follow the chart's chords in the set key and tempo, the iReal Pro model (source 9). No recording is played, so no audio licence is needed (Inference).
 - **Chord lights on the beat** (recommended answer, Q16): while the metronome plays, the chord being played lights up and the chart follows it. It uses the beats per chord that the backing band also needs, entered once in the song editor.
 - Follow-the-leader page turns during the service.
-- PDF import in the app.
 - New releases from artists in the church's library (Apple Music API).
 - "Request a song" button, to learn which songs to license first.
 - Now and next on the Lock Screen (Live Activity).
@@ -341,7 +340,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **Library tab**
 
-10. **Song list.** Search; filters for key, starter or church songs, archived; each row shows title, artist, key and tempo, and a "Starter" badge where it applies. An **Add song** button (leaders) opens three choices: Type or paste, Import ChordPro files, Move from Worship Lineup (once). State: empty library with a pointer to the starter hymns.
+10. **Song list.** Search; filters for key, starter or church songs, archived; each row shows title, artist, key and tempo, and a "Starter" badge where it applies. An **Add song** button (leaders) opens three choices: Type or paste, Import song files (SongSelect PDFs and ChordPro files, reviewed before saving), Combine songs. State: empty library with a pointer to the starter hymns.
 11. **Song chart.** Chords over lyrics, each chord in colour above its syllable. Toolbar: **Key** (12 keys, original marked, semitone up and down), **Capo** (0 to 11), **Lyrics only**, **Metronome**, Nashville numbers, diagram strip, text size. **Metronome bar** at the bottom while the click plays: start and stop, tempo with up, down and Tap, time signature, beat lights with beat 1 accented, count-in, auto-scroll and its speed. **Tap a chord:** a sheet with its guitar diagram, finger numbers, open and muted strings, and other fingerings by swipe. **Fit** (on by default), **Columns** (Auto, 1, 2), **A− and A+**, and a **Notes** switch. Tap a line to add a note. Credits at the bottom: writers, copyright, CCLI song number, the church's CCLI licence number. Leader actions: edit, history. States: capo on ("Capo 2: play G shapes, sounds in A"); "Not the team key" badge; lyrics only; chord sheet open; metronome playing with auto-scroll; personal practice tempo ("Practising at 60, team tempo 72"); two columns fitted on iPad; one column on iPhone; too long to fit (pages); notes shown and hidden; light and dark.
 12. **Song editor (leader).** ChordPro text with a live preview; required credit fields; section markers; revision history with restore. State: conflict ("your version or theirs").
 
@@ -481,10 +480,10 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 
 | Release | Contents | Focused weeks | Hours | After work starts, at 5 h a week |
 |---|---|---|---|---|
-| R1 Your church on TestFlight | Swift server foundations (database, access checks, sign-in, sync, notifications), offline store, chord engine, library, editor, ChordPro import and song move, charts, lineups, rota and calendar, stage mode, metronome on every song screen with beat lights and auto-scroll, fit to one screen in one or two columns, text size, light or dark, song notes | 19 to 29 | 760 to 1,160 | about 2.9 to 4.5 years |
+| R1 Your church on TestFlight | Swift server foundations (database, access checks, sign-in, sync, notifications), offline store, chord engine, library, editor, song file import (SongSelect PDF and ChordPro), charts, lineups, rota and calendar, stage mode, metronome on every song screen with beat lights and auto-scroll, fit to one screen in one or two columns, text size, light or dark, song notes | 19 to 29 | 760 to 1,160 | about 2.9 to 4.5 years |
 | R2 App Store | Onboarding polish, owner admin, account deletion, backups, analytics, privacy texts, App Review | +3 to 4.5 | +120 to 180 | about 3.4 to 5.2 years |
 | R3 Practice and feed | Tuner, own-audio player, ready marks, team feed and moderation | +5.5 to 8 | +220 to 320 | about 4.2 to 6.4 years |
-| v1.1 | Backing band, chord lights on the beat, follow-the-leader, PDF import, artist releases, song requests | +9 to 13 | +360 to 520 | after R3 |
+| v1.1 | Backing band, chord lights on the beat, follow-the-leader, artist releases, song requests | +9 to 13 | +360 to 520 | after R3 |
 
 - At 10 hours a week every time halves; at 20 hours it is a quarter, and R1 lands about 9 to 13 months after work starts.
 - The metronome on every song screen adds about half a focused week to R1 for beat lights and auto-scroll; the click itself was already planned (Inference). Lighting up each chord on its beat would add about 2 to 3 focused weeks (Q16, Inference).
@@ -547,7 +546,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 | # | Question | Recommended answer |
 |---|---|---|
 | Q11 | What ships first at 5 hours a week? | Three releases: your church on TestFlight, then the App Store, then practice tools and the feed |
-| Q12 | Do the owner's church songs move from Worship Lineup? | Yes, once, from a downloaded file; nothing there changes |
+| Q12 | Do the owner's church songs move from Worship Lineup? | No. They are imported from the church's own SongSelect chord sheets (PDF), which hold the same songs; nothing in Worship Lineup changes or is read |
 | Q14 | What is the backend repository called? | `praise-everywhere-backend` |
 | Q15 | Who can add songs to a church's library? | Leaders and church admins; members ask for songs through song requests in v1.1 |
 | Q16 | While the metronome plays, how does the chart follow the beat? | Beat lights and auto-scroll in v1. Lighting up each chord on its beat comes in v1.1 with the backing band, which needs the same beats per chord |
@@ -563,7 +562,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 4. Prayer requests expire after 30 days unless the author keeps them.
 5. No start date is set; release times count from the day work starts.
 6. "Free for now" means no paywall, no member limit and no purchase screens in v1.
-7. Reading the old app's songs once from a downloaded file does not count as touching it (Q12).
+7. The church's songs come from its SongSelect chord sheets, not from the old app, so nothing of the old app is read or touched (Q12).
 8. Chord code is written from scratch. The old web app's chord tests may be read as a checklist; no code is copied.
 9. Effort figures rebuild the technical research's 20 to 30 focused weeks for a fresh app and backend.
 10. The design follows Apple's standard iOS look unless the owner gives Claude Design a style.

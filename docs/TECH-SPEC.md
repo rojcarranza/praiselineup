@@ -8,7 +8,7 @@
 | **Status** | Draft, round 7. The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
 | **Date** | 2026-10-27 |
 | **Companion** | [PRD.md](PRD.md) |
-| **Old system** | Worship Lineup is not changed or connected. Its songs are read once from a downloaded file (section 15). |
+| **Old system** | Worship Lineup is not changed, connected or read. The church's songs come from its own SongSelect chord sheets (section 15). |
 
 Labels: **Fact** comes from a source in section 22. **Inference** is a design judgement or an estimate.
 
@@ -186,7 +186,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 2. Write `ChordKit` until every case passes.
 3. View settings come from the member's own preferences: a personal key on library songs, a personal key override on lineup songs (shown with a "Not the team key" badge), capo, lyrics only and text size. They are stored on the server so they follow the member to the iPad, and never change the shared song or lineup.
 4. Each chord is a tappable element that knows its spelled name and, with a capo, its shape name, so the diagram sheet looks up the right fingering.
-5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`. Import maps them to song fields instead of dropping them.
+5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`. Import maps them to song fields instead of dropping them; the SongSelect PDF reader writes them from the sheet's header and footer (section 15).
 6. **Fit to one screen** (PRD 6.1 C): the song is laid out as whole sections. FitLayout measures each section at a candidate text size, tries one and two columns, and binary-searches the largest size at which every section fits in the visible area, never below the person's smallest size. Sections stay whole unless one is taller than a column. Repeats render once, then as a one-line reference. Lyrics only, hidden notes, rotation and a size change rerun the fit. If nothing fits at the smallest size, the layout falls back to pages.
 7. **Text size:** A− and A+ step the size and turn Fit off for that song; both are stored in the member's song preferences.
 8. **Appearance:** Automatic, Light or Dark through `preferredColorScheme`, stored on the device, with a separate choice for stage mode. Chords, lyrics and notes use colours checked for contrast in both.
@@ -236,10 +236,14 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 ---
 
-## 15. Song move from Worship Lineup
+## 15. Song file import (SongSelect PDF and ChordPro)
 
-- The leader imports the `.cho` files made by the backend repository's `scripts/worship-lineup-import` with the normal ChordPro import (PRD Q12).
-- Nothing in this app connects to Worship Lineup.
+- **Add song › Import song files** takes SongSelect chord-sheet PDFs, ChordPro files or whole folders from the Files app (`Import/SongImport.swift`). Files are read where they are, inside their security scope; nothing is copied.
+- `Import/SongSelectPDF.swift` reads a SongSelect PDF's text layer with PDFKit: the title, writers and the `Key - E | Tempo - 125 | Time - 4/4` line from the header; sections, chords and lyrics from the body, in one or two columns, each chord placed over the syllable the sheet drew at the chord's left edge; the copyright, the CCLI song number (`CCLI Song #` in English sheets, `CCLI Lied #` in Dutch ones) and the licence number from the footer, which ends the song even when another document follows in the same file. A reading is complete only with a title, key, CCLI number, copyright and chords; anything less (a picture for a body, a missing footer, a hand-made sheet) is named in the review and never saved.
+- The review (`ImportReviewScreen`) lists one song per CCLI number: several keys of one song become one song in the first file's key, with the other keys named. Songs already in the library are marked and not saved again, so importing the same files twice adds nothing. Save adds the new songs to `ChurchStore` with the writers, copyright, CCLI song number and licence as credits.
+- ChordPro files go through the ChordPro parser; the credits directives of section 9 become song fields and credits.
+- The owner's church songs are its Worship Chords folder of SongSelect sheets (193 files, 140 songs), imported this way; nothing in Worship Lineup is read (PRD Q12), and the backend's `scripts/worship-lineup-import` is not needed for them.
+- `SongImportTests` read that folder in place on the owner's Mac (`PE_WORSHIP_CHORDS` points elsewhere) and are skipped where it is absent. No song file, lyric or chart from it is committed (CCLI licence).
 
 ---
 
@@ -251,6 +255,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 | FitLayout | The 30 starter hymns laid out on iPad and iPhone screen sizes: whole sections, never below the smallest size, two columns chosen when they fit at a larger size | Every change |
 | Domain unit tests | Role rules, expiry, sync ordering | Every change |
 | PracticeAudio | Click timing drift under 1 ms over 10 minutes (offline render test); time-pitch settings; beat callbacks match the rendered clicks | Every change |
+| Import | The church's SongSelect folder read in place on the owner's Mac: 193 files, 188 complete charts with every chord on its syllable, 140 songs, one per CCLI number, importing again adds none, unreadable files named; a ChordPro file keeps its credits | Every change on that Mac; skipped elsewhere |
 | SyncStore | Outbox order, conflict prompt, offline reads, against the backend run locally with Postgres in Docker | Before each TestFlight |
 | UI tests | Stage mode with networking off; onboarding with an invite code | Before each TestFlight |
 | Manual | Two accounts in one church; a Bluetooth pedal; a real Sunday at the owner's church | Each release |
@@ -272,7 +277,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 
 | Release | App work | App focused weeks | With backend |
 |---|---|---|---|
-| R1 Your church on TestFlight | Sync and offline store (2 to 3); ChordKit (2 to 3); library, editor, ChordPro import (3 to 4); charts (1 to 2); fit to one screen, columns, text size and appearance (1 to 1.5); song notes (0.5 to 1); lineups, rota and calendar (2 to 3); stage mode (1 to 2); metronome on every song screen, with beat lights and auto-scroll (1.5 to 2.5) | 14 to 22 | 19 to 29 |
+| R1 Your church on TestFlight | Sync and offline store (2 to 3); ChordKit (2 to 3); library, editor, song file import (3 to 4); charts (1 to 2); fit to one screen, columns, text size and appearance (1 to 1.5); song notes (0.5 to 1); lineups, rota and calendar (2 to 3); stage mode (1 to 2); metronome on every song screen, with beat lights and auto-scroll (1.5 to 2.5) | 14 to 22 | 19 to 29 |
 | R2 App Store | Onboarding polish (0.5 to 1); admin screens (0.5 to 1); analytics, privacy texts, App Review (1.5) | 2.5 to 3.5 | 3 to 4.5 |
 | R3 Practice and feed | Tuner (1); own-audio player (1.5 to 2); ready marks (0.5); feed and moderation (1.5 to 2.5) | 4.5 to 6 | 5.5 to 8 |
 

@@ -16,6 +16,7 @@ struct PhoneShell: View {
                                     switch route {
                                     case .song(let id): SongScreen(songID: id)
                                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                                    case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
                                     }
                                 }
                         }
@@ -66,6 +67,7 @@ struct PadShell: View {
                     switch libraryPath.first {
                     case .song(let id): SongScreen(songID: id, focus: focus).id(id)
                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                    case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
                     case nil:
                         ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
                             .background(PEColor.surfaceCard)

@@ -4,7 +4,8 @@ import XCTest
 /// A harness rather than a check: it photographs each state through the app's `-peRoute` / `-peState` launch arguments
 /// into the folder PE_SHOTS_DIR names (pass it as TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one,
 /// so the ordinary gate never runs it. Landscape and iPad-only states run on an iPad. PE_SHOTS_ONLY, a comma-separated
-/// list of shot names, retakes only those.
+/// list of shot names, retakes only those. PE_IMPORT_FILES, paths joined by `|`, feeds the import shots (PRE-9 piece 5):
+/// the review of those files and the charts of the songs they hold.
 final class ChartStateScreenshots: XCTestCase {
     private struct Shot {
         var name: String
@@ -14,8 +15,13 @@ final class ChartStateScreenshots: XCTestCase {
         var dark = false
         var landscape = false
         var padOnly = false
+        /// Buttons to tap in turn after launch, matched by the start of their label.
         var tap: String?
+        var tap2: String?
         var delay: TimeInterval = 1.5
+        /// Launches with `-peImport` and the PE_IMPORT_FILES paths; `save` adds `-peImportSave` so the route can open an imported song.
+        var imports = false
+        var save = false
     }
 
     private static let shots: [Shot] = [
@@ -45,7 +51,16 @@ final class ChartStateScreenshots: XCTestCase {
         Shot(name: "library", route: "library"),
         Shot(name: "library-dark", route: "library", dark: true),
         Shot(name: "add-song", route: "library", tap: "Add song"),
+        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8), // the Files picker takes a while to draw
         Shot(name: "combine", route: "combine"),
+        Shot(name: "import-review", route: "import", delay: 2.5, imports: true),
+        Shot(name: "import-review-dark", route: "import", dark: true, delay: 2.5, imports: true),
+        Shot(name: "import-10000-reasons", route: "song-ccli-6016351", imports: true, save: true),
+        Shot(name: "import-gratitude", route: "song-ccli-7158417", imports: true, save: true),
+        Shot(name: "import-our-god", route: "song-ccli-5677416", imports: true, save: true),
+        Shot(name: "import-reckless-love", route: "song-ccli-7089641", imports: true, save: true),
+        Shot(name: "import-living-hope", route: "song-ccli-7106807", imports: true, save: true),
+        Shot(name: "import-library", route: "library", imports: true, save: true),
         Shot(name: "landscape-chart", landscape: true, padOnly: true),
         Shot(name: "landscape-columns-2", state: "columns=2", landscape: true, padOnly: true),
         Shot(name: "landscape-holy", route: "song-holy", landscape: true, padOnly: true),
@@ -62,17 +77,26 @@ final class ChartStateScreenshots: XCTestCase {
         let dir = URL(fileURLWithPath: folder, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let only = (ProcessInfo.processInfo.environment["PE_SHOTS_ONLY"] ?? "").split(separator: ",").map(String.init)
-        for shot in Self.shots where (isPad || !shot.padOnly) && (only.isEmpty || only.contains(shot.name)) {
+        let importFiles = ProcessInfo.processInfo.environment["PE_IMPORT_FILES"] ?? ""
+        for shot in Self.shots where (isPad || !shot.padOnly) && (only.isEmpty || only.contains(shot.name)) && (!shot.imports || !importFiles.isEmpty) {
             XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
             let app = XCUIApplication()
             var args = ["-peRoute", shot.route, "-peResetStore", "-smallestTextSize", "14", "-myPart", "Chords",
                         "-appearance", shot.dark ? "Dark" : "Light"] + shot.extra
             if !shot.state.isEmpty { args += ["-peState", shot.state] }
+            if shot.imports { args += ["-peImport", importFiles] + (shot.save ? ["-peImportSave"] : []) }
             app.launchArguments = args
             app.launch()
-            let landmark = shot.route == "library" ? app.buttons["Add song"] : shot.route == "combine" ? app.buttons["Save"] : app.buttons["Display"]
-            _ = landmark.waitForExistence(timeout: 10)
-            if let tap = shot.tap { app.buttons[tap].firstMatch.tap() }
+            let landmark = shot.route == "library" ? app.buttons["Add song"] : shot.route == "combine" ? app.buttons["Save"]
+                : shot.route == "import" ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch : app.buttons["Display"]
+            _ = landmark.waitForExistence(timeout: 30)
+            for tap in [shot.tap, shot.tap2].compactMap({ $0 }) {
+                let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tap)).firstMatch
+                _ = button.waitForExistence(timeout: 5)
+                // A tap while the sheet is still sliding in is dropped (seen on iPad), so wait until the button can be hit.
+                for _ in 0..<20 where !button.isHittable { Thread.sleep(forTimeInterval: 0.25) }
+                button.tap()
+            }
             Thread.sleep(forTimeInterval: shot.delay)
             let png = XCUIScreen.main.screenshot().pngRepresentation
             try png.write(to: dir.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(shot.name).png"))

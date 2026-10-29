@@ -48,6 +48,11 @@ struct ChordDisplay: Hashable {
     init(transposition: Transposition) { self.transposition = transposition }
 
     func name(for written: String) -> String {
+        // SongSelect sheets put an optional chord in brackets, "(D/F#)"; it moves with the key like the others.
+        if written.hasPrefix("("), written.hasSuffix(")"), written.count > 2,
+           let chord = Chord.parse(String(written.dropFirst().dropLast())) {
+            return "(" + chord.transposed(transposition).name() + ")"
+        }
         guard let chord = Chord.parse(written) else { return written }
         return chord.transposed(transposition).name()
     }

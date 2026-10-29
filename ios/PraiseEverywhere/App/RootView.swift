@@ -32,8 +32,11 @@ struct RootView: View {
     }
 }
 
-/// Launch argument `-peRoute sunday|library|tools|team|settings|gallery|gallery-<group>|song-<id>|combine`.
+/// Launch argument `-peRoute sunday|library|tools|team|settings|gallery|gallery-<group>|song-<id>|combine|import`.
 struct LaunchRoute {
+    /// The review of the files `-peImport` named, read by the app at launch before the route is built.
+    nonisolated(unsafe) static var importReview: ImportReview?
+
     var section: AppSection = .sunday
     var settingsPath: [SettingsRoute] = []
     var libraryPath: [LibraryRoute] = []
@@ -48,6 +51,7 @@ struct LaunchRoute {
         }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
+        if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review)]) }
         return LaunchRoute(section: AppSection(rawValue: raw) ?? .sunday)
     }()
 }

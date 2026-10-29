@@ -68,8 +68,10 @@ struct PEChordChart: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if hasChords {
                         let name = seg.chord.map(display.name(for:))
+                        // Bars, "N.C." and directions such as "(To Chorus)" share the chord row on imported sheets and have no diagram.
+                        let isChord = seg.chord.flatMap(display.chord(for:)) != nil
                         Group {
-                            if let name, let onChordTap {
+                            if let name, let onChordTap, isChord {
                                 Button { onChordTap(name) } label: { chordText(name) }.buttonStyle(.plain)
                             } else {
                                 chordText(name ?? " ")
@@ -85,7 +87,7 @@ struct PEChordChart: View {
                 // Read as text (a syllable is no button); a chord's diagram opens from an action instead of a tiny target.
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityActions {
-                    if hasChords, let name = seg.chord.map(display.name(for:)), let onChordTap {
+                    if hasChords, let name = seg.chord.map(display.name(for:)), let onChordTap, seg.chord.flatMap(display.chord(for:)) != nil {
                         Button("Show chord diagram") { onChordTap(name) }
                     }
                 }
@@ -102,7 +104,8 @@ struct PEChordChart: View {
 
     private func accessibilityText(_ seg: ChartSegmentModel, hasChords: Bool) -> String {
         let chord = hasChords ? seg.chord.map(display.name(for:)) : nil
-        return [chord.map { "chord \($0)" }, seg.text.isEmpty ? nil : seg.text].compactMap { $0 }.joined(separator: " ")
+        let isChord = seg.chord.flatMap(display.chord(for:)) != nil
+        return [chord.map { isChord ? "chord \($0)" : $0 }, seg.text.isEmpty ? nil : seg.text].compactMap { $0 }.joined(separator: " ")
     }
 }
 

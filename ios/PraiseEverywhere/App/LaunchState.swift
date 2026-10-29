@@ -1,9 +1,10 @@
 import Foundation
 
-/// Where the Library stack goes: a song chart or the Combine songs screen.
+/// Where the Library stack goes: a song chart, the Combine songs screen or the review of files being imported.
 enum LibraryRoute: Hashable {
     case song(String)
     case combine
+    case importReview(ImportReview)
 }
 
 /// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1`
@@ -22,6 +23,13 @@ struct LaunchState {
     }()
 
     static var resetsStore: Bool { CommandLine.arguments.contains("-peResetStore") }
+
+    /// `-peImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-peRoute import`);
+    /// with `-peImportSave` they are saved straight away, for pictures and tests of imported charts.
+    static var importURLs: [URL] {
+        (UserDefaults.standard.string(forKey: "peImport") ?? "").split(separator: "|").map { URL(fileURLWithPath: String($0)) }
+    }
+    static var importSaves: Bool { CommandLine.arguments.contains("-peImportSave") }
 
     subscript(_ key: String) -> String? { values[key] }
     func flag(_ key: String) -> Bool? { values[key].map { $0 == "1" || $0 == "true" } }

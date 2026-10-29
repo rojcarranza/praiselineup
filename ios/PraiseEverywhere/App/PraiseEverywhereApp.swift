@@ -10,6 +10,11 @@ struct PraiseEverywhereApp: App {
         PENavigationAppearance.apply()
         let settings = DisplaySettings()
         let store = ChurchStore(reset: LaunchState.resetsStore)
+        let imports = LaunchState.importURLs
+        if !imports.isEmpty {
+            let review = SongImport.review(SongImport.read(imports), existing: store.songs)
+            if LaunchState.importSaves { review.newSongs.forEach(store.add) } else { LaunchRoute.importReview = review }
+        }
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)

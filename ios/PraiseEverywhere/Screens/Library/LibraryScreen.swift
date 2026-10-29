@@ -10,6 +10,8 @@ struct LibraryScreen: View {
     @State private var query = ""
     @State private var filter = "All"
     @State private var showAdd = false
+    /// Files read so far while an import is being prepared; nil when none is.
+    @State private var reading: ImportProgress?
 
     static func matches(_ song: Song, query: String) -> Bool {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -57,27 +59,65 @@ struct LibraryScreen: View {
             .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
         }
         .peSheet(isPresented: $showAdd, detent: .auto) {
-            AddSongSheet(onCombine: { showAdd = false; onOpen(.combine) }, onClose: { showAdd = false })
+            AddSongSheet(onImport: { showAdd = false; importFiles($0) }, onCombine: { showAdd = false; onOpen(.combine) }, onClose: { showAdd = false })
+        }
+        .overlay {
+            if let reading {
+                VStack(spacing: PESpace.s4) {
+                    PEProgressRing(value: reading.done, total: reading.total, size: 56)
+                    Text(reading.total > 0 ? "Reading \(reading.done) of \(reading.total) files" : "Reading files").peText(.body)
+                }
+                .padding(PESpace.s8)
+                .background(PEColor.surfaceRaised, in: RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
+                .shadow(color: .black.opacity(0.12), radius: 24, y: 8)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    /// Reads the picked files where they are, off the main thread, then opens the review. Nothing is saved until Save.
+    private func importFiles(_ urls: [URL]) {
+        reading = ImportProgress()
+        let existing = store.songs
+        Task.detached(priority: .userInitiated) {
+            let candidates = SongImport.read(urls) { done, total in
+                Task { @MainActor in reading = ImportProgress(done: done, total: total) }
+            }
+            let review = SongImport.review(candidates, existing: existing)
+            await MainActor.run {
+                reading = nil
+                onOpen(.importReview(review))
+            }
         }
     }
 }
 
-/// Add song: the three ways in; typing and importing come with later builds (PRE-9 pieces 5 and 6).
+struct ImportProgress: Equatable {
+    var done = 0
+    var total = 0
+}
+
+/// Add song: the three ways in; typing comes with a later build (PRE-9 piece 6), importing is piece 5.
 struct AddSongSheet: View {
+    var onImport: ([URL]) -> Void
     var onCombine: () -> Void
     var onClose: () -> Void
+    @State private var showImporter = false
 
     var body: some View {
         PESheetContent(title: "Add song", onClose: onClose) {
             PEListGroup(inset: false, separatorInset: 58) {
                 PEListRow(icon: "pencil-line", title: "Type or paste", subtitle: "ChordPro with a live preview · comes with a later build", accessory: .chevron)
                     .opacity(0.5).accessibilityHint("Not available yet")
-                PEListRow(icon: "file-down", iconBg: PEColor.palette("sky-500"), title: "Import ChordPro files",
-                          subtitle: "From Files or any app that shares ChordPro · comes with a later build", accessory: .chevron)
-                    .opacity(0.5).accessibilityHint("Not available yet")
+                PEListRow(icon: "file-down", iconBg: PEColor.palette("sky-500"), title: "Import song files",
+                          subtitle: "SongSelect chord sheets (PDF) or ChordPro files from Files, one song per CCLI number", accessory: .chevron) { showImporter = true }
                 PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",
                           subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
             }
+        }
+        // The picker opens over this sheet; presenting it after the sheet goes raced the dismissal and was dropped.
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: SongImport.contentTypes, allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { onImport(urls) }
         }
     }
 }
