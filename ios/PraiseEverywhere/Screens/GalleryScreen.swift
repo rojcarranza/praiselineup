@@ -260,7 +260,7 @@ struct MusicGallery: View {
         VStack(alignment: .leading, spacing: PESpace.s6) {
             label("ChordChart")
             PECard { PEChordChart(sections: GallerySamples.hymn, size: 18) }
-            PECard { PEChordChart(sections: Array(GallerySamples.hymn.prefix(1)), transpose: 2, credits: ["Key of A · stage mode"]) }
+            PECard { PEChordChart(sections: Array(GallerySamples.hymn.prefix(1)), display: ChordDisplay(writtenKey: "G", key: "A"), credits: ["Key of A · stage mode"]) }
             label("ChordDiagram")
             HStack(spacing: PESpace.s6) {
                 PEChordDiagram(name: "C", frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0], width: 110)

@@ -1,0 +1,121 @@
+import SwiftUI
+
+/// Key: the 12 keys, half steps and Original. "Just for you": the team key is untouched (PRD 6.1 C).
+struct KeySheet: View {
+    let song: Song
+    @Binding var key: String
+    var onClose: () -> Void
+
+    var body: some View {
+        PESheetContent(title: "Key", onClose: onClose) {
+            PEKeyPicker(value: $key, original: song.key)
+            Text("Just for you. The team still plays in \(song.key).").peText(.footnote, color: PEColor.textSecondary)
+                .padding(.top, 14).padding(.horizontal, 4)
+        }
+    }
+}
+
+/// Capo: fret 0 to 11, with what the shapes are and what they sound like.
+struct CapoSheet: View {
+    let key: String
+    @Binding var capo: Int
+    var onClose: () -> Void
+
+    var body: some View {
+        PESheetContent(title: "Capo", onClose: onClose) {
+            VStack(spacing: 16) {
+                PEStepper(value: $capo, caption: "fret", range: 0...11, size: 44)
+                PECard(variant: .tint) {
+                    Text(capoDescription(key: key, capo: capo)).peText(.callout, color: PEColor.accentSoftText)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity).padding(.top, 8).padding(.bottom, 4)
+        }
+    }
+}
+
+/// Display: A−/A+ (which turns Fit to screen off for this song), columns, Fit to screen, Lyrics only and Show notes.
+struct DisplaySheet: View {
+    let songID: String
+    let fittedSize: Int
+    let lyricsOnly: Bool
+    var onClose: () -> Void
+    @Environment(ChurchStore.self) private var store
+    @Environment(DisplaySettings.self) private var settings
+
+    private var prefs: SongPrefs { store.prefs(songID) }
+    private var size: Int { prefs.fit ? fittedSize : (prefs.size ?? fittedSize) }
+    private var smallest: Int { settings.smallestTextSize }
+    private var largest: Int { Int(ChartFitter.largestSize) }
+
+    var body: some View {
+        PESheetContent(title: "Display", onClose: onClose) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 10) {
+                    PEIconButton(icon: "a-arrow-down", variant: .secondary, label: "Smaller text") { step(-2) }.disabled(size <= smallest)
+                    Text("\(size) pt").peText(.headline).frame(maxWidth: .infinity).accessibilityLabel("\(size) points")
+                    PEIconButton(icon: "a-arrow-up", variant: .secondary, label: "Bigger text") { step(2) }.disabled(size >= largest)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Columns").peText(.footnote, color: PEColor.textSecondary)
+                    PESegmentedControl(["Auto", "1", "2"], selection: Binding(get: { prefs.columns == 0 ? "Auto" : "\(prefs.columns)" },
+                                                                            set: { v in store.update(songID) { $0.columns = Int(v) ?? 0 } }))
+                }
+                PEListGroup(inset: false) {
+                    PEListRow(title: "Fit to screen") { PESwitch(isOn: Binding(get: { prefs.fit }, set: { v in store.update(songID) { $0.fit = v } }), label: "Fit to screen") }
+                    PEListRow(title: "Lyrics only") { PESwitch(isOn: Binding(get: { lyricsOnlyNow }, set: { v in store.update(songID) { $0.lyricsOnly = v } }), label: "Lyrics only") }
+                    PEListRow(title: "Show notes") { PESwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes") }
+                }
+            }
+        }
+    }
+
+    private var lyricsOnlyNow: Bool { prefs.lyricsOnly ?? lyricsOnly }
+
+    /// A−/A+ sets a fixed size for this song and turns Fit off (tech spec 9), never below the smallest text size.
+    private func step(_ by: Int) {
+        let new = min(max(size + by, smallest), largest)
+        store.update(songID) { $0.fit = false; $0.size = new }
+    }
+}
+
+/// Chord: the diagram for the tapped chord, swipe for other fingerings. Shapes are bundled, so this works offline.
+struct ChordSheet: View {
+    let name: String
+    let capo: Int
+    var onClose: () -> Void
+    @State private var index = 0
+
+    var body: some View {
+        let shapes = ChordShapes.shared.shapes(forName: name)
+        PESheetContent(title: name + (capo > 0 ? " shape" : ""), onClose: onClose) {
+            VStack(spacing: 10) {
+                if shapes.isEmpty {
+                    Text("No diagram for \(name) yet.").peText(.body, color: PEColor.textSecondary).padding(30)
+                } else {
+                    TabView(selection: $index) {
+                        ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
+                            PEChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
+                                           barre: shape.barre, width: 170, showName: false)
+                                .tag(i)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .frame(height: 240)
+                    .accessibilityIdentifier("chord-diagram")
+                    if shapes.count > 1 {
+                        HStack(spacing: 6) {
+                            ForEach(0..<min(shapes.count, 6), id: \.self) { i in
+                                Capsule().fill(i == index ? PEColor.accent : PEColor.borderStrong).frame(width: i == index ? 18 : 6, height: 6)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                        Text("Swipe for other fingerings").peText(.footnote, color: PEColor.textSecondary)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity).padding(.bottom, 8)
+        }
+    }
+}

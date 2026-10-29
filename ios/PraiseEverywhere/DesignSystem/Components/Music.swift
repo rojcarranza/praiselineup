@@ -1,112 +1,40 @@
 import SwiftUI
 
-// MARK: Chord spelling for the chart component
-
-/// Shifts a chord name by semitones. Piece 2 replaces this with the full chord engine; the chart component only needs this much.
-enum PEChordSpelling {
-    static let sharpNames = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
-    static let flatNames = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
-    private static let base: [Character: Int] = ["C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11]
-
-    private static func shiftNote(_ note: String, by: Int, flats: Bool) -> String {
-        guard let first = note.first, let root = base[first] else { return note }
-        var index = root
-        if note.count > 1 { index += (note.last == "#" || note.last == "♯") ? 1 : -1 }
-        let i = ((index + by) % 12 + 12) % 12
-        return (flats ? flatNames : sharpNames)[i]
-    }
-
-    static func shift(_ chord: String, by: Int, flats: Bool) -> String {
-        guard by != 0 || chord.contains("#") || chord.contains("b") else { return chord }
-        let parts = chord.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        func split(_ s: String) -> (String, String)? {
-            guard let f = s.first, base[f] != nil else { return nil }
-            var n = String(f); var rest = s.dropFirst()
-            if let a = rest.first, a == "#" || a == "b" { n.append(a); rest = rest.dropFirst() }
-            return (n, String(rest))
-        }
-        guard let (root, quality) = split(parts[0]) else { return chord }
-        var out = shiftNote(root, by: by, flats: flats) + quality
-        if parts.count > 1, let (bass, tail) = split(parts[1]) { out += "/" + shiftNote(bass, by: by, flats: flats) + tail }
-        return out
-    }
-}
-
 // MARK: Chord chart
 
-struct PEChartLine: Hashable {
-    /// ChordPro text, chords in brackets: `A[G]mazing [G7]grace`.
-    var text: String
-    var note: String?
-}
-
-struct PEChartSection: Hashable, Identifiable {
-    var id = UUID()
-    var label: String?
-    var note: String?
-    var lines: [PEChartLine] = []
-    /// Set for a "Verse 1 again" marker instead of lines.
-    var repeatOf: String?
-}
-
-private struct ChartSegment: Hashable {
-    var chord: String?
-    var text: String
-}
-
-private func parseChordPro(_ line: String) -> [ChartSegment] {
-    var segments: [ChartSegment] = []
-    var chord: String?
-    var current = ""
-    var inChord = false
-    var buffer = ""
-    for ch in line {
-        if ch == "[" && !inChord { segments.append(ChartSegment(chord: chord, text: current)); current = ""; inChord = true; buffer = "" }
-        else if ch == "]" && inChord { chord = buffer; inChord = false }
-        else if inChord { buffer.append(ch) }
-        else { current.append(ch) }
-    }
-    segments.append(ChartSegment(chord: chord, text: current))
-    return segments.enumerated().filter { $0.offset > 0 || !$0.element.text.isEmpty }.map(\.element)
-}
-
+/// Draws a parsed ChordPro chart (ChordKit) at one text size, in one or two columns, with every chord spelled by `display`.
+/// Segments wrap one by one so a long line folds under itself and chords stay over their syllables (design ChordChart.jsx).
 struct PEChordChart: View {
-    var sections: [PEChartSection]
-    var transpose = 0
-    var capo = 0
-    var flats = false
+    var sections: [ChartSectionModel]
+    var display: ChordDisplay = .identity
     var lyricsOnly = false
     var showNotes = true
     var size: CGFloat = DesignTokens.chart["chart-size"]!
     var columns = 1
+    /// The sections of each column, from ChartFitter; nil splits `sections` evenly over `columns`.
+    var columnsContent: [[ChartSectionModel]]?
     var credits: [String] = []
     var onChordTap: ((String) -> Void)?
 
     var body: some View {
-        let cols = distribute(sections, into: max(1, columns))
+        let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
         VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .top, spacing: size * 2.2) {
-            ForEach(Array(cols.enumerated()), id: \.offset) { _, col in
-                VStack(alignment: .leading, spacing: size * 1.1) {
-                    ForEach(col) { section in sectionView(section) }
+            HStack(alignment: .top, spacing: size * 2.2) {
+                ForEach(Array(cols.enumerated()), id: \.offset) { _, col in
+                    VStack(alignment: .leading, spacing: size * 1.1) {
+                        ForEach(Array(col.enumerated()), id: \.offset) { _, section in sectionView(section) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            if !credits.isEmpty {
+                VStack(alignment: .leading, spacing: 2) { ForEach(credits, id: \.self) { Text($0).peText(.caption, color: PEColor.textTertiary) } }
+                    .padding(.top, PESpace.s4)
             }
         }
-        if !credits.isEmpty {
-            VStack(alignment: .leading, spacing: 2) { ForEach(credits, id: \.self) { Text($0).peText(.caption, color: PEColor.textTertiary) } }
-                .padding(.top, PESpace.s4)
-        }
-        }
     }
 
-    private func distribute(_ items: [PEChartSection], into n: Int) -> [[PEChartSection]] {
-        guard n > 1 else { return [items] }
-        let per = Int((Double(items.count) / Double(n)).rounded(.up))
-        return stride(from: 0, to: items.count, by: max(per, 1)).map { Array(items[$0..<min($0 + per, items.count)]) }
-    }
-
-    private func sectionView(_ s: PEChartSection) -> some View {
+    private func sectionView(_ s: ChartSectionModel) -> some View {
         VStack(alignment: .leading, spacing: size * 0.35) {
             if s.label != nil || (showNotes && s.note != nil) {
                 HStack(spacing: PESpace.s4) {
@@ -114,7 +42,7 @@ struct PEChordChart: View {
                         Text(label).font(PEFont.sans(700, size * 0.62, relativeTo: .caption)).tracking(size * 0.62 * 0.08)
                             .textCase(.uppercase).foregroundStyle(PEColor.sectionLabel).accessibilityAddTraits(.isHeader)
                     }
-                    if showNotes, let note = s.note { noteChip(note, scale: 0.72) }
+                    if showNotes, let note = s.note { noteChip(note) }
                 }
             }
             if let again = s.repeatOf {
@@ -128,37 +56,41 @@ struct PEChordChart: View {
         }
     }
 
-    private func noteChip(_ text: String, scale: CGFloat) -> some View {
-        Text(text).font(PEFont.display(size * scale, italic: true, relativeTo: .caption)).foregroundStyle(PEColor.note)
+    private func noteChip(_ text: String) -> some View {
+        Text(text).font(PEFont.display(size * 0.72, italic: true, relativeTo: .caption)).foregroundStyle(PEColor.note)
             .padding(.horizontal, 8).padding(.vertical, 1).background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
-    private func lineView(_ line: PEChartLine) -> some View {
-        let segs = parseChordPro(line.text)
-        let hasChords = !lyricsOnly && segs.contains { $0.chord != nil }
-        return PEFlowLayout(alignment: .bottom, spacing: size * 0.6) {
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(Array(segs.enumerated()), id: \.offset) { _, seg in
-                    VStack(alignment: .leading, spacing: 0) {
-                        if hasChords {
-                            let name = seg.chord.map { PEChordSpelling.shift($0, by: transpose - capo, flats: flats) }
-                            Group {
-                                if let name, let onChordTap {
-                                    Button { onChordTap(name) } label: { chordText(name) }.buttonStyle(.plain)
-                                } else {
-                                    chordText(name ?? " ")
-                                }
+    private func lineView(_ line: ChartLineModel) -> some View {
+        let hasChords = !lyricsOnly && line.hasChords
+        return PEFlowLayout(alignment: .bottom, spacing: 0) {
+            ForEach(Array(line.segments.enumerated()), id: \.offset) { _, seg in
+                VStack(alignment: .leading, spacing: 0) {
+                    if hasChords {
+                        let name = seg.chord.map(display.name(for:))
+                        Group {
+                            if let name, let onChordTap {
+                                Button { onChordTap(name) } label: { chordText(name) }.buttonStyle(.plain)
+                            } else {
+                                chordText(name ?? " ")
                             }
-                            .frame(minHeight: size * 1.25, alignment: .bottomLeading)
                         }
-                        Text(seg.text.isEmpty && hasChords ? " " : seg.text).font(PEFont.sans(400, size, relativeTo: .body)).foregroundStyle(PEColor.lyric)
+                        .frame(minHeight: size * 1.25, alignment: .bottomLeading)
                     }
-                    .fixedSize()
+                    Text(seg.text.isEmpty && hasChords ? " " : seg.text).font(PEFont.sans(400, size, relativeTo: .body)).foregroundStyle(PEColor.lyric)
+                }
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityText(seg, hasChords: hasChords))
+                // Read as text (a syllable is no button); a chord's diagram opens from an action instead of a tiny target.
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityActions {
+                    if hasChords, let name = seg.chord.map(display.name(for:)), let onChordTap {
+                        Button("Show chord diagram") { onChordTap(name) }
+                    }
                 }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityText(segs, hasChords: hasChords))
-            if showNotes, let note = line.note { noteChip(note, scale: 0.72) }
+            if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
         }
         .padding(.bottom, size * (hasChords ? 0.25 : 0.1))
     }
@@ -168,11 +100,18 @@ struct PEChordChart: View {
             .foregroundStyle(PEColor.chord).padding(.trailing, name == " " ? 0 : size * 0.35)
     }
 
-    private func accessibilityText(_ segs: [ChartSegment], hasChords: Bool) -> String {
-        segs.map { seg in
-            let chord = hasChords ? seg.chord.map { PEChordSpelling.shift($0, by: transpose - capo, flats: flats) } : nil
-            return [chord.map { "chord \($0)" }, seg.text].compactMap { $0 }.joined(separator: " ")
-        }.joined(separator: " ")
+    private func accessibilityText(_ seg: ChartSegmentModel, hasChords: Bool) -> String {
+        let chord = hasChords ? seg.chord.map(display.name(for:)) : nil
+        return [chord.map { "chord \($0)" }, seg.text.isEmpty ? nil : seg.text].compactMap { $0 }.joined(separator: " ")
+    }
+}
+
+enum ChartColumns {
+    /// Sections split as evenly as the design's reference did: the first column takes the extra one.
+    static func evenSplit(count: Int, columns: Int) -> [[Int]] {
+        guard columns > 1, count > 0 else { return [Array(0..<count)] }
+        let per = Int((Double(count) / Double(columns)).rounded(.up))
+        return stride(from: 0, to: count, by: max(per, 1)).map { Array($0..<min($0 + per, count)) }
     }
 }
 

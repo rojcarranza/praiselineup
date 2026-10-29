@@ -4,13 +4,22 @@ import UIKit
 @main
 struct PraiseEverywhereApp: App {
     @State private var settings = DisplaySettings()
+    @State private var store: ChurchStore
 
-    init() { PENavigationAppearance.apply() }
+    init() {
+        PENavigationAppearance.apply()
+        let settings = DisplaySettings()
+        let store = ChurchStore(reset: LaunchState.resetsStore)
+        if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
+        _settings = State(initialValue: settings)
+        _store = State(initialValue: store)
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(settings)
+                .environment(store)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
         }

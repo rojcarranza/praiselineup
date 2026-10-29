@@ -1,0 +1,410 @@
+import SwiftUI
+import UIKit
+
+enum SongSheet: Identifiable, Hashable {
+    case key, capo, display, chord(String)
+    var id: String {
+        switch self { case .key: "key"; case .capo: "capo"; case .display: "display"; case .chord(let c): "chord-\(c)" }
+    }
+}
+
+/// The song chart (PRD 7.3): title, badges, the fitted chart, Mark ready, and the five-button dock with its sheets.
+/// Drummers get the tempo panel instead of the dock; vocals start with lyrics only.
+struct SongScreen: View {
+    var focus: Binding<Bool>?
+
+    @Environment(ChurchStore.self) private var store
+    @Environment(DisplaySettings.self) private var settings
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var currentID: String
+    @State private var sheet: SongSheet?
+    @State private var chartArea: CGSize = .zero
+    @State private var headerHeight: CGFloat = 0
+    @State private var layout = ChartLayout(size: 18, pages: [[[]]])
+    @State private var page = 0
+    @State private var scroll = ScrollPosition(edge: .top)
+    @State private var scrollY: CGFloat = 0
+    @State private var userScrolling = false
+    @State private var lastTick: Date?
+    @State private var pageElapsed: TimeInterval = 0
+    @State private var appliedLaunchState = false
+    private let metronome = MetronomeEngine.shared
+
+    /// Height of the Mark ready row under the chart, kept out of the fitted area.
+    private static let readyBlock: CGFloat = 76
+    private static let pageDots: CGFloat = 30
+    private static let minimumFitHeight: CGFloat = 240
+
+    init(songID: String, focus: Binding<Bool>? = nil) {
+        self.focus = focus
+        _currentID = State(initialValue: songID)
+    }
+
+    var body: some View {
+        if let song = store.song(currentID) {
+            content(song)
+        } else {
+            ContentUnavailableView("Song not found", systemImage: "music.note")
+        }
+    }
+
+    // MARK: Derived state
+
+    private struct FitInputs: Equatable {
+        var songID: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
+        var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
+    }
+
+    private var wide: Bool { sizeClass == .regular }
+    private var margin: CGFloat { wide ? 32 : 20 }
+
+    private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
+        FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+                  fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
+                  smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide)
+    }
+
+    private func lyricsOnly(_ prefs: SongPrefs) -> Bool { prefs.lyricsOnly ?? (settings.myPart != .chords) }
+
+    private func display(_ song: Song, _ prefs: SongPrefs) -> ChordDisplay {
+        ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo)
+    }
+
+    private func refit(_ song: Song, _ prefs: SongPrefs) {
+        guard chartArea.width > 0 else { return }
+        let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
+        let fitter = ChartFitter(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs),
+                                 showNotes: prefs.showNotes, credits: song.credits, traits: traits)
+        let width = chartArea.width - margin * 2
+        let height = chartArea.height - headerHeight - 12
+        let smallest = CGFloat(settings.smallestTextSize)
+        // Too little room to fit anything (the drummer's panel on an iPhone): scroll at the smallest size instead of paging.
+        let fit = prefs.fit && height >= Self.minimumFitHeight
+        let fixed = prefs.fit ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
+        let new = fitter.layout(in: CGSize(width: width, height: max(height, 100)), smallest: smallest, columns: prefs.columns, fit: fit,
+                                fixedSize: fixed, tail: Self.readyBlock, pageInset: Self.pageDots)
+        if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
+    }
+
+    // MARK: Body
+
+    @ViewBuilder private func content(_ song: Song) -> some View {
+        let prefs = store.prefs(song.id)
+        let part = settings.myPart
+        let playing = metronome.isPlaying
+        let bpm = Binding<Int>(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) })
+        // A GeometryReader's size is the room inside the safe area, whether the chart scrolls under the dock or is paged above it.
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                if layout.isPaged { pagedChart(song, prefs) } else { scrollingChart(song, prefs) }
+            }
+            .onChange(of: geo.size, initial: true) { _, size in chartArea = size }
+        }
+        .background(PEColor.surfaceCard)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                if part == .drums {
+                    drumPanel(song, prefs, bpm: bpm)
+                } else {
+                    if playing { metronomeBar(song, prefs, bpm: bpm) }
+                    dock(song, prefs)
+                }
+            }
+            .frame(maxWidth: wide ? 500 : .infinity)
+            .padding(.horizontal, wide ? 0 : 12)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let focus {
+                ToolbarItem(placement: .topBarLeading) {
+                    PEIconButton(icon: focus.wrappedValue ? "minimize-2" : "maximize-2", variant: .secondary, size: 34,
+                                 label: focus.wrappedValue ? "Show lineup" : "Full screen chart") { withAnimation(PEMotion.easeOut) { focus.wrappedValue.toggle() } }
+                }
+                .sharedBackgroundVisibility(.hidden) // the design's plain circle, not a circle inside the bar's glass
+            }
+        }
+        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
+        .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
+        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
+        .onAppear { applyLaunchState(song, prefs) }
+        .onDisappear { if metronome.isPlaying { metronome.stop() } }
+        .background {
+            if playing && prefs.autoScroll && part != .drums {
+                TimelineView(.periodic(from: .now, by: 1 / 30)) { ctx in
+                    Color.clear.onChange(of: ctx.date) { _, date in autoScrollTick(date, song: song, prefs: prefs) }
+                }
+            }
+        }
+    }
+
+    // MARK: Chart
+
+    private func header(_ song: Song, _ prefs: SongPrefs) -> some View {
+        let key = prefs.key ?? song.key
+        let notTeam = key != song.key
+        let lyricsOnly = lyricsOnly(prefs)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(song.title).peText(.displayM).accessibilityAddTraits(.isHeader)
+            Text(song.subtitle).peText(.subhead, color: PEColor.textSecondary).padding(.top, 4).padding(.bottom, 10)
+            if settings.myPart == .drums, let note = song.stageNote {
+                Text(note).font(PEFont.sans(500, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.note)
+                    .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.bottom, 12)
+            }
+            if prefs.capo > 0 || notTeam || lyricsOnly {
+                PEFlowLayout(alignment: .center, spacing: 6) {
+                    if notTeam {
+                        Button { store.update(song.id) { $0.key = nil } } label: {
+                            PEBadge(text: "Not the team key · back to \(song.key)", tone: .warning, icon: "undo-2")
+                        }
+                        .buttonStyle(PEPressStyle()).accessibilityLabel("Not the team key. Back to \(song.key)")
+                    }
+                    if prefs.capo > 0 { PEBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
+                    if lyricsOnly { PEBadge(text: "Lyrics only") }
+                }
+                .padding(.bottom, 12)
+            }
+            Color.clear.frame(height: 6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
+    }
+
+    private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
+        PEChordChart(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+                     size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
+                     onChordTap: { sheet = .chord($0) })
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func readyRow(_ song: Song) -> some View {
+        HStack {
+            Spacer()
+            PEReadyCheck(ready: Binding(get: { store.isReady(song.id) }, set: { store.setReady($0, for: song.id) }), large: true)
+            Spacer()
+        }
+        .padding(.top, 20)
+    }
+
+    private func scrollingChart(_ song: Song, _ prefs: SongPrefs) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header(song, prefs)
+                chart(song, prefs, columns: layout.pages.first ?? [[]], credits: true)
+                readyRow(song)
+            }
+            .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
+        .onScrollPhaseChange { _, new in userScrolling = new == .interacting || new == .decelerating || new == .tracking }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func pagedChart(_ song: Song, _ prefs: SongPrefs) -> some View {
+        VStack(spacing: 0) {
+            header(song, prefs).padding(.horizontal, margin).padding(.top, 4)
+            TabView(selection: $page) {
+                ForEach(Array(layout.pages.enumerated()), id: \.offset) { i, columns in
+                    VStack(alignment: .leading, spacing: 0) {
+                        chart(song, prefs, columns: columns, credits: i == layout.pages.count - 1)
+                        if i == layout.pages.count - 1 { readyRow(song) }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, margin)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .tag(i)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .accessibilityLabel("Chart page \(page + 1) of \(layout.pages.count)")
+        }
+    }
+
+    // MARK: Dock and click
+
+    private func dock(_ song: Song, _ prefs: SongPrefs) -> some View {
+        let part = settings.myPart
+        let key = prefs.key ?? song.key
+        let lyricsOnly = lyricsOnly(prefs)
+        return HStack(spacing: 2) {
+            DockButton(label: "Key", value: key) { sheet = .key }
+            if part == .chords { DockButton(label: "Capo", value: prefs.capo > 0 ? "\(prefs.capo)" : "–") { sheet = .capo } }
+            DockButton(label: "Click", icon: "metronome", active: metronome.isPlaying) { toggleClick(song, prefs) }
+            if part == .chords {
+                DockButton(label: "Lyrics", icon: "mic-vocal", active: lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+            } else {
+                DockButton(label: "Chords", icon: "music-2", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+            }
+            DockButton(label: "Display", icon: "type") { sheet = .display }
+        }
+        .padding(5)
+        .peGlass(in: Capsule())
+        .accessibilityIdentifier("song-dock")
+    }
+
+    private func metronomeBar(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+            let position = metronome.beatPosition(at: ctx.date)
+            PEMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: metronome.isPlaying, beat: position?.beatInBar ?? -1,
+                           countIn: position?.isCountIn == true, autoScroll: prefs.autoScroll,
+                           onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
+                           onAutoScroll: { store.update(song.id) { $0.autoScroll.toggle() } })
+        }
+    }
+
+    private func drumPanel(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>) -> some View {
+        let songs = store.songs
+        let index = songs.firstIndex { $0.id == song.id } ?? 0
+        let next = index + 1 < songs.count ? songs[index + 1] : nil
+        let lyricsOnly = lyricsOnly(prefs)
+        return VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Spacer()
+                PEIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+                PEIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
+            }
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+                let position = metronome.beatPosition(at: ctx.date)
+                PETempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                             playing: metronome.isPlaying, beat: position?.beatInBar ?? -1,
+                             nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
+                             onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
+                             onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
+                             onNext: next.map { n in { currentID = n.id } },
+                             onSaveTeam: { store.setTeamBpm(bpm.wrappedValue, for: song.id) })
+            }
+        }
+    }
+
+    /// One tap starts the click at the song's tempo, or this person's practice tempo if they set one.
+    private func toggleClick(_ song: Song, _ prefs: SongPrefs) {
+        if metronome.isPlaying {
+            metronome.stop()
+        } else {
+            metronome.start(bpm: prefs.practiceBpm ?? song.bpm, beatsPerBar: song.beatsPerBar, countInBars: song.countInBars)
+            lastTick = nil; pageElapsed = 0
+        }
+    }
+
+    /// A practice tempo is personal: the team tempo stays as the leader saved it (PRD 6.1 C).
+    private func setPractice(_ bpm: Int, song: Song) {
+        let clamped = MetronomeEngine.clamp(bpm: bpm)
+        store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
+        if metronome.isPlaying { metronome.bpm = clamped }
+    }
+
+    // MARK: Auto-scroll
+
+    /// Lines per minute follow the tempo: a hymn line is about two bars (tech spec 8), paused while the person scrolls.
+    private func autoScrollTick(_ date: Date, song: Song, prefs: SongPrefs) {
+        defer { lastTick = date }
+        guard let last = lastTick, !userScrolling, metronome.beatPosition(at: date)?.isCountIn != true else { return }
+        let dt = date.timeIntervalSince(last)
+        let bpm = Double(prefs.practiceBpm ?? song.bpm)
+        let secondsPerLine = 60 / bpm * Double(song.beatsPerBar) * 2
+        if layout.isPaged {
+            let lines = max(1, layout.pages[min(page, layout.pages.count - 1)].flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) })
+            pageElapsed += dt
+            if pageElapsed >= secondsPerLine * Double(lines), page < layout.pages.count - 1 {
+                pageElapsed = 0
+                withAnimation(PEMotion.easeOutSlow) { page += 1 }
+            }
+        } else {
+            let lineHeight = layout.size * (lyricsOnly(prefs) ? 1.45 : 2.85)
+            let y = scrollY + lineHeight / secondsPerLine * dt
+            scroll.scrollTo(y: y)
+        }
+    }
+
+    // MARK: Launch state (screenshots and tests)
+
+    private func applyLaunchState(_ song: Song, _ prefs: SongPrefs) {
+        guard !appliedLaunchState, LaunchRoute.current.songID == song.id else { return }
+        appliedLaunchState = true
+        let state = LaunchState.current
+        if state.flag("playing") == true { toggleClick(song, prefs) }
+        if state.flag("focus") == true { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focus?.wrappedValue = true } }
+        if let p = state.int("page") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { page = p } }
+        if let s = state["sheet"] {
+            let parts = s.split(separator: ":", maxSplits: 1).map(String.init)
+            let item: SongSheet? = switch parts[0] {
+            case "key": .key
+            case "capo": .capo
+            case "display": .display
+            case "chord": parts.count > 1 ? .chord(parts[1]) : nil
+            default: nil
+            }
+            if let item { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheet = item } }
+        }
+    }
+
+    // MARK: Sheets
+
+    @ViewBuilder private func sheetView(_ item: SongSheet, song: Song, prefs: SongPrefs) -> some View {
+        let close = { sheet = nil }
+        switch item {
+        case .key:
+            KeySheet(song: song, key: Binding(get: { store.prefs(song.id).key ?? song.key }, set: { k in store.update(song.id) { $0.key = k == song.key ? nil : k } }), onClose: close)
+        case .capo:
+            CapoSheet(key: prefs.key ?? song.key, capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
+        case .display:
+            DisplaySheet(songID: song.id, fittedSize: Int(layout.size), lyricsOnly: lyricsOnly(prefs), onClose: close)
+        case .chord(let name):
+            ChordSheet(name: name, capo: prefs.capo, onClose: close)
+        }
+    }
+}
+
+/// One of the five dock buttons: a value (key, capo fret) or an icon over a small label.
+struct DockButton: View {
+    let label: String
+    var value: String?
+    var icon: String?
+    var active = false
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                if let icon {
+                    PEIcon(name: icon, size: 21, color: active ? PEColor.textOnAccent : PEColor.textPrimary)
+                } else {
+                    Text(value ?? "").font(PEFont.sans(700, 17, relativeTo: .body)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.chord)
+                }
+                Text(label).font(PEFont.sans(600, 10, relativeTo: .caption2)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.textPrimary).opacity(0.85)
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(active ? PEColor.accent : .clear, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PEPressStyle(dims: false))
+        .accessibilityLabel(value.map { "\(label), \($0)" } ?? label)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+}
+
+extension DynamicTypeSize {
+    var uiCategory: UIContentSizeCategory {
+        switch self {
+        case .xSmall: .extraSmall
+        case .small: .small
+        case .medium: .medium
+        case .large: .large
+        case .xLarge: .extraLarge
+        case .xxLarge: .extraExtraLarge
+        case .xxxLarge: .extraExtraExtraLarge
+        case .accessibility1: .accessibilityMedium
+        case .accessibility2: .accessibilityLarge
+        case .accessibility3: .accessibilityExtraLarge
+        case .accessibility4: .accessibilityExtraExtraLarge
+        case .accessibility5: .accessibilityExtraExtraExtraLarge
+        @unknown default: .large
+        }
+    }
+}

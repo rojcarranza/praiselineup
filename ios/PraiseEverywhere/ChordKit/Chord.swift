@@ -1,0 +1,63 @@
+import Foundation
+
+/// A chord symbol as written on a chart: root, quality text and an optional bass note.
+struct Chord: Hashable {
+    var root: Note
+    /// The text after the root: "", "m", "7", "sus4", "maj7", "add9" ...
+    var quality: String
+    var bass: Note?
+
+    /// Reads "F#m7/A", "Bb", "Dsus4". Returns nil for text that is not a chord ("N.C.", "|").
+    static func parse(_ text: String) -> Chord? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard let (root, rest) = Note.parse(trimmed) else { return nil }
+        let parts = rest.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+        let quality = parts.isEmpty ? "" : String(parts[0])
+        guard quality.allSatisfy({ !$0.isWhitespace }) else { return nil }
+        var bass: Note?
+        if parts.count > 1 {
+            guard let (b, _) = Note.parse(parts[1]) else { return nil }
+            bass = b
+        }
+        return Chord(root: root, quality: quality, bass: bass)
+    }
+
+    func name(ascii: Bool = false) -> String {
+        root.name(ascii: ascii) + quality + (bass.map { "/" + $0.name(ascii: ascii) } ?? "")
+    }
+
+    func transposed(_ t: Transposition) -> Chord {
+        Chord(root: t.apply(root), quality: quality, bass: bass.map(t.apply))
+    }
+
+    var isMinor: Bool { quality.hasPrefix("m") && !quality.hasPrefix("maj") }
+}
+
+/// Spells a chart's chords for the key a person plays in, with a capo if any (PRD 6.1 C).
+struct ChordDisplay: Hashable {
+    var transposition: Transposition
+
+    static let identity = ChordDisplay(transposition: .identity)
+
+    /// `writtenKey` is the song's key, `key` the one chosen, `capo` the fret: with a capo the chart shows shapes.
+    init(writtenKey: String, key: String, capo: Int = 0) {
+        let shapeKey = KeyNames.shifted(key, by: -capo)
+        transposition = Transposition(from: KeyNames.note(writtenKey), to: KeyNames.note(shapeKey))
+    }
+
+    init(transposition: Transposition) { self.transposition = transposition }
+
+    func name(for written: String) -> String {
+        guard let chord = Chord.parse(written) else { return written }
+        return chord.transposed(transposition).name()
+    }
+
+    func chord(for written: String) -> Chord? {
+        Chord.parse(written)?.transposed(transposition)
+    }
+}
+
+/// "Capo 2: play G shapes, sounds in A" (PRD 6.1 C).
+func capoDescription(key: String, capo: Int) -> String {
+    capo > 0 ? "Capo \(capo): play \(KeyNames.shifted(key, by: -capo)) shapes, sounds in \(key)" : "No capo. Chords show as they sound."
+}

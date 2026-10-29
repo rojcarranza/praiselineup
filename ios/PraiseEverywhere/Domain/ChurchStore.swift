@@ -1,0 +1,133 @@
+import Foundation
+import Observation
+
+/// What a person set on one song, kept on this device (PRD 6.1 C: key, capo, text size and lyrics-only are personal).
+struct SongPrefs: Codable, Hashable {
+    /// The key this person plays in; nil means the team key.
+    var key: String?
+    var capo = 0
+    /// nil follows My part: vocals and drums start with lyrics only.
+    var lyricsOnly: Bool?
+    var showNotes = true
+    /// Fit to screen picks the size; A−/A+ turn it off and set `size` (tech spec 9).
+    var fit = true
+    var size: Int?
+    /// 0 auto, 1 or 2.
+    var columns = 0
+    /// A personal practice tempo; nil means the team tempo.
+    var practiceBpm: Int?
+    var autoScroll = false
+}
+
+/// Everything the church keeps on this device: songs added here, each person's song settings, ready marks and team tempo changes.
+struct ChurchState: Codable {
+    var customSongs: [Song] = []
+    var prefs: [String: SongPrefs] = [:]
+    var ready: Set<String> = []
+    var teamBpm: [String: Int] = [:]
+}
+
+/// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
+@Observable
+@MainActor
+final class ChurchStore {
+    private(set) var state: ChurchState
+    private let fileURL: URL?
+
+    nonisolated static let defaultDirectory: URL? = {
+        try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            .appendingPathComponent("PraiseEverywhere", isDirectory: true)
+    }()
+
+    init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false) {
+        fileURL = directory?.appendingPathComponent("church.json")
+        if let dir = directory { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+        if reset, let fileURL { try? FileManager.default.removeItem(at: fileURL) }
+        if let fileURL, let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode(ChurchState.self, from: data) {
+            state = saved
+        } else {
+            state = ChurchState()
+        }
+    }
+
+    private func save() {
+        guard let fileURL else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }
+    }
+
+    // MARK: Songs
+
+    /// Starter songs, with any team tempo the leader saved, then the songs added on this device.
+    var songs: [Song] {
+        SampleChurch.songs.map { song in
+            var s = song
+            if let bpm = state.teamBpm[song.id] { s.bpm = bpm }
+            return s
+        } + state.customSongs
+    }
+
+    func song(_ id: String) -> Song? { songs.first { $0.id == id } }
+
+    func add(_ song: Song) {
+        state.customSongs.removeAll { $0.id == song.id }
+        state.customSongs.append(song)
+        save()
+    }
+
+    /// The team tempo everyone sees (the drummer's "Save for team").
+    func setTeamBpm(_ bpm: Int, for id: String) {
+        if let i = state.customSongs.firstIndex(where: { $0.id == id }) { state.customSongs[i].bpm = bpm } else { state.teamBpm[id] = bpm }
+        update(id) { $0.practiceBpm = nil }
+        save()
+    }
+
+    // MARK: Personal settings
+
+    func prefs(_ id: String) -> SongPrefs { state.prefs[id] ?? SongPrefs() }
+
+    func update(_ id: String, _ change: (inout SongPrefs) -> Void) {
+        var p = prefs(id)
+        change(&p)
+        state.prefs[id] = p
+        save()
+    }
+
+    func isReady(_ id: String) -> Bool { state.ready.contains(id) }
+
+    func setReady(_ ready: Bool, for id: String) {
+        if ready { state.ready.insert(id) } else { state.ready.remove(id) }
+        save()
+    }
+
+    // MARK: Combine songs
+
+    /// One section taken from a song, in the order the person chose.
+    struct CombinePick: Hashable {
+        var songID: String
+        var sectionIndex: Int
+    }
+
+    /// Builds the combined song (design MergeScreen): sections from both songs in order, all in `key`, credits from both kept.
+    static func combined(name: String, first: Song, second: Song, picks: [CombinePick], key: String, id: String = "mix-\(UUID().uuidString.prefix(8))") -> Song {
+        let songs = [first.id: first, second.id: second]
+        var chart = ChordProSong()
+        var sectionsOut: [ChartSectionModel] = []
+        for pick in picks {
+            guard let song = songs[pick.songID] else { continue }
+            let parsed = song.chart
+            guard parsed.sections.indices.contains(pick.sectionIndex) else { continue }
+            var section = parsed.sections[pick.sectionIndex]
+            if let again = section.repeatOf, let source = parsed.sections.first(where: { $0.label == again }) { section = source }
+            let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
+            sectionsOut.append(ChordPro.transposed(section, by: t))
+        }
+        chart.sections = sectionsOut
+        let time = first.time == second.time ? first.time : first.time
+        return Song(id: id, title: name, artist: [first.artist, second.artist].joined(separator: " / "), key: key, time: time, bpm: first.bpm,
+                    starter: false, combined: true,
+                    credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
+                    chordPro: ChordPro.write(chart), countInBars: first.countInBars)
+    }
+}

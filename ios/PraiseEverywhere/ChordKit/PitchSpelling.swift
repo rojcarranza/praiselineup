@@ -1,0 +1,116 @@
+import Foundation
+
+// ChordKit: note spelling and transposition (tech spec section 9). Pure Swift, no dependencies.
+
+/// A note letter with the pitch class of its natural.
+enum NoteLetter: Int, CaseIterable, Hashable {
+    case c, d, e, f, g, a, b
+
+    var naturalPitchClass: Int { [0, 2, 4, 5, 7, 9, 11][rawValue] }
+    var name: String { ["C", "D", "E", "F", "G", "A", "B"][rawValue] }
+
+    init?(_ character: Character) {
+        guard let i = ["C", "D", "E", "F", "G", "A", "B"].firstIndex(of: String(character).uppercased()) else { return nil }
+        self.init(rawValue: i)
+    }
+
+    func advanced(by steps: Int) -> NoteLetter {
+        NoteLetter(rawValue: ((rawValue + steps) % 7 + 7) % 7)!
+    }
+}
+
+/// A spelled note: a letter and an accidental (-2 double flat to 2 double sharp).
+struct Note: Hashable {
+    var letter: NoteLetter
+    var accidental: Int = 0
+
+    var pitchClass: Int { ((letter.naturalPitchClass + accidental) % 12 + 12) % 12 }
+
+    /// "F♯" or "B♭"; `ascii` gives the ChordPro form "F#" and "Bb".
+    func name(ascii: Bool = false) -> String {
+        let sharp = ascii ? "#" : "♯", flat = ascii ? "b" : "♭"
+        return letter.name + String(repeating: accidental > 0 ? sharp : flat, count: abs(accidental))
+    }
+
+    /// Reads a note at the start of `text` ("F#m7" gives F♯ and "m7"). Accepts #, b, ♯ and ♭.
+    static func parse<S: StringProtocol>(_ text: S) -> (note: Note, rest: S.SubSequence)? {
+        guard let first = text.first, let letter = NoteLetter(first) else { return nil }
+        var rest = text.dropFirst()
+        var accidental = 0
+        while let a = rest.first, accidental.magnitude < 2 {
+            if a == "#" || a == "♯" { accidental += 1 } else if a == "b" || a == "♭" { accidental -= 1 } else { break }
+            rest = rest.dropFirst()
+        }
+        return (Note(letter: letter, accidental: accidental), rest)
+    }
+
+    /// The same pitch spelled the way charts write it: no E♯, B♯, F♭ or C♭ and no double accidentals.
+    var simplified: Note {
+        if accidental == 0 { return self }
+        if accidental == 1, letter == .e || letter == .b { return Note(letter: letter.advanced(by: 1)) }
+        if accidental == -1, letter == .f || letter == .c { return Note(letter: letter.advanced(by: -1)) }
+        if abs(accidental) == 1 { return self }
+        let next = letter.advanced(by: accidental > 0 ? 1 : -1)
+        var diff = pitchClass - next.naturalPitchClass
+        diff = ((diff + 6) % 12 + 12) % 12 - 6
+        return Note(letter: next, accidental: diff).simplified
+    }
+}
+
+/// Moves notes from one key to another by letter steps and semitones, so every chord keeps a sensible spelling
+/// (G in C becomes A in D, not B♭♭; Em in G becomes F♯m in A).
+struct Transposition: Hashable {
+    var letterSteps: Int
+    var semitones: Int
+
+    static let identity = Transposition(letterSteps: 0, semitones: 0)
+
+    init(letterSteps: Int, semitones: Int) {
+        self.letterSteps = ((letterSteps % 7) + 7) % 7
+        self.semitones = ((semitones % 12) + 12) % 12
+    }
+
+    init(from: Note, to: Note) {
+        self.init(letterSteps: to.letter.rawValue - from.letter.rawValue, semitones: to.pitchClass - from.pitchClass)
+    }
+
+    var isIdentity: Bool { letterSteps == 0 && semitones == 0 }
+
+    func apply(_ note: Note) -> Note {
+        let letter = note.letter.advanced(by: letterSteps)
+        let pitchClass = (note.pitchClass + semitones) % 12
+        var accidental = pitchClass - letter.naturalPitchClass
+        accidental = ((accidental + 6) % 12 + 12) % 12 - 6
+        return Note(letter: letter, accidental: accidental).simplified
+    }
+}
+
+/// The 12 keys the design shows (KeyPicker): C D♭ D E♭ E F F♯ G A♭ A B♭ B.
+enum KeyNames {
+    static let all = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+    static let flatKeys: Set<String> = ["F", "B♭", "E♭", "A♭", "D♭"]
+
+    static func name(pitchClass: Int) -> String { all[((pitchClass % 12) + 12) % 12] }
+
+    /// The design's name for any key spelling: "Gb" and "F#" both give "F♯"; a minor key keeps its "m".
+    static func normalized(_ key: String) -> String {
+        guard let (note, rest) = Note.parse(key.trimmingCharacters(in: .whitespaces)) else { return key }
+        let minor = rest.hasPrefix("m") && !rest.hasPrefix("maj")
+        return name(pitchClass: note.pitchClass) + (minor ? "m" : "")
+    }
+
+    /// The note a key name stands for, in the design's spelling.
+    static func note(_ key: String) -> Note {
+        let base = key.hasSuffix("m") ? String(key.dropLast()) : key
+        guard let (parsed, _) = Note.parse(base) else { return Note(letter: .c) }
+        let design = name(pitchClass: parsed.pitchClass)
+        return Note.parse(design)!.note
+    }
+
+    static func index(of key: String) -> Int { all.firstIndex(of: normalized(key)) ?? 0 }
+
+    /// The key `semitones` away (the picker's half steps and the capo's shape key).
+    static func shifted(_ key: String, by semitones: Int) -> String { name(pitchClass: index(of: key) + semitones) }
+
+    static func usesFlats(_ key: String) -> Bool { flatKeys.contains(normalized(key)) }
+}

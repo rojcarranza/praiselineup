@@ -144,12 +144,17 @@ enum PESheetDetent { case auto, medium, large }
 
 extension View {
     func peSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PESheetDetent = .medium, @ViewBuilder content: @escaping () -> Sheet) -> some View {
-        sheet(isPresented: isPresented) {
-            content()
-                .presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(PERadius.sheet)
-                .presentationBackground(PEColor.surfaceRaised)
-        }
+        sheet(isPresented: isPresented) { content().peSheetPresentation(detent) }
+    }
+
+    func peSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PESheetDetent = .medium, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
+        sheet(item: item) { content($0).peSheetPresentation(detent) }
+    }
+
+    fileprivate func peSheetPresentation(_ detent: PESheetDetent) -> some View {
+        presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(PERadius.sheet)
+            .presentationBackground(PEColor.surfaceRaised)
     }
 }

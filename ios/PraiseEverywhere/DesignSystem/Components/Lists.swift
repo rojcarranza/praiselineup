@@ -107,6 +107,7 @@ struct PESongRow: View {
     var tempo: Int?
     var time: String?
     var starter = false
+    var combined = false
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
@@ -123,6 +124,7 @@ struct PESongRow: View {
                 HStack(spacing: PESpace.s3) {
                     Text(title).peText(.headline)
                     if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
+                    if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                 }
                 if !subtitle.isEmpty { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
             }

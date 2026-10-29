@@ -3,12 +3,23 @@ import SwiftUI
 struct PhoneShell: View {
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
+    @Binding var libraryPath: [LibraryRoute]
 
     var body: some View {
         TabView(selection: $section) {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title, systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
-                    if s == .sunday {
+                    if s == .library {
+                        NavigationStack(path: $libraryPath) {
+                            LibraryScreen { libraryPath.append($0) }
+                                .navigationDestination(for: LibraryRoute.self) { route in
+                                    switch route {
+                                    case .song(let id): SongScreen(songID: id)
+                                    case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                                    }
+                                }
+                        }
+                    } else if s == .sunday {
                         NavigationStack(path: $settingsPath) {
                             PlaceholderScreen(section: s)
                                 .toolbar {
@@ -35,10 +46,53 @@ struct PhoneShell: View {
 struct PadShell: View {
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
+    @Binding var libraryPath: [LibraryRoute]
+    @State private var libraryColumns: NavigationSplitViewVisibility = .all
+
+    /// Full screen chart hides the sidebar and the song list (design: focus).
+    private var focus: Binding<Bool> {
+        Binding(get: { libraryColumns == .detailOnly }, set: { libraryColumns = $0 ? .detailOnly : .all })
+    }
+
+    var body: some View {
+        if section == .library {
+            NavigationSplitView(columnVisibility: $libraryColumns) {
+                PadSidebar(section: $section)
+            } content: {
+                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { id } else { nil } }) { libraryPath = [$0] }
+                    .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+            } detail: {
+                NavigationStack {
+                    switch libraryPath.first {
+                    case .song(let id): SongScreen(songID: id, focus: focus).id(id)
+                    case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                    case nil:
+                        ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
+                            .background(PEColor.surfaceCard)
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else {
+            NavigationSplitView {
+                PadSidebar(section: $section)
+            } detail: {
+                NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
+                    if section == .settings { SettingsScreen() } else { PlaceholderScreen(section: section) }
+                }
+                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                .id(section)
+            }
+            .navigationSplitViewStyle(.balanced)
+        }
+    }
+}
+
+struct PadSidebar: View {
+    @Binding var section: AppSection
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        NavigationSplitView {
             List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
                     .accessibilityLabel("Praise Everywhere").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PESpace.s4)
@@ -65,14 +119,6 @@ struct PadShell: View {
                 .accessibilityElement(children: .combine)
             }
             .navigationSplitViewColumnWidth(236)
-        } detail: {
-            NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
-                if section == .settings { SettingsScreen() } else { PlaceholderScreen(section: section) }
-            }
-            .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
-            .id(section)
-        }
-        .navigationSplitViewStyle(.balanced)
     }
 }
 

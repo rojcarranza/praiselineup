@@ -17,6 +17,10 @@ struct PEIcon: View {
         "skip-forward": "forward.end.fill", "square": "stop.fill", "arrow-down-to-line": "arrow.down.to.line",
         "settings": "gearshape", "presentation": "play.rectangle", "moon-star": "moon.stars",
         "library": "books.vertical", "user": "person.crop.circle",
+        "layers": "square.3.layers.3d", "file-down": "arrow.down.doc", "pencil-line": "pencil.line", "chevrons-up-down": "chevron.up.chevron.down",
+        "chevron-up": "chevron.up", "chevron-down": "chevron.down", "maximize-2": "arrow.up.left.and.arrow.down.right",
+        "minimize-2": "arrow.down.right.and.arrow.up.left", "a-arrow-down": "textformat.size.smaller", "a-arrow-up": "textformat.size.larger",
+        "undo-2": "arrow.uturn.backward",
     ]
 
     let name: String

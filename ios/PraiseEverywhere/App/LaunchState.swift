@@ -1,0 +1,47 @@
+import Foundation
+
+/// Where the Library stack goes: a song chart or the Combine songs screen.
+enum LibraryRoute: Hashable {
+    case song(String)
+    case combine
+}
+
+/// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1`
+/// sets up the routed song for screenshots and tests. `-peResetStore` starts from an empty store first.
+struct LaunchState {
+    var values: [String: String] = [:]
+
+    static let current: LaunchState = {
+        guard let raw = UserDefaults.standard.string(forKey: "peState") else { return LaunchState() }
+        var values: [String: String] = [:]
+        for pair in raw.split(separator: ",") {
+            let kv = pair.split(separator: "=", maxSplits: 1)
+            if kv.count == 2 { values[String(kv[0])] = String(kv[1]) }
+        }
+        return LaunchState(values: values)
+    }()
+
+    static var resetsStore: Bool { CommandLine.arguments.contains("-peResetStore") }
+
+    subscript(_ key: String) -> String? { values[key] }
+    func flag(_ key: String) -> Bool? { values[key].map { $0 == "1" || $0 == "true" } }
+    func int(_ key: String) -> Int? { values[key].flatMap(Int.init) }
+
+    /// Writes the song settings the state names into the store, for the song the route opens.
+    @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {
+        if let part = values["part"].flatMap({ PEPart(rawValue: $0.capitalized) }) { settings.myPart = part }
+        if let size = int("smallest") { settings.smallestTextSize = size }
+        if let ready = flag("ready") { store.setReady(ready, for: songID) }
+        store.update(songID) { p in
+            if let key = values["key"] { p.key = KeyNames.normalized(key) }
+            if let capo = int("capo") { p.capo = capo }
+            if let v = flag("lyricsOnly") { p.lyricsOnly = v }
+            if let v = flag("notes") { p.showNotes = v }
+            if let v = flag("fit") { p.fit = v }
+            if let v = int("size") { p.size = v; p.fit = false }
+            if let v = int("columns") { p.columns = v }
+            if let v = int("practice") { p.practiceBpm = v }
+            if let v = flag("autoScroll") { p.autoScroll = v }
+        }
+    }
+}
