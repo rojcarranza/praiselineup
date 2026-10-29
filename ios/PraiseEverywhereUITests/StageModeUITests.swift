@@ -79,7 +79,13 @@ final class StageModeUITests: XCTestCase {
         app.terminate()
     }
 
-    func testPedalKeysMoveThroughTheLineup() {
+    func testPedalKeysMoveThroughTheLineup() throws {
+        // The iOS 27.1 simulator runtime (the iPhone Duo's) delivers no typeKey press to the app at all: the stage's key catcher,
+        // first responder in the key window, never sees a press, and a key typed into a text field lands nowhere while typeText
+        // still does. The keys are driven on the 27.0 runtime (the iPhone 18 Pro and the iPad); every key's mapping is in
+        // StageSessionTests either way.
+        try XCTSkipIf(ProcessInfo.processInfo.environment["SIMULATOR_RUNTIME_VERSION"] == "27.1",
+                      "the 27.1 simulator runtime delivers no key press from the harness to the app")
         let app = launch(route: "stage")
         XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
         XCTAssertTrue(position(app, 1).exists)

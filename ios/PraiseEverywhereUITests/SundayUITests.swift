@@ -20,13 +20,21 @@ final class SundayUITests: XCTestCase {
         XCTAssertTrue(element(app, "0 of 5 songs ready").waitForExistence(timeout: 10), "the ring did not show 0 of 5")
         XCTAssertTrue(app.staticTexts["5 songs left to practise"].exists)
         element(app, "song-holy").tap()
+        XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 10), "the song did not open")
+        // Mark ready sits under the chart's last page; on a short screen (the iPhone Duo's cover display) the hymn pages,
+        // so the pages are turned until it shows, as a person would.
         let mark = app.buttons["Mark ready"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 10), "the song did not open")
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
+        var turns = 0
+        while !mark.waitForExistence(timeout: 2), chart.exists, turns < 4 { chart.swipeLeft(); turns += 1 }
+        XCTAssertTrue(mark.exists, "Mark ready did not show after \(turns) page turns")
         mark.tap()
         XCTAssertTrue(app.buttons["Ready"].waitForExistence(timeout: 5))
-        // On an iPhone the song covers This Sunday; go back. On an iPad both are on screen.
+        // On an iPhone the song covers This Sunday; go back (the iPhone Duo's cover display puts the back button in a side rail,
+        // not a navigation bar). On an iPad both are on screen.
         if !element(app, "1 of 5 songs ready").waitForExistence(timeout: 2) {
-            app.navigationBars.buttons.firstMatch.tap()
+            let back = app.buttons["BackButton"]
+            if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         }
         XCTAssertTrue(element(app, "1 of 5 songs ready").waitForExistence(timeout: 5), "the ring did not move to 1 of 5")
         XCTAssertTrue(app.staticTexts["4 songs left to practise"].exists)
