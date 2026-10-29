@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct PhoneShell: View {
+    @Environment(ChurchStore.self) private var store
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
     var onStage: () -> Void
-    @Environment(ChurchStore.self) private var store
     /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack.
     @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
 
@@ -41,6 +41,10 @@ struct PhoneShell: View {
                                 }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                         }
+                    } else if s == .tools {
+                        NavigationStack { ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome) }
+                    } else if s == .team {
+                        NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }
                     } else {
                         NavigationStack { PlaceholderScreen(section: s) }
                     }
@@ -138,7 +142,12 @@ struct PadShell: View {
                 PadSidebar(section: $section)
             } detail: {
                 NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
-                    if section == .settings { SettingsScreen() } else { PlaceholderScreen(section: section) }
+                    switch section {
+                    case .settings: SettingsScreen()
+                    case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome)
+                    case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
+                    default: PlaceholderScreen(section: section)
+                    }
                 }
                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                 .id(section)
@@ -171,7 +180,7 @@ struct PadSidebar: View {
                     PEAvatar(name: store.me.name, size: 34)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
-                        Text("\(SampleChurch.churchName) · \(store.me.isLeader ? "Leader" : "Member")").peText(.caption, color: PEColor.textSecondary)
+                        Text("\(SampleChurch.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
                     }
                     Spacer(minLength: 0)
                 }

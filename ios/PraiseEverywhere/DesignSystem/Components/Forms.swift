@@ -44,6 +44,7 @@ struct PESegmentedControl<Value: Hashable>: View {
     let options: [PEOption<Value>]
     @Binding var selection: Value
     var compact = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 2) {
@@ -52,6 +53,9 @@ struct PESegmentedControl<Value: Hashable>: View {
                 Button { selection = o.value } label: {
                     Text(o.label)
                         .font(PEFont.sans(on ? 600 : 500, compact ? 13 : 14, relativeTo: .subheadline))
+                        // The design sets one line: at the default text size a long option ("Announcement" in a third of an
+                        // iPhone) shrinks a little instead of breaking; larger text sizes wrap so nothing is clipped.
+                        .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
                         .foregroundStyle(PEColor.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
                         .padding(.horizontal, PESpace.s5)
@@ -93,19 +97,24 @@ struct PETextField: View {
                 if multiline {
                     TextField(placeholder, text: $text, axis: .vertical).lineLimit(rows...(rows + 8))
                 } else {
-                    TextField(placeholder, text: $text)
+                    // The field itself fills the box's height, so the whole 44 pt box is the field's own target (the
+                    // accessibility audit measures the field, not the box around it).
+                    TextField(placeholder, text: $text).frame(minHeight: PELayout.hitMin)
                 }
             }
             .font(mono ? PEText.mono.font : PEText.body.font)
             .foregroundStyle(PEColor.textPrimary)
             .focused($focused)
-            .padding(.horizontal, 14).padding(.vertical, multiline ? 12 : 11)
+            .padding(.horizontal, 14).padding(.vertical, multiline ? 12 : 0)
             .frame(minHeight: PELayout.hitMin, alignment: .topLeading)
             .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(error != nil ? PEColor.danger : focused ? PEColor.accent : PEColor.borderSubtle, lineWidth: error != nil || focused ? 1.5 : 1)
             }
+            // A tap anywhere in the box, padding included, focuses the field, as it does in a native text field.
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .onTapGesture { focused = true }
             .shadow(color: focused && error == nil ? PEColor.focusRing : .clear, radius: 0, x: 0, y: 0)
             .animation(PEMotion.easeOutFast, value: focused)
             if let message = error ?? helper {
@@ -144,13 +153,15 @@ struct PEStepper: View {
     var caption: String?
     var range: ClosedRange<Int> = 0...999
     var size: CGFloat = 40
+    /// Shows "+2" for a value above zero (the player's semitones).
+    var signed = false
 
     var body: some View {
         HStack(spacing: 10) {
             round("minus", "Decrease", disabled: value <= range.lowerBound) { value -= 1 }
             VStack(spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text("\(value)").font(PEFont.sans(600, 22, relativeTo: .title2)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
+                    Text(signed && value > 0 ? "+\(value)" : "\(value)").font(PEFont.sans(600, 22, relativeTo: .title2)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
                     if let unit { Text(unit).font(PEFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary) }
                 }
                 if let caption { Text(caption).peText(.caption2, color: PEColor.textSecondary) }

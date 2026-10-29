@@ -7,6 +7,8 @@ struct Member: Hashable, Codable, Identifiable {
     var id: String { name }
     var firstName: String { String(name.split(separator: " ").first ?? Substring(name)) }
     var isLeader: Bool { role.hasPrefix("Leader") }
+    /// "Leader" or "Member", as Settings and the iPad sidebar show it under the name (design SettingsScreen, IPadApp).
+    var roleLabel: String { isLeader ? "Leader" : "Member" }
 }
 
 /// The parts a service needs filled, in the design's order, with their icons.

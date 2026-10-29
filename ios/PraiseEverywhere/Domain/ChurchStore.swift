@@ -28,10 +28,13 @@ struct ChurchState: Codable {
     var teamBpm: [String: Int] = [:]
     /// nil means the sample schedule, until a leader changes it.
     var services: [Service]?
-    /// nil means the first person in the sample band (the leader); a later build's first run sets it.
+    /// Who this person is; nil until first run (Welcome and Join) says, when the sample leader stands in. Optional so a
+    /// store saved before piece 4 still reads.
     var memberName: String?
     /// The announcement text this person dismissed from This Sunday.
     var dismissedAnnouncement: String?
+    /// The team feed, seeded with the sample posts when the store is first made.
+    var team: TeamState?
 }
 
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
@@ -55,9 +58,16 @@ final class ChurchStore {
         } else {
             state = ChurchState()
         }
+        if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
     }
 
-    private func save() {
+    /// Changes the state and saves it; the extensions in other files write through here.
+    func mutate(_ change: (inout ChurchState) -> Void) {
+        change(&state)
+        save()
+    }
+
+    func save() {
         guard let fileURL else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

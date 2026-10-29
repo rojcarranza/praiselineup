@@ -28,7 +28,10 @@ struct RootView: View {
     var body: some View {
         let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
         Group {
-            if sizeClass == .compact {
+            if store.identity == nil {
+                // First run: Welcome until you join or create a church (piece 4).
+                WelcomeScreen(step: LaunchRoute.current.firstRun ?? .welcome) { store.setIdentity($0) }
+            } else if sizeClass == .compact {
                 PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage)
             } else {
                 PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage)
@@ -41,7 +44,8 @@ struct RootView: View {
     }
 }
 
-/// Launch argument `-peRoute sunday|schedule|stage|library|tools|team|settings|gallery|gallery-<group>|song-<id>|combine|import`.
+/// Launch argument `-peRoute sunday|schedule|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|settings|
+/// gallery|gallery-<group>|song-<id>|combine|import|welcome|join`.
 struct LaunchRoute {
     /// The review of the files `-peImport` named, read by the app at launch before the route is built.
     nonisolated(unsafe) static var importReview: ImportReview?
@@ -51,13 +55,22 @@ struct LaunchRoute {
     var libraryPath: [LibraryRoute] = []
     var sundayPath: [SundayRoute] = []
     var stage = false
+    var toolSegment: ToolSegment?
+    var teamSegment: TeamSegment?
+    /// `welcome` or `join` opens first run even when the store already knows who this person is.
+    var firstRun: FirstRunStep?
 
     var songID: String? { if case .song(let id)? = libraryPath.first { id } else { nil } }
+    static var isRouted: Bool { UserDefaults.standard.string(forKey: "peRoute") != nil }
 
     static let current: LaunchRoute = {
         guard let raw = UserDefaults.standard.string(forKey: "peRoute") else { return LaunchRoute() }
         if raw == "schedule" { return LaunchRoute(section: .sunday, sundayPath: [.schedule]) }
         if raw == "stage" { return LaunchRoute(section: .sunday, stage: true) }
+        if raw == "welcome" { return LaunchRoute(firstRun: .welcome) }
+        if raw == "join" { return LaunchRoute(firstRun: .join) }
+        if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment(rawValue: String(raw.dropFirst(6)).capitalized)) }
+        if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])

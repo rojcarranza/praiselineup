@@ -1,8 +1,20 @@
 import SwiftUI
 
-/// The schedule (design ScheduleView): each Sunday with its time, lineup state and open seats, who plays what, and for the
-/// leader an Edit button into the assign sheet and Add service. A member sees "You're on" and a way to tell the leader.
+/// The schedule (design ScheduleView) on its own screen from This Sunday; the Team tab's Schedule segment shows the same list.
 struct ScheduleScreen: View {
+    var body: some View {
+        ScrollView {
+            ScheduleList().padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
+        }
+        .background(PEColor.bgApp)
+        .navigationTitle("Schedule")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Each Sunday with its time, lineup state and open seats, who plays what, and for the leader an Edit button into the
+/// assign sheet and Add service. A member sees "You're on" and a way to tell the leader.
+struct ScheduleList: View {
     @Environment(ChurchStore.self) private var store
     @State private var editing: Service?
     @State private var cantMakeIt = false
@@ -12,24 +24,18 @@ struct ScheduleScreen: View {
     var body: some View {
         let services = store.services
         let mineCount = services.filter { !store.myRoles(in: $0).isEmpty }.count
-        ScrollView {
-            VStack(spacing: PESpace.s5) {
-                HStack(spacing: PESpace.s4) {
-                    Text("\(services.first?.monthName ?? "") · you serve \(mineCount) of \(services.count)")
-                        .font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-                    if store.isLeader { PEButton(title: "Add service", variant: .tinted, size: .sm, icon: "plus") { store.addService() } }
-                }
-                .padding(.horizontal, 4)
-                ForEach(services) { service in
-                    ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = true })
-                }
+        VStack(spacing: PESpace.s5) {
+            HStack(spacing: PESpace.s4) {
+                Text("\(services.first?.monthName ?? "") · you serve \(mineCount) of \(services.count)")
+                    .font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if store.isLeader { PEButton(title: "Add service", variant: .tinted, size: .sm, icon: "plus") { store.addService() } }
             }
-            .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
+            .padding(.horizontal, 4)
+            ForEach(services) { service in
+                ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = true })
+            }
         }
-        .background(PEColor.bgApp)
-        .navigationTitle("Schedule")
-        .navigationBarTitleDisplayMode(.inline)
         .peSheet(item: $editing, detent: .large) { service in
             AssignSheet(service: service, onClose: { editing = nil }) { assignments in
                 store.assign(assignments, to: service.id)

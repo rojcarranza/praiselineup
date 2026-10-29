@@ -17,6 +17,11 @@ struct PraiseEverywhereApp: App {
         }
         LaunchState.current.applyChurch(to: store, settings: settings)
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
+        // A routed launch (tests and pictures) skips first run as the leader, or as the member with `-peIdentity member`.
+        if store.identity == nil, LaunchRoute.isRouted, LaunchRoute.current.firstRun == nil {
+            store.setIdentity(UserDefaults.standard.string(forKey: "peIdentity") == "member" ? .member : .leader)
+        }
+        if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
     }
@@ -41,6 +46,10 @@ enum PENavigationAppearance {
         appearance.configureWithTransparentBackground()
         if let large { appearance.largeTitleTextAttributes = [.font: large, .foregroundColor: PEColor.uiColor("text-primary")] }
         if let inline { appearance.titleTextAttributes = [.font: inline, .foregroundColor: PEColor.uiColor("text-primary")] }
+        if let subtitle = UIFont(name: "Figtree-SemiBold", size: PEText.footnote.token.size) {
+            appearance.largeSubtitleTextAttributes = [.font: subtitle, .foregroundColor: PEColor.uiColor("text-secondary")]
+            appearance.subtitleTextAttributes = [.font: subtitle, .foregroundColor: PEColor.uiColor("text-secondary")]
+        }
         UINavigationBar.appearance().standardAppearance = appearance
         UINavigationBar.appearance().scrollEdgeAppearance = appearance
     }
