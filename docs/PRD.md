@@ -557,7 +557,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 ## 15. Assumptions
 
 1. The App Store subtitle is "Worship team chords & practice" (30 characters, the limit), so search finds the app despite the generic name.
-2. The team's iPhones and iPads can run iOS and iPadOS 27.1, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
+2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
 3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
 4. Prayer requests expire after 30 days unless the author keeps them.
 5. No start date is set; release times count from the day work starts.

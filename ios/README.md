@@ -1,6 +1,6 @@
 # Praise Everywhere iOS app
 
-SwiftUI app for iPhone and iPad (iOS and iPadOS 27.1 minimum). Build with Xcode 27.1.
+SwiftUI app for iPhone and iPad (iOS and iPadOS 27.0 minimum). Build with Xcode 27.1.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer

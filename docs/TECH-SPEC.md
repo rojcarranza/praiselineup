@@ -32,7 +32,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of the Praise Everywher
 
 | Layer | Choice | Why |
 |---|---|---|
-| Language and UI | Swift 6, SwiftUI, Observation; iOS and iPadOS 27.1 minimum, built with Xcode 27.1; Liquid Glass through `glassEffect` with no older fallback | Native performance and Apple frameworks. Assumption: the team's devices run 27.1 or later |
+| Language and UI | Swift 6, SwiftUI, Observation; iOS and iPadOS 27.0 minimum, built with Xcode 27.1; Liquid Glass through `glassEffect` with no older fallback | Native performance and Apple frameworks. Assumption: the team's devices run 27.0 or later |
 | Type | Figtree (text) and Newsreader (large titles), static TTF files with their OFL texts in the app bundle (`ios/PraiseEverywhere/DesignSystem/Fonts`) | The design system's choice (PRE-9). Figtree is generated from its OFL variable source, because the delivered woff2 held a single weight |
 | Design tokens | `ios/Tools/generate_tokens.py` turns `design-system/delivered/tokens/*.css` into `DesignTokens.generated.swift`; a unit test re-reads the CSS and fails on any difference | One source for colours, sizes and timings |
 | Backend client | `PraiseAPIClient`, generated from the backend's `openapi.yaml` by Apple's Swift OpenAPI Generator, with its URLSession transport (sources 6 and 11) | The app and the server share the same generated types |
