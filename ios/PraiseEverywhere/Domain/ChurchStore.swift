@@ -20,7 +20,7 @@ struct SongPrefs: Codable, Hashable {
 }
 
 /// Everything the church keeps on this device: songs added here, each person's song settings, ready marks, team tempo changes,
-/// the schedule and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
+/// the schedule, the leader's lineups and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
 struct ChurchState: Codable {
     var customSongs: [Song] = []
     var prefs: [String: SongPrefs] = [:]
@@ -35,6 +35,10 @@ struct ChurchState: Codable {
     var dismissedAnnouncement: String?
     /// The team feed, seeded with the sample posts when the store is first made.
     var team: TeamState?
+    /// The leader's lineups by service id (piece 6); nil means the sample lineup for this Sunday and none for the others.
+    var lineups: [String: Lineup]?
+    /// The versions of each song saved from the song editor, by song id.
+    var revisions: [String: [SongRevision]]?
 }
 
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
@@ -131,9 +135,6 @@ final class ChurchStore {
 
     /// The next service: the first on the schedule.
     var thisSunday: Service { services[0] }
-
-    /// This Sunday's songs in order; a song that was removed from the library is skipped.
-    var lineup: [Song] { SampleChurch.lineup.compactMap(song) }
 
     func myRoles(in service: Service) -> [ServiceRole] { service.roles(of: me.name) }
 

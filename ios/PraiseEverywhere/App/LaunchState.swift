@@ -1,15 +1,18 @@
 import Foundation
 
-/// Where the Library stack goes: a song chart, the Combine songs screen or the review of files being imported.
+/// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, or the song
+/// editor (nil for a new song, an id to edit that song).
 enum LibraryRoute: Hashable {
     case song(String)
     case combine
     case importReview(ImportReview)
+    case songEditor(String?)
 }
 
 /// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1`
 /// sets up the routed song for screenshots and tests, and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
-/// sets up This Sunday and stage mode. `-peResetStore` starts from an empty store first.
+/// sets up This Sunday and stage mode; `editor=sample` pastes PRD 7.5's Amazing Grace into the song editor. `-peResetStore`
+/// starts from an empty store first.
 struct LaunchState {
     var values: [String: String] = [:]
 

@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// Where the Sunday stack goes: a lineup song's chart or the schedule.
+/// Where the Sunday stack goes: a lineup song's chart, the schedule or the leader's lineup editor.
 enum SundayRoute: Hashable {
     case song(String)
     case schedule
+    case lineupEditor
 }
 
 /// This Sunday (PRD 7.1 screen 6, design SundayScreen): the service, a banner, ready progress, Start stage mode, the lineup
@@ -112,25 +113,61 @@ struct SundayScreen: View {
                         if store.isLeader { editTeam }
                     }
                 }
-                PEButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage)
+                PEButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage).disabled(songs.isEmpty)
             }
         }
     }
 
     // MARK: Lineup
 
-    /// Drummers see the tempo in the chip and the feel under the title (design SundayScreen).
+    /// Drummers see the tempo in the chip and the feel under the title (design SundayScreen). The leader edits the lineup here
+    /// (piece 6, wireframe screen 8), or builds one when this Sunday has none yet.
     private func lineup(_ songs: [Song]) -> some View {
         let drums = settings.myPart == .drums
-        return PEListGroup(header: "Lineup · \(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
-            ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
-                PESongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
-                          keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
-                          ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
-                    .background(selection == song.id ? PEColor.surfaceSunken : .clear)
-                    .accessibilityIdentifier("song-\(song.id)")
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: PESpace.s4) {
+                Text("Lineup · \(songs.count) song\(songs.count == 1 ? "" : "s")").font(PEFont.sans(600, 13, relativeTo: .footnote))
+                    .foregroundStyle(PEColor.textSecondary).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
+                if store.isLeader && !songs.isEmpty {
+                    Button { onOpen(.lineupEditor) } label: {
+                        HStack(spacing: 4) {
+                            PEIcon(name: "pencil", size: 14, color: PEColor.accent)
+                            Text("Edit lineup").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PEPressStyle()).accessibilityLabel("Edit lineup")
+                }
+            }
+            .padding(.horizontal, PESpace.s6)
+            if songs.isEmpty {
+                PECard {
+                    VStack(alignment: .leading, spacing: PESpace.s4) {
+                        Text("No lineup yet").peText(.headline)
+                        Text(store.isLeader ? "Add this Sunday's songs from the library and publish them to the team."
+                             : "\(leaderFirst) hasn't published this Sunday's songs yet.").peText(.subhead, color: PEColor.textSecondary)
+                        if store.isLeader { PEButton(title: "Build lineup", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
+                    }
+                }
+            } else {
+                PEListGroup(inset: false) {
+                    ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
+                        PESongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
+                                  keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
+                                  ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
+                            .background(selection == song.id ? PEColor.surfaceSunken : .clear)
+                            .accessibilityIdentifier("song-\(song.id)")
+                    }
+                }
             }
         }
+    }
+
+    /// This Sunday's leader by first name, for the script note and the empty lineup.
+    private var leaderFirst: String {
+        let name = store.thisSunday.member(for: .leader) ?? SampleChurch.scriptNote.from
+        return name.split(separator: " ").first.map(String.init) ?? "The leader"
     }
 
     private func avatars(_ team: [Member]) -> some View {
@@ -156,17 +193,37 @@ struct SundayScreen: View {
         .buttonStyle(PEPressStyle()).accessibilityLabel("Edit team")
     }
 
-    private var scriptNote: some View {
-        let first = SampleChurch.scriptNote.from.split(separator: " ").first.map(String.init) ?? "Leader"
-        return PECard(variant: .tint, padding: PESpace.s6) {
-            HStack(alignment: .top, spacing: 12) {
-                PEIcon(name: "scroll-text", size: 20, color: PEColor.accent)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(first)'s script note").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accentSoftText)
-                    Text(SampleChurch.scriptNote.text).peText(.subhead)
+    /// The leader's script note and reference link from the lineup (piece 6); nothing when the lineup has none.
+    @ViewBuilder private var scriptNote: some View {
+        let lineup = store.lineup(for: store.thisSunday.id)
+        let note = lineup.scriptNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let link = lineup.link.flatMap { URL(string: $0) }
+        if !note.isEmpty || link != nil {
+            PECard(variant: .tint, padding: PESpace.s6) {
+                VStack(alignment: .leading, spacing: PESpace.s4) {
+                    if !note.isEmpty {
+                        HStack(alignment: .top, spacing: 12) {
+                            PEIcon(name: "scroll-text", size: 20, color: PEColor.accent)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("\(leaderFirst)'s script note").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accentSoftText)
+                                Text(note).peText(.subhead)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    if let link {
+                        Link(destination: link) {
+                            HStack(spacing: 12) {
+                                PEIcon(name: "presentation", size: 20, color: PEColor.accent)
+                                Text("Reference link").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                                Text(link.host() ?? link.absoluteString).peText(.footnote, color: PEColor.textSecondary).lineLimit(1)
+                            }
+                            .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Reference link, \(link.host() ?? link.absoluteString)")
+                    }
                 }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 }

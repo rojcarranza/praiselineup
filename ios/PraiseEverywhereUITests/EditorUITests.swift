@@ -1,0 +1,138 @@
+import XCTest
+
+/// Intent (captain's plan PRE-9, piece 6 done-when): "pasting the Amazing Grace text from PRD 7.5 and filling the credits saves a
+/// song that search finds" (typed here, as the editor's other way in), the leader's Edit on a church song keeps its chart, and
+/// "a lineup can be built, reordered and published, and a lineup tempo leaves the song's own tempo alone".
+final class EditorUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    /// PRD 7.5's sample song, typed as a person would.
+    private static let amazingGrace = """
+    {title: Amazing Grace}
+    {lyricist: John Newton}
+    {key: G}
+    {tempo: 72}
+    {time: 3/4}
+    {start_of_verse}
+    A[G]mazing [G7]grace, how [C]sweet the [G]sound
+    That [G]saved a [Em]wretch like [D]me
+    {end_of_verse}
+    """
+
+    private func launch(route: String, state: String = "", reset: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + (reset ? ["-peResetStore"] : [])
+        if !state.isEmpty { app.launchArguments += ["-peState", state] }
+        app.launch()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// Swipes the page until the element can be tapped (the page is longer than an iPhone, and a keyboard may cover it).
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+        XCTAssertTrue(element.isHittable, "\(element) is not reachable")
+    }
+
+    private func back(_ app: XCUIApplication) {
+        let back = app.buttons["BackButton"]
+        if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+    }
+
+    func testTypingAmazingGraceAndFillingTheCreditsSavesASongSearchFinds() {
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until the chart and credits are there")
+        // The copyright line first, below the fold, so the keyboard never covers it afterwards.
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        reveal(copyright, in: app)
+        copyright.tap()
+        copyright.typeText("Public domain")
+        for _ in 0..<6 where !editor.isHittable { app.swipeDown() }
+        editor.tap()
+        editor.typeText(Self.amazingGrace)
+        // The typed directives filled the title and the writers; the live preview shows the song.
+        XCTAssertTrue(app.textFields["Amazing Grace"].waitForExistence(timeout: 5) || app.textFields.matching(NSPredicate(format: "value == 'Amazing Grace'")).firstMatch.exists,
+                      "the title field did not fill from the title directive")
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the new song's chart did not open")
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 72 BPM"].exists)
+
+        // The leader's Edit opens the same song with its revision; a tempo change saves and the chart keeps its chords.
+        app.buttons["Edit song"].tap()
+        XCTAssertTrue(app.staticTexts["Revision history"].waitForExistence(timeout: 10) || revealed(app, "Revision history"), "the editor did not show the saved revision")
+        let tempo = element(app, "editor-tempo")
+        reveal(tempo, in: app)
+        app.buttons["Increase"].tap()
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].waitForExistence(timeout: 10), "the edited tempo did not show on the chart")
+        XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its key")
+
+        // The Library's search and Church filter find the typed song. On an iPhone the chart covers the Library; on an iPad both show.
+        let search = app.textFields["Title, artist or key"]
+        if !search.exists { back(app) }
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library did not show")
+        app.buttons["Church"].tap()
+        search.tap()
+        search.typeText("Newton")
+        XCTAssertTrue(element(app, "song-typed-amazinggrace").waitForExistence(timeout: 5), "search did not find the typed song")
+        XCTAssertTrue(app.staticTexts["1 song"].exists, "the starter hymn of the same name is not a church song")
+        app.terminate()
+    }
+
+    private func revealed(_ app: XCUIApplication, _ text: String) -> Bool {
+        for _ in 0..<6 where !app.staticTexts[text].exists { app.swipeUp() }
+        return app.staticTexts[text].exists
+    }
+
+    func testLeaderBuildsReordersAndPublishesTheLineup() {
+        let app = launch(route: "lineup-editor")
+        XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 10), "the lineup editor did not open on this Sunday's five songs")
+        XCTAssertTrue(app.staticTexts["Published"].exists, "the sample lineup starts published")
+        // Build: take Amazing Grace out, then add it back from the library.
+        let remove = app.buttons["Remove Amazing Grace"]
+        reveal(remove, in: app)
+        remove.tap()
+        XCTAssertTrue(app.staticTexts["Songs · 4"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Draft"].exists, "an edit makes the lineup a draft")
+        for _ in 0..<6 where !app.buttons["Add from library"].isHittable { app.swipeDown() }
+        app.buttons["Add from library"].tap()
+        let grace = element(app, "add-grace")
+        XCTAssertTrue(grace.waitForExistence(timeout: 5), "the library sheet did not show the song that is out")
+        XCTAssertFalse(element(app, "add-holy").exists, "a song already in the lineup is not offered")
+        grace.tap()
+        XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 5))
+        // Reorder: Come Thou Fount to the top.
+        app.buttons["Move Come Thou Fount up"].tap()
+        XCTAssertTrue(element(app, "lineup-fount").frame.minY < element(app, "lineup-holy").frame.minY, "Come Thou Fount did not move above Holy, Holy, Holy")
+        // This Sunday's tempo for Amazing Grace: 74, two steps up from its own 72.
+        let graceRow = element(app, "lineup-grace")
+        reveal(graceRow, in: app)
+        graceRow.tap()
+        XCTAssertTrue(app.buttons["Save for this Sunday"].waitForExistence(timeout: 5), "the song's sheet did not open")
+        app.buttons["Increase"].tap()
+        app.buttons["Increase"].tap()
+        app.buttons["Save for this Sunday"].tap()
+        XCTAssertTrue(app.staticTexts["74 BPM"].waitForExistence(timeout: 5), "the row did not show this Sunday's tempo")
+        // Publish.
+        let publish = app.buttons["Publish and notify the team"]
+        reveal(publish, in: app)
+        publish.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published on this'")).firstMatch.waitForExistence(timeout: 5), "the lineup did not publish")
+
+        // This Sunday shows the new order and tempo; the library keeps the song's own tempo.
+        back(app)
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5), "This Sunday did not come back")
+        let fount = element(app, "song-fount"), holy = element(app, "song-holy")
+        XCTAssertTrue(fount.exists && holy.exists)
+        XCTAssertTrue(fount.frame.minY < holy.frame.minY, "This Sunday does not show Come Thou Fount first")
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 74 BPM"].exists, "This Sunday does not show the lineup's tempo")
+        app.terminate()
+        let library = launch(route: "library", reset: false)
+        XCTAssertTrue(library.staticTexts["John Newton · 3/4 · 72 BPM"].waitForExistence(timeout: 10), "the library's own tempo changed")
+        library.terminate()
+    }
+}

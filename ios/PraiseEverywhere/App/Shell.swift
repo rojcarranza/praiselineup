@@ -21,6 +21,7 @@ struct PhoneShell: View {
                                     case .song(let id): SongScreen(songID: id)
                                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
                                     case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                                    case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
                                     }
                                 }
                         }
@@ -35,9 +36,14 @@ struct PhoneShell: View {
                                 }
                                 .navigationDestination(for: SundayRoute.self) { route in
                                     switch route {
-                                    case .song(let id): SongScreen(songID: id)
+                                    case .song(let id): SongScreen(songID: id, inLineup: true)
                                     case .schedule: ScheduleScreen()
+                                    case .lineupEditor: LineupEditorScreen()
                                     }
+                                }
+                                // The leader's Edit on a lineup song opens the song editor over the chart.
+                                .navigationDestination(for: LibraryRoute.self) { route in
+                                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
                                 }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                         }
@@ -79,9 +85,11 @@ struct PadShell: View {
     }
 
     private var sundaySong: String? { sundayPath.compactMap { if case .song(let id) = $0 { id } else { nil } }.first }
-    private var schedulePath: Binding<[SundayRoute]> {
-        Binding(get: { sundayPath.filter { $0 == .schedule } },
-                set: { new in sundayPath = sundayPath.filter { $0 != .schedule } + new })
+    private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
+    /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
+    private var columnPath: Binding<[SundayRoute]> {
+        Binding(get: { sundayPath.filter { !Self.isSong($0) } },
+                set: { new in sundayPath = sundayPath.filter(Self.isSong) + new })
     }
 
     var body: some View {
@@ -97,10 +105,14 @@ struct PadShell: View {
                     case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
                     case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                    case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
                     case nil:
                         ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
                             .background(PEColor.surfaceCard)
                     }
+                }
+                .navigationDestination(for: LibraryRoute.self) { route in
+                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -108,26 +120,33 @@ struct PadShell: View {
             NavigationSplitView(columnVisibility: $sundayColumns) {
                 PadSidebar(section: $section)
             } content: {
-                NavigationStack(path: schedulePath) {
+                NavigationStack(path: columnPath) {
                     SundayScreen(selection: sundaySong, onOpen: { route in
                         switch route {
-                        case .song: sundayPath = sundayPath.filter { $0 != route && $0 != .schedule } + [route]
-                        case .schedule: sundayPath.append(.schedule)
+                        case .song: sundayPath = sundayPath.filter(Self.isSong).filter { $0 != route } + [route]
+                        case .schedule, .lineupEditor: sundayPath.append(route)
                         }
                     }, onStage: onStage)
                     .navigationDestination(for: SundayRoute.self) { route in
-                        if route == .schedule { ScheduleScreen() }
+                        switch route {
+                        case .schedule: ScheduleScreen()
+                        case .lineupEditor: LineupEditorScreen()
+                        case .song: EmptyView()
+                        }
                     }
                 }
                 .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
                     if let id = sundaySong {
-                        SongScreen(songID: id, focus: focus($sundayColumns)).id(id)
+                        SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
                     } else {
                         ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the lineup to see its chart.") }
                             .background(PEColor.surfaceCard)
                     }
+                }
+                .navigationDestination(for: LibraryRoute.self) { route in
+                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
                 }
             }
             .navigationSplitViewStyle(.balanced)

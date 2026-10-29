@@ -1,0 +1,83 @@
+import Foundation
+
+/// The leader's lineups (PRD 6.1 D, piece 6): one per service, saved on this device, each song played as the lineup says.
+extension ChurchStore {
+    /// The lineup saved for a service: the sample lineup for this Sunday until the leader changes it, none for other Sundays.
+    func lineup(for serviceID: String) -> Lineup {
+        if let saved = state.lineups?[serviceID] { return saved }
+        return serviceID == SampleChurch.schedule[0].id ? SampleChurch.defaultLineup : Lineup()
+    }
+
+    /// This Sunday's songs in order, each as the lineup says it is played; a song removed from the library is skipped.
+    var lineup: [Song] { lineupSongs(for: thisSunday.id) }
+
+    func lineupSongs(for serviceID: String) -> [Song] { lineup(for: serviceID).entries.compactMap(lineupSong) }
+
+    /// A lineup song for one Sunday: the lineup's key moves every chord, and its tempo, time and note stand in for the
+    /// song's own. The song in the library keeps its master key and tempo (PRD 6.1 D acceptance).
+    func lineupSong(_ entry: LineupEntry) -> Song? {
+        guard var song = song(entry.songID) else { return nil }
+        if let key = entry.key, KeyNames.normalized(key) != song.key {
+            let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
+            song.chordPro = ChordPro.write(ChordPro.transposed(song.chart, by: t))
+            song.key = KeyNames.normalized(key)
+        }
+        if let bpm = entry.bpm { song.bpm = bpm }
+        if let time = entry.time { song.time = time }
+        if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty { song.stageNote = note }
+        return song
+    }
+
+    /// This Sunday's version of a song, for a chart opened from This Sunday or stage mode.
+    func lineupSong(_ songID: String) -> Song? {
+        lineup(for: thisSunday.id).entries.first { $0.songID == songID }.flatMap(lineupSong)
+    }
+
+    /// Saves a service's lineup. Edits leave it a draft; `publish` marks it published for the schedule and This Sunday.
+    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false) {
+        var all = services
+        if let i = all.firstIndex(where: { $0.id == serviceID }) { all[i].lineup = publish ? .published : .draft }
+        mutate { state in
+            var lineups = state.lineups ?? [:]
+            lineups[serviceID] = lineup
+            state.lineups = lineups
+            state.services = all
+        }
+    }
+
+    /// The drummer's "Save for team" on a chart opened from This Sunday: the tempo for this Sunday's lineup, leaving the song's
+    /// own tempo alone (PRD 6.1 D: "a drummer's saved tempo change for one lineup does not change the song's master tempo").
+    func setLineupBpm(_ bpm: Int, for songID: String) {
+        var current = lineup(for: thisSunday.id)
+        guard let i = current.entries.firstIndex(where: { $0.songID == songID }) else { return }
+        current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
+        update(songID) { $0.practiceBpm = nil }
+        saveLineup(current, for: thisSunday.id, publish: thisSunday.lineup == .published)
+    }
+
+    // MARK: Song editor
+
+    /// The versions of a song saved on this device, newest first.
+    func revisions(of songID: String) -> [SongRevision] { (state.revisions?[songID] ?? []).sorted { $0.date > $1.date } }
+
+    /// Saves a song from the editor and keeps the version saved as a revision (the last ten).
+    func saveEdited(_ song: Song, at date: Date = .now) {
+        mutate { state in
+            var all = state.revisions ?? [:]
+            var mine = all[song.id] ?? []
+            mine.append(SongRevision(date: date, song: song))
+            all[song.id] = Array(mine.suffix(10))
+            state.revisions = all
+        }
+        add(song)
+    }
+
+    /// An id for a new typed song: the CCLI number when there is one, else the title, made unique against the library.
+    func newSongID(ccli: String?, title: String) -> String {
+        let base = SongImport.songID(ccli: ccli?.isEmpty == false ? ccli : nil, title: title, prefix: "typed")
+        guard song(base) != nil else { return base }
+        var n = 2
+        while song("\(base)-\(n)") != nil { n += 1 }
+        return "\(base)-\(n)"
+    }
+}

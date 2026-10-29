@@ -44,8 +44,8 @@ struct RootView: View {
     }
 }
 
-/// Launch argument `-peRoute sunday|schedule|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|settings|
-/// gallery|gallery-<group>|song-<id>|combine|import|welcome|join`.
+/// Launch argument `-peRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
+/// settings|gallery|gallery-<group>|song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
 struct LaunchRoute {
     /// The review of the files `-peImport` named, read by the app at launch before the route is built.
     nonisolated(unsafe) static var importReview: ImportReview?
@@ -75,6 +75,9 @@ struct LaunchRoute {
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
         }
+        if raw == "lineup-editor" { return LaunchRoute(section: .sunday, sundayPath: [.lineupEditor]) }
+        if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
+        if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
         if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review)]) }

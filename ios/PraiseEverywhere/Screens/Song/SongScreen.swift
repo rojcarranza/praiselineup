@@ -12,6 +12,8 @@ enum SongSheet: Identifiable, Hashable {
 /// Drummers get the tempo panel instead of the dock; vocals start with lyrics only.
 struct SongScreen: View {
     var focus: Binding<Bool>?
+    /// Opened from This Sunday: the chart as the lineup says it is played, and the drummer's Save for team sets this Sunday's tempo.
+    var inLineup = false
 
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
@@ -36,13 +38,16 @@ struct SongScreen: View {
     private static let pageDots: CGFloat = 30
     private static let minimumFitHeight: CGFloat = 240
 
-    init(songID: String, focus: Binding<Bool>? = nil) {
+    init(songID: String, focus: Binding<Bool>? = nil, inLineup: Bool = false) {
         self.focus = focus
+        self.inLineup = inLineup
         _currentID = State(initialValue: songID)
     }
 
+    private var current: Song? { inLineup ? store.lineupSong(currentID) ?? store.song(currentID) : store.song(currentID) }
+
     var body: some View {
-        if let song = store.song(currentID) {
+        if let song = current {
             content(song)
         } else {
             ContentUnavailableView("Song not found", systemImage: "music.note")
@@ -52,7 +57,7 @@ struct SongScreen: View {
     // MARK: Derived state
 
     private struct FitInputs: Equatable {
-        var songID: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
+        var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
     }
 
@@ -60,7 +65,7 @@ struct SongScreen: View {
     private var margin: CGFloat { wide ? 32 : 20 }
 
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
-        FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+        FitInputs(songID: song.id, chordPro: song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide)
     }
@@ -124,6 +129,17 @@ struct SongScreen: View {
                                  label: focus.wrappedValue ? "Show lineup" : "Full screen chart") { withAnimation(PEMotion.easeOut) { focus.wrappedValue.toggle() } }
                 }
                 .sharedBackgroundVisibility(.hidden) // the design's plain circle, not a circle inside the bar's glass
+            }
+            // The leader edits a church song in the song editor (piece 6); the starter hymns stay as charted.
+            if store.isLeader && !song.starter {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: LibraryRoute.songEditor(song.id)) {
+                        PEIcon(name: "pencil", size: 17, color: PEColor.textPrimary).frame(width: 34, height: 34)
+                            .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                    }
+                    .accessibilityLabel("Edit song")
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .peSheet(item: $sheet, detent: sheet == .key || sheet == .display ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
@@ -259,7 +275,7 @@ struct SongScreen: View {
     }
 
     private func drumPanel(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>) -> some View {
-        let songs = store.songs
+        let songs = inLineup ? store.lineup : store.songs
         let index = songs.firstIndex { $0.id == song.id } ?? 0
         let next = index + 1 < songs.count ? songs[index + 1] : nil
         let lyricsOnly = lyricsOnly(prefs)
@@ -277,7 +293,7 @@ struct SongScreen: View {
                              onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                              onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
                              onNext: next.map { n in { currentID = n.id } },
-                             onSaveTeam: { store.setTeamBpm(bpm.wrappedValue, for: song.id) })
+                             onSaveTeam: { inLineup ? store.setLineupBpm(bpm.wrappedValue, for: song.id) : store.setTeamBpm(bpm.wrappedValue, for: song.id) })
             }
         }
     }

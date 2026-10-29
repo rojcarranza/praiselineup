@@ -5,8 +5,9 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     // Piece 2 adds the song chart, the Library and Combine songs (routes song-<id> and combine); piece 3 This Sunday, the Schedule
     // and stage mode (sunday, schedule, stage; stage-drums is stage mode as a drummer); piece 4 the Team feed, schedule segment and
-    // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join).
-    private static let routes = ["sunday", "schedule", "stage", "stage-drums", "library", "song-grace", "song-holy", "combine", "tools",
+    // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join); piece 6 the song
+    // editor and the lineup editor (song-editor, lineup-editor).
+    private static let routes = ["sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "combine", "song-editor", "tools",
                                  "tools-tuner", "tools-player", "team", "team-schedule", "team-members", "settings", "welcome", "join", "gallery",
                                  "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
                                  "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed"]
@@ -57,6 +58,10 @@ final class AccessibilityAuditTests: XCTestCase {
         // reads as cut although they draw whole (see the Welcome and Join pictures), as it does the Library's titles; those
         // two pages skip that check and keep the contrast, hit-area, label and Dynamic Type checks.
         if route == "welcome" || route == "join" { return .all.subtracting(.textClipped) }
+        // The lineup editor lists its songs on one line each, which the text-clipped check reads as cut although they draw whole
+        // (see the lineup editor picture), as it does the Library's titles; that page skips that check and keeps the contrast,
+        // hit-area, label, trait and Dynamic Type checks. The song editor runs the full audit.
+        if route == "lineup-editor" { return .all.subtracting(.textClipped) }
         guard route.hasPrefix("gallery-") else { return .all }
         var types: XCUIAccessibilityAuditType = .all.subtracting([.contrast, .textClipped])
         if route == "gallery-navigation" || route == "gallery-music" { types.subtract(.dynamicType) }
