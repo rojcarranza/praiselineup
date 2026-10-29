@@ -14,13 +14,14 @@ enum SettingsRoute: Hashable {
 
 struct SettingsScreen: View {
     @Environment(DisplaySettings.self) private var settings
+    @Environment(ChurchStore.self) private var store
 
     var body: some View {
         @Bindable var settings = settings
         ScrollView {
             VStack(spacing: 22) {
                 PEListGroup {
-                    PEListRow(title: "Anna Visser", subtitle: "Riverside Church · Leader")
+                    PEListRow(title: store.me.name, subtitle: "\(SampleChurch.churchName) · \(store.me.role)")
                 }
                 PEListGroup(header: "My part", footer: "Sets what song screens and stage mode show you. Drums: tempo first, lyrics only. Vocals: lyrics only, bigger text.") {
                     PESegmentedControl(options: PEPart.allCases.map { PEOption(value: $0, label: $0.rawValue) }, selection: $settings.myPart, compact: true)

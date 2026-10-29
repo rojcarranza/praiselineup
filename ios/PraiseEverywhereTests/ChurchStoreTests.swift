@@ -53,4 +53,42 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertEqual(store.songs.count, SampleChurch.songs.count + 1)
         XCTAssertEqual(store.song(mix.id)?.title, mix.title)
     }
+
+    /// Intent (PRE-9 piece 3, done when): "marking a song ready updates the ring on This Sunday"; who this person is, the leader's
+    /// assignments, an added service and a dismissed announcement are kept on the device (assumption 8) and reset with the store.
+    func testReadyCountAndScheduleChangesPersist() {
+        let (store, dir) = makeStore()
+        XCTAssertEqual(store.me.name, "Anna Visser"); XCTAssertTrue(store.isLeader)
+        XCTAssertEqual(store.lineup.map(\.id), SampleChurch.lineup)
+        XCTAssertEqual(store.lineup.filter { store.isReady($0.id) }.count, 0)
+        store.setReady(true, for: "holy")
+        XCTAssertEqual(store.lineup.filter { store.isReady($0.id) }.count, 1, "the ring counts the song just marked ready")
+        XCTAssertFalse(store.readyForSunday)
+        for id in SampleChurch.lineup { store.setReady(true, for: id) }
+        XCTAssertTrue(store.readyForSunday); XCTAssertTrue(store.isTeammateReady(store.me))
+
+        let n15 = store.services[2]
+        XCTAssertEqual(n15.openRoles, 1); XCTAssertNil(n15.member(for: .bass))
+        store.assign(n15.assignments.merging([ServiceRole.bass.rawValue: "Sam Mulder"]) { $1 }, to: n15.id)
+        store.setMe("Daniel Bakker")
+        store.dismissAnnouncement()
+        let added = store.addService()
+
+        let again = ChurchStore(directory: dir)
+        XCTAssertEqual(again.services[2].member(for: .bass), "Sam Mulder"); XCTAssertEqual(again.services[2].openRoles, 0)
+        XCTAssertEqual(again.me.name, "Daniel Bakker"); XCTAssertFalse(again.isLeader)
+        XCTAssertEqual(again.myRoles(in: again.thisSunday), [.keys])
+        XCTAssertFalse(again.showsAnnouncement)
+        XCTAssertEqual(again.services.last?.id, added.id); XCTAssertEqual(again.services.count, SampleChurch.schedule.count + 1)
+        XCTAssertEqual(Calendar.current.dateComponents([.day], from: SampleChurch.schedule.last!.date, to: added.date).day, 7, "the Sunday after the last one")
+        XCTAssertEqual(added.openRoles, ServiceRole.allCases.count); XCTAssertEqual(added.lineup, .none)
+
+        again.unscheduleMeThisSunday()
+        XCTAssertTrue(again.myRoles(in: again.thisSunday).isEmpty)
+        XCTAssertEqual(again.nextServiceOfMine?.shortDate, "Sun 15 Nov", "Daniel is next on the 15th")
+
+        let fresh = ChurchStore(directory: dir, reset: true)
+        XCTAssertEqual(fresh.me.name, "Anna Visser"); XCTAssertEqual(fresh.services.count, SampleChurch.schedule.count)
+        XCTAssertTrue(fresh.showsAnnouncement); XCTAssertEqual(fresh.lineup.filter { fresh.isReady($0.id) }.count, 0)
+    }
 }

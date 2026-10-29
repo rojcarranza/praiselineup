@@ -14,25 +14,34 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 }
 
 /// iPhone: four tabs. iPad: sidebar with the same sections plus Settings. Both start where `-peRoute` says (used for screenshots and tests).
+/// Stage mode covers either shell full screen.
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(ChurchStore.self) private var store
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
+    @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
+    @State private var stage = LaunchRoute.current.stage
+    @State private var stageStart = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
 
     var body: some View {
+        let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
         Group {
             if sizeClass == .compact {
-                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath)
+                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage)
             } else {
-                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath)
+                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage)
             }
         }
         .background(PEColor.bgApp)
+        .fullScreenCover(isPresented: $stage) {
+            StageView(songs: store.lineup, start: stageStart) { stage = false }
+        }
     }
 }
 
-/// Launch argument `-peRoute sunday|library|tools|team|settings|gallery|gallery-<group>|song-<id>|combine|import`.
+/// Launch argument `-peRoute sunday|schedule|stage|library|tools|team|settings|gallery|gallery-<group>|song-<id>|combine|import`.
 struct LaunchRoute {
     /// The review of the files `-peImport` named, read by the app at launch before the route is built.
     nonisolated(unsafe) static var importReview: ImportReview?
@@ -40,11 +49,15 @@ struct LaunchRoute {
     var section: AppSection = .sunday
     var settingsPath: [SettingsRoute] = []
     var libraryPath: [LibraryRoute] = []
+    var sundayPath: [SundayRoute] = []
+    var stage = false
 
     var songID: String? { if case .song(let id)? = libraryPath.first { id } else { nil } }
 
     static let current: LaunchRoute = {
         guard let raw = UserDefaults.standard.string(forKey: "peRoute") else { return LaunchRoute() }
+        if raw == "schedule" { return LaunchRoute(section: .sunday, sundayPath: [.schedule]) }
+        if raw == "stage" { return LaunchRoute(section: .sunday, stage: true) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])

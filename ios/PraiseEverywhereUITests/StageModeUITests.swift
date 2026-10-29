@@ -1,0 +1,127 @@
+import XCTest
+
+/// Intent (captain's plan PRE-9, piece 3 done-when): "with networking off, every lineup song opens in stage mode in under
+/// 1 second", "a tap never leaves stage mode; holding Hold to exit for about a second does", "arrow and page keys, which
+/// Bluetooth pedals send, move through the lineup", and the drummer's tempo panel is locked on stage (design StageScreen).
+/// Drives the real stage mode of the sample lineup (Holy, Holy, Holy first, Amazing Grace last).
+final class StageModeUITests: XCTestCase {
+    private static let titles = ["Holy, Holy, Holy", "Come Thou Fount", "Be Thou My Vision", "It Is Well with My Soul", "Amazing Grace"]
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+        if !state.isEmpty { app.launchArguments += ["-peState", state] }
+        app.launch()
+        return app
+    }
+
+    /// The stage header's overline, which the overline style uppercases.
+    private func position(_ app: XCUIApplication, _ k: Int) -> XCUIElement { app.staticTexts["SONG \(k) OF 5"] }
+
+    /// The app measures each song from the tap or key that asked for it to its chart being fitted, and with `-peTiming 1`
+    /// reports it as the position's value ("123 ms"); the test harness's own latency never counts.
+    private func assertOpened(_ app: XCUIApplication, song k: Int) {
+        let value = position(app, k).value as? String ?? ""
+        let millis = Int(value.split(separator: " ").first ?? "")
+        XCTAssertNotNil(millis, "song \(k) reported no opening time (\(value))")
+        XCTAssertLessThan(millis ?? .max, 1000, "song \(k) took \(value) to open")
+        print("STAGE-OPEN song \(k) \(value)")
+    }
+
+    func testEveryLineupSongOpensOfflineInUnderASecond() {
+        let app = launch(route: "sunday", state: "offline=1", extra: ["-peTiming", "1"])
+        XCTAssertTrue(app.staticTexts["Offline"].waitForExistence(timeout: 10), "the offline banner did not show")
+        let start = app.buttons["Start stage mode"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        XCTAssertTrue(position(app, 1).waitForExistence(timeout: 5), "stage mode did not open")
+        assertOpened(app, song: 1)
+        XCTAssertTrue(app.staticTexts[Self.titles[0]].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Offline ready"].firstMatch.exists)
+        let next = app.buttons["stage-next"]
+        for k in 2...5 {
+            // A song over one page takes a tap per page first.
+            var taps = 0
+            repeat { next.tap(); taps += 1 } while !position(app, k).waitForExistence(timeout: 1) && taps < 4
+            XCTAssertTrue(position(app, k).exists, "song \(k) did not open after \(taps) taps")
+            assertOpened(app, song: k)
+            XCTAssertTrue(app.staticTexts[Self.titles[k - 1]].firstMatch.exists, "song \(k) did not show its title")
+        }
+        app.terminate()
+    }
+
+    func testATapNeverLeavesStageModeAndAHoldDoes() {
+        let app = launch(route: "stage")
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+        XCTAssertTrue(position(app, 1).exists)
+        app.buttons["stage-next"].tap()
+        app.buttons["stage-previous"].tap()
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Stage note'")).firstMatch.tap()
+        app.staticTexts["Offline ready"].firstMatch.tap()
+        hold.tap()
+        hold.press(forDuration: 0.3)
+        XCTAssertTrue(hold.exists, "a tap or a short press left stage mode")
+        for _ in 0..<12 { app.buttons["stage-next"].tap() }
+        XCTAssertTrue(position(app, 5).waitForExistence(timeout: 5), "twelve taps did not reach the last song")
+        app.buttons["stage-next"].tap()
+        XCTAssertTrue(hold.exists, "a tap past the last song left stage mode")
+        XCTAssertTrue(position(app, 5).exists)
+        for _ in 0..<12 { app.buttons["stage-previous"].tap() }
+        XCTAssertTrue(position(app, 1).waitForExistence(timeout: 5))
+        XCTAssertTrue(hold.exists, "a tap before the first song left stage mode")
+
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5), "This Sunday did not come back")
+        app.terminate()
+    }
+
+    func testPedalKeysMoveThroughTheLineup() {
+        let app = launch(route: "stage")
+        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
+        XCTAssertTrue(position(app, 1).exists)
+        func press(_ key: XCUIKeyboardKey, until k: Int) {
+            for _ in 0..<4 {
+                app.typeKey(key, modifierFlags: [])
+                if position(app, k).waitForExistence(timeout: 1) { return }
+            }
+            XCTFail("\(key.rawValue) did not reach song \(k)")
+        }
+        // The simulator never receives a page key from the test harness (no press arrives in the app), so the page keys are covered
+        // by StageSessionTests at the mapping; the arrows and space go through the real responder here.
+        press(.rightArrow, until: 2)
+        press(.downArrow, until: 3)
+        press(.space, until: 4)
+        press(.leftArrow, until: 3)
+        press(.upArrow, until: 2)
+        press(.leftArrow, until: 1)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Hold to exit"].exists, "a key left stage mode")
+        app.terminate()
+    }
+
+    func testDrummerTempoPanelIsLockedUntilAdjustAndNeverChangesTheTeamTempo() {
+        let app = launch(route: "stage", extra: ["-myPart", "Drums"])
+        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
+        let bpm = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '92 beats per minute'")).firstMatch
+        XCTAssertTrue(bpm.waitForExistence(timeout: 5), "the drummer's header did not show 92 bpm")
+        XCTAssertTrue(app.buttons["Adjust tempo"].exists)
+        XCTAssertTrue(app.buttons["Start click"].exists)
+        XCTAssertFalse(app.buttons["Faster"].exists, "the tempo can be changed while the panel is locked")
+        XCTAssertFalse(app.buttons["Tap tempo"].exists)
+        app.buttons["Adjust tempo"].tap()
+        XCTAssertTrue(app.buttons["Faster"].waitForExistence(timeout: 5), "Adjust did not unlock the panel")
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '93 beats per minute'")).firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Done adjusting tempo"].tap()
+        XCTAssertTrue(app.buttons["Faster"].waitForNonExistence(timeout: 5), "Done did not lock the panel again")
+        // Back on This Sunday the lineup still carries the team tempo.
+        app.buttons["Hold to exit"].press(forDuration: 1.3)
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["92 beats per minute"].firstMatch.waitForExistence(timeout: 5), "the team tempo changed")
+        app.terminate()
+    }
+}

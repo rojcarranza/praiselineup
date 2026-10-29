@@ -19,12 +19,19 @@ struct SongPrefs: Codable, Hashable {
     var autoScroll = false
 }
 
-/// Everything the church keeps on this device: songs added here, each person's song settings, ready marks and team tempo changes.
+/// Everything the church keeps on this device: songs added here, each person's song settings, ready marks, team tempo changes,
+/// the schedule and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
 struct ChurchState: Codable {
     var customSongs: [Song] = []
     var prefs: [String: SongPrefs] = [:]
     var ready: Set<String> = []
     var teamBpm: [String: Int] = [:]
+    /// nil means the sample schedule, until a leader changes it.
+    var services: [Service]?
+    /// nil means the first person in the sample band (the leader); a later build's first run sets it.
+    var memberName: String?
+    /// The announcement text this person dismissed from This Sunday.
+    var dismissedAnnouncement: String?
 }
 
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
@@ -99,6 +106,67 @@ final class ChurchStore {
     func setReady(_ ready: Bool, for id: String) {
         if ready { state.ready.insert(id) } else { state.ready.remove(id) }
         save()
+    }
+
+    // MARK: This Sunday, the team and the schedule
+
+    /// Who is using this device (design: view as Leader or Member).
+    var me: Member { SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0] }
+    var isLeader: Bool { me.isLeader }
+
+    func setMe(_ name: String) { state.memberName = name; save() }
+
+    /// The services in date order; the sample schedule until a leader changes it.
+    var services: [Service] { state.services ?? SampleChurch.schedule }
+
+    /// The next service: the first on the schedule.
+    var thisSunday: Service { services[0] }
+
+    /// This Sunday's songs in order; a song that was removed from the library is skipped.
+    var lineup: [Song] { SampleChurch.lineup.compactMap(song) }
+
+    func myRoles(in service: Service) -> [ServiceRole] { service.roles(of: me.name) }
+
+    /// The next service after this Sunday where this person plays.
+    var nextServiceOfMine: Service? { services.dropFirst().first { !$0.roles(of: me.name).isEmpty } }
+
+    /// All of this Sunday's songs marked ready on this device.
+    var readyForSunday: Bool { !lineup.isEmpty && lineup.allSatisfy { isReady($0.id) } }
+
+    /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
+    func isTeammateReady(_ member: Member) -> Bool {
+        member == me ? readyForSunday : SampleChurch.teammatesReady[member.name] ?? false
+    }
+
+    var showsAnnouncement: Bool { state.dismissedAnnouncement != SampleChurch.announcement.text }
+    func dismissAnnouncement() { state.dismissedAnnouncement = SampleChurch.announcement.text; save() }
+
+    /// The leader's assign sheet: who plays what on one service.
+    func assign(_ assignments: [String: String], to serviceID: String) {
+        var all = services
+        guard let i = all.firstIndex(where: { $0.id == serviceID }) else { return }
+        all[i].assignments = assignments
+        state.services = all
+        save()
+    }
+
+    /// Adds the Sunday after the last one on the schedule, with nothing assigned and no lineup yet.
+    @discardableResult func addService() -> Service {
+        var all = services
+        let last = all.last?.date ?? Service.sunday(year: 2026, month: 11, day: 1)
+        let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
+        let service = Service(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
+        all.append(service)
+        state.services = all
+        save()
+        return service
+    }
+
+    /// Takes this person off this Sunday (the design's "scheduled: No" view): the leader's seat goes to Daniel, the rest to Sam.
+    func unscheduleMeThisSunday() {
+        var assignments = thisSunday.assignments
+        for role in myRoles(in: thisSunday) { assignments[role.rawValue] = role == .leader ? "Daniel Bakker" : "Sam Mulder" }
+        assign(assignments, to: thisSunday.id)
     }
 
     // MARK: Combine songs

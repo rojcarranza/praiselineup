@@ -8,7 +8,8 @@ enum LibraryRoute: Hashable {
 }
 
 /// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1`
-/// sets up the routed song for screenshots and tests. `-peResetStore` starts from an empty store first.
+/// sets up the routed song for screenshots and tests, and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
+/// sets up This Sunday and stage mode. `-peResetStore` starts from an empty store first.
 struct LaunchState {
     var values: [String: String] = [:]
 
@@ -35,10 +36,21 @@ struct LaunchState {
     func flag(_ key: String) -> Bool? { values[key].map { $0 == "1" || $0 == "true" } }
     func int(_ key: String) -> Int? { values[key].flatMap(Int.init) }
 
-    /// Writes the song settings the state names into the store, for the song the route opens.
-    @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {
+    /// Sets who this person is and how This Sunday stands, for every route: `me=member` is Daniel Bakker (keys), any other
+    /// value a member's name; `readySongs` lists song ids joined by +; `offline=1` forces the offline banner; `announce=0`
+    /// dismisses the leader's announcement; `unscheduled=1` takes this person off this Sunday.
+    @MainActor func applyChurch(to store: ChurchStore, settings: DisplaySettings) {
         if let part = values["part"].flatMap({ PEPart(rawValue: $0.capitalized) }) { settings.myPart = part }
         if let size = int("smallest") { settings.smallestTextSize = size }
+        if let me = values["me"] { store.setMe(me == "member" ? "Daniel Bakker" : me == "leader" ? "Anna Visser" : me) }
+        if let ready = values["readySongs"] { for id in ready.split(separator: "+") { store.setReady(true, for: String(id)) } }
+        if flag("offline") == true { Connectivity.shared.forcedOffline = true }
+        if flag("announce") == false { store.dismissAnnouncement() }
+        if flag("unscheduled") == true { store.unscheduleMeThisSunday() }
+    }
+
+    /// Writes the song settings the state names into the store, for the song the route opens.
+    @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {
         if let ready = flag("ready") { store.setReady(ready, for: songID) }
         store.update(songID) { p in
             if let key = values["key"] { p.key = KeyNames.normalized(key) }

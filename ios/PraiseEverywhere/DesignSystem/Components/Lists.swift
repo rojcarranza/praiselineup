@@ -111,6 +111,8 @@ struct PESongRow: View {
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
+    /// What the key chip reads as when it holds something else (a drummer's tempo).
+    var keyLabel: String?
     var action: (() -> Void)?
 
     private var subtitle: String {
@@ -119,7 +121,8 @@ struct PESongRow: View {
 
     var body: some View {
         let row = HStack(spacing: PESpace.s5) {
-            if let index { Text("\(index)").font(PEText.mono.font).foregroundStyle(PEColor.textTertiary).frame(width: 20) }
+            // Secondary rather than the bundle's tertiary: tertiary text is 3.1:1 on a card, under WCAG AA for a row number.
+            if let index { Text("\(index)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).frame(width: 20) }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: PESpace.s3) {
                     Text(title).peText(.headline)
@@ -134,7 +137,7 @@ struct PESongRow: View {
                     .foregroundStyle(notTeamKey ? PEColor.warningSoftText : PEColor.accentSoftText)
                     .padding(.horizontal, PESpace.s4).frame(minWidth: 34, minHeight: 28)
                     .background(notTeamKey ? PEColor.warningSoft : PEColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityLabel(notTeamKey ? "Key \(keyName), not the team key" : "Key \(keyName)")
+                    .accessibilityLabel(keyLabel ?? (notTeamKey ? "Key \(keyName), not the team key" : "Key \(keyName)"))
             }
             if let ready {
                 ZStack {

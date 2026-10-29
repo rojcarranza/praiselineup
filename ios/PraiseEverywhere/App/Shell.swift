@@ -4,6 +4,10 @@ struct PhoneShell: View {
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
+    var onStage: () -> Void
+    @Environment(ChurchStore.self) private var store
+    /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack.
+    @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
 
     var body: some View {
         TabView(selection: $section) {
@@ -21,12 +25,18 @@ struct PhoneShell: View {
                                 }
                         }
                     } else if s == .sunday {
-                        NavigationStack(path: $settingsPath) {
-                            PlaceholderScreen(section: s)
+                        NavigationStack(path: $sundayNav) {
+                            SundayScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
                                 .toolbar {
                                     ToolbarItem(placement: .topBarTrailing) {
-                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: "Anna Visser") }
-                                            .accessibilityLabel("Settings, Anna Visser")
+                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
+                                            .accessibilityLabel("Settings, \(store.me.name)")
+                                    }
+                                }
+                                .navigationDestination(for: SundayRoute.self) { route in
+                                    switch route {
+                                    case .song(let id): SongScreen(songID: id)
+                                    case .schedule: ScheduleScreen()
                                     }
                                 }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
@@ -39,7 +49,11 @@ struct PhoneShell: View {
         }
         .onAppear {
             // Settings is behind the avatar on iPhone, so a launch route to it opens it from Sunday.
-            if section == .settings { section = .sunday; settingsPath.insert(.root, at: 0) }
+            if section == .settings {
+                section = .sunday
+                sundayNav.append(SettingsRoute.root)
+                for route in settingsPath { sundayNav.append(route) }
+            }
         }
     }
 }
@@ -48,11 +62,22 @@ struct PadShell: View {
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
+    /// `.song` is the chart open beside This Sunday; `.schedule` is pushed over This Sunday in its column.
+    @Binding var sundayPath: [SundayRoute]
+    var onStage: () -> Void
+    @Environment(ChurchStore.self) private var store
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
+    @State private var sundayColumns: NavigationSplitViewVisibility = .all
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
-    private var focus: Binding<Bool> {
-        Binding(get: { libraryColumns == .detailOnly }, set: { libraryColumns = $0 ? .detailOnly : .all })
+    private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
+        Binding(get: { columns.wrappedValue == .detailOnly }, set: { columns.wrappedValue = $0 ? .detailOnly : .all })
+    }
+
+    private var sundaySong: String? { sundayPath.compactMap { if case .song(let id) = $0 { id } else { nil } }.first }
+    private var schedulePath: Binding<[SundayRoute]> {
+        Binding(get: { sundayPath.filter { $0 == .schedule } },
+                set: { new in sundayPath = sundayPath.filter { $0 != .schedule } + new })
     }
 
     var body: some View {
@@ -65,7 +90,7 @@ struct PadShell: View {
             } detail: {
                 NavigationStack {
                     switch libraryPath.first {
-                    case .song(let id): SongScreen(songID: id, focus: focus).id(id)
+                    case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
                     case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
                     case nil:
@@ -75,6 +100,39 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
+        } else if section == .sunday {
+            NavigationSplitView(columnVisibility: $sundayColumns) {
+                PadSidebar(section: $section)
+            } content: {
+                NavigationStack(path: schedulePath) {
+                    SundayScreen(selection: sundaySong, onOpen: { route in
+                        switch route {
+                        case .song: sundayPath = sundayPath.filter { $0 != route && $0 != .schedule } + [route]
+                        case .schedule: sundayPath.append(.schedule)
+                        }
+                    }, onStage: onStage)
+                    .navigationDestination(for: SundayRoute.self) { route in
+                        if route == .schedule { ScheduleScreen() }
+                    }
+                }
+                .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+            } detail: {
+                NavigationStack {
+                    if let id = sundaySong {
+                        SongScreen(songID: id, focus: focus($sundayColumns)).id(id)
+                    } else {
+                        ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the lineup to see its chart.") }
+                            .background(PEColor.surfaceCard)
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+            .onAppear {
+                // This Sunday opens on the first song still to practise, as the design's iPad view does.
+                if sundaySong == nil, let first = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first {
+                    sundayPath.insert(.song(first.id), at: 0)
+                }
+            }
         } else {
             NavigationSplitView {
                 PadSidebar(section: $section)
@@ -93,6 +151,7 @@ struct PadShell: View {
 struct PadSidebar: View {
     @Binding var section: AppSection
     @Environment(\.colorScheme) private var scheme
+    @Environment(ChurchStore.self) private var store
 
     var body: some View {
             List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
@@ -109,10 +168,10 @@ struct PadSidebar: View {
             .background(PEColor.surfaceSunken)
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 10) {
-                    PEAvatar(name: "Anna Visser", size: 34)
+                    PEAvatar(name: store.me.name, size: 34)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Anna Visser").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
-                        Text("Riverside Church · Leader").peText(.caption, color: PEColor.textSecondary)
+                        Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
+                        Text("\(SampleChurch.churchName) · \(store.me.isLeader ? "Leader" : "Member")").peText(.caption, color: PEColor.textSecondary)
                     }
                     Spacer(minLength: 0)
                 }
@@ -130,7 +189,7 @@ struct PlaceholderScreen: View {
 
     private var copy: (eyebrow: String?, message: String) {
         switch section {
-        case .sunday: ("Sunday 1 November", "This Sunday's lineup, ready progress and stage mode arrive in a later build.")
+        case .sunday: (nil, "")
         case .library: (nil, "Your songs, search and filters arrive in a later build.")
         case .tools: (nil, "The tuner, metronome and own-audio player arrive in a later build.")
         case .team: (nil, "The team feed, schedule and members arrive in a later build.")

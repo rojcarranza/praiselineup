@@ -1,0 +1,97 @@
+import Foundation
+
+/// A person on the team (PRD 7.5 sample data). `role` is the line under their name, "Leader · Acoustic guitar".
+struct Member: Hashable, Codable, Identifiable {
+    var name: String
+    var role: String
+    var id: String { name }
+    var firstName: String { String(name.split(separator: " ").first ?? Substring(name)) }
+    var isLeader: Bool { role.hasPrefix("Leader") }
+}
+
+/// The parts a service needs filled, in the design's order, with their icons.
+enum ServiceRole: String, CaseIterable, Codable, Identifiable {
+    case leader = "Leader", acousticGuitar = "Acoustic guitar", keys = "Keys", drums = "Drums", bass = "Bass", vocals = "Vocals"
+    var id: String { rawValue }
+    var icon: String {
+        switch self {
+        case .leader: "flag"; case .acousticGuitar, .bass: "guitar"; case .keys: "piano"; case .drums: "drum"; case .vocals: "mic-vocal"
+        }
+    }
+}
+
+enum LineupState: String, Codable {
+    case published, draft, none
+}
+
+/// One Sunday on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
+struct Service: Identifiable, Hashable, Codable {
+    var id: String
+    var date: Date
+    var lineup: LineupState = .none
+    /// Role name to member name.
+    var assignments: [String: String] = [:]
+
+    private static func formatter(_ format: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = format
+        return f
+    }
+    private static let short = formatter("EEE d MMM")
+    private static let long = formatter("EEEE d MMMM")
+    private static let clock = formatter("HH:mm")
+    private static let month = formatter("MMMM")
+
+    /// "Sun 1 Nov"
+    var shortDate: String { Self.short.string(from: date) }
+    /// "Sunday 1 November"
+    var longDate: String { Self.long.string(from: date) }
+    /// "10:00"
+    var time: String { Self.clock.string(from: date) }
+    var monthName: String { Self.month.string(from: date) }
+
+    func member(for role: ServiceRole) -> String? { assignments[role.rawValue] }
+    func roles(of name: String) -> [ServiceRole] { ServiceRole.allCases.filter { assignments[$0.rawValue] == name } }
+    var openRoles: Int { ServiceRole.allCases.filter { assignments[$0.rawValue] == nil }.count }
+
+    /// A date at the service's hour on that day in the current calendar.
+    static func sunday(year: Int, month: Int, day: Int, hour: Int = 10) -> Date {
+        Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .now
+    }
+}
+
+/// Riverside Church's Sunday band and its November schedule, as the design's sample data shows them (PRE-9 assumption 2).
+extension SampleChurch {
+    static let teamName = "Sunday band"
+    static let runThrough = "9:15"
+
+    static let people: [Member] = [
+        Member(name: "Anna Visser", role: "Leader · Acoustic guitar"),
+        Member(name: "Daniel Bakker", role: "Keys"),
+        Member(name: "Ruth Jansen", role: "Drums"),
+        Member(name: "Mark de Boer", role: "Bass"),
+        Member(name: "Esther de Vries", role: "Vocals"),
+    ]
+    /// People who can be assigned but are not in the Sunday band picture.
+    static let extraPeople = ["Sam Mulder", "Lotte Smit"]
+
+    /// Who in the band has marked every lineup song ready, apart from this person, whose own marks decide.
+    static let teammatesReady: [String: Bool] = ["Anna Visser": true, "Daniel Bakker": true, "Ruth Jansen": false, "Mark de Boer": true, "Esther de Vries": false]
+
+    /// This Sunday's lineup, in order.
+    static let lineup = ["holy", "fount", "vision", "well", "grace"]
+    static let announcement = (from: "Anna Visser", text: "Run-through at 9:15. Ruth, the click is on in-ears this week.")
+    static let scriptNote = (from: "Anna Visser", text: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.")
+
+    static let schedule: [Service] = [
+        Service(id: "n1", date: Service.sunday(year: 2026, month: 11, day: 1), lineup: .published, assignments: [
+            "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Bass": "Mark de Boer", "Vocals": "Esther de Vries"]),
+        Service(id: "n8", date: Service.sunday(year: 2026, month: 11, day: 8), lineup: .draft, assignments: [
+            "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Lotte Smit", "Drums": "Ruth Jansen", "Bass": "Mark de Boer", "Vocals": "Esther de Vries"]),
+        Service(id: "n15", date: Service.sunday(year: 2026, month: 11, day: 15), assignments: [
+            "Leader": "Daniel Bakker", "Acoustic guitar": "Sam Mulder", "Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Vocals": "Esther de Vries"]),
+        Service(id: "n22", date: Service.sunday(year: 2026, month: 11, day: 22), assignments: [
+            "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Bass": "Mark de Boer", "Vocals": "Lotte Smit"]),
+    ]
+}

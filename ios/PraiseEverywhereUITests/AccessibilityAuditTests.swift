@@ -3,8 +3,9 @@ import XCTest
 /// Intent (captain, PRE-9 piece 1): "Text grows with the system text size, and an accessibility audit passes on each page."
 /// Opens every page of the shell and of the design system page through the app's `-peRoute` launch argument and runs Apple's audit.
 final class AccessibilityAuditTests: XCTestCase {
-    // Piece 2 adds the song chart, the Library and Combine songs (routes song-<id> and combine).
-    private static let routes = ["sunday", "library", "song-grace", "song-holy", "combine", "tools", "team", "settings", "gallery",
+    // Piece 2 adds the song chart, the Library and Combine songs (routes song-<id> and combine); piece 3 This Sunday, the Schedule
+    // and stage mode (sunday, schedule, stage; stage-drums is stage mode as a drummer).
+    private static let routes = ["sunday", "schedule", "stage", "stage-drums", "library", "song-grace", "song-holy", "combine", "tools", "team", "settings", "gallery",
                                  "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
                                  "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed"]
 
@@ -28,6 +29,9 @@ final class AccessibilityAuditTests: XCTestCase {
         // testDockGrowsWithSystemTextSize), and the text-clipped check fires on the one-line title in Newsreader although it wraps;
         // the hit-area and label checks stay on.
         if route.hasPrefix("song-") { return .all.subtracting([.contrast, .dynamicType, .textClipped]) }
+        // Stage mode draws the same chart in the design's stage colours, so it skips the same three checks as a song and keeps the
+        // hit-area, label, trait and element checks (the tap zones, Hold to exit and the drummer's panel).
+        if route.hasPrefix("stage") { return .all.subtracting([.contrast, .dynamicType, .textClipped]) }
         guard route.hasPrefix("gallery-") else { return .all }
         var types: XCUIAccessibilityAuditType = .all.subtracting([.contrast, .textClipped])
         if route == "gallery-navigation" || route == "gallery-music" { types.subtract(.dynamicType) }
@@ -38,7 +42,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     private func launch(route: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
+        let part = route == "stage-drums" ? "Drums" : "Chords"
+        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route, "-peResetStore", "-myPart", part, "-smallestTextSize", "14"] + extra
         app.launch()
         return app
     }
@@ -51,32 +56,44 @@ final class AccessibilityAuditTests: XCTestCase {
                 XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Key, '")).firstMatch.waitForExistence(timeout: 10), "\(route) did not show its dock")
             }
             if route == "combine" { XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "combine did not show its Save button") }
+            if route.hasPrefix("stage") { XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "\(route) did not open stage mode") }
             try XCTContext.runActivity(named: "Audit \(route)") { _ in
-                // Every finding on the page is collected and the page fails once with the whole list.
-                var findings: [String] = []
-                try app.performAccessibilityAudit(for: Self.auditTypes(route)) { issue in
-                    // The chart's syllables are text, not targets, yet the hit-area check measures each one (a 10 pt "A" fails);
-                    // text is never a target, so that finding is ignored.
-                    if issue.auditType == .hitRegion, issue.element?.elementType == .staticText { return true }
-                    // A disabled control draws in the design's disabled colour; WCAG 1.4.3 sets no contrast requirement on an
-                    // inactive control, so that finding is ignored too.
-                    if issue.auditType == .contrast, issue.element?.isEnabled == false { return true }
-                    let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
-                    findings.append("\(issue.auditType) \(issue.compactDescription) element=\(element)")
-                    print("AUDIT-ISSUE \(route): \(findings.last!)")
-                    return true
-                }
+                let findings = try audit(app, route: route, types: Self.auditTypes(route))
                 XCTAssertTrue(findings.isEmpty, "\(route): \(findings.joined(separator: "; "))")
             }
             app.terminate()
         }
     }
 
+    /// Runs the audit and returns every finding on the page, so a page fails once with the whole list.
+    private func audit(_ app: XCUIApplication, route: String, types: XCUIAccessibilityAuditType) throws -> [String] {
+        // The floating tab bar blurs whatever scrolls under it (system glass, not the page's colours), so text there is read
+        // after a scroll; a contrast reading inside the bar's band is ignored.
+        let bar = app.tabBars.firstMatch
+        let barBand = bar.exists ? CGRect(x: 0, y: bar.frame.minY, width: app.frame.width, height: app.frame.maxY - bar.frame.minY) : .null
+        var findings: [String] = []
+        try app.performAccessibilityAudit(for: types) { issue in
+            // The chart's syllables are text, not targets, yet the hit-area check measures each one (a 10 pt "A" fails);
+            // text is never a target, so that finding is ignored.
+            if issue.auditType == .hitRegion, issue.element?.elementType == .staticText { return true }
+            // A disabled control draws in the design's disabled colour; WCAG 1.4.3 sets no contrast requirement on an
+            // inactive control, so that finding is ignored too.
+            if issue.auditType == .contrast, issue.element?.isEnabled == false { return true }
+            if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
+            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
+            findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
+            print("AUDIT-ISSUE \(route): \(findings.last!)")
+            return true
+        }
+        return findings
+    }
+
     func testEveryPagePassesTheAuditAtAccessibilityTextSize() throws {
         for route in ["sunday", "settings", "gallery-core", "gallery-music"] {
             let app = launch(route: route, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
             try XCTContext.runActivity(named: "Audit \(route) at accessibility XL") { _ in
-                try app.performAccessibilityAudit(for: Self.auditTypes(route))
+                let findings = try audit(app, route: "\(route) at accessibility XL", types: Self.auditTypes(route))
+                XCTAssertTrue(findings.isEmpty, "\(route) at accessibility XL: \(findings.joined(separator: "; "))")
             }
             app.terminate()
         }
@@ -99,7 +116,7 @@ final class AccessibilityAuditTests: XCTestCase {
         func titleHeight(_ category: String) -> CGFloat {
             let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", category])
             defer { app.terminate() }
-            let text = app.staticTexts["This Sunday's lineup, ready progress and stage mode arrive in a later build."]
+            let text = app.staticTexts["Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella."]
             XCTAssertTrue(text.waitForExistence(timeout: 10))
             return text.frame.height
         }

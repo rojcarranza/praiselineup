@@ -34,8 +34,9 @@ struct PEBanner<Action: View>: View {
             PEIcon(name: icon ?? tone.icon, size: 20, color: t.fg).padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
                 if let title {
+                    // The announcement title reads in the text colour: warning-soft-text on warning-soft is 4.2:1, under WCAG AA.
                     Text(title).font(PEFont.sans(600, 15, relativeTo: .subheadline))
-                        .foregroundStyle(tone == .offline || tone == .unscheduled ? PEColor.textPrimary : t.fg)
+                        .foregroundStyle(tone == .offline || tone == .unscheduled || tone == .announcement ? PEColor.textPrimary : t.fg)
                 }
                 if let message { Text(message).peText(.subhead) }
                 action()
@@ -68,14 +69,18 @@ struct PEProgressRing: View {
     var size: CGFloat = 44
     var stroke: CGFloat = 4
     var label: String?
+    /// The ring grows with the system text size so its count never clips. Both follow subheadline, which changes at every
+    /// size step; caption2 holds 11 pt from extra small to large, which the Dynamic Type audit reads as partial support.
+    @ScaledMetric(relativeTo: .subheadline) private var scale: CGFloat = 1
 
     var body: some View {
         let p = total > 0 ? min(1, Double(value) / Double(total)) : 0
+        let size = self.size * scale
         ZStack {
             Circle().stroke(PEColor.borderStrong, lineWidth: stroke)
             Circle().trim(from: 0, to: p).stroke(PEColor.ready, style: StrokeStyle(lineWidth: stroke, lineCap: .round)).rotationEffect(.degrees(-90))
                 .peAnimation(PEMotion.easeOutSlow, value: p)
-            Text("\(value)/\(total)").font(PEFont.sans(700, (size * 0.27).rounded(), relativeTo: .caption2)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
+            Text("\(value)/\(total)").font(PEFont.sans(700, (self.size * 0.27).rounded(), relativeTo: .subheadline)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
         }
         .frame(width: size, height: size).padding(stroke / 2)
         .accessibilityElement(children: .ignore)

@@ -15,6 +15,7 @@ struct PraiseEverywhereApp: App {
             let review = SongImport.review(SongImport.read(imports), existing: store.songs)
             if LaunchState.importSaves { review.newSongs.forEach(store.add) } else { LaunchRoute.importReview = review }
         }
+        LaunchState.current.applyChurch(to: store, settings: settings)
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)

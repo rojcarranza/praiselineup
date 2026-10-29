@@ -21,6 +21,10 @@ struct PEIcon: View {
         "chevron-up": "chevron.up", "chevron-down": "chevron.down", "maximize-2": "arrow.up.left.and.arrow.down.right",
         "minimize-2": "arrow.down.right.and.arrow.up.left", "a-arrow-down": "textformat.size.smaller", "a-arrow-up": "textformat.size.larger",
         "undo-2": "arrow.uturn.backward",
+        // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
+        "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
+        "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "lock": "lock", "lock-open": "lock.open",
+        "scroll-text": "scroll", "sticky-note": "note.text",
     ]
 
     let name: String
@@ -152,20 +156,23 @@ struct PEBadge: View {
     var icon: String?
     var compact = false
 
-    private var colors: (bg: Color, fg: Color, border: Color?) {
+    /// The neutral and warning badges write in the text colour: the bundle's text-secondary on surface-sunken (4.2:1) and
+    /// warning-soft-text on warning-soft (4.2:1) sit under WCAG AA for badge-sized text, which the accessibility audit measures.
+    /// Their icon keeps the tone's colour.
+    private var colors: (bg: Color, fg: Color, icon: Color, border: Color?) {
         switch tone {
-        case .neutral: (PEColor.surfaceSunken, PEColor.textSecondary, nil)
-        case .accent: (PEColor.accentSoft, PEColor.accentSoftText, nil)
-        case .solid: (PEColor.accent, PEColor.textOnAccent, nil)
-        case .starter: (.clear, PEColor.accent, PEColor.accent)
-        case .warning: (PEColor.warningSoft, PEColor.warningSoftText, nil)
-        case .danger: (PEColor.dangerSoft, PEColor.dangerSoftText, nil)
+        case .neutral: (PEColor.surfaceSunken, PEColor.textPrimary, PEColor.textSecondary, nil)
+        case .accent: (PEColor.accentSoft, PEColor.accentSoftText, PEColor.accentSoftText, nil)
+        case .solid: (PEColor.accent, PEColor.textOnAccent, PEColor.textOnAccent, nil)
+        case .starter: (.clear, PEColor.accent, PEColor.accent, PEColor.accent)
+        case .warning: (PEColor.warningSoft, PEColor.textPrimary, PEColor.warningSoftText, nil)
+        case .danger: (PEColor.dangerSoft, PEColor.dangerSoftText, PEColor.dangerSoftText, nil)
         }
     }
 
     var body: some View {
         HStack(spacing: PESpace.s2) {
-            if let icon { PEIcon(name: icon, size: 12, color: colors.fg) }
+            if let icon { PEIcon(name: icon, size: 12, color: colors.icon) }
             Text(text).font(PEFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
         }
         .foregroundStyle(colors.fg)
@@ -216,7 +223,9 @@ struct PEAvatar: View {
     var ready = false
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
-    private static let hues: [(String, String)] = [("green-100", "green-800"), ("dawn-100", "dawn-600"), ("sky-50", "sky-500"), ("linen-100", "linen-700"), ("red-50", "red-600")]
+    /// The bundle's five tints; the dawn and sky pairs take dark initials because dawn-600 on dawn-100 (3.8:1) and sky-500 on
+    /// sky-50 (4.0:1) miss WCAG AA for initials-sized text, which the accessibility audit gate measures.
+    private static let hues: [(String, String)] = [("green-100", "green-800"), ("dawn-100", "linen-700"), ("sky-50", "linen-700"), ("linen-100", "linen-700"), ("red-50", "red-600")]
 
     private var initials: String { String(name.split(separator: " ").compactMap(\.first).prefix(2)).uppercased() }
     private var hue: (String, String) {
@@ -229,7 +238,8 @@ struct PEAvatar: View {
         return ZStack(alignment: .bottomTrailing) {
             Circle().fill(PEColor.palette(hue.0))
                 .frame(width: size, height: size)
-                .overlay(Text(initials).font(PEFont.sans(600, (self.size * 0.4).rounded(), relativeTo: .body)).foregroundStyle(PEColor.palette(hue.1)).accessibilityHidden(true))
+                // Initials never go under 12 pt: a 10 pt label reads as partial Dynamic Type support in the accessibility audit.
+                .overlay(Text(initials).font(PEFont.sans(600, max(12, (self.size * 0.4).rounded()), relativeTo: .body)).foregroundStyle(PEColor.palette(hue.1)).accessibilityHidden(true))
             if ready {
                 let d = max(14, size * 0.42)
                 Circle().fill(PEColor.ready).frame(width: d, height: d)

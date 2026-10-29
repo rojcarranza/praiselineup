@@ -1,0 +1,153 @@
+import SwiftUI
+import UIKit
+
+/// Where the Sunday stack goes: a lineup song's chart or the schedule.
+enum SundayRoute: Hashable {
+    case song(String)
+    case schedule
+}
+
+/// This Sunday (PRD 7.1 screen 6, design SundayScreen): the service, a banner, ready progress, Start stage mode, the lineup
+/// and the leader's script note, on one screen (design decision: This Sunday and the lineup merged).
+struct SundayScreen: View {
+    /// The song open beside the list on iPad.
+    var selection: String?
+    var onOpen: (SundayRoute) -> Void
+    var onStage: () -> Void
+
+    @Environment(ChurchStore.self) private var store
+    @Environment(DisplaySettings.self) private var settings
+    private let connectivity = Connectivity.shared
+
+    private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+
+    var body: some View {
+        let service = store.thisSunday
+        let songs = store.lineup
+        let roles = store.myRoles(in: service)
+        ScrollView {
+            VStack(alignment: .leading, spacing: PESpace.s6) {
+                Text("\(service.longDate) · \(service.time)").peText(.overline, color: PEColor.accent)
+                if connectivity.isOffline {
+                    PEBanner(tone: .offline, title: "Offline", message: "Showing the lineup saved on this \(device).")
+                }
+                banner(roles: roles)
+                readyCard(songs: songs, roles: roles)
+                lineup(songs)
+                scriptNote
+            }
+            .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
+        }
+        .background(PEColor.bgApp)
+        .navigationTitle("This Sunday")
+        .onAppear { connectivity.start() }
+    }
+
+    // MARK: Banner
+
+    /// The leader's announcement until it is dismissed, then whether this person is scheduled (design SundayScreen).
+    @ViewBuilder private func banner(roles: [ServiceRole]) -> some View {
+        let leaderFirst = SampleChurch.announcement.from.split(separator: " ").first.map(String.init) ?? "the leader"
+        if store.showsAnnouncement {
+            PEBanner(tone: .announcement, title: "From \(leaderFirst)", message: SampleChurch.announcement.text, onClose: { store.dismissAnnouncement() })
+        } else if !roles.isEmpty {
+            PEBanner(tone: .scheduled, title: "You're scheduled this Sunday",
+                     message: "\(roles.map(\.rawValue).joined(separator: " and ")) · run-through \(SampleChurch.runThrough), service \(store.thisSunday.time).") {
+                seeSchedule
+            }
+        } else {
+            let next = store.nextServiceOfMine.map { "Next: \($0.shortDate) \(Self.rolePhrase(store.myRoles(in: $0))). " } ?? ""
+            PEBanner(tone: .unscheduled, title: "You're not scheduled this Sunday", message: "\(next)You can still practise the lineup.") {
+                seeSchedule
+            }
+        }
+    }
+
+    private var seeSchedule: some View {
+        Button { onOpen(.schedule) } label: {
+            Text("See schedule").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                .padding(.top, 4).frame(minHeight: PELayout.hitMin, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle())
+    }
+
+    /// "on keys", "on acoustic guitar and bass", or "as leader" when that is the only role.
+    static func rolePhrase(_ roles: [ServiceRole]) -> String {
+        let playing = roles.filter { $0 != .leader }.map { $0.rawValue.lowercased() }
+        if playing.isEmpty { return roles.contains(.leader) ? "as leader" : "" }
+        return "on " + playing.joined(separator: " and ")
+    }
+
+    // MARK: Ready card
+
+    private func readyCard(songs: [Song], roles: [ServiceRole]) -> some View {
+        let mine = songs.filter { store.isReady($0.id) }.count
+        let left = songs.count - mine
+        let team = SampleChurch.people
+        let teamReady = team.filter { store.isTeammateReady($0) }.count
+        let playing = roles.filter { $0 != .leader }.map { $0.rawValue.lowercased() }
+        return PECard(padding: 18) {
+            VStack(alignment: .leading, spacing: PESpace.s6) {
+                HStack(spacing: 14) {
+                    PEProgressRing(value: mine, total: songs.count, size: 56, label: "\(mine) of \(songs.count) songs ready")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(left == 0 ? "You're ready for Sunday" : "\(left) song\(left == 1 ? "" : "s") left to practise").peText(.headline)
+                        Text(roles.isEmpty ? "\(SampleChurch.teamName) · not serving this week"
+                             : "\(SampleChurch.teamName) · you're \(playing.isEmpty ? "leading" : "on " + playing.joined(separator: ", "))")
+                            .peText(.subhead, color: PEColor.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack(spacing: 10) {
+                    HStack(spacing: -6) {
+                        ForEach(team) { PEAvatar(name: $0.name, size: 30, ready: store.isTeammateReady($0)) }
+                    }
+                    .accessibilityElement(children: .combine)
+                    Text("\(teamReady) of \(team.count) teammates ready").peText(.footnote, color: PEColor.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if store.isLeader {
+                        Button { onOpen(.schedule) } label: {
+                            HStack(spacing: 4) {
+                                PEIcon(name: "pencil", size: 14, color: PEColor.accent)
+                                Text("Edit team").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                            }
+                            .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
+                        }
+                        .buttonStyle(PEPressStyle()).accessibilityLabel("Edit team")
+                    }
+                }
+                PEButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage)
+            }
+        }
+    }
+
+    // MARK: Lineup
+
+    /// Drummers see the tempo in the chip and the feel under the title (design SundayScreen).
+    private func lineup(_ songs: [Song]) -> some View {
+        let drums = settings.myPart == .drums
+        return PEListGroup(header: "Lineup · \(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
+            ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
+                PESongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
+                          keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
+                          ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
+                    .background(selection == song.id ? PEColor.surfaceSunken : .clear)
+                    .accessibilityIdentifier("song-\(song.id)")
+            }
+        }
+    }
+
+    private var scriptNote: some View {
+        let first = SampleChurch.scriptNote.from.split(separator: " ").first.map(String.init) ?? "Leader"
+        return PECard(variant: .tint, padding: PESpace.s6) {
+            HStack(alignment: .top, spacing: 12) {
+                PEIcon(name: "scroll-text", size: 20, color: PEColor.accent)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(first)'s script note").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accentSoftText)
+                    Text(SampleChurch.scriptNote.text).peText(.subhead)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
