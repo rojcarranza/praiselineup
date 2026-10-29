@@ -10,7 +10,8 @@ final class EditorScreenshots: XCTestCase {
         var route: String
         var state = ""
         var dark = false
-        var tap: String?
+        /// Accessibility identifiers or labels to tap in turn before the picture.
+        var taps: [String] = []
         var delay: TimeInterval = 1.5
     }
 
@@ -19,11 +20,12 @@ final class EditorScreenshots: XCTestCase {
         Shot(name: "song-editor-sample", route: "song-editor", state: "editor=sample"),
         Shot(name: "song-editor-sample-dark", route: "song-editor", state: "editor=sample", dark: true),
         Shot(name: "lineup-editor", route: "lineup-editor"),
-        Shot(name: "lineup-editor-song", route: "lineup-editor", tap: "lineup-grace"),
-        Shot(name: "lineup-editor-add", route: "lineup-editor", tap: "Add from library"),
+        Shot(name: "lineup-editor-song", route: "lineup-editor", taps: ["lineup-grace"]),
+        // Every starter hymn is in the sample lineup, so one comes out first and the sheet has a song to show.
+        Shot(name: "lineup-editor-add", route: "lineup-editor", taps: ["Remove Amazing Grace", "Add from library"]),
         Shot(name: "lineup-editor-dark", route: "lineup-editor", dark: true),
         Shot(name: "sunday-edit-lineup", route: "sunday"),
-        Shot(name: "add-song", route: "library", tap: "Add song"),
+        Shot(name: "add-song", route: "library", taps: ["Add song"]),
     ]
 
     func testPhotographTheEditors() throws {
@@ -44,11 +46,12 @@ final class EditorScreenshots: XCTestCase {
             let landmark = shot.route == "song-editor" ? app.buttons["Save"] : shot.route == "lineup-editor" ? app.buttons["Add from library"]
                 : shot.route == "library" ? app.buttons["Add song"] : app.buttons["Start stage mode"]
             _ = landmark.waitForExistence(timeout: 30)
-            if let tap = shot.tap {
+            for tap in shot.taps {
                 let target = app.descendants(matching: .any)[tap].firstMatch
                 _ = target.waitForExistence(timeout: 5)
                 for _ in 0..<20 where !target.isHittable { Thread.sleep(forTimeInterval: 0.25) }
                 target.tap()
+                Thread.sleep(forTimeInterval: 0.5)
             }
             Thread.sleep(forTimeInterval: shot.delay)
             let png = XCUIScreen.main.screenshot().pngRepresentation

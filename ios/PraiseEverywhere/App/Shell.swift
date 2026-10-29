@@ -101,18 +101,21 @@ struct PadShell: View {
                     .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
-                    switch libraryPath.first {
-                    case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
-                    case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
-                    case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
-                    case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
-                    case nil:
-                        ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
-                            .background(PEColor.surfaceCard)
+                    Group {
+                        switch libraryPath.first {
+                        case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
+                        case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                        case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
+                        case nil:
+                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
+                                .background(PEColor.surfaceCard)
+                        }
                     }
-                }
-                .navigationDestination(for: LibraryRoute.self) { route in
-                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                    // The leader's Edit on a song's chart pushes the song editor over it in this column.
+                    .navigationDestination(for: LibraryRoute.self) { route in
+                        if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                    }
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -138,15 +141,17 @@ struct PadShell: View {
                 .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
-                    if let id = sundaySong {
-                        SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
-                    } else {
-                        ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the lineup to see its chart.") }
-                            .background(PEColor.surfaceCard)
+                    Group {
+                        if let id = sundaySong {
+                            SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
+                        } else {
+                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the lineup to see its chart.") }
+                                .background(PEColor.surfaceCard)
+                        }
                     }
-                }
-                .navigationDestination(for: LibraryRoute.self) { route in
-                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                    .navigationDestination(for: LibraryRoute.self) { route in
+                        if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                    }
                 }
             }
             .navigationSplitViewStyle(.balanced)
