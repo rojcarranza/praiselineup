@@ -20,6 +20,8 @@ struct RootView: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
+    @Environment(PushModel.self) private var push
+    @Environment(CalendarSync.self) private var calendar
     @Environment(\.scenePhase) private var scenePhase
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
@@ -53,12 +55,28 @@ struct RootView: View {
             await account.restore()
             await sync.run()
         }
+        // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
+        .task(id: scenePhase) { if scenePhase == .active { await push.refreshAccess() } }
+        .task(id: PushKey(token: push.deviceToken, muted: push.settings.muted, signedIn: account.isSignedIn)) {
+            if account.isSignedIn { await push.register(using: account.api) }
+        }
+        // A tapped push opens the part of the app it is about.
+        .onChange(of: push.opened) { _, opened in
+            if let opened { section = opened; push.opened = nil }
+        }
+        // Add my services to Calendar: written again whenever the schedule or this person's parts change.
+        .task(id: CalendarKey(services: store.services, me: store.me.name, team: store.teamName, isOn: calendar.isOn, phase: scenePhase)) {
+            calendar.refresh(services: store.services, me: store.me.name, team: store.teamName)
+        }
         .songConflictAlert()
     }
 }
 
+private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
+private struct CalendarKey: Equatable { var services: [Service]; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
+
 /// Launch argument `-peRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
-/// settings|gallery|gallery-<group>|song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
+/// settings|notifications|gallery|gallery-<group>|song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
 struct LaunchRoute {
     /// The review of the files `-peImport` named, read by the app at launch before the route is built.
     nonisolated(unsafe) static var importReview: ImportReview?
@@ -84,6 +102,7 @@ struct LaunchRoute {
         if raw == "join" { return LaunchRoute(firstRun: .join) }
         if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment(rawValue: String(raw.dropFirst(6)).capitalized)) }
         if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
+        if raw == "notifications" { return LaunchRoute(section: .settings, settingsPath: [.notifications]) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])

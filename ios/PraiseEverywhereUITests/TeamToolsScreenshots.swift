@@ -33,6 +33,8 @@ final class TeamToolsScreenshots: XCTestCase {
         Shot(name: "tools-player-dark", route: "tools-player", state: "audio=demo", dark: true),
         Shot(name: "settings", route: "settings"),
         Shot(name: "settings-dark", route: "settings", dark: true),
+        Shot(name: "notifications", route: "notifications"),
+        Shot(name: "notifications-dark", route: "notifications", dark: true),
         Shot(name: "welcome", route: "welcome"),
         Shot(name: "join", route: "join", type: ("invite-code", "rvs4k2")),
     ]

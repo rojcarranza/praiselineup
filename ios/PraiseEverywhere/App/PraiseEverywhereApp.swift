@@ -3,6 +3,9 @@ import UIKit
 
 @main
 struct PraiseEverywhereApp: App {
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var appDelegate
+    @State private var push: PushModel
+    @State private var calendar = CalendarSync()
     @State private var settings = DisplaySettings()
     @State private var store: ChurchStore
     @State private var account: AccountModel
@@ -29,7 +32,13 @@ struct PraiseEverywhereApp: App {
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
         if let link = LaunchState.openLink { account.open(link) }
         _account = State(initialValue: account)
-        _sync = State(initialValue: SyncEngine(store: store, account: account))
+        let sync = SyncEngine(store: store, account: account)
+        _sync = State(initialValue: sync)
+        let push = PushModel()
+        push.onPush = { [weak sync] in await sync?.syncNow() }
+        account.onSignOut = { [weak push] api in push?.unregister(using: api) }
+        PushAppDelegate.push = push
+        _push = State(initialValue: push)
     }
 
     var body: some Scene {
@@ -39,6 +48,8 @@ struct PraiseEverywhereApp: App {
                 .environment(store)
                 .environment(account)
                 .environment(sync)
+                .environment(push)
+                .environment(calendar)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
         }

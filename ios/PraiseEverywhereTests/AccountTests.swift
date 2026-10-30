@@ -158,7 +158,9 @@ final class AccountTests: XCTestCase {
 final class StubServer: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var routes: [String: (Int, String)] = [:]
     nonisolated(unsafe) static var log: [String] = []
-    static func reset() { routes = [:]; log = [] }
+    /// The last body sent to each route, by the same key.
+    nonisolated(unsafe) static var bodies: [String: Data] = [:]
+    static func reset() { routes = [:]; log = []; bodies = [:] }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -166,6 +168,14 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         let path = String(request.url!.path.dropFirst())
         let key = "\(request.httpMethod ?? "GET") \(path)"
         Self.log.append(key)
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; data.append(buffer, count: n) }
+            stream.close()
+            Self.bodies[key] = data
+        }
         let (status, body) = Self.routes[key] ?? (404, #"{"error":true,"reason":"Not found"}"#)
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

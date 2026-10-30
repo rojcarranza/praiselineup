@@ -76,7 +76,15 @@ final class AccountModel {
         } catch {}
     }
 
+    /// Runs as someone signs out, with a client that still holds their session: push to this phone stops for them.
+    var onSignOut: ((APIClient) -> Void)?
+
     func signOut() {
+        if let old = storage.token {
+            var ending = client
+            ending.token = { old }
+            onSignOut?(ending)
+        }
         storage.token = nil
         store.clearAccount()
     }

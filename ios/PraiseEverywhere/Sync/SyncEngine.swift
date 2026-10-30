@@ -4,7 +4,7 @@ import Observation
 /// Sends the outbox and fetches what changed (backend piece 6, tech spec 6). The store is always the source the screens read; this only
 /// moves it to and from the server: queued changes go first, in order, then one `/changes` call, the starter library and the feed.
 /// It runs on launch, on returning to the app, on pull-to-refresh, every half minute while the app is open (so a ready mark reaches
-/// the leader within a minute) and shortly after a change is queued. A push will call `syncNow()` too (piece 7).
+/// the leader within a minute) and shortly after a change is queued. A push calls `syncNow()` too (piece 7).
 @Observable
 @MainActor
 final class SyncEngine {

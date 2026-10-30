@@ -1,11 +1,12 @@
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-    case root, gallery, group(GalleryGroup)
+    case root, notifications, gallery, group(GalleryGroup)
 
     @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
         case .root: SettingsScreen()
+        case .notifications: NotificationsScreen()
         case .gallery: GalleryScreen()
         case .group(let g): GalleryGroupScreen(group: g)
         }
@@ -17,6 +18,8 @@ struct SettingsScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
+    @Environment(CalendarSync.self) private var calendar
+    @Environment(PushModel.self) private var push
     /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
     @State private var comingWithSignIn: String?
     @State private var handingOver = false
@@ -76,12 +79,17 @@ struct SettingsScreen: View {
                         PEStepper(value: $settings.smallestTextSize, unit: "pt", range: DisplaySettings.minTextSize...DisplaySettings.maxTextSize, size: 32)
                     }
                 }
-                PEListGroup(header: "Sunday", footer: "Worship Focus, Calendar and notifications come in a later update.") {
+                PEListGroup(header: "Sunday", footer: "Worship Focus comes in a later update.") {
                     PEListRow(icon: "moon-star", iconBg: PEColor.palette("sky-500"), title: "Worship Focus setup", accessory: .chevron, action: { comingWithSignIn = "Worship Focus" })
-                    PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Add my services to Calendar") {
-                        PESwitch(isOn: Binding(get: { false }, set: { _ in comingWithSignIn = "Calendar" }), label: "Add my services to Calendar")
+                    PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Add my services to Calendar", subtitle: calendar.problem) {
+                        PESwitch(isOn: Binding(get: { calendar.isOn }, set: { on in
+                            if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
+                        }), label: "Add my services to Calendar")
                     }
-                    PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications", accessory: .chevron, action: { comingWithSignIn = "Notifications" })
+                    NavigationLink(value: SettingsRoute.notifications) {
+                        PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications", detail: push.access == .allowed ? nil : "Off", accessory: .chevron)
+                    }
+                    .buttonStyle(PERowPressStyle())
                 }
                 if store.isSynced { syncGroup }
                 PEListGroup(header: "Church", footer: churchFooter) {

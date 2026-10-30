@@ -132,7 +132,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - **Stage mode** reads only the local store, so Wi-Fi never matters on Sunday.
 - **As built (piece 6, `ios/PraiseEverywhere/Sync`):**
   - The outbox holds markers that name a thing (a song, a Sunday's lineup, a ready mark), not request bodies; the body is built from the store when sent, so repeated edits coalesce. Pending local changes win over pulled rows.
-  - The loop also runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued. Fetching on a push arrives with piece 7.
+  - The loop also runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued. A push, while the app is open or when tapped, runs one round too (piece 7).
   - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent. The app also reads `/starter-songs`, the team feed and `/blocks` on each round.
   - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it. The Sunday link is kept in the server's `notes`.
   - Offline or a 5xx keeps the queue; a 4xx drops that change and Settings shows the refusal; a 401 signs out.
@@ -216,6 +216,10 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 - **Push:** the app registers with APNs and sends its token to the server. The backend sends: lineup published, rota change, announcement, new post in my team. Each push makes the app fetch changes. Members mute each kind in Settings.
 - **Calendar (EventKit):** when a member turns on "Add my services to Calendar", the app asks for calendar access and writes one event per service they are scheduled for, with the lineup name and their role. It updates or removes those events after a rota change. Updating needs full access; write-only access (iOS 17) may not read events back (Inference, check in R1).
+- **As built (piece 7, `ios/PraiseEverywhere/Notifications`):**
+  - Settings > Notifications asks for permission when the person taps Turn on, and mutes four kinds on the device: lineup published, rota changes, announcements and team posts (devotions and prayer requests). The phone's token goes to `PUT /devices/{token}` with `environment` (sandbox in a debug build) and `muted`, again when the mutes change, and is removed with `DELETE` on sign-out. While the app is open a muted push shows no banner; every push, muted or not, runs a sync round, and a tap opens Sunday or Team.
+  - The server sends only `kind: post` pushes today, with the post kind in the alert's words. It does not yet read `muted`, so a muted kind still shows a banner while the app is closed (follow-up for the server: read `muted` and add `postKind` to the payload).
+  - Calendar: one event per upcoming service the person has a part in, titled `<team> · <parts>`, 90 minutes long, in the default calendar, with full access. The events the app wrote are remembered on the device (service id to event id), changed in place after a rota change, removed when the part goes, and all removed when the switch is turned off. Past services are left alone.
 
 ---
 
