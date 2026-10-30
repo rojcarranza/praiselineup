@@ -97,6 +97,12 @@ final class CalendarSync {
         persist()
     }
 
+    /// Brings the calendar in step with this person's church. Only a church on the server counts: without one the schedule the app
+    /// shows is the sample church's or a copy kept for signing back in, so nothing is wanted and what was written goes.
+    func refresh(from store: ChurchStore, now: Date = .now) {
+        refresh(services: store.isSynced ? store.services : [], me: store.me.name, team: store.teamName, now: now)
+    }
+
     /// Brings the calendar in step with the schedule: new and changed services are written, ones this person no longer plays
     /// (or that were deleted) are removed, past ones are left alone.
     func refresh(services: [Service], me: String, team: String, now: Date = .now) {

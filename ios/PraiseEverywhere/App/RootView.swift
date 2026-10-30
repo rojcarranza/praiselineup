@@ -65,15 +65,15 @@ struct RootView: View {
             if let opened { section = opened; push.opened = nil }
         }
         // Add my services to Calendar: written again whenever the schedule or this person's parts change.
-        .task(id: CalendarKey(services: store.services, me: store.me.name, team: store.teamName, isOn: calendar.isOn, phase: scenePhase)) {
-            calendar.refresh(services: store.services, me: store.me.name, team: store.teamName)
+        .task(id: CalendarKey(services: store.services, synced: store.isSynced, me: store.me.name, team: store.teamName, isOn: calendar.isOn, phase: scenePhase)) {
+            calendar.refresh(from: store)
         }
         .songConflictAlert()
     }
 }
 
 private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
-private struct CalendarKey: Equatable { var services: [Service]; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
+private struct CalendarKey: Equatable { var services: [Service]; var synced: Bool; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
 
 /// Launch argument `-peRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
 /// settings|notifications|gallery|gallery-<group>|song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.

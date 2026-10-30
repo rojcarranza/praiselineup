@@ -9,13 +9,18 @@ import XCTest
 final class NotificationTests: XCTestCase {
     private var suite: UserDefaults!
     private let suiteName = "pe-notification-tests"
+    private var dir: URL!
 
     override func setUp() async throws {
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
         suite = UserDefaults(suiteName: suiteName)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-notification-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
-    override func tearDown() async throws { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+    override func tearDown() async throws {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: dir)
+    }
 
     private func payload(_ json: String) -> [AnyHashable: Any] {
         try! JSONSerialization.jsonObject(with: Data(json.utf8)) as! [AnyHashable: Any]
@@ -178,6 +183,81 @@ final class NotificationTests: XCTestCase {
         await calendar.turnOn()
         XCTAssertFalse(calendar.isOn)
         XCTAssertNotNil(calendar.problem)
+    }
+
+    // MARK: Calendar, once the person has gone
+
+    /// A member of a church on the server with Calendar on, in the live test server's answer shapes (as in `AccountTests` and
+    /// `SyncTests`). Their team is not named like the sample team, so a real event and a sample one cannot be mistaken.
+    private func signedInWithCalendarOn(name: String) async -> (ChurchStore, AccountModel, CalendarSync, RecordingCalendar) {
+        let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
+        let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
+        let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+        let user = #"{"ageConfirmed16":true,"displayName":"\#(name)","id":"\#(userID)"}"#
+        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(userID)","roleName":"Keys"}],"teamID":"\#(teamID)","id":"14F4D73A-BD66-42E5-A0E4-0F10380D4F0E","title":"","serviceAt":"2036-11-09T09:00:00Z","scriptNote":"","publishedAt":"2026-10-30T10:56:00Z","songs":[]}"#
+        StubServer.routes = [
+            "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
+            "GET me": (200, user),
+            "GET churches": (200, #"[{"name":"Grace Chapel","id":"\#(churchID)","role":"member","country":"NL"}]"#),
+            "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"member","displayName":"\#(name)","userID":"\#(userID)"}]"#),
+            "GET churches/\(churchID)/teams": (200, #"[{"name":"Morning band","archived":false,"memberIDs":["\#(userID)"],"id":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/changes": (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#),
+            "GET starter-songs": (200, "[]"),
+            "GET churches/\(churchID)/teams/\(teamID)/posts": (200, "[]"),
+            "GET blocks": (200, "[]"),
+            "POST churches/\(churchID)/leave": (204, ""),
+            "DELETE me": (204, ""),
+        ]
+        let store = ChurchStore(directory: dir)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubServer.self]
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        await account.signInForTest(id: "person", name: name)
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        return (store, account, calendar, writer)
+    }
+
+    /// Intent (PREB-29): "After Delete my account, Sign out or leaving a church, Add my services to Calendar never writes the sample
+    /// church's Sundays to the person's real calendar." The sample schedule ends on 22 November 2026, so these tests keep `now` before it.
+    func testDeletingTheAccountTakesTheRealSundayAwayAndWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Jonas Meijer")
+        await SyncEngine(store: store, account: account).syncNow()
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events.values.map(\.title), ["Morning band · Keys"], "while signed in the real Sunday is written")
+        let deleted = await account.deleteAccount()
+        XCTAssertTrue(deleted)
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    func testSigningOutBeforeTheFirstSyncRoundWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Jonas Meijer")
+        account.signOut()
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    /// The sample leader's name is the one a person can share with the sample schedule's parts once they have left.
+    func testLeavingAChurchTakesTheRealSundayAwayAndWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Anna Visser")
+        await SyncEngine(store: store, account: account).syncNow()
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events.values.map(\.title), ["Morning band · Keys"], "while in the church the real Sunday is written")
+        let left = await account.leaveChurch()
+        XCTAssertTrue(left, account.failure ?? "")
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    func testTheServerSayingThePersonHasNoChurchWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Anna Visser")
+        StubServer.routes["GET churches"] = (200, "[]")
+        await account.restore()
+        XCTAssertNil(store.identity, "first run shows")
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
     }
 
     /// The real calendar on the simulator, when it was allowed first: `xcrun simctl privacy <device> grant calendar com.rojcarranza.praiseeverywhere`.

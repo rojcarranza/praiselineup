@@ -148,7 +148,7 @@ extension ChurchState {
 
     /// The services shown, never none because This Sunday reads the first: the schedule saved from the server from today on, or one
     /// empty Sunday when there is none yet. Without a church it is the sample schedule, or the copy kept for signing back in, which
-    /// can be empty; the sample would put the sample leader's Sundays in a Calendar that is still switched on.
+    /// can be empty.
     func serviceList(now: Date = .now) -> [Service] {
         let today = Calendar.current.startOfDay(for: now)
         let shown = isSynced ? (services ?? []).filter { $0.date >= today }.sorted { $0.date < $1.date } : services ?? SampleChurch.schedule
