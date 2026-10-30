@@ -33,8 +33,8 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// The kind a push belongs to. The server sends `kind` ("post", and later "lineup" and "rota"); a post push names its post
-    /// kind in `postKind` once the server sends it, and until then only in the alert's words ("New announcement in Sunday band").
+    /// The kind a push belongs to. The server sends `kind` ("post", "lineup" or "rota"); a post push names its post kind in
+    /// `postKind`, and one sent before the server did that names it only in the alert's words ("New announcement in Sunday band").
     /// Anything else answers nil, and what is not understood is never muted.
     static func of(userInfo: [AnyHashable: Any]) -> NotificationKind? {
         switch userInfo["kind"] as? String {
