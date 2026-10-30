@@ -109,14 +109,17 @@ extension ChurchStore {
     /// The server's copy of a song just saved; a new song's local id becomes the server's.
     func applySaved(_ dto: SongDTO, replacing localID: String) { mutate { $0.applySaved(dto, replacing: localID) } }
 
-    /// The key a new song's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
-    func songClientID(for localID: String) -> String {
-        if let key = state.sync?.songClientIDs?[localID] { return key }
+    func songClientID(for localID: String) -> String { clientID(for: localID, in: \.songClientIDs) }
+    func sundayClientID(for localID: String) -> String { clientID(for: localID, in: \.sundayClientIDs) }
+
+    /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
+    private func clientID(for localID: String, in keys: WritableKeyPath<SyncState, [String: String]?>) -> String {
+        if let key = state.sync?[keyPath: keys]?[localID] { return key }
         let key = UUID().uuidString
         mutate { state in
-            var keys = state.sync?.songClientIDs ?? [:]
-            keys[localID] = key
-            state.sync?.songClientIDs = keys
+            var all = state.sync?[keyPath: keys] ?? [:]
+            all[localID] = key
+            state.sync?[keyPath: keys] = all
         }
         return key
     }

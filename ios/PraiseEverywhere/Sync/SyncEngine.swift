@@ -163,21 +163,25 @@ final class SyncEngine {
         if store.state.prefs[dto.id.uuidString] != nil { store.enqueue(.prefs(dto.id.uuidString)) }
     }
 
-    /// Creates a new Sunday on the server or changes its date, script note and link. Answers the Sunday's server id.
+    /// Creates a new Sunday on the server or changes its date, script note and link. Answers the Sunday's server id. A first save the
+    /// phone gave up on may have reached the server: sent again with its key, it is answered with what the server stored, which an edit
+    /// made since has overtaken.
     @discardableResult
     private func sendSunday(_ id: String) async throws -> String {
         guard let service = store.state.services?.first(where: { $0.id == id }) else { return id }
-        let lineup = store.state.lineup(for: id)
+        var body = store.state.sundayBody(service)
         if ChurchState.isServerID(id) {
-            let _: SundayDTO = try await api.value(.patch, "\(churchPath)/sundays/\(id)",
-                                                   body: SundayBody(serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? ""))
+            let _: SundayDTO = try await api.value(.patch, "\(churchPath)/sundays/\(id)", body: body)
             return id
         }
         guard let teamID = store.state.account?.teamID else { throw APIError(status: 400, message: "This church has no team yet.") }
-        let dto: SundayDTO = try await api.value(.post, "\(churchPath)/sundays",
-                                                 body: SundayBody(teamID: teamID, serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? ""))
-        store.renameService(id, to: dto.id.uuidString)
-        return dto.id.uuidString
+        body.teamID = teamID
+        body.clientID = store.sundayClientID(for: id)
+        let dto: SundayDTO = try await api.value(.post, "\(churchPath)/sundays", body: body)
+        let sid = dto.id.uuidString
+        store.renameService(id, to: sid)
+        if let now = store.state.services?.first(where: { $0.id == sid }), !store.state.sundayBody(now).isSaved(in: dto) { store.enqueue(.sunday(sid)) }
+        return sid
     }
 
     /// Saves the lineup as ordered; every song in it is a church song on the server first. Answers the Sunday's server id.

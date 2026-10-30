@@ -180,6 +180,12 @@ extension ChurchState {
         return !isSynced && serviceID == SampleChurch.schedule[0].id ? SampleChurch.defaultLineup : Lineup()
     }
 
+    /// The body that saves a Sunday's date, link and script note on the server. The reference link is the Sunday's `notes`.
+    func sundayBody(_ service: Service) -> SundayBody {
+        let lineup = lineup(for: service.id)
+        return SundayBody(serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "")
+    }
+
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
     func apply(_ d: SundayDTO) -> (Service, Lineup) {
         var assignments: [String: String] = [:]
@@ -200,6 +206,7 @@ extension ChurchState {
     }
 
     mutating func renameService(_ old: String, to new: String) {
+        sync?.sundayClientIDs?[old] = nil
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
         let pending = queue

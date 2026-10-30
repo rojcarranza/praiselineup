@@ -83,6 +83,11 @@ struct SundayBody: Encodable {
     var title: String?
     var notes: String?
     var scriptNote: String?
+    /// A new Sunday's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.sundayClientIDs`).
+    var clientID: String?
+
+    /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
+    func isSaved(in dto: SundayDTO) -> Bool { (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote }
 }
 
 struct LineupSongBody: Encodable {
@@ -222,4 +227,7 @@ struct SyncState: Codable, Equatable {
     /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
     /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
     var songClientIDs: [String: String]?
+    /// The key each new Sunday's first save goes with, by local id, until the server answers. A local id comes from the date, so every
+    /// phone in the church has the same one and it cannot be the key itself. Optional so a store saved earlier still reads.
+    var sundayClientIDs: [String: String]?
 }
