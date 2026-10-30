@@ -121,7 +121,8 @@ final class EditorUITests: XCTestCase {
         let publish = app.buttons["Publish and notify the team"]
         reveal(publish, in: app)
         publish.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published on this'")).firstMatch.waitForExistence(timeout: 5), "the lineup did not publish")
+        // Intent (task PREB-24): the editor stops saying telling the team comes with a later build.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published on this' AND label ENDSWITH 'Your team is told once you create or join a church.'")).firstMatch.waitForExistence(timeout: 5), "the lineup did not publish")
 
         // This Sunday shows the new order and tempo; the library keeps the song's own tempo.
         back(app)
