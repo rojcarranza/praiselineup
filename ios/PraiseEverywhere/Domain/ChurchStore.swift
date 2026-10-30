@@ -53,6 +53,8 @@ final class ChurchStore {
     private let fileURL: URL?
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
+    /// Whether the first change in the outbox is on its way to the server right now.
+    @ObservationIgnored var sendingFirst = false
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)

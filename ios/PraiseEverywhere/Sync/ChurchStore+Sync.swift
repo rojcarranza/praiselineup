@@ -46,9 +46,10 @@ extension ChurchStore {
 
     // MARK: The outbox
 
-    /// Queues a change for the server. The same change queued twice stays one entry, in its first place.
+    /// Queues a change for the server. The same change queued twice stays one entry, in its first place, unless that entry is being
+    /// sent: its request was built before this edit, and the pull after it would put the server's older copy over the edit.
     func enqueue(_ op: OutboxOp) {
-        guard isSynced, !state.hasPending(op) else { return }
+        guard isSynced, !(sendingFirst ? state.queue.dropFirst() : state.queue[...]).contains(op) else { return }
         mutate { $0.sync?.outbox.append(op); $0.sync?.lastRefusal = nil }
         onOutboxChange?()
     }
@@ -130,6 +131,7 @@ extension ChurchStore {
     func applyChanges(_ changes: ChangesDTO) { mutate { $0.applyChanges(changes) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
     func renameSong(_ old: String, to new: String) { mutate { $0.renameSong(old, to: new) } }
+    func currentSongID(_ id: String) -> String { state.currentSongID(id) }
     func renameService(_ old: String, to new: String) { mutate { $0.renameService(old, to: new) } }
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
     func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }

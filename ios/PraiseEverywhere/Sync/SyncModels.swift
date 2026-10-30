@@ -207,4 +207,6 @@ struct SyncState: Codable, Equatable {
     var adopted: Set<String> = []
     /// The last thing the server refused, in words, for the sync line in Settings.
     var lastRefusal: String?
+    /// Local song ids the server has replaced, old to new. Optional so a store saved earlier still reads.
+    var renamedSongs: [String: String]?
 }

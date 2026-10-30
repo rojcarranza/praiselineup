@@ -235,6 +235,76 @@ final class SyncTests: XCTestCase {
         XCTAssertFalse(store.songs.contains { $0.id == "holy" })
     }
 
+    /// A server that keeps one new Sunday: it makes a church song for each save and answers `/changes` with the lineup it last saved.
+    /// `duringSave` runs on the main actor while the given numbered lineup save is on its way, before the server answers it.
+    private func stubNewSunday(duringSave: [Int: @MainActor () -> Void] = [:]) -> (sunday: String, saves: () -> [[String]]) {
+        let newSunday = "AAAAAAAA-0000-4000-8000-000000000001"
+        nonisolated(unsafe) var created = 0
+        nonisolated(unsafe) var saves: [[String]] = []
+        let answer = { [team] (songs: [String]) -> String in
+            let rows = songs.enumerated().map { i, id in
+                #"{"notes":"","tempo":72,"songID":"\#(id)","id":"CCCCCCCC-0000-4000-8000-00000000000\#(i)","links":[],"key":"G","arrangement":[],"position":\#(i),"timeSignature":"3\/4"}"#
+            }.joined(separator: ",")
+            return #"{"roles":[],"scriptNote":"","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(team)","songs":[\#(rows)]}"#
+        }
+        SyncStub.routes["POST churches/\(church)/sundays"] = { _ in (200, answer([])) }
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(newSunday)"] = { _ in (200, answer(saves.last ?? [])) }
+        SyncStub.routes["POST churches/\(church)/songs"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            created += 1
+            return (200, #"{"publisher":"","tempo":72,"timeSignature":"3\/4","id":"BBBBBBBB-0000-4000-8000-00000000000\#(created)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"G","copyright":"x","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"{title: x}\n[G]x","title":"\#(json["title"] as! String)","archived":false}"#)
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/songs"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            let songs = (json["songs"] as! [[String: Any]]).map { $0["songID"] as! String }
+            saves.append(songs)
+            if let edit = duringSave[saves.count] { DispatchQueue.main.sync { MainActor.assumeIsolated { edit() } } }
+            return (200, answer(songs))
+        }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(answer(saves.last ?? []))],"readyMarks":[],"songs":[]}"#)
+        }
+        return (newSunday, { saves })
+    }
+
+    /// Intent (task PREB-27): "its row stays visible and editable once the sync has run". A sheet opened on a starter hymn before its
+    /// first save holds the bundled id, which leads nowhere afterwards; the store says what the hymn is called now.
+    func testAHymnsBundledIDLeadsToItsChurchSongAfterTheFirstSave() async {
+        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        await engine.syncNow()
+        let (sunday, _) = stubNewSunday()
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
+        XCTAssertEqual(store.currentSongID("grace"), "grace", "nothing has been renamed yet")
+
+        await engine.syncNow()
+
+        XCTAssertNil(store.song("grace"), "the bundled id no longer names a song")
+        let id = store.currentSongID("grace")
+        XCTAssertEqual(store.song(id)?.title, "Amazing Grace")
+        XCTAssertEqual(store.lineup(for: sunday).entries.first?.songID, id, "the lineup's entry goes by the same id")
+    }
+
+    /// Intent (task PREB-27): "its row stays visible". An edit made while the lineup's save is on its way was left out of that
+    /// request and took the queued marker for already sent, so the pull after it put the server's older lineup over the edit.
+    func testAHymnAddedWhileTheLineupIsBeingSavedStaysAndReachesTheServer() async {
+        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        await engine.syncNow()
+        let (sunday, saves) = stubNewSunday(duringSave: [1: {
+            var lineup = store.lineup(for: store.thisSunday.id)
+            lineup.entries.append(LineupEntry(songID: "holy"))
+            store.saveLineup(lineup, for: store.thisSunday.id)
+        }])
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: store.thisSunday.id)
+
+        await engine.syncNow()
+
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(saves().map(\.count), [1, 2], "the lineup goes again with the hymn added during the first save")
+        XCTAssertEqual(store.lineup(for: sunday).entries.count, 2, "the pull did not take the new entry away")
+        XCTAssertEqual(store.lineup.map(\.title), ["Amazing Grace", "Holy, Holy, Holy"])
+    }
+
     func testStaleSongEditKeepsBothVersionsAsksAndSendsMineOnTheNewVersionWhenChosen() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()

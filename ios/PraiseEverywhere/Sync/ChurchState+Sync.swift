@@ -80,7 +80,13 @@ extension ChurchState {
         upsertSong(dto)
     }
 
+    /// The id a song goes by now: a sheet opened just before a song's first save still holds the local id the server then replaced.
+    func currentSongID(_ id: String) -> String { sync?.renamedSongs?[id] ?? id }
+
     mutating func renameSong(_ old: String, to new: String) {
+        var renamed = sync?.renamedSongs ?? [:]
+        renamed[old] = new
+        sync?.renamedSongs = renamed
         for i in customSongs.indices where customSongs[i].id == old { customSongs[i].id = new }
         if let p = prefs.removeValue(forKey: old) { prefs[new] = p }
         if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
