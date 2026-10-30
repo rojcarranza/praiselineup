@@ -457,6 +457,89 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(store.song(id)?.bpm, 96)
     }
 
+    // MARK: A new Sunday's save the phone gave up on
+
+    private let firstSunday = "AAAAAAAA-0000-4000-8000-000000000001"
+    private let sundayPost = "POST churches/E880D9ED-9385-4F35-9923-A58B20F4C554/sundays"
+
+    /// The server as the backend's `createSunday` answers: one stored Sunday for each `clientID`, and a save with no key is always a new Sunday.
+    /// A `PATCH` changes the stored words, and `/changes` answers with them. Answers what each save sent.
+    private func stubOneSundayPerKey() -> () -> [[String: Any]] {
+        nonisolated(unsafe) var sent: [[String: Any]] = []
+        nonisolated(unsafe) var stored: [String: String] = [:]
+        nonisolated(unsafe) var made = 0
+        let first = firstSunday
+        SyncStub.routes[sundayPost] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            sent.append(json)
+            let key = json["clientID"] as? String ?? UUID().uuidString
+            if stored[key] == nil {
+                made += 1
+                stored[key] = storedSunday(from: body, id: "AAAAAAAA-0000-4000-8000-00000000000\(made)")
+            }
+            return (200, stored[key]!)
+        }
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(first)"] = { body in
+            let key = stored.keys.first!
+            stored[key] = storedSunday(from: body, id: first, teamID: self.team)
+            return (200, stored[key]!)
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(first)/songs"] = { _ in (200, stored.values.first!) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(stored.values.joined(separator: ","))],"readyMarks":[],"songs":[]}"#)
+        }
+        return { sent }
+    }
+
+    /// Intent (task PREB-36): "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
+    /// The server stored the first send and its answer never came, so every try has to say it is the same save, after a relaunch too.
+    func testASundaySaveRepeatedAfterATimeoutCarriesItsKeyAndLeavesOneSunday() async {
+        let (store, engine) = await leaderWithNoSongs()
+        let sent = stubOneSundayPerKey()
+        SyncStub.lostAnswers = [sundayPost]
+        let local = store.thisSunday.id
+        store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .offline, "the phone gave up on the answer")
+        XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "and keeps the save to send again")
+        let key = sent().first?["clientID"] as? String
+        XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the date")
+        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.sundayClientIDs?[local], key, "a relaunch sends the same save")
+
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(sent().map { $0["clientID"] as? String }, [key, key])
+        XCTAssertEqual(store.state.services?.map(\.id), [firstSunday], "the one Sunday, under the server's id")
+        XCTAssertEqual(store.state.sync?.sundayClientIDs?[local], nil, "the key is done once the server answers")
+        XCTAssertEqual(store.lineup(for: firstSunday).scriptNote, "Pray first")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("PATCH") }, "nothing changed since the first save, so nothing more goes")
+    }
+
+    /// A note typed after the phone gave up: the server answers the repeat with the older copy it stored, and that copy must not replace
+    /// the note. It reaches the server as a change on the one Sunday.
+    func testAScriptNoteTypedAfterTheAppGaveUpOnTheFirstSundaySaveReachesTheOneSunday() async {
+        let (store, engine) = await leaderWithNoSongs()
+        let sent = stubOneSundayPerKey()
+        SyncStub.lostAnswers = [sundayPost]
+        let local = store.thisSunday.id
+        store.saveLineup(Lineup(), for: local)
+        await engine.syncNow()
+        store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
+
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(sent().count, 2)
+        let patches = SyncStub.log.filter { $0.key == "PATCH churches/\(church)/sundays/\(firstSunday)" }.map { try! JSONSerialization.jsonObject(with: $0.body) as! [String: Any] }
+        XCTAssertEqual(patches.map { $0["scriptNote"] as? String }, ["Pray first"], "one change, carrying the note")
+        XCTAssertNil(patches.first?["clientID"], "the key belongs to the first save")
+        XCTAssertEqual(store.state.services?.map(\.id), [firstSunday])
+        XCTAssertEqual(store.lineup(for: firstSunday).scriptNote, "Pray first", "the note stays on the phone through the pull")
+    }
+
     func testStaleSongEditKeepsBothVersionsAsksAndSendsMineOnTheNewVersionWhenChosen() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
@@ -572,6 +655,18 @@ private func storedSong(from body: Data, id: String, version: Int = 1) -> String
     json["starter"] = false
     json["archived"] = false
     json["publisher"] = json["publisher"] ?? ""
+    return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+}
+
+/// The server's answer to a Sunday's save, in the live server's shape: the body it was sent, stored under its own id.
+private func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String {
+    var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+    json["id"] = id
+    json["teamID"] = teamID ?? json["teamID"]
+    json["title"] = ""
+    json["songs"] = [Any]()
+    json["roles"] = [Any]()
+    json["clientID"] = nil
     return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
 }
 

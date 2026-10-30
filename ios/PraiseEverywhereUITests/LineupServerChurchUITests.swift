@@ -2,10 +2,11 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PE_LINEUP_SERVER
-/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The four slow-connection tests also need
+/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The six slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by PE_SLOW_RULES. Each test makes one test account and
-/// deletes it again. The last two own task PREB-32's goal: "A song save the phone repeats after its 20-second timeout leaves one
-/// church song on the server, not two."
+/// deletes it again. Two own task PREB-32's goal: "A song save the phone repeats after its 20-second timeout leaves one church song on
+/// the server, not two." The last two own task PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout
+/// leaves one Sunday on the server, not several."
 final class LineupServerChurchUITests: XCTestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -48,6 +49,7 @@ final class LineupServerChurchUITests: XCTestCase {
         var tempos: [String: Int] = [:]
         var lineup: [(id: String, songID: String, title: String, tempo: Int?)] = []
         var published = false
+        var sundays: [(songs: Int, published: Bool, scriptNote: String)] = []
     }
 
     private func remote(_ token: String) -> Remote {
@@ -58,7 +60,9 @@ final class LineupServerChurchUITests: XCTestCase {
         for song in (api("GET", "churches/\(church)/songs", token: token).1 as? [[String: Any]]) ?? [] {
             if let id = song["id"] as? String, let title = song["title"] as? String { out.songs[id] = title; out.tempos[id] = song["tempo"] as? Int }
         }
-        guard let sunday = ((api("GET", "churches/\(church)/sundays", token: token).1 as? [[String: Any]]) ?? []).first else { return out }
+        let sundays = (api("GET", "churches/\(church)/sundays", token: token).1 as? [[String: Any]]) ?? []
+        out.sundays = sundays.map { (($0["songs"] as? [[String: Any]])?.count ?? 0, $0["publishedAt"] is String, $0["scriptNote"] as? String ?? "") }
+        guard let sunday = sundays.first else { return out }
         out.published = sunday["publishedAt"] is String
         let lines = ((sunday["songs"] as? [[String: Any]]) ?? []).sorted { ($0["position"] as? Int ?? 0) < ($1["position"] as? Int ?? 0) }
         out.lineup = lines.map { line in
@@ -399,5 +403,93 @@ final class LineupServerChurchUITests: XCTestCase {
         shoot("edit-2-library")
         XCTAssertTrue(app.staticTexts["1 song"].exists, "the Library lists the church's song more than once")
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].exists, "the Library lost the edit")
+    }
+
+    // MARK: A new Sunday's save the phone gave up on
+
+    /// A new Sunday's save held past the app's 20-second timeout: the phone gives up and keeps it to send again, and then the server stores it.
+    private static let sundayPastTheTimeout = "POST /churches/[^/]+/sundays$ 22"
+
+    /// From This Sunday to the Schedule.
+    private func openSchedule(_ app: XCUIApplication) {
+        wait(app.buttons["See schedule"], 15, "This Sunday offers the schedule")
+        app.buttons["See schedule"].tap()
+        wait(app.navigationBars["Schedule"], 15, "the Schedule opens")
+    }
+
+    /// The Schedule shows each Sunday as one card.
+    private func scheduleCards(_ app: XCUIApplication) -> Int {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).count
+    }
+
+    func testASundaySaveRepeatedAfterTheAppsTimeoutLeavesOneSundayThatPublishingReaches() throws {
+        try XCTSkipIf(env["PE_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-sunday-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        try hold(Self.sundayPastTheTimeout)
+        add("add-grace", app)
+        wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
+        waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
+        XCTAssertEqual(remote(session).sundays.map(\.songs), [0], "the phone already has the answer to its first save")
+
+        // The next try is answered at once. A try already at the proxy still reaches the server first, so this can be the third save.
+        try hold("")
+        waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.sundays.contains { $0.songs == 1 } }
+        Thread.sleep(forTimeInterval: 25) // a try the proxy was still holding has reached the server
+        wait(app.buttons["Remove Amazing Grace"], 30, "the row is there after the sync")
+
+        let publish = app.buttons["Publish and notify the team"]
+        for _ in 0..<4 where !publish.isHittable { app.swipeUp() }
+        publish.tap()
+        wait(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch, 10, "the lineup is published")
+        waitForServer(session, "the published lineup") { $0.sundays.contains(where: \.published) }
+
+        // What a person sees: the Schedule lists this Sunday once. The round after the sync brings any other copy.
+        app.navigationBars.buttons.firstMatch.tap()
+        openSchedule(app)
+        Thread.sleep(forTimeInterval: 35)
+        shoot("sunday-repeat-schedule")
+        let after = remote(session).sundays
+        XCTAssertEqual(after.count, 1, "the repeated save made another Sunday: \(after)")
+        XCTAssertEqual(after.first?.songs, 1, "the one Sunday has the lineup")
+        XCTAssertEqual(after.first?.published, true, "publishing reached the one Sunday")
+        XCTAssertEqual(scheduleCards(app), 1, "the Schedule lists the Sunday more than once")
+    }
+
+    /// The server answers a repeat with the copy it stored, which is older than a script note typed after the phone gave up. That note stays.
+    func testAScriptNoteTypedAfterTheAppsTimeoutReachesTheOneSunday() throws {
+        try XCTSkipIf(env["PE_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-sunday-note-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        try hold(Self.sundayPastTheTimeout)
+        add("add-grace", app)
+        wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
+        waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
+        XCTAssertEqual(remote(session).sundays.map(\.scriptNote), [""], "the first save went before the note")
+
+        // The phone has given up on that save. The leader types a note, then the next try is answered at once.
+        let note = element(app, "Pray after the second song, then keys pad into the next.")
+        for _ in 0..<4 where !note.isHittable { app.swipeUp() }
+        note.tap()
+        note.typeText("Pray first")
+        try hold("")
+
+        waitForServer(session, "the script note", timeout: 120) { $0.sundays.contains { $0.scriptNote == "Pray first" } }
+        Thread.sleep(forTimeInterval: 25) // a try the proxy was still holding has reached the server
+
+        // What a person sees: This Sunday keeps the note through the round after the sync, and the Schedule lists this Sunday once.
+        app.navigationBars.buttons.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 35)
+        shoot("sunday-note-this-sunday")
+        let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Pray first'")).firstMatch
+        XCTAssertTrue(shown.exists, "This Sunday lost the note")
+        openSchedule(app)
+        shoot("sunday-note-schedule")
+        XCTAssertEqual(remote(session).sundays.map(\.scriptNote), ["Pray first"], "the repeated save made another Sunday, or the server's older copy replaced the note")
+        XCTAssertEqual(scheduleCards(app), 1, "the Schedule lists the Sunday more than once")
     }
 }
