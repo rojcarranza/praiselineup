@@ -125,11 +125,14 @@ final class PushDeliveryUITests: XCTestCase {
         app.buttons["Join"].tap()
         let access = app.descendants(matching: .any)["notifications-access"]
         XCTAssertTrue(access.waitForExistence(timeout: 30), "joining opens the notification settings this launch names")
-        access.tap()
-        let allow = springboard.buttons["Allow"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 15), "the system did not ask for permission")
-        allow.tap()
-        XCTAssertTrue(app.staticTexts["Notifications are on"].waitForExistence(timeout: 15))
+        let on = app.staticTexts["Notifications are on"]
+        if !on.waitForExistence(timeout: 3) { // a simulator that already allowed them is not asked twice
+            access.tap()
+            let allow = springboard.buttons["Allow"]
+            XCTAssertTrue(allow.waitForExistence(timeout: 15), "the system did not ask for permission")
+            allow.tap()
+        }
+        XCTAssertTrue(on.waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 10) // the token goes to the server in the background
         shoot("push-allowed")
         let member = signIn(memberID, name: "Daniel Bakker")
