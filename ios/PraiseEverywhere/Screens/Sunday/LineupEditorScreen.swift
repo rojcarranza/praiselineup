@@ -3,16 +3,18 @@ import UIKit
 
 /// The lineup editor (PRD 6.1 D, wireframe screen 8): the leader orders this Sunday's songs, sets each one's key, tempo, time
 /// and note for that Sunday, writes the script note and a reference link, and publishes. Every change is saved on this device as
-/// a draft straight away; Publish marks the lineup published.
+/// a draft straight away; Publish marks the lineup published. The lineup is read from the store on every draw, not copied: in a
+/// church on the server the sync renames a bundled song and the Sunday itself to the server's ids moments after the first edit,
+/// and a copy would keep the old ids, hide the songs and publish a lineup nobody can see.
 struct LineupEditorScreen: View {
     @Environment(ChurchStore.self) private var store
-    @State private var lineup = Lineup()
     @State private var seeded = false
     @State private var showAdd = false
     @State private var editing: LineupEntry?
     @State private var published = false
 
     private var service: Service { store.thisSunday }
+    private var lineup: Lineup { store.lineup(for: service.id) }
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
     var body: some View {
@@ -61,15 +63,15 @@ struct LineupEditorScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        lineup = store.lineup(for: service.id)
         published = service.lineup == .published
     }
 
     /// Every edit is kept at once as a draft (PRD 6.1 D: the leader can leave and come back).
     private func change(_ edit: (inout Lineup) -> Void) {
-        edit(&lineup)
+        var edited = lineup
+        edit(&edited)
         published = false
-        store.saveLineup(lineup, for: service.id)
+        store.saveLineup(edited, for: service.id)
     }
 
     private func publish() {
@@ -150,7 +152,8 @@ struct LineupEditorScreen: View {
             PECard(variant: .tint, padding: PESpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PEIcon(name: "check", size: 20, color: PEColor.accent)
-                    Text("Published on this \(device). Telling the team needs your church's connection, which comes with a later build.")
+                    Text(store.isSynced ? "Published to your church. Your team sees these songs on This Sunday."
+                         : "Published on this \(device). Telling the team needs your church's connection, which comes with a later build.")
                         .peText(.subhead, color: PEColor.accentSoftText)
                 }
             }
