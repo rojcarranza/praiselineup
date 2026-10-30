@@ -168,10 +168,10 @@ struct SundayScreen: View {
         }
     }
 
-    /// This Sunday's leader by first name, for the script note and the empty lineup.
+    /// This Sunday's leader by first name, for the script note and the empty lineup; "The leader" when a church on the server has none set.
     private var leaderFirst: String {
-        let name = store.thisSunday.member(for: .leader) ?? (store.isSynced ? "The leader" : SampleChurch.scriptNote.from)
-        return name.split(separator: " ").first.map(String.init) ?? "The leader"
+        let name = store.thisSunday.member(for: .leader) ?? (store.isSynced ? nil : SampleChurch.scriptNote.from)
+        return name?.split(separator: " ").first.map(String.init) ?? "The leader"
     }
 
     private func avatars(_ team: [Member]) -> some View {

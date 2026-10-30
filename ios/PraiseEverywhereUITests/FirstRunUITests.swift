@@ -57,6 +57,25 @@ final class FirstRunUITests: XCTestCase {
         return Session(token: json?["token"] as? String ?? "", userID: user?["id"] as? String ?? "")
     }
 
+    /// Riverside Church on the server with this person as its admin, its one team and a live invite code.
+    private func makeChurch(for leader: Session) -> (id: String, teamID: String, code: String) {
+        _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
+        let (_, church) = api("POST", "churches", token: leader.token, body: ["name": "Riverside Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
+        let churchID = church?["id"] as? String ?? ""
+        // The invite, made by the leader through the API; the team id comes from the teams list.
+        var request = URLRequest(url: URL(string: "churches/\(churchID)/teams", relativeTo: server)!)
+        request.setValue("Bearer \(leader.token)", forHTTPHeaderField: "Authorization")
+        let got = DispatchSemaphore(value: 0)
+        var teamID = ""
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            teamID = ((data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]])?.first?["id"] as? String) ?? ""
+            got.signal()
+        }.resume()
+        got.wait()
+        let (_, invite) = api("POST", "churches/\(churchID)/invites", token: leader.token, body: ["teamID": teamID])
+        return (churchID, teamID, invite?["code"] as? String ?? "")
+    }
+
     // MARK: Journeys
 
     /// Create a church as a new person, see the invite, land on This Sunday as its leader, and see the server's member list.
@@ -99,23 +118,9 @@ final class FirstRunUITests: XCTestCase {
     func testJoinByCodeThenHandOverThenDelete() {
         let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"
         let leader = signInThroughAPI(leaderID, name: "Anna Visser")
-        _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
-        let (_, church) = api("POST", "churches", token: leader.token, body: ["name": "Riverside Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
-        let churchID = church?["id"] as? String ?? ""
+        let (churchID, _, code) = makeChurch(for: leader)
         defer { _ = api("DELETE", "me", token: leader.token) }
         XCTAssertFalse(churchID.isEmpty)
-        // The invite, made by the leader through the API; the team id comes from the teams list.
-        var request = URLRequest(url: URL(string: "churches/\(churchID)/teams", relativeTo: server)!)
-        request.setValue("Bearer \(leader.token)", forHTTPHeaderField: "Authorization")
-        let got = DispatchSemaphore(value: 0)
-        var teamID = ""
-        URLSession.shared.dataTask(with: request) { data, _, _ in
-            teamID = ((data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]])?.first?["id"] as? String) ?? ""
-            got.signal()
-        }.resume()
-        got.wait()
-        let (_, invite) = api("POST", "churches/\(churchID)/invites", token: leader.token, body: ["teamID": teamID])
-        let code = invite?["code"] as? String ?? ""
         XCTAssertEqual(code.count, 6)
 
         let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
@@ -165,6 +170,61 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 409, "the new admin is the last admin of a church with another member")
         XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "once alone, the new admin can delete the account")
+    }
+
+    /// Intent (PREB-23): "In a church on the server with no leader set for this Sunday, the empty lineup card reads 'The leader
+    /// hasn't published this Sunday's songs yet.'" It read "The hasn't published"; the script note's title read "The's script note".
+    /// Once a leader is set, both name them by first name.
+    func testThisSundaySaysTheLeaderUntilALeaderIsSet() {
+        let leader = signInThroughAPI("ui-lead-\(UUID().uuidString.prefix(8))", name: "Anna Visser")
+        let church = makeChurch(for: leader)
+        let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
+        let member = signInThroughAPI(memberID, name: "Daniel Bakker")
+        defer {
+            _ = api("DELETE", "me", token: member.token)
+            _ = api("DELETE", "me", token: leader.token)
+        }
+        _ = api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true])
+        XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
+
+        let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
+        func scriptNote(_ title: String) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+        // A pull asks the server now; the app's own 30-second round would bring the same answer if the drag did not catch.
+        func pull() {
+            let page = app.scrollViews.firstMatch
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        }
+
+        // The church has no Sunday on the server yet.
+        let noLeader = app.staticTexts["The leader hasn't published this Sunday's songs yet."]
+        XCTAssertTrue(noLeader.waitForExistence(timeout: 5), "no Sunday yet: the card says the leader")
+        shoot(app, "no-sunday")
+
+        // A Sunday with a script note and no leader set, published because the server sends a member no Sunday before that.
+        let date = Calendar.current.nextDate(after: .now, matching: DateComponents(hour: 10, minute: 0, weekday: 1), matchingPolicy: .nextTime)!
+        let (_, sunday) = api("POST", "churches/\(church.id)/sundays", token: leader.token,
+                              body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: date), "scriptNote": "Pray first"])
+        let sundayID = sunday?["id"] as? String ?? ""
+        XCTAssertFalse(sundayID.isEmpty)
+        XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: leader.token).0, 200)
+        pull()
+        XCTAssertTrue(scriptNote("The leader's script note").waitForExistence(timeout: 40), "no leader set: the script note says the leader")
+        XCTAssertTrue(noLeader.exists, "no leader set: the card says the leader")
+        shoot(app, "no-leader")
+
+        // The leader is set for this Sunday.
+        XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: leader.token,
+                              body: ["roles": [["userID": leader.userID, "roleName": "Leader"]]]).0, 300)
+        pull()
+        XCTAssertTrue(scriptNote("Anna's script note").waitForExistence(timeout: 40), "a leader set: the script note names them")
+        XCTAssertTrue(app.staticTexts["Anna hasn't published this Sunday's songs yet."].exists, "a leader set: the card names them")
+        shoot(app, "leader-set")
+        // Closed before the accounts go: a session that ends on this page with no Sunday saved crashes the app (PREB-25).
+        app.terminate()
     }
 }
 
