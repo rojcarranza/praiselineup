@@ -1,0 +1,294 @@
+import XCTest
+
+/// Intent (task PREB-14, the captain's words: "do the integration for praise-everywhere which is the frontend and
+/// praise-everywhere-backend", on plan PREB-4): the app on two simulators against the test server, end to end. A leader on
+/// one creates a church, builds and publishes a lineup and turns on notifications; a member on the other joins by the
+/// invite link, sees the lineup, marks it ready, posts a prayer request and turns on notifications; the leader sees the
+/// ready mark and the request, prays and posts an announcement; the member sees the praying count, the announcement and
+/// the push banner.
+///
+/// Each phase is one `xcodebuild test-without-building` run on its own simulator: A and C on the leader's, B and D on the
+/// member's, and D starts before C and waits for it. `TEST_RUNNER_PE_JOURNEY_PHASE` picks the phase; without it every
+/// phase is skipped. `TEST_RUNNER_PE_JOURNEY_DIR` is a folder on the Mac the phases share for the invite and the hand-over
+/// markers, `TEST_RUNNER_PE_JOURNEY_RUN` tags this run's test accounts, `TEST_RUNNER_PE_SHOTS_DIR` keeps the pictures, and
+/// phase E deletes the two accounts.
+final class TwoDeviceJourney: XCTestCase {
+    private let env = ProcessInfo.processInfo.environment
+    private let server = URL(string: "https://pe-staging-787719535233.europe-west4.run.app")!
+    private var dir: URL { URL(fileURLWithPath: env["PE_JOURNEY_DIR"] ?? "") }
+    private var run: String { env["PE_JOURNEY_RUN"] ?? "run" }
+    private var leaderID: String { "journey-leader-\(run)" }
+    private var memberID: String { "journey-member-\(run)" }
+    private let leaderName = "Anna Visser"
+    private let memberName = "Daniel Bakker"
+    private let request = "Please pray for my exam on Thursday."
+    private let announcement = "Rehearsal moves to 7 pm this Thursday."
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    private func phase(_ letter: String) throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(env["PE_JOURNEY_PHASE"] == letter, "phase \(letter) runs with TEST_RUNNER_PE_JOURNEY_PHASE=\(letter)")
+        try XCTSkipIf(env["PE_JOURNEY_DIR"] == nil, "the phases share TEST_RUNNER_PE_JOURNEY_DIR")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    }
+
+    // MARK: Phases
+
+    /// A, the leader's device: create the church, build and publish a two-song lineup, turn notifications on.
+    func testPhaseALeaderCreatesTheChurchPublishesTheLineupAndTurnsOnNotifications() throws {
+        try phase("A")
+        let app = launch(leaderID, name: leaderName, reset: true)
+        wait(app.staticTexts["Practise this Sunday's lineup, together."], 10, "a fresh app opens on Welcome")
+        app.buttons["Create a church instead"].tap()
+        wait(app.staticTexts["Create a church"], 20, "signing in leads to Create a church")
+        for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
+            let f = app.textFields[field]
+            f.tap()
+            if let old = f.value as? String, !old.isEmpty, old != field { f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
+            f.typeText(text)
+        }
+        app.staticTexts["Create a church"].tap()
+        app.buttons["I am 16 or older"].tap()
+        app.buttons["Create church"].tap()
+        wait(app.staticTexts["Invite your team"], 20, "a new church shows its invite")
+        // The label spells the code out for VoiceOver ("W T W 4 4 N"); the field shows it as WTW-44N.
+        let label = app.staticTexts["invite-code-value"].label
+        let plain = label.replacingOccurrences(of: "Invite code ", with: "").filter { $0.isLetter || $0.isNumber }
+        XCTAssertEqual(plain.count, 6, "the invite shows the server's code: \(label)")
+        try save(Shared(code: String(plain.prefix(3)) + "-" + String(plain.dropFirst(3)),
+                        link: server.appendingPathComponent("join").appendingPathComponent(plain).absoluteString))
+        shoot("a1-leader-invite")
+        app.buttons["Done"].tap()
+        wait(app.navigationBars["This Sunday"], 10, "creating a church lands on This Sunday")
+        wait(app.buttons["Build lineup"], 10, "a new church has no lineup yet")
+        shoot("a2-leader-sunday-no-lineup")
+        app.buttons["Build lineup"].tap()
+        wait(app.buttons["Add from library"], 10, "the lineup editor opens")
+        for _ in 0..<2 {
+            app.buttons["Add from library"].tap()
+            let add = first(app, idPrefix: "add-")
+            wait(add, 10, "the library offers the church's starter songs")
+            add.tap()
+        }
+        wait(app.staticTexts["Songs · 2"], 5, "two songs are in the lineup")
+        let publish = app.buttons["Publish and notify the team"]
+        if !publish.isHittable { app.swipeUp() }
+        publish.tap()
+        wait(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch, 5, "the lineup is published")
+        shoot("a3-leader-published")
+        app.navigationBars.buttons.firstMatch.tap()
+        wait(app.staticTexts["Lineup · 2 songs"], 10, "This Sunday shows the published lineup")
+        shoot("a4-leader-sunday-lineup")
+        app.terminate()
+
+        // Opened again without the reset, the session goes to the Keychain; the leader turns notifications on.
+        keepSignedIn(leaderID, name: leaderName)
+        let again = launch(leaderID, name: leaderName, reset: false, route: "notifications")
+        allowNotifications(again, picture: "a5-leader-notifications-on")
+    }
+
+    /// B, the member's device: join by the invite link, see the lineup, mark both songs ready, post a prayer request,
+    /// turn notifications on.
+    func testPhaseBMemberJoinsByLinkSeesTheLineupMarksReadyPostsAndTurnsOnNotifications() throws {
+        try phase("B")
+        let shared = try loadShared()
+        let app = launch(memberID, name: memberName, reset: true, extra: ["-peOpenLink", shared.link])
+        wait(app.staticTexts["Practise this Sunday's lineup, together."], 10, "a fresh app opens on Welcome")
+        app.buttons["Sign in with Apple"].tap()
+        wait(app.staticTexts["Riverside Church · Sunday band"], 20, "the invite link opens Join with the leader's church")
+        XCTAssertEqual(app.textFields["invite-code"].value as? String, shared.code, "the link's code is in the field")
+        shoot("b1-member-join-by-link")
+        app.buttons["I am 16 or older"].tap()
+        app.buttons["Join"].tap()
+        wait(app.navigationBars["This Sunday"], 20, "joining lands on This Sunday")
+        let lineup = app.staticTexts["Lineup · 2 songs"]
+        wait(lineup, 45, "the leader's published lineup arrives from the server")
+        shoot("b2-member-sunday-synced")
+        // The rows' ids are read before any song opens: the open song's dock is also "song-" prefixed on the iPad.
+        let rows = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND identifier != 'song-dock'")).allElementsBoundByIndex
+        let ids = rows.map(\.identifier)
+        XCTAssertEqual(ids.count, 2, "the lineup has two song rows")
+        for (i, id) in ids.enumerated() {
+            app.descendants(matching: .any)[id].firstMatch.tap()
+            wait(app.buttons["Mark ready"], 10, "the song opens with Mark ready")
+            app.buttons["Mark ready"].tap()
+            wait(app.buttons["Ready"], 5, "the song is marked ready")
+            if i == 0 { shoot("b3-member-ready") }
+            if !lineup.isHittable { app.navigationBars.buttons.firstMatch.tap() } // the iPhone pushed the song; the iPad shows it beside
+        }
+        wait(app.staticTexts["You're ready for Sunday"], 5, "both songs are marked ready")
+        shoot("b4-member-ready-for-sunday")
+        app.terminate()
+
+        keepSignedIn(memberID, name: memberName)
+        let team = launch(memberID, name: memberName, reset: false, route: "team")
+        wait(team.buttons["New post"], 20, "the Team feed opens")
+        team.buttons["New post"].tap()
+        let text = team.textViews["post-text"].exists ? team.textViews["post-text"] : team.textFields["post-text"]
+        wait(text, 5, "the new post sheet opens")
+        text.tap()
+        text.typeText(request)
+        team.buttons["Post to Sunday band"].tap()
+        wait(team.staticTexts[request], 5, "the prayer request is in the feed")
+        shoot("b5-member-prayer-request")
+        team.terminate()
+
+        let settings = launch(memberID, name: memberName, reset: false, route: "notifications")
+        XCTAssertFalse(settings.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        allowNotifications(settings, picture: "b6-member-notifications-on")
+    }
+
+    /// C, the leader's device again: the member's ready mark and prayer request arrived; the leader prays and, once the
+    /// member's device is on its feed (phase D), posts an announcement.
+    func testPhaseCLeaderSeesTheReadyMarkAndTheRequestPraysAndPostsAnAnnouncement() throws {
+        try phase("C")
+        let app = launch(leaderID, name: leaderName, reset: false)
+        XCTAssertFalse(app.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the leader's session")
+        wait(app.staticTexts["1 of 2 teammates ready"], 60, "the member's ready marks reach the leader")
+        shoot("c1-leader-teammate-ready")
+        app.terminate()
+
+        let team = launch(leaderID, name: leaderName, reset: false, route: "team")
+        wait(team.staticTexts[request], 60, "the member's prayer request reaches the leader's feed")
+        team.buttons["Pray"].firstMatch.tap()
+        wait(team.buttons["Praying · 1"], 5, "Pray counts the leader")
+        shoot("c2-leader-praying")
+        XCTAssertTrue(waitForMark("member-waiting", 180), "the member's device is on its feed before the announcement goes out")
+        team.buttons["New post"].tap()
+        wait(team.buttons["Announcement"], 5, "the leader may post an announcement")
+        team.buttons["Announcement"].tap()
+        let text = team.textViews["post-text"].exists ? team.textViews["post-text"] : team.textFields["post-text"]
+        text.tap()
+        text.typeText(announcement)
+        team.buttons["Post to Sunday band"].tap()
+        wait(team.staticTexts[announcement], 5, "the announcement is in the feed")
+        shoot("c3-leader-announcement")
+        mark("leader-posted")
+    }
+
+    /// D, the member's device, started before C: on the feed, the leader's praying count, the announcement and its push
+    /// banner arrive while the app is open.
+    func testPhaseDMemberSeesThePrayingCountTheAnnouncementAndThePushBanner() throws {
+        try phase("D")
+        let app = launch(memberID, name: memberName, reset: false, route: "team")
+        XCTAssertFalse(app.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        wait(app.staticTexts[request], 20, "the member's own request is in the feed")
+        mark("member-waiting")
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "announcement in Sunday band")).firstMatch
+        let posted = app.staticTexts[announcement]
+        let prayed = app.buttons["Pray · 1"]
+        var bannerSeen = false
+        let deadline = Date().addingTimeInterval(300)
+        while Date() < deadline {
+            if !bannerSeen, banner.exists { bannerSeen = true; shoot("d1-member-push-banner") }
+            if bannerSeen, posted.exists, prayed.exists { break }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        shoot("d2-member-feed-updated")
+        XCTAssertTrue(posted.exists, "the leader's announcement reached the member's feed")
+        XCTAssertTrue(prayed.exists, "the leader's Pray shows on the member's request")
+        XCTAssertTrue(bannerSeen, "the announcement arrived as a push banner while the app was open")
+        mark("member-done")
+    }
+
+    /// E, any device: the two test accounts are deleted (the member first, since the leader is the church's last admin).
+    func testPhaseEDeletesTheTestAccounts() throws {
+        try phase("E")
+        let member = signInThroughAPI(memberID, name: memberName)
+        XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "the member's test account is deleted")
+        let leader = signInThroughAPI(leaderID, name: leaderName)
+        XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204, "the leader's test account is deleted")
+    }
+
+    // MARK: Driving the app
+
+    private func launch(_ id: String, name: String, reset: Bool, route: String? = nil, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name]
+            + (reset ? ["-peResetStore"] : []) + (route.map { ["-peRoute", $0] } ?? []) + extra
+        app.launch()
+        return app
+    }
+
+    /// Opened once without the reset, the test sign-in from Welcome puts the session in the Keychain, so later launches
+    /// follow their route; a sign-in from Welcome lands on This Sunday whatever the route says.
+    private func keepSignedIn(_ id: String, name: String) {
+        let app = launch(id, name: name, reset: false)
+        let button = app.buttons["Sign in with Apple"]
+        if button.waitForExistence(timeout: 4) { button.tap() }
+        wait(app.navigationBars["This Sunday"], 20, "the kept session opens on This Sunday")
+        app.terminate()
+    }
+
+    /// Turns notifications on from the Notifications screen and answers the system's question with Allow.
+    private func allowNotifications(_ app: XCUIApplication, picture: String) {
+        let access = app.descendants(matching: .any)["notifications-access"].firstMatch
+        wait(access, 20, "the Notifications screen shows the access row")
+        if app.staticTexts["Turn on notifications"].exists {
+            access.tap()
+            let allow = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow'")).firstMatch
+            wait(allow, 10, "the system asks about notifications")
+            allow.tap()
+        }
+        wait(app.staticTexts["Notifications are on"], 10, "notifications are on for this device")
+        shoot(picture)
+    }
+
+    private func first(_ app: XCUIApplication, idPrefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", idPrefix)).firstMatch
+    }
+
+    private func wait(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), message, file: file, line: line)
+    }
+
+    /// The whole screen, banners included, into `TEST_RUNNER_PE_SHOTS_DIR`.
+    private func shoot(_ name: String) {
+        guard let dir = env["PE_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    // MARK: What the phases share
+
+    private struct Shared: Codable { var code: String; var link: String }
+    private var sharedFile: URL { dir.appendingPathComponent("journey.json") }
+    private func save(_ shared: Shared) throws { try JSONEncoder().encode(shared).write(to: sharedFile) }
+    private func loadShared() throws -> Shared { try JSONDecoder().decode(Shared.self, from: Data(contentsOf: sharedFile)) }
+    private func mark(_ name: String) { FileManager.default.createFile(atPath: dir.appendingPathComponent(name).path, contents: nil) }
+
+    private func waitForMark(_ name: String, _ timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        }
+        return false
+    }
+
+    // MARK: The server, for the cleanup
+
+    private struct Session { var token: String }
+
+    private func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, [String: Any]?) {
+        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let done = DispatchSemaphore(value: 0)
+        var out: (Int, [String: Any]?) = (0, nil)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+            done.signal()
+        }.resume()
+        done.wait()
+        return out
+    }
+
+    private func signInThroughAPI(_ id: String, name: String) -> Session {
+        let (_, json) = api("POST", "auth/test", body: ["appleUserID": id, "displayName": name])
+        return Session(token: json?["token"] as? String ?? "")
+    }
+}
