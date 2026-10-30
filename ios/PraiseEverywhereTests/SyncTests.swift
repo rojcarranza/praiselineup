@@ -319,6 +319,19 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(store.prayingCount(store.feed()[0]), 1)
     }
 
+    /// Intent (PREB-25): "When the server ends a person's session while This Sunday is on screen and their church has no Sunday saved,
+    /// the app goes back to Welcome without crashing." This Sunday reads the first service while the app changes over to Welcome.
+    func testASessionEndedWithNoSundaySavedShowsFirstRunAndStillHasASundayToRead() async {
+        let (store, account, engine) = await signedIn(role: "member", changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        await engine.syncNow()
+        XCTAssertEqual(store.state.services, [], "the church has no Sunday, and that is what is saved")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (401, #"{"error":true,"reason":"Unauthorized"}"#) }
+        await engine.syncNow()
+        XCTAssertFalse(account.isSignedIn)
+        XCTAssertNil(store.identity, "first run shows")
+        XCTAssertFalse(store.services.isEmpty, "This Sunday still has a service to read")
+    }
+
     func testWithoutAChurchNothingIsQueuedAndTheSampleChurchWorksAsBefore() {
         let store = ChurchStore(directory: dir, reset: true)
         store.setReady(true, for: "holy")

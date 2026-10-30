@@ -32,6 +32,12 @@ final class FirstRunUITests: XCTestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
+    /// A pull asks the server now; the app's own 30-second round would bring the same answer if the drag did not catch.
+    private func pull(_ app: XCUIApplication) {
+        let page = app.scrollViews.firstMatch
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+    }
+
     // MARK: A second person, through the API
 
     private struct Session { var token: String; var userID: String }
@@ -193,11 +199,6 @@ final class FirstRunUITests: XCTestCase {
         func scriptNote(_ title: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         }
-        // A pull asks the server now; the app's own 30-second round would bring the same answer if the drag did not catch.
-        func pull() {
-            let page = app.scrollViews.firstMatch
-            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.1, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        }
 
         // The church has no Sunday on the server yet.
         let noLeader = app.staticTexts["The leader hasn't published this Sunday's songs yet."]
@@ -211,7 +212,7 @@ final class FirstRunUITests: XCTestCase {
         let sundayID = sunday?["id"] as? String ?? ""
         XCTAssertFalse(sundayID.isEmpty)
         XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: leader.token).0, 200)
-        pull()
+        pull(app)
         XCTAssertTrue(scriptNote("The leader's script note").waitForExistence(timeout: 40), "no leader set: the script note says the leader")
         XCTAssertTrue(noLeader.exists, "no leader set: the card says the leader")
         shoot(app, "no-leader")
@@ -219,12 +220,38 @@ final class FirstRunUITests: XCTestCase {
         // The leader is set for this Sunday.
         XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: leader.token,
                               body: ["roles": [["userID": leader.userID, "roleName": "Leader"]]]).0, 300)
-        pull()
+        pull(app)
         XCTAssertTrue(scriptNote("Anna's script note").waitForExistence(timeout: 40), "a leader set: the script note names them")
         XCTAssertTrue(app.staticTexts["Anna hasn't published this Sunday's songs yet."].exists, "a leader set: the card names them")
         shoot(app, "leader-set")
-        // Closed before the accounts go: a session that ends on this page with no Sunday saved crashes the app (PREB-25).
-        app.terminate()
+    }
+
+    /// Intent (PREB-25): "When the server ends a person's session while This Sunday is on screen and their church has no Sunday
+    /// saved, the app goes back to Welcome without crashing." Deleting the account is the way a test can end a session on the server.
+    func testASessionEndingOnThisSundayWithNoSundaySavedGoesBackToWelcome() {
+        let leader = signInThroughAPI("ui-lead-\(UUID().uuidString.prefix(8))", name: "Anna Visser")
+        let church = makeChurch(for: leader)
+        defer { _ = api("DELETE", "me", token: leader.token) }
+        let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
+        let member = signInThroughAPI(memberID, name: "Daniel Bakker")
+        _ = api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true])
+        XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
+        // The app saves the feed right after the schedule, so the announcement on This Sunday says the empty schedule is saved.
+        XCTAssertEqual(api("POST", "churches/\(church.id)/teams/\(church.teamID)/posts", token: leader.token, body: ["kind": "announcement", "body": "Rehearsal at nine"]).0, 200)
+
+        let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
+        shoot(app, "session-signed-in")
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Rehearsal at nine"].waitForExistence(timeout: 40), "a sync round has saved the church's schedule")
+        XCTAssertTrue(app.staticTexts["The leader hasn't published this Sunday's songs yet."].exists, "the church has no Sunday")
+        shoot(app, "session-on-this-sunday")
+
+        XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "the server ends the member's session")
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 40), "the app goes back to Welcome")
+        shoot(app, "session-welcome")
     }
 }
 
