@@ -147,9 +147,11 @@ final class SyncTests: XCTestCase {
 
         SyncStub.offline = false
         var sent: [[String: Any]] = []
+        let stored = #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(team)","kind":"prayer","authorID":"\#(me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#
         SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
             sent.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
-            return (200, #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(self.team)","kind":"prayer","authorID":"\#(self.me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#)
+            SyncStub.routes["GET churches/\(self.church)/teams/\(self.team)/posts"] = { _ in (200, "[\(stored)]") } // the feed now lists it
+            return (200, stored)
         }
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
