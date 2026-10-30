@@ -156,7 +156,8 @@ struct SundayScreen: View {
                         PESongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
                                   keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
                                   ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
-                            .background(selection == song.id ? PEColor.surfaceSunken : .clear)
+                            // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
+                            .background(selection == song.id ? PEColor.surfaceTint : .clear)
                             .accessibilityIdentifier("song-\(song.id)")
                     }
                 }

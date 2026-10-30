@@ -135,7 +135,7 @@ private struct Waveform: View {
         RoundedRectangle(cornerRadius: 2).fill(PEColor.palette("dawn-500")).frame(width: 3)
             .padding(.vertical, -4)
             .overlay(alignment: .top) {
-                Text(which == .a ? "A" : "B").font(PEFont.sans(700, 10, relativeTo: .caption2)).foregroundStyle(PEColor.textOnAccent)
+                Text(which == .a ? "A" : "B").font(PEFont.sans(700, 10, relativeTo: .caption)).foregroundStyle(PEColor.textOnAccent)
                     .frame(width: 16, height: 16).background(PEColor.palette("dawn-500"), in: Circle()).offset(y: -12)
                     .accessibilityHidden(true) // the waveform is one element that names both points
             }

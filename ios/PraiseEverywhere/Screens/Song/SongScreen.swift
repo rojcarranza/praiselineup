@@ -393,7 +393,7 @@ struct DockButton: View {
                 } else {
                     Text(value ?? "").font(PEFont.sans(700, 17, relativeTo: .body)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.chord)
                 }
-                Text(label).font(PEFont.sans(600, 10, relativeTo: .caption2)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.textPrimary).opacity(0.85)
+                Text(label).font(PEFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.textPrimary).opacity(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(active ? PEColor.accent : .clear, in: Capsule())

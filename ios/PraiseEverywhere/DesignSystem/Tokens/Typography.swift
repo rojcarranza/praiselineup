@@ -21,8 +21,8 @@ enum PEText: String, CaseIterable {
         case .callout: .callout
         case .subhead: .subheadline
         case .footnote: .footnote
-        case .caption, .overline: .caption
-        case .caption2: .caption2
+        // caption2 holds 11 pt from extra small to large, which the Dynamic Type audit reads as partial support.
+        case .caption, .overline, .caption2: .caption
         }
     }
 

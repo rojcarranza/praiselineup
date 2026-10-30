@@ -39,7 +39,8 @@ struct LibraryScreen: View {
                     ForEach(songs) { song in
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
                                   starter: song.starter, combined: song.combined, ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
-                            .background(selection == song.id ? PEColor.surfaceSunken : .clear)
+                            // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
+                            .background(selection == song.id ? PEColor.surfaceTint : .clear)
                             .accessibilityIdentifier("song-\(song.id)")
                     }
                     if songs.isEmpty {

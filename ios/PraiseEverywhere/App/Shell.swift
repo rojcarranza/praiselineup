@@ -78,6 +78,7 @@ struct PadShell: View {
     @Environment(ChurchStore.self) private var store
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
+    @State private var portrait = false
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
     private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
@@ -130,6 +131,16 @@ struct PadShell: View {
                         case .schedule, .lineupEditor: sundayPath.append(route)
                         }
                     }, onStage: onStage)
+                    .toolbar {
+                        // In portrait the sidebar, and the name card in it, tucks away beside This Sunday's two columns, so
+                        // the bar carries the avatar that opens Settings, as it does on iPhone.
+                        if portrait {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button { section = .settings } label: { ToolbarAvatar(name: store.me.name) }
+                                    .accessibilityLabel("Settings, \(store.me.name)")
+                            }
+                        }
+                    }
                     .navigationDestination(for: SundayRoute.self) { route in
                         switch route {
                         case .schedule: ScheduleScreen()
@@ -155,6 +166,7 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            .onGeometryChange(for: Bool.self) { $0.size.width < $0.size.height } action: { portrait = $0 }
             .onAppear {
                 // This Sunday opens on the first song still to practise, as the design's iPad view does.
                 if sundaySong == nil, let first = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first {
@@ -184,6 +196,7 @@ struct PadShell: View {
 struct PadSidebar: View {
     @Binding var section: AppSection
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ChurchStore.self) private var store
 
     var body: some View {
@@ -195,24 +208,38 @@ struct PadSidebar: View {
                         .tag(s).frame(minHeight: PELayout.hitMin)
                         .listRowBackground(section == s ? PEColor.accent.opacity(0.0) : Color.clear)
                 }
+                // At accessibility sizes the card scrolls after the sections instead of covering them.
+                if typeSize.isAccessibilitySize {
+                    nameCard.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, PESpace.s5)
+                }
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .background(PEColor.surfaceSunken)
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 10) {
-                    PEAvatar(name: store.me.name, size: 34)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
-                        Text("\(SampleChurch.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(PESpace.s5).background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.md, style: .continuous))
-                .padding(PESpace.s5)
-                .accessibilityElement(children: .combine)
+                if !typeSize.isAccessibilitySize { nameCard.padding(PESpace.s5) }
             }
             .navigationSplitViewColumnWidth(236)
+    }
+
+    /// The name card opens Settings, as the avatar in the bar does on iPhone.
+    private var nameCard: some View {
+        Button { section = .settings } label: {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
+            layout {
+                PEAvatar(name: store.me.name, size: 34)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
+                    Text("\(SampleChurch.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(PESpace.s5).background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.md, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: PERadius.md, style: .continuous))
+        }
+        .buttonStyle(PEPressStyle())
+        .accessibilityLabel("Settings, \(store.me.name)")
+        .accessibilityValue("\(SampleChurch.churchName) · \(store.me.roleLabel)")
     }
 }
 

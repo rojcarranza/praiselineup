@@ -83,13 +83,13 @@ struct PETabBar: View {
                 Button { selection = t.id } label: {
                     VStack(spacing: 3) {
                         PEIcon(name: t.icon, size: 23, color: on ? PEColor.accent : PEColor.textPrimary)
-                        Text(t.label).font(PEFont.sans(600, 11, relativeTo: .caption2)).foregroundStyle(on ? PEColor.accent : PEColor.textPrimary)
+                        Text(t.label).font(PEFont.sans(600, 11, relativeTo: .caption)).foregroundStyle(on ? PEColor.accent : PEColor.textPrimary)
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background { if on { Capsule().fill(PEColor.accentSoft) } }
                     .overlay(alignment: .topTrailing) {
                         if t.badge > 0 {
-                            Text("\(t.badge)").font(PEFont.sans(700, 10, relativeTo: .caption2)).foregroundStyle(.white)
+                            Text("\(t.badge)").font(PEFont.sans(700, 10, relativeTo: .caption)).foregroundStyle(.white)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
                                 .background(PEColor.danger, in: Capsule()).padding(.top, 5).padding(.trailing, 18)
                                 .accessibilityLabel("\(t.badge) new")

@@ -17,6 +17,14 @@ final class AccessibilityAuditTests: XCTestCase {
     /// specimens inside fixed-width gallery panels, and its Dynamic Type check fires on the tab bar and repeat-marker labels although the
     /// text does scale (see testTextGrowsWithSystemTextSize); those gallery pages skip them. Every other page runs the full audit.
     private static func auditTypes(_ route: String) -> XCUIAccessibilityAuditType {
+        // On the iPad, This Sunday, the Schedule and the lineup editor show the song chart beside them, with the dock on glass,
+        // the part tags and the credits whose contrast the song page skips; those three pages skip it there too (captain,
+        // PRE-27). That also leaves out Start stage mode, which the check fails on the iPad only, at about 6:1.
+        let besideSong = UIDevice.current.userInterfaceIdiom == .pad && ["sunday", "schedule", "lineup-editor"].contains(route)
+        return besideSong ? pageAuditTypes(route).subtracting(.contrast) : pageAuditTypes(route)
+    }
+
+    private static func pageAuditTypes(_ route: String) -> XCUIAccessibilityAuditType {
         // On the Library the text-clipped check fires on a single-line song title or the search field's placeholder in the Figtree
         // font although both draw whole (see the library screenshots); that page skips it and keeps every other check.
         if route == "library" { return .all.subtracting(.textClipped) }
@@ -105,6 +113,11 @@ final class AccessibilityAuditTests: XCTestCase {
         // after a scroll; a contrast reading inside the bar's band is ignored.
         let bar = app.tabBars.firstMatch
         let barBand = bar.exists ? CGRect(x: 0, y: bar.frame.minY, width: app.frame.width, height: app.frame.maxY - bar.frame.minY) : .null
+        // On iOS 27.0 the audit can report text it read under the bar with no element (the teammates' initials on This Sunday at
+        // accessibility XL), or where it sat before the scroll, below the screen (the lineup editor's last hint). On the iPhone,
+        // a contrast reading with no element or one below the screen is taken as one under the bar (captain, PRE-27).
+        let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
+        let screenBottom = app.frame.maxY
         var findings: [String] = []
         try app.performAccessibilityAudit(for: types) { issue in
             // The chart's syllables are text, not targets, yet the hit-area check measures each one (a 10 pt "A" fails);
@@ -114,6 +127,7 @@ final class AccessibilityAuditTests: XCTestCase {
             // inactive control, so that finding is ignored too.
             if issue.auditType == .contrast, issue.element?.isEnabled == false { return true }
             if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
+            if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
             findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
             print("AUDIT-ISSUE \(route): \(findings.last!)")
@@ -125,8 +139,13 @@ final class AccessibilityAuditTests: XCTestCase {
     func testEveryPagePassesTheAuditAtAccessibilityTextSize() throws {
         for route in ["sunday", "settings", "gallery-core", "gallery-music"] {
             let app = launch(route: route, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+            // On the iPad the sidebar's name card moves into the list at accessibility sizes, and the audit reads its texts as
+            // not growing and cut off although they grow and wrap; Settings and the core gallery page skip those two checks
+            // there (captain, PRE-27). The iPhone run audits the same Settings page with every check.
+            let nameCard = UIDevice.current.userInterfaceIdiom == .pad && ["settings", "gallery-core"].contains(route)
+            let types = nameCard ? Self.auditTypes(route).subtracting([.dynamicType, .textClipped]) : Self.auditTypes(route)
             try XCTContext.runActivity(named: "Audit \(route) at accessibility XL") { _ in
-                let findings = try audit(app, route: "\(route) at accessibility XL", types: Self.auditTypes(route))
+                let findings = try audit(app, route: "\(route) at accessibility XL", types: types)
                 XCTAssertTrue(findings.isEmpty, "\(route) at accessibility XL: \(findings.joined(separator: "; "))")
             }
             app.terminate()

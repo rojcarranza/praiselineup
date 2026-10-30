@@ -55,15 +55,23 @@ struct PEListRow<Trailing: View>: View {
 
     var body: some View {
         let row = HStack(spacing: PESpace.s5) {
-            if let icon {
-                PEIcon(name: icon, size: 17, color: .white).frame(width: 30, height: 30)
-                    .background(iconBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            }
-            VStack(alignment: .leading, spacing: 2) {
+            let words = VStack(alignment: .leading, spacing: 2) {
                 Text(title).peText(.body, color: destructive ? PEColor.danger : PEColor.textPrimary)
                 if let subtitle { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let icon {
+                // The tile and its words read as one element: alone, a tile such as Smallest text size's "AA" is text no
+                // element holds, which the accessibility audit reports.
+                HStack(spacing: PESpace.s5) {
+                    PEIcon(name: icon, size: 17, color: .white).frame(width: 30, height: 30)
+                        .background(iconBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    words
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                words
+            }
             if let detail { Text(detail).peText(.body, color: PEColor.textSecondary) }
             trailing()
             switch accessory {

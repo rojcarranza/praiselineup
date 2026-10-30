@@ -237,7 +237,7 @@ struct PEKeyPicker: View {
                             .foregroundStyle(on ? PEColor.textOnAccent : PEColor.textPrimary)
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .overlay(alignment: .bottom) {
-                                if orig { Text("Orig").font(PEFont.sans(600, 9, relativeTo: .caption2)).textCase(.uppercase).tracking(0.4)
+                                if orig { Text("Orig").font(PEFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4)
                                     .foregroundStyle(on ? PEColor.textOnAccent : PEColor.accent).padding(.bottom, 3) }
                             }
                             .background(on ? PEColor.accent : PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -330,7 +330,7 @@ struct PEMetronomeBar: View {
                 small("minus", "Slower") { bpm -= 1 }
                 VStack(spacing: 0) {
                     Text("\(bpm)").font(PEFont.sans(700, 20, relativeTo: .title3)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
-                    Text("BPM").font(PEFont.sans(600, 9, relativeTo: .caption2)).tracking(0.5).foregroundStyle(PEColor.textSecondary)
+                    Text("BPM").font(PEFont.sans(600, 9, relativeTo: .caption)).tracking(0.5).foregroundStyle(PEColor.textSecondary)
                 }
                 .frame(minWidth: 38).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute")
                 small("plus", "Faster") { bpm += 1 }
@@ -429,7 +429,7 @@ struct PETempoPanel: View {
                 VStack(spacing: 4) {
                     Text("\(bpm)").font(PEFont.sans(700, large ? 72 : 48, relativeTo: .largeTitle)).monospacedDigit().tracking(-1.5)
                         .foregroundStyle(personal ? PEColor.warningSoftText : PEColor.textPrimary).minimumScaleFactor(0.5).lineLimit(1)
-                    Text("BPM · \(peTempoName(bpm))").font(PEFont.sans(600, 11, relativeTo: .caption2)).tracking(1.1).textCase(.uppercase).foregroundStyle(PEColor.textSecondary)
+                    Text("BPM · \(peTempoName(bpm))").font(PEFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase).foregroundStyle(PEColor.textSecondary)
                 }
                 .frame(maxWidth: .infinity).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute, \(peTempoName(bpm))")
                 if !locked { round("plus", "Faster", large ? 52 : 40) { bpm += 1 } }
