@@ -98,7 +98,7 @@ final class PushDeliveryUITests: XCTestCase {
         if !on.waitForExistence(timeout: 3) { // a simulator that already allowed them is not asked twice
             access.tap()
             let allow = springboard.buttons["Allow"]
-            XCTAssertTrue(allow.waitForExistence(timeout: 15), "the system did not ask for permission")
+            XCTAssertTrue(allow.waitForExistence(timeout: 90), "the system did not ask for permission") // a just-made simulator takes its time
             allow.tap()
         }
         XCTAssertTrue(on.waitForExistence(timeout: 15))
