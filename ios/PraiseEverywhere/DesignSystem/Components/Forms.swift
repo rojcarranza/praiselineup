@@ -105,22 +105,35 @@ struct PETextField: View {
             .font(mono ? PEText.mono.font : PEText.body.font)
             .foregroundStyle(PEColor.textPrimary)
             .focused($focused)
+            .modifier(PEFieldBox(focused: focused, error: error != nil, multiline: multiline) { focused = true })
+            if let message = error ?? helper {
+                Text(message).peText(.caption, color: error != nil ? PEColor.danger : PEColor.textSecondary)
+            }
+        }
+    }
+}
+
+/// The box around a text field: its padding, card, border and focus ring.
+struct PEFieldBox: ViewModifier {
+    let focused: Bool
+    var error = false
+    var multiline = false
+    let focus: () -> Void
+
+    func body(content: Content) -> some View {
+        content
             .padding(.horizontal, 14).padding(.vertical, multiline ? 12 : 0)
             .frame(minHeight: PELayout.hitMin, alignment: .topLeading)
             .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(error != nil ? PEColor.danger : focused ? PEColor.accent : PEColor.borderSubtle, lineWidth: error != nil || focused ? 1.5 : 1)
+                    .strokeBorder(error ? PEColor.danger : focused ? PEColor.accent : PEColor.borderSubtle, lineWidth: error || focused ? 1.5 : 1)
             }
             // A tap anywhere in the box, padding included, focuses the field, as it does in a native text field.
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .onTapGesture { focused = true }
-            .shadow(color: focused && error == nil ? PEColor.focusRing : .clear, radius: 0, x: 0, y: 0)
+            .onTapGesture(perform: focus)
+            .shadow(color: focused && !error ? PEColor.focusRing : .clear, radius: 0, x: 0, y: 0)
             .animation(PEMotion.easeOutFast, value: focused)
-            if let message = error ?? helper {
-                Text(message).peText(.caption, color: error != nil ? PEColor.danger : PEColor.textSecondary)
-            }
-        }
     }
 }
 

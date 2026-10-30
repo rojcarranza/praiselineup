@@ -87,6 +87,22 @@ final class TeamFeedTests: XCTestCase {
         XCTAssertFalse(InviteCode.isComplete("RVS-4K"))
     }
 
+    /// Intent (PREB-21): the Join page's field takes its shape inside the keystroke, so it also places the caret. Without this,
+    /// fixing a wrong character in the middle of a code would send the next key to the end of it.
+    func testAnInviteCodeEditKeepsTheCaretAfterTheSameCharacters() {
+        func edit(_ text: String, _ location: Int, _ length: Int, _ typed: String) -> (String, Int) {
+            let result = InviteCode.edit(text, replacing: [NSRange(location: location, length: length)], with: typed)
+            return (result.text, result.caret)
+        }
+        XCTAssertTrue(edit("", 0, 0, "r") == ("R", 1), "the first key, as typed")
+        XCTAssertTrue(edit("RVS", 3, 0, "4") == ("RVS-4", 5), "the fourth key brings the hyphen and lands after it")
+        XCTAssertTrue(edit("RVS-4", 4, 1, "") == ("RVS", 3), "deleting the fourth takes the hyphen with it")
+        XCTAssertTrue(edit("RVS-4K2", 1, 1, "x") == ("RXS-4K2", 2), "replacing a character stays beside it")
+        XCTAssertTrue(edit("RVS-4K2", 3, 1, "") == ("RVS-4K2", 3), "deleting the hyphen moves the caret past it")
+        XCTAssertTrue(edit("RVS-4K2", 7, 0, "x") == ("RVS-4K2", 7), "a seventh key changes nothing")
+        XCTAssertTrue(edit("", 0, 0, "rvs-4k2") == ("RVS-4K2", 7), "a pasted code takes the shape at once")
+    }
+
     func testIdentityIsEmptyUntilFirstRunAndThenPersists() {
         let store = ChurchStore(directory: dir)
         XCTAssertNil(store.identity, "first run shows Welcome")

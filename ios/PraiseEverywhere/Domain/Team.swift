@@ -108,4 +108,14 @@ enum InviteCode {
     static func isComplete(_ code: String) -> Bool {
         code.filter { $0.isLetter || $0.isNumber }.count == length
     }
+
+    /// The field's text after an edit, in the design's shape, and where its caret goes: after the same characters it followed.
+    static func edit(_ text: String, replacing ranges: [NSRange], with typed: String) -> (text: String, caret: Int) {
+        let ordered = ranges.sorted { $0.location < $1.location }
+        var edited = text as NSString
+        for range in ordered.dropFirst().reversed() { edited = edited.replacingCharacters(in: range, with: "") as NSString }
+        let first = ordered.first ?? NSRange(location: edited.length, length: 0)
+        let caret = edited.substring(to: first.location) + typed
+        return (format(edited.replacingCharacters(in: first, with: typed)), format(caret).utf16.count)
+    }
 }

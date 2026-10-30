@@ -169,7 +169,7 @@ private struct JoinStep: View {
     @State private var ofAge = false
     @State private var preview: InvitePreviewDTO?
     @State private var checked = false
-    @FocusState private var codeFocused: Bool
+    @State private var codeFocused = false
 
     var body: some View {
         StepPage(back: back) {
@@ -177,14 +177,8 @@ private struct JoinStep: View {
             Text("Enter the 6-character code your leader sent, or tap their invite link.").peText(.callout, color: PEColor.textSecondary)
                 // Keeps both lines when the keyboard takes the page's height.
                 .fixedSize(horizontal: false, vertical: true)
-            PETextField(label: "Invite code", placeholder: "RVS-4K2", text: $code, mono: true)
-                .focused($codeFocused)
-                .textInputAutocapitalization(.characters).autocorrectionDisabled().keyboardType(.asciiCapable)
-                .accessibilityIdentifier("invite-code")
-                // Formatting in a separate pass, not in the binding's setter, is what the text field redraws.
-                .onChange(of: code) { _, typed in let shaped = InviteCode.format(typed); if shaped != typed { code = shaped } }
-                // The keyboard's return key joins too, so nobody has to find the button under the keyboard.
-                .submitLabel(.join).onSubmit { if canJoin { join() } }
+            // The keyboard's return key joins too, so nobody has to find the button under the keyboard.
+            InviteCodeField(code: $code, focused: $codeFocused) { if canJoin { join() } }
             if let preview {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(preview.churchName) · \(preview.teamName)").peText(.headline)
