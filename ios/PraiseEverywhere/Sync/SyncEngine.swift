@@ -137,7 +137,8 @@ final class SyncEngine {
     }
 
     /// Saves a song: new ones are created (their local id becomes the server's), changed ones are sent with the version they were
-    /// built on. A newer version on the server (409) keeps both and asks the person.
+    /// built on. A newer version on the server (409) keeps both and asks the person. A first save the phone gave up on may have reached
+    /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
     private func sendSong(_ id: String) async throws {
         guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
         let bundled = SampleChurch.songs.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
@@ -153,9 +154,12 @@ final class SyncEngine {
         }
         var body = store.state.songBody(song, baseVersion: nil)
         if bundled { body.source = "public_domain" }
+        body.clientID = store.songClientID(for: id)
         let dto: SongDTO = try await api.value(.post, "\(churchPath)/songs", body: body)
+        let mine = store.song(id)
         if bundled { store.markAdopted(id) }
         store.applySaved(dto, replacing: id)
+        if let mine, !store.state.songBody(mine, baseVersion: nil).isSaved(in: dto) { store.keepEdit(mine, over: dto) }
         if store.state.prefs[dto.id.uuidString] != nil { store.enqueue(.prefs(dto.id.uuidString)) }
     }
 

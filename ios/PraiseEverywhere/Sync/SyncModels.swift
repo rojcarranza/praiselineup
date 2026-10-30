@@ -18,6 +18,16 @@ struct SongBody: Encodable {
     var feel: String?
     var countIn: Bool?
     var baseVersion: Int?
+    /// A new song's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.songClientIDs`).
+    var clientID: String?
+
+    /// Whether the server's copy says what this body says. The server trims the words and fills in what a body leaves out.
+    func isSaved(in dto: SongDTO) -> Bool {
+        func words(_ s: String?) -> String { (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        return words(title) == dto.title && words(artist) == dto.artist && words(writers) == dto.writers && words(copyright) == dto.copyright
+            && words(publisher) == dto.publisher && ccliSongNumber == dto.ccliSongNumber && chordpro == dto.chordpro && key == dto.key && tempo == dto.tempo
+            && (timeSignature ?? "4/4") == dto.timeSignature && (stageNote ?? "") == dto.stageNote && (feel ?? "") == dto.feel && (countIn ?? true) == dto.countIn
+    }
 }
 
 struct SongDTO: Codable, Hashable {
@@ -209,4 +219,7 @@ struct SyncState: Codable, Equatable {
     var lastRefusal: String?
     /// Local song ids the server has replaced, old to new. Optional so a store saved earlier still reads.
     var renamedSongs: [String: String]?
+    /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
+    /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
+    var songClientIDs: [String: String]?
 }

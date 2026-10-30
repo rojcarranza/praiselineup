@@ -76,8 +76,22 @@ extension ChurchState {
     /// The server's copy of a song just saved: a new song's local id becomes the server's.
     mutating func applySaved(_ dto: SongDTO, replacing localID: String) {
         let id = dto.id.uuidString
-        if localID != id { renameSong(localID, to: id) }
+        if localID != id {
+            renameSong(localID, to: id)
+            sync?.songClientIDs?[localID] = nil
+        }
         upsertSong(dto)
+    }
+
+    /// The server answered a first save with an older copy than the song here: my words stay, as a change on the version that save made.
+    /// A newer version on the server then answers 409 and asks the person, like any other stale edit.
+    mutating func keepEdit(_ mine: Song, over dto: SongDTO) {
+        let id = dto.id.uuidString
+        var song = mine
+        song.id = id
+        song.starter = dto.starter
+        if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song }
+        sync?.songVersions[id] = 1
     }
 
     /// The id a song goes by now: a sheet opened just before a song's first save still holds the local id the server then replaced.

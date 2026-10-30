@@ -109,6 +109,24 @@ extension ChurchStore {
     /// The server's copy of a song just saved; a new song's local id becomes the server's.
     func applySaved(_ dto: SongDTO, replacing localID: String) { mutate { $0.applySaved(dto, replacing: localID) } }
 
+    /// The key a new song's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
+    func songClientID(for localID: String) -> String {
+        if let key = state.sync?.songClientIDs?[localID] { return key }
+        let key = UUID().uuidString
+        mutate { state in
+            var keys = state.sync?.songClientIDs ?? [:]
+            keys[localID] = key
+            state.sync?.songClientIDs = keys
+        }
+        return key
+    }
+
+    /// The song here is newer than the server's answer to its first save, so it goes as a change.
+    func keepEdit(_ mine: Song, over dto: SongDTO) {
+        mutate { $0.keepEdit(mine, over: dto) }
+        enqueue(.song(dto.id.uuidString))
+    }
+
     /// A bundled hymn becomes a church song when a lineup first uses it (the server's starter library has no seed data yet).
     func markAdopted(_ bundledID: String) { mutate { $0.sync?.adopted.insert(bundledID) } }
 

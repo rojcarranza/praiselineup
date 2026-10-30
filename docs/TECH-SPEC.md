@@ -136,6 +136,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
   - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent. The app also reads `/starter-songs`, the team feed and `/blocks` on each round.
   - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it. The Sunday link is kept in the server's `notes`.
   - Offline or a 5xx keeps the queue; a 4xx drops that change and Settings shows the refusal; a 401 signs out.
+  - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout. The server answers a repeated key with the song it stored. If that copy is older than the song on the phone, the phone's words go as an ordinary `PUT`.
   - Not synced: song notes (no app screen yet) and auto-scroll (device only). Past Sundays are not shown while synced.
 - **Backend version:** the app reads the minimum app version from the server at launch and asks for an update when it is too old.
 - **Slow first request:** after idle time the server takes a few seconds to wake (backend spec section 3). The app shows its stored data at once and syncs in the background.
