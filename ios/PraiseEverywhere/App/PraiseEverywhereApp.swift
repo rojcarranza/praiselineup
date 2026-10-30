@@ -5,6 +5,7 @@ import UIKit
 struct PraiseEverywhereApp: App {
     @State private var settings = DisplaySettings()
     @State private var store: ChurchStore
+    @State private var account: AccountModel
 
     init() {
         PENavigationAppearance.apply()
@@ -18,12 +19,15 @@ struct PraiseEverywhereApp: App {
         LaunchState.current.applyChurch(to: store, settings: settings)
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
         // A routed launch (tests and pictures) skips first run as the leader, or as the member with `-peIdentity member`.
-        if store.identity == nil, LaunchRoute.isRouted, LaunchRoute.current.firstRun == nil {
+        if store.identity == nil, LaunchRoute.isRouted, LaunchRoute.current.firstRun == nil, LaunchState.testSignIn == nil {
             store.setIdentity(UserDefaults.standard.string(forKey: "peIdentity") == "member" ? .member : .leader)
         }
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
+        let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
+        if let link = LaunchState.openLink { account.open(link) }
+        _account = State(initialValue: account)
     }
 
     var body: some Scene {
@@ -31,6 +35,7 @@ struct PraiseEverywhereApp: App {
             RootView()
                 .environment(settings)
                 .environment(store)
+                .environment(account)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
         }

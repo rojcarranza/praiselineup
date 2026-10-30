@@ -1,15 +1,22 @@
 import SwiftUI
 
-/// Members (design TeamScreen): everyone on the team with their role, the invite code in the footer, and the people
+/// Members (design TeamScreen; the server's list once signed in): everyone on the team with their role, the invite code in the footer, and the people
 /// this person has blocked, who can be unblocked here.
 struct MembersSegment: View {
     @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+
+    /// The code in the footer: the signed-in team's live code for a leader, nothing for a member, the sample's before sign-in.
+    private var footer: String? {
+        guard let snapshot = store.account, snapshot.church != nil else { return "Invite with a link or the code \(SampleTeam.inviteCode)." }
+        return snapshot.inviteCode.map { "Invite with a link or the code \(InviteCode.format($0))." }
+    }
 
     var body: some View {
         let people = store.people
         VStack(spacing: PESpace.s7) {
-            PEListGroup(header: "\(people.count) members", footer: "Invite with a link or the code \(SampleTeam.inviteCode).", inset: false) {
-                ForEach(people, id: \.name) { person in
+            PEListGroup(header: "\(people.count) member\(people.count == 1 ? "" : "s")", footer: footer, inset: false) {
+                ForEach(Array(people.enumerated()), id: \.offset) { _, person in
                     let subtitle = person.name == store.me.name ? "\(person.role) · You" : person.role
                     PEListRow(title: person.name, subtitle: subtitle) {
                         if store.isBlocked(person.name) {
@@ -18,6 +25,11 @@ struct MembersSegment: View {
                             PEAvatar(name: person.name, size: 32)
                         }
                     }
+                }
+            }
+            if let link = account.inviteLink, store.isLeader {
+                PEListGroup(inset: false) {
+                    ShareLink(item: link) { PEListRow(title: "Share invite link", accessory: .chevron) }.buttonStyle(PERowPressStyle())
                 }
             }
             if store.isLeader, !store.reportedPosts.isEmpty {

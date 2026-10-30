@@ -85,7 +85,7 @@ struct SundayScreen: View {
     private func readyCard(songs: [Song], roles: [ServiceRole]) -> some View {
         let mine = songs.filter { store.isReady($0.id) }.count
         let left = songs.count - mine
-        let team = SampleChurch.people
+        let team = store.people
         let teamReady = team.filter { store.isTeammateReady($0) }.count
         let playing = roles.filter { $0 != .leader }.map { $0.rawValue.lowercased() }
         return PECard(padding: 18) {
@@ -94,8 +94,8 @@ struct SundayScreen: View {
                     PEProgressRing(value: mine, total: songs.count, size: 56, label: "\(mine) of \(songs.count) songs ready")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(left == 0 ? "You're ready for Sunday" : "\(left) song\(left == 1 ? "" : "s") left to practise").peText(.headline)
-                        Text(roles.isEmpty ? "\(SampleChurch.teamName) · not serving this week"
-                             : "\(SampleChurch.teamName) · you're \(playing.isEmpty ? "leading" : "on " + playing.joined(separator: ", "))")
+                        Text(roles.isEmpty ? "\(store.teamName) · not serving this week"
+                             : "\(store.teamName) · you're \(playing.isEmpty ? "leading" : "on " + playing.joined(separator: ", "))")
                             .peText(.subhead, color: PEColor.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

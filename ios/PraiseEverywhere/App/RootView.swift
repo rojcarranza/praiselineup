@@ -18,6 +18,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
@@ -28,9 +29,9 @@ struct RootView: View {
     var body: some View {
         let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
         Group {
-            if store.identity == nil {
-                // First run: Welcome until you join or create a church (piece 4).
-                WelcomeScreen(step: LaunchRoute.current.firstRun ?? .welcome) { store.setIdentity($0) }
+            if store.identity == nil || account.invitingAfterCreate {
+                // First run: Welcome until you sign in and join or create a church (pieces 4 and 5).
+                WelcomeScreen(start: LaunchRoute.current.firstRun)
             } else if sizeClass == .compact {
                 PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage)
             } else {
@@ -41,6 +42,10 @@ struct RootView: View {
         .fullScreenCover(isPresented: $stage) {
             StageView(songs: store.lineup, start: stageStart) { stage = false }
         }
+        // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
+        .onOpenURL { account.open($0) }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
+        .task { await account.restore() }
     }
 }
 

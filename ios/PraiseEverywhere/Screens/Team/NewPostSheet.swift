@@ -29,7 +29,7 @@ struct NewPostSheet: View {
                 }
             }
         } footer: {
-            PEButton(title: "Post to \(SampleChurch.teamName)", size: .lg, full: true) {
+            PEButton(title: "Post to \(store.teamName)", size: .lg, full: true) {
                 store.post(kind, body: text.trimmingCharacters(in: .whitespacesAndNewlines), keep: keep)
                 onDone()
             }

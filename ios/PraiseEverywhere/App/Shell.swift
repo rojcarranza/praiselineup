@@ -230,7 +230,7 @@ struct PadSidebar: View {
                 PEAvatar(name: store.me.name, size: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
-                    Text("\(SampleChurch.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
+                    Text("\(store.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,7 +239,7 @@ struct PadSidebar: View {
         }
         .buttonStyle(PEPressStyle())
         .accessibilityLabel("Settings, \(store.me.name)")
-        .accessibilityValue("\(SampleChurch.churchName) · \(store.me.roleLabel)")
+        .accessibilityValue("\(store.churchName) · \(store.me.roleLabel)")
     }
 }
 

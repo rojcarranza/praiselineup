@@ -298,6 +298,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = PraiseEverywhere.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Praise Everywhere";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -318,6 +319,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = PraiseEverywhere.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Praise Everywhere";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

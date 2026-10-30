@@ -26,6 +26,20 @@ struct LaunchState {
         return LaunchState(values: values)
     }()
 
+    /// `-peTestSignIn <id>` (with `-peTestName <name>`) signs in through the test server's sign-in instead of Apple's sheet.
+    /// Debug builds only; the server refuses the sign-in in production anyway.
+    static var testSignIn: (id: String, name: String?)? {
+        #if DEBUG
+        guard let id = UserDefaults.standard.string(forKey: "peTestSignIn") else { return nil }
+        return (id, UserDefaults.standard.string(forKey: "peTestName"))
+        #else
+        return nil
+        #endif
+    }
+
+    /// `-peOpenLink <url>` opens an invite link as if it had been tapped, for tests and pictures.
+    static var openLink: URL? { UserDefaults.standard.string(forKey: "peOpenLink").flatMap(URL.init(string:)) }
+
     static var resetsStore: Bool { CommandLine.arguments.contains("-peResetStore") }
 
     /// `-peImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-peRoute import`);

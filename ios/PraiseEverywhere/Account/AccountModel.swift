@@ -1,0 +1,204 @@
+import Foundation
+import Observation
+
+/// Who is signed in and which church they belong to, kept in step with the server. Every change goes to the server first;
+/// what comes back is saved in the church store (`AccountSnapshot`), so the app opens signed in and shows the church offline.
+@Observable
+@MainActor
+final class AccountModel {
+    private let store: ChurchStore
+    private let storage: SessionStorage
+    private let client: APIClient
+    private let base: URL
+
+    /// A request is under way: buttons wait.
+    private(set) var busy = false
+    /// The last failure, in words; the screen that started the request shows it.
+    var failure: String?
+    /// A church was just created and its invite is on screen: first run stays up until the person taps Done.
+    private(set) var invitingAfterCreate = false
+    func finishInviting() { invitingAfterCreate = false }
+
+    /// An invite code from a tapped link, waiting for sign-in or for the Join screen to take it.
+    var pendingInviteCode: String?
+
+    init(store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared) {
+        self.store = store
+        self.storage = storage
+        self.base = baseURL
+        self.client = APIClient(baseURL: baseURL, session: session, token: { [storage] in storage.token })
+    }
+
+    var snapshot: AccountSnapshot? { store.account }
+    var isSignedIn: Bool { storage.token != nil && snapshot != nil }
+    var hasChurch: Bool { snapshot?.church != nil }
+
+    /// "https://<server>/join/<code>" for the live invite, if this person is a leader with one.
+    var inviteLink: URL? { snapshot?.inviteCode.map { ServerConfig.inviteLink($0, base: base) } }
+
+    // MARK: Sign in
+
+    /// Sends Apple's identity token to the server and keeps the session it returns.
+    func signIn(identityToken: String, displayName: String?) async {
+        await perform {
+            let session: SessionDTO = try await self.client.value(.post, "auth/apple", body: AppleSignInBody(identityToken: identityToken, displayName: displayName))
+            try await self.start(session)
+        }
+    }
+
+    /// The test server's sign-in, for tests and local runs; the server refuses it in production.
+    func signInForTest(id: String, name: String?) async {
+        await perform {
+            let session: SessionDTO = try await self.client.value(.post, "auth/test", body: TestSignInBody(appleUserID: id, displayName: name))
+            try await self.start(session)
+        }
+    }
+
+    private func start(_ session: SessionDTO) async throws {
+        storage.token = session.token
+        store.setAccount(AccountSnapshot(user: session.user))
+        let churches: [ChurchDTO] = try await client.value(.get, "churches")
+        if let church = churches.first { try await load(church) }
+    }
+
+    /// Opens the app signed in: asks the server who this is and refreshes the church. Offline, the saved copy stays.
+    func restore() async {
+        guard storage.token != nil, let saved = snapshot else { return }
+        do {
+            let user: UserDTO = try await client.value(.get, "me")
+            store.setAccount({ var s = saved; s.user = user; return s }())
+            let churches: [ChurchDTO] = try await client.value(.get, "churches")
+            if let church = churches.first { try await load(church) } else { store.setAccount(AccountSnapshot(user: user)) }
+        } catch let error as APIError where error.isUnauthorized {
+            signOut()
+        } catch {}
+    }
+
+    func signOut() {
+        storage.token = nil
+        store.clearAccount()
+    }
+
+    // MARK: Church
+
+    /// A church's members, team and, for a leader, the invite code of this person's team.
+    private func load(_ church: ChurchDTO) async throws {
+        guard let user = snapshot?.user else { return }
+        let id = church.id.uuidString
+        let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
+        let teams: [TeamDTO] = try await client.value(.get, "churches/\(id)/teams")
+        let team = teams.first { !$0.archived && $0.memberIDs.contains(user.id) } ?? teams.first { !$0.archived }
+        var code: String?
+        if church.role.isLeader, let team {
+            let invites: [InviteDTO] = try await client.value(.get, "churches/\(id)/invites")
+            if let live = invites.first(where: { $0.teamID == team.id && $0.role == .member }) {
+                code = live.code
+            } else {
+                let made: InviteDTO = try await client.value(.post, "churches/\(id)/invites", body: CreateInviteBody(teamID: team.id))
+                code = made.code
+            }
+        }
+        store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
+    }
+
+    func refresh() async {
+        guard let church = snapshot?.church else { return }
+        do {
+            let fresh: ChurchDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
+            try await load(fresh)
+        } catch let error as APIError where error.isUnauthorized { signOut() }
+        catch let error as APIError where error.isNotFound { await restore() }
+        catch {}
+    }
+
+    private func confirmAge() async throws {
+        guard let user = snapshot?.user, !user.ageConfirmed16 else { return }
+        let updated: UserDTO = try await client.value(.patch, "me", body: UpdateMeBody(ageConfirmed16: true))
+        if var s = snapshot { s.user = updated; store.setAccount(s) }
+    }
+
+    @discardableResult
+    func createChurch(name: String, country: String, ccli: String, team: String) async -> Bool {
+        await perform {
+            try await self.confirmAge()
+            let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team)
+            let church: ChurchDTO = try await self.client.value(.post, "churches", body: body)
+            self.invitingAfterCreate = true
+            try await self.load(church)
+        }
+    }
+
+    /// What an invite code opens: the church and team, or nil when the code is not live.
+    func preview(code: String) async -> InvitePreviewDTO? {
+        let preview: InvitePreviewDTO? = try? await client.value(.get, "invites/\(Self.plain(code))")
+        return preview
+    }
+
+    @discardableResult
+    func join(code: String) async -> Bool {
+        await perform {
+            try await self.confirmAge()
+            let church: ChurchDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
+            try await self.load(church)
+            self.pendingInviteCode = nil
+        }
+    }
+
+    /// Hands the church to another member: they become church admin, this person a leader.
+    @discardableResult
+    func handOver(to member: MemberDTO) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            try await self.client.run(.post, "churches/\(church.id.uuidString)/transfer", body: TransferBody(toUserID: member.userID))
+            try await self.load(try await self.client.value(.get, "churches/\(church.id.uuidString)"))
+        }
+    }
+
+    /// Leaves the church. The last admin must hand it over first; the server says so.
+    @discardableResult
+    func leaveChurch() async -> Bool {
+        guard let church = snapshot?.church, let user = snapshot?.user else { return false }
+        return await perform {
+            try await self.client.run(.post, "churches/\(church.id.uuidString)/leave")
+            self.store.setAccount(AccountSnapshot(user: user))
+        }
+    }
+
+    /// Delete my account: the server removes the person and revokes their Apple sign-in, then this device forgets everything.
+    @discardableResult
+    func deleteAccount() async -> Bool {
+        let done = await perform { try await self.client.run(.delete, "me") }
+        if done { storage.token = nil; store.wipe() }
+        return done
+    }
+
+    // MARK: Links
+
+    /// A tapped invite link: remembers its code for Join. Returns whether the link was an invite.
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard let code = ServerConfig.inviteCode(in: url) else { return false }
+        if !hasChurch { pendingInviteCode = code }
+        return true
+    }
+
+    // MARK: Plumbing
+
+    private static func plain(_ code: String) -> String { code.uppercased().filter { $0.isLetter || $0.isNumber } }
+
+    @discardableResult
+    private func perform(_ work: @escaping () async throws -> Void) async -> Bool {
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do { try await work(); return true }
+        catch let error as APIError {
+            if error.isUnauthorized, snapshot != nil { signOut() }
+            failure = error.message
+            return false
+        } catch {
+            failure = error.localizedDescription
+            return false
+        }
+    }
+}

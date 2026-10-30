@@ -39,6 +39,8 @@ struct ChurchState: Codable {
     var lineups: [String: Lineup]?
     /// The versions of each song saved from the song editor, by song id.
     var revisions: [String: [SongRevision]]?
+    /// The signed-in person and their church as the server last said (piece 5); nil until Sign in with Apple.
+    var account: AccountSnapshot?
 }
 
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
@@ -125,7 +127,10 @@ final class ChurchStore {
     // MARK: This Sunday, the team and the schedule
 
     /// Who is using this device (design: view as Leader or Member).
-    var me: Member { SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0] }
+    var me: Member {
+        if let account = state.account { return Member(name: account.user.displayName, role: account.church?.role.detail ?? "Member") }
+        return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
+    }
     var isLeader: Bool { me.isLeader }
 
     func setMe(_ name: String) { state.memberName = name; save() }

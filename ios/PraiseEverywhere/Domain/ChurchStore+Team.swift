@@ -7,11 +7,35 @@ extension ChurchStore {
 
     /// This person once first run (or a routed launch) has said who they are; nil shows Welcome. `me` stands in with the
     /// sample leader until then.
-    var identity: Member? { state.memberName == nil ? nil : me }
+    var identity: Member? {
+        if let account = state.account { return account.church == nil ? nil : me }
+        return state.memberName == nil ? nil : me
+    }
 
     func setIdentity(_ identity: Identity) { setMe(identity.name) }
 
-    var people: [Member] { SampleChurch.people }
+    var people: [Member] {
+        guard let account = state.account, account.church != nil else { return SampleChurch.people }
+        return account.members.map { Member(name: $0.displayName, role: $0.role.detail) }
+    }
+
+    // MARK: The account (piece 5)
+
+    var account: AccountSnapshot? { state.account }
+
+    /// The church's name: the signed-in church, or the sample church before sign-in.
+    var churchName: String { state.account?.church?.name ?? SampleChurch.churchName }
+    var teamName: String { state.account?.church == nil ? SampleChurch.teamName : state.account?.teamName ?? SampleChurch.teamName }
+
+    func setAccount(_ account: AccountSnapshot) { mutate { $0.account = account } }
+
+    /// Signing out: this device forgets who signed in, and first run shows again. Songs and settings stay.
+    func clearAccount() { mutate { $0.account = nil; $0.memberName = nil } }
+
+    /// Delete my account: nothing of the church or the person stays on this device.
+    func wipe() {
+        mutate { $0 = ChurchState(); $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+    }
 
     // MARK: The feed
 

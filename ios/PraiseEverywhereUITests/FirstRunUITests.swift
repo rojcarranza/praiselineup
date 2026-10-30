@@ -1,41 +1,174 @@
 import XCTest
 
-/// Intent (captain's plan PRE-9, piece 4 done-when): "joining with a 6-character code lands on This Sunday".
-/// First run shows Welcome; Sign in with Apple goes on to Join (a stand-in until sign-in arrives); any six characters
-/// join the sample church; Create a church makes you its leader.
+/// Intent (captain's backend plan, piece 5 done-when): "sign in, create a church, join by code, see the members, hand the
+/// church over and delete my account, against the server". These journeys run on the test server with its test-only
+/// sign-in (Apple's own sheet cannot be driven here) and clean up the accounts they make. They skip when the server
+/// cannot be reached.
 final class FirstRunUITests: XCTestCase {
-    private func launch(_ route: String? = nil) -> XCUIApplication {
+    private let server = URL(string: "https://pe-staging-787719535233.europe-west4.run.app")!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        var request = URLRequest(url: server.appendingPathComponent("health"), timeoutInterval: 15)
+        request.httpMethod = "GET"
+        let ok = DispatchSemaphore(value: 0)
+        var reachable = false
+        URLSession.shared.dataTask(with: request) { _, response, _ in reachable = (response as? HTTPURLResponse)?.statusCode == 200; ok.signal() }.resume()
+        ok.wait()
+        try XCTSkipUnless(reachable, "the test server is not reachable")
+    }
+
+    private func launch(_ id: String, name: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + (route.map { ["-peRoute", $0] } ?? [])
+        app.launchArguments = ["-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name] + extra
         app.launch()
         return app
     }
 
-    func testFirstLaunchShowsWelcomeAndJoiningLandsOnThisSunday() {
-        let app = launch()
-        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")
-        app.buttons["Sign in with Apple"].tap()
-        XCTAssertTrue(app.staticTexts["Join your team"].waitForExistence(timeout: 3))
-        let join = app.buttons["Join"]
-        XCTAssertTrue(join.exists); XCTAssertFalse(join.isEnabled, "Join waits for six characters")
-        let field = app.textFields["invite-code"]
-        field.tap()
-        field.typeText("rvs4k")
-        XCTAssertFalse(join.isEnabled, "five characters are not enough")
-        field.typeText("2")
-        XCTAssertEqual(field.value as? String, "RVS-4K2", "the code takes the design's shape as you type")
-        XCTAssertTrue(app.staticTexts["Riverside Church · Sunday band"].exists)
-        XCTAssertTrue(join.isEnabled)
-        join.tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 5), "joining lands on This Sunday")
-        app.buttons["Settings, Daniel Bakker"].tap()
-        XCTAssertTrue(app.staticTexts["Riverside Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
+    /// With `TEST_RUNNER_PE_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PE_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    func testCreateAChurchMakesYouTheLeaderOnThisSunday() {
-        let app = launch("welcome")
-        app.buttons["Create a church instead"].tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Settings, Anna Visser"].exists, "you are the leader")
+    // MARK: A second person, through the API
+
+    private struct Session { var token: String; var userID: String }
+
+    private func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, [String: Any]?) {
+        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let done = DispatchSemaphore(value: 0)
+        var out: (Int, [String: Any]?) = (0, nil)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+            done.signal()
+        }.resume()
+        done.wait()
+        return out
     }
+
+    private func signInThroughAPI(_ id: String, name: String) -> Session {
+        let (_, json) = api("POST", "auth/test", body: ["appleUserID": id, "displayName": name])
+        let user = json?["user"] as? [String: Any]
+        return Session(token: json?["token"] as? String ?? "", userID: user?["id"] as? String ?? "")
+    }
+
+    // MARK: Journeys
+
+    /// Create a church as a new person, see the invite, land on This Sunday as its leader, and see the server's member list.
+    func testSignInCreateChurchAndSeeMembersThenDeleteTheAccount() {
+        let id = "ui-leader-\(UUID().uuidString.prefix(8))"
+        let app = launch(id, name: "Anna Visser")
+        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")
+        app.buttons["Create a church instead"].tap()
+        XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20), "signing in leads to Create a church")
+        shoot(app, "create-church")
+        let create = app.buttons["Create church"]
+        XCTAssertFalse(create.isEnabled, "nothing is created before the form is filled in")
+        for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
+            let f = app.textFields[field]
+            f.tap()
+            if let old = f.value as? String, !old.isEmpty, old != field { f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
+            f.typeText(text)
+        }
+        app.staticTexts["Create a church"].tap()
+        app.buttons["I am 16 or older"].tap()
+        XCTAssertTrue(create.isEnabled)
+        create.tap()
+        XCTAssertTrue(app.staticTexts["Invite your team"].waitForExistence(timeout: 20), "a new church shows its invite")
+        shoot(app, "invite")
+        let code = app.staticTexts["invite-code-value"].label
+        XCTAssertTrue(code.hasPrefix("Invite code "), "the invite shows the server's code: \(code)")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "creating a church lands on This Sunday")
+        XCTAssertTrue(app.buttons["Settings, Anna Visser"].exists, "you are the signed-in person")
+        app.buttons["Settings, Anna Visser"].tap()
+        XCTAssertTrue(app.staticTexts["Riverside Church · Leader"].waitForExistence(timeout: 3), "the church and role come from the server")
+        shoot(app, "settings-leader")
+        // Delete my account: the sole admin of an empty church may leave, and first run shows again.
+        app.buttons["delete-account"].tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Delete my account' AND identifier != 'delete-account'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 20), "after deleting the account first run shows")
+    }
+
+    /// A member joins by code and appears in the leader's list; the leader hands the church over and may then delete the account.
+    func testJoinByCodeThenHandOverThenDelete() {
+        let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(leaderID, name: "Anna Visser")
+        _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
+        let (_, church) = api("POST", "churches", token: leader.token, body: ["name": "Riverside Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
+        let churchID = church?["id"] as? String ?? ""
+        defer { _ = api("DELETE", "me", token: leader.token) }
+        XCTAssertFalse(churchID.isEmpty)
+        // The invite, made by the leader through the API; the team id comes from the teams list.
+        var request = URLRequest(url: URL(string: "churches/\(churchID)/teams", relativeTo: server)!)
+        request.setValue("Bearer \(leader.token)", forHTTPHeaderField: "Authorization")
+        let got = DispatchSemaphore(value: 0)
+        var teamID = ""
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            teamID = ((data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]])?.first?["id"] as? String) ?? ""
+            got.signal()
+        }.resume()
+        got.wait()
+        let (_, invite) = api("POST", "churches/\(churchID)/invites", token: leader.token, body: ["teamID": teamID])
+        let code = invite?["code"] as? String ?? ""
+        XCTAssertEqual(code.count, 6)
+
+        let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
+        let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(app.staticTexts["Join with a code or link"].waitForExistence(timeout: 20) || app.buttons["Join with a code or link"].waitForExistence(timeout: 20))
+        app.buttons["Join with a code or link"].tap()
+        let join = app.buttons["Join"]
+        XCTAssertFalse(join.isEnabled, "Join waits for a live code")
+        let field = app.textFields["invite-code"]
+        field.tap()
+        field.typeText(String(code.lowercased().prefix(5)))
+        XCTAssertFalse(join.isEnabled)
+        field.typeText(String(code.lowercased().suffix(1)))
+        XCTAssertEqual(field.value as? String, InviteShape.format(code), "the code takes the design's shape as you type")
+        XCTAssertTrue(app.staticTexts["Riverside Church · Sunday band"].waitForExistence(timeout: 20), "the server says which church the code opens")
+        shoot(app, "join-preview")
+        XCTAssertFalse(join.isEnabled, "the age line comes first")
+        app.buttons["I am 16 or older"].tap()
+        join.tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
+        app.buttons["Settings, Daniel Bakker"].tap()
+        XCTAssertTrue(app.staticTexts["Riverside Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
+        XCTAssertFalse(app.buttons["hand-over"].exists, "only the church admin hands a church over")
+        app.terminate()
+
+        // The leader's phone: Members lists both people, and the church goes to the member.
+        let lead = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "team-members"])
+        lead.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(lead.staticTexts["2 members"].waitForExistence(timeout: 20), "the leader sees both people from the server")
+        XCTAssertTrue(lead.staticTexts["Daniel Bakker"].exists)
+        shoot(lead, "members")
+        lead.terminate()
+        let again = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "settings"])
+        again.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(again.buttons["hand-over"].waitForExistence(timeout: 20), "the church admin can hand the church over")
+        again.buttons["hand-over"].tap()
+        again.buttons["Daniel Bakker, Member"].tap()
+        shoot(again, "hand-over")
+        again.buttons["Hand over to Daniel Bakker"].tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: again.buttons["hand-over"])
+        waitForExpectations(timeout: 20)
+        let (_, mine) = api("GET", "churches/\(churchID)", token: leader.token)
+        XCTAssertEqual(mine?["role"] as? String, "leader", "the server made the old admin a leader")
+        let member = signInThroughAPI(memberID, name: "Daniel Bakker")
+        XCTAssertEqual(api("DELETE", "me", token: member.token).0, 409, "the new admin is the last admin of a church with another member")
+        XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
+        XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "once alone, the new admin can delete the account")
+    }
+}
+
+/// The 6-character code as the design shows it, for comparing with what the field says.
+private enum InviteShape {
+    static func format(_ code: String) -> String { String(code.prefix(3)) + "-" + String(code.dropFirst(3)) }
 }

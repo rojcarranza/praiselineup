@@ -16,8 +16,8 @@ struct TeamScreen: View {
     var body: some View {
         page
             .background(PEColor.bgApp)
-            .navigationTitle(SampleChurch.teamName)
-            .navigationSubtitle(SampleChurch.churchName)
+            .navigationTitle(store.teamName)
+            .navigationSubtitle(store.churchName)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
             .peSheet(isPresented: $composing, detent: .large) { NewPostSheet { composing = false } }
