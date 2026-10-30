@@ -153,7 +153,7 @@ struct LineupEditorScreen: View {
                 HStack(alignment: .top, spacing: 12) {
                     PEIcon(name: "check", size: 20, color: PEColor.accent)
                     Text(store.isSynced ? "Published to your church. Your team sees these songs on This Sunday."
-                         : "Published on this \(device). Telling the team needs your church's connection, which comes with a later build.")
+                         : "Published on this \(device). Your team is told once you create or join a church.")
                         .peText(.subhead, color: PEColor.accentSoftText)
                 }
             }
