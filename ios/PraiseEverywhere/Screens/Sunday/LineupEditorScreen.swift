@@ -5,7 +5,8 @@ import UIKit
 /// and note for that Sunday, writes the script note and a reference link, and publishes. Every change is saved on this device as
 /// a draft straight away; Publish marks the lineup published. The lineup is read from the store on every draw, not copied: in a
 /// church on the server the sync renames a bundled song and the Sunday itself to the server's ids moments after the first edit,
-/// and a copy would keep the old ids, hide the songs and publish a lineup nobody can see.
+/// and a copy would keep the old ids, hide the songs and publish a lineup nobody can see. A song's sheet can be open when that
+/// happens, so it follows the song to its new id and keeps what the leader has changed.
 struct LineupEditorScreen: View {
     @Environment(ChurchStore.self) private var store
     @State private var seeded = false
@@ -50,9 +51,10 @@ struct LineupEditorScreen: View {
                 change { $0.entries.append(LineupEntry(songID: song.id)) }
             }
         }
-        .peSheet(item: $editing, detent: .large) { entry in
-            if let song = store.song(entry.songID) {
-                LineupSongSheet(entry: entry, song: song, onClose: { editing = nil }) { saved in
+        .peSheet(item: $editing, detent: .large) { opened in
+            let id = store.currentSongID(opened.songID)
+            if let song = store.song(id) {
+                LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, onClose: { editing = nil }) { saved in
                     editing = nil
                     change { l in if let i = l.entries.firstIndex(where: { $0.songID == saved.songID }) { l.entries[i] = saved } }
                 }
@@ -198,20 +200,20 @@ private struct AddToLineupSheet: View {
 
 /// One lineup song's settings for this Sunday: key, tempo, time and a note. The song in the library keeps its own.
 private struct LineupSongSheet: View {
+    let entry: LineupEntry
     let song: Song
     var onClose: () -> Void
     var onSave: (LineupEntry) -> Void
-    @State private var entry: LineupEntry
     @State private var key: String
     @State private var bpm: Int
     @State private var time: String
     @State private var note: String
 
     init(entry: LineupEntry, song: Song, onClose: @escaping () -> Void, onSave: @escaping (LineupEntry) -> Void) {
+        self.entry = entry
         self.song = song
         self.onClose = onClose
         self.onSave = onSave
-        _entry = State(initialValue: entry)
         _key = State(initialValue: entry.key.map(KeyNames.normalized) ?? song.key)
         _bpm = State(initialValue: entry.bpm ?? song.bpm)
         _time = State(initialValue: entry.time ?? song.time)

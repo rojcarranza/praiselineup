@@ -75,6 +75,8 @@ final class SyncEngine {
         var attempts = 0
         while let op = store.outbox.first, attempts < 500 {
             attempts += 1
+            store.sendingFirst = true
+            defer { store.sendingFirst = false }
             do {
                 try await send(op)
                 store.finishFirst()
