@@ -18,6 +18,7 @@ struct SundayScreen: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
+    @Environment(SyncEngine.self) private var sync
     @Environment(\.dynamicTypeSize) private var typeSize
     private let connectivity = Connectivity.shared
 
@@ -41,6 +42,7 @@ struct SundayScreen: View {
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
         .background(PEColor.bgApp)
+        .refreshable { await sync.syncNow() }
         .navigationTitle("This Sunday")
         .onAppear { connectivity.start() }
     }
@@ -49,12 +51,13 @@ struct SundayScreen: View {
 
     /// The leader's announcement until it is dismissed, then whether this person is scheduled (design SundayScreen).
     @ViewBuilder private func banner(roles: [ServiceRole]) -> some View {
-        let leaderFirst = SampleChurch.announcement.from.split(separator: " ").first.map(String.init) ?? "the leader"
-        if store.showsAnnouncement {
-            PEBanner(tone: .announcement, title: "From \(leaderFirst)", message: SampleChurch.announcement.text, onClose: { store.dismissAnnouncement() })
+        if store.showsAnnouncement, let announcement = store.announcement {
+            let leaderFirst = announcement.from.split(separator: " ").first.map(String.init) ?? "the leader"
+            PEBanner(tone: .announcement, title: "From \(leaderFirst)", message: announcement.text, onClose: { store.dismissAnnouncement() })
         } else if !roles.isEmpty {
+            let runThrough = store.isSynced ? "" : " · run-through \(SampleChurch.runThrough)"
             PEBanner(tone: .scheduled, title: "You're scheduled this Sunday",
-                     message: "\(roles.map(\.rawValue).joined(separator: " and ")) · run-through \(SampleChurch.runThrough), service \(store.thisSunday.time).") {
+                     message: "\(roles.map(\.rawValue).joined(separator: " and "))\(runThrough), service \(store.thisSunday.time).") {
                 seeSchedule
             }
         } else {
@@ -167,7 +170,7 @@ struct SundayScreen: View {
 
     /// This Sunday's leader by first name, for the script note and the empty lineup.
     private var leaderFirst: String {
-        let name = store.thisSunday.member(for: .leader) ?? SampleChurch.scriptNote.from
+        let name = store.thisSunday.member(for: .leader) ?? (store.isSynced ? "The leader" : SampleChurch.scriptNote.from)
         return name.split(separator: " ").first.map(String.init) ?? "The leader"
     }
 

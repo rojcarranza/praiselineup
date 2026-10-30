@@ -8,6 +8,8 @@ struct LineupEntry: Hashable, Codable, Identifiable {
     var bpm: Int?
     var time: String?
     var note: String?
+    /// The server's id for this song in this lineup, once the lineup has been saved there; ready marks and "Save for team" name it.
+    var lineupSongID: String?
     var id: String { songID }
 }
 

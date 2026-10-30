@@ -7,6 +7,7 @@ struct LibraryScreen: View {
     var onOpen: (LibraryRoute) -> Void
 
     @Environment(ChurchStore.self) private var store
+    @Environment(SyncEngine.self) private var sync
     @State private var query = ""
     @State private var filter = "All"
     @State private var showAdd = false
@@ -51,6 +52,7 @@ struct LibraryScreen: View {
             }
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s8)
         }
+        .refreshable { await sync.syncNow() }
         .background(PEColor.bgApp)
         .navigationTitle("Library")
         .toolbar {

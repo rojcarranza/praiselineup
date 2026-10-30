@@ -8,6 +8,7 @@ enum TeamSegment: String, CaseIterable, Hashable {
 /// devotions, the schedule, and the members. The nav bar names the church under the team.
 struct TeamScreen: View {
     @Environment(ChurchStore.self) private var store
+    @Environment(SyncEngine.self) private var sync
     @State var segment: TeamSegment = .feed
     @State private var composing = false
     @State private var menuPost: Post?
@@ -41,6 +42,7 @@ struct TeamScreen: View {
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
+        .refreshable { await sync.syncNow() }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -85,7 +87,7 @@ private struct PostRow: View {
 
     var body: some View {
         let prayed = Binding(get: { store.isPrayed(post.id) }, set: { store.setPrayed($0, for: post.id) })
-        PEPostCard(kind: post.kind.cardKind, author: post.author, role: SampleTeam.role(of: post.author), time: post.timeLabel(now: now),
+        PEPostCard(kind: post.kind.cardKind, author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
                    body_: post.body, verse: post.verse, praying: store.prayingCount(post), prayed: prayed,
                    expires: post.kind == .prayer ? post.expiryLabel : nil, pinned: post.pinned, onMenu: { onMenu(post) })
             .accessibilityIdentifier("post-\(post.id)")

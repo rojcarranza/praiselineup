@@ -19,6 +19,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(SyncEngine.self) private var sync
+    @Environment(\.scenePhase) private var scenePhase
     @State private var section: AppSection = LaunchRoute.current.section
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
@@ -45,7 +47,13 @@ struct RootView: View {
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         .onOpenURL { account.open($0) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
-        .task { await account.restore() }
+        // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await account.restore()
+            await sync.run()
+        }
+        .songConflictAlert()
     }
 }
 

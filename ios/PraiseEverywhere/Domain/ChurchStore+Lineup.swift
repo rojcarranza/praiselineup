@@ -4,8 +4,7 @@ import Foundation
 extension ChurchStore {
     /// The lineup saved for a service: the sample lineup for this Sunday until the leader changes it, none for other Sundays.
     func lineup(for serviceID: String) -> Lineup {
-        if let saved = state.lineups?[serviceID] { return saved }
-        return serviceID == SampleChurch.schedule[0].id ? SampleChurch.defaultLineup : Lineup()
+        state.lineup(for: serviceID)
     }
 
     /// This Sunday's songs in order, each as the lineup says it is played; a song removed from the library is skipped.
@@ -36,12 +35,19 @@ extension ChurchStore {
     /// Saves a service's lineup. Edits leave it a draft; `publish` marks it published for the schedule and This Sunday.
     func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false) {
         var all = services
-        if let i = all.firstIndex(where: { $0.id == serviceID }) { all[i].lineup = publish ? .published : .draft }
+        if let i = all.firstIndex(where: { $0.id == serviceID }) {
+            all[i].lineup = publish || (isSynced && all[i].lineup == .published) ? .published : .draft
+        }
         mutate { state in
             var lineups = state.lineups ?? [:]
             lineups[serviceID] = lineup
             state.lineups = lineups
             state.services = all
+        }
+        if isSynced {
+            enqueue(.sunday(serviceID))
+            enqueue(.lineup(serviceID))
+            if publish { enqueue(.publish(serviceID)) }
         }
     }
 
@@ -53,6 +59,7 @@ extension ChurchStore {
         current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
         update(songID) { $0.practiceBpm = nil }
         saveLineup(current, for: thisSunday.id, publish: thisSunday.lineup == .published)
+        if isSynced { enqueue(.tempo(thisSunday.id, songID)) }
     }
 
     // MARK: Song editor

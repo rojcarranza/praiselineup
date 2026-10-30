@@ -28,6 +28,8 @@ struct APIError: Error, Equatable, LocalizedError {
     /// The HTTP status; nil when the request never reached the server.
     var status: Int?
     var message: String
+    /// The answer's body on a failure, for the few that carry data (a 409 on a song holds the server's copy).
+    var body: Data?
 
     var errorDescription: String? { message }
     var isOffline: Bool { status == nil }
@@ -47,6 +49,18 @@ struct APIClient: Sendable {
         d.dateDecodingStrategy = .iso8601
         return d
     }()
+
+    private static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
+
+    /// A date the way the server's `since` reads it.
+    static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
+
+    /// A JSON value the way `value` reads one, for an error body.
+    static func decode<R: Decodable>(_ type: R.Type, from data: Data) -> R? { try? decoder.decode(R.self, from: data) }
 
     private struct Failure: Decodable { var reason: String? }
 
@@ -70,7 +84,7 @@ struct APIClient: Sendable {
         if let token = token() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(body)
+            request.httpBody = try Self.encoder.encode(body)
         }
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) }
@@ -78,7 +92,7 @@ struct APIClient: Sendable {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let reason = (try? Self.decoder.decode(Failure.self, from: data))?.reason
-            throw APIError(status: status, message: Self.words(status: status, reason: reason))
+            throw APIError(status: status, message: Self.words(status: status, reason: reason), body: data)
         }
         return data
     }

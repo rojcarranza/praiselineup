@@ -1,0 +1,126 @@
+import Foundation
+
+/// The offline store's side of syncing (backend piece 6): every edit is saved here first and queued in the outbox; what the server
+/// answers is merged back in. Nothing here touches the network (`SyncEngine` does), so every screen reads the store as before and
+/// stage mode never waits for Wi-Fi. Without a church on the server (sample data, first run) none of this runs.
+extension ChurchStore {
+    /// Whether this device keeps a church that lives on the server.
+    var isSynced: Bool { state.isSynced }
+    var outbox: [OutboxOp] { state.queue }
+    var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
+    var lastSyncedAt: Date? { state.sync?.lastSyncedAt }
+    var lastRefusal: String? { state.sync?.lastRefusal }
+    var since: Date? { state.sync?.since }
+    var myUserID: UUID? { state.account?.user.id }
+
+    // MARK: Starting and stopping
+
+    /// Called when the signed-in church is known. A different church starts a fresh copy; the same one keeps its outbox.
+    func syncChurch(_ churchID: UUID, isLeader: Bool) {
+        guard state.sync?.churchID != churchID else { return }
+        mutate { state in
+            let old = state.sync
+            state.customSongs.removeAll { old?.songVersions[$0.id] != nil }
+            state.services = nil
+            state.lineups = nil
+            state.ready = []
+            state.team = TeamState()
+            state.sync = SyncState(churchID: churchID)
+        }
+        // Songs typed on this device before there was a church go to it, when this person may add songs.
+        if isLeader { state.customSongs.map(\.id).forEach { enqueue(.song($0)) } }
+    }
+
+    /// Leaving a church: its songs, Sundays and feed leave this device with it; settings and local-only songs stay.
+    func leaveSync() {
+        guard let old = state.sync else { return }
+        mutate { state in
+            state.customSongs.removeAll { old.songVersions[$0.id] != nil }
+            state.services = nil
+            state.lineups = nil
+            state.ready = []
+            state.team = TeamState(posts: SampleTeam.posts(now: .now))
+            state.sync = nil
+        }
+    }
+
+    // MARK: The outbox
+
+    /// Queues a change for the server. The same change queued twice stays one entry, in its first place.
+    func enqueue(_ op: OutboxOp) {
+        guard isSynced, !state.hasPending(op) else { return }
+        mutate { $0.sync?.outbox.append(op); $0.sync?.lastRefusal = nil }
+        onOutboxChange?()
+    }
+
+    /// The first change in the queue is done. Sending it can rename what it names, so it is taken off by place, not by value.
+    func finishFirst() {
+        mutate { state in
+            if state.sync?.outbox.isEmpty == false { state.sync?.outbox.removeFirst() }
+        }
+    }
+
+    /// The server refused the first change for good (this person may not, or it is gone): drop it and say so; the next pull restores the truth.
+    func refuseFirst(because message: String) {
+        finishFirst()
+        mutate { $0.sync?.lastRefusal = message }
+    }
+
+    func recordSync(at date: Date, since: Date?) {
+        mutate { $0.sync?.lastSyncedAt = date; if let since { $0.sync?.since = since } }
+    }
+
+    // MARK: People and this Sunday
+
+    func userID(of name: String) -> UUID? { state.userID(of: name) }
+
+    /// The line under a teammate's name on the feed: their church role.
+    func role(of name: String) -> String? {
+        guard isSynced else { return SampleTeam.role(of: name) }
+        return state.account?.members.first { $0.displayName == name }?.role.detail
+    }
+
+    /// Everyone the leader can put on a service: the church's members when there is a church, else the sample band.
+    var assignablePeople: [String] { isSynced ? people.map(\.name) : SampleChurch.people.map(\.name) + SampleChurch.extraPeople }
+
+    /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.
+    var announcement: (from: String, text: String)? {
+        guard isSynced else { return SampleChurch.announcement }
+        return feed().first { $0.kind == .announcement }.map { ($0.author, $0.body) }
+    }
+
+    var showsAnnouncement: Bool { announcement.map { state.dismissedAnnouncement != $0.text } ?? false }
+    func dismissAnnouncement() { if let text = announcement?.text { mutate { $0.dismissedAnnouncement = text } } }
+
+    // MARK: Merging what the server said
+
+    /// The server's copy of a song just saved; a new song's local id becomes the server's.
+    func applySaved(_ dto: SongDTO, replacing localID: String) { mutate { $0.applySaved(dto, replacing: localID) } }
+
+    /// A bundled hymn becomes a church song when a lineup first uses it (the server's starter library has no seed data yet).
+    func markAdopted(_ bundledID: String) { mutate { $0.sync?.adopted.insert(bundledID) } }
+
+    func applyStarters(_ dtos: [SongDTO]) {
+        let songs = dtos.filter { $0.deletedAt == nil }.map { dto -> Song in var s = state.song(from: dto); s.starter = true; return s }
+        mutate { $0.sync?.starters = songs }
+    }
+
+    func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
+
+    /// The person picked: Theirs drops my edit; Mine saves my version over theirs, now that it is built on theirs.
+    func resolve(_ conflict: SongConflict, keepingMine: Bool) {
+        mutate { state in
+            state.sync?.conflicts.removeAll { $0.id == conflict.id }
+            if keepingMine, let i = state.customSongs.firstIndex(where: { $0.id == conflict.id }) { state.customSongs[i] = conflict.mine }
+        }
+        if keepingMine { enqueue(.song(conflict.id)) }
+    }
+
+    func applyChanges(_ changes: ChangesDTO) { mutate { $0.applyChanges(changes) } }
+    func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
+    func renameSong(_ old: String, to new: String) { mutate { $0.renameSong(old, to: new) } }
+    func renameService(_ old: String, to new: String) { mutate { $0.renameService(old, to: new) } }
+    func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
+    func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
+    func refreshMyReady() { mutate { $0.refreshMyReady() } }
+}

@@ -6,6 +6,7 @@ struct PraiseEverywhereApp: App {
     @State private var settings = DisplaySettings()
     @State private var store: ChurchStore
     @State private var account: AccountModel
+    @State private var sync: SyncEngine
 
     init() {
         PENavigationAppearance.apply()
@@ -28,6 +29,7 @@ struct PraiseEverywhereApp: App {
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
         if let link = LaunchState.openLink { account.open(link) }
         _account = State(initialValue: account)
+        _sync = State(initialValue: SyncEngine(store: store, account: account))
     }
 
     var body: some Scene {
@@ -36,6 +38,7 @@ struct PraiseEverywhereApp: App {
                 .environment(settings)
                 .environment(store)
                 .environment(account)
+                .environment(sync)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
         }

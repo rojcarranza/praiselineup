@@ -151,7 +151,6 @@ struct AssignSheet: View {
     @State private var assignments: [String: String]
     @State private var open: ServiceRole?
 
-    private static let people = SampleChurch.people.map(\.name) + SampleChurch.extraPeople
 
     init(service: Service, onClose: @escaping () -> Void, onSave: @escaping ([String: String]) -> Void) {
         self.service = service
@@ -170,7 +169,7 @@ struct AssignSheet: View {
                     .accessibilityIdentifier("assign-\(role.id)")
                     if open == role {
                         PEFlowLayout(alignment: .center, spacing: 6) {
-                            ForEach(Self.people, id: \.self) { person in chip(person, role: role) }
+                            ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
                             chip(nil, role: role)
                         }
                         .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)

@@ -41,6 +41,8 @@ struct ChurchState: Codable {
     var revisions: [String: [SongRevision]]?
     /// The signed-in person and their church as the server last said (piece 5); nil until Sign in with Apple.
     var account: AccountSnapshot?
+    /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
+    var sync: SyncState?
 }
 
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
@@ -49,6 +51,8 @@ struct ChurchState: Codable {
 final class ChurchStore {
     private(set) var state: ChurchState
     private let fileURL: URL?
+    /// Called after a change is queued for the server, so sync can send it soon.
+    @ObservationIgnored var onOutboxChange: (() -> Void)?
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -83,20 +87,15 @@ final class ChurchStore {
     // MARK: Songs
 
     /// Starter songs, with any team tempo the leader saved, then the songs added on this device.
-    var songs: [Song] {
-        SampleChurch.songs.map { song in
-            var s = song
-            if let bpm = state.teamBpm[song.id] { s.bpm = bpm }
-            return s
-        } + state.customSongs
-    }
+    var songs: [Song] { state.library }
 
-    func song(_ id: String) -> Song? { songs.first { $0.id == id } }
+    func song(_ id: String) -> Song? { state.song(id) }
 
     func add(_ song: Song) {
         state.customSongs.removeAll { $0.id == song.id }
         state.customSongs.append(song)
         save()
+        enqueue(.song(song.id))
     }
 
     /// The team tempo everyone sees (the drummer's "Save for team").
@@ -104,6 +103,7 @@ final class ChurchStore {
         if let i = state.customSongs.firstIndex(where: { $0.id == id }) { state.customSongs[i].bpm = bpm } else { state.teamBpm[id] = bpm }
         update(id) { $0.practiceBpm = nil }
         save()
+        if state.customSongs.contains(where: { $0.id == id }) { enqueue(.song(id)) }
     }
 
     // MARK: Personal settings
@@ -115,6 +115,7 @@ final class ChurchStore {
         change(&p)
         state.prefs[id] = p
         save()
+        if ChurchState.isServerID(id) { enqueue(.prefs(id)) }
     }
 
     func isReady(_ id: String) -> Bool { state.ready.contains(id) }
@@ -122,6 +123,7 @@ final class ChurchStore {
     func setReady(_ ready: Bool, for id: String) {
         if ready { state.ready.insert(id) } else { state.ready.remove(id) }
         save()
+        if lineup(for: thisSunday.id).contains(id) { enqueue(.ready(thisSunday.id, id)) }
     }
 
     // MARK: This Sunday, the team and the schedule
@@ -136,7 +138,7 @@ final class ChurchStore {
     func setMe(_ name: String) { state.memberName = name; save() }
 
     /// The services in date order; the sample schedule until a leader changes it.
-    var services: [Service] { state.services ?? SampleChurch.schedule }
+    var services: [Service] { state.serviceList() }
 
     /// The next service: the first on the schedule.
     var thisSunday: Service { services[0] }
@@ -151,19 +153,24 @@ final class ChurchStore {
 
     /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
     func isTeammateReady(_ member: Member) -> Bool {
-        member == me ? readyForSunday : SampleChurch.teammatesReady[member.name] ?? false
+        if member == me { return readyForSunday }
+        return isSynced ? state.serverSaysReady(member.name) : SampleChurch.teammatesReady[member.name] ?? false
     }
-
-    var showsAnnouncement: Bool { state.dismissedAnnouncement != SampleChurch.announcement.text }
-    func dismissAnnouncement() { state.dismissedAnnouncement = SampleChurch.announcement.text; save() }
 
     /// The leader's assign sheet: who plays what on one service.
     func assign(_ assignments: [String: String], to serviceID: String) {
         var all = services
         guard let i = all.firstIndex(where: { $0.id == serviceID }) else { return }
         all[i].assignments = assignments
+        persist(all)
+        enqueue(.roles(serviceID))
+    }
+
+    /// Saves the schedule; a Sunday made here that the server has not heard of is queued to be created first.
+    private func persist(_ all: [Service]) {
         state.services = all
         save()
+        for service in all where isSynced && !ChurchState.isServerID(service.id) { enqueue(.sunday(service.id)) }
     }
 
     /// Adds the Sunday after the last one on the schedule, with nothing assigned and no lineup yet.
@@ -173,8 +180,7 @@ final class ChurchStore {
         let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
         let service = Service(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
         all.append(service)
-        state.services = all
-        save()
+        persist(all)
         return service
     }
 

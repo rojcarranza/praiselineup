@@ -1,0 +1,301 @@
+import Foundation
+
+/// How the saved church state merges with the server's answers (backend piece 6). These are plain functions on the state, so the store
+/// changes it in one step and the tests can feed them real server answers without a network.
+extension ChurchState {
+    /// Whether this device keeps a church that lives on the server.
+    var isSynced: Bool { account?.church != nil && sync != nil }
+    var queue: [OutboxOp] { sync?.outbox ?? [] }
+
+    static func isServerID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
+
+    func hasPending(_ op: OutboxOp) -> Bool { queue.contains(op) }
+
+    func hasPendingSunday(_ id: String) -> Bool {
+        queue.contains { op in
+            switch op {
+            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _): s == id
+            default: false
+            }
+        }
+    }
+
+    // MARK: People
+
+    func userID(of name: String) -> UUID? { account?.members.first { $0.displayName == name }?.userID }
+    func name(of userID: UUID) -> String? { account?.members.first { $0.userID == userID }?.displayName }
+
+    // MARK: Songs
+
+    /// The library: the server's starter songs (or the five bundled hymns until it has any), then the church's songs.
+    var library: [Song] {
+        var base: [Song]
+        if let sync, !sync.starters.isEmpty { base = sync.starters } else { base = SampleChurch.songs.filter { sync?.adopted.contains($0.id) != true } }
+        base = base.map { song in
+            var s = song
+            if let bpm = teamBpm[song.id] { s.bpm = bpm }
+            return s
+        }
+        return base + customSongs
+    }
+
+    func song(_ id: String) -> Song? { library.first { $0.id == id } }
+
+    /// The body that saves a song on the server: the credits come from the chart's directives, else from the credit lines.
+    func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
+        let meta = song.chart.meta
+        let credits = song.credits.filter { !$0.hasPrefix("CCLI Lic") }
+        let copyright = meta["copyright"]
+            ?? credits.first { $0.contains("©") || $0.lowercased().contains("public domain") || $0.lowercased().hasPrefix("copyright") }
+            ?? credits.last ?? "Copyright not stated"
+        let ccli = meta["ccli"] ?? SongEditorDraft.ccliNumber(in: song.credits)
+        let publicDomain = copyright.lowercased().contains("public domain")
+        return SongBody(title: song.title, artist: song.artist, writers: meta["lyricist"] ?? meta["artist"] ?? meta["composer"] ?? song.artist,
+                        copyright: copyright, ccliSongNumber: ccli, source: publicDomain ? "public_domain" : "church_licensed",
+                        chordpro: song.chordPro, key: song.key, tempo: song.bpm, timeSignature: song.time, stageNote: song.stageNote ?? "",
+                        feel: song.feel ?? "", countIn: song.countInBars > 0, baseVersion: baseVersion)
+    }
+
+    func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
+        var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty }
+        if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
+        return Song(id: dto.id.uuidString, title: dto.title, artist: dto.artist.isEmpty ? dto.writers : dto.artist,
+                    key: KeyNames.normalized(dto.key), time: dto.timeSignature, bpm: dto.tempo ?? local?.bpm ?? 80, starter: dto.starter,
+                    combined: local?.combined ?? false, credits: credits, chordPro: dto.chordpro,
+                    stageNote: dto.stageNote.isEmpty ? nil : dto.stageNote, feel: dto.feel.isEmpty ? nil : dto.feel,
+                    subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0)
+    }
+
+    mutating func upsertSong(_ dto: SongDTO) {
+        let id = dto.id.uuidString
+        let song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
+        if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song } else { customSongs.append(song) }
+        sync?.songVersions[id] = dto.version
+    }
+
+    /// The server's copy of a song just saved: a new song's local id becomes the server's.
+    mutating func applySaved(_ dto: SongDTO, replacing localID: String) {
+        let id = dto.id.uuidString
+        if localID != id { renameSong(localID, to: id) }
+        upsertSong(dto)
+    }
+
+    mutating func renameSong(_ old: String, to new: String) {
+        for i in customSongs.indices where customSongs[i].id == old { customSongs[i].id = new }
+        if let p = prefs.removeValue(forKey: old) { prefs[new] = p }
+        if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
+        if ready.remove(old) != nil { ready.insert(new) }
+        for (service, var lineup) in lineups ?? [:] {
+            for i in lineup.entries.indices where lineup.entries[i].songID == old { lineup.entries[i].songID = new }
+            lineups?[service] = lineup
+        }
+        let pending = queue
+        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+            switch op {
+            case .song(old): .song(new)
+            case .prefs(old): .prefs(new)
+            case .ready(let s, old): .ready(s, new)
+            case .tempo(let s, old): .tempo(s, new)
+            default: op
+            }
+        }
+    }
+
+    /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
+    mutating func recordConflict(mine: Song, theirs: SongDTO) {
+        let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
+        sync?.conflicts.removeAll { $0.id == conflict.id }
+        sync?.conflicts.append(conflict)
+        var all = revisions ?? [:]
+        var list = all[mine.id] ?? []
+        list.append(SongRevision(date: .now.addingTimeInterval(-1), song: mine))
+        list.append(SongRevision(date: .now, song: conflict.theirs))
+        all[mine.id] = Array(list.suffix(10))
+        revisions = all
+        if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
+        sync?.songVersions[mine.id] = theirs.version
+    }
+
+    // MARK: Prefs
+
+    func prefBody(_ p: SongPrefs) -> PrefBody {
+        PrefBody(viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
+                 columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm)
+    }
+
+    mutating func applyPref(_ dto: PrefDTO) {
+        let id = dto.songID.uuidString
+        var p = prefs[id] ?? SongPrefs()
+        p.key = dto.viewKey
+        p.capo = dto.capo
+        if dto.lyricsOnly { p.lyricsOnly = true } else if p.lyricsOnly == true { p.lyricsOnly = false }
+        p.size = dto.textSize
+        p.fit = dto.fitOn
+        p.columns = Int(dto.columns) ?? 0
+        p.showNotes = dto.showNotes
+        p.practiceBpm = dto.practiceTempo
+        prefs[id] = p
+    }
+
+    // MARK: Sundays
+
+    /// The next Sunday at ten, for a church that has no Sunday on the server yet.
+    static func placeholderService(now: Date = .now, calendar: Calendar = .current) -> Service {
+        let next = calendar.nextDate(after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
+                                     matchingPolicy: .nextTime) ?? now
+        return Service(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
+    }
+
+    /// The services shown: the schedule saved from the server from today on, or one empty Sunday when there is none yet.
+    func serviceList(now: Date = .now) -> [Service] {
+        guard isSynced else { return services ?? SampleChurch.schedule }
+        let today = Calendar.current.startOfDay(for: now)
+        let upcoming = (services ?? []).filter { $0.date >= today }.sorted { $0.date < $1.date }
+        return upcoming.isEmpty ? [Self.placeholderService(now: now)] : upcoming
+    }
+
+    func lineup(for serviceID: String) -> Lineup {
+        if let saved = lineups?[serviceID] { return saved }
+        return !isSynced && serviceID == SampleChurch.schedule[0].id ? SampleChurch.defaultLineup : Lineup()
+    }
+
+    /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
+    func apply(_ d: SundayDTO) -> (Service, Lineup) {
+        var assignments: [String: String] = [:]
+        for role in d.roles {
+            if let name = name(of: role.userID), assignments[role.roleName] == nil { assignments[role.roleName] = name }
+        }
+        let entries = d.songs.sorted { $0.position < $1.position }.map { s -> LineupEntry in
+            let id = s.songID.uuidString
+            let own = song(id)
+            let key = KeyNames.normalized(s.key)
+            return LineupEntry(songID: id, key: key == own?.key ? nil : key, bpm: s.tempo == own?.bpm ? nil : s.tempo,
+                               time: s.timeSignature == own?.time ? nil : s.timeSignature, note: s.notes.isEmpty ? nil : s.notes,
+                               lineupSongID: s.id.uuidString)
+        }
+        let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
+        let state: LineupState = d.publishedAt != nil ? .published : d.songs.isEmpty ? .none : .draft
+        return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments), lineup)
+    }
+
+    mutating func renameService(_ old: String, to new: String) {
+        for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
+        if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
+        let pending = queue
+        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+            switch op {
+            case .sunday(old): .sunday(new)
+            case .lineup(old): .lineup(new)
+            case .roles(old): .roles(new)
+            case .publish(old): .publish(new)
+            case .tempo(old, let s): .tempo(new, s)
+            case .ready(old, let s): .ready(new, s)
+            default: op
+            }
+        }
+    }
+
+    /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
+    mutating func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) {
+        guard var lineup = lineups?[serviceID] else { return }
+        let theirs = d.songs.sorted { $0.position < $1.position }
+        for (i, s) in theirs.enumerated() where lineup.entries.indices.contains(i) && lineup.entries[i].songID == s.songID.uuidString {
+            lineup.entries[i].lineupSongID = s.id.uuidString
+        }
+        lineups?[serviceID] = lineup
+        if d.publishedAt != nil, let i = services?.firstIndex(where: { $0.id == serviceID }) { services?[i].lineup = .published }
+    }
+
+    // MARK: Pulling
+
+    /// Merges one `/changes` answer. Anything this device still has queued wins over the server's copy of the same thing.
+    mutating func applyChanges(_ c: ChangesDTO) {
+        for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) {
+            let id = dto.id.uuidString
+            if dto.deletedAt != nil || dto.archived {
+                customSongs.removeAll { $0.id == id }
+                sync?.songVersions[id] = nil
+            } else {
+                upsertSong(dto)
+            }
+        }
+        for dto in c.prefs where !hasPending(.prefs(dto.songID.uuidString)) { applyPref(dto) }
+        var all = services ?? []
+        var lineupsNow = lineups ?? [:]
+        for d in c.sundays {
+            let id = d.id.uuidString
+            if d.deletedAt != nil {
+                all.removeAll { $0.id == id }
+                lineupsNow[id] = nil
+            } else if !hasPendingSunday(id) {
+                let (service, lineup) = apply(d)
+                if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
+                lineupsNow[id] = lineup
+            }
+        }
+        services = all.sorted { $0.date < $1.date }
+        lineups = lineupsNow
+        for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }
+        refreshMyReady()
+    }
+
+    /// This person's own ready marks for this Sunday, as the server last said; a mark still queued stands.
+    mutating func refreshMyReady() {
+        guard let me = account?.user.id.uuidString, let sunday = serviceList().first?.id else { return }
+        for entry in lineup(for: sunday).entries {
+            guard !hasPending(.ready(sunday, entry.songID)), let ls = entry.lineupSongID else { continue }
+            if sync?.readyMarks[ls]?[me] == true { ready.insert(entry.songID) } else { ready.remove(entry.songID) }
+        }
+    }
+
+    /// Whether a teammate has marked every song of this Sunday's lineup ready on the server.
+    func serverSaysReady(_ name: String) -> Bool {
+        guard let uid = userID(of: name)?.uuidString, let sunday = serviceList().first?.id else { return false }
+        let entries = lineup(for: sunday).entries
+        return !entries.isEmpty && entries.allSatisfy { $0.lineupSongID.flatMap { sync?.readyMarks[$0]?[uid] } == true }
+    }
+
+    // MARK: The feed
+
+    mutating func renamePost(_ old: String, to new: String) {
+        for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
+        if team?.prayed.remove(old) != nil { team?.prayed.insert(new) }
+        if team?.reported.remove(old) != nil { team?.reported.insert(new) }
+        if team?.removed.remove(old) != nil { team?.removed.insert(new) }
+        let pending = queue
+        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+            switch op {
+            case .post(old): .post(new)
+            case .praying(old): .praying(new)
+            case .keep(old): .keep(new)
+            case .removePost(old): .removePost(new)
+            case .report(old): .report(new)
+            default: op
+            }
+        }
+    }
+
+    func post(from d: PostDTO) -> Post {
+        Post(id: d.id.uuidString, kind: PostKind(rawValue: d.kind) ?? .prayer, author: d.authorName, body: d.body, verse: d.verse,
+             createdAt: d.createdAt ?? .now, keep: d.keep, praying: max(d.praying - (d.prayingByMe ? 1 : 0), 0), pinned: d.pinned)
+    }
+
+    /// Replaces the feed with the server's, keeping posts not yet sent and the taps still queued.
+    mutating func applyFeed(_ dtos: [PostDTO], blocks: [BlockDTO]?) {
+        var t = team ?? TeamState()
+        let local = t.posts.filter { !Self.isServerID($0.id) }
+        var posts = dtos.map { post(from: $0) }
+        for i in posts.indices {
+            let id = posts[i].id
+            if hasPending(.keep(id)), let mine = t.posts.first(where: { $0.id == id }) { posts[i].keep = mine.keep }
+            if hasPending(.praying(id)) { continue }
+            if dtos[i].prayingByMe { t.prayed.insert(id) } else { t.prayed.remove(id) }
+        }
+        t.posts = posts + local
+        if let blocks {
+            for name in t.blocked where !hasPending(.block(name)) { t.blocked.remove(name) }
+            for b in blocks where !hasPending(.block(b.displayName)) { t.blocked.insert(b.displayName) }
+        }
+        team = t
+    }
+}

@@ -9,6 +9,8 @@ final class AccountModel {
     private let store: ChurchStore
     private let storage: SessionStorage
     private let client: APIClient
+    /// The same client sync uses: this server, this session.
+    var api: APIClient { client }
     private let base: URL
 
     /// A request is under way: buttons wait.
@@ -101,6 +103,15 @@ final class AccountModel {
         store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
     }
 
+    /// Just the member list, the cheap part of a refresh that sync does every time.
+    func refreshMembers() async {
+        guard var saved = snapshot, let church = saved.church else { return }
+        if let members: [MemberDTO] = try? await client.value(.get, "churches/\(church.id.uuidString)/members") {
+            saved.members = members
+            store.setAccount(saved)
+        }
+    }
+
     func refresh() async {
         guard let church = snapshot?.church else { return }
         do {
@@ -160,6 +171,7 @@ final class AccountModel {
         guard let church = snapshot?.church, let user = snapshot?.user else { return false }
         return await perform {
             try await self.client.run(.post, "churches/\(church.id.uuidString)/leave")
+            self.store.leaveSync()
             self.store.setAccount(AccountSnapshot(user: user))
         }
     }

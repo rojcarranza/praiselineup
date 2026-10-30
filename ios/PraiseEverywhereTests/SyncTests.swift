@@ -1,0 +1,335 @@
+import XCTest
+@testable import PraiseEverywhere
+
+/// Intent (captain's backend plan, piece 6): the app reads and writes through an offline store with an outbox, and fetches on launch,
+/// return, pull-to-refresh and push. A change made offline arrives later; a stale song edit asks "your version or theirs" and keeps
+/// both. The server is replaced by answers in the shapes the live test server gave on 30 October 2026 (checked with curl, saved in
+/// the task's evidence); the live round trip with two people is `SyncLiveTests`.
+@MainActor
+final class SyncTests: XCTestCase {
+    private var dir: URL!
+    private let me = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6"
+    private let other = "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"
+    private let church = "E880D9ED-9385-4F35-9923-A58B20F4C554"
+    private let team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
+    private let song = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03"
+    private let sunday = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
+    private let lineupSong = "913C3D93-A2A2-43B3-A868-71696569F56C"
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-sync-\(UUID().uuidString)", isDirectory: true)
+        SyncStub.reset()
+    }
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+
+    // MARK: Canned answers
+
+    private var songJSON: String {
+        #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(song)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","updatedAt":"2026-10-30T10:55:55Z","copyright":"Public domain","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"{title: Holy}\n[D]Holy","title":"Holy","archived":false}"#
+    }
+    private func sundayJSON(published: Bool = true) -> String {
+        #"{"notes":"https:\/\/x.org","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(other)","roleName":"Keys"}],"teamID":"\#(team)","id":"\#(sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"Pray first",\#(published ? #""publishedAt":"2026-10-30T10:56:00Z","# : "")"songs":[{"notes":"","tempo":80,"songID":"\#(song)","id":"\#(lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}]}"#
+    }
+    private func changesJSON(ready: [(String, Bool)] = []) -> String {
+        let marks = ready.map { #"{"lineupSongID":"\#(lineupSong)","userID":"\#($0.0)","ready":\#($0.1),"updatedAt":"2026-10-30T10:55:56Z"}"# }.joined(separator: ",")
+        return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sundayJSON())],"readyMarks":[\#(marks)],"songs":[\#(songJSON)]}"#
+    }
+
+    private func stubChurch(role: String = "church_admin", changes: String? = nil) {
+        let user = #"{"ageConfirmed16":true,"displayName":"Anna Probe","id":"\#(me)"}"#
+        SyncStub.routes = [
+            "POST auth/test": { _ in (200, #"{"user":\#(user),"token":"tok"}"#) },
+            "GET churches": { _ in (200, #"[{"name":"Probe Church","id":"\#(self.church)","role":"\#(role)","country":"NL"}]"#) },
+            "GET churches/\(church)/members": { _ in (200, #"[{"teamIDs":["\#(self.team)"],"role":"\#(role)","displayName":"Anna Probe","userID":"\#(self.me)"},{"teamIDs":["\#(self.team)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(self.other)"}]"#) },
+            "GET churches/\(church)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)","\#(self.other)"],"id":"\#(self.team)"}]"#) },
+            "GET churches/\(church)/invites": { _ in (200, "[]") },
+            "POST churches/\(church)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "GET me": { _ in (200, user) },
+            "GET starter-songs": { _ in (200, "[]") },
+            "GET churches/\(church)/changes": { _ in (200, changes ?? self.changesJSON()) },
+            "GET churches/\(church)/teams/\(team)/posts": { _ in (200, "[]") },
+            "GET blocks": { _ in (200, "[]") },
+        ]
+    }
+
+    private func signedIn(role: String = "church_admin", changes: String? = nil) async -> (ChurchStore, AccountModel, SyncEngine) {
+        stubChurch(role: role, changes: changes)
+        let store = ChurchStore(directory: dir)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SyncStub.self]
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        await account.signInForTest(id: "anna", name: "Anna Probe")
+        let engine = SyncEngine(store: store, account: account)
+        return (store, account, engine)
+    }
+
+    // MARK: Fetching
+
+    func testAPullBuildsTheSundayItsLineupAndTheSongFromTheServersAnswer() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.song(song)?.title, "Holy")
+        XCTAssertEqual(store.song(song)?.bpm, 92)
+        let service = store.thisSunday
+        XCTAssertEqual(service.id, sunday)
+        XCTAssertEqual(service.lineup, .published)
+        XCTAssertEqual(service.assignments["Keys"], "Daniel Bakker")
+        let lineup = store.lineup(for: sunday)
+        XCTAssertEqual(lineup.entries.map(\.songID), [song])
+        XCTAssertEqual(lineup.entries.first?.lineupSongID, lineupSong)
+        XCTAssertEqual(lineup.entries.first?.bpm, 80, "the lineup's own tempo differs from the song's 92")
+        XCTAssertNil(lineup.entries.first?.key, "the lineup plays the song's own key")
+        XCTAssertEqual(lineup.scriptNote, "Pray first")
+        XCTAssertEqual(lineup.link, "https://x.org")
+        XCTAssertEqual(store.lineupSongs(for: sunday).first?.bpm, 80)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNotNil(store.lastSyncedAt)
+        XCTAssertEqual(store.since, ISO8601DateFormatter().date(from: "2026-10-30T10:55:54Z"))
+    }
+
+    func testTheNextPullAsksOnlyForWhatChangedSinceTheLastServerTime() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertTrue(SyncStub.log.contains { $0.key == "GET churches/\(church)/changes" && $0.query == "since=2026-10-30T10:55:54Z" })
+    }
+
+    func testATeammatesReadyMarksShowOnThisSundayOnceTheyAreAllSet() async {
+        let (store, _, engine) = await signedIn(changes: changesJSON(ready: [(other, true)]))
+        await engine.syncNow()
+        let daniel = Member(name: "Daniel Bakker", role: "Member")
+        XCTAssertTrue(store.isTeammateReady(daniel))
+        XCTAssertFalse(store.isReady(song), "my own mark is not set")
+    }
+
+    // MARK: Writing while offline
+
+    func testAReadyMarkMadeOfflineWaitsInTheOutboxSurvivesARelaunchAndArrivesInOrder() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        SyncStub.offline = true
+        store.setReady(true, for: song)
+        store.setReady(false, for: song)
+        store.setReady(true, for: song)
+        XCTAssertEqual(store.outbox, [.ready(sunday, song)], "three taps are one change, sent as the state they ended in")
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .offline)
+        XCTAssertEqual(store.outbox, [.ready(sunday, song)], "offline keeps the change")
+        XCTAssertTrue(store.isReady(song), "and the screens show it at once")
+
+        let relaunched = ChurchStore(directory: dir)
+        XCTAssertEqual(relaunched.outbox, [.ready(sunday, song)])
+
+        SyncStub.offline = false
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = { _ in (204, "") }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        let calls = SyncStub.log.map(\.key)
+        XCTAssertLessThan(calls.firstIndex(of: "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready")!,
+                          calls.firstIndex(of: "GET churches/\(church)/changes")!, "the queue goes before the fetch")
+    }
+
+    func testAServerPullDoesNotOverwriteAChangeStillWaiting() async {
+        let (store, _, engine) = await signedIn(role: "member", changes: changesJSON(ready: [(me, false)]))
+        await engine.syncNow()
+        SyncStub.offline = true
+        store.setReady(true, for: song)
+        SyncStub.offline = false
+        // The server still says not ready, and the send is refused for now (503): the pull must not undo the tap.
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = { _ in (503, "") }
+        await engine.syncNow()
+        XCTAssertTrue(store.isReady(song))
+        XCTAssertEqual(store.outbox, [.ready(sunday, song)], "a server fault keeps the change for the next round")
+    }
+
+    func testANewSundayWithAStarterHymnIsCreatedInOrderAndLocalIDsBecomeServerIDs() async {
+        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        await engine.syncNow()
+        SyncStub.offline = true
+        let service = store.thisSunday
+        XCTAssertFalse(ChurchState.isServerID(service.id), "a church with no Sunday shows an empty one to fill")
+        var lineup = Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")])
+        lineup.scriptNote = "Pray first"
+        store.saveLineup(lineup, for: service.id, publish: true)
+        store.assign(["Keys": "Daniel Bakker", "Leader": "Anna Probe"], to: service.id)
+        XCTAssertEqual(store.lineup.map(\.title), ["Holy, Holy, Holy", "Amazing Grace"], "stage mode and This Sunday read the store, offline")
+        XCTAssertEqual(store.outbox, [.sunday(service.id), .lineup(service.id), .publish(service.id), .roles(service.id)])
+
+        SyncStub.offline = false
+        let newSunday = "AAAAAAAA-0000-4000-8000-000000000001"
+        var created = 0
+        SyncStub.routes["POST churches/\(church)/songs"] = { body in
+            created += 1
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            XCTAssertEqual(json["source"] as? String, "public_domain")
+            XCTAssertEqual(json["copyright"] as? String, "Public domain · Starter library")
+            let id = "BBBBBBBB-0000-4000-8000-00000000000\(created)"
+            return (200, #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(id)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","copyright":"x","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"{title: \#(json["title"] as! String)}\n[D]x","title":"\#(json["title"] as! String)","archived":false}"#)
+        }
+        SyncStub.routes["POST churches/\(church)/sundays"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            XCTAssertEqual(json["teamID"] as? String, self.team)
+            XCTAssertEqual(json["scriptNote"] as? String, "Pray first")
+            return (200, #"{"roles":[],"songs":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)"}"#)
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/songs"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            let songs = json["songs"] as! [[String: Any]]
+            XCTAssertEqual(songs.map { $0["songID"] as? String }, ["BBBBBBBB-0000-4000-8000-000000000001", "BBBBBBBB-0000-4000-8000-000000000002"])
+            return (200, #"{"roles":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)","publishedAt":null,"songs":[{"notes":"","tempo":92,"songID":"BBBBBBBB-0000-4000-8000-000000000001","id":"CCCCCCCC-0000-4000-8000-000000000001","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"},{"notes":"","tempo":72,"songID":"BBBBBBBB-0000-4000-8000-000000000002","id":"CCCCCCCC-0000-4000-8000-000000000002","links":[],"key":"G","arrangement":[],"position":1,"timeSignature":"3\/4"}]}"#)
+        }
+        SyncStub.routes["POST churches/\(church)/sundays/\(newSunday)/publish"] = { _ in
+            (200, #"{"roles":[],"scriptNote":"Pray first","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(self.team)","publishedAt":"2026-10-30T11:00:00Z","songs":[{"notes":"","tempo":92,"songID":"BBBBBBBB-0000-4000-8000-000000000001","id":"CCCCCCCC-0000-4000-8000-000000000001","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"},{"notes":"","tempo":72,"songID":"BBBBBBBB-0000-4000-8000-000000000002","id":"CCCCCCCC-0000-4000-8000-000000000002","links":[],"key":"G","arrangement":[],"position":1,"timeSignature":"3\/4"}]}"#)
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/roles"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            let roles = json["roles"] as! [[String: String]]
+            XCTAssertEqual(Set(roles.map { $0["roleName"]! + ":" + $0["userID"]! }), ["Keys:\(self.other)", "Leader:\(self.me)"])
+            return (200, "{}")
+        }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(created, 2)
+        let order = SyncStub.log.map(\.key).filter { !$0.hasPrefix("GET") }
+        XCTAssertEqual(order, ["POST churches/\(church)/sundays", "POST churches/\(church)/songs", "POST churches/\(church)/songs",
+                               "PUT churches/\(church)/sundays/\(newSunday)/songs", "POST churches/\(church)/sundays/\(newSunday)/publish",
+                               "PUT churches/\(church)/sundays/\(newSunday)/roles"])
+        XCTAssertEqual(store.thisSunday.id, newSunday)
+        XCTAssertEqual(store.thisSunday.lineup, .published)
+        XCTAssertEqual(store.lineup(for: newSunday).entries.map(\.lineupSongID), ["CCCCCCCC-0000-4000-8000-000000000001", "CCCCCCCC-0000-4000-8000-000000000002"])
+        XCTAssertEqual(store.songs.filter { $0.title == "Holy, Holy, Holy" }.count, 1, "the bundled hymn is replaced by the church's copy, not shown twice")
+        XCTAssertFalse(store.songs.contains { $0.id == "holy" })
+    }
+
+    func testStaleSongEditKeepsBothVersionsAsksAndSendsMineOnTheNewVersionWhenChosen() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var mine = store.song(song)!
+        mine.chordPro = "{title: Holy}\n[D]Holy mine"
+        mine.credits = ["Public domain"]
+        store.saveEdited(mine)
+        XCTAssertEqual(store.outbox, [.song(song)])
+        let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            XCTAssertEqual(json["baseVersion"] as? Int, 1)
+            return (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#)
+        }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [], "a conflict is answered, not retried")
+        let conflict = try! XCTUnwrap(store.conflicts.first)
+        XCTAssertTrue(conflict.mine.chordPro.contains("Holy mine"))
+        XCTAssertTrue(conflict.theirs.chordPro.contains("Holy theirs"))
+        XCTAssertTrue(store.song(song)!.chordPro.contains("Holy theirs"), "theirs is in the library while the person decides")
+        XCTAssertEqual(store.revisions(of: song).count, 3, "my save, mine again after the clash, and theirs: nothing is lost")
+
+        let saved = theirs.replacingOccurrences(of: #""version":2"#, with: #""version":3"#).replacingOccurrences(of: "Holy theirs", with: "Holy mine")
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            XCTAssertEqual(json["baseVersion"] as? Int, 2, "mine is sent as a change on top of theirs")
+            XCTAssertTrue((json["chordpro"] as! String).contains("Holy mine"))
+            return (200, saved)
+        }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(saved)]}"#) }
+        store.resolve(conflict, keepingMine: true)
+        await engine.syncNow()
+        XCTAssertEqual(store.conflicts, [])
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertTrue(store.song(song)!.chordPro.contains("Holy mine"))
+        XCTAssertEqual(store.state.sync?.songVersions[song], 3)
+    }
+
+    func testAChangeTheServerRefusesIsDroppedAndTheRestOfTheQueueStillGoes() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        store.setReady(true, for: song)
+        store.update(song) { $0.capo = 2 }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = { _ in (403, #"{"error":true,"reason":"Not allowed"}"#) }
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            XCTAssertEqual(json["capo"] as? Int, 2)
+            return (200, #"{"songID":"\#(self.song)","capo":2,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
+        }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.lastRefusal, "Not allowed")
+        XCTAssertEqual(engine.status, .idle)
+    }
+
+    func testPostsPrayingAndKeepingGoThroughTheOutboxAndALocalPostBecomesTheServers() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        XCTAssertEqual(store.feed().count, 0, "the sample posts are gone once there is a church")
+        SyncStub.offline = true
+        let post = store.post(.prayer, body: "Pray for us", keep: true)
+        store.setPrayed(true, for: post.id)
+        XCTAssertEqual(store.outbox, [.post(post.id), .praying(post.id)])
+        XCTAssertEqual(store.feed().map(\.body), ["Pray for us"])
+        SyncStub.offline = false
+        let server = "DDDDDDDD-0000-4000-8000-000000000001"
+        let dto = #"{"pinned":false,"praying":0,"authorID":"\#(me)","authorName":"Anna Probe","teamID":"\#(team)","expiresAt":"2026-11-29T10:55:56Z","kind":"prayer","id":"\#(server)","prayingByMe":true,"body":"Pray for us","keep":true,"createdAt":"2026-10-30T10:55:56Z"}"#
+        SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            XCTAssertEqual(json["kind"] as? String, "prayer")
+            XCTAssertEqual(json["keep"] as? Bool, true)
+            return (200, dto)
+        }
+        SyncStub.routes["PUT churches/\(church)/posts/\(server)/praying"] = { _ in (204, "") }
+        SyncStub.routes["GET churches/\(church)/teams/\(team)/posts"] = { _ in (200, "[\(dto)]") }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.feed().map(\.id), [server])
+        XCTAssertTrue(store.isPrayed(server))
+        XCTAssertEqual(store.feed().first?.praying, 0, "the count excludes my own tap, as the screens add it")
+        XCTAssertEqual(store.prayingCount(store.feed()[0]), 1)
+    }
+
+    func testWithoutAChurchNothingIsQueuedAndTheSampleChurchWorksAsBefore() {
+        let store = ChurchStore(directory: dir, reset: true)
+        store.setReady(true, for: "holy")
+        store.update("holy") { $0.capo = 1 }
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.thisSunday.id, SampleChurch.schedule[0].id)
+        XCTAssertEqual(store.lineup.count, 5)
+    }
+}
+
+/// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
+final class SyncStub: URLProtocol, @unchecked Sendable {
+    struct Call { var key: String; var query: String?; var body: Data }
+    nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
+    nonisolated(unsafe) static var log: [Call] = []
+    nonisolated(unsafe) static var offline = false
+    static func reset() { routes = [:]; log = []; offline = false }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        var body = request.httpBody ?? Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; body.append(buffer, count: n) }
+            stream.close()
+        }
+        let key = "\(request.httpMethod ?? "GET") \(request.url!.path.dropFirst())"
+        if Self.offline {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        Self.log.append(Call(key: key, query: request.url!.query, body: body))
+        let (status, text) = Self.routes[key]?(body) ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(text.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}

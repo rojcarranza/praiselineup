@@ -1,0 +1,209 @@
+import Foundation
+
+// The server's shapes for songs, Sundays, ready marks and the feed (backend openapi + docs/TECH-SPEC.md 3b and 3c).
+
+struct SongBody: Encodable {
+    var title: String
+    var artist: String?
+    var writers: String?
+    var copyright: String
+    var publisher: String?
+    var ccliSongNumber: String?
+    var source: String?
+    var chordpro: String
+    var key: String
+    var tempo: Int?
+    var timeSignature: String?
+    var stageNote: String?
+    var feel: String?
+    var countIn: Bool?
+    var baseVersion: Int?
+}
+
+struct SongDTO: Codable, Hashable {
+    var id: UUID
+    var starter: Bool
+    var title: String
+    var artist: String
+    var writers: String
+    var copyright: String
+    var publisher: String
+    var ccliSongNumber: String?
+    var chordpro: String
+    var key: String
+    var tempo: Int?
+    var timeSignature: String
+    var stageNote: String
+    var feel: String
+    var countIn: Bool
+    var archived: Bool
+    var version: Int
+    var deletedAt: Date?
+}
+
+/// Answer to a stale `baseVersion`: the server's copy.
+struct SongConflictDTO: Decodable { var server: SongDTO }
+
+struct PrefBody: Encodable {
+    var viewKey: String?
+    var capo: Int?
+    var lyricsOnly: Bool?
+    var textSize: Int?
+    var fitOn: Bool?
+    var columns: String?
+    var showNotes: Bool?
+    var practiceTempo: Int?
+}
+
+struct PrefDTO: Codable, Hashable {
+    var songID: UUID
+    var viewKey: String?
+    var capo: Int
+    var lyricsOnly: Bool
+    var textSize: Int?
+    var fitOn: Bool
+    var columns: String
+    var showNotes: Bool
+    var practiceTempo: Int?
+}
+
+struct SundayBody: Encodable {
+    var teamID: UUID?
+    var serviceAt: Date?
+    var title: String?
+    var notes: String?
+    var scriptNote: String?
+}
+
+struct LineupSongBody: Encodable {
+    var id: UUID?
+    var songID: UUID
+    var key: String?
+    var tempo: Int?
+    var timeSignature: String?
+    var notes: String?
+}
+
+struct LineupBody: Encodable { var songs: [LineupSongBody] }
+
+struct LineupSongDTO: Codable, Hashable {
+    var id: UUID
+    var songID: UUID
+    var position: Int
+    var key: String
+    var tempo: Int?
+    var timeSignature: String
+    var notes: String
+}
+
+struct RoleAssignmentDTO: Codable, Hashable {
+    var userID: UUID
+    var roleName: String
+}
+
+struct RolesBody: Encodable { var roles: [RoleAssignmentDTO] }
+
+struct SundayDTO: Codable, Hashable {
+    var id: UUID
+    var teamID: UUID
+    var serviceAt: Date
+    var title: String
+    var notes: String
+    var scriptNote: String
+    var publishedAt: Date?
+    var songs: [LineupSongDTO]
+    var roles: [RoleAssignmentDTO]
+    var deletedAt: Date?
+}
+
+struct TempoBody: Encodable { var tempo: Int }
+
+struct ReadyDTO: Codable, Hashable {
+    var lineupSongID: UUID
+    var userID: UUID
+    var ready: Bool
+}
+
+/// `GET churches/{id}/changes`: everything that changed since the last `serverTime`, deletions included.
+struct ChangesDTO: Decodable {
+    var serverTime: Date
+    var songs: [SongDTO]
+    var prefs: [PrefDTO]
+    var sundays: [SundayDTO]
+    var readyMarks: [ReadyDTO]
+}
+
+struct PostBody: Encodable { var kind: String; var body: String; var verse: String?; var keep: Bool? }
+struct KeepBody: Encodable { var keep: Bool }
+struct ReportPostBody: Encodable { var reason: String? }
+
+struct PostDTO: Codable, Hashable {
+    var id: UUID
+    var teamID: UUID
+    var kind: String
+    var authorID: UUID
+    var authorName: String
+    var body: String
+    var verse: String?
+    var keep: Bool
+    var pinned: Bool
+    var createdAt: Date?
+    var praying: Int
+    var prayingByMe: Bool
+}
+
+struct BlockDTO: Codable, Hashable { var userID: UUID; var displayName: String }
+
+// MARK: What the app keeps
+
+/// One change made on this device that the server has not heard yet. Each names the thing that changed, not its content: when it is
+/// sent, the body is built from the store as it is then, so two edits to the same thing go as one and never in the wrong order.
+enum OutboxOp: Codable, Hashable {
+    case song(String)
+    case prefs(String)
+    /// A Sunday's date, script note and reference link; creates it on the server first if it is new.
+    case sunday(String)
+    case lineup(String)
+    case roles(String)
+    case publish(String)
+    /// "Save for team" on a lineup song: the Sunday, then the song.
+    case tempo(String, String)
+    /// A ready mark: the Sunday, then the song.
+    case ready(String, String)
+    case post(String)
+    case praying(String)
+    case keep(String)
+    case removePost(String)
+    case report(String)
+    /// A teammate blocked or unblocked, by name.
+    case block(String)
+}
+
+/// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
+struct SongConflict: Codable, Hashable, Identifiable {
+    var mine: Song
+    var theirs: Song
+    var theirsVersion: Int
+    var id: String { mine.id }
+}
+
+/// Where this device stands with the server for one church. Optional on `ChurchState` so a store saved earlier still reads.
+struct SyncState: Codable, Equatable {
+    /// The church these rows belong to; a different church starts over.
+    var churchID: UUID
+    /// `serverTime` of the last pull, sent back as `since`.
+    var since: Date?
+    var lastSyncedAt: Date?
+    var outbox: [OutboxOp] = []
+    /// The version each church song had when this device last heard of it, sent back as `baseVersion`.
+    var songVersions: [String: Int] = [:]
+    /// Everyone's ready marks: lineup song id, then person id.
+    var readyMarks: [String: [String: Bool]] = [:]
+    var conflicts: [SongConflict] = []
+    /// The server's starter library, once it has one; until then the five bundled hymns stand in.
+    var starters: [Song] = []
+    /// Bundled starter hymns that became church songs when a lineup first used them.
+    var adopted: Set<String> = []
+    /// The last thing the server refused, in words, for the sync line in Settings.
+    var lastRefusal: String?
+}

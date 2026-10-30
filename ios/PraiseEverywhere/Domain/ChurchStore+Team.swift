@@ -27,7 +27,10 @@ extension ChurchStore {
     var churchName: String { state.account?.church?.name ?? SampleChurch.churchName }
     var teamName: String { state.account?.church == nil ? SampleChurch.teamName : state.account?.teamName ?? SampleChurch.teamName }
 
-    func setAccount(_ account: AccountSnapshot) { mutate { $0.account = account } }
+    func setAccount(_ account: AccountSnapshot) {
+        mutate { $0.account = account }
+        if let church = account.church { syncChurch(church.id, isLeader: church.role.isLeader) }
+    }
 
     /// Signing out: this device forgets who signed in, and first run shows again. Songs and settings stay.
     func clearAccount() { mutate { $0.account = nil; $0.memberName = nil } }
@@ -73,6 +76,7 @@ extension ChurchStore {
         let post = Post(id: id, kind: kind, author: me.name, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
                         createdAt: now, keep: kind == .prayer && keep, pinned: kind == .announcement)
         updateTeam { $0.posts.append(post) }
+        enqueue(.post(post.id))
         return post
     }
 
@@ -85,6 +89,7 @@ extension ChurchStore {
 
     func setPrayed(_ on: Bool, for id: String) {
         updateTeam { if on { $0.prayed.insert(id) } else { $0.prayed.remove(id) } }
+        enqueue(.praying(id))
     }
 
     // MARK: Keeping, reporting, blocking and removing
@@ -94,20 +99,22 @@ extension ChurchStore {
         updateTeam { t in
             if let i = t.posts.firstIndex(where: { $0.id == id }) { t.posts[i].keep = keep }
         }
+        enqueue(.keep(id))
     }
 
     /// Hidden from this person at once and listed for the leader.
-    func report(_ id: String) { updateTeam { $0.reported.insert(id) } }
+    func report(_ id: String) { updateTeam { $0.reported.insert(id) }; enqueue(.report(id)) }
 
     /// The leader read the report and keeps the post.
     func dismissReport(_ id: String) { updateTeam { $0.reported.remove(id) } }
 
     /// The leader removes a post, or an author removes their own.
-    func remove(_ id: String) { updateTeam { $0.removed.insert(id); $0.reported.remove(id) } }
+    func remove(_ id: String) { updateTeam { $0.removed.insert(id); $0.reported.remove(id) }; enqueue(.removePost(id)) }
 
     func isBlocked(_ name: String) -> Bool { team.blocked.contains(name) }
 
     func setBlocked(_ blocked: Bool, _ name: String) {
         updateTeam { if blocked { $0.blocked.insert(name) } else { $0.blocked.remove(name) } }
+        enqueue(.block(name))
     }
 }

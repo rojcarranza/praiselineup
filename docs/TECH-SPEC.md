@@ -130,6 +130,13 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
   - Small fields (ready marks, tempos, notes): last write wins.
   - Chart text: the app sends the song with the version it started from. If the server answers that a newer version exists (409), the app shows "your version or theirs". Both are kept as revisions.
 - **Stage mode** reads only the local store, so Wi-Fi never matters on Sunday.
+- **As built (piece 6, `ios/PraiseEverywhere/Sync`):**
+  - The outbox holds markers that name a thing (a song, a Sunday's lineup, a ready mark), not request bodies; the body is built from the store when sent, so repeated edits coalesce. Pending local changes win over pulled rows.
+  - The loop also runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued. Fetching on a push arrives with piece 7.
+  - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent. The app also reads `/starter-songs`, the team feed and `/blocks` on each round.
+  - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it. The Sunday link is kept in the server's `notes`.
+  - Offline or a 5xx keeps the queue; a 4xx drops that change and Settings shows the refusal; a 401 signs out.
+  - Not synced: song notes (no app screen yet) and auto-scroll (device only). Past Sundays are not shown while synced.
 - **Backend version:** the app reads the minimum app version from the server at launch and asks for an update when it is too old.
 - **Slow first request:** after idle time the server takes a few seconds to wake (backend spec section 3). The app shows its stored data at once and syncs in the background.
 

@@ -16,6 +16,7 @@ struct SettingsScreen: View {
     @Environment(DisplaySettings.self) private var settings
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(SyncEngine.self) private var sync
     /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
     @State private var comingWithSignIn: String?
     @State private var handingOver = false
@@ -26,6 +27,26 @@ struct SettingsScreen: View {
         store.account?.church?.role == .churchAdmin
             ? "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first."
             : "Contact and privacy comes in a later update. Deleting your account removes you from the server."
+    }
+
+    private var syncGroup: some View {
+        let waiting = store.outbox.count
+        let title: String = switch sync.status {
+        case .syncing: "Syncing"
+        case .offline: "Offline"
+        case .failed: "Could not sync"
+        case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
+        }
+        var lines: [String] = []
+        if waiting > 0 { lines.append("\(waiting) change\(waiting == 1 ? "" : "s") on this device, sent when you are online") }
+        if let at = store.lastSyncedAt { lines.append("Last synced \(at.formatted(date: .omitted, time: .shortened))") }
+        if case .failed(let message) = sync.status { lines.append(message) }
+        if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }
+        return PEListGroup(header: "Sync", footer: "Everything you change is saved on this device first, so the app works with no signal.") {
+            PEListRow(icon: "refresh-cw", iconBg: PEColor.palette("sky-500"), title: title, subtitle: lines.isEmpty ? nil : lines.joined(separator: " · "))
+                .accessibilityIdentifier("sync-status")
+            PEListRow(title: "Sync now", action: { Task { await sync.syncNow() } })
+        }
     }
 
     var body: some View {
@@ -62,6 +83,7 @@ struct SettingsScreen: View {
                     }
                     PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications", accessory: .chevron, action: { comingWithSignIn = "Notifications" })
                 }
+                if store.isSynced { syncGroup }
                 PEListGroup(header: "Church", footer: churchFooter) {
                     if store.account?.church?.role == .churchAdmin {
                         PEListRow(title: "Hand the church to another member", accessory: .chevron, action: { handingOver = true })
