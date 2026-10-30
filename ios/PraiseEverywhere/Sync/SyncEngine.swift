@@ -200,7 +200,7 @@ final class SyncEngine {
     private func sendPost(_ id: String) async throws {
         guard !ChurchState.isServerID(id), let post = store.post(id), let teamID = store.state.account?.teamID else { return }
         let dto: PostDTO = try await api.value(.post, "\(churchPath)/teams/\(teamID.uuidString)/posts",
-                                               body: PostBody(kind: post.kind.rawValue, body: post.body, verse: post.verse, keep: post.keep))
+                                               body: PostBody(kind: post.kind.rawValue, body: post.body, verse: post.verse, keep: post.keep, clientID: id))
         store.renamePost(id, to: dto.id.uuidString)
     }
 

@@ -133,7 +133,8 @@ struct ChangesDTO: Decodable {
     var readyMarks: [ReadyDTO]
 }
 
-struct PostBody: Encodable { var kind: String; var body: String; var verse: String?; var keep: Bool? }
+/// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
+struct PostBody: Encodable { var kind: String; var body: String; var verse: String?; var keep: Bool?; var clientID: String? }
 struct KeepBody: Encodable { var keep: Bool }
 struct ReportPostBody: Encodable { var reason: String? }
 

@@ -133,6 +133,32 @@ final class SyncTests: XCTestCase {
                           calls.firstIndex(of: "GET churches/\(church)/changes")!, "the queue goes before the fetch")
     }
 
+    /// Intent (PREB-14, the two-simulator check): killed between sending a post and saving the server's answer, the app sends the
+    /// queued post again on relaunch. The server answers a repeated `clientID` with the post it already has, so every send carries
+    /// the post's id on this device, the same one after a relaunch.
+    func testAPostCarriesItsDeviceIDSoASendRepeatedAfterAKillIsNotDoubled() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        SyncStub.offline = true
+        let post = store.post(.prayer, body: "Please pray for my exam on Thursday.")
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.post(post.id)], "offline keeps the post")
+        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.post(post.id)], "a relaunch sends the same post under the same id")
+
+        SyncStub.offline = false
+        var sent: [[String: Any]] = []
+        SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
+            sent.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
+            return (200, #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(self.team)","kind":"prayer","authorID":"\#(self.me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#)
+        }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(sent.first?["clientID"] as? String, post.id)
+        XCTAssertEqual(sent.first?["body"] as? String, post.body)
+        XCTAssertEqual(store.post("DDDDDDDD-0000-4000-8000-000000000001")?.body, post.body, "the local id became the server's")
+    }
+
     func testAServerPullDoesNotOverwriteAChangeStillWaiting() async {
         let (store, _, engine) = await signedIn(role: "member", changes: changesJSON(ready: [(me, false)]))
         await engine.syncNow()
