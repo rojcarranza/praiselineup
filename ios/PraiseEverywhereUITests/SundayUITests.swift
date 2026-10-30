@@ -41,6 +41,30 @@ final class SundayUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Intent (PREB-14, the two-simulator check): the member marks the lineup ready song after song. On the iPad the second
+    /// tap on the lineup left the first song's chart in place, so the member could never mark the second song.
+    func testOpeningAnotherLineupSongShowsItsChart() {
+        let app = launch(route: "sunday", state: "readySongs=holy")
+        XCTAssertTrue(element(app, "1 of 5 songs ready").waitForExistence(timeout: 10), "the ring did not show 1 of 5")
+        element(app, "song-holy").tap()
+        XCTAssertTrue(readyButton(app, "Ready").waitForExistence(timeout: 5), "Holy, Holy, Holy did not open as the song already marked ready")
+        if !element(app, "song-fount").isHittable { // on an iPhone the song covers This Sunday
+            let back = app.buttons["BackButton"]
+            if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+        }
+        element(app, "song-fount").tap()
+        XCTAssertTrue(readyButton(app, "Mark ready").waitForExistence(timeout: 5), "Come Thou Fount did not open in place of Holy, Holy, Holy")
+    }
+
+    /// The ready button under the chart's last page; a short screen pages the hymn, so the pages are turned until it shows.
+    private func readyButton(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        let button = app.buttons[label]
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
+        var turns = 0
+        while !button.waitForExistence(timeout: 2), chart.exists, turns < 4 { chart.swipeLeft(); turns += 1 }
+        return button
+    }
+
     func testLeaderFillsAnOpenRoleFromTheSchedule() {
         let app = launch(route: "schedule")
         let edit = app.buttons["Edit Sunday 15 November"]

@@ -127,7 +127,8 @@ struct PadShell: View {
                 NavigationStack(path: columnPath) {
                     SundayScreen(selection: sundaySong, onOpen: { route in
                         switch route {
-                        case .song: sundayPath = sundayPath.filter(Self.isSong).filter { $0 != route } + [route]
+                        // One song, at the front: the detail shows the first song in the path.
+                        case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }
                         case .schedule, .lineupEditor: sundayPath.append(route)
                         }
                     }, onStage: onStage)
