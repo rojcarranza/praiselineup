@@ -195,8 +195,7 @@ final class SyncTests: XCTestCase {
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             XCTAssertEqual(json["source"] as? String, "public_domain")
             XCTAssertEqual(json["copyright"] as? String, "Public domain · Starter library")
-            let id = "BBBBBBBB-0000-4000-8000-00000000000\(created)"
-            return (200, #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(id)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","copyright":"x","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"{title: \#(json["title"] as! String)}\n[D]x","title":"\#(json["title"] as! String)","archived":false}"#)
+            return (200, storedSong(from: body, id: "BBBBBBBB-0000-4000-8000-00000000000\(created)"))
         }
         SyncStub.routes["POST churches/\(church)/sundays"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
@@ -250,9 +249,8 @@ final class SyncTests: XCTestCase {
         SyncStub.routes["POST churches/\(church)/sundays"] = { _ in (200, answer([])) }
         SyncStub.routes["PATCH churches/\(church)/sundays/\(newSunday)"] = { _ in (200, answer(saves.last ?? [])) }
         SyncStub.routes["POST churches/\(church)/songs"] = { body in
-            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             created += 1
-            return (200, #"{"publisher":"","tempo":72,"timeSignature":"3\/4","id":"BBBBBBBB-0000-4000-8000-00000000000\#(created)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"G","copyright":"x","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"{title: x}\n[G]x","title":"\#(json["title"] as! String)","archived":false}"#)
+            return (200, storedSong(from: body, id: "BBBBBBBB-0000-4000-8000-00000000000\(created)"))
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/songs"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
@@ -303,6 +301,160 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(saves().map(\.count), [1, 2], "the lineup goes again with the hymn added during the first save")
         XCTAssertEqual(store.lineup(for: sunday).entries.count, 2, "the pull did not take the new entry away")
         XCTAssertEqual(store.lineup.map(\.title), ["Amazing Grace", "Holy, Holy, Holy"])
+    }
+
+    // MARK: A song save the phone gave up on
+
+    private let firstChurchSong = "BBBBBBBB-0000-4000-8000-000000000001"
+    private let songPost = "POST churches/E880D9ED-9385-4F35-9923-A58B20F4C554/songs"
+    private let typed = Song(id: "typed-holy", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: ["Public domain"], chordPro: "{title: Holy}\n[D]Holy")
+
+    /// The server as the backend's `createSong` answers: one stored song for each `clientID`, and a save with no key is always a new song.
+    /// Answers what each save sent.
+    private func stubOneSongPerKey() -> () -> [[String: Any]] {
+        nonisolated(unsafe) var sent: [[String: Any]] = []
+        nonisolated(unsafe) var stored: [String: String] = [:]
+        nonisolated(unsafe) var made = 0
+        SyncStub.routes[songPost] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            sent.append(json)
+            let key = json["clientID"] as? String ?? UUID().uuidString
+            if stored[key] == nil {
+                made += 1
+                stored[key] = storedSong(from: body, id: "BBBBBBBB-0000-4000-8000-00000000000\(made)")
+            }
+            return (200, stored[key]!)
+        }
+        return { sent }
+    }
+
+    /// A leader whose church has no songs yet: the save this test sends is the first the server hears of.
+    private func leaderWithNoSongs() async -> (ChurchStore, SyncEngine) {
+        let (store, _, engine) = await signedIn(changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        await engine.syncNow()
+        return (store, engine)
+    }
+
+    /// Intent (task PREB-32): "A song save the phone repeats after its 20-second timeout leaves one church song on the server, not two."
+    /// The server stored the first send and its answer never came, so every try has to say it is the same save, after a relaunch too.
+    func testASongSaveRepeatedAfterATimeoutCarriesItsKeyAndLeavesOneSong() async {
+        let (store, engine) = await leaderWithNoSongs()
+        let sent = stubOneSongPerKey()
+        SyncStub.lostAnswers = [songPost]
+        store.add(typed)
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .offline, "the phone gave up on the answer")
+        XCTAssertEqual(store.outbox, [.song(typed.id)], "and keeps the save to send again")
+        let key = sent().first?["clientID"] as? String
+        XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the title")
+        XCTAssertEqual(ChurchStore(directory: dir).state.sync?.songClientIDs?[typed.id], key, "a relaunch sends the same save")
+
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(sent().map { $0["clientID"] as? String }, [key, key])
+        XCTAssertEqual(store.state.customSongs.map(\.id), [firstChurchSong], "the one church song, under the server's id")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("PUT") }, "nothing changed since the first save, so nothing more goes")
+    }
+
+    /// A local id comes from the title, so it names a new song again once the first has the server's id. That song is a new save.
+    func testALaterSongWithTheSameLocalIDIsANewSongOnTheServer() async {
+        let (store, engine) = await leaderWithNoSongs()
+        let sent = stubOneSongPerKey()
+        store.add(typed)
+        await engine.syncNow()
+        var later = typed
+        later.chordPro = "{title: Holy}\n[G]Another song called Holy"
+        store.add(later)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(Set(sent().compactMap { $0["clientID"] as? String }).count, 2, "two saves carry two keys")
+        XCTAssertEqual(store.state.customSongs.map(\.chordPro), [typed.chordPro, later.chordPro], "neither took the other's words")
+    }
+
+    /// An edit made after the phone gave up: the server answers the repeat with the older copy it stored, and that copy must not
+    /// replace the edit. It reaches the server as a change on the version the first save made.
+    func testAnEditMadeAfterTheAppGaveUpOnTheFirstSaveReachesTheOneSong() async {
+        let (store, engine) = await leaderWithNoSongs()
+        let sent = stubOneSongPerKey()
+        SyncStub.lostAnswers = [songPost]
+        store.add(typed)
+        await engine.syncNow()
+        var edited = typed
+        edited.bpm = 96
+        store.saveEdited(edited)
+
+        nonisolated(unsafe) var puts: [[String: Any]] = []
+        let id = firstChurchSong
+        SyncStub.routes["PUT churches/\(church)/songs/\(id)"] = { body in
+            puts.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
+            return (200, storedSong(from: body, id: id, version: 2))
+        }
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(sent().count, 2)
+        XCTAssertEqual(puts.first?["baseVersion"] as? Int, 1)
+        XCTAssertEqual(puts.first?["tempo"] as? Int, 96)
+        XCTAssertNil(puts.first?["clientID"], "the key belongs to the first save")
+        XCTAssertEqual(store.song(id)?.bpm, 96, "the edit stays on the phone")
+        XCTAssertEqual(store.state.customSongs.count, 1)
+        XCTAssertEqual(store.state.sync?.songVersions[id], 2)
+    }
+
+    /// The same edit while another leader has already changed the stored song: nothing is overwritten, and the person is asked.
+    func testAnEditMadeAfterTheAppGaveUpAsksWhenTheStoredSongHasMovedOn() async {
+        let (store, engine) = await leaderWithNoSongs()
+        SyncStub.lostAnswers = [songPost]
+        let id = firstChurchSong
+        SyncStub.routes[songPost] = { body in
+            var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            json["chordpro"] = "{title: Holy}\n[D]Holy theirs"
+            return (200, storedSong(from: try! JSONSerialization.data(withJSONObject: json), id: id, version: 2))
+        }
+        store.add(typed)
+        await engine.syncNow()
+        var edited = typed
+        edited.bpm = 96
+        store.saveEdited(edited)
+
+        let theirs = storedSong(from: try! JSONEncoder().encode(store.state.songBody(typed, baseVersion: nil)), id: id, version: 2).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
+        SyncStub.routes["PUT churches/\(church)/songs/\(id)"] = { body in
+            XCTAssertEqual((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["baseVersion"] as? Int, 1)
+            return (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#)
+        }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        let conflict = store.conflicts.first
+        XCTAssertEqual(conflict?.mine.bpm, 96)
+        XCTAssertEqual(conflict?.theirs.chordPro.contains("Holy theirs"), true)
+    }
+
+    /// An edit made while the first save is on its way was left out of that request; the server's answer must not replace it either.
+    func testAnEditMadeWhileTheFirstSaveIsOnItsWayReachesTheServer() async {
+        let (store, engine) = await leaderWithNoSongs()
+        _ = stubOneSongPerKey()
+        let plain = SyncStub.routes[songPost]!
+        let edit: @MainActor () -> Void = { [typed] in
+            var edited = typed
+            edited.bpm = 96
+            store.saveEdited(edited)
+        }
+        SyncStub.routes[songPost] = { body in
+            DispatchQueue.main.sync { MainActor.assumeIsolated { edit() } }
+            return plain(body)
+        }
+        nonisolated(unsafe) var puts: [[String: Any]] = []
+        let id = firstChurchSong
+        SyncStub.routes["PUT churches/\(church)/songs/\(id)"] = { body in
+            puts.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
+            return (200, storedSong(from: body, id: id, version: 2))
+        }
+        store.add(typed)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(puts.map { $0["tempo"] as? Int }, [96], "one change, carrying the edit")
+        XCTAssertEqual(store.song(id)?.bpm, 96)
     }
 
     func testStaleSongEditKeepsBothVersionsAsksAndSendsMineOnTheNewVersionWhenChosen() async {
@@ -412,13 +564,26 @@ final class SyncTests: XCTestCase {
     }
 }
 
+/// The server's answer to a song's save, in the live server's shape: the body it was sent, stored under its own id.
+private func storedSong(from body: Data, id: String, version: Int = 1) -> String {
+    var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+    json["id"] = id
+    json["version"] = version
+    json["starter"] = false
+    json["archived"] = false
+    json["publisher"] = json["publisher"] ?? ""
+    return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+}
+
 /// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
 final class SyncStub: URLProtocol, @unchecked Sendable {
     struct Call { var key: String; var query: String?; var body: Data }
     nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
     nonisolated(unsafe) static var log: [Call] = []
     nonisolated(unsafe) static var offline = false
-    static func reset() { routes = [:]; log = []; offline = false }
+    /// Requests the server handles once while the phone never gets the answer, as when the app's timeout ends the request.
+    nonisolated(unsafe) static var lostAnswers: Set<String> = []
+    static func reset() { routes = [:]; log = []; offline = false; lostAnswers = [] }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -437,6 +602,10 @@ final class SyncStub: URLProtocol, @unchecked Sendable {
         }
         Self.log.append(Call(key: key, query: request.url!.query, body: body))
         let (status, text) = Self.routes[key]?(body) ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        if Self.lostAnswers.remove(key) != nil {
+            client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+            return
+        }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(text.utf8))

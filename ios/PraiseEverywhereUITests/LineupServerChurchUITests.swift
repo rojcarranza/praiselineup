@@ -2,9 +2,10 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PE_LINEUP_SERVER
-/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The two slow-connection tests also need
+/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The four slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by PE_SLOW_RULES. Each test makes one test account and
-/// deletes it again.
+/// deletes it again. The last two own task PREB-32's goal: "A song save the phone repeats after its 20-second timeout leaves one
+/// church song on the server, not two."
 final class LineupServerChurchUITests: XCTestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -44,6 +45,7 @@ final class LineupServerChurchUITests: XCTestCase {
     /// The church this leader made, its songs by id and this Sunday's lineup as the server keeps it.
     private struct Remote {
         var songs: [String: String] = [:]
+        var tempos: [String: Int] = [:]
         var lineup: [(id: String, songID: String, title: String, tempo: Int?)] = []
         var published = false
     }
@@ -54,7 +56,7 @@ final class LineupServerChurchUITests: XCTestCase {
         let churches = (me?["churches"] as? [[String: Any]]) ?? (api("GET", "churches", token: token).1 as? [[String: Any]]) ?? []
         guard let church = (churches.first?["id"] as? String) ?? ((churches.first?["church"] as? [String: Any])?["id"] as? String) else { return out }
         for song in (api("GET", "churches/\(church)/songs", token: token).1 as? [[String: Any]]) ?? [] {
-            if let id = song["id"] as? String, let title = song["title"] as? String { out.songs[id] = title }
+            if let id = song["id"] as? String, let title = song["title"] as? String { out.songs[id] = title; out.tempos[id] = song["tempo"] as? Int }
         }
         guard let sunday = ((api("GET", "churches/\(church)/sundays", token: token).1 as? [[String: Any]]) ?? []).first else { return out }
         out.published = sunday["publishedAt"] is String
@@ -135,8 +137,8 @@ final class LineupServerChurchUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier MATCHES 'lineup-[0-9A-Fa-f-]{36}'")).firstMatch
     }
 
-    /// Holds requests matching `rule` for the rest of this test. Holds stay under the app's 20-second timeout, which would end the
-    /// request instead of slowing it.
+    /// Holds requests matching `rule` until the next call. A hold under the app's 20-second timeout slows the request; one past it ends
+    /// the request on the phone while the proxy still lets it reach the server.
     private func hold(_ rule: String) throws {
         let file = try XCTUnwrap(env["PE_SLOW_RULES"])
         try rule.write(toFile: file, atomically: true, encoding: .utf8)
@@ -300,5 +302,102 @@ final class LineupServerChurchUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(app.staticTexts["Songs · 2"].exists && app.buttons["Remove Holy, Holy, Holy"].exists, "the rows stay after the second save's pull")
         shoot("add-3-after-sync")
+    }
+
+    // MARK: A save the phone gave up on
+
+    /// A song's save held past the app's 20-second timeout: the phone gives up and keeps it to send again, and then the server stores it.
+    private static let pastTheTimeout = "POST /churches/[^/]+/songs$ 22"
+
+    /// From the lineup editor to the Library's church songs.
+    private func openChurchSongs(_ app: XCUIApplication) {
+        app.navigationBars.buttons.firstMatch.tap()
+        let tab = app.tabBars.buttons["Library"]
+        wait(tab, 15, "the Library's tab is there")
+        tab.tap()
+        wait(app.buttons["Church"], 15, "the Library opens")
+        app.buttons["Church"].tap()
+    }
+
+    func testASongSaveRepeatedAfterTheAppsTimeoutLeavesOneChurchSong() throws {
+        try XCTSkipIf(env["PE_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-repeat-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        try hold(Self.pastTheTimeout)
+        add("add-grace", app)
+        wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
+        waitForServer(session, "the hymn's first save", timeout: 60) { $0.songs.values.contains("Amazing Grace") }
+        XCTAssertTrue(remote(session).lineup.isEmpty, "the phone already has the answer to its first save")
+        shoot("repeat-1-first-save-stored-phone-gave-up")
+
+        // The next try is answered at once. A try already at the proxy still reaches the server first, so this can be the third save.
+        try hold("")
+        waitForServer(session, "the hymn in the lineup", timeout: 120) { $0.lineup.map(\.title) == ["Amazing Grace"] }
+        Thread.sleep(forTimeInterval: 25) // a try the proxy was still holding has reached the server
+        wait(app.buttons["Remove Amazing Grace"], 30, "the row is there after the sync")
+
+        // What a person sees: the Library lists the hymn once among the church's songs. The round after the sync brings any other copy.
+        openChurchSongs(app)
+        Thread.sleep(forTimeInterval: 35)
+        shoot("repeat-2-library")
+        let after = remote(session)
+        XCTAssertEqual(after.songs.values.sorted(), ["Amazing Grace"], "the repeated save made another church song")
+        XCTAssertEqual(after.lineup.first.map(\.songID), after.songs.keys.first, "the lineup uses the one church song")
+        XCTAssertTrue(app.staticTexts["1 song"].exists, "the Library lists the church's song more than once")
+    }
+
+    /// The server answers a repeat with the copy it stored, which is older than an edit made after the phone gave up. That edit stays.
+    func testAnEditMadeAfterTheAppsTimeoutReachesTheOneChurchSong() throws {
+        try XCTSkipIf(env["PE_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-edit-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        openChurchSongs(app)
+        app.buttons["Add song"].tap()
+        let type = element(app, "Type or paste")
+        wait(type, 10, "Add song offers Type or paste")
+        type.tap()
+        let chart = app.textViews["chart-editor"]
+        wait(chart, 15, "the song editor opens")
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        for _ in 0..<6 where !copyright.isHittable { app.swipeUp() }
+        copyright.tap()
+        copyright.typeText("Public domain")
+        for _ in 0..<6 where !chart.isHittable { app.swipeDown() }
+        chart.tap()
+        chart.typeText("{title: Evening Hymn}\n{lyricist: John Newton}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}\n")
+
+        try hold(Self.pastTheTimeout)
+        app.buttons["Save"].tap()
+        wait(app.buttons["Key, G"], 15, "the new song's chart opens")
+        waitForServer(session, "the song's first save", timeout: 60) { $0.songs.values.contains("Evening Hymn") }
+        XCTAssertEqual(remote(session).tempos.values.first, 72, "the first save has the tempo as first typed")
+
+        // The phone has given up on that save. The leader edits the song, then the next try is answered at once.
+        app.buttons["Edit song"].tap()
+        let tempo = element(app, "editor-tempo")
+        for _ in 0..<6 where !(tempo.exists && tempo.isHittable) { app.swipeUp() }
+        app.buttons["Increase"].tap()
+        app.buttons["Save"].tap()
+        wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
+        shoot("edit-1-edited-after-phone-gave-up")
+        try hold("")
+
+        waitForServer(session, "the edited tempo", timeout: 120) { $0.tempos.values.contains(73) }
+        Thread.sleep(forTimeInterval: 25) // a try the proxy was still holding has reached the server
+        let after = remote(session)
+        XCTAssertEqual(after.songs.values.sorted(), ["Evening Hymn"], "the repeated save made another church song")
+        XCTAssertEqual(after.tempos.values.sorted(), [73], "the server's older copy replaced the edit")
+
+        // What a person sees: the Library lists the song once at the edited tempo. The round after the sync brings any other copy.
+        app.navigationBars.buttons.firstMatch.tap()
+        wait(app.buttons["Church"], 15, "the Library opens")
+        Thread.sleep(forTimeInterval: 35)
+        shoot("edit-2-library")
+        XCTAssertTrue(app.staticTexts["1 song"].exists, "the Library lists the church's song more than once")
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].exists, "the Library lost the edit")
     }
 }
