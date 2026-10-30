@@ -253,6 +253,72 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 40), "the app goes back to Welcome")
         shoot(app, "session-welcome")
     }
+
+    /// Intent (PREB-26): "In a church on the server, the Schedule's 'Can't make it? Tell ...' button and its alert name that Sunday's
+    /// leader, or 'the leader' when none is set, and never the sample church's Anna." In a church led by Lea they read Anna.
+    /// A member who leads a Sunday themselves reads "the leader" too, not their own name.
+    func testScheduleTellsEachSundaysLeaderAndNeverTheSampleChurchs() {
+        let lea = signInThroughAPI("ui-lead-\(UUID().uuidString.prefix(8))", name: "Lea Leader")
+        let church = makeChurch(for: lea)
+        let mia = signInThroughAPI("ui-member-\(UUID().uuidString.prefix(8))", name: "Mia Mulder")
+        let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
+        let member = signInThroughAPI(memberID, name: "Daniel Bakker")
+        defer {
+            _ = api("DELETE", "me", token: member.token)
+            _ = api("DELETE", "me", token: mia.token)
+            _ = api("DELETE", "me", token: lea.token)
+        }
+        for person in [mia, member] {
+            _ = api("PATCH", "me", token: person.token, body: ["ageConfirmed16": true])
+            XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: person.token).0, 200, "they join the church")
+        }
+
+        // A Sunday a week, each published because the server sends a member no Sunday before that.
+        var date = Calendar.current.nextDate(after: .now, matching: DateComponents(hour: 10, minute: 0, weekday: 1), matchingPolicy: .nextTime)!
+        func sunday(_ roles: [(Session, String)]) -> String {
+            let (_, made) = api("POST", "churches/\(church.id)/sundays", token: lea.token,
+                                body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: date)])
+            date = Calendar.current.date(byAdding: .day, value: 7, to: date)!
+            let id = made?["id"] as? String ?? ""
+            XCTAssertFalse(id.isEmpty)
+            XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(id)/roles", token: lea.token,
+                                  body: ["roles": roles.map { ["userID": $0.0.userID, "roleName": $0.1] }]).0, 300)
+            XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(id)/publish", token: lea.token).0, 200)
+            return id
+        }
+        let ledByLea = sunday([(lea, "Leader"), (member, "Keys")])
+        let ledByMia = sunday([(mia, "Leader"), (member, "Keys")])
+        let noLeader = sunday([(member, "Keys")])
+        let ledByMe = sunday([(member, "Leader"), (member, "Keys")])
+
+        let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
+        pull(app)
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's Sundays arrive from the server")
+        app.buttons["See schedule"].tap()
+
+        func check(_ sundayID: String, tells who: String, shot: String) {
+            let card = app.descendants(matching: .any)["service-\(sundayID.uppercased())"].firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "the Sunday is on the Schedule")
+            let button = card.buttons["Can't make it? Tell \(who)"]
+            XCTAssertTrue(button.exists, "the button names \(who)")
+            button.tap()
+            let alert = app.alerts["Can't make it?"]
+            XCTAssertTrue(alert.waitForExistence(timeout: 5), "the button opens the alert")
+            XCTAssertTrue(alert.staticTexts["Telling \(who) needs your church's connection, which comes with a later build. For now, let \(who) know in person."].exists,
+                          "the alert names \(who)")
+            shoot(app, "alert-\(shot)")
+            alert.buttons["OK"].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "OK closes the alert")
+            shoot(app, "card-\(shot)")
+        }
+        check(ledByLea, tells: "Lea", shot: "lea")
+        check(ledByMia, tells: "Mia", shot: "mia")
+        check(noLeader, tells: "the leader", shot: "no-leader")
+        check(ledByMe, tells: "the leader", shot: "led-by-me")
+        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Anna'")).count, 0, "the sample church's leader is nowhere on the Schedule")
+    }
 }
 
 /// The 6-character code as the design shows it, for comparing with what the field says.

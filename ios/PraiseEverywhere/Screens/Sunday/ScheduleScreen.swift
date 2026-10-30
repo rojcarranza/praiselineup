@@ -17,9 +17,7 @@ struct ScheduleScreen: View {
 struct ScheduleList: View {
     @Environment(ChurchStore.self) private var store
     @State private var editing: Service?
-    @State private var cantMakeIt = false
-
-    private var leaderFirst: String { SampleChurch.people.first { $0.isLeader }?.firstName ?? "the leader" }
+    @State private var cantMakeIt: Service?
 
     var body: some View {
         let services = store.services
@@ -33,7 +31,7 @@ struct ScheduleList: View {
             }
             .padding(.horizontal, 4)
             ForEach(services) { service in
-                ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = true })
+                ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = service })
             }
         }
         .peSheet(item: $editing, detent: .large) { service in
@@ -42,10 +40,11 @@ struct ScheduleList: View {
                 editing = nil
             }
         }
-        .alert("Can't make it?", isPresented: $cantMakeIt) {
+        .alert("Can't make it?", isPresented: Binding(get: { cantMakeIt != nil }, set: { if !$0 { cantMakeIt = nil } }), presenting: cantMakeIt) { _ in
             Button("OK") {}
-        } message: {
-            Text("Telling \(leaderFirst) needs your church's connection, which comes with a later build. For now, let \(leaderFirst) know in person.")
+        } message: { service in
+            let leader = store.leaderToTell(about: service)
+            Text("Telling \(leader) needs your church's connection, which comes with a later build. For now, let \(leader) know in person.")
         }
     }
 }
@@ -59,7 +58,6 @@ private struct ServiceCard: View {
 
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
-        let leaderFirst = SampleChurch.people.first { $0.isLeader }?.firstName ?? "the leader"
         PECard(padding: 14) {
             VStack(alignment: .leading, spacing: PESpace.s4) {
                 HStack(alignment: .top, spacing: 10) {
@@ -90,7 +88,7 @@ private struct ServiceCard: View {
                     }
                 }
                 if !store.isLeader && mine {
-                    PEButton(title: "Can't make it? Tell \(leaderFirst)", variant: .plain, size: .sm, action: onCantMakeIt)
+                    PEButton(title: "Can't make it? Tell \(store.leaderToTell(about: service))", variant: .plain, size: .sm, action: onCantMakeIt)
                         .frame(maxWidth: .infinity)
                 }
             }
