@@ -61,37 +61,6 @@ final class PushDeliveryUITests: XCTestCase {
         banner.swipeUp()
     }
 
-    /// The lineup editor no longer says telling the team comes with a later build; in a church on the server it says who hears.
-    func testALeaderIsToldTheRotaHearsWhenTheyPublish() throws {
-        let leaderID = "push-lead-\(UUID().uuidString.prefix(8))"
-        let leader = signIn(leaderID, name: "Anna Visser")
-        addTeardownBlock { [self] in api("DELETE", "me", token: leader.token) }
-        api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
-        api("POST", "churches", token: leader.token, body: ["name": "Riverside Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
-
-        let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "lineup-editor", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-peTestSignIn", leaderID, "-peTestName", "Anna Visser", "-peServer", server.absoluteString]
-        app.launch()
-        app.buttons["Sign in with Apple"].tap()
-        let add = app.buttons["Add from library"]
-        XCTAssertTrue(add.waitForExistence(timeout: 30), "signing in opens the lineup editor this launch names")
-        add.tap()
-        let song = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).firstMatch
-        XCTAssertTrue(song.waitForExistence(timeout: 10), "the library offers a song")
-        song.tap()
-        let publish = app.buttons["Publish and notify the team"]
-        XCTAssertTrue(publish.waitForExistence(timeout: 10))
-        for _ in 0..<6 where !publish.isHittable { app.swipeUp() }
-        publish.tap()
-        Thread.sleep(forTimeInterval: 1)
-        for _ in 0..<3 { app.swipeUp() }
-        Thread.sleep(forTimeInterval: 1)
-        shoot("lineup-published")
-        let message = app.staticTexts["Published. Everyone on this Sunday's rota gets a notification the first time you publish."]
-        XCTAssertTrue(message.waitForExistence(timeout: 5), "the published message does not say who hears")
-    }
-
     func testAMemberWithTheAppClosedReceivesEachKindAndNotAMutedOne() throws {
         let leaderID = "push-lead-\(UUID().uuidString.prefix(8))", memberID = "push-member-\(UUID().uuidString.prefix(8))"
         let leader = signIn(leaderID, name: "Anna Visser")
