@@ -138,12 +138,14 @@ struct PESongRow: View {
             if let index { Text("\(index)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).fixedSize().frame(minWidth: 20) }
             parts {
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: PESpace.s3) {
-                        Text(title).peText(.headline)
+                    // At the accessibility text sizes the badges go under the title, so neither shares the width with the other (PREB-42).
+                    let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s3))
+                    titleLine {
+                        PEWholeWords(title).peText(.headline)
                         if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
                         if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                     }
-                    if !subtitle.isEmpty { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
+                    if !subtitle.isEmpty { PEWholeWords(subtitle).peText(.subhead, color: PEColor.textSecondary) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: PESpace.s5) {

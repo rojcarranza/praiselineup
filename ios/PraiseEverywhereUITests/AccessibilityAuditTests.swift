@@ -591,6 +591,88 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-42: "At the largest system text size on an iPad, the Library's and the metronome's song rows, the Starter badge and the Key
+    /// sheet ("Origina / l", "A / ♭") show their words without breaking one across lines, and so do the Team feed's "Acoustic guitar" and
+    /// "ANNOUNCEMENT" in a narrow window." A song row is one element whose label holds every word whatever the screen shows, so the test
+    /// reads the picture, where a broken word comes back in pieces. The feed's words break at a window as narrow as an iPhone, so the
+    /// iPhone runs own them: the iPhone 18 Pro breaks ANNOUNCEMENT and the iPhone SE, 375 points like the narrowest window, both.
+    func testSongRowsKeySheetAndFeedKeepEveryWordWhole() throws {
+        continueAfterFailure = true
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+        let library = launch(route: "library", extra: largest)
+        let songRow = library.buttons["song-fount"]
+        XCTAssertTrue(songRow.waitForExistence(timeout: 10), "the Library did not show Come Thou Fount")
+        try assertShowsWhole(["Come", "Fount", "Starter", "Robert", "Robinson"], in: songRow, of: library)
+        library.terminate()
+
+        let tools = launch(route: "tools", extra: largest)
+        let lineupRow = tools.buttons["Come Thou Fount, 90 beats per minute, 3/4"]
+        XCTAssertTrue(lineupRow.waitForExistence(timeout: 10), "the metronome did not show Come Thou Fount")
+        try assertShowsWhole(["Come", "Fount", "90", "3/4"], in: lineupRow, of: tools)
+        tools.terminate()
+
+        // A key that broke stands taller than a one-letter key in its row, which fits; G and A would also find the chart's chords behind the
+        // sheet. Likewise Original beside a half step.
+        let key = launch(route: "song-holy", extra: largest + ["-peState", "sheet=key"])
+        XCTAssertTrue(key.buttons["C"].waitForExistence(timeout: 10), "the Key sheet did not open")
+        for (name, oneLine) in [("D♭", "C"), ("E♭", "C"), ("F♯", "B"), ("A♭", "B"), ("B♭", "B")] {
+            XCTAssertEqual(key.buttons[name].frame.height, key.buttons[oneLine].frame.height, accuracy: 2, "\(name) broke across lines")
+        }
+        XCTAssertEqual(key.buttons["Original"].frame.height, key.buttons["½ step up"].frame.height, accuracy: 2, "Original broke across lines")
+        key.terminate()
+
+        let team = launch(route: "team", extra: largest)
+        let role = team.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Acoustic guitar'")).firstMatch
+        XCTAssertTrue(role.waitForExistence(timeout: 10), "the feed did not show the leader's post")
+        try assertShowsWhole(["Acoustic"], in: role, of: team)
+        let kind = team.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Announcement'")).firstMatch
+        try assertShowsWhole(["PINNED", "ANNOUNCEMENT"], in: kind, of: team)
+        team.terminate()
+    }
+
+    /// PREB-42: a word wider than the iPad's Library column stays whole, scaled down to fit it. The title is from the captain's own song
+    /// folder; it is typed as EditorUITests types a song, since no starter song has a word this long.
+    func testPadLibraryRowKeepsALongWordWhole() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPhone's row has room for this word")
+        let app = launch(route: "song-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        // Dragged in the editor's own column: an iPad mini's middle is the Library, which a swipe would scroll instead.
+        let middle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.midX, dy: app.frame.midY))
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        for _ in 0..<6 where !(copyright.exists && copyright.isHittable) { middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -300))) }
+        copyright.tap()
+        copyright.typeText("Public domain")
+        for _ in 0..<6 where !editor.isHittable { middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 300))) }
+        editor.tap()
+        editor.typeText("{title: Great Is Thy Faithfulness}\n{lyricist: Thomas Chisholm}\n{key: D}\n{tempo: 72}\n{time: 3/4}\n[D]Great is Thy faithfulness")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Church"].waitForExistence(timeout: 10), "the Library did not show beside the new song")
+        app.buttons["Church"].tap()
+        let row = app.buttons["song-typed-greatisthyfaithfulness"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library did not show the typed song")
+        try assertShowsWhole(["Great", "Thy", "Faithfulness", "Thomas", "Chisholm"], in: row, of: app)
+    }
+
+    /// Fails for each word a picture of the element does not show whole. The element is first dragged just clear of the floating tab bar,
+    /// which recognition cannot read through; a swipe would carry it on under the title bar.
+    private func assertShowsWhole(_ words: [String], in element: XCUIElement, of app: XCUIApplication, line: UInt = #line) throws {
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        for _ in 0..<4 where element.frame.maxY > bottom {
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: app.frame.midY))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -min(element.frame.maxY - bottom, app.frame.midY / 2))))
+        }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: XCTUnwrap(element.screenshot().image.cgImage)).perform([request])
+        let lines = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
+        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)) }
+        for word in words { XCTAssertTrue(shown.contains(word), "\(word) did not show whole; the picture reads \(lines)", line: line) }
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

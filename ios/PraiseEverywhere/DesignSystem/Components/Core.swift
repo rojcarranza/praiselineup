@@ -257,3 +257,69 @@ struct PEAvatar: View {
         .accessibilityLabel(ready ? "\(name), ready" : name)
     }
 }
+
+// MARK: Whole words
+
+/// Text that breaks only between words. The system breaks a word wider than its line, and at the accessibility text sizes a narrow
+/// column has such words ("Faithfulness" in the iPad's Library), so there each word keeps one line and scales down to fit it (PREB-42).
+/// Styled as a Text is, with `peText` or `font`. Below those sizes it is a Text.
+struct PEWholeWords: View {
+    let text: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.lineSpacing) private var lineSpacing
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            WordLines(lineSpacing: lineSpacing) {
+                Text(" ").hidden()
+                ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
+                    Text(word).lineLimit(1).minimumScaleFactor(0.4)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
+            .accessibilityAddTraits(.isStaticText)
+        } else {
+            Text(text)
+        }
+    }
+}
+
+/// Words left to right, onto a new line when the next does not fit. A word wider than a line takes the line's width. The first subview
+/// is a space: it sets the gap between words and, as in any text, may hang past the end of a line.
+private struct WordLines: Layout {
+    var lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: .zero)
+        for (subview, frame) in zip(subviews.dropFirst(), arrange(width: bounds.width, subviews: subviews)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> [CGRect] {
+        let space = subviews[0].sizeThatFits(.unspecified).width
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0
+        return subviews.dropFirst().map { subview in
+            let natural = subview.sizeThatFits(.unspecified)
+            let wordWidth = min(natural.width, width)
+            if x > 0, x + wordWidth > width {
+                y += lineHeight + lineSpacing
+                x = 0
+                lineHeight = 0
+            }
+            defer {
+                x += wordWidth + space
+                lineHeight = max(lineHeight, natural.height)
+            }
+            return CGRect(x: x, y: y, width: wordWidth, height: natural.height)
+        }
+    }
+}

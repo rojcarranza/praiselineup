@@ -384,6 +384,28 @@ struct PEKeyPicker: View {
     @Binding var value: String
     var original: String
     static let keys = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Six keys to a row at every text size, each name on one line, scaled down if its share is too narrow (PREB-42). "Orig" sits inside the
+    /// key's bottom edge; at the accessibility text sizes it would cover the name, so there it takes its own line and its row grows to match.
+    private func keyLabel(_ k: String, on: Bool, orig: Bool) -> some View {
+        let name = Text(k).font(PEFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.4)
+            .foregroundStyle(on ? PEColor.textOnAccent : PEColor.textPrimary)
+        let origTag = Text("Orig").font(PEFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).lineLimit(1).minimumScaleFactor(0.4)
+            .foregroundStyle(on ? PEColor.textOnAccent : PEColor.accent)
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 0) {
+                    name
+                    if orig { origTag }
+                }
+                .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
+            } else {
+                name.frame(maxWidth: .infinity, minHeight: 52)
+                    .overlay(alignment: .bottom) { if orig { origTag.padding(.bottom, 3) } }
+            }
+        }
+    }
 
     var body: some View {
         let i = Self.keys.firstIndex(of: value) ?? 0
@@ -392,13 +414,7 @@ struct PEKeyPicker: View {
                 ForEach(Self.keys, id: \.self) { k in
                     let on = k == value, orig = k == original
                     Button { value = k } label: {
-                        Text(k).font(PEFont.sans(700, 19, relativeTo: .title3))
-                            .foregroundStyle(on ? PEColor.textOnAccent : PEColor.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .overlay(alignment: .bottom) {
-                                if orig { Text("Orig").font(PEFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4)
-                                    .foregroundStyle(on ? PEColor.textOnAccent : PEColor.accent).padding(.bottom, 3) }
-                            }
+                        keyLabel(k, on: on, orig: orig)
                             .background(on ? PEColor.accent : PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay { if !on { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(orig ? PEColor.accent : PEColor.borderSubtle, lineWidth: orig ? 1.5 : 1) } }
                             .contentShape(Rectangle())
@@ -408,7 +424,7 @@ struct PEKeyPicker: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            HStack(spacing: PESpace.s4) {
+            PEFitRow(spacing: PESpace.s4) {
                 step("minus", "½ step down") { value = Self.keys[(i + 11) % 12] }
                 step("rotate-ccw", "Original", tint: true) { value = original }.disabled(value == original)
                 step("plus", "½ step up") { value = Self.keys[(i + 1) % 12] }

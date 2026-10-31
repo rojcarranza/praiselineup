@@ -4,6 +4,7 @@ import SwiftUI
 /// practice tempo over the team's where you set one; Free is any tempo and time signature.
 struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var mode = "This Sunday"
     @State private var index = 0
     @State private var freeBpm = 72
@@ -51,12 +52,19 @@ struct MetronomeTool: View {
                             let current = k == index
                             let tempo = store.prefs(item.id).practiceBpm ?? item.bpm
                             Button { load(k) } label: {
-                                HStack(spacing: PESpace.s5) {
-                                    Text("\(k + 1)").font(PEFont.font(family: .mono, weight: 500, size: 15)).foregroundStyle(current ? PEColor.accent : PEColor.textTertiary).frame(width: 18)
-                                    Text(item.title).peText(current ? .headline : .body).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                                    Text("\(tempo)").font(PEFont.sans(700, 22, relativeTo: .title2)).monospacedDigit()
-                                        .foregroundStyle(tempo != item.bpm ? PEColor.warningSoftText : PEColor.textPrimary)
-                                    Text(item.time).font(PEFont.sans(500, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary).frame(width: 30, alignment: .trailing)
+                                // At the accessibility text sizes the tempo and time go under the title, which then has the row's width and every line it needs (PREB-42).
+                                let large = typeSize.isAccessibilitySize
+                                let words = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s2)) : AnyLayout(HStackLayout(spacing: PESpace.s5))
+                                HStack(alignment: large ? .firstTextBaseline : .center, spacing: PESpace.s5) {
+                                    Text("\(k + 1)").font(PEFont.font(family: .mono, weight: 500, size: 15)).foregroundStyle(current ? PEColor.accent : PEColor.textTertiary).fixedSize().frame(minWidth: 18)
+                                    words {
+                                        PEWholeWords(item.title).peText(current ? .headline : .body).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                                        HStack(spacing: PESpace.s5) {
+                                            Text("\(tempo)").font(PEFont.sans(700, 22, relativeTo: .title2)).monospacedDigit().fixedSize()
+                                                .foregroundStyle(tempo != item.bpm ? PEColor.warningSoftText : PEColor.textPrimary)
+                                            Text(item.time).font(PEFont.sans(500, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary).fixedSize().frame(minWidth: 30, alignment: .trailing)
+                                        }
+                                    }
                                 }
                                 .padding(.horizontal, 12).padding(.vertical, 12).frame(minHeight: PELayout.hitMin)
                                 .background(current ? PEColor.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
