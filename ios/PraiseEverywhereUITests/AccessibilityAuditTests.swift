@@ -331,6 +331,16 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(shown.contains("Creation"), "the song's long title was cut; the screen showed: \(shown)")
     }
 
+    /// PREB-49: the page-width fix wraps the song page's long badge at the largest text size, and the taller header then cut the title to "Amazing Gra..." on a paged chart. Both show whole.
+    func testSongTitleStaysWholeAboveAWrappedBadgeAtTheLargestTextSize() throws {
+        let app = launch(route: "song-grace", extra: ["-peState", "lyricsOnly=1,key=A", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 10), "the song did not open in another key")
+        let shown = try wordsOnScreen()
+        XCTAssertTrue(shown.contains("Grace"), "the song's title was cut; the screen showed: \(shown)")
+        XCTAssertTrue(shown.contains("back to G"), "the badge was cut; the screen showed: \(shown)")
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

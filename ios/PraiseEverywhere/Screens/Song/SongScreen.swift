@@ -229,7 +229,8 @@ struct SongScreen: View {
 
     private func pagedChart(_ song: Song, _ prefs: SongPrefs) -> some View {
         VStack(spacing: 0) {
-            header(song, prefs).padding(.horizontal, margin).padding(.top, 4)
+            // The header takes the height it needs, so a tall one at the largest text sizes does not cut its title to one line (PREB-49). When too little is left to page the chart, refit scrolls it.
+            header(song, prefs).fixedSize(horizontal: false, vertical: true).padding(.horizontal, margin).padding(.top, 4)
             TabView(selection: $page) {
                 ForEach(Array(layout.pages.enumerated()), id: \.offset) { i, columns in
                     VStack(alignment: .leading, spacing: 0) {
