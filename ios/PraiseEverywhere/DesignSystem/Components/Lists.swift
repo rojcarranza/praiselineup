@@ -123,38 +123,47 @@ struct PESongRow: View {
     var keyLabel: String?
     var action: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var subtitle: String {
         [artist, time, tempo.map { "\($0) BPM" }].compactMap { $0 }.joined(separator: " · ")
     }
 
     var body: some View {
-        let row = HStack(spacing: PESpace.s5) {
+        // At the largest text size the key and ready mark go under the song, which then has the row's width and shows its words whole (PREB-44).
+        let large = typeSize >= .accessibility5
+        let parts = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s5))
+        let row = HStack(alignment: large ? .firstTextBaseline : .center, spacing: PESpace.s5) {
             // Secondary rather than the bundle's tertiary: tertiary text is 3.1:1 on a card, under WCAG AA for a row number.
-            if let index { Text("\(index)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).frame(width: 20) }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: PESpace.s3) {
-                    Text(title).peText(.headline)
-                    if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
-                    if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
+            if let index { Text("\(index)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).fixedSize().frame(minWidth: 20) }
+            parts {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: PESpace.s3) {
+                        Text(title).peText(.headline)
+                        if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
+                        if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
+                    }
+                    if !subtitle.isEmpty { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
                 }
-                if !subtitle.isEmpty { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let keyName {
-                Text(keyName).font(PEFont.sans(700, 15, relativeTo: .subheadline))
-                    .foregroundStyle(notTeamKey ? PEColor.warningSoftText : PEColor.accentSoftText)
-                    .padding(.horizontal, PESpace.s4).frame(minWidth: 34, minHeight: 28)
-                    .background(notTeamKey ? PEColor.warningSoft : PEColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityLabel(keyLabel ?? (notTeamKey ? "Key \(keyName), not the team key" : "Key \(keyName)"))
-            }
-            if let ready {
-                ZStack {
-                    Circle().fill(ready ? PEColor.ready : .clear)
-                    if !ready { Circle().strokeBorder(PEColor.palette("linen-400"), lineWidth: 1.5) }
-                    if ready { PEIcon(name: "check", size: 13, color: .white) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: PESpace.s5) {
+                    if let keyName {
+                        Text(keyName).font(PEFont.sans(700, 15, relativeTo: .subheadline))
+                            .foregroundStyle(notTeamKey ? PEColor.warningSoftText : PEColor.accentSoftText)
+                            .padding(.horizontal, PESpace.s4).frame(minWidth: 34, minHeight: 28)
+                            .background(notTeamKey ? PEColor.warningSoft : PEColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .accessibilityLabel(keyLabel ?? (notTeamKey ? "Key \(keyName), not the team key" : "Key \(keyName)"))
+                    }
+                    if let ready {
+                        ZStack {
+                            Circle().fill(ready ? PEColor.ready : .clear)
+                            if !ready { Circle().strokeBorder(PEColor.palette("linen-400"), lineWidth: 1.5) }
+                            if ready { PEIcon(name: "check", size: 13, color: .white) }
+                        }
+                        .frame(width: 22, height: 22)
+                        .accessibilityLabel(ready ? "Ready" : "Not ready")
+                    }
                 }
-                .frame(width: 22, height: 22)
-                .accessibilityLabel(ready ? "Ready" : "Not ready")
             }
         }
         .padding(.horizontal, PESpace.s6).padding(.vertical, PESpace.s5)

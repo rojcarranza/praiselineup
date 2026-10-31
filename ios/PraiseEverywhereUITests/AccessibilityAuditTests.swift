@@ -341,6 +341,63 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(shown.contains("back to G"), "the badge was cut; the screen showed: \(shown)")
     }
 
+    /// The words a picture of an element shows, in capitals and without their punctuation. A word broken across lines reads as two,
+    /// while the element's label holds it whole either way.
+    private func wordsShown(in element: XCUIElement) throws -> Set<String> {
+        let reading = VNRecognizeTextRequest()
+        reading.recognitionLevel = .accurate
+        try VNImageRequestHandler(data: element.screenshot().pngRepresentation).perform([reading])
+        let lines = (reading.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        return Self.words(in: lines.joined(separator: " "))
+    }
+
+    /// Words of four letters or more; shorter ones read unreliably in a picture.
+    private static func words(in text: String) -> Set<String> {
+        Set(text.uppercased().split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { $0.count >= 4 && $0.allSatisfy(\.isLetter) })
+    }
+
+    /// PREB-44: "At the largest system text size on an iPad, This Sunday's lineup column fits its width, so its date, ready ring and
+    /// song rows show whole." The date, the ring, Start stage mode and every song row stand inside the column's edges, upright and on
+    /// its side, and every word of the date, the ready count and the rows shows whole. The column is as wide on its side, where a
+    /// picture of the screen reads sideways, so the words are read upright.
+    func testPadSundayColumnFitsItsWidthAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is the iPad's largest text size")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            defer { app.terminate() }
+            let start = app.buttons["Start stage mode"]
+            XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not open")
+            // The column's bar runs under the sidebar where the sidebar shows, so the sidebar gives the left edge there.
+            let bar = app.navigationBars["This Sunday"].frame
+            let sidebar = app.collectionViews["Sidebar"]
+            let left = sidebar.exists ? max(bar.minX, sidebar.frame.maxX) : bar.minX
+            let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
+            let ring = app.descendants(matching: .any)["0 of 5 songs ready"].firstMatch
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND NOT identifier == 'song-dock'")).allElementsBoundByIndex
+            XCTAssertEqual(rows.count, 5, "the lineup did not show every song")
+            for element in [date, ring, start] + rows {
+                XCTAssertGreaterThanOrEqual(element.frame.minX, left, "\(element.label) starts past the column's edge")
+                XCTAssertLessThanOrEqual(element.frame.maxX, bar.maxX, "\(element.label) ends past the column's edge")
+            }
+
+            guard orientation == .portrait else { continue }
+            // A row's label ends with its key and ready mark, which a picture shows as a chip and a ring.
+            let shown = rows.map { $0.label.components(separatedBy: ", Key ")[0] } + [date.label, "5 songs left to practise"]
+            var missing = Self.words(in: shown.joined(separator: " "))
+            // Most of a screen at a time, in the margin beside the rows, until every word has been in the open.
+            let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
+            let top = app.coordinate(withNormalizedOffset: .zero)
+            let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
+            for _ in 0..<12 where !missing.isEmpty {
+                missing.subtract(try wordsShown(in: page))
+                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            XCTAssertTrue(missing.isEmpty, "the column never showed these words whole: \(missing)")
+        }
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

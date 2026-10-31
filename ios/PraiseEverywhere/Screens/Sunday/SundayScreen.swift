@@ -91,9 +91,11 @@ struct SundayScreen: View {
         let team = store.people
         let teamReady = team.filter { store.isTeammateReady($0) }.count
         let playing = roles.filter { $0 != .leader }.map { $0.rawValue.lowercased() }
+        // At the largest text size the ring goes above its words, which beside it would break a word to share the width (PREB-44).
+        let ringAndWords = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
         return PECard(padding: 18) {
             VStack(alignment: .leading, spacing: PESpace.s6) {
-                HStack(spacing: 14) {
+                ringAndWords {
                     PEProgressRing(value: mine, total: songs.count, size: 56, label: "\(mine) of \(songs.count) songs ready")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(left == 0 ? "You're ready for Sunday" : "\(left) song\(left == 1 ? "" : "s") left to practise").peText(.headline)
@@ -127,8 +129,10 @@ struct SundayScreen: View {
     /// (piece 6, wireframe screen 8), or builds one when this Sunday has none yet.
     private func lineup(_ songs: [Song]) -> some View {
         let drums = settings.myPart == .drums
+        // At the largest text size Edit lineup goes under the heading, which beside it would break a word to share the width (PREB-44).
+        let heading = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: PESpace.s4))
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: PESpace.s4) {
+            heading {
                 Text("Lineup · \(songs.count) song\(songs.count == 1 ? "" : "s")").font(PEFont.sans(600, 13, relativeTo: .footnote))
                     .foregroundStyle(PEColor.textSecondary).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isLeader && !songs.isEmpty {
@@ -172,7 +176,10 @@ struct SundayScreen: View {
     private var leaderFirst: String { store.leaderFirstName(of: store.thisSunday) ?? "The leader" }
 
     private func avatars(_ team: [Member]) -> some View {
-        HStack(spacing: -6) {
+        // At accessibility text sizes they wrap: on one line five of them stood wider than the column, which set the whole page's
+        // width and centred it past both edges (PREB-44).
+        let line = typeSize.isAccessibilitySize ? AnyLayout(PEFlowLayout(spacing: -6)) : AnyLayout(HStackLayout(spacing: -6))
+        return line {
             ForEach(team) { PEAvatar(name: $0.name, size: 30, ready: store.isTeammateReady($0)) }
         }
         .accessibilityElement(children: .combine)
