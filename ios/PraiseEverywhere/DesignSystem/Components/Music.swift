@@ -152,6 +152,9 @@ enum ChartColumns {
 struct PEFlowLayout: Layout {
     var alignment: VerticalAlignment = .bottom
     var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 0
+    /// Each line centred under the widest, rather than starting at the left edge.
+    var centersLines = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(width: proposal.width ?? .infinity, subviews: subviews).size
@@ -167,20 +170,26 @@ struct PEFlowLayout: Layout {
     private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
         var frames: [CGRect] = []
         var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
-        var rowStart = 0
+        var rowStart = 0, rows: [Range<Int>] = []
         func closeRow() {
             for i in rowStart..<frames.count { frames[i].origin.y = y + rowH - frames[i].height }
-            y += rowH; rowStart = frames.count
+            y += rowH; rows.append(rowStart..<frames.count); rowStart = frames.count
         }
         for s in subviews {
             var sz = s.sizeThatFits(.unspecified)
             // A child wider than the line takes the line's width and wraps, so it cannot push the page past the screen (PREB-49). A chart syllable is fixed and keeps its own.
             if sz.width > width { sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
-            if x > 0 && x + sz.width > width { closeRow(); x = 0; rowH = 0 }
+            if x > 0 && x + sz.width > width { closeRow(); y += lineSpacing; x = 0; rowH = 0 }
             frames.append(CGRect(x: x, y: 0, width: sz.width, height: sz.height))
             x += sz.width + spacing; rowH = max(rowH, sz.height); maxW = max(maxW, x - spacing)
         }
         closeRow()
+        if centersLines {
+            for row in rows where !row.isEmpty {
+                let inset = (maxW - frames[row.upperBound - 1].maxX) / 2
+                for i in row { frames[i].origin.x += inset }
+            }
+        }
         return (CGSize(width: maxW, height: y), frames)
     }
 }
@@ -575,6 +584,7 @@ struct PETempoPanel: View {
     var showsPrev = true
     var showsNext = true
     var onSaveTeam: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var personal: Bool { teamBpm != nil && teamBpm != bpm }
     private var beats: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
@@ -583,8 +593,8 @@ struct PETempoPanel: View {
         VStack(spacing: large ? PESpace.s6 : PESpace.s5 - 2) {
             if let title {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(PEFont.display(large ? 24 : 18, relativeTo: .title2)).foregroundStyle(PEColor.textPrimary).lineLimit(2)
-                    if let feel { Text(feel).peText(.footnote, color: PEColor.textSecondary) }
+                    PEWholeWords(title).font(PEFont.display(large ? 24 : 18, relativeTo: .title2)).foregroundStyle(PEColor.textPrimary).lineLimit(2)
+                    if let feel { PEWholeWords(feel).peText(.footnote, color: PEColor.textSecondary) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -604,44 +614,87 @@ struct PETempoPanel: View {
                 VStack(spacing: 4) {
                     Text("\(bpm)").font(PEFont.sans(700, large ? 72 : 48, relativeTo: .largeTitle)).monospacedDigit().tracking(-1.5)
                         .foregroundStyle(personal ? PEColor.warningSoftText : PEColor.textPrimary).minimumScaleFactor(0.5).lineLimit(1)
-                    Text("BPM · \(peTempoName(bpm))").font(PEFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase).foregroundStyle(PEColor.textSecondary)
+                    if !wordsUnder { tempoWords }
                 }
-                .frame(maxWidth: .infinity).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute, \(peTempoName(bpm))")
+                .frame(maxWidth: .infinity).accessibilityElement(children: .combine).accessibilityLabel(wordsUnder ? "\(bpm) beats per minute" : "\(bpm) beats per minute, \(peTempoName(bpm))")
                 if !locked { round("plus", "Faster", large ? 52 : 40) { bpm += 1 } }
             }
-            HStack(spacing: 6) {
+            if wordsUnder { tempoWords.accessibilityLabel(peTempoName(bpm)) }
+            chipRow {
                 chip(time)
                 if let subdivision { chip(subdivision) }
                 if let countIn, countIn > 0 { chip("\(countIn)-bar count-in") }
                 if personal, let teamBpm { chip("Team tempo \(teamBpm)", warn: true) }
             }
             if personal && !locked, let teamBpm {
-                HStack(spacing: 6) {
+                teamRow {
                     wide("Back to \(teamBpm)", tint: false) { bpm = teamBpm }
                     if let onSaveTeam { wide("Save \(bpm) for team", tint: true, action: onSaveTeam) }
                 }
             }
-            HStack(spacing: large ? 18 : PESpace.s5) {
-                if showsPrev { round("skip-back", "Previous song", large ? 52 : 40, action: onPrev ?? {}).disabled(onPrev == nil).opacity(onPrev == nil ? 0.3 : 1) }
-                if let onTap, !locked {
-                    Button(action: onTap) {
-                        Text("Tap").font(PEFont.sans(600, 15, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).padding(.horizontal, 18)
-                            .frame(minHeight: large ? 52 : 44).background(PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
-                    }
-                    .buttonStyle(PEPressStyle()).accessibilityLabel("Tap tempo")
-                }
-                Button(action: onToggle) {
-                    PEIcon(name: playing ? "square" : "play", size: (large ? 76 : 56) * 0.42, color: PEColor.textOnAccent)
-                        .frame(width: large ? 76 : 56, height: large ? 76 : 56).background(PEColor.accent, in: Circle()).peShadow(.accent)
-                }
-                .buttonStyle(PEPressStyle(scale: 0.94, dims: false)).accessibilityLabel(playing ? "Stop click" : "Start click")
-                if showsNext { round("skip-forward", "Next song", large ? 52 : 40, action: onNext ?? {}).disabled(onNext == nil).opacity(onNext == nil ? 0.3 : 1) }
-            }
-            if let nextLabel { Text("Next: \(nextLabel)").peText(.footnote, color: PEColor.textSecondary).multilineTextAlignment(.center) }
+            transport
+            if let nextLabel { PEWholeWords("Next: \(nextLabel)").peText(.footnote, color: PEColor.textSecondary).multilineTextAlignment(.center) }
         }
         .padding(large ? 20 : 14)
         .background(PEColor.surfaceRaised, in: RoundedRectangle(cornerRadius: large ? 28 : 24, style: .continuous))
         .peShadow(.raised)
+    }
+
+    // At the accessibility text sizes the panel keeps every word whole on an iPhone (PREB-53): the tempo's words take the panel's width under
+    // the number and its buttons, the chips and the team buttons go onto more lines, and Tap goes under the other buttons where it does not fit beside them.
+    private var wordsUnder: Bool { typeSize.isAccessibilitySize }
+    private var chipRow: AnyLayout { typeSize.isAccessibilitySize ? AnyLayout(PEFlowLayout(spacing: 6, lineSpacing: 6, centersLines: true)) : AnyLayout(HStackLayout(spacing: 6)) }
+    private var teamRow: AnyLayout { typeSize.isAccessibilitySize ? AnyLayout(PEFitRow(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6)) }
+
+    private var tempoWords: some View {
+        PEWholeWords("BPM · \(peTempoName(bpm))").font(PEFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase).foregroundStyle(PEColor.textSecondary)
+    }
+
+    @ViewBuilder private var transport: some View {
+        let spacing = large ? 18 : PESpace.s5
+        if typeSize.isAccessibilitySize {
+            PEBesideOrUnder(spacing: spacing, underSpacing: PESpace.s3, underAlignment: .center) {
+                HStack(spacing: spacing) {
+                    previousButton
+                    playButton
+                    nextButton
+                }
+                tapButton
+            }
+        } else {
+            HStack(spacing: spacing) {
+                previousButton
+                tapButton
+                playButton
+                nextButton
+            }
+        }
+    }
+
+    @ViewBuilder private var previousButton: some View {
+        if showsPrev { round("skip-back", "Previous song", large ? 52 : 40, action: onPrev ?? {}).disabled(onPrev == nil).opacity(onPrev == nil ? 0.3 : 1) }
+    }
+
+    @ViewBuilder private var nextButton: some View {
+        if showsNext { round("skip-forward", "Next song", large ? 52 : 40, action: onNext ?? {}).disabled(onNext == nil).opacity(onNext == nil ? 0.3 : 1) }
+    }
+
+    @ViewBuilder private var tapButton: some View {
+        if let onTap, !locked {
+            Button(action: onTap) {
+                PEWholeWords("Tap").font(PEFont.sans(600, 15, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).padding(.horizontal, 18)
+                    .frame(minHeight: large ? 52 : 44).background(PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
+            }
+            .buttonStyle(PEPressStyle()).accessibilityLabel("Tap tempo")
+        }
+    }
+
+    private var playButton: some View {
+        Button(action: onToggle) {
+            PEIcon(name: playing ? "square" : "play", size: (large ? 76 : 56) * 0.42, color: PEColor.textOnAccent)
+                .frame(width: large ? 76 : 56, height: large ? 76 : 56).background(PEColor.accent, in: Circle()).peShadow(.accent)
+        }
+        .buttonStyle(PEPressStyle(scale: 0.94, dims: false)).accessibilityLabel(playing ? "Stop click" : "Start click")
     }
 
     private func round(_ icon: String, _ label: String, _ size: CGFloat, action: @escaping () -> Void) -> some View {
@@ -653,13 +706,13 @@ struct PETempoPanel: View {
     }
 
     private func chip(_ text: String, warn: Bool = false) -> some View {
-        Text(text).font(PEFont.sans(600, 12, relativeTo: .caption)).foregroundStyle(warn ? PEColor.warningSoftText : PEColor.textSecondary)
+        PEWholeWords(text).font(PEFont.sans(600, 12, relativeTo: .caption)).foregroundStyle(warn ? PEColor.warningSoftText : PEColor.textSecondary)
             .padding(.horizontal, 10).frame(minHeight: 26).background(warn ? PEColor.warningSoft : PEColor.surfaceSunken, in: Capsule())
     }
 
     private func wide(_ text: String, tint: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(text).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(tint ? PEColor.accentSoftText : PEColor.textPrimary)
+            PEWholeWords(text).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(tint ? PEColor.accentSoftText : PEColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 36).background(tint ? PEColor.accentSoft : PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
         }
         .buttonStyle(PEPressStyle())

@@ -24,7 +24,7 @@ struct ScheduleList: View {
         let mineCount = services.filter { !store.myRoles(in: $0).isEmpty }.count
         VStack(spacing: PESpace.s5) {
             // Add service goes under the month where they do not fit on one line, since beside it a word broke to share the width (PREB-54).
-            BesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
+            PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
                 Text("\(services.first?.monthName ?? "") · you serve \(mineCount) of \(services.count)")
                     .font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
@@ -50,51 +50,6 @@ struct ScheduleList: View {
     }
 }
 
-/// Two views on one line where they fit at their full widths, otherwise the second under the first, so neither breaks a word to
-/// share the width. They stay the same views at every width: as `ViewThatFits` candidates, every text that moved from one
-/// arrangement to the other failed the Dynamic Type check of the accessibility audit (PREB-54).
-private struct BesideOrUnder: Layout {
-    var spacing: CGFloat
-    var underSpacing: CGFloat
-    var alignment: VerticalAlignment = .center
-    var underAlignment: HorizontalAlignment = .leading
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(width: proposal.width, subviews: subviews).size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (subview, frame) in zip(subviews, arrange(width: proposal.width, subviews: subviews).frames) {
-            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    private func arrange(width: CGFloat?, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
-        guard subviews.count == 2 else {
-            let only = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
-            return (only, [CGRect(origin: .zero, size: only)])
-        }
-        let firstIdeal = subviews[0].sizeThatFits(.unspecified), secondIdeal = subviews[1].sizeThatFits(.unspecified)
-        if firstIdeal.width + spacing + secondIdeal.width <= width ?? .infinity {
-            let first = subviews[0].sizeThatFits(ProposedViewSize(width: width.map { $0 - spacing - secondIdeal.width }, height: nil))
-            let height = max(first.height, secondIdeal.height)
-            func y(_ size: CGSize) -> CGFloat { alignment == .top ? 0 : (height - size.height) / 2 }
-            return (CGSize(width: first.width + spacing + secondIdeal.width, height: height), [
-                CGRect(origin: CGPoint(x: 0, y: y(first)), size: first),
-                CGRect(origin: CGPoint(x: first.width + spacing, y: y(secondIdeal)), size: secondIdeal),
-            ])
-        }
-        let first = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
-        let second = subviews[1].sizeThatFits(ProposedViewSize(width: min(width ?? .infinity, secondIdeal.width), height: nil))
-        let total = max(first.width, second.width)
-        func x(_ size: CGSize) -> CGFloat { underAlignment == .trailing ? total - size.width : 0 }
-        return (CGSize(width: total, height: first.height + underSpacing + second.height), [
-            CGRect(origin: CGPoint(x: x(first), y: 0), size: first),
-            CGRect(origin: CGPoint(x: x(second), y: first.height + underSpacing), size: second),
-        ])
-    }
-}
-
 /// One Sunday on the schedule, outlined in the accent when this person plays.
 private struct ServiceCard: View {
     let service: Service
@@ -108,7 +63,7 @@ private struct ServiceCard: View {
             VStack(alignment: .leading, spacing: PESpace.s4) {
                 // Edit or You're on goes under the badges where it does not fit on one line with the date, since beside it the
                 // date and a badge broke their words to share the width (PREB-54).
-                BesideOrUnder(spacing: 10, underSpacing: PESpace.s3, alignment: .top) {
+                PEBesideOrUnder(spacing: 10, underSpacing: PESpace.s3, alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(service.shortDate).peText(.displayS).accessibilityAddTraits(.isHeader)
                         PEFlowLayout(alignment: .center, spacing: 6) {
@@ -164,10 +119,10 @@ struct RoleRow: View {
                 .background(mine ? PEColor.accent : PEColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             // The role and the person on one line where they fit, then the person under the role, then the avatar under the name,
             // since side by side a word broke to share the width (PREB-54). The person keeps to the row's right edge throughout.
-            BesideOrUnder(spacing: 12, underSpacing: PESpace.s2, underAlignment: .trailing) {
+            PEBesideOrUnder(spacing: 12, underSpacing: PESpace.s2, underAlignment: .trailing) {
                 Text(role.rawValue).peText(.subhead, color: PEColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
                 if let person {
-                    BesideOrUnder(spacing: 8, underSpacing: PESpace.s2, underAlignment: .trailing) {
+                    PEBesideOrUnder(spacing: 8, underSpacing: PESpace.s2, underAlignment: .trailing) {
                         Text(mine ? "You" : String(person.split(separator: " ").first ?? Substring(person)))
                             .font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(mine ? PEColor.accentSoftText : PEColor.textPrimary)
                         PEAvatar(name: person, size: 24)

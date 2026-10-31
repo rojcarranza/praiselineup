@@ -650,6 +650,34 @@ final class AccessibilityAuditTests: XCTestCase {
         try assertShowsWhole(["Jesus", "Blood", "Righteousness", "Nikolaus", "Zinzendorf"], in: row, of: app)
     }
 
+    /// PREB-53: "At the largest system text size on every iPhone, the metronome's tempo panel shows its words without breaking one across lines,
+    /// so "ANDANTE", "8ths", "1-bar count-in" and "Tap" stay whole." The labels hold every word whatever the screen shows, so the test reads
+    /// pictures of them. A practice tempo adds the team's chip and two buttons, whose words the same panel has to fit.
+    func testTempoPanelKeepsEveryWordWhole() throws {
+        continueAfterFailure = true
+        let app = launch(route: "tools", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Faster"].waitForExistence(timeout: 10), "the metronome did not show the tempo panel")
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        // The drag starts at the page's edge, since one that started on the panel's buttons pressed them.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.985, dy: 0.5))
+        func read(_ words: [String], in element: XCUIElement, line: UInt = #line) throws {
+            for _ in 0..<6 where element.frame.maxY > bottom - 30 { drag(from: edge, by: -150) }
+            try assertShowsWhole(words, in: element, of: app, line: line)
+        }
+        try read(["Andante"], in: app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Andante'")).firstMatch)
+        // The feel line above the chip can say 8ths too.
+        let subdivision = app.staticTexts.matching(identifier: "8ths").allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY }
+        try read(["8ths"], in: XCTUnwrap(subdivision))
+        try read(["1-bar", "count-in"], in: app.staticTexts["1-bar count-in"])
+        try read(["Tap"], in: app.buttons["Tap tempo"])
+        app.buttons["Faster"].tap()
+        try read(["Team", "tempo"], in: app.staticTexts["Team tempo 92"])
+        try read(["Back"], in: app.buttons["Back to 92"])
+        try read(["Save", "team"], in: app.buttons["Save 93 for team"])
+        try read(["Tap"], in: app.buttons["Tap tempo"])
+    }
+
     /// Moves the page under the point by the distance. A slow drag held at its end stops there; a swipe coasts on and a fast drag can read as a tap.
     private func drag(from point: XCUICoordinate, by distance: CGFloat) {
         point.press(forDuration: 0.05, thenDragTo: point.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2)

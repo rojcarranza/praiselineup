@@ -148,6 +148,57 @@ struct PEFitRow: Layout {
     }
 }
 
+/// Two views on one line where they fit at their full widths, otherwise the second under the first, so neither breaks a word to
+/// share the width. They stay the same views at every width: as `ViewThatFits` candidates, every text that moved from one
+/// arrangement to the other failed the Dynamic Type check of the accessibility audit (PREB-54).
+struct PEBesideOrUnder: Layout {
+    var spacing: CGFloat
+    var underSpacing: CGFloat
+    var alignment: VerticalAlignment = .center
+    var underAlignment: HorizontalAlignment = .leading
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(width: proposal.width, subviews: subviews).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        guard subviews.count == 2 else {
+            let only = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
+            return (only, [CGRect(origin: .zero, size: only)])
+        }
+        let firstIdeal = subviews[0].sizeThatFits(.unspecified), secondIdeal = subviews[1].sizeThatFits(.unspecified)
+        if firstIdeal.width + spacing + secondIdeal.width <= width ?? .infinity {
+            let first = subviews[0].sizeThatFits(ProposedViewSize(width: width.map { $0 - spacing - secondIdeal.width }, height: nil))
+            let height = max(first.height, secondIdeal.height)
+            func y(_ size: CGSize) -> CGFloat { alignment == .top ? 0 : (height - size.height) / 2 }
+            return (CGSize(width: first.width + spacing + secondIdeal.width, height: height), [
+                CGRect(origin: CGPoint(x: 0, y: y(first)), size: first),
+                CGRect(origin: CGPoint(x: first.width + spacing, y: y(secondIdeal)), size: secondIdeal),
+            ])
+        }
+        let first = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let second = subviews[1].sizeThatFits(ProposedViewSize(width: min(width ?? .infinity, secondIdeal.width), height: nil))
+        let total = max(first.width, second.width)
+        func x(_ size: CGSize) -> CGFloat {
+            switch underAlignment {
+            case .trailing: total - size.width
+            case .center: (total - size.width) / 2
+            default: 0
+            }
+        }
+        return (CGSize(width: total, height: first.height + underSpacing + second.height), [
+            CGRect(origin: CGPoint(x: x(first), y: 0), size: first),
+            CGRect(origin: CGPoint(x: x(second), y: first.height + underSpacing), size: second),
+        ])
+    }
+}
+
 // MARK: Text field
 
 struct PETextField: View {
