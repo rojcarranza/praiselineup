@@ -62,13 +62,16 @@ private struct PETextModifier: ViewModifier {
     let style: PEText
     var uppercase = false
     @ScaledMetric private var scale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var typeSize
     func body(content: Content) -> some View {
         let t = style.token
+        // The tracking stops at the two largest text sizes, where it adds under a point to letters about three times the size it
+        // was set for, and with it the accessibility audit read This Sunday's wrapped date as cut although it drew whole (PREB-44).
         content
             .font(style.font)
             .lineSpacing(max(0, (t.lineHeight - t.size * 1.2) * scale))
             .textCase(uppercase ? .uppercase : nil)
-            .tracking(uppercase ? t.size * DesignTokens.chart["tracking-overline"]! : 0)
+            .tracking(uppercase && typeSize < .accessibility4 ? t.size * DesignTokens.chart["tracking-overline"]! : 0)
     }
 }
 
