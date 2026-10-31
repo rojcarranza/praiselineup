@@ -466,8 +466,10 @@ final class AccessibilityAuditTests: XCTestCase {
         for page in states {
             let app = launch(route: page.route, extra: ["-peState", page.state, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             defer { app.terminate() }
-            let title = app.staticTexts[page.title]
-            XCTAssertTrue(title.waitForExistence(timeout: 10), "\(page.route) did not open")
+            XCTAssertTrue(app.staticTexts[page.title].firstMatch.waitForExistence(timeout: 10), "\(page.route) did not open")
+            // An iPad's sidebar lists the same song, so the song's page is the scroll view furthest right that holds its title.
+            let scroll = try XCTUnwrap(app.scrollViews.containing(.staticText, identifier: page.title).allElementsBoundByIndex.max { $0.frame.minX < $1.frame.minX })
+            let title = scroll.staticTexts[page.title]
             // The song page's margin on each side (SongScreen).
             let margin: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 32 : 20
             let left = title.frame.minX, right = app.frame.maxX - margin
@@ -476,7 +478,7 @@ final class AccessibilityAuditTests: XCTestCase {
                 if element.elementType == .staticText { texts.append(element) }
                 element.children.forEach(walk)
             }
-            walk(try app.scrollViews.firstMatch.snapshot())
+            walk(try scroll.snapshot())
             XCTAssertGreaterThan(texts.count, 20, "\(page.state): the chart did not show")
             for text in texts {
                 XCTAssertGreaterThanOrEqual(text.frame.minX, left - 0.5, "\(page.route) \(page.state): \"\(text.label)\" starts past the page's margin")
