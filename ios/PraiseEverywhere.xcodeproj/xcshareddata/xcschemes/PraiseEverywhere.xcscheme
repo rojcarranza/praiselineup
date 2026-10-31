@@ -16,6 +16,13 @@
                </EnvironmentBuildable>
             </ActionContent>
          </ExecutionAction>
+         <ExecutionAction ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title = "Keep the simulator's keys on screen" scriptText = "sh &quot;$SRCROOT/Tools/keep_keys_on_screen.sh&quot; &quot;$TARGET_DEVICE_IDENTIFIER&quot;">
+               <EnvironmentBuildable>
+                  <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000010" BuildableName = "PraiseEverywhere.app" BlueprintName = "PraiseEverywhere" ReferencedContainer = "container:PraiseEverywhere.xcodeproj"/>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
       </PreActions>
       <Testables>
          <TestableReference skipped = "NO">
