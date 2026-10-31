@@ -8,6 +8,15 @@
       </BuildActionEntries>
    </BuildAction>
    <TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES">
+      <PreActions>
+         <ExecutionAction ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title = "Close the simulator's pasteboard link" scriptText = "sh &quot;$SRCROOT/Tools/close_pasteboard_link.sh&quot; &quot;$TARGET_DEVICE_IDENTIFIER&quot;">
+               <EnvironmentBuildable>
+                  <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000010" BuildableName = "PraiseEverywhere.app" BlueprintName = "PraiseEverywhere" ReferencedContainer = "container:PraiseEverywhere.xcodeproj"/>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
       <Testables>
          <TestableReference skipped = "NO">
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000020" BuildableName = "PraiseEverywhereTests.xctest" BlueprintName = "PraiseEverywhereTests" ReferencedContainer = "container:PraiseEverywhere.xcodeproj"/>

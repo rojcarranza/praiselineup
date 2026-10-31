@@ -368,6 +368,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = PraiseEverywhereUITests.PasteboardLinkCheck;
 				TEST_TARGET_NAME = PraiseEverywhere;
 				CODE_SIGN_IDENTITY = "-";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
@@ -380,6 +381,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = PraiseEverywhereUITests.PasteboardLinkCheck;
 				TEST_TARGET_NAME = PraiseEverywhere;
 				CODE_SIGN_IDENTITY = "-";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
