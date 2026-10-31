@@ -140,8 +140,8 @@ final class RotatedPadUITests: XCTestCase {
         note.tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
         let label = app.staticTexts["Script note"], below = app.staticTexts["Shown on This Sunday and in stage mode."]
-        func comes(within seconds: TimeInterval = 10, _ condition: @escaping () -> Bool) -> Bool {
-            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)], timeout: seconds) == .completed
+        func comes(_ condition: @escaping () -> Bool) -> Bool {
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)], timeout: 10) == .completed
         }
         /// A simulator that takes itself to have a hardware keyboard holds this element below the screen, where every field clears it and proves nothing.
         func keysOnScreen() -> Bool { keyboard.exists && keyboard.frame.minY < app.frame.maxY }
