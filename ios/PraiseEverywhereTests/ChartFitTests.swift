@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 import UIKit
 @testable import PraiseEverywhere
 
@@ -76,6 +77,140 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(layout.size, 24)
         XCTAssertEqual(layout.pages.count, 1, "a fixed size scrolls instead of paging")
         XCTAssertEqual(layout.columns, 1)
+    }
+
+    // MARK: Wrapping (PREB-43: "a chart line that needs a second row breaks between words at any text size and in lyrics-only mode,
+    // so "Lord God Almighty!" never shows as "Lord God Al / mighty!" and "adore Thee" never as "a / dore Thee"")
+
+    private static let typeSizes: [(uiKit: UIContentSizeCategory, swiftUI: DynamicTypeSize)] = [
+        (.large, .large), (.accessibilityLarge, .accessibility2), (.accessibilityExtraExtraExtraLarge, .accessibility5),
+    ]
+
+    private func fitter(_ sections: [ChartSectionModel], lyricsOnly: Bool, _ category: UIContentSizeCategory = .large) -> ChartFitter {
+        ChartFitter(sections: sections, display: .identity, lyricsOnly: lyricsOnly, traits: UITraitCollection(preferredContentSizeCategory: category))
+    }
+
+    private func measured(_ line: ChartLineModel, _ fitter: ChartFitter, size: CGFloat) -> (pieces: [ChartLinePiece], items: [ChartLineWrap.Item]) {
+        let hasChords = !fitter.lyricsOnly && line.hasChords
+        let pieces = line.pieces(showingChords: hasChords)
+        return (pieces, fitter.wrapItems(pieces, size: size, hasChords: hasChords))
+    }
+
+    /// The line's words as the chart places them, one string for each row.
+    private func wrappedRows(_ line: ChartLineModel, _ fitter: ChartFitter, size: CGFloat, width: CGFloat) -> [String] {
+        let (pieces, items) = measured(line, fitter, size: size)
+        var rows: [String] = []
+        for (piece, placed) in zip(pieces, ChartLineWrap.place(items, in: width)) {
+            if placed.row == rows.count { rows.append("") }
+            rows[placed.row] += piece.text
+        }
+        return rows
+    }
+
+    func testAWordWithAChordInsideItMovesToTheNextRowWhole() {
+        let line = SampleChurch.songs.first { $0.id == "holy" }!.chart.sections[0].lines[0]
+        XCTAssertEqual(line.lyrics, "Holy, holy, holy! Lord God Almighty!", "the hymn's first line")
+        for lyricsOnly in [false, true] {
+            let fitter = fitter([], lyricsOnly: lyricsOnly)
+            let items = measured(line, fitter, size: 20).items
+            // One point too narrow for the line, so "Al" would still fit on the first row and "mighty!" would not.
+            let wholeLine = ChartLineWrap.place(items, in: .infinity).last!.x + items.last!.width
+            XCTAssertEqual(wrappedRows(line, fitter, size: 20, width: wholeLine - 1), ["Holy, holy, holy! Lord God ", "Almighty!"], "lyrics only: \(lyricsOnly)")
+        }
+    }
+
+    func testASyllableBeforeAChordStaysWithItInLyricsOnly() {
+        let line = ChartLineModel("[D]Holy, holy, [Bm]holy! [G]All the saints a[D]dore Thee,")
+        let fitter = fitter([], lyricsOnly: true)
+        let (pieces, items) = measured(line, fitter, size: 20)
+        // Room up to the "a" of "adore", where the line used to break.
+        let throughA = items[...pieces.firstIndex { $0.text == "a" }!].reduce(0) { $0 + $1.width }
+        XCTAssertEqual(wrappedRows(line, fitter, size: 20, width: throughA), ["Holy, holy, holy! All the saints ", "adore Thee,"])
+    }
+
+    func testEveryHymnBreaksOnlyBetweenWordsAtEverySizeAndWidth() {
+        for song in SampleChurch.songs {
+            for line in song.chart.sections.flatMap(\.lines) {
+                for lyricsOnly in [false, true] {
+                    for typeSize in Self.typeSizes {
+                        let fitter = fitter([], lyricsOnly: lyricsOnly, typeSize.uiKit)
+                        for size in [14, 20, 30] as [CGFloat] {
+                            let items = measured(line, fitter, size: size).items
+                            for width in stride(from: CGFloat(200), through: 1000, by: 40) where ChartLineWrap.keepsWordsWhole(items, in: width) {
+                                let rows = wrappedRows(line, fitter, size: size, width: width)
+                                let context = "\(song.id) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(width) wide, lyrics only \(lyricsOnly)"
+                                XCTAssertEqual(rows.joined(), line.lyrics, "no text is lost: \(context)")
+                                for row in rows.dropLast() { XCTAssertEqual(row.last?.isWhitespace, true, "\"\(row)\" ends inside a word: \(context)") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The open question from PREB-43's origin: how a chord over a syllable wraps when the whole word does not fit a row. It breaks at
+    /// the chord mark, with the chord still over its syllable.
+    func testAWordWiderThanTheRowBreaksAtItsChordMark() {
+        let line = ChartLineModel("Lord God Al[D]mighty!")
+        let fitter = fitter([], lyricsOnly: false)
+        let (pieces, items) = measured(line, fitter, size: 30)
+        XCTAssertEqual(pieces.last, ChartLinePiece(chord: "D", text: "mighty!", startsWord: false))
+        let almighty = items.suffix(2).reduce(0) { $0 + $1.width }
+        XCTAssertFalse(ChartLineWrap.keepsWordsWhole(items, in: almighty - 1))
+        XCTAssertEqual(wrappedRows(line, fitter, size: 30, width: almighty - 1), ["Lord ", "God ", "Al", "mighty!"])
+    }
+
+    /// One segment used to hold "O come, ", so a chord wider than "O " stood over the words after it. Cutting the segment into words
+    /// must not open a gap after "O", and a chord still has to clear the chord before it.
+    func testAChordWiderThanItsWordStandsOverTheWordsAfterIt() {
+        let fitter = fitter([], lyricsOnly: false)
+        let (pieces, items) = measured(ChartLineModel("[D/F#]O come, [G]let us adore Him"), fitter, size: 20)
+        XCTAssertEqual(pieces[0].text, "O ")
+        XCTAssertGreaterThan(items[0].chordWidth, items[0].width, "the chord is wider than \"O \"")
+        XCTAssertEqual(ChartLineWrap.place(items, in: .infinity)[1].x, items[0].width, "\"come,\" follows \"O\" with no gap")
+        let (_, inWord) = measured(ChartLineModel("[D/F#]a[G]dore Him"), fitter, size: 20)
+        XCTAssertEqual(ChartLineWrap.place(inWord, in: .infinity)[1].x, inWord[0].chordWidth, "G clears the wider chord before it")
+    }
+
+    /// The fit has to count the rows the chart draws, or a fitted chart runs under the dock. A wrong row count is off by at least a row
+    /// of lyrics. At accessibility sizes analytic measuring runs up to 3% wider than SwiftUI's text, so where a line ends within that
+    /// much of a row's end the fit may count one row more than the chart draws, and never one fewer.
+    @MainActor func testTheFitMeasuresTheRowsTheChartDraws() {
+        for song in SampleChurch.songs {
+            for line in song.chart.sections.flatMap(\.lines) {
+                for lyricsOnly in [false, true] {
+                    for typeSize in Self.typeSizes {
+                        let section = ChartSectionModel(lines: [line])
+                        let fitter = fitter([section], lyricsOnly: lyricsOnly, typeSize.uiKit)
+                        for size in [14, 22] as [CGFloat] {
+                            let items = measured(line, fitter, size: size).items
+                            for width in [300, 400, 560, 770] as [CGFloat] where ChartLineWrap.keepsWordsWhole(items, in: width) {
+                                let chart = PEChordChart(sections: [section], lyricsOnly: lyricsOnly, size: size).environment(\.dynamicTypeSize, typeSize.swiftUI)
+                                let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+                                let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: size, compatibleWith: fitter.traits)
+                                let fitted = fitter.sectionHeight(section, size: size, width: width)
+                                let context = "\(song.id) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(width) wide, lyrics only \(lyricsOnly)"
+                                XCTAssertLessThanOrEqual(drawn, fitted + row * 0.5, context)
+                                if fitter.sectionHeight(section, size: size, width: width * 1.03) == fitted { XCTAssertEqual(drawn, fitted, accuracy: row * 0.5, context) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A short chart in an iPad mini's song column at the largest text size has height to spare, so the fit used to grow the text until
+    /// "Almighty!" was wider than the column. It stops at the largest size where the word fits.
+    func testTheFitKeepsEveryWordNarrowerThanItsColumn() {
+        let section = ChartSectionModel(lines: [ChartLineModel("[G]Lord God Al[D]mighty!")])
+        let fitter = fitter([section], lyricsOnly: false, .accessibilityExtraExtraExtraLarge)
+        let area = CGSize(width: 340, height: 900)
+        let layout = fitter.layout(in: area, smallest: 14, columns: 1, fit: true)
+        XCTAssertLessThan(layout.size, ChartFitter.largestSize, "height alone would let the text reach its largest size")
+        XCTAssertTrue(ChartLineWrap.keepsWordsWhole(measured(section.lines[0], fitter, size: layout.size).items, in: area.width), "at \(layout.size) pt")
+        XCTAssertFalse(ChartLineWrap.keepsWordsWhole(measured(section.lines[0], fitter, size: layout.size + 1).items, in: area.width), "a point larger still fits, at \(layout.size) pt")
     }
 
     func testLibrarySearchMatchesTitleArtistAndKey() {

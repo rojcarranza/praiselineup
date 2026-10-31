@@ -50,7 +50,17 @@ struct ChartFitter {
     }
 
     func fits(size: CGFloat, columns: Int, in area: CGSize, tail: CGFloat = 0) -> Bool {
-        pages(size: size, count: columns, in: area, tail: tail).count <= 1
+        pages(size: size, count: columns, in: area, tail: tail).count <= 1 && keepsWordsWhole(size: size, width: columnWidth(size, count: columns, in: area))
+    }
+
+    /// A word wider than its column would have to break, so a size that makes one does not fit (PREB-43).
+    private func keepsWordsWhole(size: CGFloat, width: CGFloat) -> Bool {
+        sections.allSatisfy { section in
+            section.lines.allSatisfy { line in
+                let hasChords = !lyricsOnly && line.hasChords
+                return ChartLineWrap.keepsWordsWhole(wrapItems(line.pieces(showingChords: hasChords), size: size, hasChords: hasChords), in: width)
+            }
+        }
     }
 
     // MARK: Packing
@@ -182,25 +192,41 @@ struct ChartFitter {
         return h
     }
 
+    private func chordWidth(_ chord: String, size: CGFloat) -> CGFloat {
+        textWidth(display.name(for: chord), "Figtree-Bold", size * 0.92, .body) + size * 0.35
+    }
+
+    private func lyricWidth(_ text: String, size: CGFloat, hasChords: Bool) -> CGFloat {
+        textWidth(text.isEmpty && hasChords ? " " : text, "Figtree-Regular", size, .body)
+    }
+
+    func wrapItems(_ pieces: [ChartLinePiece], size: CGFloat, hasChords: Bool) -> [ChartLineWrap.Item] {
+        pieces.map { piece in
+            ChartLineWrap.Item(width: lyricWidth(piece.text, size: size, hasChords: hasChords).rounded(.up),
+                               chordWidth: piece.chord.map { chordWidth($0, size: size).rounded(.up) } ?? 0, startsWord: piece.startsWord)
+        }
+    }
+
     private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
         let hasChords = !lyricsOnly && line.hasChords
         let lyricH = lineHeight("Figtree-Regular", size, .body)
         let chordH = hasChords ? max(size * 1.25, lineHeight("Figtree-Bold", size * 0.92, .body)) : 0
-        let segH = chordH + lyricH
-        var items: [(w: CGFloat, h: CGFloat)] = line.segments.map { seg in
-            var w = textWidth(seg.text.isEmpty && hasChords ? " " : seg.text, "Figtree-Regular", size, .body)
-            if hasChords, let c = seg.chord { w = max(w, textWidth(display.name(for: c), "Figtree-Bold", size * 0.92, .body) + size * 0.35) }
-            return (w.rounded(.up), segH)
+        let bottom = size * (hasChords ? 0.25 : 0.1)
+        let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
+        // The chart draws a line that fits one row as whole segments, every one with room for a chord.
+        let oneRow = line.segments.reduce(noteWidth ?? 0) { total, seg in
+            var w = lyricWidth(seg.text, size: size, hasChords: hasChords)
+            if hasChords, let c = seg.chord { w = max(w, chordWidth(c, size: size)) }
+            return total + w.rounded(.up)
         }
-        if showNotes, let note = line.note {
-            items.append((textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6, chipHeight))
-        }
-        var x: CGFloat = 0, rowH: CGFloat = 0, total: CGFloat = 0
-        for item in items {
-            if x > 0, x + item.w > width { total += rowH; x = 0; rowH = 0 }
-            x += item.w; rowH = max(rowH, item.h)
-        }
-        total += rowH
-        return total + size * (hasChords ? 0.25 : 0.1)
+        if oneRow <= width { return max(chordH + lyricH, noteWidth == nil ? 0 : chipHeight) + bottom }
+        // Otherwise it draws the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
+        let pieces = line.pieces(showingChords: hasChords)
+        var items = wrapItems(pieces, size: size, hasChords: hasChords)
+        var heights = pieces.map { $0.chord == nil ? lyricH : chordH + lyricH }
+        if let noteWidth { items.append(ChartLineWrap.Item(width: noteWidth)); heights.append(chipHeight) }
+        var rows: [Int: CGFloat] = [:]
+        for (i, placement) in ChartLineWrap.place(items, in: width).enumerated() { rows[placement.row] = max(rows[placement.row] ?? 0, heights[i]) }
+        return rows.values.reduce(0, +) + bottom
     }
 }

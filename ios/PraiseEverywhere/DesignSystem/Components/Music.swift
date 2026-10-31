@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: Chord chart
 
 /// Draws a parsed ChordPro chart (ChordKit) at one text size, in one or two columns, with every chord spelled by `display`.
-/// Segments wrap one by one so a long line folds under itself and chords stay over their syllables (design ChordChart.jsx).
+/// A line too long for one row folds under itself between words, with every chord staying over its syllable (PEChartLineLayout).
 struct PEChordChart: View {
     var sections: [ChartSectionModel]
     var display: ChordDisplay = .identity
@@ -63,38 +63,68 @@ struct PEChordChart: View {
 
     private func lineView(_ line: ChartLineModel) -> some View {
         let hasChords = !lyricsOnly && line.hasChords
-        return PEFlowLayout(alignment: .bottom, spacing: 0) {
-            ForEach(Array(line.segments.enumerated()), id: \.offset) { _, seg in
-                VStack(alignment: .leading, spacing: 0) {
-                    if hasChords {
-                        let name = seg.chord.map(display.name(for:))
-                        // Bars, "N.C." and directions such as "(To Chorus)" share the chord row on imported sheets and have no diagram.
-                        let isChord = seg.chord.flatMap(display.chord(for:)) != nil
-                        Group {
-                            if let name, let onChordTap, isChord {
-                                Button { onChordTap(name) } label: { chordText(name) }.buttonStyle(.plain)
-                            } else {
-                                chordText(name ?? " ")
-                            }
+        return ViewThatFits(in: .horizontal) {
+            // On one row each segment stays whole under its chord.
+            PEFlowLayout(alignment: .bottom, spacing: 0) {
+                ForEach(Array(line.segments.enumerated()), id: \.offset) { _, seg in
+                    readAsText(chord: seg.chord, text: seg.text, hasChords: hasChords) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if hasChords { chordView(seg.chord) }
+                            lyricText(seg.text, hasChords: hasChords)
                         }
-                        .frame(minHeight: size * 1.25, alignment: .bottomLeading)
+                        .fixedSize()
                     }
-                    Text(seg.text.isEmpty && hasChords ? " " : seg.text).font(PEFont.sans(400, size, relativeTo: .body)).foregroundStyle(PEColor.lyric)
                 }
-                .fixedSize()
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(accessibilityText(seg, hasChords: hasChords))
-                // Read as text (a syllable is no button); a chord's diagram opens from an action instead of a tiny target.
-                .accessibilityAddTraits(.isStaticText)
-                .accessibilityActions {
-                    if hasChords, let name = seg.chord.map(display.name(for:)), let onChordTap, seg.chord.flatMap(display.chord(for:)) != nil {
-                        Button("Show chord diagram") { onChordTap(name) }
-                    }
+                if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
+            }
+            // Too long for one row: the same line word by word, which can break between words.
+            wrappedLine(line, hasChords: hasChords)
+        }
+        .padding(.bottom, size * (hasChords ? 0.25 : 0.1))
+    }
+
+    private func wrappedLine(_ line: ChartLineModel, hasChords: Bool) -> some View {
+        let pieces = line.pieces(showingChords: hasChords)
+        return PEChartLineLayout(pieces: pieces) {
+            ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+                if piece.chord != nil { chordView(piece.chord).fixedSize().accessibilityHidden(true) }
+                readAsText(chord: piece.chord, text: piece.text, hasChords: hasChords) {
+                    lyricText(piece.text, hasChords: hasChords).fixedSize()
                 }
             }
             if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
         }
-        .padding(.bottom, size * (hasChords ? 0.25 : 0.1))
+    }
+
+    private func chordView(_ chord: String?) -> some View {
+        let name = chord.map(display.name(for:))
+        // Bars, "N.C." and directions such as "(To Chorus)" share the chord row on imported sheets and have no diagram.
+        let isChord = chord.flatMap(display.chord(for:)) != nil
+        return Group {
+            if let name, let onChordTap, isChord {
+                Button { onChordTap(name) } label: { chordText(name) }.buttonStyle(.plain)
+            } else {
+                chordText(name ?? " ")
+            }
+        }
+        .frame(minHeight: size * 1.25, alignment: .bottomLeading)
+    }
+
+    private func lyricText(_ text: String, hasChords: Bool) -> some View {
+        Text(text.isEmpty && hasChords ? " " : text).font(PEFont.sans(400, size, relativeTo: .body)).foregroundStyle(PEColor.lyric)
+    }
+
+    private func readAsText(chord: String?, text: String, hasChords: Bool, @ViewBuilder content: () -> some View) -> some View {
+        content()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText(chord: chord, text: text, hasChords: hasChords))
+            // Read as text (a syllable is no button); a chord's diagram opens from an action instead of a tiny target.
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityActions {
+                if hasChords, let name = chord.map(display.name(for:)), let onChordTap, chord.flatMap(display.chord(for:)) != nil {
+                    Button("Show chord diagram") { onChordTap(name) }
+                }
+            }
     }
 
     private func chordText(_ name: String) -> some View {
@@ -102,10 +132,10 @@ struct PEChordChart: View {
             .foregroundStyle(PEColor.chord).padding(.trailing, name == " " ? 0 : size * 0.35)
     }
 
-    private func accessibilityText(_ seg: ChartSegmentModel, hasChords: Bool) -> String {
-        let chord = hasChords ? seg.chord.map(display.name(for:)) : nil
-        let isChord = seg.chord.flatMap(display.chord(for:)) != nil
-        return [chord.map { isChord ? "chord \($0)" : $0 }, seg.text.isEmpty ? nil : seg.text].compactMap { $0 }.joined(separator: " ")
+    private func accessibilityText(chord: String?, text: String, hasChords: Bool) -> String {
+        let name = hasChords ? chord.map(display.name(for:)) : nil
+        let isChord = chord.flatMap(display.chord(for:)) != nil
+        return [name.map { isChord ? "chord \($0)" : $0 }, text.isEmpty ? nil : text].compactMap { $0 }.joined(separator: " ")
     }
 }
 
@@ -150,6 +180,129 @@ struct PEFlowLayout: Layout {
         }
         closeRow()
         return (CGSize(width: maxW, height: y), frames)
+    }
+}
+
+/// Where the pieces of a chart line go when it needs more than one row (PREB-43). A row breaks between words; a word goes to the
+/// next row whole, and breaks at a chord mark only when it is wider than a row. The chart and ChartFitter both place lines here, so
+/// the fit measures the rows the chart draws.
+enum ChartLineWrap {
+    struct Item {
+        var width: CGFloat
+        /// 0 for no chord.
+        var chordWidth: CGFloat = 0
+        var startsWord = true
+    }
+
+    struct Placement: Equatable {
+        var row: Int
+        var x: CGFloat
+    }
+
+    private struct Row {
+        var x: CGFloat = 0, chordEnd: CGFloat = 0
+        var isEmpty: Bool { x == 0 && chordEnd == 0 }
+        var right: CGFloat { max(x, chordEnd) }
+
+        /// Takes in an item and returns where it starts. Words run on under a chord wider than its own word, as they do in one segment;
+        /// only the next chord has to clear it.
+        @discardableResult mutating func take(_ item: Item) -> CGFloat {
+            let start = item.chordWidth > 0 ? max(x, chordEnd) : x
+            x = start + item.width
+            if item.chordWidth > 0 { chordEnd = start + item.chordWidth }
+            return start
+        }
+
+        func right(after items: some Sequence<Item>) -> CGFloat {
+            var row = self
+            for item in items { row.take(item) }
+            return row.right
+        }
+    }
+
+    private static func words(_ items: [Item]) -> [ArraySlice<Item>] {
+        var words: [ArraySlice<Item>] = []
+        var start = items.startIndex
+        for i in items.indices.dropFirst() where items[i].startsWord {
+            words.append(items[start..<i])
+            start = i
+        }
+        if start < items.endIndex { words.append(items[start...]) }
+        return words
+    }
+
+    static func place(_ items: [Item], in width: CGFloat) -> [Placement] {
+        var placed: [Placement] = []
+        var row = 0, current = Row()
+        for word in words(items) {
+            if !current.isEmpty, current.right(after: word) > width { row += 1; current = Row() }
+            for item in word {
+                if !current.isEmpty, current.right(after: CollectionOfOne(item)) > width { row += 1; current = Row() }
+                placed.append(Placement(row: row, x: current.take(item)))
+            }
+        }
+        return placed
+    }
+
+    /// Whether every word fits a row of its own.
+    static func keepsWordsWhole(_ items: [Item], in width: CGFloat) -> Bool {
+        words(items).allSatisfy { Row().right(after: $0) <= width }
+    }
+}
+
+/// Draws a chart line that needs more than one row, in the rows ChartLineWrap gives it. Its subviews are each piece's chord, when the
+/// piece has one, then its lyric, and last the line's note if it shows one. Chord and lyric are separate subviews so a chord can stand
+/// wider than its word without pushing the next word away. A row with no chord leaves out the chord row.
+struct PEChartLineLayout: Layout {
+    var pieces: [ChartLinePiece]
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width ?? .infinity, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (i, frame) in arrange(width: bounds.width, subviews: subviews).frames.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        var items: [ChartLineWrap.Item] = []
+        var parts: [(chord: Int?, lyric: Int)] = []
+        var next = 0
+        for piece in pieces {
+            let chord = piece.chord == nil ? nil : next
+            if chord != nil { next += 1 }
+            items.append(ChartLineWrap.Item(width: sizes[next].width, chordWidth: chord.map { sizes[$0].width } ?? 0, startsWord: piece.startsWord))
+            parts.append((chord, next))
+            next += 1
+        }
+        if next < sizes.count {
+            items.append(ChartLineWrap.Item(width: sizes[next].width))
+            parts.append((nil, next))
+        }
+        let placed = ChartLineWrap.place(items, in: width)
+        var frames = [CGRect](repeating: .zero, count: sizes.count)
+        var y: CGFloat = 0, maxWidth: CGFloat = 0
+        var start = 0
+        while start < placed.count {
+            let row = start..<(placed[start...].firstIndex { $0.row != placed[start].row } ?? placed.count)
+            let chordHeight = row.compactMap { parts[$0].chord.map { sizes[$0].height } }.max() ?? 0
+            let lyricHeight = row.map { sizes[parts[$0].lyric].height }.max() ?? 0
+            for i in row {
+                let x = placed[i].x, lyric = parts[i].lyric
+                frames[lyric] = CGRect(origin: CGPoint(x: x, y: y + chordHeight + lyricHeight - sizes[lyric].height), size: sizes[lyric])
+                maxWidth = max(maxWidth, x + sizes[lyric].width)
+                if let chord = parts[i].chord {
+                    frames[chord] = CGRect(origin: CGPoint(x: x, y: y + chordHeight - sizes[chord].height), size: sizes[chord])
+                    maxWidth = max(maxWidth, x + sizes[chord].width)
+                }
+            }
+            y += chordHeight + lyricHeight
+            start = row.upperBound
+        }
+        return (CGSize(width: maxWidth, height: y), frames)
     }
 }
 

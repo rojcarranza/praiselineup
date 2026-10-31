@@ -20,6 +20,42 @@ struct ChartLineModel: Hashable {
 
     init(segments: [ChartSegmentModel], note: String? = nil) { self.segments = segments; self.note = note }
     init(_ text: String, note: String? = nil) { self.init(segments: ChordPro.parseLine(text), note: note) }
+
+    /// The line cut where it may wrap: "[G]Lord God Al[D]mighty!" is "Lord ", "God ", "Al" and "mighty!", with G over the first and
+    /// D over the last. Without chords (lyrics only) a chord mark still cuts its word, but a piece with nothing to draw is left out.
+    func pieces(showingChords: Bool) -> [ChartLinePiece] {
+        var pieces: [ChartLinePiece] = []
+        for segment in segments {
+            var chord = showingChords ? segment.chord : nil
+            for word in Self.words(of: segment.text) where chord != nil || !word.isEmpty {
+                let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
+                pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true))
+                chord = nil
+            }
+        }
+        return pieces
+    }
+
+    /// "Lord God Al" as "Lord ", "God " and "Al": spaces stay with the word before them. An empty text is one empty word, for a chord to sit over.
+    private static func words(of text: String) -> [String] {
+        var words: [String] = []
+        var word = ""
+        for ch in text {
+            if !ch.isWhitespace, word.last?.isWhitespace == true, word.contains(where: { !$0.isWhitespace }) { words.append(word); word = "" }
+            word.append(ch)
+        }
+        words.append(word)
+        return words
+    }
+}
+
+/// A part of a chart line: one word with the spaces after it, or the part of a word up to a chord mark inside it.
+struct ChartLinePiece: Hashable {
+    /// The chord over the piece's start, as written; only the first piece of a segment has one.
+    var chord: String?
+    var text: String
+    /// False inside a word: the piece stays on the row of the piece before it while the word fits a row.
+    var startsWord: Bool
 }
 
 struct ChartSectionModel: Hashable {
