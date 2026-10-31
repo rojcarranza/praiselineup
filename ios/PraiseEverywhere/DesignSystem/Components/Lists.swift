@@ -139,12 +139,14 @@ struct PESongRow: View {
             parts {
                 VStack(alignment: .leading, spacing: 3) {
                     // At the accessibility text sizes the badges go under the title, so neither shares the width with the other (PREB-42).
+                    // Fixed vertically because a badge's height gives way first, down to a line through its word.
                     let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s3))
                     titleLine {
                         PEWholeWords(title).peText(.headline)
                         if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
                         if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     if !subtitle.isEmpty { PEWholeWords(subtitle).peText(.subhead, color: PEColor.textSecondary) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
