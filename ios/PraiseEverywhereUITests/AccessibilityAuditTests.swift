@@ -356,6 +356,12 @@ final class AccessibilityAuditTests: XCTestCase {
         Set(text.uppercased().split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { $0.count >= 4 && $0.allSatisfy(\.isLetter) })
     }
 
+    /// Whether a picture's reading is this word. The reading can miss one letter (Heber as Hener, on This Sunday's first row), which
+    /// keeps the word's length, while a word broken across lines reads shorter.
+    private static func reads(_ shown: String, as word: String) -> Bool {
+        shown.count == word.count && zip(shown, word).filter { $0 != $1 }.count <= 1
+    }
+
     /// PREB-44: "At the largest system text size on an iPad, This Sunday's lineup column fits its width, so its date, ready ring and
     /// song rows show whole." The date, the ring, Start stage mode and every song row stand inside the column's edges, upright and on
     /// its side, and every word of the date, the ready count and the rows shows whole. The column is as wide on its side, where a
@@ -391,7 +397,8 @@ final class AccessibilityAuditTests: XCTestCase {
             let top = app.coordinate(withNormalizedOffset: .zero)
             let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
             for _ in 0..<12 where !missing.isEmpty {
-                missing.subtract(try wordsShown(in: page))
+                let shownNow = try wordsShown(in: page)
+                missing = missing.filter { word in !shownNow.contains { Self.reads($0, as: word) } }
                 from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
             XCTAssertTrue(missing.isEmpty, "the column never showed these words whole: \(missing)")
