@@ -678,6 +678,24 @@ final class AccessibilityAuditTests: XCTestCase {
         try read(["Tap"], in: app.buttons["Tap tempo"])
     }
 
+    /// PREB-57: "At the largest system text size on every iPhone, stage mode's top bar shows Hold to exit as whole words instead of cutting it
+    /// to "Hold t…"." The button's label holds every word whatever the screen shows, so the test reads a picture of it. Each part lays out its own
+    /// page under the bar, and the hold is the only way out, so each part also has to keep it on the screen and leave with it.
+    func testStageTopBarKeepsHoldToExitWhole() throws {
+        continueAfterFailure = true
+        for part in ["Chords", "Vocals", "Drums"] {
+            let app = launch(route: "stage", extra: ["-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            let hold = app.buttons["Hold to exit"]
+            XCTAssertTrue(hold.waitForExistence(timeout: 10), "\(part): stage mode did not open")
+            XCTAssertTrue(hold.isHittable, "\(part): Hold to exit started off the screen")
+            try assertShowsWhole(["Hold", "to", "exit"], in: hold, of: app)
+            try assertShowsWhole(["Offline", "ready"], in: app.staticTexts["Offline ready"].firstMatch, of: app)
+            hold.press(forDuration: 1.3)
+            XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "\(part): holding Hold to exit did not leave stage mode")
+            app.terminate()
+        }
+    }
+
     /// Moves the page under the point by the distance. A slow drag held at its end stops there; a swipe coasts on and a fast drag can read as a tap.
     private func drag(from point: XCUICoordinate, by distance: CGFloat) {
         point.press(forDuration: 0.05, thenDragTo: point.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2)

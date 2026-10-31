@@ -138,10 +138,10 @@ struct StageView: View {
         .onChange(of: inputs(song), initial: true) { _, _ in refit(song) }
     }
 
+    /// Offline ready goes under Hold to exit where they do not fit on one line, since beside it the only way out was cut to "Hold t…" (PREB-57).
     private var topBar: some View {
-        HStack(spacing: 10) {
-            holdToExit
-            Spacer(minLength: 0)
+        PEBesideOrUnder(spacing: 10, underSpacing: PESpace.s2) {
+            holdToExit.frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
                 PEIcon(name: "cloud-off", size: 14, color: PEColor.textSecondary)
                 Text("Offline ready").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
@@ -154,7 +154,7 @@ struct StageView: View {
     /// Leaving takes a hold of about a second (design: 900 ms), shown as a fill across the pill; a tap does nothing.
     private var holdToExit: some View {
         Text("Hold to exit").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
-            .padding(.horizontal, 14).frame(height: 36)
+            .padding(.horizontal, 14).frame(minHeight: 36)
             .background {
                 ZStack(alignment: .leading) {
                     Capsule().fill(PEColor.surfaceRaised)
