@@ -276,7 +276,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try Self.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: songFile) }
 
-        // The leader adds the song at the default size, and the page opens with it at the largest. The title of a row that is already there at launch is the one that was cut.
+        // The leader adds the song and changes the key, tempo and note of the one before it at the default size, and the page opens with them at the largest. With that row above it, a title that left its height to the row lost its last word on an iPhone 18 Pro, though the row's frame was the same.
         let opened = launch(route: "lineup-editor", extra: ["-peImport", songFile.path, "-peImportSave"])
         XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
         let page = opened.buttons["Add from library"].frame
@@ -285,6 +285,19 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
         offered.tap()
         XCTAssertTrue(opened.staticTexts["Songs · 6"].waitForExistence(timeout: 5), "the song did not join the lineup")
+        let grace = opened.buttons["lineup-grace"]
+        for _ in 0..<6 where !grace.isHittable { opened.swipeUp() }
+        grace.tap()
+        let save = opened.buttons["Save for this Sunday"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's settings did not open")
+        opened.buttons["A♭"].firstMatch.tap()
+        opened.buttons["Increase"].tap()
+        let note = opened.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
+        for _ in 0..<6 where !note.exists || note.frame.maxY > save.frame.minY - 12 { opened.swipeUp() }
+        note.tap()
+        opened.typeText("Start soft, build on verse 3, then all in on the last chorus.")
+        save.tap()
+        XCTAssertFalse(save.waitForExistence(timeout: 2), "the song's settings did not close")
         opened.terminate()
 
         let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], reset: false)
@@ -306,15 +319,16 @@ final class AccessibilityAuditTests: XCTestCase {
             XCTAssertLessThanOrEqual(element.frame.maxX, page.maxX + 0.5, "\(element.label) ends past the page's edge")
         }
 
-        // Half a screen at a time, in the margin beside the rows, until the song's title has been in the open.
+        // Half a screen at a time, in the margin beside the rows, until the note and the song's title have been in the open.
         let top = app.coordinate(withNormalizedOffset: .zero)
         let start = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.7)), end = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.25))
         var shown = ""
         for _ in 0..<16 where !shown.contains("Creation") {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-            shown = try wordsOnScreen()
+            shown += " " + (try wordsOnScreen())
         }
-        XCTAssertTrue(shown.contains("Creation"), "the song's long title was cut; the screen last showed: \(shown)")
+        XCTAssertTrue(shown.contains("chorus"), "the long note was cut; the screen showed: \(shown)")
+        XCTAssertTrue(shown.contains("Creation"), "the song's long title was cut; the screen showed: \(shown)")
     }
 
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
