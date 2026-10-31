@@ -15,7 +15,7 @@ extension ChurchStore {
     func setIdentity(_ identity: Identity) { setMe(identity.name) }
 
     var people: [Member] {
-        guard let account = state.account, account.church != nil else { return SampleChurch.people }
+        guard let account = state.account, account.church != nil else { return LaunchState.current.int("team").map(SampleChurch.band(of:)) ?? SampleChurch.people }
         return account.members.map { Member(name: $0.displayName, role: $0.role.detail) }
     }
 

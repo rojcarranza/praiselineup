@@ -78,6 +78,14 @@ extension SampleChurch {
     /// People who can be assigned but are not in the Sunday band picture.
     static let extraPeople = ["Sam Mulder", "Lotte Smit"]
 
+    /// The band grown to that many people, or cut down to them, for pictures and tests of a team of another size (`-peState team=14`).
+    /// A church on the server takes its team from its members, whatever their number; the two lists' lengths give each newcomer a name of their own.
+    static func band(of size: Int) -> [Member] {
+        let first = ["Sam", "Lotte", "Bram", "Noor", "Thijs", "Eva", "Lars", "Fleur"], last = ["Mulder", "Smit", "Kok", "Dekker", "Vos", "Bos", "Meijer", "Peters", "Hendriks"]
+        let newcomers = (0..<max(size - people.count, 0)).map { Member(name: "\(first[$0 % first.count]) \(last[$0 % last.count])", role: "Vocals") }
+        return Array((people + newcomers).prefix(max(size, 0)))
+    }
+
     /// Who in the band has marked every lineup song ready, apart from this person, whose own marks decide.
     static let teammatesReady: [String: Bool] = ["Anna Visser": true, "Daniel Bakker": true, "Ruth Jansen": false, "Mark de Boer": true, "Esther de Vries": false]
 
