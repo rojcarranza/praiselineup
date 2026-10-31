@@ -228,6 +228,88 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// A leader's arrangement of a public-domain hymn, as a song file has it: eleven sections, more than a lineup row names.
+    private static func songFile(title: String) -> String {
+        """
+        {title: \(title)}
+        {lyricist: Joachim Neander}
+        {key: F}
+        {tempo: 96}
+        {time: 3/4}
+        {start_of_intro}
+        [F] [C] [F]
+        {start_of_verse: Verse 1}
+        [F]Praise to the Lord, the Al[C]mighty, the King of cre[F]ation
+        {start_of_chorus}
+        [Dm]All ye who hear, now to [C]his temple draw [F]near
+        {start_of_verse: Verse 2}
+        [F]Praise to the Lord, who o'er [C]all things so wondrously [F]reigneth
+        {start_of_chorus}
+        [Dm]Hast thou not seen how thy [C]desires e'er have [F]been
+        {start_of_interlude}
+        [F] [C] [F]
+        {start_of_verse: Verse 3}
+        [F]Praise to the Lord, who doth [C]prosper thy work and de[F]fend thee
+        {start_of_bridge}
+        [Dm]Ponder anew what the [C]Almighty can [F]do
+        {start_of_chorus}
+        [Dm]All that hath life and [C]breath, come now with [F]praises
+        {start_of_tag}
+        [F]Let the amen sound from his [C]people a[F]gain
+        {start_of_outro}
+        [F] [C] [F]
+        """
+    }
+
+    /// PREB-49: "At the largest system text size on every iPhone, the lineup editor's page fits the screen's width whatever sections
+    /// a song has, so the date, badge and song rows show whole." The default size gives the page's two edges. At the largest, with a
+    /// song of more sections than a row names, the date, the buttons and every row stay inside them. The same song under a shorter
+    /// title shows the long title is not cut after a line count: its row stands taller.
+    func testLineupEditorKeepsItsEdgesAtTheLargestTextSize() throws {
+        let short = "Praise to the Lord", long = "Praise to the Lord, the Almighty, the King of Creation"
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = try [short, long].enumerated().map { i, title in
+            let file = folder.appendingPathComponent("\(i).cho")
+            try Self.songFile(title: title).write(to: file, atomically: true, encoding: .utf8)
+            return file.path
+        }
+        let songFiles = ["-peImport", files.joined(separator: "|"), "-peImportSave"]
+
+        let opened = launch(route: "lineup-editor", extra: songFiles)
+        XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+        let page = opened.buttons["Add from library"].frame
+        opened.terminate()
+
+        let app = launch(route: "lineup-editor", extra: songFiles + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let add = app.buttons["Add from library"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "the lineup editor did not open")
+        for (count, title) in [(6, short), (7, long)] {
+            add.tap()
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-' AND label BEGINSWITH %@", title)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "the library did not offer \(title)")
+            row.tap()
+            XCTAssertTrue(app.staticTexts["Songs · \(count)"].waitForExistence(timeout: 5), "\(title) did not join the lineup")
+        }
+
+        let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
+        XCTAssertEqual(date.frame.minX, page.minX, accuracy: 0.5, "the date left the page's margin")
+        XCTAssertEqual(add.frame.minX, page.minX, accuracy: 0.5, "Add from library left the page's margin")
+        XCTAssertEqual(add.frame.maxX, page.maxX, accuracy: 0.5, "Add from library left the page's margin")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-'")).allElementsBoundByIndex
+        XCTAssertEqual(rows.count, 7, "the lineup did not show every song")
+        let controls = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Move ' OR label BEGINSWITH 'Remove '")).allElementsBoundByIndex
+        XCTAssertEqual(controls.count, 21, "the lineup did not show three buttons for every song")
+        for element in rows + controls {
+            XCTAssertGreaterThanOrEqual(element.frame.minX, page.minX - 0.5, "\(element.label) starts past the page's edge")
+            XCTAssertLessThanOrEqual(element.frame.maxX, page.maxX + 0.5, "\(element.label) ends past the page's edge")
+        }
+        func rowHeight(_ title: String) -> CGFloat { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-' AND label CONTAINS %@", ", \(title), key")).firstMatch.frame.height }
+        XCTAssertGreaterThan(rowHeight(long), rowHeight(short), "the long title was cut")
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

@@ -105,12 +105,15 @@ struct LineupEditorScreen: View {
         let played = store.lineupSong(entry) ?? song
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
-        return HStack(spacing: PESpace.s3) {
+        // At the accessibility text sizes the buttons go under the song, which then has the row's width and shows its title and note whole (PREB-49).
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s3))
+        return layout {
             Button { editing = entry } label: {
                 HStack(spacing: PESpace.s4) {
-                    Text("\(i + 1)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).frame(width: 22)
+                    Text("\(i + 1)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).fixedSize().frame(minWidth: 22)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(song.title).peText(.headline).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(song.title).peText(.headline).lineLimit(large ? nil : 2).multilineTextAlignment(.leading)
                         PEFlowLayout(alignment: .center, spacing: 6) {
                             PEBadge(text: keyChanged ? "Key \(played.key) · was \(song.key)" : "Key \(played.key)", tone: keyChanged ? .accent : .neutral, compact: true)
                             PEBadge(text: played.time, compact: true)
@@ -118,7 +121,7 @@ struct LineupEditorScreen: View {
                             if let arrangement = Self.arrangement(song) { PEBadge(text: arrangement, compact: true) }
                         }
                         if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
-                            Text("Note: \(note)").peText(.footnote, color: PEColor.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
+                            Text("Note: \(note)").peText(.footnote, color: PEColor.textSecondary).lineLimit(large ? nil : 2).multilineTextAlignment(.leading)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,10 +132,12 @@ struct LineupEditorScreen: View {
             .accessibilityLabel("\(i + 1), \(song.title), key \(played.key), \(played.time), \(played.bpm) BPM")
             .accessibilityHint("Set the key, tempo, time and note for this Sunday")
             .accessibilityIdentifier("lineup-\(song.id)")
-            PEIconButton(icon: "chevron-up", size: 36, label: "Move \(song.title) up") { change { $0.entries.swapAt(i, i - 1) } }.disabled(i == 0)
-            PEIconButton(icon: "chevron-down", size: 36, label: "Move \(song.title) down") { change { $0.entries.swapAt(i, i + 1) } }
-                .disabled(i == lineup.entries.count - 1)
-            PEIconButton(icon: "x", size: 36, label: "Remove \(song.title)") { change { $0.entries.remove(at: i) } }
+            HStack(spacing: PESpace.s3) {
+                PEIconButton(icon: "chevron-up", size: 36, label: "Move \(song.title) up") { change { $0.entries.swapAt(i, i - 1) } }.disabled(i == 0)
+                PEIconButton(icon: "chevron-down", size: 36, label: "Move \(song.title) down") { change { $0.entries.swapAt(i, i + 1) } }
+                    .disabled(i == lineup.entries.count - 1)
+                PEIconButton(icon: "x", size: 36, label: "Remove \(song.title)") { change { $0.entries.remove(at: i) } }
+            }
         }
         .padding(.horizontal, PESpace.s5).padding(.vertical, PESpace.s4).frame(minHeight: PELayout.rowHeight)
     }

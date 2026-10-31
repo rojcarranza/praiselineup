@@ -173,7 +173,9 @@ struct PEFlowLayout: Layout {
             y += rowH; rowStart = frames.count
         }
         for s in subviews {
-            let sz = s.sizeThatFits(.unspecified)
+            var sz = s.sizeThatFits(.unspecified)
+            // A child wider than the line takes the line's width and wraps, so it cannot push the page past the screen (PREB-49). A chart syllable is fixed and keeps its own.
+            if sz.width > width { sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             if x > 0 && x + sz.width > width { closeRow(); x = 0; rowH = 0 }
             frames.append(CGRect(x: x, y: 0, width: sz.width, height: sz.height))
             x += sz.width + spacing; rowH = max(rowH, sz.height); maxW = max(maxW, x - spacing)
