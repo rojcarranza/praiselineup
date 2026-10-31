@@ -79,10 +79,10 @@ final class AccessibilityAuditTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(route: String, extra: [String] = []) -> XCUIApplication {
+    private func launch(route: String, extra: [String] = [], reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         let part = route == "stage-drums" ? "Drums" : "Chords"
-        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route, "-peResetStore", "-myPart", part, "-smallestTextSize", "14"] + extra
+        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route] + (reset ? ["-peResetStore"] : []) + ["-myPart", part, "-smallestTextSize", "14"] + extra
         app.launch()
         return app
     }
@@ -275,22 +275,23 @@ final class AccessibilityAuditTests: XCTestCase {
         let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try Self.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: songFile) }
-        let imported = ["-peImport", songFile.path, "-peImportSave"]
 
-        let opened = launch(route: "lineup-editor", extra: imported)
+        // The leader adds the song at the default size, and the page opens with it at the largest. The title of a row that is already there at launch is the one that was cut.
+        let opened = launch(route: "lineup-editor", extra: ["-peImport", songFile.path, "-peImportSave"])
         XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
         let page = opened.buttons["Add from library"].frame
+        opened.buttons["Add from library"].tap()
+        let offered = opened.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch
+        XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
+        offered.tap()
+        XCTAssertTrue(opened.staticTexts["Songs · 6"].waitForExistence(timeout: 5), "the song did not join the lineup")
         opened.terminate()
 
-        let app = launch(route: "lineup-editor", extra: imported + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], reset: false)
         defer { app.terminate() }
         let add = app.buttons["Add from library"]
         XCTAssertTrue(add.waitForExistence(timeout: 10), "the lineup editor did not open")
-        add.tap()
-        let offered = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch
-        XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
-        offered.tap()
-        XCTAssertTrue(app.staticTexts["Songs · 6"].waitForExistence(timeout: 5), "the song did not join the lineup")
+        XCTAssertTrue(app.staticTexts["Songs · 6"].exists, "the song did not stay in the lineup")
 
         let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
         XCTAssertEqual(date.frame.minX, page.minX, accuracy: 0.5, "the date left the page's margin")
