@@ -46,15 +46,19 @@ struct PESegmentedControl<Value: Hashable>: View {
     var compact = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private func font(_ weight: Int) -> Font { PEFont.sans(weight, compact ? 13 : 14, relativeTo: .subheadline) }
+
     var body: some View {
-        HStack(spacing: 2) {
+        // The design sets one line of equal widths: at the default text size a long option ("Announcement" in a third of an
+        // iPhone) shrinks a little instead of breaking. Larger text sizes give each option the room its label needs.
+        PEFitRow(alwaysEqual: typeSize <= .large) {
             ForEach(options) { o in
                 let on = o.value == selection
                 Button { selection = o.value } label: {
+                    // Every option holds the room of its selected weight, so picking one never changes how the row is laid out.
                     Text(o.label)
-                        .font(PEFont.sans(on ? 600 : 500, compact ? 13 : 14, relativeTo: .subheadline))
-                        // The design sets one line: at the default text size a long option ("Announcement" in a third of an
-                        // iPhone) shrinks a little instead of breaking; larger text sizes wrap so nothing is clipped.
+                        .font(font(600)).hidden()
+                        .overlay { Text(o.label).font(font(on ? 600 : 500)) }
                         .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
                         .foregroundStyle(PEColor.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
@@ -74,6 +78,71 @@ struct PESegmentedControl<Value: Hashable>: View {
 extension PESegmentedControl where Value == String {
     init(_ labels: [String], selection: Binding<String>, compact: Bool = false) {
         self.init(options: labels.map { PEOption(value: $0, label: $0) }, selection: selection, compact: compact)
+    }
+}
+
+/// A row of labelled controls that keeps every word whole (PREB-41). The labels share the width equally, as the design draws them,
+/// while each fits its share on one line; a label too long for its share keeps the width it needs and the others share the rest.
+/// When the labels cannot all fit on one line, the row stacks them, or shrinks them if they are the kind that scale down.
+struct PEFitRow: Layout {
+    enum WhenTooWide { case stack, shrink }
+
+    var spacing: CGFloat = 2
+    var whenTooWide = WhenTooWide.stack
+    /// Equal widths whatever the labels need.
+    var alwaysEqual = false
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = arrange(width: proposal.width, subviews: subviews)
+        return CGSize(width: proposal.width ?? frames.last?.maxX ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(width: bounds.width, subviews: subviews)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+        let needed = subviews.map { $0.sizeThatFits(.unspecified).width }
+        guard let width, width.isFinite else { return row(needed, subviews) }
+        let room = max(width - spacing * CGFloat(subviews.count - 1), 0)
+        if alwaysEqual { return row(needed.map { _ in room / CGFloat(subviews.count) }, subviews) }
+        let total = needed.reduce(0, +)
+        if total <= room { return row(shares(of: room, needed: needed), subviews) }
+        switch whenTooWide {
+        case .shrink: return row(needed.map { $0 * room / total }, subviews)
+        case .stack: return stack(width, subviews)
+        }
+    }
+
+    /// Each label gets what it needs, or an even share of what the longer labels leave if that is more.
+    private func shares(of room: CGFloat, needed: [CGFloat]) -> [CGFloat] {
+        var left = room, count = CGFloat(needed.count)
+        for width in needed.sorted(by: >) where width > left / max(count, 1) {
+            left -= width
+            count -= 1
+        }
+        return needed.map { max($0, left / max(count, 1)) }
+    }
+
+    private func row(_ widths: [CGFloat], _ subviews: Subviews) -> [CGRect] {
+        let heights = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }
+        let tallest = heights.max() ?? 0
+        var x: CGFloat = 0
+        return zip(widths, heights).map { width, height in
+            defer { x += width + spacing }
+            return CGRect(x: x, y: (tallest - height) / 2, width: width, height: height)
+        }
+    }
+
+    private func stack(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
+        var y: CGFloat = 0
+        return subviews.map { subview in
+            let height = subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            defer { y += height + spacing }
+            return CGRect(x: 0, y: y, width: width, height: height)
+        }
     }
 }
 

@@ -254,7 +254,7 @@ struct SongScreen: View {
         let part = settings.myPart
         let key = prefs.key ?? song.key
         let lyricsOnly = lyricsOnly(prefs)
-        return HStack(spacing: 2) {
+        return PEFitRow(whenTooWide: .shrink) {
             DockButton(label: "Key", value: key) { sheet = .key }
             if part == .chords { DockButton(label: "Capo", value: prefs.capo > 0 ? "\(prefs.capo)" : "–") { sheet = .capo } }
             DockButton(label: "Click", icon: "metronome", active: metronome.isPlaying) { toggleClick(song, prefs) }
@@ -390,6 +390,7 @@ struct DockButton: View {
     var icon: String?
     var active = false
     var action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
@@ -401,8 +402,12 @@ struct DockButton: View {
                 }
                 Text(label).font(PEFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.textPrimary).opacity(0.85)
             }
+            // One line: where the dock has too little room, the words get smaller rather than break.
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .padding(.horizontal, 3)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(active ? PEColor.accent : .clear, in: Capsule())
+            // A large label nearly fills its button, and a capsule's curve would leave its first and last letters off the colour.
+            .background(active ? PEColor.accent : .clear, in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) : AnyShape(Capsule()))
             .contentShape(Capsule())
         }
         .buttonStyle(PEPressStyle(dims: false))

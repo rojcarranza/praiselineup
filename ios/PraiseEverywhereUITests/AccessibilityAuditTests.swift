@@ -197,6 +197,37 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertLessThan(dateHeight, line * 3, "the date broke a word across lines")
     }
 
+    /// PREB-41: "At the largest system text size on an iPad, the shared segmented control and the song dock show their labels
+    /// without breaking a word across lines." A control reports its own frame for its label, so a label that broke its word stands a
+    /// line taller than the same control's shortest label, which fits on one line. Each list below starts with that shortest label.
+    func testPadSegmentsAndDockKeepEveryLabelOnOneLine() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is the iPad's largest text size")
+        let pages: [(route: String, tap: String?, controls: [[String]])] = [
+            ("settings", nil, [["Drums", "Chords", "Vocals"], ["Light", "Automatic", "Dark"]]),
+            ("team", nil, [["Feed", "Schedule", "Members"]]),
+            ("tools", nil, [["Tuner", "Metronome", "Player"]]),
+            // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
+            ("tools", "Free", [["Free", "2/4", "3/4", "4/4", "6/8"]]),
+            ("library", nil, [["All", "Church", "Starter"]]),
+            ("song-holy", nil, [["Click", "Lyrics", "Display"]]),
+        ]
+        for page in pages {
+            let app = launch(route: page.route, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            defer { app.terminate() }
+            if let tap = page.tap {
+                XCTAssertTrue(app.buttons[tap].waitForExistence(timeout: 10), "\(page.route) did not show \(tap)")
+                app.buttons[tap].tap()
+            }
+            for control in page.controls {
+                let oneLine = app.buttons[control[0]].firstMatch
+                XCTAssertTrue(oneLine.waitForExistence(timeout: 10), "\(page.route) did not show \(control[0])")
+                for label in control.dropFirst() {
+                    XCTAssertEqual(app.buttons[label].firstMatch.frame.height, oneLine.frame.height, accuracy: 2, "\(label) broke across lines on \(page.route)")
+                }
+            }
+        }
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {
