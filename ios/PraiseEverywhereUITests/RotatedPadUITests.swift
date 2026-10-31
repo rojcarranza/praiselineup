@@ -114,6 +114,47 @@ final class RotatedPadUITests: XCTestCase {
         XCTAssertEqual(problems, [], "the keyboard that is not there still moved the sidebar or a column")
     }
 
+    /// Intent (task PREB-47's goal): "On an iPad on its side, tapping the lineup editor's Script note brings the field above the on-screen
+    /// keyboard, so a leader can see what they type." With no earlier keyboard, and in the state the tests above reach, where a keyboard has been up.
+    func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadLaunchedOnItsSide() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", "lineup-editor", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launch()
+        typeInTheScriptNote(app)
+    }
+
+    func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadRotatedAfterLaunch() {
+        let app = chartOfASongTypedAfterRotating()
+        app.collectionViews["Sidebar"].staticTexts["Sunday"].tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "This Sunday did not open")
+        app.buttons["Edit lineup"].tap()
+        typeInTheScriptNote(app)
+    }
+
+    /// The field reads as only its caret's line once it holds the keyboard, so the words under its box stand for its bottom edge. The keyboard's
+    /// own element leaves out the bar above its keys; `inputView` holds the bar too.
+    private func typeInTheScriptNote(_ app: XCUIApplication) {
+        let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Pray after'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 15), "the lineup editor did not show the Script note")
+        note.tap()
+        let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "no keyboard came up for the Script note")
+        let label = app.staticTexts["Script note"], below = app.staticTexts["Shown on This Sunday and in stage mode."]
+        /// The test's typed keys can take the keyboard down and bring it back, so each reading waits for it.
+        func clearOfTheKeyboard() -> Bool {
+            let clear = NSPredicate { _, _ in keyboard.exists && below.frame.maxY <= keyboard.frame.minY }
+            return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: clear, object: nil)], timeout: 10) == .completed
+        }
+        let rose = clearOfTheKeyboard()
+        shoot("script-note-above-keyboard")
+        XCTAssertTrue(rose, "the tap left the Script note ending at y \(below.frame.maxY), under the keyboard's top at y \(keyboard.frame.minY)")
+        XCTAssertGreaterThanOrEqual(label.frame.minY, app.navigationBars["Lineup editor"].frame.maxY, "the Script note rose under the bar")
+        note.typeText(" Z")
+        XCTAssertTrue("\(note.value ?? "")".hasSuffix("a cappella. Z"), "the typing did not reach the Script note: \(note.value ?? "")")
+        XCTAssertTrue(clearOfTheKeyboard(), "typing left the Script note ending at y \(below.frame.maxY), under the keyboard's top")
+    }
+
     /// The colour of a point of the app's screen, near enough to compare by eye. An iPad on its side still takes its picture upright,
     /// so the app's top is the picture's right and the app's left is the picture's top.
     private func colour(in picture: XCUIScreenshot, _ app: XCUIApplication, x: CGFloat, y: CGFloat) -> [Int] {

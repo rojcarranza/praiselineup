@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: Switch
 
@@ -162,7 +163,15 @@ struct PETextField: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var multilineField = 0
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if multiline {
+            field.modifier(PERisesAboveKeyboard(focused: focused))
+        } else {
+            field
+        }
+    }
+
+    private var field: some View {
         VStack(alignment: .leading, spacing: PESpace.s3) {
             if let label { Text(label).peText(.footnote, color: PEColor.textSecondary) }
             Group {
@@ -185,6 +194,24 @@ struct PETextField: View {
             if let message = error ?? helper {
                 Text(message).peText(.caption, color: error != nil ? PEColor.danger : PEColor.textSecondary)
             }
+        }
+    }
+}
+
+/// Once the keyboard is up, scrolls a field in use the least it takes to clear the keyboard. The system does this for a single-line field and for a
+/// multi-line one on an iPhone or an upright iPad, but on an iPad on its side it leaves a multi-line field under the keyboard until the first key
+/// (PREB-47). It moves to a mark just past the field's end, not to the whole field: one too tall for the room above the keyboard keeps showing the caret a tap leaves there.
+private struct PERisesAboveKeyboard: ViewModifier {
+    let focused: Bool
+    @State private var end = UUID()
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { page in
+            content
+                .background(alignment: .bottom) { Color.clear.frame(height: 1).id(end).offset(y: PESpace.s4) }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    if focused { withAnimation(PEMotion.easeOutFast) { page.scrollTo(end) } }
+                }
         }
     }
 }
