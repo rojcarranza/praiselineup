@@ -98,7 +98,7 @@ struct PadShell: View {
             NavigationSplitView(columnVisibility: $libraryColumns) {
                 PadSidebar(section: $section)
             } content: {
-                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { id } else { nil } }) { libraryPath = [$0] }
+                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { libraryPath = [$0] }
                     .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
@@ -125,7 +125,7 @@ struct PadShell: View {
                 PadSidebar(section: $section)
             } content: {
                 NavigationStack(path: columnPath) {
-                    SundayScreen(selection: sundaySong, onOpen: { route in
+                    SundayScreen(selection: sundaySong.map(store.currentSongID), onOpen: { route in
                         switch route {
                         // One song, at the front: the detail shows the first song in the path.
                         case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }

@@ -44,7 +44,11 @@ struct SongScreen: View {
         _currentID = State(initialValue: songID)
     }
 
-    private var current: Song? { inLineup ? store.lineupSong(currentID) ?? store.song(currentID) : store.song(currentID) }
+    /// Read by the id the song goes by now: the chart can open just before the song's first save is answered, and the answer renames it.
+    private var current: Song? {
+        let id = store.currentSongID(currentID)
+        return inLineup ? store.lineupSong(id) ?? store.song(id) : store.song(id)
+    }
 
     var body: some View {
         if let song = current {

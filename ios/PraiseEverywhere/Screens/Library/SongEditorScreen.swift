@@ -17,7 +17,8 @@ struct SongEditorScreen: View {
     @State private var width: CGFloat = 0
     @FocusState private var typing: Bool
 
-    private var existing: Song? { songID.flatMap(store.song) }
+    /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
+    private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
 
@@ -197,8 +198,8 @@ struct SongEditorScreen: View {
     }
 
     @ViewBuilder private var history: some View {
-        if let songID {
-            let revisions = store.revisions(of: songID)
+        if let existing {
+            let revisions = store.revisions(of: existing.id)
             if !revisions.isEmpty {
                 PEListGroup(header: "Revision history", inset: false) {
                     ForEach(revisions) { revision in

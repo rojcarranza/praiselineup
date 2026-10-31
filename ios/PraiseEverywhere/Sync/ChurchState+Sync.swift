@@ -94,8 +94,12 @@ extension ChurchState {
         sync?.songVersions[id] = 1
     }
 
-    /// The id a song goes by now: a sheet opened just before a song's first save still holds the local id the server then replaced.
-    func currentSongID(_ id: String) -> String { sync?.renamedSongs?[id] ?? id }
+    /// The id a song goes by now: a screen opened just before a song's first save was answered still holds the local id the server then
+    /// replaced. A local id comes from the title, so a later song can take it, and then it names that song.
+    func currentSongID(_ id: String) -> String {
+        guard let new = sync?.renamedSongs?[id], song(id) == nil else { return id }
+        return new
+    }
 
     mutating func renameSong(_ old: String, to new: String) {
         var renamed = sync?.renamedSongs ?? [:]
