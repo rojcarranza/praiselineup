@@ -142,13 +142,43 @@ extension PESheetContent where Footer == EmptyView {
 
 enum PESheetDetent { case auto, medium, large }
 
+extension PESheetDetent {
+    /// The sheet's height for a keyboard whose top is at `keyboardTop` (nil while none is up) that stops short of the system's lower top floor.
+    /// With the keyboard up, a large sheet rises to one of two floors, 42 or 76 points from the screen's top, by whether the app has turned since launch;
+    /// a sheet below both sits on the keyboard in one place (task PREB-48). 76 is the lower floor measured on iOS 27.0 and 27.2.
+    static func height(clearOfKeyboardTop keyboardTop: CGFloat?) -> CGFloat {
+        min(keyboardTop == nil ? 640 : 600, (keyboardTop ?? .infinity) - 76)
+    }
+}
+
 extension View {
-    func peSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PESheetDetent = .medium, takesTyping: Bool = false, @ViewBuilder content: @escaping () -> Sheet) -> some View {
-        sheet(isPresented: isPresented) { content().peSheetPresentation(detent, takesTyping: takesTyping) }
+    /// Reports the top edge of the on-screen keyboard, or nil when none reaches the screen's bottom (hidden, or floating).
+    func onKeyboardTop(_ perform: @escaping (CGFloat?) -> Void) -> some View {
+        onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                  let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height else { return }
+            perform(end.minY < screen && end.maxY >= screen ? end.minY : nil)
+        }
+    }
+}
+
+/// Gives a sheet the height of `PESheetDetent.height(clearOfKeyboardTop:)`, following the keyboard.
+private struct KeyboardFittedDetent: ViewModifier {
+    @State private var keyboardTop: CGFloat?
+    func body(content: Content) -> some View {
+        content
+            .presentationDetents([.height(PESheetDetent.height(clearOfKeyboardTop: keyboardTop))])
+            .onKeyboardTop { keyboardTop = $0 }
+    }
+}
+
+extension View {
+    func peSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PESheetDetent = .medium, takesTyping: Bool = false, followsKeyboard: Bool = false, @ViewBuilder content: @escaping () -> Sheet) -> some View {
+        sheet(isPresented: isPresented) { content().peSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) }
     }
 
-    func peSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PESheetDetent = .medium, takesTyping: Bool = false, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
-        sheet(item: item) { content($0).peSheetPresentation(detent, takesTyping: takesTyping) }
+    func peSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PESheetDetent = .medium, takesTyping: Bool = false, followsKeyboard: Bool = false, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
+        sheet(item: item) { content($0).peSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard) }
     }
 
     /// A column's background, down to the bottom of the screen. As with a sheet, only a screen that takes typing leaves room for the keyboard;
@@ -160,11 +190,24 @@ extension View {
 
     /// Only a sheet that takes typing leaves room for the keyboard. On an iPad rotated after launch, once any keyboard has been up, UIKit
     /// goes on reporting one that is not there, and a sheet that made room for it would leave its body no height at all.
-    fileprivate func peSheetPresentation(_ detent: PESheetDetent, takesTyping: Bool) -> some View {
+    fileprivate func peSheetPresentation(_ detent: PESheetDetent, takesTyping: Bool, followsKeyboard: Bool) -> some View {
         ignoresSafeArea(takesTyping ? [] : .keyboard)
-            .presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
+            .modifier(SheetDetents(detent: detent, followsKeyboard: followsKeyboard))
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(PERadius.sheet)
             .presentationBackground(PEColor.surfaceRaised)
+    }
+}
+
+private struct SheetDetents: ViewModifier {
+    let detent: PESheetDetent
+    let followsKeyboard: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if followsKeyboard {
+            content.modifier(KeyboardFittedDetent())
+        } else {
+            content.presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
+        }
     }
 }

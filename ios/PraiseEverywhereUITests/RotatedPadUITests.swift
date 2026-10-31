@@ -159,6 +159,45 @@ final class RotatedPadUITests: XCTestCase {
         XCTAssertTrue(followed, "typing left the Script note ending at y \(below.frame.maxY), under the keyboard's top at y \(keyboard.frame.minY)")
     }
 
+    /// Intent (task PREB-48's goal): "On an iPad on its side, whether launched that way or turned, the New post sheet opens at the same place
+    /// every time with its Keep after 30 days row in full above the Post button." The system's form sheet takes one of two top floors with the keyboard
+    /// up, by whether the app has turned since launch; the second floor cuts the row off behind Post. Run alone on one simulator: a reading is a place.
+    private func newPostWithTheKeyboardUp(turnedAfterLaunch: Bool) -> (title: CGFloat, rowBottom: CGFloat, postTop: CGFloat) {
+        XCUIDevice.shared.orientation = turnedAfterLaunch ? .portrait : .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", "team", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launch()
+        if turnedAfterLaunch { XCUIDevice.shared.orientation = .landscapeLeft }
+        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
+        app.buttons["New post"].tap()
+        let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
+        let title = app.staticTexts["New post"], keep = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType != %d", "Keep after 30 days", XCUIElement.ElementType.staticText.rawValue)).firstMatch, post = app.buttons["Post to Sunday band"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 10), "New post did not show its Keep row")
+        func place() -> [CGFloat] { [title.frame.minY, keep.frame.midY, post.frame.minY] }
+        /// Settled: the keyboard's keys are on screen and the sheet has stopped moving for a moment.
+        var last = place(), steady = 0
+        let settled = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let now = place()
+            steady = now == last ? steady + 1 : 0
+            last = now
+            return keyboard.exists && keyboard.frame.minY < app.frame.maxY && steady >= 5
+        }, object: nil)], timeout: 20)
+        shoot("new-post-\(turnedAfterLaunch ? "turned" : "side")")
+        XCTAssertEqual(settled, .completed, "no settled New post with the keyboard up")
+        app.terminate()
+        // The row is 60 points tall with its switch in the middle, so the switch stands for the row's bottom edge.
+        return (last[0], last[1] + 30, last[2])
+    }
+
+    func testNewPostOpensAtOnePlaceWithItsKeepRowAbovePostOnAnIPadOnItsSide() {
+        let side = newPostWithTheKeyboardUp(turnedAfterLaunch: false)
+        let turned = newPostWithTheKeyboardUp(turnedAfterLaunch: true)
+        XCTAssertEqual(turned.title, side.title, accuracy: 1, "New post opened at y \(turned.title) after a turn and y \(side.title) on a launch on its side")
+        for (way, place) in [("on its side", side), ("turned", turned)] {
+            XCTAssertLessThanOrEqual(place.rowBottom, place.postTop - 8, "launched \(way), the Keep row ends at y \(place.rowBottom) behind Post at y \(place.postTop)")
+        }
+    }
+
     /// The colour of a point of the app's screen, near enough to compare by eye. An iPad on its side still takes its picture upright,
     /// so the app's top is the picture's right and the app's left is the picture's top.
     private func colour(in picture: XCUIScreenshot, _ app: XCUIApplication, x: CGFloat, y: CGFloat) -> [Int] {

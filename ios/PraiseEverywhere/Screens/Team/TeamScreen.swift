@@ -21,7 +21,7 @@ struct TeamScreen: View {
             .navigationSubtitle(store.churchName)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
-            .peSheet(isPresented: $composing, detent: .large, takesTyping: true) { NewPostSheet { composing = false } }
+            .peSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
             .confirmationDialog("Post by \(menuPost?.author ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost) { post in
                 PostMenu(post: post, confirming: $confirming)
             }
