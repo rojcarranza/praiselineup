@@ -631,23 +631,23 @@ final class AccessibilityAuditTests: XCTestCase {
         team.terminate()
     }
 
-    /// PREB-42: a word wider than the iPad's Library column stays whole, scaled down to fit it. The title is from the captain's own song
-    /// folder; it is typed as EditorUITests types a song, since no starter song has a word this long.
+    /// PREB-42: a word wider than the iPad's Library row stays whole, scaled down to fit it, where the system would break it. The title is
+    /// a hymn's; it is typed as EditorUITests types a song, since no starter song has a word this long.
     func testPadLibraryRowKeepsALongWordWhole() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPhone's row has room for this word")
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPhone opens a saved song on its own, not beside the Library")
         let app = launch(route: "song-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
         try XCTSkipUnless(editor.isHittable, "an iPad mini's Library opens over the editor; the iPad Pro's run shows the same row")
         editor.tap()
-        editor.typeText("{title: Great Is Thy Faithfulness}\n{lyricist: Thomas Chisholm}\n{copyright: Public domain}\n{key: D}\n{tempo: 72}\n{time: 3/4}\n[D]Great is Thy faithfulness")
+        editor.typeText("{title: Jesus Thy Blood and Righteousness}\n{lyricist: Nikolaus Zinzendorf}\n{copyright: Public domain}\n{key: D}\n{tempo: 72}\n{time: 4/4}\n[D]Jesus Thy blood and righteousness")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Church"].waitForExistence(timeout: 10), "the Library did not show beside the new song")
         app.buttons["Church"].tap()
-        let row = app.buttons["song-typed-greatisthyfaithfulness"]
+        let row = app.buttons["song-typed-jesusthybloodandrighteousness"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the Library did not show the typed song")
-        try assertShowsWhole(["Great", "Thy", "Faithfulness", "Thomas", "Chisholm"], in: row, of: app)
+        try assertShowsWhole(["Jesus", "Blood", "Righteousness", "Nikolaus", "Zinzendorf"], in: row, of: app)
     }
 
     /// Moves the page under the point by the distance. A slow drag held at its end stops there; a swipe coasts on and a fast drag can read as a tap.

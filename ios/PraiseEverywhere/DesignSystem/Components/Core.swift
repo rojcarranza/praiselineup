@@ -261,7 +261,7 @@ struct PEAvatar: View {
 // MARK: Whole words
 
 /// Text that breaks only between words. The system breaks a word wider than its line, and at the accessibility text sizes a narrow
-/// column has such words ("Faithfulness" in the iPad's Library), so there each word keeps one line and scales down to fit it (PREB-42).
+/// column has such words ("Righteousness" in the iPad's Library), so there each word keeps one line and scales down to fit it (PREB-42).
 /// Styled as a Text is, with `peText` or `font`. Below those sizes it is a Text.
 struct PEWholeWords: View {
     let text: String
