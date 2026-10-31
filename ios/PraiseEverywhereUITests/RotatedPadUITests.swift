@@ -70,4 +70,56 @@ final class RotatedPadUITests: XCTestCase {
         XCTAssertLessThan(app.frame.maxY - dock.frame.maxY, dock.frame.height, "the dock left the bottom of the screen")
         XCTAssertEqual(segment.frame.height, segmentHeight, accuracy: 1, "the chart's text changed size")
     }
+
+    /// Intent (task PREB-38's goal): "On an iPad rotated after launch, once a keyboard has been up, the sidebar's name card stays at the
+    /// bottom of the sidebar and the sidebar and list column backgrounds reach the bottom of the screen on every section."
+    func testTheNameCardAndColumnBackgroundsReachTheBottomOnEverySection() {
+        let app = chartOfASongTypedAfterRotating()
+        let sidebar = app.collectionViews["Sidebar"]
+        let card = app.buttons["Settings, Anna Visser"]
+        var problems: [String] = []
+
+        /// A column's background keeps one colour from the middle of the screen to its bottom edge; where it stopped short, another colour showed below.
+        func check(_ name: String) {
+            shoot("section-\(name)")
+            if app.frame.maxY - card.frame.maxY > card.frame.height { problems.append("\(name): the name card rose to y \(card.frame.minY)") }
+            let picture = XCUIScreen.main.screenshot()
+            let columns = [("sidebar", sidebar.frame.minX + 6), ("list column", sidebar.frame.maxX + 6)]
+            for (column, x) in columns where colour(in: picture, app, x: x, y: app.frame.midY - 200) != colour(in: picture, app, x: x, y: app.frame.maxY - 3) {
+                problems.append("\(name): the \(column)'s background stopped short of the bottom")
+            }
+        }
+        func open(_ section: String, title: String) {
+            sidebar.staticTexts[section].tap()
+            if !app.navigationBars[title].waitForExistence(timeout: 10) { problems.append("\(section) did not open") }
+            check(section)
+        }
+        func push(_ button: String, title: String) {
+            app.buttons[button].tap()
+            if !app.navigationBars[title].waitForExistence(timeout: 10) { problems.append("\(title) did not open") }
+            check(title)
+            app.buttons["BackButton"].tap()
+        }
+
+        open("Sunday", title: "This Sunday")
+        push("Edit team", title: "Schedule")
+        push("Edit lineup", title: "Lineup editor")
+        open("Tools", title: "Tools")
+        open("Team", title: "Sunday band")
+        open("Settings", title: "Settings")
+        open("Library", title: "Library")
+        XCTAssertEqual(problems, [], "the keyboard that is not there still moved the sidebar or a column")
+    }
+
+    /// The colour of a point of the app's screen, near enough to compare by eye. An iPad on its side still takes its picture upright,
+    /// so the app's top is the picture's right and the app's left is the picture's top.
+    private func colour(in picture: XCUIScreenshot, _ app: XCUIApplication, x: CGFloat, y: CGFloat) -> [Int] {
+        let image = picture.image.cgImage!
+        let scale = CGFloat(image.height) / app.frame.width
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(image, in: CGRect(x: -(app.frame.height - y) * scale, y: x * scale + 1 - CGFloat(image.height), width: CGFloat(image.width), height: CGFloat(image.height)))
+        return pixel.prefix(3).map { Int($0) / 8 }
+    }
 }
