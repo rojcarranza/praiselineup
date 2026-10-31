@@ -372,6 +372,25 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(store.state.customSongs.map(\.chordPro), [typed.chordPro, later.chordPro], "neither took the other's words")
     }
 
+    /// Intent (task PREB-35): "keeps showing its chart after the server answers its first save". An open chart holds the local id, which
+    /// leads to the church song until a later song with the same title takes that id. That song's chart then opens on its own words.
+    func testALocalIDLeadsToItsChurchSongUntilALaterSongTakesIt() async {
+        let (store, engine) = await leaderWithNoSongs()
+        _ = stubOneSongPerKey()
+        store.add(typed)
+        XCTAssertEqual(store.currentSongID(typed.id), typed.id, "nothing has been renamed yet")
+        await engine.syncNow()
+        XCTAssertEqual(store.currentSongID(typed.id), firstChurchSong, "the open chart finds the church song")
+
+        XCTAssertEqual(store.newSongID(ccli: nil, title: typed.title), typed.id, "the title's local id is free again")
+        var later = typed
+        later.chordPro = "{title: Holy}\n[G]Another song called Holy"
+        store.add(later)
+        XCTAssertEqual(store.currentSongID(typed.id), typed.id, "the later song's chart opens on the later song")
+        await engine.syncNow()
+        XCTAssertEqual(store.song(store.currentSongID(typed.id))?.chordPro, later.chordPro, "and follows it to its own church song")
+    }
+
     /// An edit made after the phone gave up: the server answers the repeat with the older copy it stored, and that copy must not
     /// replace the edit. It reaches the server as a change on the version the first save made.
     func testAnEditMadeAfterTheAppGaveUpOnTheFirstSaveReachesTheOneSong() async {

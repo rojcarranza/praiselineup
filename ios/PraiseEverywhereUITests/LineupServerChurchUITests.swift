@@ -2,11 +2,13 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PE_LINEUP_SERVER
-/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The six slow-connection tests also need
+/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The eight slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by PE_SLOW_RULES. Each test makes one test account and
-/// deletes it again. Two own task PREB-32's goal: "A song save the phone repeats after its 20-second timeout leaves one church song on
-/// the server, not two." The last two own task PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout
-/// leaves one Sunday on the server, not several."
+/// deletes it again. The two under "A save the phone gave up on" own task PREB-32's goal: "A song save the phone repeats after its
+/// 20-second timeout leaves one church song on the server, not two." The two under "A new Sunday's save the phone gave up on" own task
+/// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
+/// The last three own task PREB-35's goal: "A song a leader has just typed in a church on the server keeps showing its chart after the
+/// server answers its first save, instead of Song not found."
 final class LineupServerChurchUITests: XCTestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -45,6 +47,7 @@ final class LineupServerChurchUITests: XCTestCase {
 
     /// The church this leader made, its songs by id and this Sunday's lineup as the server keeps it.
     private struct Remote {
+        var church = ""
         var songs: [String: String] = [:]
         var tempos: [String: Int] = [:]
         var lineup: [(id: String, songID: String, title: String, tempo: Int?)] = []
@@ -57,6 +60,7 @@ final class LineupServerChurchUITests: XCTestCase {
         let me = api("GET", "me", token: token).1 as? [String: Any]
         let churches = (me?["churches"] as? [[String: Any]]) ?? (api("GET", "churches", token: token).1 as? [[String: Any]]) ?? []
         guard let church = (churches.first?["id"] as? String) ?? ((churches.first?["church"] as? [String: Any])?["id"] as? String) else { return out }
+        out.church = church
         for song in (api("GET", "churches/\(church)/songs", token: token).1 as? [[String: Any]]) ?? [] {
             if let id = song["id"] as? String, let title = song["title"] as? String { out.songs[id] = title; out.tempos[id] = song["tempo"] as? Int }
         }
@@ -151,6 +155,38 @@ final class LineupServerChurchUITests: XCTestCase {
 
     private func deleteAccount(_ id: String) {
         addTeardownBlock { [self] in api("DELETE", "me", token: token(id, name: "Anna Visser")) }
+    }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// What a swipe scrolls in the song editor: the screen on an iPhone. On an iPad the screen's middle is the Library's column.
+    private func editorScroller(_ app: XCUIApplication) -> XCUIElement {
+        isPad ? app.scrollViews.containing(.textView, identifier: "chart-editor").firstMatch : app
+    }
+
+    /// Add song, Type or paste: Evening Hymn at 72 BPM, ready to save.
+    private func typeEveningHymn(_ app: XCUIApplication) {
+        app.buttons["Add song"].tap()
+        let type = element(app, "Type or paste")
+        wait(type, 10, "Add song offers Type or paste")
+        type.tap()
+        let chart = app.textViews["chart-editor"]
+        wait(chart, 15, "the song editor opens")
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        for _ in 0..<6 where !copyright.isHittable { editorScroller(app).swipeUp() }
+        copyright.tap()
+        copyright.typeText("Public domain")
+        for _ in 0..<6 where !chart.isHittable { editorScroller(app).swipeDown() }
+        chart.tap()
+        chart.typeText("{title: Evening Hymn}\n{lyricist: John Newton}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}\n")
+    }
+
+    /// In the open song editor: the tempo one step up, then Save.
+    private func raiseTheTempoAndSave(_ app: XCUIApplication) {
+        let tempo = element(app, "editor-tempo")
+        for _ in 0..<6 where !(tempo.exists && tempo.isHittable) { editorScroller(app).swipeUp() }
+        app.buttons["Increase"].tap()
+        app.buttons["Save"].tap()
     }
 
     // MARK: The journey
@@ -313,12 +349,20 @@ final class LineupServerChurchUITests: XCTestCase {
     /// A song's save held past the app's 20-second timeout: the phone gives up and keeps it to send again, and then the server stores it.
     private static let pastTheTimeout = "POST /churches/[^/]+/songs$ 22"
 
-    /// From the lineup editor to the Library's church songs.
+    /// From the lineup editor to the Library's church songs. On an iPad, landscape shows the sidebar beside them.
     private func openChurchSongs(_ app: XCUIApplication) {
-        app.navigationBars.buttons.firstMatch.tap()
-        let tab = app.tabBars.buttons["Library"]
-        wait(tab, 15, "the Library's tab is there")
-        tab.tap()
+        if isPad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Library'")).firstMatch
+            wait(row, 15, "the sidebar offers the Library")
+            row.tap()
+        } else {
+            app.navigationBars.buttons.firstMatch.tap()
+            let tab = app.tabBars.buttons["Library"]
+            wait(tab, 15, "the Library's tab is there")
+            tab.tap()
+        }
         wait(app.buttons["Church"], 15, "the Library opens")
         app.buttons["Church"].tap()
     }
@@ -360,19 +404,7 @@ final class LineupServerChurchUITests: XCTestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         openChurchSongs(app)
-        app.buttons["Add song"].tap()
-        let type = element(app, "Type or paste")
-        wait(type, 10, "Add song offers Type or paste")
-        type.tap()
-        let chart = app.textViews["chart-editor"]
-        wait(chart, 15, "the song editor opens")
-        let copyright = app.textFields["Public domain, or © and the publisher"]
-        for _ in 0..<6 where !copyright.isHittable { app.swipeUp() }
-        copyright.tap()
-        copyright.typeText("Public domain")
-        for _ in 0..<6 where !chart.isHittable { app.swipeDown() }
-        chart.tap()
-        chart.typeText("{title: Evening Hymn}\n{lyricist: John Newton}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}\n")
+        typeEveningHymn(app)
 
         try hold(Self.pastTheTimeout)
         app.buttons["Save"].tap()
@@ -382,10 +414,7 @@ final class LineupServerChurchUITests: XCTestCase {
 
         // The phone has given up on that save. The leader edits the song, then the next try is answered at once.
         app.buttons["Edit song"].tap()
-        let tempo = element(app, "editor-tempo")
-        for _ in 0..<6 where !(tempo.exists && tempo.isHittable) { app.swipeUp() }
-        app.buttons["Increase"].tap()
-        app.buttons["Save"].tap()
+        raiseTheTempoAndSave(app)
         wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
         shoot("edit-1-edited-after-phone-gave-up")
         try hold("")
@@ -491,5 +520,102 @@ final class LineupServerChurchUITests: XCTestCase {
         shoot("sunday-note-schedule")
         XCTAssertEqual(remote(session).sundays.map(\.scriptNote), ["Pray first"], "the repeated save made another Sunday, or the server's older copy replaced the note")
         XCTAssertEqual(scheduleCards(app), 1, "the Schedule lists the Sunday more than once")
+    }
+
+    // MARK: An open screen when the first save's answer renames the song
+
+    /// A first save held long enough to open another screen, under the app's 20-second timeout.
+    private static let longEnoughToOpenAScreen = "POST /churches/[^/]+/songs$ 17"
+
+    /// The chart opens under the song's local id, and the first save's answer gives the song the server's id. No slow connection is
+    /// needed. The chart stays, its dock saves this person's setting on the church song, and Edit changes that one song.
+    func testATypedSongKeepsItsChartAfterItsFirstSave() {
+        let id = "lineup-chart-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        openChurchSongs(app)
+        typeEveningHymn(app)
+        app.buttons["Save"].tap()
+        // On a good connection the answer comes within seconds of Save, as soon as this test can look at the chart.
+        waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
+        let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
+        shoot("chart-1-after-first-save")
+        XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the song the server's id")
+        wait(app.buttons["Key, G"], 15, "the chart lost its dock")
+        XCTAssertTrue(app.staticTexts["Evening Hymn"].exists, "the chart lost its title")
+
+        app.buttons["Lyrics"].tap()
+        wait(app.staticTexts["Lyrics only"], 5, "the chart shows lyrics only")
+        waitForServer(session, "the lyrics-only setting") { server in
+            (api("GET", "churches/\(server.church)/songs/\(server.songs.keys.first ?? "")/prefs", token: session).1 as? [String: Any])?["lyricsOnly"] as? Bool == true
+        }
+
+        app.buttons["Edit song"].tap()
+        raiseTheTempoAndSave(app)
+        wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
+        shoot("chart-2-edited")
+        waitForServer(session, "the edited tempo") { $0.tempos.values.contains(73) }
+        XCTAssertEqual(remote(session).songs.values.sorted(), ["Evening Hymn"], "the edit made another church song")
+        XCTAssertTrue(app.staticTexts["Lyrics only"].exists, "the chart lost this person's setting")
+
+        if !isPad { app.navigationBars.buttons.firstMatch.tap() }
+        wait(app.staticTexts["1 song"], 15, "the Library lists the song once")
+        shoot("chart-3-library")
+    }
+
+    /// The leader opens Edit while the first save is on its way, so the answer renames the song under the open editor. Its Save changes
+    /// that one song rather than making a new one.
+    func testAnEditorOpenWhenTheFirstSaveAnswersChangesTheOneSong() throws {
+        try XCTSkipIf(env["PE_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-open-editor-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        openChurchSongs(app)
+        typeEveningHymn(app)
+        try hold(Self.longEnoughToOpenAScreen)
+        app.buttons["Save"].tap()
+        wait(app.buttons["Key, G"], 15, "the new song's chart opens")
+        app.buttons["Edit song"].tap()
+        wait(app.textViews["chart-editor"], 15, "the song editor opens")
+        XCTAssertTrue(remote(session).songs.isEmpty, "the editor opened after the first save reached the server")
+
+        waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
+        Thread.sleep(forTimeInterval: 2) // the answer reaches the phone
+        shoot("editor-1-open-after-first-save")
+        raiseTheTempoAndSave(app)
+        wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
+        shoot("editor-2-saved")
+        waitForServer(session, "the edited tempo") { $0.tempos.values.contains(73) }
+        Thread.sleep(forTimeInterval: 3) // a second song would have followed in the same round
+        let after = remote(session)
+        XCTAssertEqual(after.songs.values.sorted(), ["Evening Hymn"], "the open editor's Save made another church song")
+        XCTAssertEqual(after.tempos.values.sorted(), [73], "the edit did not reach the one song")
+    }
+
+    /// A chart opened from This Sunday reads the lineup's version of the song: a starter hymn's chart, opened while the hymn's first
+    /// save is on its way, stays after the answer gives the hymn the church song's id.
+    func testAChartOpenedFromThisSundayKeepsShowingAfterTheHymnsFirstSave() throws {
+        try XCTSkipIf(env["PE_SLOW_RULES"] == nil, "needs the slow proxy")
+        let id = "lineup-sunday-\(UUID().uuidString.prefix(8))"
+        deleteAccount(id)
+        let app = leaderOnTheEditor(id)
+        let session = token(id, name: "Anna Visser")
+        try hold(Self.longEnoughToOpenAScreen)
+        add("add-grace", app)
+        wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
+        app.navigationBars.buttons.firstMatch.tap()
+        let row = element(app, "song-grace")
+        wait(row, 15, "This Sunday lists the hymn")
+        row.tap()
+        wait(app.buttons["Key, G"], 15, "the hymn's chart opens")
+        XCTAssertTrue(remote(session).songs.isEmpty, "the chart opened after the first save reached the server")
+
+        waitForServer(session, "the hymn's first save") { $0.songs.values.contains("Amazing Grace") }
+        let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
+        shoot("sunday-chart-after-first-save")
+        XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the hymn the church song's id")
+        XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its dock")
     }
 }
