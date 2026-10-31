@@ -1,0 +1,94 @@
+import XCTest
+
+/// Intent (task PREB-46's goal): "On an iPad, tapping Notifications in Settings opens the Notifications page, upright and on its side,
+/// and any other Settings row that links to a page does the same." Those rows are Notifications and Design system, and Design system's
+/// own rows link through the same route. The iPhone reaches them through its own stack, so it walks them too.
+final class SettingsRowsUITests: XCTestCase {
+    private var problems: [String] = []
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+    }
+
+    private func launch(_ route: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+        app.launch()
+        return app
+    }
+
+    private func shoot(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PE_SHOTS_DIR"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    /// Taps a row, looks inside its page, then goes back. A row that does not open is noted and the walk goes on, so one run names every row that fails.
+    private func open(_ title: String, from parent: String, in app: XCUIApplication, _ way: String, inside: () -> Void = {}) {
+        // A row reads its title, then whatever else it shows: "Notifications, Off", "Feed, PostCard".
+        let row = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, "\(title), ")).firstMatch
+        guard row.waitForExistence(timeout: 10) else { problems.append("\(way): \(parent) has no \(title) row"); return }
+        row.tap()
+        guard app.navigationBars[title].waitForExistence(timeout: 10) else {
+            shoot("\(way)-\(title)-did-not-open")
+            problems.append("\(way): \(title) did not open")
+            return
+        }
+        shoot("\(way)-\(title)")
+        inside()
+        app.buttons["BackButton"].tap()
+        if !app.navigationBars[parent].waitForExistence(timeout: 10) { problems.append("\(way): Back from \(title) did not reach \(parent)") }
+    }
+
+    private func walkTheRows(in app: XCUIApplication, _ way: String) {
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        open("Notifications", from: "Settings", in: app, way) {
+            if !app.switches["Lineup published"].waitForExistence(timeout: 5) { problems.append("\(way): the Notifications page shows no switches") }
+        }
+        open("Design system", from: "Settings", in: app, way) {
+            for group in ["Colours and type", "Core", "Forms", "Lists", "Navigation", "Music", "Feedback", "Feed"] {
+                open(group, from: "Design system", in: app, way)
+            }
+        }
+    }
+
+    func testTheRowsOpenTheirPagesUprightAndAfterTurningOnItsSide() {
+        let app = launch("settings")
+        walkTheRows(in: app, "upright")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        walkTheRows(in: app, "turned")
+        XCTAssertEqual(problems, [], "a Settings row did not open its page")
+    }
+
+    /// Started on its side, on another section, and into Settings through the sidebar, as a person gets there.
+    func testTheRowsOpenTheirPagesOnAnIPadStartedOnItsSide() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the sidebar is the iPad's")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("team")
+        let sidebar = app.collectionViews["Sidebar"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 15), "the sidebar did not show")
+        sidebar.staticTexts["Settings"].tap()
+        walkTheRows(in: app, "on-its-side")
+        XCTAssertEqual(problems, [], "a Settings row did not open its page")
+    }
+
+    /// A page left open when a person moves to another section is gone when they come back, and its row still opens it once: one Back returns to Settings.
+    func testARowOpensItsPageOnceAfterLeavingSettingsWithThePageOpen() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the sidebar is the iPad's")
+        let app = launch("settings")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        let notifications = app.buttons.matching(NSPredicate(format: "label == 'Notifications' OR label BEGINSWITH 'Notifications, '")).firstMatch
+        notifications.tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10), "Notifications did not open")
+        let sidebar = app.collectionViews["Sidebar"]
+        sidebar.staticTexts["Team"].tap()
+        XCTAssertTrue(app.navigationBars["Sunday band"].waitForExistence(timeout: 10), "Team did not open")
+        sidebar.staticTexts["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "coming back did not show Settings")
+        notifications.tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10), "Notifications did not open again")
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "one Back did not return to Settings")
+    }
+}

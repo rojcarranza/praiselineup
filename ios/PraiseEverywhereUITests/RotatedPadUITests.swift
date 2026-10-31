@@ -95,7 +95,8 @@ final class RotatedPadUITests: XCTestCase {
             check(section)
         }
         func push(_ button: String, title: String) {
-            app.buttons[button].tap()
+            // A Settings row reads its title, then whatever else it shows: "Notifications, Off".
+            app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", button, "\(button), ")).firstMatch.tap()
             if !app.navigationBars[title].waitForExistence(timeout: 10) { problems.append("\(title) did not open") }
             check(title)
             app.buttons["BackButton"].tap()
@@ -107,6 +108,8 @@ final class RotatedPadUITests: XCTestCase {
         open("Tools", title: "Tools")
         open("Team", title: "Sunday band")
         open("Settings", title: "Settings")
+        push("Notifications", title: "Notifications")
+        push("Design system", title: "Design system")
         open("Library", title: "Library")
         XCTAssertEqual(problems, [], "the keyboard that is not there still moved the sidebar or a column")
     }
