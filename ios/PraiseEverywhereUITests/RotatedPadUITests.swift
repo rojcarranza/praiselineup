@@ -162,7 +162,9 @@ final class RotatedPadUITests: XCTestCase {
     /// Intent (task PREB-48's goal): "On an iPad on its side, whether launched that way or turned, the New post sheet opens at the same place
     /// every time with its Keep after 30 days row in full above the Post button." The system's form sheet takes one of two top floors with the keyboard
     /// up, by whether the app has turned since launch; the second floor cuts the row off behind Post. Run alone on one simulator: a reading is a place.
-    private func newPostWithTheKeyboardUp(turnedAfterLaunch: Bool) -> (title: CGFloat, rowBottom: CGFloat, postTop: CGFloat) {
+    /// Task PRE-58's goal holds it to the same on the smallest iPad: "On an iPad mini on its side, the New post sheet opens with its Keep after 30 days row in
+    /// full above the Post button and the keyboard, using a short-sheet layout such as Post in the title row."
+    private func newPostWithTheKeyboardUp(turnedAfterLaunch: Bool) -> (title: CGFloat, rowTop: CGFloat, rowBottom: CGFloat, postTop: CGFloat, postBottom: CGFloat, keyboardTop: CGFloat) {
         XCUIDevice.shared.orientation = turnedAfterLaunch ? .portrait : .landscapeLeft
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", "team", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
@@ -173,7 +175,7 @@ final class RotatedPadUITests: XCTestCase {
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
         let title = app.staticTexts["New post"], keep = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType != %d", "Keep after 30 days", XCUIElement.ElementType.staticText.rawValue)).firstMatch, post = app.buttons["Post to Sunday band"]
         XCTAssertTrue(keep.waitForExistence(timeout: 10), "New post did not show its Keep row")
-        func place() -> [CGFloat] { [title.frame.minY, keep.frame.midY, post.frame.minY] }
+        func place() -> [CGFloat] { [title.frame.minY, keep.frame.midY, post.frame.minY, post.frame.maxY, keyboard.frame.minY] }
         /// Settled: the keyboard's keys are on screen and the sheet has stopped moving for a moment.
         var last = place(), steady = 0
         let settled = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -186,16 +188,43 @@ final class RotatedPadUITests: XCTestCase {
         XCTAssertEqual(settled, .completed, "no settled New post with the keyboard up")
         app.terminate()
         // The row is 60 points tall with its switch in the middle, so the switch stands for the row's bottom edge.
-        return (last[0], last[1] + 30, last[2])
+        return (last[0], last[1] - 30, last[1] + 30, last[2], last[3], last[4])
     }
 
-    func testNewPostOpensAtOnePlaceWithItsKeepRowAbovePostOnAnIPadOnItsSide() {
+    func testNewPostOpensAtOnePlaceWithItsKeepRowInFullOnAnIPadOnItsSide() {
         let side = newPostWithTheKeyboardUp(turnedAfterLaunch: false)
         let turned = newPostWithTheKeyboardUp(turnedAfterLaunch: true)
         XCTAssertEqual(turned.title, side.title, accuracy: 1, "New post opened at y \(turned.title) after a turn and y \(side.title) on a launch on its side")
         for (way, place) in [("on its side", side), ("turned", turned)] {
-            XCTAssertLessThanOrEqual(place.rowBottom, place.postTop - 8, "launched \(way), the Keep row ends at y \(place.rowBottom) behind Post at y \(place.postTop)")
+            XCTAssertLessThanOrEqual(place.rowBottom, place.keyboardTop - 8, "launched \(way), the Keep row ends at y \(place.rowBottom) behind the keyboard at y \(place.keyboardTop)")
+            // The body's visible area ends 8 points above Post. Where a sheet has no room for Post under the row (the iPad mini), Post sits above it, in the title row.
+            XCTAssertTrue(place.rowBottom <= place.postTop - 8 || place.postBottom <= place.rowTop, "launched \(way), the Keep row at y \(place.rowTop) to \(place.rowBottom) is behind Post at y \(place.postTop) to \(place.postBottom)")
         }
+    }
+
+    /// Intent (task PRE-58's goal, as above): the row in full is for use, so with the keyboard still up a leader types, keeps the request and posts it.
+    func testAPrayerRequestKeptWithTheKeyboardUpReachesTheFeedOnAnIPadOnItsSide() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", "team", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launch()
+        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 10), "the Team tab did not open")
+        app.buttons["New post"].tap()
+        let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 10), "New post did not open")
+        text.tap()
+        text.typeText("Please pray for my exam on Thursday.")
+        let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
+        XCTAssertTrue(keyboard.exists && keyboard.frame.minY < app.frame.maxY, "no on-screen keyboard came up for New post")
+        let keep = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType != %d", "Keep after 30 days", XCUIElement.ElementType.staticText.rawValue)).firstMatch
+        XCTAssertTrue(keep.isHittable, "the Keep switch is out of reach at y \(keep.frame.minY), with the keyboard at y \(keyboard.frame.minY)")
+        keep.tap()
+        XCTAssertEqual("\(keep.value ?? "")", "1", "the Keep switch did not turn on")
+        let post = app.buttons["Post to Sunday band"]
+        XCTAssertTrue(post.isHittable, "Post is out of reach at y \(post.frame.minY), with the keyboard at y \(keyboard.frame.minY)")
+        post.tap()
+        XCTAssertTrue(app.staticTexts["Please pray for my exam on Thursday."].waitForExistence(timeout: 5), "the request did not reach the feed")
+        XCTAssertTrue(app.staticTexts["Kept"].exists, "the feed does not show the request as kept")
     }
 
     /// The colour of a point of the app's screen, near enough to compare by eye. An iPad on its side still takes its picture upright,

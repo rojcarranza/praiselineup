@@ -115,6 +115,8 @@ struct PETabBar: View {
 struct PESheetContent<Content: View, Footer: View>: View {
     let title: String
     var onClose: (() -> Void)?
+    /// For a sheet too short to keep a footer under its body: the footer sits between the title and the close button, and the sheet gives up its spare padding.
+    var footerInTitleRow = false
     @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
 
@@ -122,14 +124,15 @@ struct PESheetContent<Content: View, Footer: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: PESpace.s4) {
                 Text(title).peText(.title3).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if footerInTitleRow { footer() }
                 if let onClose { PEIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }
-            .padding(.leading, 20).padding(.trailing, PESpace.s5).padding(.top, PESpace.s8).padding(.bottom, PESpace.s4)
+            .padding(.leading, 20).padding(.trailing, PESpace.s5).padding(.top, footerInTitleRow ? PESpace.s5 : PESpace.s8).padding(.bottom, footerInTitleRow ? PESpace.s2 : PESpace.s4)
             ScrollView { content().padding(.horizontal, 20).padding(.top, PESpace.s2).padding(.bottom, PESpace.s4).frame(maxWidth: .infinity, alignment: .leading) }
             let f = footer()
-            if Footer.self != EmptyView.self { f.padding(.horizontal, 20).padding(.top, PESpace.s4) }
+            if Footer.self != EmptyView.self, !footerInTitleRow { f.padding(.horizontal, 20).padding(.top, PESpace.s4) }
         }
-        .padding(.bottom, PESpace.s4)
+        .padding(.bottom, footerInTitleRow ? 0 : PESpace.s4)
         .background(PEColor.surfaceRaised)
     }
 }
