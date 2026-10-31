@@ -155,6 +155,11 @@ struct PEBadge: View {
     var tone: PEBadgeTone = .neutral
     var icon: String?
     var compact = false
+    @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
+
+    private var minHeight: CGFloat { compact ? 18 : 22 }
+    /// A capsule on one line. Its corners grow with the text and no further, so a badge that wraps at the largest text sizes keeps its words inside them (PREB-49).
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: minHeight / 2 * max(textScale, 1), style: .continuous) }
 
     /// The neutral and warning badges write in the text colour: the bundle's text-secondary on surface-sunken (4.2:1) and
     /// warning-soft-text on warning-soft (4.2:1) sit under WCAG AA for badge-sized text, which the accessibility audit measures.
@@ -177,9 +182,9 @@ struct PEBadge: View {
         }
         .foregroundStyle(colors.fg)
         .padding(.horizontal, PESpace.s4)
-        .frame(minHeight: compact ? 18 : 22)
-        .background(colors.bg, in: Capsule())
-        .overlay { if let b = colors.border { Capsule().strokeBorder(b, lineWidth: 1) } }
+        .frame(minHeight: minHeight)
+        .background(colors.bg, in: shape)
+        .overlay { if let b = colors.border { shape.strokeBorder(b, lineWidth: 1) } }
     }
 }
 

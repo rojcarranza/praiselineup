@@ -110,10 +110,10 @@ struct LineupEditorScreen: View {
         let layout = large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s3))
         return layout {
             Button { editing = entry } label: {
-                HStack(spacing: PESpace.s4) {
+                HStack(alignment: large ? .firstTextBaseline : .center, spacing: PESpace.s4) {
                     Text("\(i + 1)").font(PEText.mono.font).foregroundStyle(PEColor.textSecondary).fixedSize().frame(minWidth: 22)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(song.title).peText(.headline).lineLimit(large ? nil : 2).multilineTextAlignment(.leading)
+                        Text(song.title).peText(.headline).lineLimit(large ? nil : 2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         PEFlowLayout(alignment: .center, spacing: 6) {
                             PEBadge(text: keyChanged ? "Key \(played.key) · was \(song.key)" : "Key \(played.key)", tone: keyChanged ? .accent : .neutral, compact: true)
                             PEBadge(text: played.time, compact: true)
@@ -121,7 +121,7 @@ struct LineupEditorScreen: View {
                             if let arrangement = Self.arrangement(song) { PEBadge(text: arrangement, compact: true) }
                         }
                         if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
-                            Text("Note: \(note)").peText(.footnote, color: PEColor.textSecondary).lineLimit(large ? nil : 2).multilineTextAlignment(.leading)
+                            Text("Note: \(note)").peText(.footnote, color: PEColor.textSecondary).lineLimit(large ? nil : 2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
