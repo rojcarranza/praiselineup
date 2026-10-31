@@ -213,6 +213,50 @@ final class ChartFitTests: XCTestCase {
         XCTAssertFalse(ChartLineWrap.keepsWordsWhole(measured(section.lines[0], fitter, size: layout.size + 1).items, in: area.width), "a point larger still fits, at \(layout.size) pt")
     }
 
+    /// PREB-55: "At the largest system text size with the chart at its largest size, the song page fits the screen's width." A+ stops at
+    /// 30 pt, where It Is Well's "Whatever" is wider than an iPhone 18 Pro's column at that text size. A size set by hand stops where the
+    /// word fits, as a fitted size does, and at the default text size it stays as set.
+    func testASetSizeStopsWhereEveryWordFitsItsColumn() {
+        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let largestText = ChartFitter(sections: song.chart.sections, display: .identity, credits: song.credits, traits: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        let area = Self.iphoneChartArea
+        let layout = largestText.layout(in: area, smallest: 14, columns: 0, fit: false, fixedSize: ChartFitter.largestSize)
+        XCTAssertLessThan(layout.size, ChartFitter.largestSize, "the set size would make a word wider than its column")
+        func wordsFit(at size: CGFloat) -> Bool {
+            song.chart.sections.flatMap(\.lines).allSatisfy { ChartLineWrap.keepsWordsWhole(measured($0, largestText, size: size).items, in: area.width) }
+        }
+        XCTAssertTrue(wordsFit(at: layout.size), "at \(layout.size) pt")
+        XCTAssertFalse(wordsFit(at: layout.size + 1), "a point larger still fits, at \(layout.size) pt")
+        XCTAssertEqual(layout.pages.count, 1, "a set size scrolls instead of paging")
+        XCTAssertEqual(largestText.largestWholeSize(from: ChartFitter.largestSize, smallest: 14, columns: 0, in: area), layout.size, "the Display sheet's limit is the size the chart stops at")
+        XCTAssertEqual(largestText.layout(in: area, smallest: 14, columns: 0, fit: false, fixedSize: 20).size, 20, "a size that fits stays as set")
+        XCTAssertEqual(fitter(song).layout(in: area, smallest: 14, columns: 0, fit: false, fixedSize: ChartFitter.largestSize).size, ChartFitter.largestSize, "at the default text size the word fits")
+        XCTAssertEqual(largestText.layout(in: CGSize(width: 150, height: 600), smallest: 20, columns: 0, fit: false, fixedSize: ChartFitter.largestSize).size, 20, "never below the smallest size")
+    }
+
+    /// PREB-55: where a word is wider than its column even at the smallest size (20 pt at the largest text size, a narrow column), it
+    /// wraps inside the column, so the chart cannot make the page wider than the screen, and the fit counts the lines it takes.
+    @MainActor func testAWordWiderThanItsColumnWrapsInsideIt() {
+        let width: CGFloat = 200
+        var wrapped = false
+        for song in SampleChurch.songs {
+            for line in song.chart.sections.flatMap(\.lines) {
+                for lyricsOnly in [false, true] {
+                    let section = ChartSectionModel(lines: [line])
+                    let fitter = fitter([section], lyricsOnly: lyricsOnly, .accessibilityExtraExtraExtraLarge)
+                    wrapped = wrapped || !ChartLineWrap.keepsWordsWhole(measured(line, fitter, size: 20).items, in: width)
+                    let chart = PEChordChart(sections: [section], lyricsOnly: lyricsOnly, size: 20).environment(\.dynamicTypeSize, .accessibility5)
+                    let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+                    let context = "\(song.id) \"\(line.lyrics)\", lyrics only \(lyricsOnly)"
+                    XCTAssertLessThanOrEqual(drawn.width, width, context)
+                    let row = UIFontMetrics(forTextStyle: .body).scaledValue(for: 20, compatibleWith: fitter.traits)
+                    XCTAssertLessThanOrEqual(drawn.height, fitter.sectionHeight(section, size: 20, width: width) + row * 0.5, context)
+                }
+            }
+        }
+        XCTAssertTrue(wrapped, "no word was wider than the column, so this run proved nothing")
+    }
+
     func testLibrarySearchMatchesTitleArtistAndKey() {
         let songs = SampleChurch.songs
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "grace") }.map(\.id), ["grace"])

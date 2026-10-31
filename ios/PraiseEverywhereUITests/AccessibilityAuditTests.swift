@@ -453,6 +453,56 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-55: "At the largest system text size with the chart at its largest size, the song page fits the screen's width, so the title,
+    /// the writer and meter line and the chart show whole." A+ stops at 30 pt. It Is Well has the widest word at that size. 48 pt is the
+    /// launch state the task was filed from. Every text reports its own frame, off the screen too, so one reading covers the whole chart.
+    func testSongPageKeepsItsEdgesAtTheLargestTextAndChartSize() throws {
+        let states: [(route: String, title: String, meter: [String], state: String)] = [
+            ("song-well", "It Is Well with My Soul", ["4/4", "76 BPM"], "fit=0,size=30"),
+            ("song-well", "It Is Well with My Soul", ["4/4", "76 BPM"], "fit=0,size=30,lyricsOnly=1"),
+            ("song-vision", "Be Thou My Vision", ["3/4", "84 BPM"], "fit=0,size=30,lyricsOnly=1"),
+            ("song-holy", "Holy, Holy, Holy", ["4/4", "92 BPM"], "fit=0,size=48"),
+        ]
+        for page in states {
+            let app = launch(route: page.route, extra: ["-peState", page.state, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            defer { app.terminate() }
+            let title = app.staticTexts[page.title]
+            XCTAssertTrue(title.waitForExistence(timeout: 10), "\(page.route) did not open")
+            // The song page's margin on each side (SongScreen).
+            let margin: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 32 : 20
+            let left = title.frame.minX, right = app.frame.maxX - margin
+            var texts: [XCUIElementSnapshot] = []
+            func walk(_ element: XCUIElementSnapshot) {
+                if element.elementType == .staticText { texts.append(element) }
+                element.children.forEach(walk)
+            }
+            walk(try app.scrollViews.firstMatch.snapshot())
+            XCTAssertGreaterThan(texts.count, 20, "\(page.state): the chart did not show")
+            for text in texts {
+                XCTAssertGreaterThanOrEqual(text.frame.minX, left - 0.5, "\(page.route) \(page.state): \"\(text.label)\" starts past the page's margin")
+                XCTAssertLessThanOrEqual(text.frame.maxX, right + 0.5, "\(page.route) \(page.state): \"\(text.label)\" ends past the page's margin")
+            }
+            let shown = try wordsOnScreen()
+            for words in page.meter { XCTAssertTrue(shown.contains(words), "\(words) was cut; the screen showed: \(shown)") }
+        }
+    }
+
+    /// PREB-55: the chart stops short of a size set by hand when a word would not fit, so the Display sheet says the size it draws at,
+    /// A+ stops there, and the first A− makes the chart smaller.
+    func testDisplaySheetSaysTheSizeTheChartDraws() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad's column holds the word at this size")
+        let app = launch(route: "song-well", extra: ["-peState", "fit=0,size=30,sheet=display", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let size = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' points'")).firstMatch
+        XCTAssertTrue(size.waitForExistence(timeout: 10), "the Display sheet did not open")
+        let drawn = try XCTUnwrap(Int(size.label.prefix { $0.isNumber }))
+        XCTAssertLessThan(drawn, 30, "the sheet says the set size, not the one the chart draws")
+        XCTAssertFalse(app.buttons["Bigger text"].isEnabled, "A+ goes past the size where every word fits")
+        app.buttons["Smaller text"].tap()
+        XCTAssertTrue(app.staticTexts["\(drawn - 2) points"].waitForExistence(timeout: 5), "A− did not make the chart smaller")
+        XCTAssertTrue(app.buttons["Bigger text"].isEnabled, "A+ can go back up")
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

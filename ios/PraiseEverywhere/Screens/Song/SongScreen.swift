@@ -24,6 +24,7 @@ struct SongScreen: View {
     @State private var chartArea: CGSize = .zero
     @State private var headerHeight: CGFloat = 0
     @State private var layout = ChartLayout(size: 18, pages: [[[]]])
+    @State private var largestSize = ChartFitter.largestSize
     @State private var page = 0
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var scrollY: CGFloat = 0
@@ -91,9 +92,10 @@ struct SongScreen: View {
         // Too little room to fit anything (the drummer's panel on an iPhone): scroll at the smallest size instead of paging.
         let fit = prefs.fit && height >= Self.minimumFitHeight
         let fixed = prefs.fit ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
-        let new = fitter.layout(in: CGSize(width: width, height: max(height, 100)), smallest: smallest, columns: prefs.columns, fit: fit,
-                                fixedSize: fixed, tail: Self.readyBlock, pageInset: Self.pageDots)
+        let area = CGSize(width: width, height: max(height, 100))
+        let new = fitter.layout(in: area, smallest: smallest, columns: prefs.columns, fit: fit, fixedSize: fixed, tail: Self.readyBlock, pageInset: Self.pageDots)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
+        largestSize = fitter.largestWholeSize(from: ChartFitter.largestSize, smallest: smallest, columns: prefs.columns, in: area)
     }
 
     // MARK: Body
@@ -377,7 +379,7 @@ struct SongScreen: View {
         case .capo:
             CapoSheet(key: prefs.key ?? song.key, capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
         case .display:
-            DisplaySheet(songID: song.id, fittedSize: Int(layout.size), lyricsOnly: lyricsOnly(prefs), onClose: close)
+            DisplaySheet(songID: song.id, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs), onClose: close)
         case .chord(let name):
             ChordSheet(name: name, capo: prefs.capo, onClose: close)
         }

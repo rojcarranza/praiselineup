@@ -87,9 +87,9 @@ struct PEChordChart: View {
         let pieces = line.pieces(showingChords: hasChords)
         return PEChartLineLayout(pieces: pieces) {
             ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
-                if piece.chord != nil { chordView(piece.chord).fixedSize().accessibilityHidden(true) }
+                if piece.chord != nil { chordView(piece.chord).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true) }
                 readAsText(chord: piece.chord, text: piece.text, hasChords: hasChords) {
-                    lyricText(piece.text, hasChords: hasChords).fixedSize()
+                    lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
@@ -269,7 +269,11 @@ struct PEChartLineLayout: Layout {
     }
 
     private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        // A piece wider than the row takes the row's width and wraps, so it cannot push the page past the screen (PREB-55).
+        let sizes = subviews.map { subview in
+            let size = subview.sizeThatFits(.unspecified)
+            return size.width > width ? subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) : size
+        }
         var items: [ChartLineWrap.Item] = []
         var parts: [(chord: Int?, lyric: Int)] = []
         var next = 0

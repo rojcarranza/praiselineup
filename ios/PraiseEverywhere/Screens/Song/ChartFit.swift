@@ -31,8 +31,8 @@ struct ChartFitter {
     func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0) -> ChartLayout {
         let options = columns == 0 ? (area.width >= 600 ? [1, 2] : [1]) : [min(max(columns, 1), 2)]
         if !fit || fixedSize != nil {
-            let size = fixedSize ?? smallest
             let cols = columns == 0 ? 1 : options[0]
+            let size = largestWholeSize(from: fixedSize ?? smallest, smallest: smallest, columns: cols, in: area)
             return ChartLayout(size: size, pages: pages(size: size, count: cols, in: area, tail: 0, limitPages: 1))
         }
         var best: (size: CGFloat, cols: Int)?
@@ -51,6 +51,15 @@ struct ChartFitter {
 
     func fits(size: CGFloat, columns: Int, in area: CGSize, tail: CGFloat = 0) -> Bool {
         pages(size: size, count: columns, in: area, tail: tail).count <= 1 && keepsWordsWhole(size: size, width: columnWidth(size, count: columns, in: area))
+    }
+
+    /// The largest size from `size` down that keeps every word narrower than its column, never below `smallest`. A size a person set
+    /// stops here too: a word wider than the column would break, and at the smallest size it still does (PREB-55).
+    func largestWholeSize(from size: CGFloat, smallest: CGFloat, columns: Int, in area: CGSize) -> CGFloat {
+        var size = size
+        let count = max(columns, 1)
+        while size > smallest, !keepsWordsWhole(size: size, width: columnWidth(size, count: count, in: area)) { size -= 1 }
+        return size
     }
 
     /// A word wider than its column would have to break, so a size that makes one does not fit (PREB-43).
@@ -223,8 +232,15 @@ struct ChartFitter {
         // Otherwise it draws the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
         let pieces = line.pieces(showingChords: hasChords)
         var items = wrapItems(pieces, size: size, hasChords: hasChords)
-        var heights = pieces.map { $0.chord == nil ? lyricH : chordH + lyricH }
-        if let noteWidth { items.append(ChartLineWrap.Item(width: noteWidth)); heights.append(chipHeight) }
+        // A word or chord wider than the row wraps inside it, so it stands as many lines tall as it needs; a note wraps between its words.
+        func lines(_ itemWidth: CGFloat) -> CGFloat { max((itemWidth / width).rounded(.up), 1) }
+        var heights = zip(pieces, items).map { piece, item in (piece.chord == nil ? 0 : chordH * lines(item.chordWidth)) + lyricH * lines(item.width) }
+        if let noteWidth, let note = line.note {
+            items.append(ChartLineWrap.Item(width: noteWidth))
+            let noteFont = font("Newsreader-MediumItalic", size * 0.72, .caption1)
+            let wrapped = (note as NSString).boundingRect(with: CGSize(width: width - 16 - size * 0.6, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: noteFont], context: nil).height
+            heights.append(noteWidth > width ? chipHeight * (wrapped / noteFont.lineHeight).rounded() : chipHeight)
+        }
         var rows: [Int: CGFloat] = [:]
         for (i, placement) in ChartLineWrap.place(items, in: width).enumerated() { rows[placement.row] = max(rows[placement.row] ?? 0, heights[i]) }
         return rows.values.reduce(0, +) + bottom

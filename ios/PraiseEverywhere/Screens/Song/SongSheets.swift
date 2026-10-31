@@ -38,16 +38,17 @@ struct CapoSheet: View {
 /// Display: A−/A+ (which turns Fit to screen off for this song), columns, Fit to screen, Lyrics only and Show notes.
 struct DisplaySheet: View {
     let songID: String
-    let fittedSize: Int
+    /// The size the chart draws at, which stops short of the one set here when a word would not fit its column.
+    let size: Int
+    /// The largest size that keeps every word narrower than its column here.
+    let largest: Int
     let lyricsOnly: Bool
     var onClose: () -> Void
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
 
     private var prefs: SongPrefs { store.prefs(songID) }
-    private var size: Int { prefs.fit ? fittedSize : (prefs.size ?? fittedSize) }
     private var smallest: Int { settings.smallestTextSize }
-    private var largest: Int { Int(ChartFitter.largestSize) }
 
     var body: some View {
         PESheetContent(title: "Display", onClose: onClose) {
@@ -73,7 +74,7 @@ struct DisplaySheet: View {
 
     private var lyricsOnlyNow: Bool { prefs.lyricsOnly ?? lyricsOnly }
 
-    /// A−/A+ sets a fixed size for this song and turns Fit off (tech spec 9), never below the smallest text size.
+    /// A−/A+ sets a fixed size for this song and turns Fit off (tech spec 9), never below the smallest text size, nor above the largest that keeps every word whole.
     private func step(_ by: Int) {
         let new = min(max(size + by, smallest), largest)
         store.update(songID) { $0.fit = false; $0.size = new }
