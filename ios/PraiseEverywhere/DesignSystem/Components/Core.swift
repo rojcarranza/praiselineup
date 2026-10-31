@@ -158,7 +158,7 @@ struct PEBadge: View {
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
 
     private var minHeight: CGFloat { compact ? 18 : 22 }
-    /// A capsule on one line. Its corners grow with the text and no further, so a badge that wraps at the largest text sizes keeps its words inside them (PREB-49).
+    /// A capsule on one line. Its corners grow with the text and no further, so a badge that wraps at the largest text sizes keeps its words inside them (PREB-49). The one outlined badge is the one-word Starter, whose outline stays a capsule.
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: minHeight / 2 * max(textScale, 1), style: .continuous) }
 
     /// The neutral and warning badges write in the text colour: the bundle's text-secondary on surface-sunken (4.2:1) and
@@ -184,7 +184,7 @@ struct PEBadge: View {
         .padding(.horizontal, PESpace.s4)
         .frame(minHeight: minHeight)
         .background(colors.bg, in: shape)
-        .overlay { if let b = colors.border { shape.strokeBorder(b, lineWidth: 1) } }
+        .overlay { if let b = colors.border { Capsule().strokeBorder(b, lineWidth: 1) } }
     }
 }
 
