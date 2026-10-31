@@ -143,16 +143,19 @@ extension PESheetContent where Footer == EmptyView {
 enum PESheetDetent { case auto, medium, large }
 
 extension View {
-    func peSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PESheetDetent = .medium, @ViewBuilder content: @escaping () -> Sheet) -> some View {
-        sheet(isPresented: isPresented) { content().peSheetPresentation(detent) }
+    func peSheet<Sheet: View>(isPresented: Binding<Bool>, detent: PESheetDetent = .medium, takesTyping: Bool = false, @ViewBuilder content: @escaping () -> Sheet) -> some View {
+        sheet(isPresented: isPresented) { content().peSheetPresentation(detent, takesTyping: takesTyping) }
     }
 
-    func peSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PESheetDetent = .medium, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
-        sheet(item: item) { content($0).peSheetPresentation(detent) }
+    func peSheet<Item: Identifiable, Sheet: View>(item: Binding<Item?>, detent: PESheetDetent = .medium, takesTyping: Bool = false, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
+        sheet(item: item) { content($0).peSheetPresentation(detent, takesTyping: takesTyping) }
     }
 
-    fileprivate func peSheetPresentation(_ detent: PESheetDetent) -> some View {
-        presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
+    /// Only a sheet that takes typing leaves room for the keyboard. On an iPad rotated after launch, once any keyboard has been up, UIKit
+    /// goes on reporting one that is not there, and a sheet that made room for it would leave its body no height at all.
+    fileprivate func peSheetPresentation(_ detent: PESheetDetent, takesTyping: Bool) -> some View {
+        ignoresSafeArea(takesTyping ? [] : .keyboard)
+            .presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(PERadius.sheet)
             .presentationBackground(PEColor.surfaceRaised)

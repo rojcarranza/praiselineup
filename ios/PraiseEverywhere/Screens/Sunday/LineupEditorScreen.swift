@@ -45,13 +45,13 @@ struct LineupEditorScreen: View {
         .navigationTitle("Lineup editor")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: seed)
-        .peSheet(isPresented: $showAdd, detent: .large) {
+        .peSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
             AddToLineupSheet(songs: store.songs.filter { !lineup.contains($0.id) }, onClose: { showAdd = false }) { song in
                 showAdd = false
                 change { $0.entries.append(LineupEntry(songID: song.id)) }
             }
         }
-        .peSheet(item: $editing, detent: .large) { opened in
+        .peSheet(item: $editing, detent: .large, takesTyping: true) { opened in
             let id = store.currentSongID(opened.songID)
             if let song = store.song(id) {
                 LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, onClose: { editing = nil }) { saved in

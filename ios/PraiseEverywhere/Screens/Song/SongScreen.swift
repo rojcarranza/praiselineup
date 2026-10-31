@@ -125,6 +125,8 @@ struct SongScreen: View {
             .padding(.bottom, 8)
             .frame(maxWidth: .infinity)
         }
+        // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
+        .ignoresSafeArea(.keyboard)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let focus {
