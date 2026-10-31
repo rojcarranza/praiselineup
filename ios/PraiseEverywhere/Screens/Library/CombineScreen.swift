@@ -34,7 +34,7 @@ struct CombineScreen: View {
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-        .background(PEColor.bgApp)
+        .peScreenBackground(takesTyping: true)
         .navigationTitle("Combine songs")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

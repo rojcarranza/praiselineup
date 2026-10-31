@@ -41,7 +41,7 @@ struct SundayScreen: View {
             }
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground()
         .refreshable { await sync.syncNow() }
         .navigationTitle("This Sunday")
         .onAppear { connectivity.start() }

@@ -36,7 +36,7 @@ struct NotificationsScreen: View {
             }
             .padding(.vertical, PESpace.s4).padding(.bottom, PESpace.s9)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground()
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .task { await push.refreshAccess() }

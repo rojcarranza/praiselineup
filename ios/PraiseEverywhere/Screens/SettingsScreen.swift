@@ -113,7 +113,7 @@ struct SettingsScreen: View {
             }
             .padding(.vertical, PESpace.s4).padding(.bottom, PESpace.s9)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .peSheet(isPresented: $handingOver) { HandOverSheet { handingOver = false } }

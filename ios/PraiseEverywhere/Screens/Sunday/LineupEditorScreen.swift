@@ -41,7 +41,7 @@ struct LineupEditorScreen: View {
             }
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground(takesTyping: true)
         .navigationTitle("Lineup editor")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: seed)

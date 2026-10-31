@@ -26,7 +26,7 @@ struct ToolsScreen: View {
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground()
         .navigationTitle("Tools")
         .navigationBarTitleDisplayMode(.large)
         .onChange(of: segment, initial: true) { _, now in

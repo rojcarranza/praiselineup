@@ -37,7 +37,7 @@ struct GalleryScreen: View {
             }
             .padding(.top, PESpace.s4)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground()
         .navigationTitle("Design system")
         .navigationBarTitleDisplayMode(.large)
     }
@@ -54,7 +54,7 @@ struct GalleryGroupScreen: View {
             }
             .padding(PELayout.screenMargin)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground(takesTyping: true)
         .navigationTitle(group.title)
         .navigationBarTitleDisplayMode(.inline)
     }

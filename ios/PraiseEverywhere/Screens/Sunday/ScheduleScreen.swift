@@ -6,7 +6,7 @@ struct ScheduleScreen: View {
         ScrollView {
             ScheduleList().padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
-        .background(PEColor.bgApp)
+        .peScreenBackground()
         .navigationTitle("Schedule")
         .navigationBarTitleDisplayMode(.inline)
     }

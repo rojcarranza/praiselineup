@@ -37,7 +37,7 @@ struct SongEditorScreen: View {
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .scrollDismissesKeyboard(.interactively)
-        .background(PEColor.bgApp)
+        .peScreenBackground(takesTyping: true)
         .navigationTitle("Song editor")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

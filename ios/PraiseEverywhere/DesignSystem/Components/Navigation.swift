@@ -151,6 +151,13 @@ extension View {
         sheet(item: item) { content($0).peSheetPresentation(detent, takesTyping: takesTyping) }
     }
 
+    /// A column's background, down to the bottom of the screen. As with a sheet, only a screen that takes typing leaves room for the keyboard;
+    /// its background reaches past that room, so a keyboard that is not there (see below) leaves no band of another colour.
+    func peScreenBackground(_ colour: Color = PEColor.bgApp, takesTyping: Bool = false) -> some View {
+        background { colour.ignoresSafeArea() }
+            .ignoresSafeArea(takesTyping ? [] : .keyboard)
+    }
+
     /// Only a sheet that takes typing leaves room for the keyboard. On an iPad rotated after launch, once any keyboard has been up, UIKit
     /// goes on reporting one that is not there, and a sheet that made room for it would leave its body no height at all.
     fileprivate func peSheetPresentation(_ detent: PESheetDetent, takesTyping: Bool) -> some View {

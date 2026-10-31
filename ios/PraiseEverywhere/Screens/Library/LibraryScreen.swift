@@ -53,7 +53,7 @@ struct LibraryScreen: View {
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s8)
         }
         .refreshable { await sync.syncNow() }
-        .background(PEColor.bgApp)
+        .peScreenBackground(takesTyping: true)
         .navigationTitle("Library")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

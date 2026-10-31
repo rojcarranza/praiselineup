@@ -50,7 +50,6 @@ struct ImportReviewScreen: View {
             }
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s6)
         }
-        .background(PEColor.bgApp)
         .navigationTitle("Import songs")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
@@ -63,6 +62,7 @@ struct ImportReviewScreen: View {
                 .background(PEColor.bgApp.opacity(0.94))
             }
         }
+        .peScreenBackground()
     }
 
     /// "Matt Redman · Key C · also in G · 2 files"

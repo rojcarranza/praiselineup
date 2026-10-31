@@ -110,7 +110,7 @@ struct PadShell: View {
                         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
                         case nil:
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
-                                .background(PEColor.surfaceCard)
+                                .peScreenBackground(PEColor.surfaceCard)
                         }
                     }
                     // The leader's Edit on a song's chart pushes the song editor over it in this column.
@@ -158,7 +158,7 @@ struct PadShell: View {
                             SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
                         } else {
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the lineup to see its chart.") }
-                                .background(PEColor.surfaceCard)
+                                .peScreenBackground(PEColor.surfaceCard)
                         }
                     }
                     .navigationDestination(for: LibraryRoute.self) { route in
@@ -216,10 +216,10 @@ struct PadSidebar: View {
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
-            .background(PEColor.surfaceSunken)
             .safeAreaInset(edge: .bottom) {
                 if !typeSize.isAccessibilitySize { nameCard.padding(PESpace.s5) }
             }
+            .peScreenBackground(PEColor.surfaceSunken)
             // Only at the largest text size does "Settings", the longest section name, need more room; every point comes off the page beside the sidebar.
             .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
     }

@@ -16,7 +16,7 @@ struct TeamScreen: View {
 
     var body: some View {
         page
-            .background(PEColor.bgApp)
+            .peScreenBackground()
             .navigationTitle(store.teamName)
             .navigationSubtitle(store.churchName)
             .navigationBarTitleDisplayMode(.large)
