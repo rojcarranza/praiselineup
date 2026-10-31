@@ -135,8 +135,8 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         // PREB-34: the element check reads a picture of the screen. In one audit with the Dynamic Type check, it runs before or
         // after that check as the simulator's test daemon happens to order them, on any iPad and whatever tests ran before. Run
-        // after it, on the forms gallery, whose ChordPro box that check leaves taller, it reports two texts with no element,
-        // though alone it passes on that page both before and after. So it runs alone and first, on the page as it opened.
+        // after it, on the forms gallery, it reported two texts with no element while that check left the ChordPro box at its
+        // tallest (PREB-40 fixed the box). It runs alone and first, so what it reads is the page as it opened.
         if types.contains(.elementDetection) { try app.performAccessibilityAudit(for: .elementDetection, judge) }
         try app.performAccessibilityAudit(for: types.subtracting(.elementDetection), judge)
         return findings
@@ -189,6 +189,51 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         XCTAssertGreaterThan(keyButtonHeight("UICTContentSizeCategoryAccessibilityXL"), keyButtonHeight("UICTContentSizeCategorySmall"),
                              "the dock did not grow with the system text size")
+    }
+
+    /// Waits for a multi-line field to reach a height, since it is made anew once the text size has changed.
+    private func reaches(_ field: XCUIElement, height: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in abs(field.frame.height - height) < 1 }, object: nil)
+        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    }
+
+    /// Intent (PREB-40): after the system text size goes up and back, a multi-line field returns to the height its text needs.
+    /// Apple's Dynamic Type check makes that round trip on the open page, as a person changing the size does (the same box stayed
+    /// at its tallest both ways); nothing in the test can read the size while it is up.
+    func testMultilineFieldReturnsToItsHeightAfterTheTextSizeGoesUpAndBack() throws {
+        let app = launch(route: "gallery-forms")
+        defer { app.terminate() }
+        let chordPro = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '{title'")).firstMatch
+        XCTAssertTrue(chordPro.waitForExistence(timeout: 10))
+        let opened = chordPro.frame.height
+        try app.performAccessibilityAudit(for: .dynamicType) { _ in true }
+        XCTAssertTrue(reaches(chordPro, height: opened), "the field opened at \(opened) and came back at \(chordPro.frame.height)")
+    }
+
+    /// PREB-40: the field is made anew to get its height back, and one in use must not be: a person changing the text size with
+    /// the keyboard up keeps typing where they were, and the height comes back when they leave the field.
+    func testMultilineFieldInUseKeepsTheKeyboardAndCaretThroughATextSizeChange() throws {
+        let app = launch(route: "gallery-forms")
+        defer { app.terminate() }
+        let chordPro = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '{title'")).firstMatch
+        XCTAssertTrue(chordPro.waitForExistence(timeout: 10))
+        let opened = chordPro.frame.height
+        chordPro.tap()
+        chordPro.typeText("\n[G]Amazing [C]grace\n[G]how sweet\n[D]the sound\n[G]that saved\n")
+        let typed = app.textFields.matching(NSPredicate(format: "value CONTAINS 'Amazing'")).firstMatch
+        // With the keyboard in it the field reports only its caret's line, so its height is read with the keyboard elsewhere.
+        let songTitle = app.textFields.matching(NSPredicate(format: "value == 'Come Thou Fount'")).firstMatch
+        songTitle.tap()
+        let needed = typed.frame.height
+        XCTAssertGreaterThan(needed, opened, "the field grew with its text")
+        typed.tap()
+        typed.typeText("Y")
+        try app.performAccessibilityAudit(for: .dynamicType) { _ in true }
+        XCTAssertEqual(typed.value(forKey: "hasKeyboardFocus") as? Bool, true, "the keyboard stayed in the field")
+        typed.typeText("Z")
+        XCTAssertTrue("\(typed.value ?? "")".contains("YZ"), "typing went on where it was: \(typed.value ?? "")")
+        songTitle.tap()
+        XCTAssertTrue(reaches(typed, height: needed), "the field needed \(needed) and came back at \(typed.frame.height)")
     }
 
     func testTextGrowsWithSystemTextSize() throws {

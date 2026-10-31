@@ -89,13 +89,19 @@ struct PETextField: View {
     var multiline = false
     var rows = 4
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var multilineField = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: PESpace.s3) {
             if let label { Text(label).peText(.footnote, color: PEColor.textSecondary) }
             Group {
                 if multiline {
-                    TextField(placeholder, text: $text, axis: .vertical).lineLimit(rows...(rows + 8))
+                    // The system's field keeps the height it measured at a larger text size until it is made anew or the keyboard
+                    // leaves it, so a new text size gets a new field at the height its text needs. A field in use is left alone: made
+                    // anew under the keyboard it loses the keyboard in a sheet, and asking for it back moves the caret to the end.
+                    TextField(placeholder, text: $text, axis: .vertical).lineLimit(rows...(rows + 8)).id(multilineField)
+                        .onChange(of: typeSize) { if !focused { multilineField += 1 } }
                 } else {
                     // The field itself fills the box's height, so the whole 44 pt box is the field's own target (the
                     // accessibility audit measures the field, not the box around it).
