@@ -179,14 +179,17 @@ struct PadShell: View {
                 PadSidebar(section: $section)
             } detail: {
                 NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
-                    switch section {
-                    case .settings: SettingsScreen()
-                    case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome)
-                    case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
-                    default: PlaceholderScreen(section: section)
+                    Group {
+                        switch section {
+                        case .settings: SettingsScreen()
+                        case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome)
+                        case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
+                        default: PlaceholderScreen(section: section)
+                        }
                     }
+                    // Inside the stack: outside it, a row's link looks for a column after the detail column, finds none and does nothing (PREB-46).
+                    .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                 }
-                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                 .id(section)
             }
             .navigationSplitViewStyle(.balanced)
