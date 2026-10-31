@@ -139,20 +139,24 @@ final class RotatedPadUITests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 15), "the lineup editor did not show the Script note")
         note.tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "no keyboard came up for the Script note")
         let label = app.staticTexts["Script note"], below = app.staticTexts["Shown on This Sunday and in stage mode."]
-        /// The test's typed keys can take the keyboard down and bring it back, so each reading waits for it.
-        func clearOfTheKeyboard() -> Bool {
-            let clear = NSPredicate { _, _ in keyboard.exists && below.frame.maxY <= keyboard.frame.minY }
-            return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: clear, object: nil)], timeout: 10) == .completed
+        func comes(within seconds: TimeInterval = 10, _ condition: @escaping () -> Bool) -> Bool {
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)], timeout: seconds) == .completed
         }
+        /// A simulator that takes itself to have a hardware keyboard holds this element below the screen, where every field clears it and proves nothing.
+        func keysOnScreen() -> Bool { keyboard.exists && keyboard.frame.minY < app.frame.maxY }
+        XCTAssertTrue(comes(keysOnScreen), "no on-screen keyboard came up for the Script note")
+        /// The test's typed keys can take the keyboard down and bring it back, so each reading waits for it.
+        func clearOfTheKeyboard() -> Bool { comes { keysOnScreen() && below.frame.maxY <= keyboard.frame.minY } }
         let rose = clearOfTheKeyboard()
         shoot("script-note-above-keyboard")
         XCTAssertTrue(rose, "the tap left the Script note ending at y \(below.frame.maxY), under the keyboard's top at y \(keyboard.frame.minY)")
         XCTAssertGreaterThanOrEqual(label.frame.minY, app.navigationBars["Lineup editor"].frame.maxY, "the Script note rose under the bar")
-        note.typeText(" Z")
-        XCTAssertTrue("\(note.value ?? "")".hasSuffix("a cappella. Z"), "the typing did not reach the Script note: \(note.value ?? "")")
-        XCTAssertTrue(clearOfTheKeyboard(), "typing left the Script note ending at y \(below.frame.maxY), under the keyboard's top")
+        note.typeText(" Keys alone on verse two.\nBand back in on the chorus.\nEnd on the last line.\nHold the final chord.")
+        XCTAssertTrue("\(note.value ?? "")".hasSuffix("Hold the final chord."), "the typing did not reach the Script note: \(note.value ?? "")")
+        let followed = clearOfTheKeyboard()
+        shoot("script-note-typed-above-keyboard")
+        XCTAssertTrue(followed, "typing left the Script note ending at y \(below.frame.maxY), under the keyboard's top at y \(keyboard.frame.minY)")
     }
 
     /// The colour of a point of the app's screen, near enough to compare by eye. An iPad on its side still takes its picture upright,
