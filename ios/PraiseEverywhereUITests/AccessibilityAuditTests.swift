@@ -505,6 +505,38 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(app.buttons["Bigger text"].isEnabled, "A+ can go back up")
     }
 
+    /// PREB-52: "At the largest system text size, the Reference link row on This Sunday shows the word Reference whole and enough of
+    /// the link's address to recognise it." The leader adds a playlist in the lineup editor at the default size and This Sunday opens
+    /// with it at the largest. Beside the words the address read "open.sp..." and the word broke across lines, though the row stayed inside the column.
+    func testReferenceLinkKeepsItsWordAndAddressAtTheLargestTextSize() throws {
+        let editor = launch(route: "lineup-editor")
+        let field = editor.textFields.matching(NSPredicate(format: "placeholderValue == 'https://'")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the lineup editor did not open")
+        let form = editor.scrollViews.containing(.button, identifier: "Add from library").firstMatch
+        for _ in 0..<10 where !field.isHittable || field.frame.maxY > editor.frame.height * 0.6 { form.swipeUp(velocity: .slow) }
+        field.tap()
+        editor.typeText("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M")
+        editor.terminate()
+
+        let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], reset: false)
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "This Sunday did not open")
+        let row = app.links["Reference link, open.spotify.com"]
+        XCTAssertTrue(row.exists, "This Sunday did not show the link")
+        // Most of a screen at a time, in the margin beside the rows, to the foot of the page.
+        let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
+        let top = app.coordinate(withNormalizedOffset: .zero)
+        let from = top.withOffset(CGVector(dx: page.frame.minX + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: page.frame.minX + 6, dy: page.frame.height * 0.2))
+        var last = CGFloat.infinity
+        for _ in 0..<20 where abs(row.frame.minY - last) > 0.5 {
+            last = row.frame.minY
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        let shown = try wordsOnScreen()
+        XCTAssertTrue(shown.contains("Reference"), "the word broke; the screen showed: \(shown)")
+        XCTAssertTrue(shown.contains("spotify"), "the address was cut before anyone could recognise it; the screen showed: \(shown)")
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

@@ -223,12 +223,19 @@ struct SundayScreen: View {
                         .accessibilityElement(children: .combine)
                     }
                     if let link {
+                        // At the accessibility text sizes the address goes under the words, as the note goes under its heading above:
+                        // beside them "Reference" broke across lines and too little of the address showed to recognise it (PREB-52).
+                        let large = typeSize.isAccessibilitySize
+                        let words = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
                         Link(destination: link) {
-                            HStack(spacing: 12) {
+                            HStack(alignment: large ? .top : .center, spacing: 12) {
                                 PEIcon(name: "presentation", size: 20, color: PEColor.accent)
-                                Text("Reference link").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
-                                Text(link.host() ?? link.absoluteString).peText(.footnote, color: PEColor.textSecondary).lineLimit(1)
+                                words {
+                                    Text("Reference link").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                                    Text(link.host() ?? link.absoluteString).peText(.footnote, color: PEColor.textSecondary).lineLimit(1)
+                                }
                             }
+                            .multilineTextAlignment(.leading) // a Link centres its lines, and "Reference link" takes two in the iPad's column
                             .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
                         }
                         .accessibilityLabel("Reference link, \(link.host() ?? link.absoluteString)")
