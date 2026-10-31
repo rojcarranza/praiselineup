@@ -112,9 +112,13 @@ struct SundayScreen: View {
                     teamCount(teamReady, of: team.count)
                     if store.isLeader { editTeam }
                 } else {
-                    HStack(spacing: 10) {
+                    TeamLine {
                         avatars(team)
-                        teamCount(teamReady, of: team.count).frame(maxWidth: .infinity, alignment: .leading)
+                        // The hidden word holds the count's narrowest width: its longest word, which the line never breaks.
+                        ZStack(alignment: .topLeading) {
+                            Text("teammates").peText(.footnote).fixedSize().hidden()
+                            teamCount(teamReady, of: team.count)
+                        }
                         if store.isLeader { editTeam }
                     }
                 }
@@ -176,10 +180,9 @@ struct SundayScreen: View {
     private var leaderFirst: String { store.leaderFirstName(of: store.thisSunday) ?? "The leader" }
 
     private func avatars(_ team: [Member]) -> some View {
-        // At accessibility text sizes they wrap: on one line five of them stood wider than the column, which set the whole page's
-        // width and centred it past both edges (PREB-44).
-        let line = typeSize.isAccessibilitySize ? AnyLayout(PEFlowLayout(spacing: -6)) : AnyLayout(HStackLayout(spacing: -6))
-        return line {
+        // They wrap: on one line five of them at the accessibility text sizes, or a big team at any size, stood wider than the column,
+        // which set the whole page's width and centred it past both edges (PREB-44, PREB-51).
+        PEFlowLayout(spacing: -6) {
             ForEach(team) { PEAvatar(name: $0.name, size: 30, ready: store.isTeammateReady($0)) }
         }
         .accessibilityElement(children: .combine)
@@ -233,5 +236,44 @@ struct SundayScreen: View {
                 }
             }
         }
+    }
+}
+
+/// The ready card's team below the accessibility text sizes (PREB-51): the avatars, the count and Edit team on one line, as the design
+/// draws them, while the count keeps its longest word whole beside the avatars. Otherwise the avatars take lines of their own above the
+/// other two, so no team sets the page's width. Its children are the avatars, the count and, for the leader, Edit team.
+private struct TeamLine: Layout {
+    var spacing: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = arrange(width: proposal.width, subviews: subviews)
+        return CGSize(width: proposal.width ?? frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(width: bounds.width, subviews: subviews)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+        let oneLine = subviews[0].sizeThatFits(.unspecified)
+        let button = subviews.count > 2 ? subviews[2].sizeThatFits(.unspecified) : nil
+        let buttonRoom = button.map { $0.width + spacing } ?? 0
+        let width = width.flatMap { $0.isFinite ? $0 : nil } ?? oneLine.width + spacing + subviews[1].sizeThatFits(.unspecified).width + buttonRoom
+        let beside = oneLine.width + spacing + subviews[1].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width + buttonRoom <= width
+
+        let avatars = beside ? oneLine : subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let countX = beside ? oneLine.width + spacing : 0
+        let countWidth = width - countX - buttonRoom
+        let countHeight = subviews[1].sizeThatFits(ProposedViewSize(width: countWidth, height: nil)).height
+        let lineHeight = max(countHeight, button?.height ?? 0, beside ? avatars.height : 0)
+        // The ready mark stands a little below an avatar, so a line under the avatars starts clear of it.
+        let lineY = beside ? 0 : avatars.height + PESpace.s2
+
+        var frames = [CGRect(x: 0, y: beside ? (lineHeight - avatars.height) / 2 : 0, width: avatars.width, height: avatars.height),
+                      CGRect(x: countX, y: lineY + (lineHeight - countHeight) / 2, width: countWidth, height: countHeight)]
+        if let button { frames.append(CGRect(x: width - button.width, y: lineY + (lineHeight - button.height) / 2, width: button.width, height: button.height)) }
+        return frames
     }
 }

@@ -375,17 +375,14 @@ final class AccessibilityAuditTests: XCTestCase {
             defer { app.terminate() }
             let start = app.buttons["Start stage mode"]
             XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not open")
-            // The column's bar runs under the sidebar where the sidebar shows, so the sidebar gives the left edge there.
-            let bar = app.navigationBars["This Sunday"].frame
-            let sidebar = app.collectionViews["Sidebar"]
-            let left = sidebar.exists ? max(bar.minX, sidebar.frame.maxX) : bar.minX
+            let (left, right) = sundayColumn(in: app)
             let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
             let ring = app.descendants(matching: .any)["0 of 5 songs ready"].firstMatch
             let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND NOT identifier == 'song-dock'")).allElementsBoundByIndex
             XCTAssertEqual(rows.count, 5, "the lineup did not show every song")
             for element in [date, ring, start] + rows {
                 XCTAssertGreaterThanOrEqual(element.frame.minX, left, "\(element.label) starts past the column's edge")
-                XCTAssertLessThanOrEqual(element.frame.maxX, bar.maxX, "\(element.label) ends past the column's edge")
+                XCTAssertLessThanOrEqual(element.frame.maxX, right, "\(element.label) ends past the column's edge")
             }
 
             guard orientation == .portrait else { continue }
@@ -402,6 +399,53 @@ final class AccessibilityAuditTests: XCTestCase {
                 from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
             XCTAssertTrue(missing.isEmpty, "the column never showed these words whole: \(missing)")
+        }
+    }
+
+    /// This Sunday's column as the page lays it out. Its bar runs under the sidebar where the sidebar shows, so the sidebar gives the left edge there.
+    private func sundayColumn(in app: XCUIApplication) -> (left: CGFloat, right: CGFloat) {
+        let bar = app.navigationBars["This Sunday"].frame
+        let sidebar = app.collectionViews["Sidebar"]
+        return (sidebar.exists ? max(bar.minX, sidebar.frame.maxX) : bar.minX, bar.maxX)
+    }
+
+    /// PREB-51: "With a team of any size at the default text size, This Sunday's ready card keeps its avatars, count and Edit team inside
+    /// the column, so the page stays within the screen's edges." The old row broke the count's word from 6 or 7 people and passed the
+    /// edges from 9 or 10, depending on the device, so these teams stand past both; the member's has no Edit team to make room for. Five, the
+    /// size the design draws, keeps its one line. The count's label holds its words whole even where the picture breaks one, so a picture decides.
+    func testSundayKeepsATeamOfAnySizeInsideItsColumnAtTheDefaultTextSize() throws {
+        for state in ["team=5", "team=7", "team=14", "team=40", "team=14,me=member"] {
+            let app = launch(route: "sunday", extra: ["-peState", state])
+            defer { app.terminate() }
+            let start = app.buttons["Start stage mode"]
+            XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not open with \(state)")
+            let (left, right) = sundayColumn(in: app)
+            let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
+            let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
+            let avatars = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Anna Visser' AND label CONTAINS 'Daniel Bakker'")).firstMatch
+            let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'teammates ready'")).firstMatch
+            let edit = app.buttons["Edit team"]
+            XCTAssertEqual(edit.exists, !state.hasSuffix("me=member"), "Edit team is for the leader, with \(state)")
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND NOT identifier == 'song-dock'")).allElementsBoundByIndex
+            XCTAssertEqual(rows.count, 5, "the lineup did not show every song with \(state)")
+            for element in [page, date, avatars, count, start] + rows + (edit.exists ? [edit] : []) {
+                XCTAssertGreaterThanOrEqual(element.frame.minX, left, "\(element.label) starts past the column's edge with \(state)")
+                XCTAssertLessThanOrEqual(element.frame.maxX, right, "\(element.label) ends past the column's edge with \(state)")
+            }
+            XCTAssertFalse(avatars.frame.intersects(count.frame), "the avatars lie over the count with \(state)")
+            if edit.exists {
+                XCTAssertFalse(avatars.frame.intersects(edit.frame), "the avatars lie over Edit team with \(state)")
+                XCTAssertFalse(count.frame.intersects(edit.frame), "the count lies over Edit team with \(state)")
+            }
+            if state == "team=5" { XCTAssertEqual(avatars.frame.midY, count.frame.midY, accuracy: 2, "five people left the design's one line") }
+            let shown = try wordsShown(in: count)
+            for word in Self.words(in: count.label) {
+                XCTAssertTrue(shown.contains { Self.reads($0, as: word) }, "the count did not show \(word) whole with \(state); the picture read \(shown)")
+            }
+            if edit.exists {
+                edit.tap()
+                XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 10), "Edit team did not open the Schedule with \(state)")
+            }
         }
     }
 
