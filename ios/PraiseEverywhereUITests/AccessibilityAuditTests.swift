@@ -158,6 +158,26 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-39: "At the largest system text size the iPad sidebar shows Sunday, Library, Tools, Team and Settings without breaking
+    /// a word across lines." A sidebar row reports its own frame for its text. At these three sizes, where words broke, a row holds
+    /// its icon above its name, so a row as tall as the icon and two lines of the page's body text has broken its word.
+    func testPadSidebarKeepsEverySectionNameOnOneLine() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "only the iPad has the sidebar")
+        for category in ["AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
+            let app = launch(route: "settings", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(category)"])
+            defer { app.terminate() }
+            let bodyLine = app.staticTexts["Stage mode"]
+            XCTAssertTrue(bodyLine.waitForExistence(timeout: 10), "Settings did not open")
+            let sidebar = app.collectionViews["Sidebar"]
+            let iconHeight = sidebar.images["gearshape"].frame.height
+            for title in ["Sunday", "Library", "Tools", "Team", "Settings"] {
+                let row = sidebar.staticTexts[title]
+                XCTAssertTrue(row.exists, "the sidebar does not show \(title) at \(category)")
+                XCTAssertLessThan(row.frame.height, iconHeight + bodyLine.frame.height * 2, "\(title) broke across lines at \(category)")
+            }
+        }
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {

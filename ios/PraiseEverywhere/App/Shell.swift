@@ -205,7 +205,7 @@ struct PadSidebar: View {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
                     .accessibilityLabel("Praise Everywhere").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PESpace.s4)
                 ForEach(AppSection.allCases) { s in
-                    Label { Text(s.title).peText(.body) } icon: { PEIcon(name: s.icon, size: 20) }
+                    sectionLabel(s)
                         .tag(s).frame(minHeight: PELayout.hitMin)
                         .listRowBackground(section == s ? PEColor.accent.opacity(0.0) : Color.clear)
                 }
@@ -220,7 +220,20 @@ struct PadSidebar: View {
             .safeAreaInset(edge: .bottom) {
                 if !typeSize.isAccessibilitySize { nameCard.padding(PESpace.s5) }
             }
-            .navigationSplitViewColumnWidth(236)
+            // Only at the largest text size does "Settings", the longest section name, need more room; every point comes off the page beside the sidebar.
+            .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
+    }
+
+    /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
+    /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
+    @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
+        let title = Text(s.title).peText(.body)
+        let icon = PEIcon(name: s.icon, size: 20)
+        if typeSize >= .accessibility3 {
+            VStack(alignment: .leading, spacing: PESpace.s3) { icon; title }
+        } else {
+            Label { title } icon: { icon }
+        }
     }
 
     /// The name card opens Settings, as the avatar in the bar does on iPhone.
