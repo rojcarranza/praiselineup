@@ -200,7 +200,7 @@ struct PETextField: View {
 
 /// Once the keyboard is up, and again each time a field in use grows, scrolls it the least it takes to clear the keyboard. The system raises a single-line field,
 /// and on an iPhone or an upright iPad a multi-line one, but on an iPad on its side it leaves a multi-line field under the keyboard however much is typed
-/// (PREB-47). It moves to a mark just past the field's end, not to the whole field: one too tall for the room above the keyboard keeps showing the caret a tap leaves there.
+/// (PREB-47). It moves to a mark just past the field's end, not to the whole field, so one too tall for the room above the keyboard shows its last lines, where typing goes.
 private struct PERisesAboveKeyboard: ViewModifier {
     let focused: Bool
     @State private var end = UUID()
