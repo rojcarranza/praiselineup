@@ -56,15 +56,16 @@ struct PESegmentedControl<Value: Hashable>: View {
                 let on = o.value == selection
                 Button { selection = o.value } label: {
                     // Every option holds the room of its selected weight, so picking one never changes how the row is laid out.
-                    Text(o.label)
-                        .font(font(600)).hidden()
-                        .overlay { Text(o.label).font(font(on ? 600 : 500)) }
-                        .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
-                        .foregroundStyle(PEColor.textPrimary)
-                        .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
-                        .padding(.horizontal, PESpace.s5)
-                        .background { if on { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(PEColor.surfaceRaised).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1) } }
-                        .contentShape(Rectangle())
+                    ZStack {
+                        Text(o.label).font(font(600)).hidden()
+                        Text(o.label).font(font(on ? 600 : 500))
+                    }
+                    .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
+                    .foregroundStyle(PEColor.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: compact ? 28 : 34)
+                    .padding(.horizontal, PESpace.s5)
+                    .background { if on { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(PEColor.surfaceRaised).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1) } }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
