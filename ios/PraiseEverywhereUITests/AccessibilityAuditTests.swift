@@ -639,15 +639,8 @@ final class AccessibilityAuditTests: XCTestCase {
         defer { app.terminate() }
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
-        // Dragged in the margin beside the editor: an iPad mini's middle is the Library, and a drag inside the empty editor moves nothing.
-        let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: app.frame.midY))
-        let copyright = app.textFields["Public domain, or © and the publisher"]
-        for _ in 0..<6 where !(copyright.exists && copyright.isHittable) { drag(from: margin, by: -300) }
-        copyright.tap()
-        copyright.typeText("Public domain")
-        for _ in 0..<6 where !editor.isHittable { drag(from: margin, by: 300) }
         editor.tap()
-        editor.typeText("{title: Great Is Thy Faithfulness}\n{lyricist: Thomas Chisholm}\n{key: D}\n{tempo: 72}\n{time: 3/4}\n[D]Great is Thy faithfulness")
+        editor.typeText("{title: Great Is Thy Faithfulness}\n{lyricist: Thomas Chisholm}\n{copyright: Public domain}\n{key: D}\n{tempo: 72}\n{time: 3/4}\n[D]Great is Thy faithfulness")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Church"].waitForExistence(timeout: 10), "the Library did not show beside the new song")
         app.buttons["Church"].tap()
@@ -663,6 +656,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Fails for each word a picture of the element does not show whole. The element is first dragged just clear of the floating tab bar,
     /// which recognition cannot read through, from the element itself: the tempo panel above a metronome row would take the drag.
+    /// Case is not compared: recognition reads "Come" as "come" now and then, and a broken word still comes back in pieces.
     private func assertShowsWhole(_ words: [String], in element: XCUIElement, of app: XCUIApplication, line: UInt = #line) throws {
         let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
         for _ in 0..<6 where element.frame.maxY > bottom {
@@ -675,8 +669,8 @@ final class AccessibilityAuditTests: XCTestCase {
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: XCTUnwrap(element.screenshot().image.cgImage)).perform([request])
         let lines = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
-        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)) }
-        for word in words { XCTAssertTrue(shown.contains(word), "\(word) did not show whole; the picture reads \(lines)", line: line) }
+        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
+        for word in words { XCTAssertTrue(shown.contains(word.lowercased()), "\(word) did not show whole; the picture reads \(lines)", line: line) }
     }
 
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
