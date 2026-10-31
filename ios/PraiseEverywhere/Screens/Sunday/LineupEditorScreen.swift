@@ -21,14 +21,7 @@ struct LineupEditorScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: PESpace.s6) {
-                HStack(spacing: PESpace.s4) {
-                    Text(service.longDate).peText(.overline, color: PEColor.accent).frame(maxWidth: .infinity, alignment: .leading)
-                    if published {
-                        PEBadge(text: "Published", tone: .accent, icon: "check")
-                    } else {
-                        PEBadge(text: "Draft", tone: .warning)
-                    }
-                }
+                heading
                 PEButton(title: "Add from library", variant: .tinted, icon: "plus", full: true) { showAdd = true }
                 songs
                 PETextField(label: "Script note", placeholder: "Pray after the second song, then keys pad into the next.",
@@ -79,6 +72,32 @@ struct LineupEditorScreen: View {
     private func publish() {
         store.saveLineup(lineup, for: service.id, publish: true)
         published = true
+    }
+
+    // MARK: Heading
+
+    /// The date with the lineup's state beside it. Where the text is too large for one line to hold both, the state goes under the
+    /// date, so neither breaks a word to share the width (PREB-45).
+    private var heading: some View {
+        let date = Text(service.longDate).peText(.overline, color: PEColor.accent)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: PESpace.s4) {
+                date.frame(maxWidth: .infinity, alignment: .leading)
+                stateBadge
+            }
+            VStack(alignment: .leading, spacing: PESpace.s3) {
+                date
+                stateBadge
+            }
+        }
+    }
+
+    @ViewBuilder private var stateBadge: some View {
+        if published {
+            PEBadge(text: "Published", tone: .accent, icon: "check")
+        } else {
+            PEBadge(text: "Draft", tone: .warning)
+        }
     }
 
     // MARK: Songs

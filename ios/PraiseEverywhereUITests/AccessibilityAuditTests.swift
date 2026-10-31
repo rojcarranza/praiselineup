@@ -178,6 +178,25 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-45: "At the largest system text size on an iPhone, the lineup editor's date and Published badge show their words without
+    /// breaking one across lines." Each reports its own frame for its text. Draft, the shorter badge in the date's face and size, holds
+    /// one line, so it measures one: Published stands as tall as Draft, and the date, whose words need two lines here, stands under three.
+    func testPhoneLineupHeadingKeepsEveryWordWhole() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
+        let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let published = app.staticTexts["Published"]
+        XCTAssertTrue(published.waitForExistence(timeout: 10), "the sample lineup starts published")
+        let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
+        let publishedHeight = published.frame.height, dateHeight = date.frame.height
+        app.buttons["Move Holy, Holy, Holy down"].tap()
+        let draft = app.staticTexts["Draft"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5), "an edit makes the lineup a draft")
+        let line = draft.frame.height
+        XCTAssertEqual(publishedHeight, line, accuracy: 2, "Published broke across lines")
+        XCTAssertLessThan(dateHeight, line * 3, "the date broke a word across lines")
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {
