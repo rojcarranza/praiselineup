@@ -639,13 +639,13 @@ final class AccessibilityAuditTests: XCTestCase {
         defer { app.terminate() }
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
-        // Dragged in the editor's own column: an iPad mini's middle is the Library, which a swipe would scroll instead.
-        let middle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.midX, dy: app.frame.midY))
+        // Dragged in the margin beside the editor: an iPad mini's middle is the Library, and a drag inside the empty editor moves nothing.
+        let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: app.frame.midY))
         let copyright = app.textFields["Public domain, or © and the publisher"]
-        for _ in 0..<6 where !(copyright.exists && copyright.isHittable) { middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -300))) }
+        for _ in 0..<6 where !(copyright.exists && copyright.isHittable) { drag(from: margin, by: -300) }
         copyright.tap()
         copyright.typeText("Public domain")
-        for _ in 0..<6 where !editor.isHittable { middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 300))) }
+        for _ in 0..<6 where !editor.isHittable { drag(from: margin, by: 300) }
         editor.tap()
         editor.typeText("{title: Great Is Thy Faithfulness}\n{lyricist: Thomas Chisholm}\n{key: D}\n{tempo: 72}\n{time: 3/4}\n[D]Great is Thy faithfulness")
         app.buttons["Save"].tap()
@@ -656,13 +656,19 @@ final class AccessibilityAuditTests: XCTestCase {
         try assertShowsWhole(["Great", "Thy", "Faithfulness", "Thomas", "Chisholm"], in: row, of: app)
     }
 
+    /// Moves the page under the point by the distance. A slow drag held at its end stops there; a swipe coasts on and a fast drag can read as a tap.
+    private func drag(from point: XCUICoordinate, by distance: CGFloat) {
+        point.press(forDuration: 0.05, thenDragTo: point.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     /// Fails for each word a picture of the element does not show whole. The element is first dragged just clear of the floating tab bar,
-    /// which recognition cannot read through; a swipe would carry it on under the title bar.
+    /// which recognition cannot read through, from the element itself: the tempo panel above a metronome row would take the drag.
     private func assertShowsWhole(_ words: [String], in element: XCUIElement, of app: XCUIApplication, line: UInt = #line) throws {
         let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
-        for _ in 0..<4 where element.frame.maxY > bottom {
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: app.frame.midY))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -min(element.frame.maxY - bottom, app.frame.midY / 2))))
+        for _ in 0..<6 where element.frame.maxY > bottom {
+            let y = min(element.frame.minY + 10, bottom - 20)
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: y))
+            drag(from: start, by: -max(0, min(element.frame.maxY - bottom + 4, y - 130)))
         }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
