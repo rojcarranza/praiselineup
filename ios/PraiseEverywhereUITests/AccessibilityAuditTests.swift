@@ -119,7 +119,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
         let screenBottom = app.frame.maxY
         var findings: [String] = []
-        try app.performAccessibilityAudit(for: types) { issue in
+        let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             // The chart's syllables are text, not targets, yet the hit-area check measures each one (a 10 pt "A" fails);
             // text is never a target, so that finding is ignored.
             if issue.auditType == .hitRegion, issue.element?.elementType == .staticText { return true }
@@ -133,6 +133,12 @@ final class AccessibilityAuditTests: XCTestCase {
             print("AUDIT-ISSUE \(route): \(findings.last!)")
             return true
         }
+        // PREB-34: the element check reads a picture of the screen. In one audit with the Dynamic Type check, it runs before or
+        // after that check as the simulator's test daemon happens to order them, on any iPad and whatever tests ran before. Run
+        // after it, on the forms gallery, whose ChordPro box that check leaves taller, it reports two texts with no element,
+        // though alone it passes on that page both before and after. So it runs alone and first, on the page as it opened.
+        if types.contains(.elementDetection) { try app.performAccessibilityAudit(for: .elementDetection, judge) }
+        try app.performAccessibilityAudit(for: types.subtracting(.elementDetection), judge)
         return findings
     }
 
