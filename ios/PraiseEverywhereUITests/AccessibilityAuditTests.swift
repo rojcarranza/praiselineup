@@ -537,6 +537,60 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(shown.contains("spotify"), "the address was cut before anyone could recognise it; the screen showed: \(shown)")
     }
 
+    /// An element and everything under it, read at once.
+    private static func everything(in snapshot: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        [snapshot] + snapshot.children.flatMap(everything)
+    }
+
+    /// PREB-54: "At the largest system text size on iPads and iPhones, the Schedule page fits its width, so its dates, Add service,
+    /// Edit buttons and names show whole." For the leader and a member, the page, its cards and every text and button stand inside the
+    /// column's edges, upright and on its side. A text reports its own frame, and a text on two lines stands at least twice as tall as
+    /// the time badge, the page's smallest line, so each date, Add service and every one-word text, such as a name, stands under that.
+    /// Upright, every longer word the page's texts hold shows whole; a picture of the screen reads sideways on its side.
+    func testScheduleFitsItsWidthAtTheLargestTextSize() throws {
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            for identity in ["leader", "member"] {
+                let app = launch(route: "schedule", extra: ["-peState", "me=\(identity)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+                defer { app.terminate() }
+                let bar = app.navigationBars["Schedule"]
+                let page = app.scrollViews.containing(.any, identifier: "service-n1").firstMatch
+                XCTAssertTrue(page.waitForExistence(timeout: 10), "the Schedule did not open")
+                // The column's bar runs under the sidebar where the sidebar shows, so the sidebar gives the left edge there.
+                let sidebar = app.collectionViews["Sidebar"]
+                let left = sidebar.exists ? max(bar.frame.minX, sidebar.frame.maxX) : bar.frame.minX
+                XCTAssertGreaterThanOrEqual(page.frame.minX, bar.frame.minX - 0.5, "the page starts past the column's edge")
+                XCTAssertLessThanOrEqual(page.frame.maxX, bar.frame.maxX + 0.5, "the page ends past the column's edge")
+
+                let elements = Self.everything(in: try page.snapshot())
+                let texts = elements.filter { $0.elementType == .staticText }
+                let cards = elements.filter { $0.identifier.hasPrefix("service-") }
+                XCTAssertEqual(cards.count, 4, "the Schedule did not show every Sunday")
+                for element in cards + texts + elements.filter({ $0.elementType == .button }) {
+                    XCTAssertGreaterThanOrEqual(element.frame.minX, left - 0.5, "\(element.label) starts past the column's edge")
+                    XCTAssertLessThanOrEqual(element.frame.maxX, bar.frame.maxX + 0.5, "\(element.label) ends past the column's edge")
+                }
+                let line = try XCTUnwrap(texts.first { $0.label.contains(":") }, "the Schedule did not show a time").frame.height
+                for text in texts where !text.label.contains(" ") || text.label.hasPrefix("Sun ") || text.label == "Add service" {
+                    XCTAssertLessThan(text.frame.height, line * 2, "\(text.label) broke across lines")
+                }
+
+                guard orientation == .portrait else { continue }
+                var missing = Self.words(in: texts.map(\.label).joined(separator: " "))
+                // Most of a screen at a time, in the margin beside the cards, until every word has been in the open.
+                let top = app.coordinate(withNormalizedOffset: .zero)
+                let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
+                for _ in 0..<20 where !missing.isEmpty {
+                    let shownNow = try wordsShown(in: page)
+                    missing = missing.filter { word in !shownNow.contains { Self.reads($0, as: word) } }
+                    from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+                }
+                XCTAssertTrue(missing.isEmpty, "the Schedule never showed these words whole: \(missing)")
+            }
+        }
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {
