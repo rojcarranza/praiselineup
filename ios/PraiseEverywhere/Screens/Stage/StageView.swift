@@ -100,7 +100,15 @@ struct StageView: View {
 
     // MARK: Body
 
-    private func content(_ song: Song) -> some View {
+    /// With every word of the tempo panel whole, a drummer's page is taller than an iPhone's screen at the accessibility text sizes. It
+    /// scrolls, so Hold to exit and the panel's buttons stay within reach, with the chart a screen high under the panel (PREB-53).
+    private var drumsPageScrolls: Bool { drums && !wide && typeSize.isAccessibilitySize }
+
+    @ViewBuilder private func content(_ song: Song) -> some View {
+        if drumsPageScrolls { ScrollView { page(song) } } else { page(song) }
+    }
+
+    private func page(_ song: Song) -> some View {
         let bpm = session.tempos[song.id] ?? song.bpm
         return VStack(spacing: 0) {
             topBar
@@ -115,7 +123,11 @@ struct StageView: View {
             } else if drums {
                 VStack(spacing: 10) {
                     drumColumn(song).padding(.horizontal, 16)
-                    chart(song).padding(.horizontal, margin)
+                    if drumsPageScrolls {
+                        chart(song).padding(.horizontal, margin).containerRelativeFrame(.vertical)
+                    } else {
+                        chart(song).padding(.horizontal, margin)
+                    }
                 }
                 Color.clear.frame(height: 30)
             } else {

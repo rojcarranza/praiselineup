@@ -132,4 +132,27 @@ final class StageModeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["92 beats per minute"].firstMatch.waitForExistence(timeout: 5), "the team tempo changed")
         app.terminate()
     }
+
+    /// PREB-53: with every word of the tempo panel whole, a drummer's page is taller than an iPhone's screen at the largest text size, and
+    /// main already ran Hold to exit off the iPhone SE's. The page scrolls, so every button can be reached and the hold still leaves.
+    func testDrummerReachesEveryButtonAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for the drummer's column beside the chart")
+        let app = launch(route: "stage", extra: ["-myPart", "Drums", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+        XCTAssertTrue(hold.isHittable, "Hold to exit started off the screen")
+        // A slow drag stops where it is let go, from the page's edge, beside the panel and the chart's tap zones.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+        func drag(by distance: CGFloat) { edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2) }
+        let click = app.buttons["Start click"]
+        for _ in 0..<4 where !click.isHittable { drag(by: -250) }
+        XCTAssertTrue(click.isHittable, "Start click stayed off the screen")
+        click.tap()
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
+        app.buttons["Stop click"].tap()
+        for _ in 0..<4 where !hold.isHittable { drag(by: 250) }
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+    }
 }
