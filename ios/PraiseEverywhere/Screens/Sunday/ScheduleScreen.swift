@@ -155,9 +155,13 @@ struct AssignSheet: View {
     var onSave: ([String: String]) -> Void
 
     @Environment(ChurchStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var assignments: [String: String]
     @State private var open: ServiceRole?
 
+    /// At the two largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the
+    /// sheet and still cut the caption, and on an iPhone SE the button too (PREB-56). An iPad's sheet holds it whole at every size.
+    private var captionScrolls: Bool { UIDevice.current.userInterfaceIdiom == .phone && typeSize >= .accessibility4 }
 
     init(service: Service, onClose: @escaping () -> Void, onSave: @escaping ([String: String]) -> Void) {
         self.service = service
@@ -168,29 +172,36 @@ struct AssignSheet: View {
 
     var body: some View {
         PESheetContent(title: service.longDate, onClose: onClose) {
-            VStack(spacing: 2) {
-                ForEach(ServiceRole.allCases) { role in
-                    RoleRow(role: role, person: assignments[role.rawValue], me: store.me.name, expanded: open == role) {
-                        withAnimation(PEMotion.easeOutFast) { open = open == role ? nil : role }
-                    }
-                    .accessibilityIdentifier("assign-\(role.id)")
-                    if open == role {
-                        PEFlowLayout(alignment: .center, spacing: 6) {
-                            ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
-                            chip(nil, role: role)
+            VStack(spacing: PESpace.s4) {
+                VStack(spacing: 2) {
+                    ForEach(ServiceRole.allCases) { role in
+                        RoleRow(role: role, person: assignments[role.rawValue], me: store.me.name, expanded: open == role) {
+                            withAnimation(PEMotion.easeOutFast) { open = open == role ? nil : role }
                         }
-                        .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
-                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("assign-\(role.id)")
+                        if open == role {
+                            PEFlowLayout(alignment: .center, spacing: 6) {
+                                ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
+                                chip(nil, role: role)
+                            }
+                            .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
+                            .accessibilityElement(children: .contain)
+                        }
                     }
                 }
+                if captionScrolls { caption }
             }
         } footer: {
             VStack(spacing: PESpace.s4) {
                 PEButton(title: "Save and notify team", full: true) { onSave(assignments) }
-                Text("Changes show in each member's calendar the next time their app syncs.").peText(.caption, color: PEColor.textTertiary)
-                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                if !captionScrolls { caption }
             }
         }
+    }
+
+    private var caption: some View {
+        Text("Changes show in each member's calendar the next time their app syncs.").peText(.caption, color: PEColor.textTertiary)
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
 
     private func chip(_ person: String?, role: ServiceRole) -> some View {

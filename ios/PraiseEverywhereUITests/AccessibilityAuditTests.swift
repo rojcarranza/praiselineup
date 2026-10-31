@@ -821,6 +821,91 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-56: "At the largest system text size on iPhones, the leader's assign sheet shows Save and notify team and its caption whole,
+    /// and leaves enough room to reach every role and person." Upright and on its side, every longer word of the button shows on the
+    /// sheet's first picture and every longer word of the caption shows by the list's end, at the largest size and the two below it.
+    /// At the largest, each role's row and the chip of the last person in it stand wholly inside the list in turn and take a tap, as does
+    /// every chip of the last role, and Save and notify team then shows the picks on the Schedule.
+    func testAssignSheetShowsItsFooterWholeAndReachesEveryPersonAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            for size in ["XL", "XXL", "XXXL"] {
+                let app = launch(route: "schedule", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibility\(size)"])
+                defer { app.terminate() }
+                let edit = app.buttons["Edit Sunday 1 November"]
+                XCTAssertTrue(edit.waitForExistence(timeout: 10), "the Schedule did not open")
+                edit.tap()
+                let save = app.buttons["Save and notify team"]
+                XCTAssertTrue(save.waitForExistence(timeout: 5), "the assign sheet did not open")
+                let list = app.scrollViews.containing(.any, identifier: "assign-Leader").firstMatch
+
+                func missing(from words: Set<String>) throws -> Set<String> {
+                    let shownNow = Self.words(in: try wordsOnScreen())
+                    return words.filter { word in !shownNow.contains { Self.reads($0, as: word) } }
+                }
+                let cutFromButton = try missing(from: Self.words(in: save.label))
+                XCTAssertTrue(cutFromButton.isEmpty, "at \(size) the button did not show these words whole: \(cutFromButton)")
+                let caption = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Changes show'")).firstMatch
+                var cutFromCaption = Self.words(in: caption.label)
+                XCTAssertFalse(cutFromCaption.isEmpty, "the sheet did not have its caption")
+                for _ in 0..<10 where !cutFromCaption.isEmpty {
+                    cutFromCaption = try missing(from: cutFromCaption)
+                    drag(list, by: list.frame.height * 0.6)
+                }
+                XCTAssertTrue(cutFromCaption.isEmpty, "at \(size) the caption never showed these words whole: \(cutFromCaption)")
+
+                guard size == "XXXL" else { continue }
+                let roles = list.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'assign-'")).allElementsBoundByIndex
+                XCTAssertEqual(roles.count, 6, "the sheet did not show every role")
+                var picks: [String] = []
+                for (index, role) in roles.enumerated() {
+                    bring(role, into: list)
+                    let name = role.identifier.replacingOccurrences(of: "assign-", with: "")
+                    role.tap()
+                    let chips = list.buttons.matching(NSPredicate(format: "NOT identifier BEGINSWITH 'assign-'")).allElementsBoundByIndex
+                    XCTAssertGreaterThan(chips.count, 1, "\(name) did not offer its people")
+                    if index == roles.count - 1 { chips.forEach { bring($0, into: list) } }
+                    // The chips end with Unassigned, so the last person is the one before it.
+                    let person = chips[chips.count - 2]
+                    let label = person.label
+                    bring(person, into: list)
+                    person.tap()
+                    picks.append("\(name), \(label)")
+                }
+                bring(roles[0], into: list)
+                save.tap()
+                XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
+                for pick in picks { XCTAssertTrue(app.descendants(matching: .any)[pick].firstMatch.waitForExistence(timeout: 5), "the Schedule did not show \(pick)") }
+            }
+        }
+    }
+
+    /// Drags a list by that distance in the margin beside its rows, as a person would, so no row takes the touch: up for a positive
+    /// distance, down for a negative one. On a phone on its side the margin starts inside the safe area, past the list's own edge.
+    private func drag(_ list: XCUIElement, by distance: CGFloat) {
+        let area = list.frame
+        let margin = list.buttons.firstMatch.frame.minX - 8 - area.minX
+        drag(from: list.coordinate(withNormalizedOffset: CGVector(dx: margin / area.width, dy: distance > 0 ? 0.85 : 0.15)), by: -distance)
+    }
+
+    /// Drags a list until the element stands wholly inside it, and fails where the list is too short to show it whole.
+    private func bring(_ element: XCUIElement, into list: XCUIElement) {
+        let label = element.label
+        XCTAssertLessThanOrEqual(element.frame.height, list.frame.height, "the list is too short to show \(label) whole")
+        for _ in 0..<12 {
+            let area = list.frame, frame = element.frame
+            let below = frame.maxY - area.maxY, above = area.minY - frame.minY
+            if below <= 0.5, above <= 0.5 { break }
+            // A touch travels some way before a list moves, so even a short way takes a longer drag; the list settles back from its end.
+            let shift = min(max(max(below, above) + 8, 30), area.height * 0.6)
+            drag(list, by: below > 0 ? shift : -shift)
+        }
+        let area = list.frame, frame = element.frame
+        XCTAssertTrue(frame.minY >= area.minY - 0.5 && frame.maxY <= area.maxY + 0.5, "\(label) never stood inside the list: \(frame) in \(area)")
+    }
+
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
     func testDockGrowsWithSystemTextSize() throws {
         func keyButtonHeight(_ category: String) -> CGFloat {
