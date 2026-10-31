@@ -428,7 +428,11 @@ final class AccessibilityAuditTests: XCTestCase {
             XCTAssertEqual(edit.exists, !state.hasSuffix("me=member"), "Edit team is for the leader, with \(state)")
             let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND NOT identifier == 'song-dock'")).allElementsBoundByIndex
             XCTAssertEqual(rows.count, 5, "the lineup did not show every song with \(state)")
-            for element in [page, date, avatars, count, start] + rows + (edit.exists ? [edit] : []) {
+            // The page runs under the sidebar with its bar where the sidebar shows, so the bar gives its edges.
+            let bar = app.navigationBars["This Sunday"].frame
+            XCTAssertGreaterThanOrEqual(page.frame.minX, bar.minX, "the page starts past its bar with \(state)")
+            XCTAssertLessThanOrEqual(page.frame.maxX, bar.maxX, "the page ends past its bar with \(state)")
+            for element in [date, avatars, count, start] + rows + (edit.exists ? [edit] : []) {
                 XCTAssertGreaterThanOrEqual(element.frame.minX, left, "\(element.label) starts past the column's edge with \(state)")
                 XCTAssertLessThanOrEqual(element.frame.maxX, right, "\(element.label) ends past the column's edge with \(state)")
             }
