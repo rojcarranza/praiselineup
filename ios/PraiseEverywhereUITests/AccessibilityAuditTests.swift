@@ -1006,8 +1006,9 @@ final class AccessibilityAuditTests: XCTestCase {
     /// PREB-65: "At the two largest system text sizes, on an iPad on its side with the keys up, the lineup editor's song sheet shows its caption whole or moves it where it can be
     /// read." Launched on its side and turned after launch, at those sizes and the third accessibility size, where a turned iPad's caption was cut too. With the keys up, pictures of
     /// the caption show every longer word and its last words, in the footer or from the list; where the list is shorter than the caption (an iPad mini turned after launch, at the
-    /// largest size) they show in turn. Pictures of the button and the note show the button's words and the last word typed. With the keys down the caption shows whole under the
-    /// button, and the note comes back when the sheet opens again. It Is Well with My Soul has the lineup's longest caption, so it takes the most height.
+    /// largest size) they show in turn. Pictures of the button and the note show the button's words and the last word typed. With the keys down the caption reads whole too: launched
+    /// on its side it is back under the button, while a turned iPad mini's bar above the keys can keep it in the list. The note comes back when the sheet opens again. It Is Well with
+    /// My Soul has the lineup's longest caption, so it takes the most height.
     func testSongSheetKeepsItsCaptionReadableOnAnIPadOnItsSideWithTheKeysUp() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is an iPad on its side")
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
