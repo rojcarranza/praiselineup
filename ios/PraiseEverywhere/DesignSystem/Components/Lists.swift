@@ -27,6 +27,9 @@ struct PEListGroup<Content: View>: View {
                     }
                 }
             }
+            // One clip over the rows as a whole. Without the group SwiftUI gives each text near a corner a clip layer of its own, and a text moved into
+            // a new one while a launch route's page settles its width can draw at 1x, which blurred Lineup published on the iPhone Duo (PREB-66).
+            .compositingGroup()
             .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
             .peShadow(.xs)
