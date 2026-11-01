@@ -79,13 +79,18 @@ final class StageModeUITests: XCTestCase {
         app.terminate()
     }
 
+    /// The iPhone Duo's simulator runtimes, iOS 27.1 and its own iOS 27.2, deliver no typeKey press to the app at all: the stage's key catcher,
+    /// first responder in the key window, never sees a press, and a key typed into a text field lands nowhere while typeText
+    /// still does. The keys are driven on the other runtimes (the iPhone 18 Pro and the iPad); every key's mapping is in
+    /// StageSessionTests either way.
+    private func skipWhereNoKeyArrives() throws {
+        let simulator = ProcessInfo.processInfo.environment
+        try XCTSkipIf(simulator["SIMULATOR_RUNTIME_VERSION"] == "27.1" || simulator["SIMULATOR_MODEL_IDENTIFIER"] == "iPhone19,4",
+                      "the iPhone Duo's simulator runtimes deliver no key press from the harness to the app")
+    }
+
     func testPedalKeysMoveThroughTheLineup() throws {
-        // The iOS 27.1 simulator runtime (the iPhone Duo's) delivers no typeKey press to the app at all: the stage's key catcher,
-        // first responder in the key window, never sees a press, and a key typed into a text field lands nowhere while typeText
-        // still does. The keys are driven on the 27.0 runtime (the iPhone 18 Pro and the iPad); every key's mapping is in
-        // StageSessionTests either way.
-        try XCTSkipIf(ProcessInfo.processInfo.environment["SIMULATOR_RUNTIME_VERSION"] == "27.1",
-                      "the 27.1 simulator runtime delivers no key press from the harness to the app")
+        try skipWhereNoKeyArrives()
         let app = launch(route: "stage")
         XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
         XCTAssertTrue(position(app, 1).exists)
@@ -308,8 +313,7 @@ final class StageModeUITests: XCTestCase {
     /// PREB-59: a pedal cannot scroll, so on the page that scrolls its forward key brings in the chart before it turns the page.
     func testPedalBringsInTheChartAtTheLargestTextSize() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at this size")
-        try XCTSkipIf(ProcessInfo.processInfo.environment["SIMULATOR_RUNTIME_VERSION"] == "27.1",
-                      "the 27.1 simulator runtime delivers no key press from the harness to the app")
+        try skipWhereNoKeyArrives()
         let strip = stripWidth()
         let app = launch(route: "stage", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
