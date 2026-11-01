@@ -806,6 +806,16 @@ final class AccessibilityAuditTests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: y))
             drag(from: start, by: -max(0, min(element.frame.maxY - bottom + 4, y - 130)))
         }
+        let lines = try linesShown(in: element, of: app)
+        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
+        for word in words {
+            let whole = word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
+            XCTAssertTrue(shown.contains(whole), "\(word) did not show whole; the picture reads \(lines)", line: line)
+        }
+    }
+
+    /// The lines of text a picture of the element shows.
+    private func linesShown(in element: XCUIElement, of app: XCUIApplication) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
@@ -813,12 +823,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let screen = XCUIScreen.main.screenshot().image.size
         let sideways = (screen.width > screen.height) != (app.frame.width > app.frame.height)
         try VNImageRequestHandler(cgImage: XCTUnwrap(element.screenshot().image.cgImage), orientation: sideways ? .left : .up).perform([request])
-        let lines = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
-        let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
-        for word in words {
-            let whole = word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
-            XCTAssertTrue(shown.contains(whole), "\(word) did not show whole; the picture reads \(lines)", line: line)
-        }
+        return request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
     }
 
     /// PREB-56: "At the largest system text size on iPhones, the leader's assign sheet shows Save and notify team and its caption whole,
@@ -841,10 +846,6 @@ final class AccessibilityAuditTests: XCTestCase {
                 XCTAssertTrue(save.waitForExistence(timeout: 5), "the assign sheet did not open")
                 let list = app.scrollViews.containing(.any, identifier: "assign-Leader").firstMatch
 
-                func missing(from words: Set<String>) throws -> Set<String> {
-                    let shownNow = Self.words(in: try wordsOnScreen())
-                    return words.filter { word in !shownNow.contains { Self.reads($0, as: word) } }
-                }
                 let cutFromButton = try missing(from: Self.words(in: save.label))
                 XCTAssertTrue(cutFromButton.isEmpty, "at \(size) the button did not show these words whole: \(cutFromButton)")
                 let caption = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Changes show'")).firstMatch
@@ -880,6 +881,87 @@ final class AccessibilityAuditTests: XCTestCase {
                 for pick in picks { XCTAssertTrue(app.descendants(matching: .any)[pick].firstMatch.waitForExistence(timeout: 5), "the Schedule did not show \(pick)") }
             }
         }
+    }
+
+    /// PREB-58: "At the largest system text size on an iPhone SE, the lineup editor's song sheet shows Save for this Sunday and its caption
+    /// whole, and leaves room to reach its key controls." Upright and on its side, at the largest size and the two below it, every longer word of the
+    /// button shows on the sheet's first picture and the caption shows to its last word by the list's end. With the keys up, the button still shows whole
+    /// and the last word typed shows in the note. At the largest, every control stands wholly inside the list in turn and takes a tap, the tempo and
+    /// Song's own keep their words whole beside each other or not, and the sheet saves what was set. Come Thou Fount's caption is long enough to be cut on an iPhone 18 Pro too.
+    func testSongSheetShowsItsFooterWholeAndReachesItsControlsAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            for size in ["XL", "XXL", "XXXL"] {
+                let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibility\(size)"])
+                defer { app.terminate() }
+                XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+                let row = app.buttons["lineup-fount"]
+                for _ in 0..<12 where !row.isHittable { app.swipeUp() }
+                row.tap()
+                let save = app.buttons["Save for this Sunday"]
+                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open")
+                let list = app.scrollViews.containing(.button, identifier: "½ step down").firstMatch
+
+                let cutFromButton = try missing(from: Self.words(in: save.label))
+                XCTAssertTrue(cutFromButton.isEmpty, "at \(size) the button did not show these words whole: \(cutFromButton)")
+                let caption = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH '90 BPM.'")).firstMatch
+                var cutFromCaption = Self.words(in: caption.label)
+                XCTAssertFalse(cutFromCaption.isEmpty, "the sheet did not have its caption")
+                var lastWordsShown = false
+                for _ in 0..<10 where !(cutFromCaption.isEmpty && lastWordsShown) {
+                    cutFromCaption = try missing(from: cutFromCaption)
+                    lastWordsShown = try wordsOnScreen().contains("90 BPM")
+                    if !(cutFromCaption.isEmpty && lastWordsShown) { drag(list, by: list.frame.height * 0.6) }
+                }
+                XCTAssertTrue(cutFromCaption.isEmpty, "at \(size) the caption never showed these words whole: \(cutFromCaption)")
+                XCTAssertTrue(lastWordsShown, "at \(size) the caption never showed its last words")
+
+                if size == "XXXL" {
+                    func use(_ label: String) {
+                        let control = list.buttons[label].firstMatch
+                        bring(control, into: list)
+                        control.tap()
+                    }
+                    ["½ step up", "Original", "½ step down", "A", "Increase"].forEach(use)
+                    let tempo = list.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'lineup-tempo' AND label BEGINSWITH '91'")).firstMatch
+                    bring(tempo, into: list)
+                    // The two sit so close that a picture can read them as one word, its B as an 8; broken across lines they read as "9 BP" and "1 M".
+                    let tempoLines = try linesShown(in: tempo, of: app)
+                    XCTAssertTrue(tempoLines.contains { $0.hasPrefix("91") && $0.hasSuffix("PM") }, "the tempo did not show whole; the picture reads \(tempoLines)")
+                    let songsOwn = list.buttons["Song's own"]
+                    bring(songsOwn, into: list)
+                    try assertShowsWhole(["Song's", "own"], in: songsOwn, of: app)
+                    ["Song's own", "Decrease", "Increase", "Increase", "Increase", "4/4"].forEach(use)
+                }
+
+                let typed = "Start soft, build on verse three"
+                let note = list.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
+                bring(note, into: list)
+                note.tap()
+                XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
+                app.typeText(typed)
+                let cutWithKeysUp = try missing(from: Self.words(in: save.label))
+                XCTAssertTrue(cutWithKeysUp.isEmpty, "at \(size) with the keys up the button did not show these words whole: \(cutWithKeysUp)")
+                let inNote = try linesShown(in: list.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch, of: app)
+                XCTAssertTrue(inNote.joined(separator: " ").contains("three"), "at \(size) with the keys up the note did not show its last word: \(inNote)")
+
+                guard size == "XXXL" else { continue }
+                save.tap()
+                XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
+                XCTAssertTrue(row.label.hasSuffix("Come Thou Fount, key A, 4/4, 92 BPM"), "the row did not show what was set: \(row.label)")
+                row.tap()
+                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
+                XCTAssertEqual(list.textFields.matching(NSPredicate(format: "value == %@", typed)).count, 1, "the note did not save")
+            }
+        }
+    }
+
+    /// Those of the words that a picture of the screen does not show whole.
+    private func missing(from words: Set<String>) throws -> Set<String> {
+        let shownNow = Self.words(in: try wordsOnScreen())
+        return words.filter { word in !shownNow.contains { Self.reads($0, as: word) } }
     }
 
     /// Drags a list by that distance in the margin beside its rows, as a person would, so no row takes the touch: up for a positive

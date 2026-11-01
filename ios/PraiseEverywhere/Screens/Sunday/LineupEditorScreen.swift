@@ -212,10 +212,24 @@ private struct LineupSongSheet: View {
     let song: Song
     var onClose: () -> Void
     var onSave: (LineupEntry) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var heightClass
     @State private var key: String
     @State private var bpm: Int
     @State private var time: String
     @State private var note: String
+    @State private var keysUp = false
+
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    /// At the three largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the sheet and cut
+    /// its caption, and, with the keys up, the button too (PREB-58). An iPad keeps its footer here: it only loses caption lines, on its side with the keys up.
+    private var captionScrolls: Bool { isPhone && typeSize >= .accessibility3 }
+    /// At those sizes, on a phone on its side, the keys leave the sheet no room for a line of the note under a title and a footer, so Save moves up in place of the
+    /// title. The note gives up its spare row as well: under it, the rise to the field's end would cut the top of the line being typed.
+    private var saveInTitleRow: Bool { captionScrolls && heightClass == .compact && keysUp }
+    /// Past the default text size on a phone, Song's own goes under the stepper where the two do not fit on one line. Squeezed beside it, the
+    /// stepper broke the tempo and BPM across lines, and on an iPhone SE showed "..." for the tempo (PREB-58).
+    private var songsOwnCanMove: Bool { isPhone && typeSize > .large }
 
     init(entry: LineupEntry, song: Song, onClose: @escaping () -> Void, onSave: @escaping (LineupEntry) -> Void) {
         self.entry = entry
@@ -234,7 +248,7 @@ private struct LineupSongSheet: View {
     }
 
     var body: some View {
-        PESheetContent(title: song.title, onClose: onClose) {
+        PESheetContent(title: saveInTitleRow ? "" : song.title, onClose: onClose, footerInTitleRow: saveInTitleRow) {
             VStack(alignment: .leading, spacing: PESpace.s6) {
                 VStack(alignment: .leading, spacing: PESpace.s3) {
                     Text("Key this Sunday").peText(.footnote, color: PEColor.textSecondary)
@@ -242,10 +256,12 @@ private struct LineupSongSheet: View {
                 }
                 VStack(alignment: .leading, spacing: PESpace.s3) {
                     Text("Tempo this Sunday").peText(.footnote, color: PEColor.textSecondary)
-                    HStack {
+                    let tempoRow = songsOwnCanMove ? AnyLayout(PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3)) : AnyLayout(HStackLayout())
+                    tempoRow {
                         PEStepper(value: $bpm, unit: "BPM", caption: bpm == song.bpm ? "the song's own tempo" : "the song's own is \(song.bpm)", range: 40...220)
+                            .frame(maxWidth: songsOwnCanMove ? .infinity : nil, alignment: .leading)
                             .accessibilityIdentifier("lineup-tempo")
-                        Spacer(minLength: 0)
+                        if !songsOwnCanMove { Spacer(minLength: 0) }
                         if bpm != song.bpm {
                             PEButton(title: "Song's own", variant: .plain, size: .sm, icon: "rotate-ccw") { bpm = song.bpm }
                         }
@@ -255,7 +271,8 @@ private struct LineupSongSheet: View {
                     Text("Time").peText(.footnote, color: PEColor.textSecondary)
                     PESegmentedControl(timeOptions, selection: $time)
                 }
-                PETextField(label: "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note, multiline: true, rows: 2)
+                PETextField(label: "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note, multiline: true, rows: saveInTitleRow ? 1 : 2)
+                if captionScrolls { caption }
             }
         } footer: {
             VStack(spacing: PESpace.s3) {
@@ -268,9 +285,16 @@ private struct LineupSongSheet: View {
                     saved.note = trimmed.isEmpty ? nil : trimmed
                     onSave(saved)
                 }
-                Text("\(song.title) in the library keeps its own key and \(song.bpm) BPM.").peText(.caption, color: PEColor.textSecondary)
-                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: captionScrolls)
+                if !captionScrolls { caption }
             }
+            .layoutPriority(saveInTitleRow ? 1 : 0)
         }
+        .onKeyboardTop { keysUp = $0 != nil }
+    }
+
+    private var caption: some View {
+        Text("\(song.title) in the library keeps its own key and \(song.bpm) BPM.").peText(.caption, color: PEColor.textSecondary)
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
 }
