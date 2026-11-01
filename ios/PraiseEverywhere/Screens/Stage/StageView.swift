@@ -112,13 +112,16 @@ struct StageView: View {
 
     // MARK: Body
 
-    /// With every word of the tempo panel whole, a drummer's page is taller than an iPhone's screen at the accessibility text sizes. It
-    /// scrolls, so Hold to exit and the panel's buttons stay within reach, with the chart a screen high under the panel (PREB-53).
-    private var drumsPageScrolls: Bool { drums && !wide && typeSize.isAccessibilitySize }
+    /// An iPhone at the accessibility text sizes, upright or on its side, where a large one counts as wide.
+    private var pageScrolls: Bool { typeSize.isAccessibilitySize && (!wide || verticalSizeClass == .compact) }
 
-    /// At the same sizes a singer's song details can fill an iPhone's screen, upright or on its side, and one wrapped line of the chart can
-    /// be taller than the room left. That page scrolls too, so the chart keeps above the footer and every word of the details stays (PREB-59).
-    private var singerPageScrolls: Bool { !drums && typeSize.isAccessibilitySize && (!wide || verticalSizeClass == .compact) }
+    /// With every word of the tempo panel whole, a drummer's page is taller than the screen there. It scrolls, so Hold to exit and the panel's
+    /// buttons stay within reach, with the chart a screen high under the panel (PREB-53), and the title has room for every word (PREB-60).
+    private var drumsPageScrolls: Bool { drums && pageScrolls }
+
+    /// A singer's song details can fill the screen there, and one wrapped line of the chart can be taller than the room left. That page
+    /// scrolls too, so the chart keeps above the footer and every word of the details stays (PREB-59).
+    private var singerPageScrolls: Bool { !drums && pageScrolls }
     private static let pageSpace = "stage-page"
 
     @ViewBuilder private func content(_ song: Song) -> some View {
@@ -174,7 +177,7 @@ struct StageView: View {
             topBar
             header(song, bpm: bpm)
             if let note = song.stageNote { noteChip(note) }
-            if drums && wide {
+            if drums && wide && !drumsPageScrolls {
                 HStack(alignment: .top, spacing: 24) {
                     drumColumn(song).frame(width: 380)
                     chart(song)
@@ -239,15 +242,15 @@ struct StageView: View {
 
     private func header(_ song: Song, bpm: Int) -> some View {
         let key = store.prefs(song.id).key ?? song.key
-        // On the scrolling page the key goes under the title, on one line, where the two do not fit beside each other.
-        let columns = singerPageScrolls ? AnyLayout(PEBesideOrUnder(spacing: 12, underSpacing: 6)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
-        let keyLine = singerPageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
+        // On a page that scrolls the key or tempo goes under the title, on one line, where the two do not fit beside each other.
+        let columns = pageScrolls ? AnyLayout(PEBesideOrUnder(spacing: 12, underSpacing: 6)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
+        let keyLine = pageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
         return columns {
             VStack(alignment: .leading, spacing: 6) {
                 // The overline style uppercases what it draws, but only a plain Text's label with it: this reads "SONG 1 OF 5" on every page.
-                detailText("Song \(session.index + 1) of \(songs.count)".uppercased()).peText(.overline, color: PEColor.accent)
+                detailText("Song \(session.index + 1) of \(songs.count)".uppercased(), whole: singerPageScrolls).peText(.overline, color: PEColor.accent)
                     .accessibilityValue(Self.showsTiming ? String(openMillis ?? -1) + " ms" : "")
-                detailText(song.title).font(PEFont.display(wide ? 36 : 30, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
+                detailText(song.title, whole: pageScrolls).font(PEFont.display(wide ? 36 : 30, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -262,15 +265,15 @@ struct StageView: View {
         .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 12)
     }
 
-    /// A song detail: on the scrolling page each word stays whole, with as many lines as it needs (PREB-59).
-    @ViewBuilder private func detailText(_ text: String) -> some View {
-        if singerPageScrolls { PEWholeWords(text) } else { Text(text) }
+    /// A song detail: each word stays whole, with as many lines as it needs, on a page that has the room to scroll (PREB-59, PREB-60).
+    @ViewBuilder private func detailText(_ text: String, whole: Bool) -> some View {
+        if whole { PEWholeWords(text) } else { Text(text) }
     }
 
     private func noteChip(_ note: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             PEIcon(name: "sticky-note", size: 18, color: PEColor.note).padding(.top, 1)
-            detailText(note).font(PEFont.sans(600, wide ? 18 : 16, relativeTo: .body)).foregroundStyle(PEColor.note)
+            detailText(note, whole: singerPageScrolls).font(PEFont.sans(600, wide ? 18 : 16, relativeTo: .body)).foregroundStyle(PEColor.note)
         }
         .padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
         .background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

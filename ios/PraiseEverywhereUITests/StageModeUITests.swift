@@ -134,26 +134,37 @@ final class StageModeUITests: XCTestCase {
     }
 
     /// PREB-53: with every word of the tempo panel whole, a drummer's page is taller than an iPhone's screen at the largest text size, and
-    /// main already ran Hold to exit off the iPhone SE's. The page scrolls, so every button can be reached and the hold still leaves.
+    /// main already ran Hold to exit off the iPhone SE's. The page scrolls, so every button can be reached and the hold still leaves. PREB-60: on
+    /// its side too, where the large iPhones count as wide and the page used to stay still, with Hold to exit and the title off the screen.
     func testDrummerReachesEveryButtonAtTheLargestTextSize() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for the drummer's column beside the chart")
-        let app = launch(route: "stage", extra: ["-myPart", "Drums", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        defer { app.terminate() }
-        let hold = app.buttons["Hold to exit"]
-        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
-        XCTAssertTrue(hold.isHittable, "Hold to exit started off the screen")
-        // A slow drag stops where it is let go, from the page's edge, beside the panel and the chart's tap zones.
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
-        func drag(by distance: CGFloat) { edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2) }
-        let click = app.buttons["Start click"]
-        for _ in 0..<4 where !click.isHittable { drag(by: -250) }
-        XCTAssertTrue(click.isHittable, "Start click stayed off the screen")
-        click.tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
-        app.buttons["Stop click"].tap()
-        for _ in 0..<4 where !hold.isHittable { drag(by: 250) }
-        hold.press(forDuration: 1.3)
-        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let app = launch(route: "stage", extra: ["-myPart", "Drums", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            defer { app.terminate() }
+            let hold = app.buttons["Hold to exit"]
+            XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+            XCTAssertGreaterThanOrEqual(hold.frame.minY, 0, "Hold to exit started off the screen")
+            // A slow drag stops where it is let go, from the page's margin, beside the panel and the chart's tap zones. One from the right
+            // edge straight after another moved nothing, on the iPhone SE and the iPhone Duo. On a turned iPhone isHittable can read true for
+            // a button off the screen, so its frame says where it is.
+            let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: hold.frame.minX - 8, dy: app.frame.height / 2))
+            func drag(by distance: CGFloat) { margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2) }
+            let step = app.frame.height * 0.4
+            // The song page behind stage mode has a Start click of its own on a wide iPhone.
+            let stage = app.descendants(matching: .any)["stage-mode"]
+            let click = stage.buttons["Start click"]
+            for _ in 0..<8 where click.frame.maxY > app.frame.maxY { drag(by: -step) }
+            XCTAssertLessThanOrEqual(click.frame.maxY, app.frame.maxY, "Start click stayed off the screen")
+            click.tap()
+            XCTAssertTrue(stage.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
+            stage.buttons["Stop click"].tap()
+            for _ in 0..<8 where hold.frame.minY < 0 { drag(by: step) }
+            XCTAssertGreaterThanOrEqual(hold.frame.minY, 0, "Hold to exit stayed off the screen")
+            hold.press(forDuration: 1.3)
+            XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+        }
     }
 
     /// The page number in the footer of the page that scrolls.

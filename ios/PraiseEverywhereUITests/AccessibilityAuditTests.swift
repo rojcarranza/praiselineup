@@ -726,6 +726,71 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// A hymn as a song file has it, whose last word all but fills an iPhone SE's line at the largest text size.
+    private static let jesusThyBlood = """
+    {title: Jesus Thy Blood and Righteousness}
+    {lyricist: Nikolaus Zinzendorf}
+    {key: D}
+    {tempo: 72}
+    {time: 4/4}
+    {start_of_verse: Verse 1}
+    [D]Jesus Thy blood and [A]righteousness
+    """
+
+    /// A chant typed with hyphens for spaces, so its title is one word more than twice as wide as any iPhone's line at the largest text size.
+    private static let hallelujah = """
+    {title: Hallelujah-Hallelujah-Hallelujah-Hallelujah}
+    {lyricist: Traditional}
+    {key: G}
+    {tempo: 80}
+    {time: 4/4}
+    {start_of_verse: Verse 1}
+    [G]Hallelujah, hallelujah
+    """
+
+    /// PREB-60: "At the accessibility text sizes on an iPhone, the Drums stage page shows the whole song title, however long it is." On main the iPhone SE cut
+    /// It Is Well with My Soul to "It Is Well / with My S…" at the largest size, and a longer title on it from the smallest of these sizes. It Is Well runs at
+    /// every size, and the long titles at the smallest and the largest, upright and on its side, where the large iPhones count as wide.
+    func testDrummerStagePageShowsTheWholeTitle() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's page")
+        continueAfterFailure = true
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let songs = [Self.praiseToTheLord, Self.jesusThyBlood, Self.hallelujah]
+        let files = songs.map { _ in FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho") }
+        for (file, song) in zip(files, songs) { try song.write(to: file, atomically: true, encoding: .utf8) }
+        defer { files.forEach { try? FileManager.default.removeItem(at: $0) } }
+
+        // The leader adds the songs at the default size, and each opens in stage mode after the five of the sample lineup, in the order the library offers them.
+        let opened = launch(route: "lineup-editor", extra: ["-peImport", files.map(\.path).joined(separator: "|"), "-peImportSave"])
+        for count in 6...8 {
+            XCTAssertTrue(opened.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+            opened.buttons["Add from library"].tap()
+            let offered = opened.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch
+            XCTAssertTrue(offered.waitForExistence(timeout: 5), "the library did not offer the song from the file")
+            offered.tap()
+            XCTAssertTrue(opened.staticTexts["Songs · \(count)"].waitForExistence(timeout: 5), "the song did not join the lineup")
+        }
+        opened.terminate()
+
+        let titles = ["It Is Well with My Soul", "Praise to the Lord, the Almighty, the King of Creation", "Jesus Thy Blood and Righteousness", "Hallelujah-Hallelujah-Hallelujah-Hallelujah"]
+        let everySize = ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"]
+        let pages = everySize.map { ($0, 4) } + [everySize[0], everySize[4]].flatMap { size in (6...8).map { (size, $0) } }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            for (size, song) in pages {
+                let app = launch(route: "stage", extra: ["-myPart", "Drums", "-peState", "stageSong=\(song)", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"], reset: false)
+                defer { app.terminate() }
+                let stage = app.descendants(matching: .any)["stage-mode"]
+                XCTAssertTrue(stage.waitForExistence(timeout: 10), "\(size): stage mode did not open")
+                let title = try XCTUnwrap(titles.lazy.map { stage.staticTexts[$0].firstMatch }.first { $0.exists }, "\(size): song \(song) showed no title")
+                // A slow drag from the page's margin, beside the panel, until the title's last line is on the screen.
+                let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.buttons["Hold to exit"].frame.minX - 8, dy: app.frame.height / 2))
+                for _ in 0..<4 where title.frame.maxY > app.frame.maxY { drag(from: margin, by: -min(title.frame.maxY - app.frame.maxY + 8, app.frame.height * 0.4)) }
+                try assertShowsWhole(title.label.split(separator: " ").map(String.init), in: title, of: app)
+            }
+        }
+    }
+
     /// Moves the page under the point by the distance. A slow drag held at its end stops there; a swipe coasts on and a fast drag can read as a tap.
     private func drag(from point: XCUICoordinate, by distance: CGFloat) {
         point.press(forDuration: 0.05, thenDragTo: point.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2)
@@ -744,10 +809,16 @@ final class AccessibilityAuditTests: XCTestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: XCTUnwrap(element.screenshot().image.cgImage)).perform([request])
+        // A picture of a turned iPhone reads sideways. The iPhone Duo's app does not turn with it, so its picture stays upright.
+        let screen = XCUIScreen.main.screenshot().image.size
+        let sideways = (screen.width > screen.height) != (app.frame.width > app.frame.height)
+        try VNImageRequestHandler(cgImage: XCTUnwrap(element.screenshot().image.cgImage), orientation: sideways ? .left : .up).perform([request])
         let lines = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
         let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
-        for word in words { XCTAssertTrue(shown.contains(word.lowercased()), "\(word) did not show whole; the picture reads \(lines)", line: line) }
+        for word in words {
+            let whole = word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
+            XCTAssertTrue(shown.contains(whole), "\(word) did not show whole; the picture reads \(lines)", line: line)
+        }
     }
 
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.

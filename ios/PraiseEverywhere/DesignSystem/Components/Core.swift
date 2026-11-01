@@ -275,7 +275,7 @@ struct PEWholeWords: View {
             WordLines(lineSpacing: lineSpacing) {
                 Text(" ").hidden()
                 ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
-                    Text(word).lineLimit(1).minimumScaleFactor(0.4)
+                    Text(word).lineLimit(1).minimumScaleFactor(0.01)
                 }
             }
             .accessibilityElement(children: .ignore)
