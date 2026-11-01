@@ -116,6 +116,7 @@ struct PESheetContent<Content: View, Footer: View>: View {
     let title: String
     var onClose: (() -> Void)?
     /// For a sheet too short to keep a footer under its body: the footer sits between the title and the close button, and the sheet gives up its spare padding.
+    /// An empty title leaves the footer the whole row.
     var footerInTitleRow = false
     @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
@@ -123,7 +124,7 @@ struct PESheetContent<Content: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: PESpace.s4) {
-                Text(title).peText(.title3).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if !title.isEmpty { Text(title).peText(.title3).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
                 if footerInTitleRow { footer() }
                 if let onClose { PEIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }

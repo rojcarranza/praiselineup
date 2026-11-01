@@ -224,9 +224,11 @@ private struct LineupSongSheet: View {
     /// At the three largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the sheet and cut
     /// its caption, and, with the keys up, the button too (PREB-58). An iPad keeps its footer here: it only loses caption lines, on its side with the keys up.
     private var captionScrolls: Bool { isPhone && typeSize >= .accessibility3 }
-    /// At those sizes, on a phone on its side, the keys leave the sheet no room for a line of the note under a title and a footer, so Save moves up in place of the
-    /// title. The note gives up its spare row as well: under it, the rise to the field's end would cut the top of the line being typed.
-    private var saveInTitleRow: Bool { captionScrolls && heightClass == .compact && keysUp }
+    /// On a phone on its side the keys leave the sheet no room for a line of the note under a title and a footer: an iPhone SE's list had 24 points at the default
+    /// text size and none at the second accessibility size (PREB-64). So Save moves up to the title's row and the caption waits for the keys to go down.
+    private var saveInTitleRow: Bool { isPhone && heightClass == .compact && keysUp }
+    /// At the three largest sizes the note gives up its spare row as well: under it, the rise to the field's end would cut the top of the line being typed.
+    private var noteRows: Int { saveInTitleRow && captionScrolls ? 1 : 2 }
     /// Past the default text size on a phone, Song's own goes under the stepper where the two do not fit on one line. Squeezed beside it, the
     /// stepper broke the tempo and BPM across lines, and on an iPhone SE showed "..." for the tempo (PREB-58).
     private var songsOwnCanMove: Bool { isPhone && typeSize > .large }
@@ -271,26 +273,40 @@ private struct LineupSongSheet: View {
                     Text("Time").peText(.footnote, color: PEColor.textSecondary)
                     PESegmentedControl(timeOptions, selection: $time)
                 }
-                PETextField(label: "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note, multiline: true, rows: saveInTitleRow ? 1 : 2)
-                if captionScrolls { caption }
+                PETextField(label: "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note, multiline: true, rows: noteRows)
+                if captionScrolls && !saveInTitleRow { caption }
             }
         } footer: {
-            VStack(spacing: PESpace.s3) {
-                PEButton(title: "Save for this Sunday", full: true) {
-                    var saved = entry
-                    saved.key = key == song.key ? nil : key
-                    saved.bpm = bpm == song.bpm ? nil : bpm
-                    saved.time = time == song.time ? nil : time
-                    let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-                    saved.note = trimmed.isEmpty ? nil : trimmed
-                    onSave(saved)
+            if saveInTitleRow {
+                // Save goes small beside the title. A title or a text size too large for the two on one line gives Save the title's place, with no word cut.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: PESpace.s4) {
+                        Text(song.title).peText(.title3).fixedSize().accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        saveButton(size: .sm)
+                    }
+                    saveButton(full: true).fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: captionScrolls)
-                if !captionScrolls { caption }
+            } else {
+                VStack(spacing: PESpace.s3) {
+                    saveButton(full: true).fixedSize(horizontal: false, vertical: captionScrolls)
+                    if !captionScrolls { caption }
+                }
             }
-            .layoutPriority(saveInTitleRow ? 1 : 0)
         }
         .onKeyboardTop { keysUp = $0 != nil }
+    }
+
+    private func saveButton(size: PEButtonSize = .md, full: Bool = false) -> some View {
+        PEButton(title: "Save for this Sunday", size: size, full: full) {
+            var saved = entry
+            saved.key = key == song.key ? nil : key
+            saved.bpm = bpm == song.bpm ? nil : bpm
+            saved.time = time == song.time ? nil : time
+            let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            saved.note = trimmed.isEmpty ? nil : trimmed
+            onSave(saved)
+        }
     }
 
     private var caption: some View {

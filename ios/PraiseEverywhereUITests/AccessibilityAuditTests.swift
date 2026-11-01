@@ -962,6 +962,47 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-64: "From the default text size to the second accessibility size, on an iPhone on its side with the keys up, the lineup editor's song sheet shows the words
+    /// being typed in its note." At each size a picture of the note shows the last word typed, on its first line and again once it has grown, and a picture of the button shows
+    /// every longer word. The button then takes a tap and the note comes back when the sheet opens again. It Is Well with My Soul has the lineup's longest title, so
+    /// on an iPhone SE the button goes beside it at the smaller of these sizes and in its place at the larger.
+    func testSongSheetShowsTheWordsTypedInItsNoteOnItsSideWithTheKeysUp() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is an iPhone on its side")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for size in ["L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL"] {
+            let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            defer { app.terminate() }
+            XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+            let row = app.buttons["lineup-well"]
+            // A swipe can carry a row this tall past the short page between the bar and the tab bar, so slow drags of under half of it.
+            let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            for _ in 0..<16 where !row.isHittable { drag(from: page, by: -app.frame.height * 0.3) }
+            row.tap()
+            let save = app.buttons["Save for this Sunday"]
+            XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open")
+            let list = app.scrollViews.containing(.button, identifier: "½ step down").firstMatch
+            let empty = list.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
+            bring(empty, into: list)
+            empty.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
+
+            let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Start soft'")).firstMatch
+            for (typed, last) in [("Start soft, build on verse three", "three"), (", then all in on the last chorus, and hold the final chord until the pastor stands", "stands")] {
+                app.typeText(typed)
+                let lines = try linesShown(in: note, of: app)
+                XCTAssertTrue(lines.joined(separator: " ").contains(last), "at \(size) with the keys up the note did not show \(last): \(lines)")
+                let cut = try wordsCut(from: save, of: app)
+                XCTAssertTrue(cut.isEmpty, "at \(size) with the keys up the button did not show these words whole: \(cut)")
+            }
+            save.tap()
+            XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
+            row.tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
+            XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value ENDSWITH 'until the pastor stands'")).count, 1, "at \(size) the note did not save")
+        }
+    }
+
     /// Those of an element's longer words that a picture of the element itself does not show whole.
     private func wordsCut(from element: XCUIElement, of app: XCUIApplication) throws -> Set<String> {
         let shown = Self.words(in: try linesShown(in: element, of: app).joined(separator: " "))
