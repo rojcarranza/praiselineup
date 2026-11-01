@@ -1011,23 +1011,25 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Drags a list by that distance in the margin beside its rows, as a person would, so no row takes the touch: up for a positive
     /// distance, down for a negative one. On a phone on its side the margin starts inside the safe area, past the list's own edge.
-    private func drag(_ list: XCUIElement, by distance: CGFloat) {
+    /// `reach` is how far along the list the touch starts, from the edge it moves away from.
+    private func drag(_ list: XCUIElement, by distance: CGFloat, reach: CGFloat = 0.85) {
         let area = list.frame
         let margin = list.buttons.firstMatch.frame.minX - 8 - area.minX
-        drag(from: list.coordinate(withNormalizedOffset: CGVector(dx: margin / area.width, dy: distance > 0 ? 0.85 : 0.15)), by: -distance)
+        drag(from: list.coordinate(withNormalizedOffset: CGVector(dx: margin / area.width, dy: distance > 0 ? reach : 1 - reach)), by: -distance)
     }
 
     /// Drags a list until the element stands wholly inside it, and fails where the list is too short to show it whole.
     private func bring(_ element: XCUIElement, into list: XCUIElement) {
         let label = element.label
         XCTAssertLessThanOrEqual(element.frame.height, list.frame.height, "the list is too short to show \(label) whole")
-        for _ in 0..<12 {
+        for attempt in 0..<12 {
             let area = list.frame, frame = element.frame
             let below = frame.maxY - area.maxY, above = area.minY - frame.minY
             if below <= 0.5, above <= 0.5 { break }
             // A touch travels some way before a list moves, so even a short way takes a longer drag; the list settles back from its end.
             let shift = min(max(max(below, above) + 8, 30), area.height * 0.6)
-            drag(list, by: below > 0 ? shift : -shift)
+            // A list can ignore every drag from one height: the song sheet's, on an iPhone 18 Pro on its side at the first accessibility size, did at 85% once it had moved (PREB-64).
+            drag(list, by: below > 0 ? shift : -shift, reach: attempt.isMultiple(of: 2) ? 0.85 : 0.75)
         }
         let area = list.frame, frame = element.frame
         XCTAssertTrue(frame.minY >= area.minY - 0.5 && frame.maxY <= area.maxY + 0.5, "\(label) never stood inside the list: \(frame) in \(area)")
