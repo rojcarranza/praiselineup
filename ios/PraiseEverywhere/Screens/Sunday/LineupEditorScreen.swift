@@ -219,11 +219,13 @@ private struct LineupSongSheet: View {
     @State private var time: String
     @State private var note: String
     @State private var keysUp = false
+    @State private var captionOutOfPadFooter = false
 
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     /// At the three largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the sheet and cut
-    /// its caption, and, with the keys up, the button too (PREB-58). An iPad keeps its footer here: it only loses caption lines, on its side with the keys up.
-    private var captionScrolls: Bool { isPhone && typeSize >= .accessibility3 }
+    /// its caption, and, with the keys up, the button too (PREB-58). An iPad moves it wherever the footer's half of the sheet is too short for the caption whole: on its side
+    /// with the keys up, from the third accessibility size on an iPad Pro 11 turned since launch and from the first on an iPad mini, while an iPad Pro 13 always has the room (PREB-65).
+    private var captionScrolls: Bool { isPhone ? typeSize >= .accessibility3 : captionOutOfPadFooter }
     /// On a phone on its side the keys leave the sheet no room for a line of the note under a title and a footer: an iPhone SE's list had 24 points at the default
     /// text size and none at the second accessibility size (PREB-64). So Save moves up to the title's row and the caption waits for the keys to go down.
     private var saveInTitleRow: Bool { isPhone && heightClass == .compact && keysUp }
@@ -286,6 +288,16 @@ private struct LineupSongSheet: View {
                         saveButton(size: .sm)
                     }
                     saveButton(full: true).fixedSize(horizontal: false, vertical: true)
+                }
+            } else if !isPhone {
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: PESpace.s3) {
+                        saveButton(full: true)
+                        caption
+                    }
+                    .onAppear { captionOutOfPadFooter = false }
+                    saveButton(full: true).fixedSize(horizontal: false, vertical: true)
+                        .onAppear { captionOutOfPadFooter = true }
                 }
             } else {
                 VStack(spacing: PESpace.s3) {

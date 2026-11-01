@@ -1003,6 +1003,85 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-65: "At the two largest system text sizes, on an iPad on its side with the keys up, the lineup editor's song sheet shows its caption whole or moves it where it can be
+    /// read." Launched on its side and turned after launch, at those sizes and the third accessibility size, where a turned iPad's caption was cut too. With the keys up, pictures of
+    /// the caption show every longer word and its last words, in the footer or from the list; where the list is shorter than the caption (an iPad mini turned after launch, at the
+    /// largest size) they show in turn. Pictures of the button and the note show the button's words and the last word typed. With the keys down the caption shows whole under the
+    /// button, and the note comes back when the sheet opens again. It Is Well with My Soul has the lineup's longest caption, so it takes the most height.
+    func testSongSheetKeepsItsCaptionReadableOnAnIPadOnItsSideWithTheKeysUp() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is an iPad on its side")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for turned in [false, true] {
+            for size in ["XL", "XXL", "XXXL"] {
+                XCUIDevice.shared.orientation = turned ? .portrait : .landscapeLeft
+                let app = launch(route: "lineup-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibility\(size)"])
+                defer { app.terminate() }
+                if turned { XCUIDevice.shared.orientation = .landscapeLeft }
+                XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the lineup editor did not open")
+                let row = app.buttons["lineup-well"]
+                for _ in 0..<12 where !row.isHittable { app.swipeUp() }
+                row.tap()
+                let save = app.buttons["Save for this Sunday"]
+                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open")
+                let list = app.scrollViews.containing(.button, identifier: "½ step down").firstMatch
+                let endOfCaption = NSPredicate(format: "label ENDSWITH 'BPM.'")
+                let caption = app.staticTexts.matching(endOfCaption).firstMatch
+                XCTAssertTrue(caption.exists, "the sheet did not have its caption")
+                // The number and "BPM." can fall on different lines, read from different pictures. The stepper in the list says BPM without the full stop.
+                let lastWords = caption.label.split(separator: " ").suffix(2).map(String.init)
+                let longerWords = Self.words(in: caption.label)
+                func missing(from shown: String) -> [String] {
+                    let longerRead = Self.words(in: shown)
+                    let read = shown.split(whereSeparator: \.isWhitespace).map(String.init)
+                    return longerWords.filter { word in !longerRead.contains { Self.reads($0, as: word) } } + lastWords.filter { word in !read.contains { Self.reads($0, as: word) } }
+                }
+                let captionInList = list.staticTexts.matching(endOfCaption).firstMatch
+                /// What pictures show of the caption: a picture of it under the button, or of the list as it is dragged along, where its lines can show in turn.
+                func captionShown() throws -> String {
+                    guard captionInList.exists else { return try linesShown(in: caption, of: app).joined(separator: " ") }
+                    var shown = ""
+                    for _ in 0..<10 {
+                        shown += " " + (try linesShown(in: list, of: app)).joined(separator: " ")
+                        if missing(from: shown).isEmpty { break }
+                        drag(list, by: list.frame.height * 0.5)
+                    }
+                    return shown
+                }
+
+                let typed = "Start soft, build on verse three"
+                let empty = list.textFields.matching(NSPredicate(format: "placeholderValue == 'Start soft, build on verse 3.'")).firstMatch
+                bring(empty, into: list)
+                empty.tap()
+                // A simulator that takes itself to have a hardware keyboard holds the keys below the screen, where the sheet keeps all its height and this proves nothing.
+                let keys = app.otherElements.matching(identifier: "inputView").firstMatch
+                let keysUp = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in keys.exists && keys.frame.minY < app.frame.maxY }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [keysUp], timeout: 10), .completed, "no on-screen keyboard came up for the note")
+                app.typeText(typed)
+                let cutFromButton = try wordsCut(from: save, of: app)
+                XCTAssertTrue(cutFromButton.isEmpty, "at \(size) with the keys up the button did not show these words whole: \(cutFromButton)")
+                let inNote = try linesShown(in: app.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch, of: app)
+                XCTAssertTrue(inNote.joined(separator: " ").contains("three"), "at \(size) with the keys up the note did not show its last word: \(inNote)")
+
+                let way = turned ? "turned after launch" : "launched on its side"
+                let shownWithKeysUp = try captionShown()
+                XCTAssertEqual(missing(from: shownWithKeysUp), [], "at \(size), \(way), with the keys up the caption did not show these words whole; the pictures read \(shownWithKeysUp)")
+
+                app.keyboards.buttons["Hide keyboard"].tap()
+                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keys did not go down")
+                // The bar the keys leave while the note holds its caret keeps the sheet short. Launched on its side, every iPad then has room under the button. Turned,
+                // an iPad mini's sheet starts lower and the caption can stay in the list at the largest size.
+                if !turned { XCTAssertTrue(captionInList.waitForNonExistence(timeout: 5), "at \(size) with the keys down the caption did not go back under the button") }
+                let shownWithKeysDown = try captionShown()
+                XCTAssertEqual(missing(from: shownWithKeysDown), [], "at \(size), \(way), with the keys down the caption did not show these words whole; the pictures read \(shownWithKeysDown)")
+                save.tap()
+                XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
+                row.tap()
+                XCTAssertTrue(save.waitForExistence(timeout: 5), "the song's sheet did not open again")
+                XCTAssertEqual(app.textFields.matching(NSPredicate(format: "value == %@", typed)).count, 1, "at \(size) the note did not save")
+            }
+        }
+    }
+
     /// Those of an element's longer words that a picture of the element itself does not show whole.
     private func wordsCut(from element: XCUIElement, of app: XCUIApplication) throws -> Set<String> {
         let shown = Self.words(in: try linesShown(in: element, of: app).joined(separator: " "))
