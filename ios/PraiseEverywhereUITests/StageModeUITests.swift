@@ -155,4 +155,77 @@ final class StageModeUITests: XCTestCase {
         hold.press(forDuration: 1.3)
         XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
     }
+
+    /// The page number in the footer of the page that scrolls.
+    private func page(_ app: XCUIApplication, _ k: Int) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Page \(k) of ")).firstMatch }
+
+    /// Waits for a place on a page that is still scrolling.
+    private func settles(_ test: @escaping () -> Bool) -> Bool {
+        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in test() }, object: nil)], timeout: 5) == .completed
+    }
+
+    /// PREB-59: at the largest text size a singer's song details can fill an iPhone's screen, so the page scrolls down to its chart. A finger on
+    /// the chart moves the page, a tap brings in what is still below the screen before it turns the page, and the next song opens at its
+    /// position, title and note. The hold still leaves.
+    func testSingerReachesTheWholeChartAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at this size")
+        let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", "Vocals", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+        XCTAssertTrue(hold.isHittable, "Hold to exit started off the screen")
+        let top = hold.frame.minY
+        let chart = app.buttons["stage-next"]
+        let screen = app.frame
+        // Low on the screen, right of the chart's middle: where the chart is, once it has come up from below.
+        let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.width * 0.7, dy: screen.height - 40))
+        func drag(dx: CGFloat = 0, dy: CGFloat) { low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: dx, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.2) }
+        let opened = chart.frame.minY
+        XCTAssertGreaterThan(opened, top, "the chart started at the top of the page")
+        for _ in 0..<4 where chart.frame.minY > screen.height - 60 { drag(dy: -150) }
+        drag(dy: -60)
+        XCTAssertLessThan(chart.frame.minY, opened, "a drag did not move the page")
+        // A finger going down the page that drifts sideways is no swipe.
+        drag(dx: -60, dy: -100)
+        XCTAssertTrue(page(app, 1).exists, "a drag turned the page")
+        XCTAssertTrue(position(app, 4).exists, "a drag moved to another song")
+        // A tap forward brings the chart to the top of the screen, on the same page of the same song.
+        low.tap()
+        XCTAssertTrue(settles { chart.frame.minY <= top + 12 }, "a tap did not bring the chart up; it starts at \(chart.frame.minY)")
+        XCTAssertTrue(page(app, 1).exists, "the tap turned the page before the chart was on the screen")
+        // Now each tap turns the page, in the same place.
+        let chartTop = chart.frame.minY
+        low.tap()
+        XCTAssertTrue(page(app, 2).waitForExistence(timeout: 5), "the second tap did not turn the page")
+        XCTAssertEqual(chart.frame.minY, chartTop, accuracy: 1, "turning the page moved the chart")
+        // The next song opens at its details, wherever the last one had been scrolled to.
+        var taps = 0
+        while !position(app, 5).exists, taps < 20 { low.tap(); taps += 1 }
+        XCTAssertTrue(position(app, 5).waitForExistence(timeout: 5), "\(taps) taps did not reach the next song")
+        XCTAssertTrue(settles { hold.isHittable && abs(hold.frame.minY - top) < 1 }, "the next song did not open at the top of its page")
+        XCTAssertTrue(app.descendants(matching: .any)["stage-mode"].staticTexts["Amazing Grace"].isHittable, "the next song's title is off the screen")
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+    }
+
+    /// PREB-59: a pedal cannot scroll, so on the page that scrolls its forward key brings in the chart before it turns the page.
+    func testPedalBringsInTheChartAtTheLargestTextSize() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at this size")
+        try XCTSkipIf(ProcessInfo.processInfo.environment["SIMULATOR_RUNTIME_VERSION"] == "27.1",
+                      "the 27.1 simulator runtime delivers no key press from the harness to the app")
+        let app = launch(route: "stage", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+        let top = hold.frame.minY
+        let chart = app.buttons["stage-next"]
+        XCTAssertGreaterThan(chart.frame.minY, top, "the chart started at the top of the page")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(settles { chart.frame.minY <= top + 12 }, "the key did not bring the chart up; it is at \(chart.frame.minY)")
+        XCTAssertTrue(page(app, 1).exists, "the key turned the page before the chart was on the screen")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(page(app, 2).waitForExistence(timeout: 5), "the second key did not turn the page")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(page(app, 1).waitForExistence(timeout: 5), "the back key did not turn the page back")
+    }
 }

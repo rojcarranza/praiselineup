@@ -12,10 +12,17 @@ struct StageView: View {
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var session: StageSession
     @State private var layout = ChartLayout(size: 22, pages: [[[]]])
     @State private var chartArea: CGSize = .zero
+    /// The screen the singer's scrolling page has, where its chart sits on that page, how tall its footer is and how far it is scrolled.
+    @State private var screen: CGSize = .zero
+    @State private var chartFrame: CGRect = .zero
+    @State private var footerHeight: CGFloat = 0
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var scrollY: CGFloat = 0
     @State private var holdProgress: CGFloat = 0
     @State private var adjust = false
     /// Which song the chart was last fitted for, and how long that song took to open after the tap or key that asked for it.
@@ -58,7 +65,12 @@ struct StageView: View {
         .persistentSystemOverlays(.hidden)
         // One container for the tests: on the iPad the song page under this cover has its own click bar.
         .accessibilityElement(children: .contain).accessibilityIdentifier("stage-mode")
-        .background { StageKeyCatcher { _ = session.handle($0) }.allowsHitTesting(false) }
+        .background {
+            StageKeyCatcher { key in
+                if StageSession.move(for: key) != .next || !scrollThroughChart() { _ = session.handle(key) }
+            }
+            .allowsHitTesting(false)
+        }
         .onAppear { session.activate() }
         .onDisappear { session.deactivate(); if metronome.isPlaying { metronome.stop() } }
         .onChange(of: session.index) { _, _ in restartClickIfPlaying() }
@@ -77,17 +89,17 @@ struct StageView: View {
 
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
-        return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: chartArea,
+        return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: fitArea,
                          columns: wide && !drums ? 2 : 1, lyricsOnly: part != .chords, typeSize: typeSize)
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in two columns on iPad unless
     /// drums; a song that overflows even at the stage size is paged there (assumption 7: a tap then turns the page).
     private func refit(_ song: Song) {
-        guard chartArea.width > 0, chartArea.height > 0 else { return }
+        guard fitArea.width > 0, fitArea.height > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(sections: song.chart.sections, display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits)
-        var new = fitter.layout(in: chartArea, smallest: stageSize, columns: wide && !drums ? 2 : 1, fit: true)
+        var new = fitter.layout(in: fitArea, smallest: stageSize, columns: wide && !drums ? 2 : 1, fit: true)
         if new.pages.isEmpty { new = ChartLayout(size: stageSize, pages: [[[]]]) }
         if new != layout { layout = new; session.pageCount = new.pages.count }
         if fittedSongID != song.id {
@@ -104,8 +116,56 @@ struct StageView: View {
     /// scrolls, so Hold to exit and the panel's buttons stay within reach, with the chart a screen high under the panel (PREB-53).
     private var drumsPageScrolls: Bool { drums && !wide && typeSize.isAccessibilitySize }
 
+    /// At the same sizes a singer's song details can fill an iPhone's screen, upright or on its side, and one wrapped line of the chart can
+    /// be taller than the room left. That page scrolls too, so the chart keeps above the footer and every word of the details stays (PREB-59).
+    private var singerPageScrolls: Bool { !drums && typeSize.isAccessibilitySize && (!wide || verticalSizeClass == .compact) }
+    private static let pageSpace = "stage-page"
+
     @ViewBuilder private func content(_ song: Song) -> some View {
-        if drumsPageScrolls { ScrollView { page(song) } } else { page(song) }
+        if drumsPageScrolls {
+            ScrollView { page(song) }
+        } else if singerPageScrolls {
+            ScrollView { page(song).coordinateSpace(name: Self.pageSpace) }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollPosition($scrollPosition)
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
+                .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }
+                // A new song opens at its details, and a page turned from further down a tall line opens at its top.
+                .onChange(of: [session.index, session.page]) { old, new in
+                    if old[0] != new[0] {
+                        scrollPosition.scrollTo(edge: .top)
+                    } else if scrollY > chartFrame.minY + 1 {
+                        scrollPosition.scrollTo(y: chartFrame.minY)
+                    }
+                }
+        } else {
+            page(song)
+        }
+    }
+
+    /// What the footer leaves of the screen where the details take under 45% of it, as on the pages that kept their lines above the footer, and
+    /// the page stays still. Otherwise a whole screen, reached by scrolling, since a page turn at every line or two is harder to sing from than
+    /// one scroll a song. The choice leaves out the footer: it grows with a page number, and a choice that shrank the page count would flip back.
+    private var scrollingChartHeight: CGFloat {
+        guard chartFrame.minY <= screen.height * 0.45 else { return screen.height - Self.chartTopPadding }
+        return screen.height - chartFrame.minY - footerHeight - Self.chartTopPadding
+    }
+
+    private var fitArea: CGSize {
+        singerPageScrolls ? CGSize(width: screen.width - margin * 2, height: scrollingChartHeight) : chartArea
+    }
+
+    /// Moves down the page while the chart page's end is under the screen, so a tap or pedal never turns past lines nobody has seen: first
+    /// to the chart's top, then on by most of a screen through a line taller than it. Says whether there was anything to move to.
+    private func scrollThroughChart() -> Bool {
+        guard singerPageScrolls, chartFrame.maxY > scrollY + screen.height + 1 else { return false }
+        let target = scrollY < chartFrame.minY - 1 ? chartFrame.minY : scrollY + screen.height * 0.85
+        withAnimation(PEMotion.easeOutFast) { scrollPosition.scrollTo(y: min(target, chartFrame.maxY - screen.height)) }
+        return true
+    }
+
+    private func forward() {
+        if !scrollThroughChart() { session.advance() }
     }
 
     private func page(_ song: Song) -> some View {
@@ -130,6 +190,9 @@ struct StageView: View {
                     }
                 }
                 Color.clear.frame(height: 30)
+            } else if singerPageScrolls {
+                growingChart(song).padding(.horizontal, margin)
+                footer.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { footerHeight = $0 }
             } else {
                 chart(song).padding(.horizontal, margin)
                 footer
@@ -176,16 +239,19 @@ struct StageView: View {
 
     private func header(_ song: Song, bpm: Int) -> some View {
         let key = store.prefs(song.id).key ?? song.key
-        return HStack(alignment: .bottom, spacing: 12) {
+        // On the scrolling page the key goes under the title, on one line, where the two do not fit beside each other.
+        let columns = singerPageScrolls ? AnyLayout(PEBesideOrUnder(spacing: 12, underSpacing: 6)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
+        let keyLine = singerPageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
+        return columns {
             VStack(alignment: .leading, spacing: 6) {
-                // The overline style uppercases its text, label included: it reads "SONG 1 OF 5".
-                Text("Song \(session.index + 1) of \(songs.count)").peText(.overline, color: PEColor.accent)
+                // The overline style uppercases what it draws, but only a plain Text's label with it: this reads "SONG 1 OF 5" on every page.
+                detailText("Song \(session.index + 1) of \(songs.count)".uppercased()).peText(.overline, color: PEColor.accent)
                     .accessibilityValue(Self.showsTiming ? String(openMillis ?? -1) + " ms" : "")
-                Text(song.title).font(PEFont.display(wide ? 36 : 30, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
+                detailText(song.title).font(PEFont.display(wide ? 36 : 30, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 2) {
+            keyLine {
                 Text(drums ? "\(bpm)" : key).font(PEFont.sans(700, 28, relativeTo: .title)).monospacedDigit()
                     .foregroundStyle(drums ? PEColor.textPrimary : PEColor.chord)
                 Text(drums ? "\(song.time) · key \(key)" : "\(song.time) · \(bpm)").font(PEFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary)
@@ -196,10 +262,15 @@ struct StageView: View {
         .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 12)
     }
 
+    /// A song detail: on the scrolling page each word stays whole, with as many lines as it needs (PREB-59).
+    @ViewBuilder private func detailText(_ text: String) -> some View {
+        if singerPageScrolls { PEWholeWords(text) } else { Text(text) }
+    }
+
     private func noteChip(_ note: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             PEIcon(name: "sticky-note", size: 18, color: PEColor.note).padding(.top, 1)
-            Text(note).font(PEFont.sans(600, wide ? 18 : 16, relativeTo: .body)).foregroundStyle(PEColor.note)
+            detailText(note).font(PEFont.sans(600, wide ? 18 : 16, relativeTo: .body)).foregroundStyle(PEColor.note)
         }
         .padding(.horizontal, 14).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
         .background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -209,18 +280,35 @@ struct StageView: View {
 
     // MARK: Chart and tap zones
 
+    private static let chartTopPadding: CGFloat = 8
+
+    private func chartPage(_ song: Song) -> some View {
+        let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
+        return PEChordChart(sections: song.chart.sections, display: display(song), lyricsOnly: part != .chords, showNotes: true,
+                            size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [])
+    }
+
     private func chart(_ song: Song) -> some View {
         GeometryReader { geo in
-            let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
-            PEChordChart(sections: song.chart.sections, display: display(song), lyricsOnly: part != .chords, showNotes: true,
-                         size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [])
+            chartPage(song)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .clipped()
                 .id("\(song.id)-\(session.page)")
                 .overlay { tapZones(width: geo.size.width) }
                 .onChange(of: geo.size, initial: true) { _, size in chartArea = size }
         }
-        .padding(.top, 8)
+        .padding(.top, Self.chartTopPadding)
+    }
+
+    /// The chart on the scrolling page. It takes the height of what it draws, so even a line taller than the screen pushes the footer down.
+    private func growingChart(_ song: Song) -> some View {
+        chartPage(song)
+            .frame(maxWidth: .infinity, minHeight: max(scrollingChartHeight, 0), alignment: .topLeading)
+            .clipped()
+            .id("\(song.id)-\(session.page)")
+            .overlay { GeometryReader { geo in tapZones(width: geo.size.width) } }
+            .padding(.top, Self.chartTopPadding)
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
     }
 
     /// The left 30% goes back, the right 70% forward (design StageScreen); a swipe does the same.
@@ -230,13 +318,15 @@ struct StageView: View {
             zone(.next)
         }
         .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { drag in
-            if drag.translation.width < -40 { session.advance() } else if drag.translation.width > 40 { session.back() }
+            // On the scrolling page a finger going down the page drifts sideways too, and that is not a swipe.
+            if singerPageScrolls && abs(drag.translation.height) > abs(drag.translation.width) { return }
+            if drag.translation.width < -40 { forward() } else if drag.translation.width > 40 { session.back() }
         })
     }
 
     private func zone(_ move: StageSession.Move) -> some View {
         Color.clear.contentShape(Rectangle())
-            .onTapGesture { switch move { case .next: session.advance(); case .previous: session.back() } }
+            .onTapGesture { switch move { case .next: forward(); case .previous: session.back() } }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(move == .next ? "Next" : "Previous")
@@ -244,31 +334,55 @@ struct StageView: View {
             .accessibilityIdentifier(move == .next ? "stage-next" : "stage-previous")
     }
 
-    private var footer: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 6) {
-                ForEach(songs.indices, id: \.self) { k in
-                    Capsule().fill(k == session.index ? PEColor.accent : PEColor.borderStrong).frame(width: k == session.index ? 20 : 7, height: 7)
-                }
+    @ViewBuilder private var footerContent: some View {
+        if singerPageScrolls {
+            // The next song goes under the page number, with every word of its name, where the two do not fit on one line.
+            PEBesideOrUnder(spacing: 12, underSpacing: PESpace.s3) {
+                HStack(spacing: 12) { songDots; pageNumber }.frame(maxWidth: .infinity, alignment: .leading)
+                nextSong
             }
-            .accessibilityHidden(true)
-            if layout.pages.count > 1 {
-                Text("Page \(session.page + 1) of \(layout.pages.count)").peText(.footnote, color: PEColor.textTertiary)
-            }
-            Spacer(minLength: 0)
-            if let next {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Next").peText(.overline, color: PEColor.textTertiary)
-                    (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PEColor.chord))
-                        .font(PEFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .accessibilityElement(children: .combine)
-            } else {
-                Text("Last song").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.textSecondary)
+        } else {
+            HStack(spacing: 12) {
+                songDots
+                pageNumber
+                Spacer(minLength: 0)
+                nextSong
             }
         }
-        .padding(.horizontal, margin).padding(.top, 14).padding(.bottom, wide ? 22 : 10)
-        .overlay(alignment: .top) { Rectangle().fill(PEColor.separator).frame(height: 0.5) }
+    }
+
+    private var footer: some View {
+        footerContent
+            .padding(.horizontal, margin).padding(.top, 14).padding(.bottom, wide ? 22 : 10)
+            .overlay(alignment: .top) { Rectangle().fill(PEColor.separator).frame(height: 0.5) }
+    }
+
+    private var songDots: some View {
+        HStack(spacing: 6) {
+            ForEach(songs.indices, id: \.self) { k in
+                Capsule().fill(k == session.index ? PEColor.accent : PEColor.borderStrong).frame(width: k == session.index ? 20 : 7, height: 7)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var pageNumber: some View {
+        if layout.pages.count > 1 {
+            Text("Page \(session.page + 1) of \(layout.pages.count)").peText(.footnote, color: PEColor.textTertiary)
+        }
+    }
+
+    @ViewBuilder private var nextSong: some View {
+        if let next {
+            VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
+                Text("Next").peText(.overline, color: PEColor.textTertiary)
+                (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PEColor.chord))
+                    .font(PEFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text("Last song").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.textSecondary)
+        }
     }
 
     // MARK: Drummer's tempo panel

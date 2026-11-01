@@ -696,6 +696,36 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// PREB-59: "At the accessibility text sizes on an iPhone, the Chords and Vocals stage page keeps the chart above the footer, and shows the
+    /// song's position, title and note without cutting them short." It Is Well with My Soul has the lineup's longest title and note.
+    func testStagePageKeepsItsChartAboveTheFooterAndItsDetailsWhole() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at these sizes")
+        continueAfterFailure = true
+        func texts(_ element: XCUIElementSnapshot) -> [XCUIElementSnapshot] { (element.elementType == .staticText ? [element] : []) + element.children.flatMap(texts) }
+        for part in ["Chords", "Vocals"] {
+            for size in ["AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
+                let app = launch(route: "stage", extra: ["-myPart", part, "-peState", "stageSong=4", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+                // The container takes the scroll view's kind on the page that scrolls.
+                let stage = app.descendants(matching: .any)["stage-mode"]
+                XCTAssertTrue(stage.waitForExistence(timeout: 10), "\(part) at \(size): stage mode did not open")
+                // The footer's words, each as the app labels them whole and as their own parts, against every other word on the page.
+                let all = try texts(stage.snapshot())
+                func inFooter(_ text: XCUIElementSnapshot) -> Bool { ["page ", "next", "amazing grace"].contains { text.label.lowercased().hasPrefix($0) } }
+                let footer = all.filter(inFooter).map(\.frame)
+                XCTAssertFalse(footer.isEmpty, "\(part) at \(size): no footer")
+                for text in all where !inFooter(text) {
+                    XCTAssertFalse(footer.contains { $0.intersects(text.frame) }, "\(part) at \(size): \(text.label) runs over the footer")
+                }
+                try assertShowsWhole(["SONG", "OF"], in: stage.staticTexts["SONG 4 OF 5"], of: app)
+                try assertShowsWhole(["It", "Is", "Well", "with", "My", "Soul"], in: stage.staticTexts["It Is Well with My Soul"], of: app)
+                try assertShowsWhole(["Last", "chorus", "cappella", "Watch", "Anna", "for", "the", "cut-off"], in: stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Stage note'")).firstMatch, of: app)
+                // A name cut short loses its last word; on the iPhone Duo recognition reads the whole first word as "Amazina".
+                try assertShowsWhole(["Grace"], in: stage.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Next,'")).firstMatch, of: app)
+                app.terminate()
+            }
+        }
+    }
+
     /// Moves the page under the point by the distance. A slow drag held at its end stops there; a swipe coasts on and a fast drag can read as a tap.
     private func drag(from point: XCUICoordinate, by distance: CGFloat) {
         point.press(forDuration: 0.05, thenDragTo: point.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2)
