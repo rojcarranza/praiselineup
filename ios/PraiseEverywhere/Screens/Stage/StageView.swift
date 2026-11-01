@@ -116,8 +116,9 @@ struct StageView: View {
     private var pageScrolls: Bool { typeSize.isAccessibilitySize && (!wide || verticalSizeClass == .compact) }
 
     /// With every word of the tempo panel whole, a drummer's page is taller than the screen there. It scrolls, so Hold to exit and the panel's
-    /// buttons stay within reach, with the chart a screen high under the panel (PREB-53), and the title has room for every word (PREB-60).
-    private var drumsPageScrolls: Bool { drums && pageScrolls }
+    /// buttons stay within reach, with the chart a screen high under the panel (PREB-53), and the title has room for every word (PREB-60). On an
+    /// iPhone on its side the page is taller than the screen at every text size, so it scrolls there at the ordinary sizes too (PREB-63).
+    private var drumsPageScrolls: Bool { drums && (pageScrolls || verticalSizeClass == .compact) }
 
     /// A singer's song details can fill the screen there, and one wrapped line of the chart can be taller than the room left. That page
     /// scrolls too, so the chart keeps above the footer and every word of the details stays (PREB-59).
@@ -177,20 +178,16 @@ struct StageView: View {
             topBar
             header(song, bpm: bpm)
             if let note = song.stageNote { noteChip(note) }
-            if drums && wide && !drumsPageScrolls {
+            if drums && wide && !pageScrolls {
                 HStack(alignment: .top, spacing: 24) {
                     drumColumn(song).frame(width: 380)
-                    chart(song)
+                    drumsChart(song)
                 }
                 .padding(.horizontal, margin)
             } else if drums {
                 VStack(spacing: 10) {
                     drumColumn(song).padding(.horizontal, 16)
-                    if drumsPageScrolls {
-                        chart(song).padding(.horizontal, margin).containerRelativeFrame(.vertical)
-                    } else {
-                        chart(song).padding(.horizontal, margin)
-                    }
+                    drumsChart(song).padding(.horizontal, margin)
                 }
                 Color.clear.frame(height: 30)
             } else if singerPageScrolls {
@@ -301,6 +298,11 @@ struct StageView: View {
                 .onChange(of: geo.size, initial: true) { _, size in chartArea = size }
         }
         .padding(.top, Self.chartTopPadding)
+    }
+
+    /// The drummer's chart. A scroll view offers it no height of its own, so on the page that scrolls it is a screen high.
+    @ViewBuilder private func drumsChart(_ song: Song) -> some View {
+        if drumsPageScrolls { chart(song).containerRelativeFrame(.vertical) } else { chart(song) }
     }
 
     /// The chart on the scrolling page. It takes the height of what it draws, so even a line taller than the screen pushes the footer down.

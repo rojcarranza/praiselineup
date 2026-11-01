@@ -146,25 +146,75 @@ final class StageModeUITests: XCTestCase {
             let hold = app.buttons["Hold to exit"]
             XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
             XCTAssertGreaterThanOrEqual(hold.frame.minY, 0, "Hold to exit started off the screen")
-            // A slow drag stops where it is let go, from the page's margin, beside the panel and the chart's tap zones. One from the right
-            // edge straight after another moved nothing, on the iPhone SE and the iPhone Duo. On a turned iPhone isHittable can read true for
-            // a button off the screen, so its frame says where it is.
-            let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: hold.frame.minX - 8, dy: app.frame.height / 2))
-            func drag(by distance: CGFloat) { margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.2) }
-            let step = app.frame.height * 0.4
-            // The song page behind stage mode has a Start click of its own on a wide iPhone.
-            let stage = app.descendants(matching: .any)["stage-mode"]
-            let click = stage.buttons["Start click"]
-            for _ in 0..<8 where click.frame.maxY > app.frame.maxY { drag(by: -step) }
-            XCTAssertLessThanOrEqual(click.frame.maxY, app.frame.maxY, "Start click stayed off the screen")
-            click.tap()
-            XCTAssertTrue(stage.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
-            stage.buttons["Stop click"].tap()
-            for _ in 0..<8 where hold.frame.minY < 0 { drag(by: step) }
-            XCTAssertGreaterThanOrEqual(hold.frame.minY, 0, "Hold to exit stayed off the screen")
-            hold.press(forDuration: 1.3)
-            XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+            let drag = pageDrag(app)
+            startAndStopTheClick(app, drag: drag)
+            leave(app, drag: drag)
         }
+    }
+
+    /// PREB-63: "At the ordinary text sizes on a large iPhone on its side, a drummer in stage mode can see and reach Hold to exit, the song's position and the
+    /// rest of the page." On main the page stood taller than the screen there at every one of those sizes, and the iPhone 18 Pro and the iPhone SE on their side
+    /// left the chart no height at all. It runs at the smallest, the default and the largest size, on the song with the lineup's longest title and note.
+    func testDrummerReachesTheWholePageOnItsSideAtTheOrdinaryTextSizes() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at these sizes")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for size in ["XS", "L", "XXXL"] {
+            let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", "Drums", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            defer { app.terminate() }
+            let hold = app.buttons["Hold to exit"]
+            XCTAssertTrue(hold.waitForExistence(timeout: 10), "\(size): stage mode did not open")
+            try XCTSkipIf(app.frame.width < app.frame.height, "the iPhone Duo's app does not turn with it")
+            XCTAssertGreaterThanOrEqual(hold.frame.minY, 0, "\(size): Hold to exit started off the screen")
+            XCTAssertGreaterThanOrEqual(position(app, 4).frame.minY, 0, "\(size): the song's position started off the screen")
+            XCTAssertLessThanOrEqual(position(app, 4).frame.maxY, app.frame.maxY, "\(size): the song's position started off the screen")
+            let drag = pageDrag(app)
+            startAndStopTheClick(app, drag: drag)
+            let stage = app.descendants(matching: .any)["stage-mode"]
+            let chart = stage.buttons["stage-next"]
+            for _ in 0..<8 where chart.frame.maxY > app.frame.maxY { drag(-app.frame.height * 0.4) }
+            XCTAssertLessThanOrEqual(chart.frame.maxY, app.frame.maxY, "\(size): the end of the chart stayed off the screen")
+            // A finger on the chart moves the page, even as it drifts sideways, and only one going sideways moves on.
+            let verse = stage.staticTexts["Verse 1"]
+            XCTAssertTrue(verse.exists, "\(size): song 4 did not open at its first verse")
+            let onChart = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: chart.frame.midX, dy: chart.frame.maxY - 60))
+            let top = chart.frame.minY
+            onChart.press(forDuration: 0.05, thenDragTo: onChart.withOffset(CGVector(dx: -60, dy: 100)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            XCTAssertGreaterThan(chart.frame.minY, top, "\(size): a drag on the chart did not move the page")
+            XCTAssertTrue(verse.exists, "\(size): a drag up the page turned the chart's page")
+            XCTAssertTrue(position(app, 4).exists, "\(size): a drag up the page moved to another song")
+            onChart.press(forDuration: 0.05, thenDragTo: onChart.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(settles { !verse.exists || !self.position(app, 4).exists }, "\(size): a swipe did not move on")
+            leave(app, drag: drag)
+        }
+    }
+
+    /// A slow drag of the page, which stops where it is let go, from the page's margin, beside the panel and the chart's tap zones. One from the right
+    /// edge straight after another moved nothing, on the iPhone SE and the iPhone Duo.
+    private func pageDrag(_ app: XCUIApplication) -> (CGFloat) -> Void {
+        let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.buttons["Hold to exit"].frame.minX - 8, dy: app.frame.height / 2))
+        return { margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: $0)), withVelocity: .slow, thenHoldForDuration: 0.2) }
+    }
+
+    /// Down the page to the panel's button, which starts the click and stops it. On a turned iPhone isHittable can read true for a button off the
+    /// screen, so its frame says where it is. The song page behind stage mode has a Start click of its own on a wide iPhone.
+    private func startAndStopTheClick(_ app: XCUIApplication, drag: (CGFloat) -> Void, line: UInt = #line) {
+        let stage = app.descendants(matching: .any)["stage-mode"]
+        let click = stage.buttons["Start click"]
+        for _ in 0..<8 where click.frame.maxY > app.frame.maxY { drag(-app.frame.height * 0.4) }
+        XCTAssertLessThanOrEqual(click.frame.maxY, app.frame.maxY, "Start click stayed off the screen", line: line)
+        click.tap()
+        XCTAssertTrue(stage.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start", line: line)
+        stage.buttons["Stop click"].tap()
+    }
+
+    /// Back up the page to Hold to exit, whose hold leaves.
+    private func leave(_ app: XCUIApplication, drag: (CGFloat) -> Void, line: UInt = #line) {
+        let hold = app.buttons["Hold to exit"]
+        for _ in 0..<8 where hold.frame.minY < 0 { drag(app.frame.height * 0.4) }
+        XCTAssertGreaterThanOrEqual(hold.frame.minY, 0, "Hold to exit stayed off the screen", line: line)
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode", line: line)
     }
 
     /// The page number in the footer of the page that scrolls.
