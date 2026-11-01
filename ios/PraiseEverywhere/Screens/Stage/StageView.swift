@@ -23,6 +23,8 @@ struct StageView: View {
     @State private var footerHeight: CGFloat = 0
     @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var scrollY: CGFloat = 0
+    /// How much wider the safe area's right inset is than its left, which is the iPhone Duo's strip (`rail`).
+    @State private var sideInsetGap: CGFloat = 0
     @State private var holdProgress: CGFloat = 0
     @State private var adjust = false
     /// Which song the chart was last fitted for, and how long that song took to open after the tap or key that asked for it.
@@ -44,6 +46,13 @@ struct StageView: View {
     private var part: PEPart { settings.myPart }
     private var drums: Bool { part == .drums }
     private var margin: CGFloat { wide ? 32 : 20 }
+
+    /// The iPhone Duo's cover display keeps a strip down its right edge, upright, for the status bar under its camera. Stage mode hides the status
+    /// bar, so the page takes the strip, which would leave it a fifth of the screen short (PREB-62). The camera stays at the strip's top, in a
+    /// square as wide as the strip, so the top bar keeps out of the strip and the scrolling page stops under that square. Every other screen has
+    /// no strip: an iPhone on its side has the same inset on each side, and how the Duo's cover display turns could not be seen on its simulator.
+    private var rail: CGFloat { verticalSizeClass == .compact ? 0 : max(sideInsetGap, 0) }
+
     private var song: Song? { songs.indices.contains(session.index) ? songs[session.index] : nil }
     private var next: Song? { songs.indices.contains(session.index + 1) ? songs[session.index + 1] : nil }
 
@@ -57,8 +66,13 @@ struct StageView: View {
         let scheme = settings.stageAppearance.colorScheme
         ZStack {
             PEColor.bgApp.ignoresSafeArea()
-            if let song { content(song) } else { ContentUnavailableView("No lineup yet", systemImage: "music.note.list") }
+            if let song {
+                content(song).ignoresSafeArea(.container, edges: rail > 0 ? .trailing : [])
+            } else {
+                ContentUnavailableView("No lineup yet", systemImage: "music.note.list")
+            }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing - $0.safeAreaInsets.leading }) { sideInsetGap = $0 }
         .environment(\.colorScheme, scheme)
         .preferredColorScheme(scheme)
         .statusBarHidden(true)
@@ -138,8 +152,8 @@ struct StageView: View {
                 .onChange(of: [session.index, session.page]) { old, new in
                     if old[0] != new[0] {
                         scrollPosition.scrollTo(edge: .top)
-                    } else if scrollY > chartFrame.minY + 1 {
-                        scrollPosition.scrollTo(y: chartFrame.minY)
+                    } else if scrollY > chartStop + 1 {
+                        scrollPosition.scrollTo(y: chartStop)
                     }
                 }
         } else {
@@ -151,9 +165,12 @@ struct StageView: View {
     /// the page stays still. Otherwise a whole screen, reached by scrolling, since a page turn at every line or two is harder to sing from than
     /// one scroll a song. The choice leaves out the footer: it grows with a page number, and a choice that shrank the page count would flip back.
     private var scrollingChartHeight: CGFloat {
-        guard chartFrame.minY <= screen.height * 0.45 else { return screen.height - Self.chartTopPadding }
+        guard chartFrame.minY <= screen.height * 0.45 else { return screen.height - rail - Self.chartTopPadding }
         return screen.height - chartFrame.minY - footerHeight - Self.chartTopPadding
     }
+
+    /// Where the page stops when it moves down to the chart, with the chart's first line clear of the camera.
+    private var chartStop: CGFloat { max(chartFrame.minY - rail, 0) }
 
     private var fitArea: CGSize {
         singerPageScrolls ? CGSize(width: screen.width - margin * 2, height: scrollingChartHeight) : chartArea
@@ -163,7 +180,7 @@ struct StageView: View {
     /// to the chart's top, then on by most of a screen through a line taller than it. Says whether there was anything to move to.
     private func scrollThroughChart() -> Bool {
         guard singerPageScrolls, chartFrame.maxY > scrollY + screen.height + 1 else { return false }
-        let target = scrollY < chartFrame.minY - 1 ? chartFrame.minY : scrollY + screen.height * 0.85
+        let target = scrollY < chartStop - 1 ? chartStop : scrollY + screen.height * 0.85
         withAnimation(PEMotion.easeOutFast) { scrollPosition.scrollTo(y: min(target, chartFrame.maxY - screen.height)) }
         return true
     }
@@ -212,6 +229,7 @@ struct StageView: View {
             .accessibilityElement(children: .combine)
         }
         .padding(.horizontal, wide ? 28 : 16).padding(.top, 4).padding(.bottom, 10)
+        .padding(.trailing, rail)
     }
 
     /// Leaving takes a hold of about a second (design: 900 ms), shown as a fill across the pill; a tap does nothing.

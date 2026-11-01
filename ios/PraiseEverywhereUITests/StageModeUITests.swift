@@ -189,6 +189,40 @@ final class StageModeUITests: XCTestCase {
         }
     }
 
+    /// PREB-62: "On the iPhone Duo, stage mode's page fills the screen's width for every part at every text size." The strip its cover display keeps down the right edge
+    /// left the page a fifth of the screen short on main, so the right margin was five times the left. Each part runs where the ordinary and the accessibility sizes,
+    /// which lay the page out differently, start and end, and at the default size. An iPhone with no strip has the same margins either way.
+    func testPageFillsTheScreensWidthForEveryPart() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a drummer on an iPad has the panel beside the chart")
+        func open(_ part: String, _ size: String) -> (XCUIApplication, XCUIElement, XCUIElement) {
+            let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"])
+            let stage = app.descendants(matching: .any)["stage-mode"]
+            XCTAssertTrue(stage.buttons["stage-next"].waitForExistence(timeout: 10), "\(part) \(size): stage mode did not open")
+            return (app, stage.buttons["stage-next"], stage.buttons["stage-previous"])
+        }
+        for part in ["Drums", "Chords", "Vocals"] {
+            for size in ["XS", "L", "XXXL", "AccessibilityM", "AccessibilityXXXL"] {
+                let (app, forward, back) = open(part, size)
+                defer { app.terminate() }
+                XCTAssertEqual(app.frame.maxX - forward.frame.maxX, back.frame.minX - app.frame.minX, accuracy: 1, "\(part) \(size): the page stops short of the right edge")
+            }
+        }
+        // A tap where the strip was moves on, like any other on the right of the chart, to the next page or, where the song fits one page, the next song.
+        let (app, forward, _) = open("Chords", "L")
+        defer { app.terminate() }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.maxX - 30, dy: forward.frame.midY)).tap()
+        XCTAssertTrue(settles { self.page(app, 2).exists || self.position(app, 5).exists }, "a tap by the right edge did not move on")
+    }
+
+    /// How far the top bar keeps from the right edge past its own margin: the iPhone Duo's strip, under its camera, and nothing on another iPhone (PREB-62).
+    private func stripWidth() -> CGFloat {
+        let app = launch(route: "stage", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"])
+        defer { app.terminate() }
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+        return app.frame.maxX - app.staticTexts["Offline ready"].firstMatch.frame.maxX - hold.frame.minX
+    }
+
     /// A slow drag of the page, which stops where it is let go, from the page's margin, beside the panel and the chart's tap zones. One from the right
     /// edge straight after another moved nothing, on the iPhone SE and the iPhone Duo.
     private func pageDrag(_ app: XCUIApplication) -> (CGFloat) -> Void {
@@ -230,6 +264,7 @@ final class StageModeUITests: XCTestCase {
     /// position, title and note. The hold still leaves.
     func testSingerReachesTheWholeChartAtTheLargestTextSize() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at this size")
+        let strip = stripWidth()
         let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", "Vocals", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let hold = app.buttons["Hold to exit"]
@@ -250,9 +285,10 @@ final class StageModeUITests: XCTestCase {
         drag(dx: -60, dy: -100)
         XCTAssertTrue(page(app, 1).exists, "a drag turned the page")
         XCTAssertTrue(position(app, 4).exists, "a drag moved to another song")
-        // A tap forward brings the chart to the top of the screen, on the same page of the same song.
+        // A tap forward brings the chart to the top of the screen, on the same page of the same song, and on the iPhone Duo to just under its camera.
         low.tap()
-        XCTAssertTrue(settles { chart.frame.minY <= top + 12 }, "a tap did not bring the chart up; it starts at \(chart.frame.minY)")
+        XCTAssertTrue(settles { chart.frame.minY <= top + 12 + strip }, "a tap did not bring the chart up; it starts at \(chart.frame.minY)")
+        XCTAssertGreaterThanOrEqual(chart.frame.minY, strip, "the chart's first line stopped beside the camera")
         XCTAssertTrue(page(app, 1).exists, "the tap turned the page before the chart was on the screen")
         // Now each tap turns the page, in the same place.
         let chartTop = chart.frame.minY
@@ -274,6 +310,7 @@ final class StageModeUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at this size")
         try XCTSkipIf(ProcessInfo.processInfo.environment["SIMULATOR_RUNTIME_VERSION"] == "27.1",
                       "the 27.1 simulator runtime delivers no key press from the harness to the app")
+        let strip = stripWidth()
         let app = launch(route: "stage", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         defer { app.terminate() }
         let hold = app.buttons["Hold to exit"]
@@ -282,7 +319,7 @@ final class StageModeUITests: XCTestCase {
         let chart = app.buttons["stage-next"]
         XCTAssertGreaterThan(chart.frame.minY, top, "the chart started at the top of the page")
         app.typeKey(.rightArrow, modifierFlags: [])
-        XCTAssertTrue(settles { chart.frame.minY <= top + 12 }, "the key did not bring the chart up; it is at \(chart.frame.minY)")
+        XCTAssertTrue(settles { chart.frame.minY <= top + 12 + strip }, "the key did not bring the chart up; it is at \(chart.frame.minY)")
         XCTAssertTrue(page(app, 1).exists, "the key turned the page before the chart was on the screen")
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(page(app, 2).waitForExistence(timeout: 5), "the second key did not turn the page")
