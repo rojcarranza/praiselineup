@@ -56,11 +56,10 @@ struct StageView: View {
     private var song: Song? { songs.indices.contains(session.index) ? songs[session.index] : nil }
     private var next: Song? { songs.indices.contains(session.index + 1) ? songs[session.index + 1] : nil }
 
-    /// The design's stage text sizes, never under the smallest size from Settings.
-    private var stageSize: CGFloat {
-        let design: CGFloat = switch part { case .drums: wide ? 18 : 16; case .vocals: wide ? 28 : 25; case .chords: wide ? 24 : 22 }
-        return max(design, CGFloat(settings.smallestTextSize))
-    }
+    /// The smallest stage text is 14 pt for every part, so a song takes as few pages as possible; the fit grows it from there.
+    private var stageSize: CGFloat { max(14, CGFloat(settings.smallestTextSize)) }
+    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.collapsingRepeats }
+    private var maxColumns: Int { drums ? 1 : wide ? 3 : 2 }
 
     var body: some View {
         let scheme = settings.stageAppearance.colorScheme
@@ -103,16 +102,16 @@ struct StageView: View {
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
         return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: fitArea,
-                         columns: wide && !drums ? 2 : 1, lyricsOnly: part != .chords, typeSize: typeSize)
+                         columns: maxColumns, lyricsOnly: part != .chords, typeSize: typeSize)
     }
 
-    /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in two columns on iPad unless
-    /// drums; a song that overflows even at the stage size is paged there (assumption 7: a tap then turns the page).
+    /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen
+    /// unless drums; a song that overflows even at the stage size is paged there (assumption 7: a tap then turns the page).
     private func refit(_ song: Song) {
         guard fitArea.width > 0, fitArea.height > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
-        let fitter = ChartFitter(sections: song.chart.sections, display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits)
-        var new = fitter.layout(in: fitArea, smallest: stageSize, columns: wide && !drums ? 2 : 1, fit: true)
+        let fitter = ChartFitter(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits)
+        var new = fitter.layout(in: fitArea, smallest: stageSize, columns: 0, fit: true, maxColumns: maxColumns)
         if new.pages.isEmpty { new = ChartLayout(size: stageSize, pages: [[[]]]) }
         if new != layout { layout = new; session.pageCount = new.pages.count }
         if fittedSongID != song.id {
@@ -227,14 +226,14 @@ struct StageView: View {
             }
             .accessibilityElement(children: .combine)
         }
-        .padding(.horizontal, wide ? 28 : 16).padding(.top, 4).padding(.bottom, 10)
+        .padding(.horizontal, wide ? 28 : 16).padding(.top, 0).padding(.bottom, 2)
         .padding(.trailing, rail)
     }
 
     /// Leaving takes a hold of about a second (design: 900 ms), shown as a fill across the pill; a tap does nothing.
     private var holdToExit: some View {
         Text("Hold to exit").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
-            .padding(.horizontal, 14).frame(minHeight: 36)
+            .padding(.horizontal, 14).frame(minHeight: 30)
             .background {
                 ZStack(alignment: .leading) {
                     Capsule().fill(PEColor.surfaceRaised)
@@ -260,23 +259,23 @@ struct StageView: View {
         let columns = pageScrolls ? AnyLayout(PEBesideOrUnder(spacing: 12, underSpacing: 6)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
         let keyLine = pageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
         return columns {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
                 // The overline style uppercases what it draws, but only a plain Text's label with it: this reads "SONG 1 OF 5" on every page.
                 detailText("Song \(session.index + 1) of \(songs.count)".uppercased(), whole: singerPageScrolls).peText(.overline, color: PEColor.accent)
                     .accessibilityValue(Self.showsTiming ? String(openMillis ?? -1) + " ms" : "")
-                detailText(song.title, whole: pageScrolls).font(PEFont.display(wide ? 36 : 30, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
+                detailText(song.title, whole: pageScrolls).font(PEFont.display(wide ? 28 : 24, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             keyLine {
-                Text(drums ? "\(bpm)" : key).font(PEFont.sans(700, 28, relativeTo: .title)).monospacedDigit()
+                Text(drums ? "\(bpm)" : key).font(PEFont.sans(700, 22, relativeTo: .title)).monospacedDigit()
                     .foregroundStyle(drums ? PEColor.textPrimary : PEColor.chord)
                 Text(drums ? "\(song.time) · key \(key)" : "\(song.time) · \(bpm)").font(PEFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(drums ? "\(bpm) beats per minute, \(song.time), key \(key)" : "Key \(key), \(song.time), \(bpm) beats per minute")
         }
-        .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 12)
+        .padding(.horizontal, margin).padding(.top, 0).padding(.bottom, 4)
     }
 
     /// A song detail: each word stays whole, with as many lines as it needs, on a page that has the room to scroll (PREB-59, PREB-60).
@@ -297,11 +296,11 @@ struct StageView: View {
 
     // MARK: Chart and tap zones
 
-    private static let chartTopPadding: CGFloat = 8
+    private static let chartTopPadding: CGFloat = 4
 
     private func chartPage(_ song: Song) -> some View {
         let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
-        return PEChordChart(sections: song.chart.sections, display: display(song), lyricsOnly: part != .chords, showNotes: true,
+        return PEChordChart(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
                             size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [])
     }
 
@@ -375,7 +374,7 @@ struct StageView: View {
 
     private var footer: some View {
         footerContent
-            .padding(.horizontal, margin).padding(.top, 14).padding(.bottom, wide ? 22 : 10)
+            .padding(.horizontal, margin).padding(.top, 8).padding(.bottom, wide ? 12 : 6)
             .overlay(alignment: .top) { Rectangle().fill(PEColor.separator).frame(height: 0.5) }
     }
 

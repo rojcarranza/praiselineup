@@ -257,6 +257,32 @@ final class ChartFitTests: XCTestCase {
         XCTAssertTrue(wrapped, "no word was wider than the column, so this run proved nothing")
     }
 
+    /// PLS-4 piece 2 (stage fits the screen): "a later chorus is shown once", so a repeated chorus costs one line, not a section.
+    func testALaterIdenticalChorusBecomesAnAgainLine() {
+        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let chorus = ChartSectionModel(label: "Chorus", lines: [ChartLineModel("[G]It is [D]well")])
+        let sections = [song.chart.sections[0], chorus, song.chart.sections[1], chorus, ChartSectionModel(label: "Chorus", lines: [ChartLineModel("[C]Different")])]
+        let collapsed = sections.collapsingRepeats
+        XCTAssertEqual(collapsed[1], chorus, "the first chorus stays in full")
+        XCTAssertEqual(collapsed[3], ChartSectionModel(repeatOf: "Chorus"))
+        XCTAssertEqual(collapsed[4], sections[4], "a chorus with other words is a different section")
+        XCTAssertLessThan(fitter(collapsed, lyricsOnly: false).sectionHeight(collapsed[3], size: 14, width: 300), fitter(sections, lyricsOnly: false).sectionHeight(chorus, size: 14, width: 300) + 1)
+    }
+
+    /// PLS-4 piece 2: "three columns on an iPad on its side" at a 14 pt floor, and no more pages than the old two-column fit.
+    func testStageFitUsesThreeColumnsOnAnIPadOnItsSideAndNeverNeedsMorePages() {
+        let area = CGSize(width: 1194 - 64, height: 834 - 70)
+        for song in SampleChurch.songs {
+            let f = fitter(song)
+            let three = f.layout(in: area, smallest: 14, columns: 0, fit: true, maxColumns: 3)
+            let two = f.layout(in: area, smallest: 14, columns: 2, fit: true)
+            XCTAssertLessThanOrEqual(three.pages.count, two.pages.count, song.title)
+            XCTAssertLessThanOrEqual(three.columns, 3)
+            XCTAssertTrue(three.size >= 14)
+            XCTAssertEqual(f.layout(in: CGSize(width: 362, height: 700), smallest: 14, columns: 0, fit: true, maxColumns: 3).columns, 1, "an upright iPhone stays one column")
+        }
+    }
+
     func testLibrarySearchMatchesTitleArtistAndKey() {
         let songs = SampleChurch.songs
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "grace") }.map(\.id), ["grace"])

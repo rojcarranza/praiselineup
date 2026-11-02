@@ -74,6 +74,20 @@ struct ChartSectionModel: Hashable {
     }
 }
 
+extension Array where Element == ChartSectionModel {
+    /// A labelled section whose lines repeat an earlier section of the same label is shown once: later ones become "Chorus again", which
+    /// saves a guitarist a page turn in stage mode.
+    var collapsingRepeats: [ChartSectionModel] {
+        var seen: [String: [ChartLineModel]] = [:]
+        return map { section in
+            guard let label = section.label, section.repeatOf == nil, !section.lines.isEmpty else { return section }
+            if seen[label] == section.lines { return ChartSectionModel(repeatOf: label) }
+            if seen[label] == nil { seen[label] = section.lines }
+            return section
+        }
+    }
+}
+
 struct ChordProSong: Hashable {
     var meta: [String: String] = [:]
     var sections: [ChartSectionModel] = []

@@ -26,10 +26,11 @@ struct ChartFitter {
     /// Analytic measuring is a point or two off SwiftUI's; this keeps the fitted chart inside the screen.
     static let slack: CGFloat = 0.97
 
-    /// `columns` 0 means auto: the column count (1 or 2 where the area is wide enough) that lets the biggest text fit.
+    /// `columns` 0 means auto: the column count (1 or 2 where the area is wide enough, up to `maxColumns` where it is wider) that lets the biggest text fit.
     /// `tail` is what must follow the last section in its column (the Mark ready row); the credits are measured here.
-    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0) -> ChartLayout {
-        let options = columns == 0 ? (area.width >= 600 ? [1, 2] : [1]) : [min(max(columns, 1), 2)]
+    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2) -> ChartLayout {
+        let cap = max(maxColumns, 1)
+        let options = columns == 0 ? Array(1...(area.width >= 900 ? cap : area.width >= 600 ? min(cap, 2) : 1)) : [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
             let cols = columns == 0 ? 1 : options[0]
             let size = largestWholeSize(from: fixedSize ?? smallest, smallest: smallest, columns: cols, in: area)
