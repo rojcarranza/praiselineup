@@ -76,6 +76,42 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(store.songs.count, before + 140)
     }
 
+    // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.
+    private func syncedDTO(id: UUID, title: String, ccli: String) -> SongDTO {
+        SongDTO(id: id, starter: false, title: title, artist: "", writers: "Test Writer", copyright: "© Test", publisher: "", ccliSongNumber: ccli,
+                chordpro: "{title: \(title)}\n{key: C}\n[C]Words", key: "C", tempo: 80, timeSignature: "4/4", stageNote: "", feel: "",
+                countIn: true, archived: false, version: 1, deletedAt: nil)
+    }
+
+    func testAFolderSongAlreadySyncedUnderAServerIDIsReportedAsInTheLibraryAndSavedOnce() throws {
+        _ = try worshipChordsFiles()
+        let store = makeStore()
+        let before = store.songs.count
+        store.mutate { $0.upsertSong(syncedDTO(id: UUID(), title: "Alleluia", ccli: "7269101")) }
+        XCTAssertEqual(store.songs.count, before + 1)
+        let review = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
+        XCTAssertEqual(review.newSongs.count, 139)
+        XCTAssertEqual(review.alreadyCount, 1)
+        XCTAssertEqual(review.songs.filter(\.alreadyInLibrary).map(\.song.id), ["ccli-7269101"])
+        review.newSongs.forEach(store.add)
+        XCTAssertEqual(store.songs.count, before + 1 + 139)
+        XCTAssertEqual(store.songs.filter { SongImport.ccliNumber(of: $0) == "7269101" }.count, 1, "no second Alleluia")
+    }
+
+    func testASongImportedThenRenamedBySyncIsInTheLibraryWhenImportedAgain() throws {
+        _ = try worshipChordsFiles()
+        let store = makeStore()
+        let first = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
+        let alleluia = try XCTUnwrap(first.newSongs.first { $0.id == "ccli-7269101" })
+        store.add(alleluia)
+        let serverID = UUID()
+        store.applySaved(syncedDTO(id: serverID, title: alleluia.title, ccli: "7269101"), replacing: alleluia.id)
+        XCTAssertNil(store.songs.first { $0.id == "ccli-7269101" }, "the local id was renamed to the server's")
+        let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
+        XCTAssertEqual(again.songs.first { $0.song.id == "ccli-7269101" }?.alreadyInLibrary, true)
+        XCTAssertEqual(again.alreadyCount, 1)
+    }
+
     func testAFileTheAppCannotReadFullyIsNamedAndNotSaved() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

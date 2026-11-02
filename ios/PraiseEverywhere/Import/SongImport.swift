@@ -174,10 +174,18 @@ enum SongImport {
 
     // MARK: Review
 
+    /// A song's CCLI number: its credits line, or the chart's {ccli} directive. A synced song has a server id, so the number is what matches it.
+    static func ccliNumber(of song: Song) -> String? {
+        if let n = SongEditorDraft.ccliNumber(in: song.credits) { return n }
+        let digits = song.chart.meta["ccli"]?.filter(\.isNumber)
+        return digits?.isEmpty == false ? digits : nil
+    }
+
     /// Groups the readable files into songs, one per CCLI number, and names what could not be read. Nothing is saved.
     static func review(_ candidates: [ImportCandidate], existing: [Song]) -> ImportReview {
         var review = ImportReview(fileCount: candidates.count)
         let existingIDs = Set(existing.map(\.id))
+        let existingCCLI = Set(existing.compactMap(ccliNumber))
         var index: [String: Int] = [:]
         for candidate in candidates.sorted(by: { $0.fileName.localizedStandardCompare($1.fileName) == .orderedAscending }) {
             guard let song = candidate.song, candidate.isComplete else {
@@ -191,7 +199,7 @@ enum SongImport {
                 }
             } else {
                 index[song.id] = review.songs.count
-                review.songs.append(ImportSong(song: song, files: [candidate.fileName], alreadyInLibrary: existingIDs.contains(song.id)))
+                review.songs.append(ImportSong(song: song, files: [candidate.fileName], alreadyInLibrary: existingIDs.contains(song.id) || ccliNumber(of: song).map(existingCCLI.contains) == true))
             }
         }
         return review
