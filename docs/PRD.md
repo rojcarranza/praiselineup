@@ -1,31 +1,40 @@
-# Praise Everywhere: Product Requirements Document (v1)
+# Play Skillfully: Product Requirements Document (v2)
 
 | | |
 |---|---|
-| **Product** | Praise Everywhere (formerly "WT Lineup 2.0") |
+| **Product** | Play Skillfully, named after Psalm 33:3, "play skillfully". Formerly Praise Everywhere, and before that "WT Lineup 2.0". |
 | **Platforms** | iPhone and iPad, native. Android later. |
 | **Owner** | Roj Carranza |
-| **Status** | Draft, round 7. Free for now, with no limits, and a $0 monthly hosting bill while users are few. The backend is a Swift server (Q13). Round 5 spells out key change, capo, lyrics only, chord diagrams and adding songs (6.1 B and C, screens 10 and 11). Round 6 adds a metronome on every song screen, so a guitarist plays with the beat while reading the chords and lyrics. Round 7 fits the whole song on one screen in one or two columns, and adds text size, a light or dark choice and notes that can be hidden. Six open questions (Q11, Q12, Q14, Q15, Q16, Q17) use the recommended answer until the owner answers (section 14). |
-| **Date** | 2026-10-27 |
-| **Repositories** | `rojcarranza/Praise-Everywhere`: the iOS app (frontend) and this PRD. A new backend repository, proposed name `praise-everywhere-backend` (Q14), holding a Swift server. |
-| **Companions** | [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
+| **Status** | Draft, round 10. The owner renamed the app and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Play Skillfully changes, built in six pieces, none built yet (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). The app's code still says Praise Everywhere until piece 1 renames it. |
+| **Date** | 2026-11-02 (round 7: 2026-10-27) |
+| **Repositories** | `rojcarranza/Praise-Everywhere`: the iOS app (frontend) and this PRD. `praise-everywhere-backend` (Q14): the Swift server. The repository names stay (assumption 23). |
+| **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
 | **Relation to Worship Lineup** | Built from scratch. The Worship Lineup web app and its database stay untouched and keep serving the owner's church until this app replaces them. |
-| **Next use** | The owner will generate the app's design from this PRD in Claude Design. Section 7 is written for that. |
+| **Next use** | The design team draws the Play Skillfully design from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), section 7 and the wireframe. |
 
 Labels used in this document:
 
 - **Fact** statements come from a source listed in section 18.
+- **Round 8**, **round 9** and **round 10** are the owner's answers of 2 November 2026 on the plans PRE-95, PRE-96 and PRE-98 (section 14).
 - **Inference** marks a judgement, a proposed target or an estimate. It is not a sourced fact.
 
 ---
 
 ## 1. Summary
 
-Praise Everywhere is the app where a church worship team **practices this Sunday's exact lineup, in its key and tempo**, plays it on Sunday from an offline stage view, and encourages each other in a team-only feed.
+Play Skillfully is the app where a musician **practises the songs they play next, in the right key and tempo**, plays them from an offline stage view, and stays in step with the people they play with. A person starts in one of three ways:
 
-- Free for every church and every member for now, with no limits (owner's decision).
-- A native iPhone and iPad app, with its own new backend in a separate repository, written in Swift like the app and hosted for free while users are few.
-- Built later. The PRD is finalized first and used to generate the design.
+- **Just me:** your own songs, charts, a click, a tuner and stage mode. No account needed.
+- **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements and notes.
+- **A church team:** everything the app already does for worship teams: This Sunday, the rota, CCLI details, SongSelect import, devotions and prayer requests.
+
+One person can be in any number of bands and churches. With two or more groups, one **Lineup** tab lists every group's dates, soonest first.
+
+- Free to download. Churches stay free, and anyone joins any group free.
+- **Plus** is one purchase of $14.99: unlimited songs of your own, and sync between iPhone and iPad. No subscriptions.
+- A native iPhone and iPad app, with its own backend in a separate repository, written in Swift like the app.
+
+The name comes from a Bible verse but does not shut out players who are not in a church. The owner asked for a name "related in the bible but can be applicable to others" (round 8).
 
 Charts and setlists alone are free elsewhere, so they are the container, not the pitch (Inference).
 
@@ -35,21 +44,24 @@ Charts and setlists alone are free elsewhere, so they are the container, not the
 
 **What hurts**
 
-- Small worship teams prepare each Sunday from scattered charts, video links and group chats.
-- Musicians practice alone, often in the wrong key or tempo, from different versions of a song.
-- The leader cannot see who is ready until the Sunday run-through.
-- Playing on Sunday from a phone means notifications, a screen that sleeps, and charts that fail to load on weak church Wi-Fi.
+- Small worship teams and bands prepare from scattered charts, video links and group chats.
+- Musicians practise alone, often in the wrong key or tempo, from different versions of a song.
+- The leader cannot see who is ready until the run-through.
+- Playing from a phone means notifications, a screen that sleeps, and charts that fail to load on weak Wi-Fi at church or at a venue.
+- A musician who plays in a church and in a band keeps two sets of charts, often in two apps (Inference).
 
 **Who feels it**
 
 - Small churches. 69% of US congregations have 100 or fewer weekly attendees, and the median is 65 (Fact, source 1).
 - Their worship teams are a handful of volunteers who rarely pay for Planning Center, MultiTracks and Moises together (Inference).
+- Small bands and solo players. Band tools charge by the month or by the person, and most solo tools sell only charts or only practice (Fact for the prices, section 9; Inference for the gap).
 
 **Why now**
 
-- The owner's team uses the Worship Lineup web app on iPads every Sunday. That proves the chart and lineup half.
+- The owner's team uses the Worship Lineup web app on iPads every Sunday. That proves the chart and setlist half.
 - That web app serves one church, runs in a browser, and has no practice tools.
-- The market has team planners and solo practice tools, but nothing joins "this Sunday's lineup" to "each musician's practice" for small churches (Inference from the competitor review, section 4).
+- The market has team planners and solo practice tools, but nothing joins "the next setlist" to "each musician's practice" for small groups (Inference from the competitor review, section 4).
+- The server has only the test copy the owner's church uses, with no production copy yet, so reshaping it from one church per person into several groups costs least now (PRE-98).
 
 ---
 
@@ -57,40 +69,47 @@ Charts and setlists alone are free elsewhere, so they are the container, not the
 
 | Person | What they do in the app |
 |---|---|
-| **Worship leader** | Builds the lineup, sets keys, tempos and arrangement, writes script notes, invites the team, posts announcements |
-| **Musician** (guitar, keys, bass) | Practices in the set key, reads chords, capo and diagrams, tunes, writes notes |
-| **Drummer** | Practices to the click at the set tempo, adjusts and saves tempos, writes notes |
-| **Vocalist** (lead and backup) | Reads lyrics only, practices the melody in key with their own audio |
+| **Solo player** | Keeps their own songs, practises with the click and tuner, plays an open mic from stage mode. Needs no account |
+| **Band leader** | Starts the band, plans gigs and rehearsals with a place and sets, builds setlists, invites the band, posts announcements |
+| **Band member** | Joins with a code, practises the band's setlists in the band's key, marks songs ready, posts notes |
+| **Worship leader** | Builds the setlist, sets keys, tempos and arrangement, writes script notes, invites the team, posts announcements |
+| **Musician** (guitar, keys, bass) | Practises in the set key, reads chords, capo and diagrams, tunes, writes notes |
+| **Drummer** | Practises to the click at the set tempo, adjusts and saves tempos, writes notes |
+| **Vocalist** (lead and backup) | Reads lyrics only, practises the melody in key with their own audio |
 | **Church admin** | Manages the serving rota, the church's licence details and teams |
 | **App owner** (Roj) | Announces updates, blocks access, switches features on, reads anonymous usage counts, from admin screens inside the app |
-| **Solo musician** without a team | Uses the starter library, tuner and metronome |
 
-Everyone uses the app free in v1.
+One person can hold several of these at once. In the sample content Ruth plays drums in her church's Sunday band and in a band called The Wanderers (section 7.5).
+
+The download is free. Churches and joining any group stay free; Plus is one purchase for people who want more than 30 songs of their own, or sync (section 9).
 
 ---
 
 ## 4. Positioning
 
-**One promise:** practice this Sunday's lineup, together.
+**One promise:** your songs, in your key, ready to play. For a church team that still means: practise this Sunday's setlist, together.
 
-What the competition does (Fact unless marked, sources 2 to 9):
+What the competition does (Fact unless marked, sources 2 to 9 and 38 to 44):
 
 | Product | What it covers | Price |
 |---|---|---|
-| Planning Center Services + Music Stand | Planning, Sunday charts | Services free to 5 members; Music Stand $5 a month add-on |
+| Planning Center Services + Music Stand | Church planning, Sunday charts | Services free to 5 members; Music Stand $5 a month add-on |
 | Charts by WorshipTools | Sunday charts | Free, unlimited musicians |
-| OnSong | Charts for one musician | $29.99 or $59.99 a year |
+| OnSong | Charts for one musician, or a group | $29.99 or $59.99 a year; Group $48 a person a year |
+| BandHelper | Band setlists, charts and gigs | Solo $16 a year; 2 to 5 people $40 to $80 a year |
 | Worship Online, MultiTracks RehearsalMix | Team practice on their own catalog | Up to $150 a month; per seat |
-| Moises, Ultimate Guitar Pro, iReal Pro | Solo practice | About $20 to $60 a year |
+| Moises, Ultimate Guitar Pro, iReal Pro | Solo practice | About $20 to $60 a year, or $21.99 once for iReal Pro |
+| forScore, Set List Maker, SongbookPro | Charts and setlists for one player | $24.99, $19.99 and $5.99 once |
 | Worship Drummer | Drummer click and practice | Not yet released |
 
-The gap (Inference): team practice on the church's own songs, in any key, free for small churches.
+The gap (Inference): one app for your own songs and every group you play in, with team practice on the group's own songs in any key; free for churches, and paid once.
 
-What Praise Everywhere is **not**:
+What Play Skillfully is **not**:
 
-- Not a public chord library of current worship songs (licensing, section 8).
-- Not a Spotify or YouTube play-along app (blocked, section 6.4).
-- Not a public social network (the owner chose a team-only feed).
+- Not a public chord library of current songs, worship or otherwise (licensing, section 8).
+- Not a lessons app. It holds the songs you play; it does not teach an instrument (risk 12).
+- Not a Spotify or YouTube play-along app (blocked, section 6.5).
+- Not a public social network (the owner chose feeds inside a group only).
 - Not a projection system for the congregation.
 - Not a change to the Worship Lineup web app (the owner's decision).
 
@@ -104,7 +123,7 @@ All targets below are proposed (Inference). The benchmarks behind them are Facts
 
 - [ ] Every active team member with an iPhone or iPad joins within 30 days.
 - [ ] 8 of 8 Sundays run from the app with zero chart load failures, including with Wi-Fi off.
-- [ ] The leader publishes a lineup from library songs in under 5 minutes.
+- [ ] The leader publishes a setlist from library songs in under 5 minutes.
 
 **Public: first 6 months after the App Store release (R2)**
 
@@ -114,44 +133,53 @@ All targets below are proposed (Inference). The benchmarks behind them are Facts
 
 **Practice: 8 weeks after practice tools ship (R3)**
 
-- [ ] At least 70% of scheduled members at the owner's church mark every song in the lineup "ready" before Sunday.
+- [ ] At least 70% of scheduled members at the owner's church mark every song in the setlist "ready" before Sunday.
 - [ ] At least 30% of active members in all churches open a practice tool in a typical week.
 
-**Business:** set when a paid plan is decided (section 9). Benchmark for that day: only 17.3% of new apps reach $1,000 a month within two years (Fact, source 10).
+**Play Skillfully: 6 months after piece 6 ships (section 12)**
+
+- [ ] 10 bands play a gig from stage mode.
+- [ ] 3% of Just me players with 20 or more songs of their own buy Plus. Benchmark: free-first apps convert 2.1% of downloads by day 35 (Fact, source 10).
+- [ ] No church member sees a purchase screen unless they open Plus themselves.
+
+**Business:** Plus sells once at $14.99, which leaves $12.74 after Apple's 15% (section 9). Benchmark: only 17.3% of new apps reach $1,000 a month within two years (Fact, source 10).
 
 ---
 
 ## 6. Scope
 
-Scope A (practice core) is the v1 goal (owner's answer, Q1). Section 12 ships it in three releases because of the 5-hour week (decision Q11). Requirements are P0 unless marked. Everything is free (owner's decision).
+Requirements A to H are version 1 for church teams: scope A, the practice core (owner's answer, Q1), shipped in three releases because of the 5-hour week (decision Q11, section 12). Requirements I to N add the Play Skillfully shape, one per build piece (6.2, section 12). Where I to N change A to H, the later requirement wins. Requirements are P0 unless marked. Churches and joining stay free; Plus is the one purchase (section 9).
 
-### 6.1 Version 1
+### 6.1 Version 1: church teams
+
+These requirements now describe a group whose kind is church. Bands, Just me and several groups at once come in 6.2.
 
 **A. Accounts, church and teams**
 
-- Sign in with Apple. Email one-time codes come with Android, because they need an email-sending service (assumption 11).
+- Sign in with Apple, asked only when a person starts or joins a group or buys Plus. Just me needs no account (I). Email one-time codes come with Android, because they need an email-sending service (assumption 11).
 - A leader creates a church, enters its CCLI licence number (optional), and creates one or more teams, for example "Sunday band" and "Youth band" (owner's answer, Q2).
 - Invite by link or code, sent through Messages, email or any app. Roles inside the church: church admin, leader, member.
-- Minimum age 16; the person confirms their age at sign-up (owner's answer, Q6).
+- Minimum age 16; the person confirms their age when they start or join any group (owner's answer, Q6; I).
 - A church admin can hand the church to another member.
 - Delete my account, inside the app (App Store rule 5.1.1(v), source 13).
 - Acceptance:
   - [ ] A new leader goes from download to a church with an invite link in under 3 minutes.
   - [ ] A member of church A can never read any data of church B (checked by backend tests, not only the app).
-  - [ ] Account deletion removes personal data and keeps the church's songs and lineups.
+  - [ ] Account deletion removes personal data and keeps the church's songs and setlists.
 
 **B. Song library**
 
-- Each church has a **private library**. Copyrighted songs never leave it.
-- A **starter library** of 30 public-domain hymns, charted by the owner, is visible to every user (owner's answer, Q4; section 8).
+- Each church has a **private library**. Copyrighted songs never leave it. Each person also has songs of their own, and every other group has its own library (I, L).
+- A **starter library** of 30 public-domain hymns, charted by the owner, is visible to every user (owner's answer, Q4; section 8). Play Skillfully adds traditional folk songs (I).
 - **Add song**, one button in the Library tab, offers three ways:
   1. Type or paste the song in the chord editor, with a live preview of the chart.
   2. Import song files from the Files app: SongSelect chord-sheet PDFs and ChordPro files (SongSelect Premium exports ChordPro, source 14), one file, several or a whole folder. A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
   3. The owner's church songs come from the church's own SongSelect chord sheets (its Worship Chords folder: 193 files, 140 songs), imported with item 2. Nothing in Worship Lineup changes and nothing is read from it (decision Q12).
 - Starter hymns need no adding: they appear in every church's library with a "Starter" badge.
+- Play Skillfully adds a fourth way, Paste chords and lyrics (J), and asks where a new song goes: your own songs or one of your groups (L).
 - Leaders and church admins add and edit songs; members read them (recommended answer, Q15).
 - Every song keeps its credits: title, writers, copyright line, CCLI song number. Charts show the church's CCLI licence number.
-- Search by title, artist and key. Archive instead of delete when a lineup uses the song. Revision history with restore.
+- Search by title, artist and key. Archive instead of delete when a setlist uses the song. Revision history with restore.
 - Acceptance:
   - [ ] A leader adds a song by pasting ChordPro text and filling the credits in under 2 minutes.
   - [ ] An imported ChordPro file keeps its title, writers, copyright and CCLI lines as song details.
@@ -167,7 +195,7 @@ Song chart, practice song and stage mode share one toolbar.
 - **Tap a chord to see how to play it.** A sheet shows the guitar diagram: frets, finger numbers, open and muted strings, and barres. Swipe for other fingerings. With a capo, the diagram shows the shape played.
   - In stage mode a tap turns the page, so a long press opens the diagram.
 - **Metronome on the chart** (owner's request, round 6). A Metronome button plays the click while the chords and lyrics stay on screen, so a guitarist practices with the beat while following the song.
-  - Tempo and time signature come from the song, or from the lineup for a lineup song. Up and down buttons and tap tempo change it.
+  - Tempo and time signature come from the song, or from the setlist for a setlist song. Up and down buttons and tap tempo change it.
   - A slower tempo for learning is personal and remembered per song; it never changes the team's tempo.
   - Beat lights flash with each click, with beat 1 accented, so the beat is visible as well as audible.
   - A one-bar count-in before the first beat.
@@ -187,13 +215,13 @@ Song chart, practice song and stage mode share one toolbar.
   - Tap a line or a section heading to add a note, such as "softly here" or "stop on beat 4". A note can also sit at the top of the song.
   - Notes show beside their line in a different colour from chords and lyrics.
   - A **Notes** switch in the toolbar hides every note in one tap, and shows them again.
-  - Who sees a note is open question Q17. The draft uses the recommended answer: notes are private, and a leader can share a note with the team on a lineup song.
+  - Who sees a note is open question Q17. The draft uses the recommended answer: notes are private, and a leader can share a note with the team on a setlist song.
 - **Diagram strip.** An optional strip above the chart shows every chord in the song.
 - **Nashville numbers and text size** stay in the toolbar.
 - **Who sees a change** (assumption 13):
   - In the library, a key change is for that person's view only.
-  - In a lineup, the leader's key is the team's key. A leader changing it from the chart picks "For the team", which updates the lineup like the lineup editor does, or "Just for me".
-  - A member's own key on a lineup song shows a "Not the team key" badge with one tap back.
+  - In a setlist, the leader's key is the team's key. A leader changing it from the chart picks "For the team", which updates the setlist like the setlist editor does, or "Just for me".
+  - A member's own key on a setlist song shows a "Not the team key" badge with one tap back. In a band it reads "Not the band's key" (7.7).
   - Capo, lyrics only, diagrams and text size are always personal and remembered per song.
 - Acceptance:
   - [ ] Changing the key takes two taps: Key, then the new key.
@@ -201,27 +229,28 @@ Song chart, practice song and stage mode share one toolbar.
   - [ ] Capo 2 on a song in A shows G shapes and G-shape diagrams.
   - [ ] Tapping any chord in the 30 starter hymns shows its guitar diagram, offline.
   - [ ] From any song screen, the click starts in one tap at the song's tempo and time signature, with the chart still readable.
-  - [ ] A personal practice tempo for a lineup song does not change what the drummer or the rest of the team hears.
+  - [ ] A personal practice tempo for a setlist song does not change what the drummer or the rest of the team hears.
   - [ ] Every starter hymn of up to five verses fits on one iPad screen held sideways, without scrolling, at the default smallest text size.
   - [ ] Text size changes in one tap and is remembered for that song.
   - [ ] One tap hides every note on a song, and the fit recalculates.
   - [ ] A private note is never shown to anyone else.
   - [ ] A guitarist's personal capo does not change what the drummer or vocalist sees.
 
-**D. Lineups and schedule**
+**D. Setlists and schedule**
 
-- Build a lineup from the library: order, per-song key, tempo and time signature, arrangement (sections with repeats), notes, and the leader's script note.
+- Build a setlist from the library: order, per-song key, tempo and time signature, arrangement (sections with repeats), notes, and the leader's script note.
 - Reference links that open in Spotify, Apple Music or YouTube.
 - Publishing sends a push notification to the scheduled members.
 - Serving rota: who plays which role on which date.
 - Services appear in the member's own calendar app, with their role, once they allow calendar access.
+- For a band, a date is a gig or a rehearsal with a place and one or more sets (M).
 - Acceptance:
-  - [ ] A drummer's saved tempo change for one lineup does not change the song's master tempo.
+  - [ ] A drummer's saved tempo change for one setlist does not change the song's master tempo.
   - [ ] A rota change shows in the member's calendar the next time their app syncs.
 
 **E. Practice**
 
-- Practice view for each lineup song: chart in the set key, click at the set tempo with a count-in, and the arrangement in order.
+- Practice view for each setlist song: chart in the set key, click at the set tempo with a count-in, and the arrangement in order.
 - Guitar tuner.
 - Own-audio practice player: import an audio file the member owns, change key (up to 12 semitones either way) and tempo (50% to 150%), loop a section. Apple's time-pitch unit supports both on audio files the app holds (source 16). The file stays on that device and is never uploaded.
 - "Ready" marks: a member marks each song ready; the leader and the whole team see them (owner's answer, Q3).
@@ -231,19 +260,19 @@ Song chart, practice song and stage mode share one toolbar.
 
 **F. Sunday stage mode and metronome**
 
-- Opens the lineup full screen, keeps the screen awake, large type, now and next song.
-- Works with no connection for any lineup published in the last 14 days.
+- Opens the setlist full screen, keeps the screen awake, large type, now and next song.
+- Works with no connection for any setlist published in the last 14 days.
 - Page turns by swipe or Bluetooth page-turner pedal.
-- Metronome that keeps running with the screen locked, preloaded with the lineup's tempos, with saved per-lineup tempos.
-- Do Not Disturb: iOS does not let an app switch on a Focus. The app offers a "Worship" Focus filter and a one-time guided Shortcuts setup that turns the Focus on when the app opens (source 15).
+- Metronome that keeps running with the screen locked, preloaded with the setlist's tempos, with saved per-setlist tempos.
+- Do Not Disturb: iOS does not let an app switch on a Focus. The app offers a "Stage" Focus filter (named "Worship" until round 10) and a one-time guided Shortcuts setup that turns the Focus on when the app opens (source 15).
 - Acceptance:
-  - [ ] With airplane mode on, every song of last Sunday's lineup opens in under 1 second.
+  - [ ] With airplane mode on, every song of last Sunday's setlist opens in under 1 second.
   - [ ] The click stays in time for 10 minutes with the screen locked.
   - [ ] A Bluetooth pedal that sends arrow or page keys turns pages.
 
 **G. Team feed**
 
-- Posts inside a team only: announcements (leader), devotions and prayer requests (any member).
+- Posts inside a team only: announcements (leader), devotions and prayer requests (any member). A band's feed holds announcements and notes, with no devotions or prayer requests (K).
 - A "praying" reaction. No public profiles, no posting outside the team.
 - Safety (App Store rule 1.2, source 13): report a post, block a member, the leader removes posts, a published contact address, a word filter.
 - Prayer requests expire after 30 days unless the author keeps them (Inference: limits stored sensitive data).
@@ -255,11 +284,93 @@ Song chart, practice song and stage mode share one toolbar.
 - Admin screens visible only to the owner's account.
 - App-wide announcements shown as an in-app banner.
 - Maintenance message and a minimum supported app version.
-- Block a church.
+- Block a group (a church or a band).
 - Feature switches, global and per church, so a feature can go to one church first.
-- Usage counts only: churches, active churches per week, lineups published, practice sessions.
+- Usage counts only: groups by kind, active groups per week, Just me players, setlists published, practice sessions, Plus purchases.
 
-### 6.2 Version 1.1 (next)
+### 6.2 Play Skillfully: Just me, bands and several groups
+
+Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one build piece in section 12 and none is built yet. Screen numbers point to 7.3.
+
+**I. Start as Just me (piece 1)**
+
+- The name Play Skillfully shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is a later task.
+- Welcome offers Get started and I have an invite code (screen 1). Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
+- Just me opens Practice (screen 25) with no sign-in, no age question and no network. Its songs stay on the device.
+- Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
+- Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
+- A Just me player keeps their songs when they later start or join a group.
+- Starting a church and joining with an invite work as today, with Sign in with Apple moved from Welcome to the step that starts or joins (screens 3 and 4).
+- Acceptance:
+  - [ ] A first-run UI test for each start: Just me, church and invite now, band once piece 3 ships.
+  - [ ] Just me reaches Practice with airplane mode on and no Apple Account signed in to the app.
+  - [ ] Adding a 31st song of your own offers Plus instead of saving; a song added to a group still saves.
+
+**J. Paste chords and lyrics (piece 2)**
+
+- Add song gains Paste chords and lyrics (screen 30): text with chords on the line above the words, as copied from any chord sheet, becomes ChordPro, with a preview to check before saving.
+- Labels such as "Verse 1" and "Chorus" become sections. A line of chords alone, such as an intro, stays a chord line.
+- Out of scope: importing from a web link.
+- Acceptance:
+  - [ ] Parser tests built from public-domain chord sheets put every chord over the right syllable.
+  - [ ] A pasted song with no title asks for one before it saves.
+
+**K. Bands as a kind of group (piece 3, needs I)**
+
+- A group is a church or a band. Every existing church stays a church; the server renames run as migrations that keep the rows.
+- Start your band (screen 24): band name, your part, "I am 16 or older", then Sign in with Apple. No country and no CCLI licence.
+- Words follow the group's kind everywhere a person reads them: tab names, titles, feed kinds, invites and push notifications (7.7).
+- A band's feed holds announcements and notes. Bands see no devotions, prayer requests, CCLI or SongSelect.
+- The server's `/me` lists every group a person is in.
+- "Setlist" replaces "lineup" in the app for a date's songs, churches included (7.7).
+- Acceptance:
+  - [ ] Server access tests: a band member never reads another group's data. Migration tests keep every existing church row.
+  - [ ] A UI test starts a band, invites a member and posts a note.
+  - [ ] A band never shows CCLI, SongSelect, devotion, prayer or Sunday words.
+
+**L. Several groups, one Lineup, joining and leaving (piece 4, needs K)**
+
+- One person can be in any number of groups. The app keeps each group's songs, dates and feed apart.
+- The first tab follows the group: Practice for Just me, Gigs for a band, Sunday for a church, and Lineup for two or more groups (7.2). The owner chose this in round 10.
+- Lineup (screen 27) lists every group's coming dates, soonest first, each tagged with its group's kind.
+- Library (screen 10) holds every song the person can see, with chips for All, Mine, each group and Starter. Add song asks where the song goes.
+- Adding your song to a group gives the group its own copy. Example: the band plays its copy of Wayfaring Stranger in Dm, and your copy stays in Em.
+- Groups (screen 32) lists your groups and offers Start a band, Create a church team and Join with a code. With one group, the fourth tab opens that group and is named Band or Team.
+- Join any group at any time with a code or link (screen 4). Joining is free.
+- Leave from the group's Members page (screens 21 and 33). Your own songs stay. The group keeps its copies of songs you added. The group's songs, dates and feed leave the device. An only leader hands the group over first. The server already supports leaving; no screen offers it yet (TECH-SPEC section 22).
+- A person in one church only keeps today's four tabs: Sunday, Library, Tools and Team.
+- iPad: the sidebar lists Lineup, Library, Tools and each group by name. Settings sits behind the avatar.
+- Acceptance:
+  - [ ] Sync tests with two groups: nothing from one group shows in the other.
+  - [ ] One person in a band and a church sees both groups' dates on Lineup, soonest first.
+  - [ ] Leaving a group keeps every song of your own and removes that group's songs, dates and feed from the device.
+  - [ ] An only leader cannot leave until they hand the group to another member.
+
+**M. Gigs, rehearsals and sets (piece 5, needs K)**
+
+- A band's date is a gig or a rehearsal, with a place, a start time, an optional load-in time and one or more sets (screens 28 and 29).
+- A setlist can hold several sets, each with a name and a length, such as "Set 1, 45 minutes" (screen 8).
+- Each group has its own list of parts. A church starts with today's six: Leader, Acoustic guitar, Keys, Drums, Bass and Vocals.
+- Stage mode runs through every set in order (screen 9).
+- Acceptance:
+  - [ ] Server tests store and return a date with a place and two sets.
+  - [ ] A stage mode test plays across two sets without leaving stage mode.
+
+**N. Plus, bought once (piece 6, needs I)**
+
+- Plus is one non-consumable in-app purchase of $14.99. No subscription, no renewals and no trial (section 9).
+- Plus gives unlimited songs of your own, and sync and backup of them across iPhone and iPad. Buying Plus asks for Sign in with Apple, so the songs have an account to sync to.
+- The Plus sheet (screen 34) shows what Plus gives, the price, Buy Plus and Restore purchase, and says that churches stay free and joining is free.
+- Restore purchase brings Plus back on a new or reset device (App Store guideline 3.1.1, source 13).
+- The server checks Apple's signed purchase before it syncs a person's songs.
+- The free tier keeps 30 songs of your own on the device, charts, the click, the tuner, stage mode and Tools. Anyone joins any group free.
+- The owner acts once: accept the Paid Apps agreement and create the Plus product in App Store Connect.
+- Acceptance:
+  - [ ] StoreKit tests: a purchase, a restore and a refund each change Plus as expected.
+  - [ ] One sandbox purchase on a device, after the owner agrees on a card.
+  - [ ] With Plus, a song added on iPhone appears on iPad.
+
+### 6.3 Version 1.1 (next)
 
 - **Backing band from the chart:** bass, drums and pad follow the chart's chords in the set key and tempo, the iReal Pro model (source 9). No recording is played, so no audio licence is needed (Inference).
 - **Chord lights on the beat** (recommended answer, Q16): while the metronome plays, the chord being played lights up and the chart follows it. It uses the beats per chord that the backing band also needs, entered once in the song editor.
@@ -268,15 +379,15 @@ Song chart, practice song and stage mode share one toolbar.
 - "Request a song" button, to learn which songs to license first.
 - Now and next on the Lock Screen (Live Activity).
 
-### 6.3 Later
+### 6.4 Later
 
-- A paid plan, decided after real use (section 9).
-- Android, on the same backend. Skip can reuse the Swift app code; it is free and open source since January 2026 (source 21). 68% of Dutch mobile web traffic is Android (source 12).
+- The Band purchase, once the Android app ships (section 9, Q18).
+- Android, on the same backend. A band needs every member in, so Band stays free until then (round 9). Skip can reuse the Swift app code; it is free and open source since January 2026 (source 21). 68% of Dutch mobile web traffic is Android (source 12).
 - Sing-along with the vocals removed, on audio the member owns, using on-device song splitting (source 20).
 - Church-wide space (events, the wider congregation).
 - Licensed popular songs for every church (library layer 3, section 8).
 
-### 6.4 Not building, and why
+### 6.5 Not building, and why
 
 | Idea.md wish | Why not | Built instead |
 |---|---|---|
@@ -286,20 +397,25 @@ Song chart, practice song and stage mode share one toolbar.
 | Shared library of current worship songs | Subscriptions cover one church; PraiseCharts terms say music "cannot be shared with other churches" (source 25) | Church-private libraries plus the starter library |
 | Public community | Owner's decision: team only. Rule 1.2 adds moderation duties (source 13) | Team feed |
 | App switches on Do Not Disturb by itself | No iOS API (source 15) | Focus filter plus guided Shortcuts setup |
-| Android members at launch | The owner ruled out changing the Worship Lineup web app, which was the stopgap | Android later (6.3) |
+| Android members at launch | The owner ruled out changing the Worship Lineup web app, which was the stopgap | Android later (6.4) |
+| Copyrighted songs for bands | Bands have no licence like CCLI (risk 14) | Songs of your own, Paste chords and lyrics, starter songs |
+| Subscriptions | The owner chose to sell Plus once (round 10) | Plus, one $14.99 purchase |
 
 ---
 
 ## 7. Screens and flows (for design)
 
-This section lists every v1 screen so a design tool such as Claude Design can draw the app. The rest of the PRD gives the reasons.
+This section lists every screen so the design team can draw Play Skillfully. Start with [DESIGN-BRIEF.md](DESIGN-BRIEF.md), which says what to deliver, and tap through the wireframe at [redesign/wireframe.html](redesign/wireframe.html). The rest of the PRD gives the reasons.
+
+Screen numbers are stable, because the app's code and tests refer to them. New screens take new numbers (24 to 34); removed screens keep their gap. Each screen is marked **New**, **Changed** or **As today**.
 
 ### 7.1 Design principles
 
-- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10).
-- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the lineup on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup.
+- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10). The green system stays for Play Skillfully. Until a logo is drawn, the name shows as text in the app's title type (assumption 16).
+- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup. Play Skillfully keeps these; only the first and fourth tab names now follow the group (7.2).
+- **Three audiences, one app.** The words follow the group (7.7). Faith words appear only inside a church group; a Just me player or a band never reads them.
 - **The whole song at a glance.** Song screens fit the whole song on one screen where possible, in one or two columns, because hands are busy on instruments.
-- **Sunday first.** Stage mode is dark by default, with large type readable on a music stand. Chords stand out from lyrics by colour and weight and sit above the syllable they belong to.
+- **Stage first.** Stage mode is dark by default, with large type readable on a music stand. Chords stand out from lyrics by colour and weight and sit above the syllable they belong to.
 - **Same screens, two roles.** Leaders see edit controls; members see the same screen read-only. No separate leader app.
 - **Offline is normal.** A small "offline" badge, never a blocking error, on every screen that works from the device.
 - **Big, calm controls.** Apple's minimum control size on iPhone and iPad is 28 by 28 points, with about 12 points of padding around bezelled controls; stage controls go well beyond that (source 33).
@@ -309,80 +425,119 @@ This section lists every v1 screen so a design tool such as Claude Design can dr
 
 ### 7.2 Navigation
 
-| Tab (iPhone) | Holds |
-|---|---|
-| **Sunday** | This Sunday, lineup, lineup editor, stage mode |
-| **Library** | Song list, song chart, song editor, import |
-| **Practice** | Practice list, practice song, own-audio player, tuner, metronome |
-| **Team** | Feed, new post, rota, members and teams, review queue |
-| **Settings** | Account, notifications, calendar, Worship Focus setup, owner admin |
+Four tabs on iPhone. The first and fourth tab names follow who is using the app (owner's answer, round 10):
 
-First run comes before the tabs: welcome, sign in, create or join a church, confirm age.
+| Who is using it | Tab 1 | Tab 2 | Tab 3 | Tab 4 |
+|---|---|---|---|---|
+| Just me | **Practice** | Library | Tools | **Groups** |
+| One band | **Gigs** | Library | Tools | **Band** |
+| One church | **Sunday** | Library | Tools | **Team** |
+| Two or more groups | **Lineup** | Library | Tools | **Groups** |
+
+A person in one church only sees exactly today's four tabs.
+
+| Tab | Holds |
+|---|---|
+| **Practice, Gigs, Sunday or Lineup** | Practice (Just me), Next gig (band), This Sunday (church) or Lineup (two or more groups); date page, setlist, setlist editor, new date, stage mode |
+| **Library** | Every song the person can see, song chart, song editor, Add song (paste, type, import, combine) |
+| **Tools** | Own-audio player, tuner, metronome |
+| **Groups, Band or Team** | Groups list; each group's Feed, Schedule and Members; invite; leave |
+| **Settings** (behind the avatar) | Account, Plus, notifications, calendar, Stage Focus setup, appearance, hand over a group, owner admin |
+
+- The tab name is short; the screen title can be longer. The Gigs tab is titled "Next gig" or "Next rehearsal", and the Sunday tab "This Sunday".
+- When a Just me player starts or joins their first group, tabs 1 and 4 take that group's words. At a second group they become Lineup and Groups. Leaving a group reverses it.
+- **iPad:** the sidebar lists Lineup (or the first tab's name), Library, Tools and each group by name; Settings sits behind the avatar. The iPhone wireframes stand for iPad too (assumption 21).
+- **First run** comes before the tabs: Welcome, How will you play?, then Just me straight to Practice, or start a band, create a church, or join with a code. Sign in with Apple appears only on a step that starts or joins a group, or buys Plus.
 
 ### 7.3 Screens
 
-Each screen lists its purpose, what it shows, its actions, and the states to design.
+Each screen lists its purpose, what it shows, its actions, and the states to design. The wireframe draws the screens marked with a dagger (†).
 
 **First run**
 
-1. **Welcome.** The promise in one line and a picture of a lineup. Action: Sign in with Apple. State: no network.
-2. **Create or join.** Two choices: Create a church; Join with an invite link or code.
-3. **Create a church.** Church name, country, CCLI licence number (optional), first team name. Next: invite.
-4. **Join a church.** Church and team name from the invite, display name, "I am 16 or older" confirmation. States: invite expired; already a member.
-5. **Invite.** Share a link or a 6-character code; list of invited and joined people with roles.
+1. **Welcome** (Changed) †. The name Play Skillfully, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code. No sign-in here. State: no network (Just me still starts).
+2. **How will you play?** (Changed; was Create or join) †. Four choices: **Just me** ("Your own songs, practice and stage mode. No account needed."); **With my band** ("Shared songs, setlists, gigs and rehearsals."); **With my church team** ("Sunday setlists, the rota and the team feed."); **Join with a code or link**. A line under the title: "You can add a band or a church team later."
+3. **Create a church** (Changed) †. Church name, country, CCLI licence number (optional), first team name, "I am 16 or older". Action: Sign in with Apple and create, moved here from Welcome. Next: invite.
+4. **Join a group** (Changed; was Join a church) †. A code field, or opened from a link; the group's name and kind and who invited you ("The Wanderers, Band. Sam Mulder invited you."); display name; "I am 16 or older". Action: Sign in with Apple and join, or Join for a person already signed in. Joining is free. States: invite expired; already a member; joining a second group (opened from Groups).
+5. **Invite** (Changed) †. The title follows the group ("Invite your band", "Invite your team"). A 6-character code valid for a week, a Share invite link button, and the invited and joined people with their parts.
+24. **Start your band** (New) †. Band name, your part, "I am 16 or older", and "Your bandmates join free." Action: Sign in with Apple and start. No country and no CCLI licence. Next: invite.
 
-**Sunday tab**
+**First tab** (named Practice, Gigs, Sunday or Lineup, 7.2)
 
-6. **This Sunday (home).** Next service date and time, team, my role; the lineup's songs with key and tempo; ready progress (mine, and the team's for leaders); an announcement banner; a large "Start stage mode" button. States: no church yet; no lineup yet (leader sees "Build lineup"); offline.
-7. **Lineup.** Songs in order, each with key, tempo, time signature, arrangement summary, notes and reference links; the leader's script note; who is serving. Member actions: open song, practice, mark ready. Leader actions: edit, publish.
-8. **Lineup editor (leader).** Add songs from the library, reorder by dragging, set key, tempo, time signature and arrangement (sections with repeats), notes, script note and links. Publish notifies scheduled members. State: draft versus published.
-9. **Stage mode.** Full screen, dark unless the person chose light. The chart in the set key with the member's own capo, fitted to one screen in one or two columns where possible; now and next song; page indicator; tap zones and pedal page turns; a one-tap metronome with the song's tempo and small beat lights. Key, capo and lyrics only sit in a small menu. A long press on a chord shows its diagram. Exiting takes a deliberate gesture so a bumped screen never leaves. States: offline (normal); last page of the last song.
+6. **This Sunday** (Changed) †. As today: next service date and time, team, my role; the setlist's songs with key and tempo, headed "Setlist · 5 songs"; ready progress (mine, and the team's for leaders); an announcement banner; a large "Start stage mode" button. States: no church yet; no setlist yet (leader sees "Build setlist"); offline.
+7. **Setlist** (Changed; was Lineup, shown inside This Sunday since PRE-9). Songs in order, each with key, tempo, time signature, arrangement summary, notes and reference links; the leader's script note; who is serving. For a band the songs sit in sets. Member actions: open song, practise, mark ready. Leader actions: edit, publish.
+8. **Setlist editor** (Changed; leader). Add songs from the library, reorder by dragging, set key, tempo, time signature and arrangement (sections with repeats), notes, script note and links. For a band: add sets, name them, give each a length and move songs between them. Publish notifies the people on that date. State: draft versus published.
+9. **Stage mode** (Changed) †. As today: full screen, dark unless the person chose light; the chart in the set key with the member's own capo, fitted to one screen in one or two columns where possible; now and next song; page indicator; tap zones and pedal page turns; hold to exit. New: for a gig it runs through every set in order, showing the set and song ("Set 1 · Song 1 of 5") and, between sets, the next set's name. The Focus filter is the Stage Focus. States: offline (normal); last page of the last song of the last set.
+25. **Practice** (New; the Just me home) †. "Your songs": the free count "8 of 30 free songs" with a bar and More with Plus; Keep practising, songs with their key and ready mark; Setlists, such as "Open mic, Friday" with "5 songs · about 20 minutes" and Start stage mode; a card to start a band or a church team, or join one with a code. States: no songs yet (pointer to the starter songs and Add song); 30 of 30 used; with Plus (no count).
+26. **Next gig** (New; the band home) †. Title "Next gig" or "Next rehearsal"; date, time and place; the leader's pinned announcement ("From Sam: Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes."); my practice progress and the band's ready marks; Start stage mode; the setlist by set ("Set 1 · 5 songs", "Set 2 · 4 songs"). States: nothing planned (leader sees "Plan a gig"); a rehearsal with no sets; offline.
+27. **Lineup** (New; two or more groups) †. "This week": the next date in any group as a large card with its kind ("Friday 6 November · 20:30 · Gig"), my practice progress and Start stage mode. "Coming up": every group's dates soonest first, each row with weekday and day, title, group and place or my part, and a tag with the group's kind (Church, Band). Tap a row: the date page. States: nothing planned in any group; a date with no setlist yet; offline.
+28. **Date page** (New). One date of any group: its kind (service, gig or rehearsal), date and time, place and load-in for a band, who plays which part, the setlist by set, notes, Start stage mode. For a church service it shows the same as This Sunday. Leader actions: edit the date, edit the setlist.
+29. **New date** (New; band leader). Kind (gig or rehearsal), date, start time, load-in time, place, sets (how many, and each one's length), and who plays which part, from the band's own parts list. Next: the setlist editor.
 
-**Library tab**
+**Library**
 
-10. **Song list.** Search; filters for key, starter or church songs, archived; each row shows title, artist, key and tempo, and a "Starter" badge where it applies. An **Add song** button (leaders) opens three choices: Type or paste, Import song files (SongSelect PDFs and ChordPro files, reviewed before saving), Combine songs. State: empty library with a pointer to the starter hymns.
-11. **Song chart.** Chords over lyrics, each chord in colour above its syllable. Toolbar: **Key** (12 keys, original marked, semitone up and down), **Capo** (0 to 11), **Lyrics only**, **Metronome**, Nashville numbers, diagram strip, text size. **Metronome bar** at the bottom while the click plays: start and stop, tempo with up, down and Tap, time signature, beat lights with beat 1 accented, count-in, auto-scroll and its speed. **Tap a chord:** a sheet with its guitar diagram, finger numbers, open and muted strings, and other fingerings by swipe. **Fit** (on by default), **Columns** (Auto, 1, 2), **A− and A+**, and a **Notes** switch. Tap a line to add a note. Credits at the bottom: writers, copyright, CCLI song number, the church's CCLI licence number. Leader actions: edit, history. States: capo on ("Capo 2: play G shapes, sounds in A"); "Not the team key" badge; lyrics only; chord sheet open; metronome playing with auto-scroll; personal practice tempo ("Practising at 60, team tempo 72"); two columns fitted on iPad; one column on iPhone; too long to fit (pages); notes shown and hidden; light and dark.
-12. **Song editor (leader).** ChordPro text with a live preview; required credit fields; section markers; revision history with restore. State: conflict ("your version or theirs").
+10. **Library** (Changed) †. Every song the person can see. Search; chips for All, Mine, each group by name, and Starter; each row shows title, writer, time signature, tempo and key, and a tag naming whose song it is (Mine, or the group's name). **Add song** (+) opens a sheet that first asks **Add to** (Mine or one of your groups), then offers Paste chords and lyrics (new), Type ChordPro, Import song files (SongSelect PDFs or ChordPro files in a church, ChordPro files elsewhere; reviewed before saving) and Combine songs, with the free count "8 of 30 free songs used" under them. On a song of your own: Add to a group, which gives the group its own copy. States: empty library with a pointer to the starter songs; 30 of 30 used (adding to Mine offers Plus).
+11. **Song chart** (As today, two word changes). Chords over lyrics, each chord in colour above its syllable. Toolbar: **Key** (12 keys, original marked, semitone up and down), **Capo** (0 to 11), **Lyrics only**, **Metronome**, Nashville numbers, diagram strip, text size. **Metronome bar** at the bottom while the click plays: start and stop, tempo with up, down and Tap, time signature, beat lights with beat 1 accented, count-in, auto-scroll and its speed. **Tap a chord:** a sheet with its guitar diagram, finger numbers, open and muted strings, and other fingerings by swipe. **Fit** (on by default), **Columns** (Auto, 1, 2), **A− and A+**, and a **Notes** switch. Tap a line to add a note. Credits at the bottom: writers, copyright, CCLI song number, the church's CCLI licence number (church songs only). Leader actions: edit, history. States: capo on ("Capo 2: play G shapes, sounds in A"); "Not the team key" badge, which reads "Not the band's key" in a band; lyrics only; chord sheet open; metronome playing with auto-scroll; personal practice tempo ("Practising at 60, team tempo 72"); two columns fitted on iPad; one column on iPhone; too long to fit (pages); notes shown and hidden; light and dark; a group's copy of your song.
+12. **Song editor** (As today; leader, or anyone for their own songs). ChordPro text with a live preview; required credit fields; section markers; revision history with restore. Editing a group's copy never changes your own song. State: conflict ("your version or theirs").
+30. **Paste chords and lyrics** (New). A large text field for chords-above-words text, a live chart preview beside or under it, the fields title, writer, key, tempo and time signature, and a list of lines the app could not read. Action: Save, to Mine or the group chosen in Add song. States: nothing pasted yet; some lines not understood; no title yet.
+31. **Combine songs** (As today; inside Add song). Sections from two songs, in one key, with the credits of both.
 
-**Practice tab**
+13 and 14 are removed: the Practice list and Practice song were folded into This Sunday and the song chart (PRE-9). Their numbers stay unused.
 
-13. **Practice list.** This Sunday's songs with my ready mark for each.
-14. **Practice song.** The chart in the set key, with the song chart's toolbar and metronome bar; the click with count-in at the set tempo; the arrangement as section chips; "Mark ready"; a link to the own-audio player; my notes.
-15. **Own-audio player.** Import a file; waveform with A and B loop handles; play and pause; key from -12 to +12 semitones; tempo from 50% to 150%; a note that the file stays on this device.
-16. **Tuner.** Note name, a needle with cents sharp or flat, the guitar's six strings as a guide.
-17. **Metronome.** Tempo with tap tempo, time signature, accent, count-in; this lineup's saved tempos.
+**Tools**
 
-**Team tab**
+15. **Own-audio player** (As today). Import a file; waveform with A and B loop handles; play and pause; key from -12 to +12 semitones; tempo from 50% to 150%; a note that the file stays on this device.
+16. **Tuner** (As today). Note name, a needle with cents sharp or flat, the guitar's six strings as a guide.
+17. **Metronome** (As today). Tempo with tap tempo, time signature, accent, count-in; this setlist's saved tempos.
 
-18. **Feed.** Posts from my team: announcements pinned on top, devotions, prayer requests with their expiry date; a "praying" reaction with a count; a menu to report or block. State: empty feed.
-19. **New post.** Type (announcement for leaders, devotion, prayer request), text, and for prayer a "keep after 30 days" switch.
-20. **Rota.** Service dates by month; roles and people for each date; my services highlighted. Leader action: assign people.
-21. **Members and teams.** Members with roles and teams; invite; change a role (leader); the review queue of reported posts (leader).
+**Groups** (the fourth tab, named Groups, Band or Team, 7.2)
 
-**Settings tab**
+32. **Groups** (New) †. Each group I am in, with its kind, size and my part ("The Wanderers · Band · 4 people · drums"; "Riverside Church · Church · Sunday band · drums"). A card, Play with others: Start a band, Create a church team, Join with a code, and "Joining is always free." For Just me, only that card. With one group, the tab opens that group directly.
+18. **Feed** (Changed) †. A group's page has three parts: Feed, Schedule and Members, under the group's name and "Band · 4 people". Church feed as today: announcements pinned on top, devotions, prayer requests with their expiry date, a "praying" reaction with a count. Band feed: announcements and notes only ("Note: New intro for Rising Sun: four bars of guitar alone, then all in."). A menu to report or block. State: empty feed.
+19. **New post** (Changed). The kinds follow the group: announcement (leaders), devotion and prayer request in a church; announcement and note in a band. Text, and for prayer a "keep after 30 days" switch.
+20. **Schedule** (Changed; was Rota) †. The group's dates by month, each with a kind tag, the place and sets for a band, and my part; my dates highlighted. Leader actions: plan a date (screen 29), assign people from the group's own parts list.
+21. **Members** (Changed) †. Members with their parts and roles; invite; change a role (leader); edit the group's parts list (leader); the review queue of reported posts (leader); at the bottom, **Leave** followed by the group's name.
+33. **Leave a group** (New sheet) †. "Leave The Wanderers?" and what happens: your own songs stay yours; songs you added stay with the group, as its copies; its songs, dates and feed leave this phone; an only leader hands over first. Actions: Leave; Close. Under them: "Join again any time with a new code." State: only leader (Leave becomes Hand over first).
 
-22. **Settings.** Display name; notifications by kind; "Add my services to Calendar"; Worship Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand the church to another member (church admin); delete my account; contact and privacy.
-23. **Owner admin (owner only).** Announcements, maintenance message, minimum app version, feature switches, blocked churches, usage counts.
+**Settings** (behind the avatar)
+
+22. **Settings** (Changed). Account: for Just me, "Not signed in" with Sign in with Apple to join or sync; display name; Plus (Buy, or "Plus bought" with Restore purchase); notifications by kind; "Add my dates to Calendar"; Stage Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand a group to another member, for each group I lead; delete my account; contact and privacy.
+23. **Owner admin** (Changed; owner only). Announcements, maintenance message, minimum app version, feature switches, blocked groups, usage counts (groups by kind, Just me players, Plus purchases).
+34. **Plus** (New sheet) †. "Play Skillfully Plus": Unlimited songs of your own; Sync and backup on iPhone and iPad; Group songs never count toward the 30. The price, "$14.99 once", with "Yours to keep, no renewals". Buy Plus opens Apple's purchase sheet; Restore purchase; "Churches stay free. Anyone joins any group free." States: buying; bought; restore found nothing; no network.
 
 ### 7.4 Key flows
 
-1. **A leader's first Sunday:** Welcome, sign in, create a church, invite the team, add or import songs, build the lineup, publish.
-2. **A member joins:** tap the invite link, sign in, confirm age, land on This Sunday.
-3. **Practice:** a "lineup published" notification opens the practice list; the member practices a song with the click and their own audio, then marks it ready; the leader sees the progress on This Sunday.
+1. **A leader's first Sunday:** Welcome, Get started, With my church team, create a church and sign in, invite the team, add or import songs, build the setlist, publish.
+2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on Lineup when already in another group).
+3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click and their own audio, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
 5. **Prayer:** Team, New post, prayer request; teammates tap "praying"; the post expires after 30 days unless kept.
-6. **Add a song:** Library, Add song, Type or paste, paste the ChordPro text, fill the credits, save; the song appears in search and can join a lineup.
+6. **Add a song:** Library, Add song, Type ChordPro, paste the ChordPro text, fill the credits, save; the song appears in search and can join a setlist.
 7. **Play it your way:** open a song, Key, choose A; Capo 2 to play G shapes; tap C to see its fingering; the vocalist turns on Lyrics only.
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
 9. **The whole song on the music stand:** on an iPad held sideways, It Is Well with My Soul opens fitted in two columns; the player taps A+ once, adds the note "softly here" to verse 3, and hides notes before the service.
+10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with the starter songs; the player adds Scarborough Fair with Paste chords and lyrics, makes the setlist "Open mic, Friday" and starts stage mode. No sign-in at any step.
+11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), Sign in with Apple; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
+12. **Join a second group** (new): Ruth, already in Riverside Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band. Sam Mulder invited you." and joins. Sunday becomes Lineup and Team becomes Groups; Lineup shows Friday's gig above Sunday's service.
+13. **Leave a group** (new): Groups, The Wanderers, Members, Leave The Wanderers, Leave. Lineup goes back to Sunday and Groups back to Team; Ruth's own songs stay.
+14. **Plan a gig** (new): Sam opens Next gig, taps Plan a gig, picks Gig, Friday 6 November at 20:30, load-in 19:00, De Kroeg in Utrecht, two sets of 45 minutes; assigns parts; builds Set 1 and Set 2; publishes, and the band gets a notification.
+15. **Gig night across sets** (new): Next gig, Start stage mode; the pedal turns pages through Set 1; after its last song the screen names Set 2, and stage mode carries on into it; hold to exit.
+16. **Buy Plus, then restore** (new): a Just me player with 30 songs adds a 31st; the Plus sheet opens; Buy Plus, Sign in with Apple, Apple's purchase sheet; the song saves. On a new iPad: Settings, Restore purchase, and the songs sync.
+17. **Your song into the band** (new): Ruth opens Wayfaring Stranger in Mine, taps Add to, picks The Wanderers; the band gets its own copy; Sam moves the band's copy to Dm, and Ruth's copy stays in Em.
 
 ### 7.5 Sample content for mockups
 
-Use public-domain hymns and invented people, never real copyrighted songs.
+Use public-domain songs and invented people, never real copyrighted songs.
 
 - Church: "Riverside Church"; team: "Sunday band".
-- People: Anna (leader, acoustic guitar), Daniel (keys), Ruth (drums), Mark (bass), Esther (vocals).
-- Lineup for Sunday: Holy, Holy, Holy (D, 4/4, 92 BPM); Come Thou Fount (D, 3/4, 90 BPM); Be Thou My Vision (D, 3/4, 84 BPM); It Is Well with My Soul (C, 4/4, 76 BPM); Amazing Grace (G, 3/4, 72 BPM). Keys and tempos are examples.
+- Church people: Anna Visser (leader, acoustic guitar), Daniel Bakker (keys), Ruth Jansen (drums), Mark de Boer (bass), Esther de Vries (vocals).
+- Band: "The Wanderers", invented. Sam Mulder (leader, guitar), Lotte Smit (vocals), Bram (bass), Ruth Jansen (drums). Ruth plays in both groups.
+- Dates: service Sunday 8 November, 10:00; gig Friday 6 November, 20:30, at De Kroeg in Utrecht, load-in 19:00, two sets of 45 minutes; rehearsal Tuesday 10 November at Studio 3; wedding gig Saturday 21 November in Amersfoort, one set.
+- Just me: the setlist "Open mic, Friday", 5 songs, about 20 minutes; "8 of 30 free songs".
+- Invite code: K7Q-4MD, valid for a week.
+- Announcements: Anna, "Run-through at 9:15. Ruth, the click is on in-ears this week." Sam, "Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes."
+- Setlist for Sunday: Holy, Holy, Holy (D, 4/4, 92 BPM); Come Thou Fount (D, 3/4, 90 BPM); Be Thou My Vision (D, 3/4, 84 BPM); It Is Well with My Soul (C, 4/4, 76 BPM); Amazing Grace (G, 3/4, 72 BPM). Keys and tempos are examples.
+- Traditional songs for the band and Just me: Wayfaring Stranger (Em, 4/4, 72 BPM); Scarborough Fair (Am, 3/4, 96 BPM); Down to the River to Pray (D, 4/4, 80 BPM); House of the Rising Sun (Am, 6/8, 76 BPM); When the Saints Go Marching In (F, 4/4, 160 BPM). They are drawing examples; each needs the copyright check of its words before it ships as a starter song (section 8).
 - Chart excerpt:
 
 ```
@@ -400,11 +555,38 @@ That [G]saved a [Em]wretch like [D]me
 - Same line, key changed to A: A[A]mazing [A7]grace, how [D]sweet the [A]sound. With capo 2 it shows the G shapes again, with "Capo 2: play G shapes, sounds in A".
 - Chord diagram for the sheet: C major, open position, strings low to high x 3 2 0 1 0 (low E muted; A string fret 3, finger 3; D string fret 2, finger 2; G open; B string fret 1, finger 1; high E open).
 
-### 7.6 Wireframe prototype
+### 7.6 Wireframes
 
-A clickable wireframe prototype lets the owner and designers play these screens and flows in a browser before any iOS code or visual design exists. It covers all 23 screens, the 9 key flows and 8 concept pages, on iPhone, with the song chart and stage mode also on iPad held sideways. It uses grays only and fake data from section 7.5, and it saves nothing.
+- **The Play Skillfully wireframe** (current): [redesign/wireframe.html](redesign/wireframe.html). It draws direction B, which the owner approved on 2 November 2026 (round 10), in the design system's colours and type: the screens marked † in 7.3. Switch who is using it (Just me, a band, a church, band and church), tap through the phone, or jump to a screen. It opens in any browser from a clone, uses the app's own font files and needs no network. Pictures of every screen it draws are in [DESIGN-BRIEF.md](DESIGN-BRIEF.md).
+- **The earlier grayscale prototype**: `prototype/index.html`, defined by [PROTOTYPE.md](PROTOTYPE.md). It shows the round 7 app, named Praise Everywhere, with five tabs including Practice. It is kept for its song chart, stage mode and Tools states, which have not changed; where it differs from this section, this section wins.
 
-Open `prototype/index.html` in any browser or in Lavish Editor. [PROTOTYPE.md](PROTOTYPE.md) defines its scope: each screen, flow and concept, what is real and what is fake, and how to open it.
+### 7.7 Words
+
+The words follow the group's kind (owner's answers, rounds 8 to 10):
+
+| | Church team | Band | Just me |
+|---|---|---|---|
+| First tab | This Sunday (tab: Sunday) | Next gig or Next rehearsal (tab: Gigs) | Practice |
+| First tab, two or more groups | Lineup | Lineup | Lineup |
+| Songs for a date | Setlist | Setlist, in one or more sets | Setlist |
+| A date | Service | Gig or rehearsal, with a place | None |
+| Fourth tab | Team | Band | Groups |
+| Feed | Announcements, devotions, prayer | Announcements and notes | None |
+| Add song | SongSelect PDF, ChordPro, paste | ChordPro, paste | ChordPro, paste |
+| Key badge | Not the team key | Not the band's key | None |
+
+Renamed everywhere:
+
+| Before | After | Why |
+|---|---|---|
+| Praise Everywhere | Play Skillfully | Round 8 |
+| Next up (proposed tab name) | Lineup | Round 10 |
+| Lineup (a service's songs), lineup editor | Setlist, setlist editor | Round 10: "Lineup" is the tab, so one word never means two things |
+| Rota (screen title) | Schedule | Bands have no rota (Inference) |
+| Worship Focus | Stage Focus | One name for everyone (round 10) |
+| Create or join | How will you play? | Three ways to start |
+
+Today's app still says "lineup" for a service's songs. The rename lands with bands (piece 3), before the Lineup tab arrives (piece 4), so the word never means two things at once (assumption 24).
 
 ---
 
@@ -414,46 +596,71 @@ The library has three layers, so no member ever pays per song (Inference, built 
 
 | Layer | Holds | Who sees it | Who pays | When |
 |---|---|---|---|---|
-| 1. Starter library | Public-domain hymns with the owner's own chords; the owner's church's own songs; songs whose writers gave written permission | Every user | Nobody | v1 |
-| 2. Church library | Songs the church imports from its own SongSelect or PraiseCharts, or enters under its own licence | That church only | The church, once, to its song provider | v1 |
+| 1. Starter library | Public-domain hymns with the owner's own chords; traditional folk songs whose words passed a copyright check (I); the owner's church's own songs; songs whose writers gave written permission | Every user | Nobody | v1 |
+| 2. Group library | Songs a church imports from its own SongSelect or PraiseCharts, or a group enters under its own licence or responsibility | That group only | The group, once, to its song provider | v1 for churches; bands with piece 3 |
+| Your own songs | Songs a person adds for themselves | That person only | Nobody; Plus lifts the 30-song limit | Piece 1 |
 | 3. Licensed catalog | Songs licensed from PraiseCharts or publishers | Every church | The owner | Later |
 
 Rules the app enforces:
 
-1. A song in a church library can never be copied to the starter library or another church.
+1. A song in a group's library can never be copied to the starter library or to another group. The only copy the app makes is a person adding their own song to a group they are in (L).
 2. Every song keeps its title, writers, copyright line and CCLI song number. US and EU law restrict knowingly removing copyright information (source 28).
 3. No bulk or automated downloading from SongSelect or PraiseCharts, and no shared logins (source 25).
 4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27).
+5. The same rule holds for a traditional folk song: many well-known versions have newer, copyrighted words or arrangements, so each one's words get a check before it joins the starter library (Inference).
+6. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
 
 ---
 
-## 9. Pricing: free for now
+## 9. Pricing: free download, Plus bought once
 
-- **v1 is free** for every church and every person, with no member limit and no locked feature (owner's decision, round 3).
-- **No purchase screens:** no paywall, no trial, no in-app purchase in v1.
-- **Running costs while free:** Apple Developer Program ($99 a year). Hosting is $0 a month inside the free allowances of Google Cloud Run and Neon (owner's answer, Q13; sources 34 and 35).
+- **Free download.** Churches stay free, with no member limit and no locked church feature (owner's decision, round 3, kept in round 9).
+- **Joining is free.** Anyone joins any group free, and group songs never count toward a person's limit.
+- **The free tier:** up to 30 songs of your own on the device; charts, the click, the tuner, stage mode and Tools; the starter songs.
+- **Plus: one purchase of $14.99** (owner's answer, round 10). Unlimited songs of your own, sync and backup across iPhone and iPad, and Restore purchase. No subscriptions, no renewals and no trial. One non-consumable in-app product.
+  - Each sale leaves $12.74 after Apple's 15% (Small Business Program, source 18; Inference for the sum).
+  - App Store guideline 3.1.1 asks for a way to restore restorable purchases, hence Restore purchase (source 13).
+  - Round 9 first priced Plus at $0.99 a month, $7.99 a year or $14.99 once. Round 10 kept only the one-time price.
+- **Band:** free until the Android app ships, because a band needs every member in (round 9). Round 9 priced it, for up to 10 people with everyone getting Plus, at $2.99 a month, $24.99 a year or $49.99 once. With no subscriptions now, this PRD assumes one $49.99 purchase per band (Q18). Selling it is a later task.
+- **Where the prices sit** (Fact, read on 2 November 2026 from makers' pricing pages and US App Store pages, sources 2 and 38 to 44). Each Play Skillfully price is below the cheapest paid rival of its kind (Inference).
+
+| Rival | Price |
+|---|---|
+| BandHelper | Solo $2.25 a month or $16 a year; 2 to 5 people $40, $60 or $80 a year |
+| OnSong | Essentials $3.99 a month or $29.99 a year; Premium $5.99 or $59.99; Group $48 a person a year |
+| Moises | Premium $5.99 a month or $39.99 a year |
+| Ultimate Guitar Pro | $9.99 a month; $29.99 to $39.99 a year |
+| MultiTracks | ChartBuilder $1.99 a month; RehearsalMix $2.99 a person a month |
+| forScore | $24.99 once; Pro $14.99 a year on top |
+| iReal Pro, Set List Maker, SongbookPro | $21.99, $19.99 and $5.99 once |
+| Planning Center Services | Free for 5 people, then $15 a month for 20; Music Stand $5 a month extra |
+| WorshipTools | Free for 10 users, then Pro $19 a month and Pro Plus $29 a month |
+| Worship Online | $37 a month for up to 5 |
+| CCLI SongSelect | Advanced €84 and Premium €126 a year; Rehearse €118 a year for a church of 50 |
+
+- **Running costs:** Apple Developer Program ($99 a year). Hosting is $0 a month inside the free allowances of Google Cloud Run and Neon (owner's answer, Q13; sources 34 and 35).
   - Google asks for a billing card even for the free allowance (source 34).
   - Outbound data from the Netherlands is outside Google's free allowance; text-only charts should keep it to cents a month (Inference).
-  - A budget alert at 1 euro warns before any real bill. Paid plans start only when use outgrows the free allowances.
-- **Background for a later paid plan** (from the market research, not decided):
-  - A per-church Team plan around $89.99 a year, bought by a leader in the app, members free (Inference).
-  - Apple's Small Business Program takes 15% (source 18); offer codes can reward early churches (source 17).
-  - Free-first apps convert 2.1% of downloads by day 35; pay-first apps 10.7% (source 10).
-- **Wording:** the App Store page says "free" without promising "free forever", so a later plan breaks no promise (Inference).
+  - A budget alert at 1 euro warns before any real bill. Paid hosting starts only when use outgrows the free allowances.
+  - Eight Plus sales a year cover the $99 Apple fee (Inference).
+- **Benchmarks:** free-first apps convert 2.1% of downloads by day 35; pay-first apps 10.7% (source 10). Offer codes can reward early users (source 17).
+- **Wording:** the App Store page says "free download" and names Plus. It promises "churches stay free" but never "free forever" for bands (Inference).
 
 ---
 
 ## 10. Privacy, safety and App Store rules
 
-- **Special-category data (Inference, needs a legal check):** membership of a church worship team and prayer requests reveal religious beliefs, a special category under GDPR Article 9.
+- **Just me keeps everything on the device.** Nothing leaves the phone until the person signs in to start or join a group or to buy Plus (round 10).
+- **Special-category data (Inference, needs a legal check):** membership of a church worship team and prayer requests reveal religious beliefs, a special category under GDPR Article 9. A band group carries no such data unless its members write it.
   - Host the backend in the EU: the server in the Netherlands, the database in Frankfurt (sources 35 and 36).
   - The owner runs the server and can technically read church data, so access is limited to the owner, never browsed, and logged.
   - Keep feed content and song notes out of analytics and logs.
   - Let prayer requests expire.
   - A data processing agreement with the hosting provider.
-- **Minimum age:** 16 in v1. The Dutch age of digital consent is 16. Younger members come after a legal check (owner's answer, Q6).
+- **Minimum age:** 16 to start or join any group. The Dutch age of digital consent is 16. Younger members come after a legal check (owner's answer, Q6). Just me asks no age, because nothing leaves the device.
 - **App Store rules that shape v1** (source 13):
   - 1.2: user posts need filtering, reporting, blocking and a contact.
+  - 3.1.1: Plus is an in-app purchase, with a way to restore it.
   - 4.8: Sign in with Apple is offered.
   - 5.1.1(v): account deletion in the app.
   - 5.2.1: proof of rights for third-party content.
@@ -464,10 +671,10 @@ Rules the app enforces:
 ## 11. Constraints
 
 - One developer with AI help, about **5 hours a week** (owner's answer, Q8).
-- Not built yet. The PRD is finalized and stored first, then used to design the app (owner's decision).
+- Built in steps: requirements A to H for the owner's church first, then the six Play Skillfully pieces (section 12).
 - Built from scratch: a native iOS app in `Praise-Everywhere` and a new backend in its own repository (owner's decision). **The Worship Lineup web app, its code and its database are not changed.**
 - No GPL code in the app. Chord logic is written new in Swift (ChordSheetJS, used by the web app, is GPL-2.0-only, source 30).
-- Budget: Apple Developer Program ($99 a year). Hosting stays at $0 a month until users outgrow the free allowances (owner's answer, Q13).
+- Budget: Apple Developer Program ($99 a year). Hosting stays at $0 a month until users outgrow the free allowances (owner's answer, Q13). Selling Plus needs the owner to accept Apple's Paid Apps agreement (piece 6).
 - The backend is written in Swift, the same language as the app (owner's answer, Q13).
 
 ---
@@ -480,7 +687,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 
 | Release | Contents | Focused weeks | Hours | After work starts, at 5 h a week |
 |---|---|---|---|---|
-| R1 Your church on TestFlight | Swift server foundations (database, access checks, sign-in, sync, notifications), offline store, chord engine, library, editor, song file import (SongSelect PDF and ChordPro), charts, lineups, rota and calendar, stage mode, metronome on every song screen with beat lights and auto-scroll, fit to one screen in one or two columns, text size, light or dark, song notes | 19 to 29 | 760 to 1,160 | about 2.9 to 4.5 years |
+| R1 Your church on TestFlight | Swift server foundations (database, access checks, sign-in, sync, notifications), offline store, chord engine, library, editor, song file import (SongSelect PDF and ChordPro), charts, setlists, rota and calendar, stage mode, metronome on every song screen with beat lights and auto-scroll, fit to one screen in one or two columns, text size, light or dark, song notes | 19 to 29 | 760 to 1,160 | about 2.9 to 4.5 years |
 | R2 App Store | Onboarding polish, owner admin, account deletion, backups, analytics, privacy texts, App Review | +3 to 4.5 | +120 to 180 | about 3.4 to 5.2 years |
 | R3 Practice and feed | Tuner, own-audio player, ready marks, team feed and moderation | +5.5 to 8 | +220 to 320 | about 4.2 to 6.4 years |
 | v1.1 | Backing band, chord lights on the beat, follow-the-leader, artist releases, song requests | +9 to 13 | +360 to 520 | after R3 |
@@ -490,6 +697,23 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 - Fit to one screen with columns, text size and light or dark add about 1 to 1.5 focused weeks to R1; song notes add about 0.5 to 1 (Inference).
 - Gate before R2: the pilot criteria in section 5 pass, and 5 leaders outside the owner's church say they would use the app.
 
+### 12.1 Play Skillfully, in six pieces
+
+Each piece gives people something they can use on its own, and the risky parts get their own review (round 10). A piece starts once the pieces it needs have merged. Pieces 1 and 2 can start now, side by side. Effort is not estimated yet (section 16).
+
+| Piece | What it delivers | Where | Needs | Requirement |
+|---|---|---|---|---|
+| 1. Start as Just me | The new name; How will you play?; Just me with no sign-in; 30 songs of your own; starter folk songs | App | Nothing | I |
+| 2. Paste chords and lyrics | Chords-above-words text becomes ChordPro | App | Nothing | J |
+| 3. Bands as a kind of group | Church or band kind; Start your band; words, feed and pushes by kind; setlist replaces lineup | Server and app | 1 | K |
+| 4. Several groups, one Lineup | Groups kept apart; Lineup; Library chips; Groups tab; join and leave | App | 3 | L |
+| 5. Gigs, rehearsals and sets | Date kinds, places and sets; parts per group; stage mode across sets | Server and app | 3 | M |
+| 6. Plus purchase and sync | One $14.99 purchase; Restore; the server checks Apple's signed purchase; sync of your songs | Server, app and App Store Connect | 1 | N |
+
+- Piece 6 needs the owner once: accept the Paid Apps agreement and create the Plus product in App Store Connect.
+- Left alone by all six: church features, stage mode's look and Tools.
+- Later, not in these pieces: the Band purchase and the Android app (6.4). Also out of scope: a logo, which the design team draws (DESIGN-BRIEF.md), and the store listings.
+
 ---
 
 ## 13. Risks
@@ -498,14 +722,22 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 |---|---|---|
 | 1 | At 5 hours a week, the first App Store release is years away | Three releases; the owner's church keeps the web app meanwhile; revisit hours after R1 |
 | 2 | Song licensing limits what can ship | Three-layer library; credits kept; legal check of the songwriter permission letter |
-| 3 | Free competition (WorshipTools, Planning Center) | Lead with team practice, not charts; free for now |
+| 3 | Free competition (WorshipTools, Planning Center) | Lead with team practice, not charts; churches stay free |
 | 4 | Running a server with sensitive data (faith, prayer) | EU hosting, an access test for every server route, owner access logged, expiry, legal check |
 | 5 | Hosting costs with no income | Free allowances on Cloud Run and Neon; a 1 euro budget alert; pay only when use grows |
-| 6 | Charging later disappoints churches | No "free forever" promise; early churches get offer codes |
+| 6 | Charging later disappoints churches | Churches stay free (round 9); the only purchase is Plus, for a person's own songs |
 | 7 | Demand unproven | Interviews before R2 |
-| 8 | Name "Praise Everywhere" is generic in search | Subtitle carries the search words; trademark check before R2 |
+| 8 | The home screen may cut the name to "Play Skillf…" under the icon | A short home-screen name chosen with the logo (DESIGN-BRIEF.md) |
 | 9 | A Swift server is more code than a hosted backend | One API contract generates the server and app code; Supabase's free plan stays the fallback (source 32) |
 | 10 | Free hosting is slow after idle time or changes its terms | The app shows stored data at once; nightly backups; a database that can move to any Postgres host |
+| 11 | British English spells it "skilfully", which splits search | The App Store keywords carry both spellings (Inference) |
+| 12 | The name can sound like a lessons app | Welcome and the store page say what it is: charts, a click and a stage view |
+| 13 | No trademark search was done for Play Skillfully. playskillfully.com is registered, with no site; playskillfully.app looked free on 2 November 2026 | A trademark search before the App Store release under the new name |
+| 14 | Bands have no licence like CCLI, and songs they add may be copyrighted | Private group libraries; no copyrighted songs shipped; a published takedown address (section 8) |
+| 15 | A band signs up as a church to stay free | Accepted while Band is free; band-only words and gigs make a church a poor fit for a band (round 9) |
+| 16 | Pay-once buyers never pay again, and a low price is hard to raise | Text-only songs keep sync cheap; call $14.99 a launch price (round 9) |
+| 17 | Android: a band needs every member in | Band stays free until the Android app ships |
+| 18 | Several groups per person multiply the sync and access cases | Access tests per group on the server; one store per group in the app (TECH-SPEC section 22) |
 
 ---
 
@@ -513,11 +745,11 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 
 **Taken by the owner**
 
-- Name: Praise Everywhere.
+- Name: Play Skillfully (round 8). It replaces Praise Everywhere, the name until round 7.
 - Prayer and devotions: inside this app, team members only.
 - Build from scratch; do not touch the Worship Lineup web app.
 - A separate backend repository; `Praise-Everywhere` holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
-- Free for now, with no limits. This replaces the round 1 answer to Q7.
+- Free for now, with no limits. This replaced the round 1 answer to Q7; rounds 9 and 10 keep churches free and add Plus, bought once.
 - Not building yet: finalize this PRD, store it in `Praise-Everywhere` as `docs/PRD.md`, then use it to generate the design in Claude Design.
 - Free monthly bill until there are many users; the backend in Swift, like the app (round 4, Q13).
 
@@ -541,6 +773,36 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 |---|---|---|
 | Q13 | Which backend technology? | A Swift server, the same language as the app, with a free monthly bill until there are many users. This draft uses Vapor on Google Cloud Run with a Neon Postgres database (assumption 12) |
 
+**Round 8 answers: the name and the shape (PRE-95, 2 November 2026)**
+
+| Question | Owner's answer |
+|---|---|
+| What is the app called? | Play Skillfully, after Psalm 33:3. The owner asked for a name "related in the bible but can be applicable to others" |
+| Who is it for? | One app with three ways to start: Just me, a band, a church team |
+
+**Round 9 answers: prices (PRE-96, 2 November 2026)**
+
+| Question | Owner's answer |
+|---|---|
+| Do churches pay? | No. Churches stay free |
+| When do bands start paying? | Once the Android app is out, because a band needs every member in |
+| What does a pay-once price cost? | About two years of the yearly price. Round 10 then dropped the monthly and yearly prices |
+
+**Round 10 answers: direction B (PRE-98, 2 November 2026)**
+
+| Question | Owner's answer |
+|---|---|
+| How does a person in several groups find their next date? | Direction B, one agenda: your own songs, any number of groups, and one Lineup listing every group's dates |
+| Does Just me need an account? | No. Sign in with Apple only to start or join a group, or to buy Plus |
+| What happens to your song in a group? | The group gets its own copy |
+| What goes in a band's feed? | Announcements and notes, with no prayer or devotions |
+| What comes first in a band's schedule? | Gigs and rehearsals, with a place and several sets, and each group's own parts |
+| What are the starter songs? | Hymns plus traditional folk songs |
+| What is the first tab called? | It follows the group: Practice, Gigs, Sunday, or Lineup for two or more groups |
+| When can a person be in several groups at once? | In piece 4, right after bands, with joining and leaving |
+| What are a date's songs called? | Lineup is the tab; a date's songs are its setlist, for churches too ("Setlist · 5 songs") |
+| How does paying once work? | Free download; Plus is one $14.99 purchase with no subscriptions. Churches and joining stay free |
+
 **Open. The recommended answer is used in this draft until answered.**
 
 | # | Question | Recommended answer |
@@ -550,35 +812,49 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 | Q14 | What is the backend repository called? | `praise-everywhere-backend` |
 | Q15 | Who can add songs to a church's library? | Leaders and church admins; members ask for songs through song requests in v1.1 |
 | Q16 | While the metronome plays, how does the chart follow the beat? | Beat lights and auto-scroll in v1. Lighting up each chord on its beat comes in v1.1 with the backing band, which needs the same beats per chord |
-| Q17 | Who sees a note added to a song? | Only its author; a leader can share a note with the team on a lineup song |
+| Q17 | Who sees a note added to a song? | Only its author; a leader can share a note with the team on a setlist song |
+| Q18 | How is Band sold, now that there are no subscriptions? | One $49.99 purchase per band, bought by its leader, for up to 10 people who all get Plus; sold once the Android app ships |
 
 ---
 
 ## 15. Assumptions
 
-1. The App Store subtitle is "Worship team chords & practice" (30 characters, the limit), so search finds the app despite the generic name.
+1. The App Store subtitle carries the search words the name lacks. The round 7 subtitle, "Worship team chords & practice" (30 characters, the limit), fits only churches, so the Play Skillfully listing replaces it in a later task (assumption 25).
 2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
 3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
 4. Prayer requests expire after 30 days unless the author keeps them.
 5. No start date is set; release times count from the day work starts.
-6. "Free for now" means no paywall, no member limit and no purchase screens in v1.
+6. Churches have no paywall and no member limit. The only purchase screen is the Plus sheet (screen 34), which a church member sees only if they open it.
 7. The church's songs come from its SongSelect chord sheets, not from the old app, so nothing of the old app is read or touched (Q12).
 8. Chord code is written from scratch. The old web app's chord tests may be read as a checklist; no code is copied.
 9. Effort figures rebuild the technical research's 20 to 30 focused weeks for a fresh app and backend.
-10. The design follows Apple's standard iOS look unless the owner gives Claude Design a style.
+10. The design follows the design team's system in `design-system/` (delivered 28 October 2026). The Play Skillfully redesign builds on it (DESIGN-BRIEF.md).
 11. Sign in with Apple alone is enough for v1, because every iPhone and iPad user has an Apple Account. Email codes need an email-sending service, so they come with Android.
 12. The free hosts are Google Cloud Run (server, Netherlands) and Neon (database, Frankfurt). A card on file with Google is acceptable. Another free Swift host would change only the backend plan.
-13. A key change in the library is personal. In a lineup the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
+13. A key change in the library is personal. In a setlist the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
 14. Column choice, fit, text size and notes visibility are personal and remembered per song. Light or dark is chosen per device, so a phone can be light while the stage iPad is dark.
 15. The smallest text size Fit may use is 14 points by default, adjustable in Settings. It needs checking on a music stand at the owner's church.
+16. The green design system stays. Until a logo is drawn, the name shows as text in the app's title type.
+17. Church groups keep every church feature: CCLI, SongSelect import, prayer requests and This Sunday.
+18. Group songs never count toward the 30 free songs, and joining any group stays free.
+19. The 16-or-older check applies to starting or joining any group. Just me asks nothing, because nothing leaves the device.
+20. The server keeps the owner's church's existing rows; renames run as migrations.
+21. The iPhone wireframes stand for iPad too: the iPad sidebar lists Lineup, Library, Tools and each group by name.
+22. Band, when it is sold, is one $49.99 purchase per band (Q18).
+23. Only the name people see changes. The bundle identifier, the repository names and the code's type names stay, so TestFlight builds and existing installs carry on (Inference; TECH-SPEC section 22).
+24. "Setlist" replaces "lineup" in the app with bands (piece 3), before the Lineup tab arrives (piece 4), so the word never means two things (Inference).
+25. The App Store listings for the new name, in every language, are a later task.
 
 ---
 
 ## 16. Not established
 
-- Whether worship leaders would pay later, and how much.
+- Whether solo players pay $14.99 for Plus, and whether bands will pay for Band once Android ships.
+- Whether solo players and bands want one app that also serves churches; no interviews yet.
 - What the Dutch CCLI licence covers for chord charts.
-- Trademark and domain availability for "Praise Everywhere". An App Store title search found no app with the name (source 31).
+- Trademark availability for "Play Skillfully": no search was done. playskillfully.com is registered, with no site; playskillfully.app looked free on 2 November 2026. An App Store title search found no app named Praise Everywhere (source 31); none has been run for Play Skillfully.
+- Effort for the six Play Skillfully pieces.
+- Which traditional folk songs pass the copyright check of their words.
 - Whether songs bought from the iTunes Store can be loaded into the own-audio player from the Music library, or only as files.
 - How a backing band generated from a chart sounds for worship styles.
 - Whether the owner, as server operator, is a controller or a processor of church data under GDPR (legal check).
@@ -597,7 +873,7 @@ Of the 30 use cases in Idea.md:
   - The leader's karaoke key change and the backup's minus-one become the own-audio player with key change; vocal removal comes later.
 - **1 moves to v1.1:** news of new songs from Christian artists becomes new releases from artists in the church's library.
 
-Members on Android, which Idea.md does not name, come after v1 (6.3).
+Members on Android, which Idea.md does not name, come after v1 (6.4).
 
 ---
 
@@ -640,3 +916,10 @@ Members on Android, which Idea.md does not name, come after v1 (6.3).
 35. Neon pricing, Free plan (1 GB per project, 100 compute-hours a month, sleeps after 5 minutes idle, no credit card): https://neon.com/pricing ; Neon regions (Frankfurt): https://neon.com/docs/introduction/regions
 36. Cloud Run locations (`europe-west4`, Netherlands): https://docs.cloud.google.com/run/docs/locations
 37. Vapor, a Swift server framework; JWT guide with Sign in with Apple token checks: https://docs.vapor.codes/security/jwt/
+38. BandHelper pricing, read 2026-11-02: https://www.bandhelper.com/main/pricing.html
+39. OnSong group pricing, read 2026-11-02: https://onsongapp.com/pricing/group
+40. WorshipTools pricing, read 2026-11-02: https://www.worshiptools.com/en-us/pricing
+41. CCLI SongSelect pricing, read 2026-11-02: https://songselect.ccli.com/about/pricing
+42. MultiTracks pricing (ChartBuilder, RehearsalMix), read 2026-11-02: https://www.multitracks.com/pricing/
+43. Worship Online pricing, read 2026-11-02: https://worshiponline.com/pricing
+44. US App Store pages for OnSong, Moises, Ultimate Guitar, forScore, iReal Pro, Set List Maker and SongbookPro, read 2026-11-02 (pricing research, PRE-96).
