@@ -7,7 +7,7 @@
 | **Owner** | Roj Carranza |
 | **Status** | Draft, round 10. The owner renamed the app and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Play Skillfully changes, built in six pieces, none built yet (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). The app's code still says Praise Everywhere until piece 1 renames it. |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
-| **Repositories** | `rojcarranza/Praise-Everywhere`: the iOS app (frontend) and this PRD. `praise-everywhere-backend` (Q14): the Swift server. The repository names stay (assumption 23). |
+| **Repositories** | `rojcarranza/play-skillfully`: the iOS app (frontend) and this PRD. `rojcarranza/play-skillfully-backend` (Q14): the Swift server. The owner renamed both on GitHub on 2 November 2026; they were `Praise-Everywhere` and `praise-everywhere-backend`. |
 | **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
 | **Relation to Worship Lineup** | Built from scratch. The Worship Lineup web app and its database stay untouched and keep serving the owner's church until this app replaces them. |
 | **Next use** | The design team draws the Play Skillfully design from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), section 7 and the wireframe. |
@@ -672,7 +672,7 @@ Rules the app enforces:
 
 - One developer with AI help, about **5 hours a week** (owner's answer, Q8).
 - Built in steps: requirements A to H for the owner's church first, then the six Play Skillfully pieces (section 12).
-- Built from scratch: a native iOS app in `Praise-Everywhere` and a new backend in its own repository (owner's decision). **The Worship Lineup web app, its code and its database are not changed.**
+- Built from scratch: a native iOS app in `play-skillfully` and a new backend in its own repository (owner's decision). **The Worship Lineup web app, its code and its database are not changed.**
 - No GPL code in the app. Chord logic is written new in Swift (ChordSheetJS, used by the web app, is GPL-2.0-only, source 30).
 - Budget: Apple Developer Program ($99 a year). Hosting stays at $0 a month until users outgrow the free allowances (owner's answer, Q13). Selling Plus needs the owner to accept Apple's Paid Apps agreement (piece 6).
 - The backend is written in Swift, the same language as the app (owner's answer, Q13).
@@ -748,7 +748,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 - Name: Play Skillfully (round 8). It replaces Praise Everywhere, the name until round 7.
 - Prayer and devotions: inside this app, team members only.
 - Build from scratch; do not touch the Worship Lineup web app.
-- A separate backend repository; `Praise-Everywhere` holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
+- A separate backend repository; `play-skillfully` (formerly `Praise-Everywhere`) holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
 - Free for now, with no limits. This replaced the round 1 answer to Q7; rounds 9 and 10 keep churches free and add Plus, bought once.
 - Not building yet: finalize this PRD, store it in `Praise-Everywhere` as `docs/PRD.md`, then use it to generate the design in Claude Design.
 - Free monthly bill until there are many users; the backend in Swift, like the app (round 4, Q13).
@@ -809,7 +809,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 |---|---|---|
 | Q11 | What ships first at 5 hours a week? | Three releases: your church on TestFlight, then the App Store, then practice tools and the feed |
 | Q12 | Do the owner's church songs move from Worship Lineup? | No. They are imported from the church's own SongSelect chord sheets (PDF), which hold the same songs; nothing in Worship Lineup changes or is read |
-| Q14 | What is the backend repository called? | `praise-everywhere-backend` |
+| Q14 | What is the backend repository called? | `play-skillfully-backend`, renamed from `praise-everywhere-backend` on 2 November 2026 |
 | Q15 | Who can add songs to a church's library? | Leaders and church admins; members ask for songs through song requests in v1.1 |
 | Q16 | While the metronome plays, how does the chart follow the beat? | Beat lights and auto-scroll in v1. Lighting up each chord on its beat comes in v1.1 with the backing band, which needs the same beats per chord |
 | Q17 | Who sees a note added to a song? | Only its author; a leader can share a note with the team on a setlist song |
@@ -841,7 +841,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 20. The server keeps the owner's church's existing rows; renames run as migrations.
 21. The iPhone wireframes stand for iPad too: the iPad sidebar lists Lineup, Library, Tools and each group by name.
 22. Band, when it is sold, is one $49.99 purchase per band (Q18).
-23. Only the name people see changes. The bundle identifier, the repository names and the code's type names stay, so TestFlight builds and existing installs carry on (Inference; TECH-SPEC section 22).
+23. In the app, only the name people see changes. The bundle identifier and the code's type names stay, so TestFlight builds and existing installs carry on (Inference; TECH-SPEC section 22). The repositories already carry the new name.
 24. "Setlist" replaces "lineup" in the app with bands (piece 3), before the Lineup tab arrives (piece 4), so the word never means two things (Inference).
 25. The App Store listings for the new name, in every language, are a later task.
 

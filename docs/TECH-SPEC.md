@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Repository** | `rojcarranza/Praise-Everywhere` (the frontend) |
-| **Backend** | `rojcarranza/praise-everywhere-backend` (proposed name, PRD Q14), described in its own `docs/TECH-SPEC.md` |
+| **Repository** | `rojcarranza/play-skillfully` (the frontend), named `Praise-Everywhere` until 2 November 2026 |
+| **Backend** | `rojcarranza/play-skillfully-backend` (PRD Q14), named `praise-everywhere-backend` until 2 November 2026, described in its own `docs/TECH-SPEC.md` |
 | **Owner** | Roj Carranza |
-| **Name** | Play Skillfully since PRD round 8 (2 November 2026), formerly Praise Everywhere. Piece 1 changes the name people see; the code, the targets and this repository keep the old name (section 22). |
+| **Name** | Play Skillfully since PRD round 8 (2 November 2026), formerly Praise Everywhere. Piece 1 changes the name people see; the code and the targets keep the old name (section 22). The owner renamed both repositories on GitHub on 2 November 2026. |
 | **Status** | Draft, round 7, with as-built notes. Round 10 (2 November 2026) adds Just me, bands, several groups and Plus; section 22 lists what that changes, none of it built yet. Round 7 said: The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
 | **Companion** | [PRD.md](PRD.md) |
@@ -17,7 +17,7 @@ Labels: **Fact** comes from a source in section 23. **Inference** is a design ju
 
 ## 1. Overview and principles
 
-A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `praise-everywhere-backend`, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
+A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `play-skillfully-backend`, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
 
 1. **The backend is the security boundary.** The app hides what a role cannot do, but the server's access checks decide.
 2. **ChordPro is the single source of truth.** A song is stored once; every view (key, capo, Nashville, lyrics only, arrangement) is computed on the device.
@@ -56,8 +56,8 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 
 ```
 +--------------------------------------+        +--------------------------------------+
-| Play Skillfully (iPhone, iPad)       |        | praise-everywhere-backend            |
-| repo: Praise-Everywhere              |        | Swift server (Vapor)                 |
+| Play Skillfully (iPhone, iPad)       |        | play-skillfully-backend              |
+| repo: play-skillfully                |        | Swift server (Vapor)                 |
 |                                      |  HTTPS |  Google Cloud Run, Netherlands       |
 |  Features: Sunday, Library,          | <----> |                                      |
 |  Practice, Team, Settings, Admin     |  JSON  |  openapi.yaml: one contract          |
@@ -85,7 +85,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 ## 4. Repository layout
 
 ```
-Praise-Everywhere/
+play-skillfully/
   App/                          # app target, entry, navigation (tab bar, iPad sidebar)
   Packages/
     Domain/                     # models, roles, rules as pure functions
@@ -310,7 +310,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 ## 20. CLAUDE.md seed for this repository
 
 - Read `docs/PRD.md` and `docs/TECH-SPEC.md` first. They are the source of truth for scope.
-- The backend lives in `praise-everywhere-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
+- The backend lives in `play-skillfully-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
 - Never change the Worship Lineup repository or its database.
 - Features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`.
 - Keep the session token in the Keychain only.
@@ -338,7 +338,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 
 The owner approved the plan on 2 November 2026 (PRD round 10, plan PRE-98). Nothing in this section is built yet. Each item names the build piece in PRD section 12.1 that does it. The backend repository's own `docs/TECH-SPEC.md` still describes one church per person and no purchases; pieces 3, 5 and 6 update it with their server work.
 
-- **Name (piece 1).** The display name becomes Play Skillfully, with a shorter home-screen name if the design team proposes one. The bundle identifier, the Xcode target, the repository names and type names such as `ChurchStore` stay, so TestFlight builds and existing installs carry on (Inference). The Focus filter becomes "Stage" (section 10).
+- **Name (piece 1).** The display name becomes Play Skillfully, with a shorter home-screen name if the design team proposes one. The bundle identifier, the Xcode target and type names such as `ChurchStore` stay, so TestFlight builds and existing installs carry on (Inference). The repositories already carry the new name. The Focus filter becomes "Stage" (section 10).
 - **Just me (piece 1).** A person with no account gets a store for their own songs and setlists that lives only on the device. First run stops waiting for an account (today `App/RootView.swift:36` holds it until there is one). Up to 30 songs of your own; group songs and starter songs do not count. Traditional folk songs join the bundled starter hymns once their words pass a copyright check.
 - **Paste (piece 2).** ChordKit gains a parser for chords-above-words text: a line of chord names alone sits over the next lyric line, each chord placed at its column; labels such as "Chorus" become section directives. Tests use public-domain chord sheets.
 - **Two kinds of group (piece 3, server and app).** The server's church becomes a group with a kind, church or band. Existing rows become churches through a migration that keeps them. Words, feed kinds and push texts follow the kind (PRD 7.7): a band gets announcements and notes, and "Lineup published" (backend `Push.swift:38`) becomes "Setlist published". `/me` returns every group the person is in, with its kind and the person's role, and whether they own Plus; today it returns only id, name and the age check.
