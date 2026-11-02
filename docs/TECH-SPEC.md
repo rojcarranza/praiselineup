@@ -206,7 +206,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 ## 10. Stage mode, Focus and pedals
 
-- `UIApplication.isIdleTimerDisabled = true` while stage mode is open.
+- `UIApplication.isIdleTimerDisabled = true` while the app is on screen, stage mode included, so the screen never locks while someone plays; auto-lock returns once the app goes to the background.
 - Page turns: swipe, tap zones, and hardware keys through SwiftUI key handling. Bluetooth page turners send arrow or page keys.
 - Leaving stage mode takes a deliberate gesture, so a bumped screen never exits (PRD section 7.3).
 - **Focus filter:** a `SetFocusFilterIntent` named "Worship". When the person's Worship Focus is on, the app opens to stage mode and hides feed badges. Apps cannot turn a Focus on (source 4).

@@ -1,6 +1,6 @@
 import UIKit
 
-/// Where stage mode is in the lineup and on the page, what the pedal keys do, and the screen staying awake (tech spec 10).
+/// Where stage mode is in the lineup and on the page and what the pedal keys do (tech spec 10); `ScreenAwake` keeps the screen on.
 /// A tap or a key turns to the next page when the song runs over one page, and to the next song otherwise (PRE-9 assumption 7);
 /// at the last page of the last song it stays. Nothing here ever leaves stage mode: only the hold does.
 @Observable
@@ -13,7 +13,6 @@ final class StageSession {
     var pageCount = 1 { didSet { page = min(page, max(pageCount - 1, 0)) } }
     /// Tempos a drummer adjusted on stage; they last for the session and never change the team tempo.
     var tempos: [String: Int] = [:]
-    private(set) var active = false
     /// When the tap, swipe or key that moved to the current song happened.
     private(set) var movedAt = Date()
     /// When this person tapped Start stage mode. The cover's view is built before it shows, so the view cannot carry the time itself.
@@ -59,16 +58,5 @@ final class StageSession {
         guard let move = Self.move(for: key) else { return false }
         switch move { case .next: advance(); case .previous: back() }
         return true
-    }
-
-    /// The screen stays awake while stage mode is open and sleeps as usual after it closes.
-    func activate() {
-        active = true
-        UIApplication.shared.isIdleTimerDisabled = true
-    }
-
-    func deactivate() {
-        active = false
-        UIApplication.shared.isIdleTimerDisabled = false
     }
 }

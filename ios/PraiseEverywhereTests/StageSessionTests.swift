@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 @testable import PraiseEverywhere
 
-/// Intent (PRE-9 piece 3, done when): "a tap never leaves stage mode", "arrow and page keys, which Bluetooth pedals send,
-/// move through the lineup" and "the screen stays awake while stage mode is open" (PRD 6.1 F, tech spec 10).
+/// Intent (PRE-9 piece 3, done when): "a tap never leaves stage mode" and "arrow and page keys, which Bluetooth pedals send,
+/// move through the lineup" (PRD 6.1 F, tech spec 10). The screen staying awake is `ScreenAwakeTests`'.
 @MainActor
 final class StageSessionTests: XCTestCase {
     func testATapTurnsThePageThenTheSongAndStaysAtTheEnds() {
@@ -33,14 +33,6 @@ final class StageSessionTests: XCTestCase {
         XCTAssertTrue(s.handle(.keyboardRightArrow)); XCTAssertEqual(s.index, 1)
         XCTAssertFalse(s.handle(.keyboardEscape)); XCTAssertEqual(s.index, 1)
         XCTAssertTrue(s.handle(.keyboardUpArrow)); XCTAssertEqual(s.index, 0)
-    }
-
-    func testTheScreenStaysAwakeOnlyWhileStageModeIsOpen() {
-        let s = StageSession(count: 1)
-        s.activate()
-        XCTAssertTrue(s.active); XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled)
-        s.deactivate()
-        XCTAssertFalse(s.active); XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
     }
 
     func testAShorterSongKeepsThePageInRange() {

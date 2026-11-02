@@ -55,6 +55,8 @@ struct RootView: View {
             await account.restore()
             await sync.run()
         }
+        // No auto-lock while the app is on screen; it comes back in the background.
+        .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
         // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
         .task(id: scenePhase) { if scenePhase == .active { await push.refreshAccess() } }
         .task(id: PushKey(token: push.deviceToken, muted: push.settings.muted, signedIn: account.isSignedIn)) {

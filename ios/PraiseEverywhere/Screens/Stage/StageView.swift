@@ -85,8 +85,7 @@ struct StageView: View {
             }
             .allowsHitTesting(false)
         }
-        .onAppear { session.activate() }
-        .onDisappear { session.deactivate(); if metronome.isPlaying { metronome.stop() } }
+        .onDisappear { if metronome.isPlaying { metronome.stop() } }
         .onChange(of: session.index) { _, _ in restartClickIfPlaying() }
     }
 
@@ -461,7 +460,6 @@ struct StageView: View {
     }
 
     private func exit() {
-        session.deactivate()
         if metronome.isPlaying { metronome.stop() }
         onExit()
     }
