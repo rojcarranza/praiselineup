@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 struct SongEditorScreen: View {
     /// nil writes a new song; an id edits that song (never a starter hymn).
     var songID: String?
+    /// Paste chords and lyrics (PRD 6.1 J): the chart field takes chords-above-words text and the chart is made from it.
+    var pasting = false
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }
 
@@ -14,6 +16,7 @@ struct SongEditorScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var draft = SongEditorDraft()
     @State private var seeded = false
+    @State private var pastedText = ""
     @State private var width: CGFloat = 0
     @FocusState private var typing: Bool
 
@@ -38,7 +41,7 @@ struct SongEditorScreen: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .scrollDismissesKeyboard(.interactively)
         .peScreenBackground(takesTyping: true)
-        .navigationTitle("Song editor")
+        .navigationTitle(pasting ? "Paste chords and lyrics" : "Song editor")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -74,21 +77,25 @@ struct SongEditorScreen: View {
     // MARK: Pieces
 
     private var eyebrow: some View {
-        Text(existing.map { "Editing · \($0.title)" } ?? "New song").peText(.overline, color: PEColor.accent)
+        Text(existing.map { "Editing · \($0.title)" } ?? (pasting ? "New song, pasted" : "New song")).peText(.overline, color: PEColor.accent)
     }
 
     private var chartEditor: some View {
         VStack(alignment: .leading, spacing: PESpace.s3) {
             Text("Chart").peText(.footnote, color: PEColor.textSecondary)
             PEFlowLayout(alignment: .center, spacing: 6) {
-                PasteButton(payloadType: String.self) { strings in if let pasted = strings.first { draft.paste(pasted) } }
+                PasteButton(payloadType: String.self) { strings in
+                    if let pasted = strings.first { if pasting { pastedText = pasted } else { draft.paste(pasted) } }
+                }
                     .buttonBorderShape(.capsule).tint(PEColor.accent).labelStyle(.titleAndIcon)
                     .accessibilityIdentifier("paste-chordpro")
-                sectionChip("Verse") { draft.addSection("verse") }
-                sectionChip("Chorus") { draft.addSection("chorus") }
-                sectionChip("Bridge") { draft.addSection("bridge") }
+                if !pasting {
+                    sectionChip("Verse") { draft.addSection("verse") }
+                    sectionChip("Chorus") { draft.addSection("chorus") }
+                    sectionChip("Bridge") { draft.addSection("bridge") }
+                }
             }
-            TextEditor(text: $draft.text)
+            TextEditor(text: pasting ? $pastedText : $draft.text)
                 .font(PEText.mono.font)
                 .foregroundStyle(PEColor.textPrimary)
                 .autocorrectionDisabled()
@@ -105,18 +112,36 @@ struct SongEditorScreen: View {
                         .strokeBorder(typing ? PEColor.accent : PEColor.borderSubtle, lineWidth: typing ? 1.5 : 1)
                 }
                 .overlay(alignment: .topLeading) {
-                    if draft.text.isEmpty {
-                        Text("Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on.")
+                    if (pasting ? pastedText : draft.text).isEmpty {
+                        Text(pasting ? "Paste chords and lyrics, with the chords on the line above the words they sit over."
+                                     : "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on.")
                             .font(PEText.mono.font).foregroundStyle(PEColor.textTertiary)
                             .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
                 }
                 .onChange(of: draft.text) { _, _ in draft.textChanged() }
-            Text("{start_of_verse: Verse 1} and {end_of_verse} mark a section; {comment: softly here} adds a note.")
-                .peText(.caption, color: PEColor.textSecondary)
+                .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
+            if pasting {
+                Text("Labels such as Verse 1 and Chorus become sections. A line of chords alone stays a chord line.")
+                    .peText(.caption, color: PEColor.textSecondary)
+                if !unreadable.isEmpty {
+                    PECard {
+                        VStack(alignment: .leading, spacing: PESpace.s2) {
+                            Text("\(unreadable.count) line\(unreadable.count == 1 ? "" : "s") the app could not read as chords").peText(.footnote, color: PEColor.warning)
+                            ForEach(Array(unreadable.enumerated()), id: \.offset) { _, line in Text(line).font(PEText.mono.font).foregroundStyle(PEColor.textPrimary) }
+                        }
+                    }
+                    .accessibilityIdentifier("unreadable-lines")
+                }
+            } else {
+                Text("{start_of_verse: Verse 1} and {end_of_verse} mark a section; {comment: softly here} adds a note.")
+                    .peText(.caption, color: PEColor.textSecondary)
+            }
         }
     }
+
+    private var unreadable: [String] { pasting ? ChordsAboveWords.convert(pastedText).unreadable : [] }
 
     private func sectionChip(_ kind: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {

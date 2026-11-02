@@ -19,8 +19,8 @@ final class RotatedPadUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
         app.buttons["Add song"].tap()
-        let type = app.descendants(matching: .any)["Type or paste"].firstMatch
-        XCTAssertTrue(type.waitForExistence(timeout: 10), "Add song does not offer Type or paste")
+        let type = app.descendants(matching: .any)["Type ChordPro"].firstMatch
+        XCTAssertTrue(type.waitForExistence(timeout: 10), "Add song does not offer Type ChordPro")
         type.tap()
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 15), "the song editor did not open")

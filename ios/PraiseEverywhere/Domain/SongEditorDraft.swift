@@ -80,6 +80,12 @@ struct SongEditorDraft: Equatable {
         text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
     }
 
+    /// Paste chords and lyrics: the chart is the converted text; a title directive in it fills the title once, when the title is empty.
+    mutating func paste(replacing chordPro: String) {
+        absorb(ChordPro.parse(chordPro).meta, fillOnly: true)
+        text = Self.body(of: chordPro)
+    }
+
     /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
     mutating func textChanged() { absorb(chart.meta, fillOnly: true) }
 

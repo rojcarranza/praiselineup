@@ -164,11 +164,11 @@ final class LineupServerChurchUITests: XCTestCase {
         isPad ? app.scrollViews.containing(.textView, identifier: "chart-editor").firstMatch : app
     }
 
-    /// Add song, Type or paste: Evening Hymn at 72 BPM, ready to save.
+    /// Add song, Type ChordPro: Evening Hymn at 72 BPM, ready to save.
     private func typeEveningHymn(_ app: XCUIApplication) {
         app.buttons["Add song"].tap()
-        let type = element(app, "Type or paste")
-        wait(type, 10, "Add song offers Type or paste")
+        let type = element(app, "Type ChordPro")
+        wait(type, 10, "Add song offers Type ChordPro")
         type.tap()
         let chart = app.textViews["chart-editor"]
         wait(chart, 15, "the song editor opens")

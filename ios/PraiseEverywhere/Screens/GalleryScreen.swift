@@ -236,7 +236,7 @@ struct NavigationGallery: View {
             PEButton(title: "Open the Key sheet", variant: .tinted) { showSheet = true }
             PECard(variant: .outline, padding: 0) {
                 PESheetContent(title: "Add song", onClose: {}) {
-                    Text("Type or paste, import song files, or combine two songs.").peText(.body)
+                    Text("Paste chords and lyrics, type ChordPro, import song files, or combine two songs.").peText(.body)
                 } footer: { PEButton(title: "Add", full: true) }
                     .frame(height: 220).clipShape(RoundedRectangle(cornerRadius: PERadius.sheet, style: .continuous))
             }

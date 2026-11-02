@@ -1,12 +1,13 @@
 import Foundation
 
-/// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, or the song
-/// editor (nil for a new song, an id to edit that song).
+/// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, the song
+/// editor (nil for a new song, an id to edit that song) or Paste chords and lyrics.
 enum LibraryRoute: Hashable {
     case song(String)
     case combine
     case importReview(ImportReview)
     case songEditor(String?)
+    case pasteChords
 }
 
 /// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1`

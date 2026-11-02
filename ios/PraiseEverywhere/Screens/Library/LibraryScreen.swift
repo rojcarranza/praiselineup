@@ -62,7 +62,7 @@ struct LibraryScreen: View {
             .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
         }
         .peSheet(isPresented: $showAdd, detent: .auto) {
-            AddSongSheet(onType: { showAdd = false; onOpen(.songEditor(nil)) }, onImport: { showAdd = false; importFiles($0) },
+            AddSongSheet(onPaste: { showAdd = false; onOpen(.pasteChords) }, onType: { showAdd = false; onOpen(.songEditor(nil)) }, onImport: { showAdd = false; importFiles($0) },
                          onCombine: { showAdd = false; onOpen(.combine) }, onClose: { showAdd = false })
         }
         .overlay {
@@ -101,8 +101,9 @@ struct ImportProgress: Equatable {
     var total = 0
 }
 
-/// Add song: the three ways in. Type or paste opens the song editor (piece 6), importing is piece 5, combining piece 2.
+/// Add song: paste chords and lyrics, type ChordPro, import song files or combine songs.
 struct AddSongSheet: View {
+    var onPaste: () -> Void
     var onType: () -> Void
     var onImport: ([URL]) -> Void
     var onCombine: () -> Void
@@ -112,7 +113,9 @@ struct AddSongSheet: View {
     var body: some View {
         PESheetContent(title: "Add song", onClose: onClose) {
             PEListGroup(inset: false, separatorInset: 58) {
-                PEListRow(icon: "pencil-line", title: "Type or paste", subtitle: "ChordPro with a live preview and the credits", accessory: .chevron, action: onType)
+                PEListRow(icon: "clipboard-paste", iconBg: PEColor.palette("green-500"), title: "Paste chords and lyrics",
+                          subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
+                PEListRow(icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits", accessory: .chevron, action: onType)
                 PEListRow(icon: "file-down", iconBg: PEColor.palette("sky-500"), title: "Import song files",
                           subtitle: "SongSelect chord sheets (PDF) or ChordPro files from Files, one song per CCLI number", accessory: .chevron) { showImporter = true }
                 PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",

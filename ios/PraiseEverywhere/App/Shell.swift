@@ -22,6 +22,7 @@ struct PhoneShell: View {
                                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
                                     case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
                                     case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
+                                    case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
                                     }
                                 }
                         }
@@ -108,6 +109,7 @@ struct PadShell: View {
                         case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
                         case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
                         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
+                                    case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
                         case nil:
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
                                 .peScreenBackground(PEColor.surfaceCard)

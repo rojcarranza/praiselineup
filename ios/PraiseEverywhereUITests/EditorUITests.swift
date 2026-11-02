@@ -83,6 +83,28 @@ final class EditorUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Intent (PRD 6.1 J, piece 2): "Paste chords and lyrics ... text with chords on the line above the words ... becomes ChordPro, with a
+    /// preview to check before saving", and a list of the lines the app could not read.
+    func testPastingChordsAboveWordsShowsTheChartAndSavesIt() {
+        let app = launch(route: "paste-chords")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Paste chords and lyrics did not open")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until there is a chart and credits")
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        reveal(copyright, in: app)
+        copyright.tap()
+        copyright.typeText("Public domain")
+        for _ in 0..<6 where !editor.isHittable { app.swipeDown() }
+        editor.tap()
+        editor.typeText("{title: Amazing Grace}\n{lyricist: John Newton}\nVerse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG  C  D  repeat\n")
+        XCTAssertTrue(element(app, "unreadable-lines").waitForExistence(timeout: 5), "the line the app could not read as chords was not listed")
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the pasted song's chart did not open")
+        XCTAssertTrue(app.staticTexts["John Newton · 4/4 · 80 BPM"].exists)
+        app.terminate()
+    }
+
     private func revealed(_ app: XCUIApplication, _ text: String) -> Bool {
         for _ in 0..<6 where !app.staticTexts[text].exists { app.swipeUp() }
         return app.staticTexts[text].exists
