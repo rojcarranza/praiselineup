@@ -622,7 +622,7 @@ Rules the app enforces:
   - App Store guideline 3.1.1 asks for a way to restore restorable purchases, hence Restore purchase (source 13).
   - Round 9 first priced Plus at $0.99 a month, $7.99 a year or $14.99 once. Round 10 kept only the one-time price.
 - **Band:** free until the Android app ships, because a band needs every member in (round 9). Round 9 priced it, for up to 10 people with everyone getting Plus, at $2.99 a month, $24.99 a year or $49.99 once. With no subscriptions now, this PRD assumes one $49.99 purchase per band (Q18). Selling it is a later task.
-- **Where the prices sit** (Fact, read on 2 November 2026 from makers' pricing pages and US App Store pages, sources 2 and 38 to 44). Each Play Skillfully price is below the cheapest paid rival of its kind (Inference).
+- **Where the prices sit** (Fact, read on 2 November 2026 from makers' pricing pages and US App Store pages, sources 2 and 38 to 44). Each Play Skillfully price is below the cheapest paid rival of its kind, except SongbookPro's $5.99 one-time unlock (round 9).
 
 | Rival | Price |
 |---|---|
