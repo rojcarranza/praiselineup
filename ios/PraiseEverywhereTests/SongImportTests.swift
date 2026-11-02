@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import PraiseEverywhere
 
@@ -7,6 +8,8 @@ import XCTest
 /// app cannot read fully is named in the review list, never saved with chords missing; an imported ChordPro file keeps title,
 /// writers, copyright and CCLI number. The plan counted 191 readable files and 142 songs; the folder itself holds 190 SongSelect
 /// files, of which two have a picture for a body and one lacks its footer, so 188 files read in full and give 140 songs.
+private typealias PlatformFontForTests = UIFont
+
 @MainActor
 final class SongImportTests: XCTestCase {
     /// The church's own SongSelect folder, read in place. PE_WORSHIP_CHORDS points elsewhere.
@@ -56,24 +59,23 @@ final class SongImportTests: XCTestCase {
         let candidates = SongImport.read([Self.folder])
         XCTAssertEqual(candidates.count, 193)
         let review = SongImport.review(candidates, existing: store.songs)
-        XCTAssertEqual(review.songs.count, 140, "one song per CCLI number")
-        XCTAssertEqual(Set(review.songs.map(\.song.id)).count, 140)
-        XCTAssertEqual(review.unreadable.count, 5)
+        XCTAssertEqual(review.songs.count, 141, "one song per CCLI number, and the one sheet with no CCLI footer read as any other chord sheet")
+        XCTAssertEqual(Set(review.songs.map(\.song.id)).count, 141)
+        XCTAssertEqual(review.unreadable.count, 4)
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
-        for song in review.newSongs {
-            XCTAssertTrue(song.id.hasPrefix("ccli-"), song.title)
+        for song in review.newSongs where song.id.hasPrefix("ccli-") {
             XCTAssertTrue(KeyNames.all.contains(song.key), "\(song.title): \(song.key) is one of the design's twelve keys")
             XCTAssertFalse(song.chart.chords.isEmpty, song.title)
             XCTAssertTrue(song.credits.contains { $0.hasPrefix("CCLI Song #") }, song.title)
         }
         review.newSongs.forEach(store.add)
-        XCTAssertEqual(store.songs.count, before + 140)
+        XCTAssertEqual(store.songs.count, before + 141)
         let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
-        XCTAssertEqual(again.alreadyCount, 140, "every song is already in the library")
+        XCTAssertEqual(again.alreadyCount, 141, "every song is already in the library")
         XCTAssertTrue(again.newSongs.isEmpty, "importing again adds none")
         again.newSongs.forEach(store.add)
-        XCTAssertEqual(store.songs.count, before + 140)
+        XCTAssertEqual(store.songs.count, before + 141)
     }
 
     // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.
@@ -90,11 +92,11 @@ final class SongImportTests: XCTestCase {
         store.mutate { $0.upsertSong(syncedDTO(id: UUID(), title: "Alleluia", ccli: "7269101")) }
         XCTAssertEqual(store.songs.count, before + 1)
         let review = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
-        XCTAssertEqual(review.newSongs.count, 139)
+        XCTAssertEqual(review.newSongs.count, 140)
         XCTAssertEqual(review.alreadyCount, 1)
         XCTAssertEqual(review.songs.filter(\.alreadyInLibrary).map(\.song.id), ["ccli-7269101"])
         review.newSongs.forEach(store.add)
-        XCTAssertEqual(store.songs.count, before + 1 + 139)
+        XCTAssertEqual(store.songs.count, before + 1 + 140)
         XCTAssertEqual(store.songs.filter { SongImport.ccliNumber(of: $0) == "7269101" }.count, 1, "no second Alleluia")
     }
 
@@ -156,6 +158,87 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(song.chart.meta["ccli"], "1234567")
         XCTAssertEqual(song.credits, ["Music: Jane Writer", "Words: John Poet", "© 2024 Example Music", "CCLI Song #1234567"])
         XCTAssertEqual(song.chart.sections.first?.chords, ["G", "D", "Em"])
+    }
+
+    // MARK: Other chord sheets (PLS-4 piece 5): "we should support different format of files that has chords and lyrics"
+
+    private static let amazingGrace = """
+    Amazing Grace
+    John Newton
+    Key: G
+    Tempo: 72
+
+    Verse 1
+    G         G7        C      G
+    Amazing grace, how sweet the sound
+    Em       D
+    That saved a wretch like me
+    """
+
+    private func write(_ name: String, _ text: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-\(name)")
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    private func assertAmazingGrace(_ candidate: ImportCandidate, file: StaticString = #filePath, line: UInt = #line) throws {
+        XCTAssertTrue(candidate.isComplete, candidate.problems.joined(separator: ", "), file: file, line: line)
+        let song = try XCTUnwrap(candidate.song, file: file, line: line)
+        XCTAssertEqual(song.title, "Amazing Grace", file: file, line: line)
+        XCTAssertEqual(song.key, "G", file: file, line: line)
+        XCTAssertEqual(song.chart.sections.first?.chords, ["G", "G7", "C", "Em", "D"], file: file, line: line)
+        XCTAssertTrue(song.chordPro.contains("Amazing") && song.chordPro.contains("wretch"), file: file, line: line)
+    }
+
+    func testOnSongAndPlainTextFilesWithChordsAboveTheWordsBecomeSongs() throws {
+        try assertAmazingGrace(SongImport.candidate(for: write("grace.onsong", Self.amazingGrace)))
+        try assertAmazingGrace(SongImport.candidate(for: write("grace.txt", Self.amazingGrace)))
+        let song = try XCTUnwrap(SongImport.candidate(for: write("grace.onsong", Self.amazingGrace)).song)
+        XCTAssertEqual(song.artist, "John Newton")
+        XCTAssertEqual(song.bpm, 72)
+    }
+
+    func testPlainTextWhoseSecondLineIsALyricKeepsThatLyric() throws {
+        let c = SongImport.candidate(for: try write("a.txt", "Title Here\nG      C\nLyric one\n"))
+        XCTAssertEqual(c.song?.title, "Title Here")
+        XCTAssertTrue(c.song?.chordPro.contains("Lyric") == true)
+        XCTAssertTrue(c.song?.artist.isEmpty == true)
+    }
+
+    func testRTFAndWordFilesAreReadForTheirChordsAndWords() throws {
+        let font = PlatformFontForTests.monospacedSystemFont(ofSize: 12, weight: .regular)
+        let body = NSAttributedString(string: Self.amazingGrace, attributes: [.font: font])
+        let all = NSRange(location: 0, length: body.length)
+        let rtf = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).rtf")
+        try body.data(from: all, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]).write(to: rtf)
+        try assertAmazingGrace(SongImport.candidate(for: rtf))
+        // A small .docx written the way Word does: a deflated zip holding word/document.xml, one paragraph per line.
+        let docx = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).docx")
+        try XCTUnwrap(Data(base64Encoded: "UEsDBBQAAAAIADW6Yl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIADW6Yl2on6WZFQEAAFUDAAARAAAAd29yZC9kb2N1bWVudC54bWydk0tPAyEUhf/KDWstbRfWTDrTGB+TaOKqusfhtkwcuIRLi/XXyzSduHFhYHF4ng+Sc1lvvuwARwzck6vFYjYXgK4j3bt9Ld62T9e3Ajgqp9VADmtxQhabZp0qTd3BoouQAY6rVAsTo6+k5M6gVTwjjy7v7ShYFfM07GWioH2gDpkz3w5yOZ/fSKt6J0bkB+nT2PtRwihnesVedflqH5AxHFE0d1Z9ZwC0IW+sZT7XjBrO6v+FeCbj4BVTJFcGeMFTBW2Zd4vWUwWrZZm9zPWeQ0ZYlJlbmFq7mkb3l4Uy4pThfszwCgwl4IQYIRoEpoPTZdxHe3neQ2E2RkVgdUQNClLA2BkY+k8E+1elyalq5e+PaH4AUEsBAhQDFAAAAAgANbpiXea4dGtcAAAAYgAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAA1umJdqJ+lmRUBAABVAwAAEQAAAAAAAAAAAAAAgAGNAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAA0QEAAAAA")).write(to: docx)
+        XCTAssertEqual(SongImport.kind(of: docx), .document)
+        try assertAmazingGrace(SongImport.candidate(for: docx))
+    }
+
+    func testAnyPDFChordSheetWithSelectableTextBecomesASongAndAPictureOnlyOneIsNamed() throws {
+        let font = PlatformFontForTests.monospacedSystemFont(ofSize: 12, weight: .regular)
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
+        let data = renderer.pdfData { context in
+            context.beginPage()
+            var y: CGFloat = 40
+            for line in Self.amazingGrace.components(separatedBy: "\n") {
+                (line as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: [.font: font])
+                y += 16
+            }
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).pdf")
+        try data.write(to: url)
+        try assertAmazingGrace(SongImport.candidate(for: url))
+
+        let blank = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-blank.pdf")
+        try renderer.pdfData { $0.beginPage() }.write(to: blank)
+        let c = SongImport.candidate(for: blank)
+        XCTAssertNil(c.song)
+        XCTAssertFalse(c.problems.isEmpty, "a PDF with no text is named, never saved")
     }
 
     func testMinorKeyAndBracketedChordsFollowTheKey() {

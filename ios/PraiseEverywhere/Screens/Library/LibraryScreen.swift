@@ -117,7 +117,7 @@ struct AddSongSheet: View {
                           subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
                 PEListRow(icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits", accessory: .chevron, action: onType)
                 PEListRow(icon: "file-down", iconBg: PEColor.palette("sky-500"), title: "Import song files",
-                          subtitle: "SongSelect chord sheets (PDF) or ChordPro files from Files, one song per CCLI number", accessory: .chevron) { showImporter = true }
+                          subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron) { showImporter = true }
                 PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",
                           subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
             }

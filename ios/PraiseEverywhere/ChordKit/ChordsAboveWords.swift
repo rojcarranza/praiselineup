@@ -28,8 +28,14 @@ enum ChordsAboveWords {
         return chordPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
     }
 
-    private static func isLabel(_ line: String) -> Bool {
+    static func isLabel(_ line: String) -> Bool {
         labelPattern.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil
+    }
+
+    /// A line of nothing but chord names.
+    static func isChordLine(_ line: String) -> Bool {
+        let words = line.split(separator: " ").map(String.init).filter { $0 != "|" }
+        return !words.isEmpty && words.allSatisfy(isChord)
     }
 
     /// Words with the column each starts at.

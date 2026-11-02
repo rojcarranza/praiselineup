@@ -1,10 +1,12 @@
 import Foundation
+import PDFKit
 import UniformTypeIdentifiers
 
-// Import song files (PRE-9 piece 5): SongSelect PDFs and ChordPro files become songs after a review, one song per CCLI number.
+// Import song files (PRE-9 piece 5): SongSelect PDFs, ChordPro, OnSong, plain text, Word and RTF files and any PDF chord sheet with
+// selectable text become songs after a review. A song with a CCLI number is one song however many files hold it.
 
 enum ImportFileKind: String {
-    case songSelectPDF, chordPro, unknown
+    case songSelectPDF, chordPro, document, unknown
 }
 
 /// One file as the review list shows it: what was read, what stopped a complete reading, and the song it would save.
@@ -49,9 +51,15 @@ struct ImportReview: Hashable {
 }
 
 enum SongImport {
-    static let chordProExtensions: Set<String> = ["cho", "chopro", "crd", "chordpro", "pro", "txt"]
-    /// What the file picker offers: PDFs, ChordPro files (Info.plist declares the type), plain text and whole folders.
-    static var contentTypes: [UTType] { [.pdf, .folder, UTType(importedAs: "org.chordpro.chordpro"), .plainText] }
+    /// Text files: ChordPro, OnSong and plain text with the chords above the words or in brackets.
+    static let chordProExtensions: Set<String> = ["cho", "chopro", "crd", "chordpro", "pro", "txt", "text", "onsong"]
+    /// Word and RTF files, read for their text.
+    static let documentExtensions: Set<String> = ["rtf", "rtfd", "docx"]
+    /// What the file picker offers: PDFs, text, Word and RTF files, ChordPro and OnSong (Info.plist declares the type) and whole folders.
+    static var contentTypes: [UTType] {
+        [.pdf, .folder, .plainText, .rtf, UTType(importedAs: "org.chordpro.chordpro")]
+            + ["org.openxmlformats.wordprocessingml.document"].compactMap { UTType($0) }
+    }
 
     /// Reads what the person picked: a folder gives its PDFs and ChordPro files by name. Files are read where they are,
     /// inside the folder's security scope, and nothing is copied or saved here; the review does the saving.
@@ -83,6 +91,7 @@ enum SongImport {
         let ext = url.pathExtension.lowercased()
         if SongSelectPDF.fileExtensions.contains(ext) { return .songSelectPDF }
         if chordProExtensions.contains(ext) { return .chordPro }
+        if documentExtensions.contains(ext) { return .document }
         return .unknown
     }
 
@@ -90,11 +99,17 @@ enum SongImport {
     static func candidate(for url: URL) -> ImportCandidate {
         switch kind(of: url) {
         case .songSelectPDF:
-            return candidate(from: SongSelectPDF.read(url: url), url: url)
-        case .chordPro:
+            let reading = SongSelectPDF.read(url: url)
+            // A sheet that never mentions CCLI or SongSelect is any other chord sheet: its text goes through the same reader as a pasted one.
+            if reading.pageCount > 0, let text = PDFDocument(url: url)?.string,
+               text.range(of: "CCLI|SongSelect", options: [.regularExpression, .caseInsensitive]) == nil {
+                return textCandidate(url: url, kind: .songSelectPDF, text: text, emptyProblem: "No text to read; the pages may be pictures")
+            }
+            return candidate(from: reading, url: url)
+        case .chordPro, .document:
             return chordProCandidate(url: url)
         case .unknown:
-            return ImportCandidate(url: url, kind: .unknown, problems: ["Not a PDF or ChordPro file"])
+            return ImportCandidate(url: url, kind: .unknown, problems: ["Not a chord sheet the app can read (PDF, ChordPro, OnSong, text, Word or RTF)"])
         }
     }
 
@@ -142,12 +157,68 @@ enum SongImport {
     // MARK: ChordPro
 
     static func chordProCandidate(url: URL) -> ImportCandidate {
-        var c = ImportCandidate(url: url, kind: .chordPro)
-        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-            c.problems.append("Not a text file the app can read")
+        let kind = kind(of: url)
+        guard let text = kind == .document ? documentText(url: url) : plainText(url: url) else {
+            return ImportCandidate(url: url, kind: kind, problems: ["Not a text file the app can read"])
+        }
+        return textCandidate(url: url, kind: kind, text: text, emptyProblem: "No text found in the file")
+    }
+
+    private static func plainText(url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
+    }
+
+    /// The words of a Word or RTF file; the chords are read from where they sit in the text.
+    private static func documentText(url: URL) -> String? {
+        if url.pathExtension.lowercased() == "docx" { return WordDocument.text(url: url) }
+        let type: NSAttributedString.DocumentType = url.pathExtension.lowercased() == "rtfd" ? .rtfd : .rtf
+        guard let text = try? NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil) else { return nil }
+        return text.string.replacingOccurrences(of: "\u{2028}", with: "\n").replacingOccurrences(of: "\u{2029}", with: "\n")
+    }
+
+    /// OnSong writes the title on the first line, the artist on the next and "Key: G" style lines after it, with no directives.
+    /// A file with no ChordPro directive gets them written in, so one reader takes both.
+    static func chordProText(from text: String) -> String {
+        let lines = text.components(separatedBy: .newlines)
+        if lines.contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("{") }) { return text }
+        let known = ["key": "key", "tempo": "tempo", "bpm": "tempo", "time": "time", "time signature": "time", "artist": "artist",
+                     "composer": "composer", "copyright": "copyright", "ccli": "ccli", "ccli song #": "ccli", "ccli song number": "ccli"]
+        let ignored: Set<String> = ["capo", "flow", "book", "midi", "number", "keywords", "topic", "themes", "tags", "style"]
+        func name(of line: String) -> String? {
+            guard let colon = line.firstIndex(of: ":"), !line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+            return line[..<colon].lowercased().trimmingCharacters(in: .whitespaces)
+        }
+        func isMetadata(_ line: String) -> Bool { name(of: line).map { known[$0] != nil || ignored.contains($0) } ?? false }
+        guard let first = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return text }
+        let title = lines[first].trimmingCharacters(in: .whitespaces)
+        guard !ChordsAboveWords.isLabel(title), !ChordsAboveWords.isChordLine(title) else { return text }
+        var head = ["{title: \(title)}"]
+        var index = first + 1
+        while index < lines.count {
+            let line = lines[index].trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { break }
+            if let colon = line.firstIndex(of: ":") {
+                let name = line[..<colon].lowercased().trimmingCharacters(in: .whitespaces)
+                let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                if !value.isEmpty, let directive = known[name] { head.append("{\(directive): \(value)}") }
+                else if !value.isEmpty, ignored.contains(name) { }
+                else { break }
+            } else if index == first + 1, index + 1 < lines.count, isMetadata(lines[index + 1]), !line.contains("[") {
+                head.append("{artist: \(line)}")
+            } else { break }
+            index += 1
+        }
+        return (head + [""] + lines[index...]).joined(separator: "\n")
+    }
+
+    static func textCandidate(url: URL, kind: ImportFileKind, text: String, emptyProblem: String) -> ImportCandidate {
+        var c = ImportCandidate(url: url, kind: kind)
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            c.problems.append(emptyProblem)
             return c
         }
-        let chart = ChordPro.parse(text)
+        let chart = ChordPro.parse(ChordsAboveWords.convert(chordProText(from: text)).chordPro)
         let title = chart.title ?? chart.meta["subtitle"]
         c.title = title
         let writers = [chart.meta["artist"], chart.meta["composer"], chart.meta["lyricist"]].compactMap { $0 }
