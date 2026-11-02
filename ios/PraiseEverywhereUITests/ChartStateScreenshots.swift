@@ -46,7 +46,6 @@ final class ChartStateScreenshots: XCTestCase {
         Shot(name: "columns-2", state: "columns=2", padOnly: true),
         Shot(name: "focus", state: "focus=1", padOnly: true, delay: 2.5),
         Shot(name: "drums", extra: ["-myPart", "Drums"]),
-        Shot(name: "ready", state: "ready=1"),
         Shot(name: "holy", route: "song-holy"),
         Shot(name: "library", route: "library"),
         Shot(name: "library-dark", route: "library", dark: true),

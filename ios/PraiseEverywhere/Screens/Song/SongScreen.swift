@@ -8,11 +8,12 @@ enum SongSheet: Identifiable, Hashable {
     }
 }
 
-/// The song chart (PRD 7.3): title, badges, the fitted chart, Mark ready, and the five-button dock with its sheets.
+/// The song chart (PRD 7.3): title, badges, the fitted chart, Mark ready (opened from This Sunday only), and the five-button dock with its sheets.
 /// Drummers get the tempo panel instead of the dock; vocals start with lyrics only.
 struct SongScreen: View {
     var focus: Binding<Bool>?
-    /// Opened from This Sunday: the chart as the lineup says it is played, and the drummer's Save for team sets this Sunday's tempo.
+    /// Opened from This Sunday: the chart as the lineup says it is played, the drummer's Save for team sets this Sunday's tempo, and Mark ready
+    /// shows under the chart. From the Library a song is not being practised for a Sunday, so it has no Mark ready.
     var inLineup = false
 
     @Environment(ChurchStore.self) private var store
@@ -93,7 +94,7 @@ struct SongScreen: View {
         let fit = prefs.fit && height >= Self.minimumFitHeight
         let fixed = prefs.fit ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: prefs.columns, fit: fit, fixedSize: fixed, tail: Self.readyBlock, pageInset: Self.pageDots)
+        let new = fitter.layout(in: area, smallest: smallest, columns: prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup ? Self.readyBlock : 0, pageInset: Self.pageDots)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
         largestSize = fitter.largestWholeSize(from: ChartFitter.largestSize, smallest: smallest, columns: prefs.columns, in: area)
     }
@@ -218,7 +219,7 @@ struct SongScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 header(song, prefs)
                 chart(song, prefs, columns: layout.pages.first ?? [[]], credits: true)
-                readyRow(song)
+                if inLineup { readyRow(song) }
             }
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -237,7 +238,7 @@ struct SongScreen: View {
                 ForEach(Array(layout.pages.enumerated()), id: \.offset) { i, columns in
                     VStack(alignment: .leading, spacing: 0) {
                         chart(song, prefs, columns: columns, credits: i == layout.pages.count - 1)
-                        if i == layout.pages.count - 1 { readyRow(song) }
+                        if inLineup && i == layout.pages.count - 1 { readyRow(song) }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, margin)

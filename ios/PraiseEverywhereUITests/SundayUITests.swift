@@ -56,6 +56,28 @@ final class SundayUITests: XCTestCase {
         XCTAssertTrue(readyButton(app, "Mark ready").waitForExistence(timeout: 5), "Come Thou Fount did not open in place of Holy, Holy, Holy")
     }
 
+    /// Intent (the captain, 2 November 2026): remove the Mark ready toggle from the Library: "I only want that features when I'm
+    /// practicing the current lineup only, not all the songs in the library". Amazing Grace is in the lineup and in the Library;
+    /// opened from the Library no page of its chart offers Mark ready, and opened from This Sunday its last page still does.
+    func testMarkReadyShowsOnlyOnASongOpenedFromTheLineup() {
+        let library = launch(route: "library")
+        element(library, "song-grace").tap()
+        XCTAssertTrue(library.buttons["Display"].waitForExistence(timeout: 10), "Amazing Grace did not open from the Library")
+        let chart = library.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
+        // Every page, up to the last one, where the lineup's song keeps the toggle.
+        for _ in 0..<5 {
+            XCTAssertFalse(library.buttons["Mark ready"].waitForExistence(timeout: 2), "the Library's song offers Mark ready on \(chart.exists ? chart.label : "its chart")")
+            guard chart.exists, let page = chart.label.split(separator: " ").last, !chart.label.hasPrefix("Chart page \(page) of") else { break }
+            chart.swipeLeft()
+        }
+        library.terminate()
+
+        let sunday = launch(route: "sunday")
+        element(sunday, "song-grace").tap()
+        XCTAssertTrue(readyButton(sunday, "Mark ready").waitForExistence(timeout: 5), "the lineup's Amazing Grace did not offer Mark ready")
+        sunday.terminate()
+    }
+
     /// The ready button under the chart's last page; a short screen pages the hymn, so the pages are turned until it shows.
     private func readyButton(_ app: XCUIApplication, _ label: String) -> XCUIElement {
         let button = app.buttons[label]
