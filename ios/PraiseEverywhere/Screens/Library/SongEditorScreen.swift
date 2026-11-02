@@ -59,6 +59,10 @@ struct SongEditorScreen: View {
         seeded = true
         if let existing {
             draft = SongEditorDraft(song: existing)
+        } else if pasting, LaunchState.current["editor"] == "pasted" {
+            // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
+            pastedText = "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
+            draft.title = "Amazing Grace"; draft.writers = "John Newton"; draft.copyright = "Public domain"
         } else if LaunchState.current["editor"] == "sample" {
             // Pictures and tests: PRD 7.5's Amazing Grace pasted, the copyright line filled.
             draft.paste(SongEditorDraft.sampleChordPro)
