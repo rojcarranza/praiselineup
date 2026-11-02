@@ -2,7 +2,7 @@
 
 SwiftUI app for iPhone and iPad (iOS and iPadOS 27.0 minimum). Build with Xcode 27.1.
 
-To put the latest `main` on your own iPhone, over Wi-Fi or a cable, run `ios/Tools/install_on_iphone.sh`: it builds the app from a clean copy of `main`, installs it and opens it. [Put Praise Everywhere on an iPhone](../docs/iphone-and-testflight.md) has the one-time pairing, with or without a cable, and how to send the app to testers with TestFlight.
+To put the latest `main` on your own iPhone or iPad, over Wi-Fi or a cable, run `ios/Tools/install_on_iphone.sh`, `ios/Tools/install_on_ipad.sh`, or `ios/Tools/install_on_iphone_and_ipad.sh` for both at the same time: each builds the app from a clean copy of `main`, installs it and opens it. Their shared steps are in `ios/Tools/install_common.sh`. [Put Praise Everywhere on an iPhone or iPad](../docs/iphone-and-testflight.md) has the one-time pairing, with or without a cable, and how to send the app to testers with TestFlight.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
