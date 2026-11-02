@@ -1,22 +1,23 @@
-# Praise Everywhere iOS app: Technical Specification (v1)
+# Play Skillfully iOS app: Technical Specification (v1)
 
 | | |
 |---|---|
 | **Repository** | `rojcarranza/Praise-Everywhere` (the frontend) |
 | **Backend** | `rojcarranza/praise-everywhere-backend` (proposed name, PRD Q14), described in its own `docs/TECH-SPEC.md` |
 | **Owner** | Roj Carranza |
-| **Status** | Draft, round 7. The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
-| **Date** | 2026-10-27 |
+| **Name** | Play Skillfully since PRD round 8 (2 November 2026), formerly Praise Everywhere. Piece 1 changes the name people see; the code, the targets and this repository keep the old name (section 22). |
+| **Status** | Draft, round 7, with as-built notes. Round 10 (2 November 2026) adds Just me, bands, several groups and Plus; section 22 lists what that changes, none of it built yet. Round 7 said: The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
+| **Date** | 2026-11-02 (round 7: 2026-10-27) |
 | **Companion** | [PRD.md](PRD.md) |
 | **Old system** | Worship Lineup is not changed, connected or read. The church's songs come from its own SongSelect chord sheets (section 15). |
 
-Labels: **Fact** comes from a source in section 22. **Inference** is a design judgement or an estimate.
+Labels: **Fact** comes from a source in section 23. **Inference** is a design judgement or an estimate.
 
 ---
 
 ## 1. Overview and principles
 
-A native SwiftUI app for iPhone and iPad. It is a client of the Praise Everywhere backend, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
+A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `praise-everywhere-backend`, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
 
 1. **The backend is the security boundary.** The app hides what a role cannot do, but the server's access checks decide.
 2. **ChordPro is the single source of truth.** A song is stored once; every view (key, capo, Nashville, lyrics only, arrangement) is computed on the device.
@@ -24,7 +25,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of the Praise Everywher
 4. **No silent destructive operations.** Revisions on every chart save; archive instead of delete; "your version or theirs" on conflicts.
 5. **No GPL in the app.** ChordKit is new Swift code; ChordSheetJS is GPL-2.0-only (source 1).
 6. **One door to the backend.** Features call `ChurchStore`. Only `Packages/Backend` imports the generated API client.
-7. **Free in v1.** No StoreKit, paywall or purchase code.
+7. **One purchase, no subscriptions.** Plus is a single non-consumable StoreKit 2 product (PRD section 9, section 22). No subscription, trial or paywall code, and a church member never meets a purchase screen unless they open Plus. Round 7 had no StoreKit at all.
 
 ---
 
@@ -55,7 +56,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of the Praise Everywher
 
 ```
 +--------------------------------------+        +--------------------------------------+
-| Praise Everywhere (iPhone, iPad)     |        | praise-everywhere-backend            |
+| Play Skillfully (iPhone, iPad)       |        | praise-everywhere-backend            |
 | repo: Praise-Everywhere              |        | Swift server (Vapor)                 |
 |                                      |  HTTPS |  Google Cloud Run, Netherlands       |
 |  Features: Sunday, Library,          | <----> |                                      |
@@ -70,7 +71,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of the Praise Everywher
      |           |            |              ^               |
      v           v            v              |  push says    v
   EventKit   TelemetryDeck   Focus filter    +-- "fetch" -- APNs
- (calendar)  (anonymous)     (Worship)                (notifications)
+ (calendar)  (anonymous)     (Stage)                  (notifications)
 
 +--------------------------------------+
 | Worship Lineup web app + database    |
@@ -148,7 +149,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 - Sign in with Apple through AuthenticationServices. The app sends Apple's identity token to `POST /auth/apple`; the server verifies it and returns its own session token, kept in the Keychain.
 - Email one-time codes come with Android (backend spec section 9). Sign in with Apple is enough for iPhone and iPad.
-- Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6).
+- Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6). From piece 1, How will you play? offers Just me with no sign-in, a band, a church team, or join; only starting or joining a group (or buying Plus) signs in and asks the age (section 22).
 - Delete my account calls `DELETE /me`, then clears the local store and the Keychain (App Store rule 5.1.1(v), source 7).
 
 ---
@@ -209,8 +210,8 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - `UIApplication.isIdleTimerDisabled = true` while the app is on screen, stage mode included, so the screen never locks while someone plays; auto-lock returns once the app goes to the background.
 - Page turns: swipe, tap zones, and hardware keys through SwiftUI key handling. Bluetooth page turners send arrow or page keys.
 - Leaving stage mode takes a deliberate gesture, so a bumped screen never exits (PRD section 7.3).
-- **Focus filter:** a `SetFocusFilterIntent` named "Worship". When the person's Worship Focus is on, the app opens to stage mode and hides feed badges. Apps cannot turn a Focus on (source 4).
-- **One-time guided setup:** a screen walks the person through a Shortcuts personal automation, "When Praise Everywhere is opened, set the Worship Focus on" (Inference: uses the standard Shortcuts app trigger and Set Focus action).
+- **Focus filter:** a `SetFocusFilterIntent` named "Stage" (named "Worship" until PRD round 10). When the person's Stage Focus is on, the app opens to stage mode and hides feed badges. Apps cannot turn a Focus on (source 4).
+- **One-time guided setup:** a screen walks the person through a Shortcuts personal automation, "When Play Skillfully is opened, set the Stage Focus on" (Inference: uses the standard Shortcuts app trigger and Set Focus action).
 
 ---
 
@@ -328,10 +329,28 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 - Does write-only calendar access allow updating events the app wrote? Check in R1.
 - Can songs bought from the iTunes Store be read from the Music library for the own-audio player? Check on a device in R3.
 - GRDB or SwiftData for the local store, after a one-day spike? GRDB is the default.
+- How does a Just me player's device-only store move into the synced store when they buy Plus, and what happens to songs past 30 if Plus is refunded? Settle in piece 6.
+- Which short name sits under the home-screen icon? It waits for the design team's proposal (PRD risk 8).
 
 ---
 
-## 22. Sources
+## 22. Play Skillfully: what the plan changes
+
+The owner approved the plan on 2 November 2026 (PRD round 10, plan PRE-98). Nothing in this section is built yet. Each item names the build piece in PRD section 12.1 that does it. The backend repository's own `docs/TECH-SPEC.md` still describes one church per person and no purchases; pieces 3, 5 and 6 update it with their server work.
+
+- **Name (piece 1).** The display name becomes Play Skillfully, with a shorter home-screen name if the design team proposes one. The bundle identifier, the Xcode target, the repository names and type names such as `ChurchStore` stay, so TestFlight builds and existing installs carry on (Inference). The Focus filter becomes "Stage" (section 10).
+- **Just me (piece 1).** A person with no account gets a store for their own songs and setlists that lives only on the device. First run stops waiting for an account (today `App/RootView.swift:36` holds it until there is one). Up to 30 songs of your own; group songs and starter songs do not count. Traditional folk songs join the bundled starter hymns once their words pass a copyright check.
+- **Paste (piece 2).** ChordKit gains a parser for chords-above-words text: a line of chord names alone sits over the next lyric line, each chord placed at its column; labels such as "Chorus" become section directives. Tests use public-domain chord sheets.
+- **Two kinds of group (piece 3, server and app).** The server's church becomes a group with a kind, church or band. Existing rows become churches through a migration that keeps them. Words, feed kinds and push texts follow the kind (PRD 7.7): a band gets announcements and notes, and "Lineup published" (backend `Push.swift:38`) becomes "Setlist published". `/me` returns every group the person is in, with its kind and the person's role, and whether they own Plus; today it returns only id, name and the age check.
+- **Several groups (piece 4).** Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Domain/ChurchStore.swift:65`). The app keeps one store per group and merges them for Lineup and Library; every row keeps its group's ID, and a sync round reads each group's changes. Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
+- **Joining and leaving (piece 4).** Joining another group uses today's invite endpoints. Leaving calls `POST /churches/{id}/leave`, which the server already has (backend `Routes.swift:189-199`); `AccountModel.leaveChurch()` (`Account/AccountModel.swift:176`) exists, but no screen calls it. An only leader gets the server's refusal and hands over first. Leaving deletes that group's rows from the device and keeps the person's own songs.
+- **Dates and sets (piece 5, server and app).** A date gets a kind (service, gig or rehearsal), a place, an optional load-in time and an ordered list of sets, each with a name, a length and its songs. Parts move from the fixed six in `Domain/Schedule.swift:16` to a list per group, with those six as a church's default. Stage mode walks the sets in order.
+- **Plus (piece 6, server, app and App Store Connect).** One non-consumable StoreKit 2 product. The app reads `Transaction.currentEntitlements` at launch and listens to `Transaction.updates`; Restore purchase calls `AppStore.sync()` (App Store guideline 3.1.1, source 7). Buying asks for Sign in with Apple first, so the purchase belongs to an account. The app sends the signed transaction to the server, which checks Apple's signature and records it in the `entitlements` table the backend spec reserves. The server syncs a person's own songs only for Plus. StoreKit tests run against a local StoreKit configuration file; one sandbox purchase on a device waits for the owner's agreement on a card. The owner accepts the Paid Apps agreement and creates the product in App Store Connect.
+- **Unchanged.** Church features, the song chart, stage mode's look, Tools, ChordKit's transposing and the sync rules in section 6.
+
+---
+
+## 23. Sources
 
 1. npm: chordsheetjs (GPL-2.0-only): https://www.npmjs.com/package/chordsheetjs ; chords-db (MIT): https://www.npmjs.com/package/@tombatossals/chords-db
 2. Apple, AVAudioUnitTimePitch: https://developer.apple.com/documentation/avfaudio/avaudiounittimepitch
