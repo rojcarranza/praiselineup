@@ -73,7 +73,7 @@ fi
 xcodebuild -version > /dev/null 2>&1 ||
 	fail "Xcode is not ready on this Mac." "Install Xcode from the App Store, open it once and accept what it asks, then run this again."
 
-# One line per phone this Mac knows: UDID, CoreDevice identifier, pairing, connection, Developer Mode, name.
+# One line per phone this Mac knows, split by |: UDID, CoreDevice identifier, pairing, connection, Developer Mode, name.
 # An empty connection means the Mac cannot reach the phone now; an empty Developer Mode means the phone has not said.
 say "Looking for your iPhone..."
 xcrun devicectl list devices --quiet --timeout 30 --filter "properties.hardware.reality = 'physical' AND properties.hardware.platform = 'iOS'" \
