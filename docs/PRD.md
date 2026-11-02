@@ -272,10 +272,10 @@ Song chart, practice song and stage mode share one toolbar.
 
 **G. Team feed**
 
-- Posts inside a team only: announcements (leader), devotions and prayer requests (any member). A band's feed holds announcements and notes, with no devotions or prayer requests (K).
-- A "praying" reaction. No public profiles, no posting outside the team.
+- Posts inside a team only: announcements (leader) and posts (any member), a post being a devotion, a prayer request or anything else (task PLS-7). A band's feed holds announcements and notes, with no devotions or prayer requests (K).
+- No reactions and no Pray button (task PLS-7). No public profiles, no posting outside the team.
 - Safety (App Store rule 1.2, source 13): report a post, block a member, the leader removes posts, a published contact address, a word filter.
-- Prayer requests expire after 30 days unless the author keeps them (Inference: limits stored sensitive data).
+- Posts never expire: the author or a leader removes one (task PLS-7, the captain's answer: "No Pray button and no expiry anywhere").
 - Acceptance:
   - [ ] A reported post is hidden from the reporter at once and appears in the leader's review list.
 
@@ -493,8 +493,8 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 **Groups** (the fourth tab, named Groups, Band or Team, 7.2)
 
 32. **Groups** (New) †. Each group I am in, with its kind, size and my part ("The Wanderers · Band · 4 people · drums"; "Riverside Church · Church · Sunday band · drums"). A card, Play with others: Start a band, Create a church team, Join with a code, and "Joining is always free." For Just me, only that card. With one group, the tab opens that group directly.
-18. **Feed** (Changed) †. A group's page has three parts: Feed, Schedule and Members, under the group's name and "Band · 4 people". Church feed as today: announcements pinned on top, devotions, prayer requests with their expiry date, a "praying" reaction with a count. Band feed: announcements and notes only ("Note: New intro for Rising Sun: four bars of guitar alone, then all in."). A menu to report or block. State: empty feed.
-19. **New post** (Changed). The kinds follow the group: announcement (leaders), devotion and prayer request in a church; announcement and note in a band. Text, and for prayer a "keep after 30 days" switch.
+18. **Feed** (Changed) †. A group's page has three parts: Feed, Schedule and Members, under the group's name and "Band · 4 people". Church feed as today: announcements pinned on top, then posts (a devotion, a prayer request or anything else), with no expiry and no reaction. Band feed: announcements and notes only ("Note: New intro for Rising Sun: four bars of guitar alone, then all in."). A menu to report or block. State: empty feed.
+19. **New post** (Changed). The kinds follow the group: post (anyone) and announcement (leaders) in a church; announcement and note in a band. Text only.
 20. **Schedule** (Changed; was Rota) †. The group's dates by month, each with a kind tag, the place and sets for a band, and my part; my dates highlighted. Leader actions: plan a date (screen 29), assign people from the group's own parts list.
 21. **Members** (Changed) †. Members with their parts and roles; invite; change a role (leader); edit the group's parts list (leader); the review queue of reported posts (leader); at the bottom, **Leave** followed by the group's name.
 33. **Leave a group** (New sheet) †. "Leave The Wanderers?" and what happens: your own songs stay yours; songs you added stay with the group, as its copies; its songs, dates and feed leave this phone; an only leader hands over first. Actions: Leave; Close. Under them: "Join again any time with a new code." State: only leader (Leave becomes Hand over first).
@@ -511,7 +511,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on Lineup when already in another group).
 3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click and their own audio, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
-5. **Prayer:** Team, New post, prayer request; teammates tap "praying"; the post expires after 30 days unless kept.
+5. **Prayer:** Team, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
 6. **Add a song:** Library, Add song, Type ChordPro, paste the ChordPro text, fill the credits, save; the song appears in search and can join a setlist.
 7. **Play it your way:** open a song, Key, choose A; Capo 2 to play G shapes; tap C to see its fingering; the vocalist turns on Lyrics only.
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
@@ -571,7 +571,7 @@ The words follow the group's kind (owner's answers, rounds 8 to 10):
 | Songs for a date | Setlist | Setlist, in one or more sets | Setlist |
 | A date | Service | Gig or rehearsal, with a place | None |
 | Fourth tab | Team | Band | Groups |
-| Feed | Announcements, devotions, prayer | Announcements and notes | None |
+| Feed | Announcements and posts | Announcements and notes | None |
 | Add song | SongSelect PDF, ChordPro, paste | ChordPro, paste | ChordPro, paste |
 | Key badge | Not the team key | Not the band's key | None |
 
@@ -655,7 +655,7 @@ Rules the app enforces:
   - Host the backend in the EU: the server in the Netherlands, the database in Frankfurt (sources 35 and 36).
   - The owner runs the server and can technically read church data, so access is limited to the owner, never browsed, and logged.
   - Keep feed content and song notes out of analytics and logs.
-  - Let prayer requests expire.
+  - Let the author or a leader remove a post, and remove a person's posts with their account. Posts no longer expire (task PLS-7).
   - A data processing agreement with the hosting provider.
 - **Minimum age:** 16 to start or join any group. The Dutch age of digital consent is 16. Younger members come after a legal check (owner's answer, Q6). Just me asks no age, because nothing leaves the device.
 - **App Store rules that shape v1** (source 13):
@@ -723,7 +723,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | 1 | At 5 hours a week, the first App Store release is years away | Three releases; the owner's church keeps the web app meanwhile; revisit hours after R1 |
 | 2 | Song licensing limits what can ship | Three-layer library; credits kept; legal check of the songwriter permission letter |
 | 3 | Free competition (WorshipTools, Planning Center) | Lead with team practice, not charts; churches stay free |
-| 4 | Running a server with sensitive data (faith, prayer) | EU hosting, an access test for every server route, owner access logged, expiry, legal check |
+| 4 | Running a server with sensitive data (faith, prayer) | EU hosting, an access test for every server route, owner access logged, removal by the author or a leader, legal check |
 | 5 | Hosting costs with no income | Free allowances on Cloud Run and Neon; a 1 euro budget alert; pay only when use grows |
 | 6 | Charging later disappoints churches | Churches stay free (round 9); the only purchase is Plus, for a person's own songs |
 | 7 | Demand unproven | Interviews before R2 |
@@ -822,7 +822,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 1. The App Store subtitle carries the search words the name lacks. The round 7 subtitle, "Worship team chords & practice" (30 characters, the limit), fits only churches, so the Play Skillfully listing replaces it in a later task (assumption 25).
 2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
 3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
-4. Prayer requests expire after 30 days unless the author keeps them.
+4. Posts never expire; the author or a leader removes them (task PLS-7).
 5. No start date is set; release times count from the day work starts.
 6. Churches have no paywall and no member limit. The only purchase screen is the Plus sheet (screen 34), which a church member sees only if they open it.
 7. The church's songs come from its SongSelect chord sheets, not from the old app, so nothing of the old app is read or touched (Q12).

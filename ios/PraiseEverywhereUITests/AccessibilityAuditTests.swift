@@ -59,9 +59,8 @@ final class AccessibilityAuditTests: XCTestCase {
         if route == "tools-player" { return .all.subtracting([.contrast, .dynamicType]) }
         // On the Team feed the contrast check fails the three post bodies, the design's primary text on a white card, which
         // a picture of the same page measures at 17:1; they are the page's wrapped texts, the one-line texts beside them
-        // pass, and the check gives no ratio for them (the tuner's wrapped hint fails the same way). The prayer eyebrow,
-        // sky on white, nearly passes by the design's choice, and Members shows the avatar initials in sky on a sky tint,
-        // another fixed pair of the design's. Those two pages skip the contrast check and keep the rest.
+        // pass, and the check gives no ratio for them (the tuner's wrapped hint fails the same way). Members shows the avatar
+        // initials in sky on a sky tint, a fixed pair of the design's. Those two pages skip the contrast check and keep the rest.
         if route == "team" || route == "team-members" { return .all.subtracting(.contrast) }
         // Welcome and Join set their headlines in the display face and the buttons on one line, which the text-clipped check
         // reads as cut although they draw whole (see the Welcome and Join pictures), as it does the Library's titles; those

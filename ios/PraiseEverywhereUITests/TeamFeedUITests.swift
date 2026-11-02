@@ -1,36 +1,44 @@
 import XCTest
 
-/// Intent (captain's plan PRE-9, piece 4 done-when): "a new prayer request shows in the feed with its expiry date,
-/// and Pray changes the count".
+/// Intent (PLS-7, the captain's words): "for posting Feed, let's make it generic to Post or Announcement? to make it generic to everyone.
+/// Post can be devotion or prayer or anything and announcement", with "No Pray button and no expiry anywhere".
 final class TeamFeedUITests: XCTestCase {
-    private func launch(_ route: String = "team") -> XCUIApplication {
+    private func launch(_ route: String = "team", as identity: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-peIdentity", $0] } ?? [])
         app.launch()
         return app
     }
 
-    func testNewPrayerRequestShowsWithItsExpiryAndPrayCountsYou() {
-        let app = launch()
-        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 5))
-        app.buttons["New post"].tap()
+    /// Types into New post and posts, returning once the words are in the feed.
+    private func post(_ words: String, in app: XCUIApplication) {
         let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
         XCTAssertTrue(text.waitForExistence(timeout: 3))
         text.tap()
-        text.typeText("Please pray for my exam on Thursday.")
+        text.typeText(words)
         app.buttons["Post to Sunday band"].tap()
-        XCTAssertTrue(app.staticTexts["Please pray for my exam on Thursday."].waitForExistence(timeout: 3), "the new request is in the feed")
-        let expiry = Calendar.current.date(byAdding: .day, value: 30, to: .now)!.formatted(.dateTime.day().month(.abbreviated))
-        XCTAssertTrue(app.staticTexts["Expires \(expiry)"].exists, "it shows the day it expires, 30 days on")
-        let mine = app.buttons["Pray"].firstMatch
-        XCTAssertTrue(mine.exists, "nobody is praying yet")
-        mine.tap()
-        XCTAssertTrue(app.buttons["Praying · 1"].waitForExistence(timeout: 2), "Pray counts you")
-        XCTAssertTrue(app.buttons["Pray · 5"].exists, "the sample request still shows five")
-        app.buttons["Pray · 5"].tap()
-        XCTAssertTrue(app.buttons["Praying · 6"].waitForExistence(timeout: 2))
-        app.buttons["Praying · 6"].tap()
-        XCTAssertTrue(app.buttons["Pray · 5"].waitForExistence(timeout: 2), "tapping again takes you off the count")
+        XCTAssertTrue(app.staticTexts[words].waitForExistence(timeout: 3), "the new post is in the feed")
+    }
+
+    func testALeadersNewPostIsAPostOrAnAnnouncementWithNoPrayButtonAndNoExpiry() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 5))
+        app.buttons["New post"].tap()
+        XCTAssertTrue(app.buttons["Post"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Post"].isSelected, "a new post starts as a post")
+        XCTAssertTrue(app.buttons["Announcement"].exists, "the leader can post an announcement")
+        post("Please pray for my exam on Thursday.", in: app)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pray'")).firstMatch.exists, "a post has no Pray button")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Expires' OR label == 'Kept'")).firstMatch.exists, "no post shows an expiry")
+    }
+
+    func testAMembersNewPostIsAlwaysAPost() {
+        let app = launch(as: "member")
+        XCTAssertTrue(app.buttons["New post"].waitForExistence(timeout: 5))
+        app.buttons["New post"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["post-text"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Announcement"].exists, "announcements stay the leader's")
+        post("A thought on this week's songs.", in: app)
     }
 
     func testMembersListTheTeamWithTheInviteCode() {

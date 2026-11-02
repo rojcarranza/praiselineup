@@ -117,7 +117,7 @@ final class AccountTests: XCTestCase {
         let handed = await account.handOver(to: daniel)
         XCTAssertTrue(handed)
         XCTAssertEqual(store.account?.church?.role, .leader, "the old admin is a leader now")
-        store.post(.prayer, body: "private", id: "mine")
+        store.post(.post, body: "private", id: "mine")
         let deleted = await account.deleteAccount()
         XCTAssertTrue(deleted)
         XCTAssertNil(storage.token)

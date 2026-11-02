@@ -4,8 +4,8 @@ enum TeamSegment: String, CaseIterable, Hashable {
     case feed = "Feed", schedule = "Schedule", members = "Members"
 }
 
-/// The Team tab (PRD 7.3 screens 20 to 22, design TeamScreen): the feed of announcements, prayer requests and
-/// devotions, the schedule, and the members. The nav bar names the church under the team.
+/// The Team tab (PRD 7.3 screens 20 to 22, design TeamScreen): the feed of announcements and posts, the schedule,
+/// and the members. The nav bar names the church under the team.
 struct TeamScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
@@ -59,17 +59,17 @@ struct TeamScreen: View {
     }
 }
 
-/// The feed: pinned announcement first, then newest first; refreshed each minute so the time labels and expiry keep up.
+/// The feed: pinned announcement first, then newest first; refreshed each minute so the time labels keep up.
 private struct FeedList: View {
     @Environment(ChurchStore.self) private var store
     let onMenu: (Post) -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            let posts = store.feed(at: context.date)
+            let posts = store.feed()
             VStack(spacing: PESpace.s5) {
                 if posts.isEmpty {
-                    PECard(variant: .tint) { Text("Nothing in the feed yet. Share a prayer request or a devotion with the team.").peText(.body) }
+                    PECard(variant: .tint) { Text("Nothing in the feed yet. Share a devotion, a prayer request or anything else with the team.").peText(.body) }
                 }
                 ForEach(posts) { post in
                     PostRow(post: post, now: context.date, onMenu: onMenu)
@@ -86,10 +86,8 @@ private struct PostRow: View {
     let onMenu: (Post) -> Void
 
     var body: some View {
-        let prayed = Binding(get: { store.isPrayed(post.id) }, set: { store.setPrayed($0, for: post.id) })
         PEPostCard(kind: post.kind.cardKind, author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
-                   body_: post.body, verse: post.verse, praying: store.prayingCount(post), prayed: prayed,
-                   expires: post.kind == .prayer ? post.expiryLabel : nil, pinned: post.pinned, onMenu: { onMenu(post) })
+                   body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) })
             .accessibilityIdentifier("post-\(post.id)")
     }
 }
@@ -137,5 +135,5 @@ enum PostConfirm: Identifiable {
 }
 
 extension PostKind {
-    var cardKind: PEPostKind { switch self { case .announcement: .announcement; case .devotion: .devotion; case .prayer: .prayer } }
+    var cardKind: PEPostKind { self == .announcement ? .announcement : .post }
 }

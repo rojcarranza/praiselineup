@@ -3,9 +3,9 @@ import XCTest
 /// Intent (task PREB-14, the captain's words: "do the integration for praise-everywhere which is the frontend and
 /// praise-everywhere-backend", on plan PREB-4): the app on two simulators against the test server, end to end. A leader on
 /// one creates a church, builds and publishes a lineup and turns on notifications; a member on the other joins by the
-/// invite link, sees the lineup, marks it ready, posts a prayer request and turns on notifications; the leader sees the
-/// ready mark and the request, prays and posts an announcement; the member sees the praying count, the announcement and
-/// the push banner.
+/// invite link, sees the lineup, marks it ready, posts and turns on notifications; the leader sees the ready mark and the
+/// post and posts an announcement; the member sees the announcement and the push banner. Since PLS-7 a prayer request is a
+/// post, with no Pray button ("No Pray button and no expiry anywhere").
 ///
 /// Each phase is one `xcodebuild test-without-building` run on its own simulator: A and C on the leader's, B and D on the
 /// member's, and D starts before C and waits for it. `TEST_RUNNER_PE_JOURNEY_PHASE` picks the phase; without it every
@@ -87,8 +87,7 @@ final class TwoDeviceJourney: XCTestCase {
         allowNotifications(again, picture: "a5-leader-notifications-on")
     }
 
-    /// B, the member's device: join by the invite link, see the lineup, mark both songs ready, post a prayer request,
-    /// turn notifications on.
+    /// B, the member's device: join by the invite link, see the lineup, mark both songs ready, post, turn notifications on.
     func testPhaseBMemberJoinsByLinkSeesTheLineupMarksReadyPostsAndTurnsOnNotifications() throws {
         try phase("B")
         let shared = try loadShared()
@@ -130,8 +129,8 @@ final class TwoDeviceJourney: XCTestCase {
         text.tap()
         text.typeText(request)
         team.buttons["Post to Sunday band"].tap()
-        wait(team.staticTexts[request], 5, "the prayer request is in the feed")
-        shoot("b5-member-prayer-request")
+        wait(team.staticTexts[request], 5, "the post is in the feed")
+        shoot("b5-member-post")
         team.terminate()
 
         let settings = launch(memberID, name: memberName, reset: false, route: "notifications")
@@ -139,9 +138,9 @@ final class TwoDeviceJourney: XCTestCase {
         allowNotifications(settings, picture: "b6-member-notifications-on")
     }
 
-    /// C, the leader's device again: the member's ready mark and prayer request arrived; the leader prays and, once the
-    /// member's device is on its feed (phase D), posts an announcement.
-    func testPhaseCLeaderSeesTheReadyMarkAndTheRequestPraysAndPostsAnAnnouncement() throws {
+    /// C, the leader's device again: the member's ready mark and post arrived; once the member's device is on its feed
+    /// (phase D), the leader posts an announcement.
+    func testPhaseCLeaderSeesTheReadyMarkAndThePostAndPostsAnAnnouncement() throws {
         try phase("C")
         let app = launch(leaderID, name: leaderName, reset: false)
         XCTAssertFalse(app.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the leader's session")
@@ -150,10 +149,8 @@ final class TwoDeviceJourney: XCTestCase {
         app.terminate()
 
         let team = launch(leaderID, name: leaderName, reset: false, route: "team")
-        wait(team.staticTexts[request], 60, "the member's prayer request reaches the leader's feed")
-        team.buttons["Pray"].firstMatch.tap()
-        wait(team.buttons["Praying · 1"], 5, "Pray counts the leader")
-        shoot("c2-leader-praying")
+        wait(team.staticTexts[request], 60, "the member's post reaches the leader's feed")
+        shoot("c2-leader-sees-the-post")
         XCTAssertTrue(waitForMark("member-waiting", 180), "the member's device is on its feed before the announcement goes out")
         team.buttons["New post"].tap()
         wait(team.buttons["Announcement"], 5, "the leader may post an announcement")
@@ -167,28 +164,25 @@ final class TwoDeviceJourney: XCTestCase {
         mark("leader-posted")
     }
 
-    /// D, the member's device, started before C: on the feed, the leader's praying count, the announcement and its push
-    /// banner arrive while the app is open.
-    func testPhaseDMemberSeesThePrayingCountTheAnnouncementAndThePushBanner() throws {
+    /// D, the member's device, started before C: on the feed, the announcement and its push banner arrive while the app is open.
+    func testPhaseDMemberSeesTheAnnouncementAndThePushBanner() throws {
         try phase("D")
         let app = launch(memberID, name: memberName, reset: false, route: "team")
         XCTAssertFalse(app.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the member's session")
-        wait(app.staticTexts[request], 20, "the member's own request is in the feed")
+        wait(app.staticTexts[request], 20, "the member's own post is in the feed")
         mark("member-waiting")
         let banner = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "announcement in Sunday band")).firstMatch
         let posted = app.staticTexts[announcement]
-        let prayed = app.buttons["Pray · 1"]
         var bannerSeen = false
         let deadline = Date().addingTimeInterval(300)
         while Date() < deadline {
             if !bannerSeen, banner.exists { bannerSeen = true; shoot("d1-member-push-banner") }
-            if bannerSeen, posted.exists, prayed.exists { break }
+            if bannerSeen, posted.exists { break }
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         shoot("d2-member-feed-updated")
         XCTAssertTrue(posted.exists, "the leader's announcement reached the member's feed")
-        XCTAssertTrue(prayed.exists, "the leader's Pray shows on the member's request")
         XCTAssertTrue(bannerSeen, "the announcement arrived as a push banner while the app was open")
         mark("member-done")
     }

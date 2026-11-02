@@ -69,18 +69,15 @@ final class SyncLiveTests: XCTestCase {
         let dan = try XCTUnwrap(leader.store.people.first { $0.name == "Dan Member" })
         XCTAssertTrue(leader.store.isTeammateReady(dan))
 
-        // A prayer request goes the other way, and so does a tap on Pray.
-        let post = member.store.post(.prayer, body: "Pray for the service")
+        // A post goes the other way (PLS-7: a prayer request is a post, with no Pray button).
+        let post = member.store.post(.post, body: "Pray for the service")
         await member.engine.syncNow()
         await leader.engine.syncNow()
         let seen = try XCTUnwrap(leader.store.feed().first { $0.body == "Pray for the service" },
                                  "member refusal: \(member.store.lastRefusal ?? "none"), member status: \(member.engine.status), member outbox: \(member.store.outbox), leader feed: \(leader.store.team.posts.count), status \(leader.engine.status)")
         XCTAssertEqual(seen.author, "Dan Member")
         XCTAssertNotEqual(seen.id, post.id, "the member's local id became the server's")
-        leader.store.setPrayed(true, for: seen.id)
-        await leader.engine.syncNow()
-        await member.engine.syncNow()
-        XCTAssertEqual(member.store.prayingCount(try XCTUnwrap(member.store.feed().first)), 1)
+        XCTAssertEqual(seen.kind, .post)
 
         _ = await member.account.deleteAccount()
     }

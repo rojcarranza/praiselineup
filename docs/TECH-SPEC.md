@@ -64,7 +64,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pl
 |                                      |        |  Access checks on every route        |
 |  ChurchStore (interface)             |        |  Sign in with Apple, session tokens  |
 |   Backend: PraiseAPIClient           |        |  /changes feed, song versions        |
-|     (generated from openapi.yaml)    |        |  Daily cleanup of old prayer posts   |
+|     (generated from openapi.yaml)    |        |  Daily cleanup of old invites       |
 |   SyncStore: GRDB + outbox           |        |                                      |
 |  ChordKit | PracticeAudio            |        |  Postgres: Neon, Frankfurt           |
 +--------------------------------------+        +--------------------------------------+
@@ -117,7 +117,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 | Backend | `ChurchStore` methods over the generated client; session token handling; maps server errors to messages |
 | SyncStore | Local tables, outbox, one-call change fetch from `/changes?since=`, conflict prompts |
 | Stage | Full-screen lineup, idle timer off, page turns by swipe and keyboard, long press for a chord diagram, Focus filter |
-| Feed | Posts, praying reactions, report, block |
+| Feed | Posts and announcements, report, block |
 | Admin | Owner-only screens for announcements, flags, config and church status |
 
 ---
@@ -220,7 +220,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - **Push:** the app registers with APNs and sends its token to the server. The backend sends: lineup published, rota change, announcement, new post in my team. Each push makes the app fetch changes. Members mute each kind in Settings.
 - **Calendar (EventKit):** when a member turns on "Add my services to Calendar", the app asks for calendar access and writes one event per service they are scheduled for, with the lineup name and their role. It updates or removes those events after a rota change. Updating needs full access; write-only access (iOS 17) may not read events back (Inference, check in R1).
 - **As built (piece 7, `ios/PraiseEverywhere/Notifications`):**
-  - Settings > Notifications asks for permission when the person taps Turn on, and mutes four kinds on the device: lineup published, rota changes, announcements and team posts (devotions and prayer requests). The phone's token goes to `PUT /devices/{token}` with `environment` (sandbox in a debug build) and `muted`, again when the mutes change, and is removed with `DELETE` on sign-out. While the app is open a muted push shows no banner; every push, muted or not, runs a sync round, and a tap opens Sunday or Team.
+  - Settings > Notifications asks for permission when the person taps Turn on, and mutes four kinds on the device: lineup published, rota changes, announcements and team posts (every other post). The phone's token goes to `PUT /devices/{token}` with `environment` (sandbox in a debug build) and `muted`, again when the mutes change, and is removed with `DELETE` on sign-out. While the app is open a muted push shows no banner; every push, muted or not, runs a sync round, and a tap opens Sunday or Team.
   - The server sends `kind: lineup`, `kind: rota` and `kind: post` pushes, with the post kind in `postKind`. It keeps `muted` for each phone and sends that phone nothing of a muted kind, so a muted kind stays silent while the app is closed too (backend TECH-SPEC section 3d). The server sends through Apple with the key in Infisical (backend TECH-SPEC section 8), and `PushDeliveryUITests` proves a member receives each kind with the app closed, on request.
   - Calendar: one event per upcoming service the person has a part in, titled `<team> · <parts>`, 90 minutes long, in the default calendar, with full access. The events the app wrote are remembered on the device (service id to event id), changed in place after a rota change, removed when the part goes, and all removed when the switch is turned off. Only a church on the server is written: after Sign out, Delete my account or leaving a church the upcoming events are removed, and the sample schedule never reaches the calendar. Past services are left alone.
 
@@ -232,7 +232,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Report and block from each post's menu.
 - The leader's review queue in Members and teams.
 - A contact address in Settings and on the App Store page (rule 1.2, source 7).
-- A "keep after 30 days" switch on prayer requests; the backend deletes expired ones.
+- Posts never expire (task PLS-7, the captain's answer: "No Pray button and no expiry anywhere"); the author or a leader removes one.
 
 ---
 

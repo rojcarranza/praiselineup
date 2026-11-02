@@ -29,24 +29,28 @@ final class NotificationTests: XCTestCase {
     // MARK: Muting
 
     private let announcement = #"{"aps":{"alert":{"body":"New announcement in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","teamID":"3B0481C8","postID":"A1"}"#
-    private let prayer = #"{"aps":{"alert":{"body":"New prayer request in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","teamID":"3B0481C8","postID":"A2"}"#
+    private let post = #"{"aps":{"alert":{"body":"New post in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","postKind":"post","teamID":"3B0481C8","postID":"A2"}"#
 
     func testEachKindIsMutedOnItsOwnAndTheChoiceSurvivesARelaunch() {
         let settings = NotificationSettings(defaults: suite)
         XCTAssertTrue(settings.allows(userInfo: payload(announcement)))
         settings.setMuted(.announcement, true)
         XCTAssertFalse(settings.allows(userInfo: payload(announcement)), "a muted announcement is not shown")
-        XCTAssertTrue(settings.allows(userInfo: payload(prayer)), "a prayer request is a different kind")
+        XCTAssertTrue(settings.allows(userInfo: payload(post)), "a post is a different kind")
         XCTAssertTrue(settings.allows(userInfo: payload(#"{"kind":"lineup"}"#)))
         let again = NotificationSettings(defaults: suite)
         XCTAssertEqual(again.muted, [.announcement])
         again.setMuted(.announcement, false)
         XCTAssertTrue(NotificationSettings(defaults: suite).allows(userInfo: payload(announcement)))
+        // PLS-7: a devotion, a prayer request or anything else is a post, silenced by Team posts and not by Announcements.
+        again.setMuted(.teamPost, true)
+        XCTAssertFalse(again.allows(userInfo: payload(post)), "a muted post is not shown")
+        XCTAssertTrue(again.allows(userInfo: payload(announcement)))
     }
 
     func testAPushIsPlacedByItsKindAndWhatIsNotUnderstoodIsNeverMuted() {
         XCTAssertEqual(NotificationKind.of(userInfo: payload(announcement)), .announcement)
-        XCTAssertEqual(NotificationKind.of(userInfo: payload(prayer)), .teamPost)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(post)), .teamPost)
         XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"post","postKind":"announcement"}"#)), .announcement)
         XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"post","postKind":"devotion"}"#)), .teamPost)
         XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"lineup"}"#)), .lineup)

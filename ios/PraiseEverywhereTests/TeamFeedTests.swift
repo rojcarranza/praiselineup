@@ -1,9 +1,9 @@
 import XCTest
 @testable import PraiseEverywhere
 
-/// Intent (captain's plan PRE-9, piece 4): "a new prayer request shows in the feed with its expiry date, and Pray
-/// changes the count"; prayer requests expire after 30 days unless kept; report and block hide posts; joining with a
-/// 6-character code; who you are survives a relaunch.
+/// Intent (captain's plan PRE-9, piece 4): report and block hide posts; joining with a 6-character code; who you are survives a
+/// relaunch. Intent (PLS-7, the captain's words): "Post can be devotion or prayer or anything and announcement", with "No Pray button
+/// and no expiry anywhere".
 @MainActor
 final class TeamFeedTests: XCTestCase {
     private var dir: URL!
@@ -15,67 +15,72 @@ final class TeamFeedTests: XCTestCase {
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
-    func testNewPrayerRequestShowsWithItsExpiryAndLeavesAfterThirtyDays() {
+    func testAPostShowsInTheFeedAndStaysThereAfterAYear() {
         let store = ChurchStore(directory: dir)
-        let post = store.post(.prayer, body: "Please pray for Thursday.", at: now, id: "p1")
-        XCTAssertEqual(store.feed(at: now).first { $0.id == "p1" }?.body, "Please pray for Thursday.")
-        XCTAssertEqual(post.expiresAt, now.addingTimeInterval(30 * 86_400))
+        let post = store.post(.post, body: "Please pray for Thursday.", at: now.addingTimeInterval(-400 * 86_400), id: "p1")
+        XCTAssertEqual(post.kind, .post)
         XCTAssertEqual(post.author, Identity.leader.name)
-        XCTAssertEqual(post.expiryLabel?.hasPrefix("Expires "), true, post.expiryLabel ?? "nil")
-        XCTAssertNotNil(store.feed(at: now.addingTimeInterval(29 * 86_400)).first { $0.id == "p1" }, "still there on day 29")
-        XCTAssertNil(store.feed(at: now.addingTimeInterval(31 * 86_400)).first { $0.id == "p1" }, "gone on day 31")
-    }
-
-    func testKeptPrayerRequestNeverExpires() {
-        let store = ChurchStore(directory: dir)
-        let post = store.post(.prayer, body: "Ongoing.", keep: true, at: now, id: "p2")
-        XCTAssertNil(post.expiresAt)
-        XCTAssertEqual(post.expiryLabel, "Kept")
-        XCTAssertNotNil(store.feed(at: now.addingTimeInterval(400 * 86_400)).first { $0.id == "p2" })
-        store.setKeep(false, for: "p2")
-        XCTAssertNil(store.feed(at: now.addingTimeInterval(400 * 86_400)).first { $0.id == "p2" })
-    }
-
-    func testPrayChangesTheCountAndSurvivesARelaunch() {
-        let store = ChurchStore(directory: dir)
-        let esther = store.feed(at: .now).first { $0.kind == .prayer }!
-        XCTAssertEqual(store.prayingCount(esther), 5, "the sample request starts with five")
-        store.setPrayed(true, for: esther.id)
-        XCTAssertEqual(store.prayingCount(esther), 6)
-        XCTAssertTrue(store.isPrayed(esther.id))
-        let again = ChurchStore(directory: dir)
-        XCTAssertEqual(again.prayingCount(esther), 6)
-        again.setPrayed(false, for: esther.id)
-        XCTAssertEqual(again.prayingCount(esther), 5)
+        XCTAssertFalse(post.pinned)
+        XCTAssertEqual(store.feed().first { $0.id == "p1" }?.body, "Please pray for Thursday.", "a post 400 days old is still in the feed")
+        XCTAssertEqual(ChurchStore(directory: dir).post("p1")?.kind, .post, "and after a relaunch")
     }
 
     func testPinnedAnnouncementLeadsThenNewestFirst() {
         let store = ChurchStore(directory: dir)
         let today = Date() // the sample posts are dated from when the store was made
-        store.post(.devotion, body: "New thought.", at: today, id: "d1")
-        let feed = store.feed(at: today)
+        store.post(.post, body: "New thought.", at: today, id: "d1")
+        let feed = store.feed()
         XCTAssertEqual(feed.first?.kind, .announcement)
         XCTAssertTrue(feed.first!.pinned)
         XCTAssertEqual(feed.dropFirst().first?.id, "d1", "the newest unpinned post comes right after the pinned one")
         XCTAssertEqual(store.post(.announcement, body: "Soundcheck at 9.", at: today, id: "a2").pinned, true)
-        XCTAssertFalse(store.post(.devotion, body: "x", keep: true, at: today, id: "d2").keep, "keep applies to prayer requests only")
+    }
+
+    /// The store the build before generic posts saved on a simulator, its three sample posts word for word, with a team tempo, a prayer
+    /// request posted 400 days ago that would have expired, and the Pray tap and Keep switch left in the outbox. The store is read with
+    /// `try?`, so one key it cannot read would lose everything on the device.
+    func testAStoreSavedBeforeGenericPostsReadsEveryPostAsAPostAndKeepsTheVerse() throws {
+        let saved = #"""
+        {"customSongs":[],"memberName":"Anna Visser","prefs":{},"ready":[],"teamBpm":{"amazing-grace":76},
+         "team":{"blocked":[],"posts":[
+          {"author":"Anna Visser","body":"Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.","createdAt":815346571.343091,"id":"sample-announcement","keep":false,"kind":"announcement","pinned":true,"praying":0},
+          {"author":"Esther de Vries","body":"Please pray for my mum's surgery on Thursday.","createdAt":815339371.343091,"id":"sample-prayer","keep":false,"kind":"prayer","pinned":false,"praying":5},
+          {"author":"Daniel Bakker","body":"A thought for this week as we learn Be Thou My Vision together.","createdAt":815256571.343091,"id":"sample-devotion","keep":false,"kind":"devotion","pinned":false,"praying":0,"verse":"“Behold, I am making all things new.” Revelation 21:5"},
+          {"author":"Anna Visser","body":"Pray for our new bassist.","createdAt":780786571.343091,"expiresAt":783378571.343091,"id":"post-1A2B3C4D","keep":false,"kind":"prayer","pinned":false,"praying":0}
+         ],"prayed":["sample-prayer"],"removed":[],"reported":[]},
+         "sync":{"churchID":"E880D9ED-9385-4F35-9923-A58B20F4C554","outbox":[{"post":{"_0":"post-1A2B3C4D"}},{"praying":{"_0":"sample-prayer"}},{"keep":{"_0":"post-1A2B3C4D"}}],
+          "songVersions":{},"readyMarks":{},"conflicts":[],"starters":[],"adopted":[]}}
+        """#
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(saved.utf8).write(to: dir.appendingPathComponent("church.json"))
+
+        let store = ChurchStore(directory: dir)
+        XCTAssertEqual(store.state.teamBpm["amazing-grace"], 76, "the rest of the store is still there")
+        XCTAssertEqual(store.feed().map(\.id), ["sample-announcement", "sample-prayer", "sample-devotion", "post-1A2B3C4D"],
+                       "nothing expired, the announcement still leads")
+        XCTAssertEqual(store.feed().map(\.kind), [.announcement, .post, .post, .post], "a prayer request and a devotion are posts")
+        XCTAssertEqual(store.post("sample-devotion")?.verse, "“Behold, I am making all things new.” Revelation 21:5")
+        XCTAssertEqual(store.outbox, [.post("post-1A2B3C4D"), .praying("sample-prayer"), .keep("post-1A2B3C4D")])
+        store.save()
+        let resaved = try String(contentsOf: dir.appendingPathComponent("church.json"), encoding: .utf8)
+        XCTAssertFalse(resaved.contains(#""kind":"prayer""#), "the next save writes a post")
     }
 
     func testReportRemoveAndBlockHidePosts() {
         let store = ChurchStore(directory: dir)
-        let devotion = store.feed(at: .now).first { $0.kind == .devotion }!
+        let devotion = store.feed().first { $0.id == "sample-devotion" }!
         store.report(devotion.id)
-        XCTAssertNil(store.feed(at: .now).first { $0.id == devotion.id })
+        XCTAssertNil(store.feed().first { $0.id == devotion.id })
         XCTAssertEqual(store.reportedPosts.map(\.id), [devotion.id])
         store.dismissReport(devotion.id)
-        XCTAssertNotNil(store.feed(at: .now).first { $0.id == devotion.id })
+        XCTAssertNotNil(store.feed().first { $0.id == devotion.id })
         store.setBlocked(true, devotion.author)
-        XCTAssertNil(store.feed(at: .now).first { $0.author == devotion.author })
+        XCTAssertNil(store.feed().first { $0.author == devotion.author })
         XCTAssertTrue(ChurchStore(directory: dir).isBlocked(devotion.author), "blocking survives a relaunch")
         store.setBlocked(false, devotion.author)
-        XCTAssertNotNil(store.feed(at: .now).first { $0.id == devotion.id })
+        XCTAssertNotNil(store.feed().first { $0.id == devotion.id })
         store.remove(devotion.id)
-        XCTAssertNil(ChurchStore(directory: dir).feed(at: .now).first { $0.id == devotion.id })
+        XCTAssertNil(ChurchStore(directory: dir).feed().first { $0.id == devotion.id })
     }
 
     func testInviteCodeTakesSixCharactersInTheDesignShape() {
@@ -116,7 +121,7 @@ final class TeamFeedTests: XCTestCase {
     }
 
     func testTimeLabelsReadLikeTheDesign() {
-        let post = { (ago: TimeInterval) in Post(id: "t", kind: .devotion, author: "x", body: "", createdAt: self.now.addingTimeInterval(-ago)) }
+        let post = { (ago: TimeInterval) in Post(id: "t", kind: .post, author: "x", body: "", createdAt: self.now.addingTimeInterval(-ago)) }
         XCTAssertEqual(post(10).timeLabel(now: now), "Now")
         XCTAssertEqual(post(12 * 60).timeLabel(now: now), "12m")
         XCTAssertEqual(post(3 * 3_600).timeLabel(now: now), "3h")

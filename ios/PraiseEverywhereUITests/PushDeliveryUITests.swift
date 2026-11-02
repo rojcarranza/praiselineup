@@ -111,10 +111,9 @@ final class PushDeliveryUITests: XCTestCase {
         let posts = "churches/\(churchID)/teams/\(teamID)/posts"
         api("POST", posts, token: leader.token, body: ["kind": "announcement", "body": "Run-through at 9:15"])
         expectBanner("New announcement in Sunday band", picture: "push-announcement")
-        api("POST", posts, token: leader.token, body: ["kind": "devotion", "body": "A thought for Sunday"])
-        expectBanner("New devotion in Sunday band", picture: "push-devotion")
-        api("POST", posts, token: leader.token, body: ["kind": "prayer", "body": "Please pray for my mum"])
-        expectBanner("New prayer request in Sunday band", picture: "push-prayer")
+        // PLS-7: a devotion, a prayer request or anything else is a post.
+        api("POST", posts, token: leader.token, body: ["kind": "post", "body": "Please pray for my mum"])
+        expectBanner("New post in Sunday band", picture: "push-post")
 
         let sunday = api("POST", "churches/\(churchID)/sundays", token: leader.token,
                          body: ["teamID": teamID, "serviceAt": ISO8601DateFormatter().string(from: Date().addingTimeInterval(3 * 86400)), "title": "Harvest Sunday"]).1 as? [String: Any]
@@ -133,9 +132,9 @@ final class PushDeliveryUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 5) // the muted kinds go to the server in the background
         XCUIDevice.shared.press(.home)
         api("POST", posts, token: leader.token, body: ["kind": "announcement", "body": "Muted on this phone"])
-        api("POST", posts, token: leader.token, body: ["kind": "devotion", "body": "Not muted"])
+        api("POST", posts, token: leader.token, body: ["kind": "post", "body": "Not muted"])
         let muted = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'New announcement in Sunday band'")).firstMatch
-        expectBanner("New devotion in Sunday band", picture: "push-after-mute")
+        expectBanner("New post in Sunday band", picture: "push-after-mute")
         XCTAssertFalse(muted.exists, "a muted announcement arrived")
     }
 }

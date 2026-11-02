@@ -20,7 +20,7 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         case .lineup: "A Sunday you play on has its songs"
         case .rota: "Your part on a Sunday changes"
         case .announcement: "A leader posts to the team"
-        case .teamPost: "A devotion or prayer request"
+        case .teamPost: "A teammate shares a post"
         }
     }
 
@@ -29,7 +29,7 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         case .lineup: "list-music"
         case .rota: "users"
         case .announcement: "megaphone"
-        case .teamPost: "hand-heart"
+        case .teamPost: "sticky-note"
         }
     }
 

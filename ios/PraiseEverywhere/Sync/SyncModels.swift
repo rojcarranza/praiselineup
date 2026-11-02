@@ -149,8 +149,7 @@ struct ChangesDTO: Decodable {
 }
 
 /// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
-struct PostBody: Encodable { var kind: String; var body: String; var verse: String?; var keep: Bool?; var clientID: String? }
-struct KeepBody: Encodable { var keep: Bool }
+struct PostBody: Encodable { var kind: String; var body: String; var clientID: String? }
 struct ReportPostBody: Encodable { var reason: String? }
 
 struct PostDTO: Codable, Hashable {
@@ -161,11 +160,8 @@ struct PostDTO: Codable, Hashable {
     var authorName: String
     var body: String
     var verse: String?
-    var keep: Bool
     var pinned: Bool
     var createdAt: Date?
-    var praying: Int
-    var prayingByMe: Bool
 }
 
 struct BlockDTO: Codable, Hashable { var userID: UUID; var displayName: String }
@@ -187,6 +183,7 @@ enum OutboxOp: Codable, Hashable {
     /// A ready mark: the Sunday, then the song.
     case ready(String, String)
     case post(String)
+    /// A Pray tap and a Keep switch from before posts became generic, still in an outbox saved then: dropped unsent (PLS-7).
     case praying(String)
     case keep(String)
     case removePost(String)

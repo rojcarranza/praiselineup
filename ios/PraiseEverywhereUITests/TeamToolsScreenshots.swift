@@ -23,6 +23,7 @@ final class TeamToolsScreenshots: XCTestCase {
         Shot(name: "team-members", route: "team-members"),
         Shot(name: "team-member-view", route: "team", extra: ["-peIdentity", "member"]),
         Shot(name: "new-post", route: "team", tap: "New post"),
+        Shot(name: "new-post-member", route: "team", extra: ["-peIdentity", "member"], tap: "New post"),
         Shot(name: "tools-metronome", route: "tools"),
         Shot(name: "tools-metronome-playing", route: "tools", tap: "Start click", delay: 2.2),
         Shot(name: "tools-metronome-dark", route: "tools", dark: true),

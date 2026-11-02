@@ -7,40 +7,29 @@ enum Identity {
     var name: String { self == .leader ? "Anna Visser" : "Daniel Bakker" }
 }
 
+/// PLS-7, the captain's words: "Post can be devotion or prayer or anything and announcement."
 enum PostKind: String, Codable, CaseIterable, Identifiable {
-    case prayer, devotion, announcement
+    case post, announcement
     var id: String { rawValue }
-    var title: String { switch self { case .prayer: "Prayer"; case .devotion: "Devotion"; case .announcement: "Announcement" } }
-    var placeholder: String { self == .prayer ? "What can the team pray for?" : "Share with your team" }
+    var title: String { self == .post ? "Post" : "Announcement" }
+
+    /// Anything but an announcement is a post, a devotion or prayer request saved by an earlier version included.
+    init(named name: String) { self = name == PostKind.announcement.rawValue ? .announcement : .post }
+
+    init(from decoder: Decoder) throws { self.init(named: try decoder.singleValueContainer().decode(String.self)) }
 }
 
-/// A post in the team feed (PRD 6.1 G): announcements by the leader, devotions and prayer requests by anyone.
+/// A post in the team feed (PRD 6.1 G): announcements by the leader, posts by anyone. Nothing expires.
 struct Post: Identifiable, Codable, Hashable {
-    static let expiryDays = 30
-
     var id: String
     var kind: PostKind
     var author: String
     var body: String
-    /// Scripture or a quote on a devotion, set in italic Newsreader.
+    /// Scripture or a quote on a devotion posted before posts became generic, set in italic Newsreader.
     var verse: String?
     var createdAt: Date
-    /// A prayer request expires 30 days after it was posted unless its author keeps it.
-    var keep = false
-    /// Teammates praying, before this person's own tap.
-    var praying = 0
     /// Announcements are pinned to the top of the feed.
     var pinned = false
-
-    var expiresAt: Date? {
-        guard kind == .prayer, !keep else { return nil }
-        return Calendar.current.date(byAdding: .day, value: Self.expiryDays, to: createdAt)
-    }
-
-    func isExpired(at now: Date) -> Bool {
-        guard let expiresAt else { return false }
-        return expiresAt <= now
-    }
 
     /// "Now", "12m", "3h", "Yesterday", "Mon" or "26 Oct", as the design's cards show it.
     func timeLabel(now: Date, calendar: Calendar = .current) -> String {
@@ -52,20 +41,11 @@ struct Post: Identifiable, Codable, Hashable {
         if seconds < 7 * 24 * 3_600 { return createdAt.formatted(.dateTime.weekday(.abbreviated)) }
         return createdAt.formatted(.dateTime.day().month(.abbreviated))
     }
-
-    /// "Expires 26 Nov" on a prayer request, "Kept" once its author keeps it.
-    var expiryLabel: String? {
-        guard kind == .prayer else { return nil }
-        guard let expiresAt else { return "Kept" }
-        return "Expires \(expiresAt.formatted(.dateTime.day().month(.abbreviated)))"
-    }
 }
 
 /// The team's feed as kept on this device: the posts and what this person did with them.
 struct TeamState: Codable, Hashable {
     var posts: [Post] = []
-    /// Posts this person tapped Pray on.
-    var prayed: Set<String> = []
     /// Posts this person reported: hidden from them at once, listed for the leader (PRD 6.1 G).
     var reported: Set<String> = []
     /// Posts the leader removed.
@@ -85,9 +65,9 @@ enum SampleTeam {
         [
             Post(id: "sample-announcement", kind: .announcement, author: "Anna Visser",
                  body: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.", createdAt: now.addingTimeInterval(-3_600), pinned: true),
-            Post(id: "sample-prayer", kind: .prayer, author: "Esther de Vries",
-                 body: "Please pray for my mum's surgery on Thursday.", createdAt: now.addingTimeInterval(-3 * 3_600), praying: 5),
-            Post(id: "sample-devotion", kind: .devotion, author: "Daniel Bakker",
+            Post(id: "sample-prayer", kind: .post, author: "Esther de Vries",
+                 body: "Please pray for my mum's surgery on Thursday.", createdAt: now.addingTimeInterval(-3 * 3_600)),
+            Post(id: "sample-devotion", kind: .post, author: "Daniel Bakker",
                  body: "A thought for this week as we learn Be Thou My Vision together.",
                  verse: "“Behold, I am making all things new.” Revelation 21:5", createdAt: now.addingTimeInterval(-26 * 3_600)),
         ]

@@ -1,24 +1,21 @@
 import SwiftUI
 
+/// A post is anything a teammate shares, drawn as the design's generic `note` kind (PostCard.jsx); an announcement is the leader's.
 enum PEPostKind {
-    case announcement, devotion, prayer
-    var label: String { switch self { case .announcement: "Announcement"; case .devotion: "Devotion"; case .prayer: "Prayer request" } }
-    var icon: String { switch self { case .announcement: "megaphone"; case .devotion: "book-open"; case .prayer: "hand-heart" } }
-    var color: Color { switch self { case .announcement: PEColor.warningSoftText; case .devotion: PEColor.accent; case .prayer: PEColor.palette("sky-500") } }
+    case announcement, post
+    var label: String { self == .announcement ? "Announcement" : "Post" }
+    var icon: String { self == .announcement ? "megaphone" : "sticky-note" }
+    var color: Color { self == .announcement ? PEColor.warningSoftText : PEColor.textSecondary }
 }
 
 struct PEPostCard: View {
-    var kind: PEPostKind = .devotion
+    var kind: PEPostKind = .post
     let author: String
     var role: String?
     var time: String?
     var title: String?
     var body_: String?
     var verse: String?
-    var praying = 0
-    @Binding var prayed: Bool
-    var showsPray = false
-    var expires: String?
     var pinned = false
     var onMenu: (() -> Void)?
 
@@ -46,21 +43,6 @@ struct PEPostCard: View {
             if let title { Text(title).peText(.displayS).accessibilityAddTraits(.isHeader) }
             if let verse { Text(verse).font(PEFont.display(18, italic: true, relativeTo: .body)).foregroundStyle(PEColor.textPrimary) }
             if let body_ { Text(body_).peText(.body) }
-            if kind == .prayer || showsPray {
-                HStack(spacing: 10) {
-                    Button { prayed.toggle() } label: {
-                        HStack(spacing: 6) {
-                            PEIcon(name: "hand-heart", size: 16, color: prayed ? PEColor.accentSoftText : PEColor.textPrimary)
-                            Text((prayed ? "Praying" : "Pray") + (praying > 0 ? " · \(praying)" : "")).font(PEFont.sans(600, 14, relativeTo: .subheadline))
-                                .foregroundStyle(prayed ? PEColor.accentSoftText : PEColor.textPrimary)
-                        }
-                        .padding(.horizontal, 14).frame(minHeight: PELayout.hitMin)
-                        .background(prayed ? PEColor.accentSoft : PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
-                    }
-                    .buttonStyle(PEPressStyle(dims: false)).accessibilityAddTraits(prayed ? .isSelected : [])
-                    if let expires { Text(expires).peText(.footnote, color: PEColor.textSecondary).frame(maxWidth: .infinity, alignment: .trailing) }
-                }
-            }
         }
         .padding(PESpace.s6)
         .background(PEColor.surfaceCard, in: shape)

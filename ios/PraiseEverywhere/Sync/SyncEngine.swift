@@ -118,12 +118,7 @@ final class SyncEngine {
                 try await api.run(.delete, "\(churchPath)/sundays/\(sid)/ready/\(lineupSongID)")
             }
         case .post(let id): try await sendPost(id)
-        case .praying(let id):
-            guard ChurchState.isServerID(id) else { return }
-            try await api.run(store.isPrayed(id) ? .put : .delete, "\(churchPath)/posts/\(id)/praying")
-        case .keep(let id):
-            guard ChurchState.isServerID(id), let post = store.post(id) else { return }
-            let _: PostDTO = try await api.value(.patch, "\(churchPath)/posts/\(id)", body: KeepBody(keep: post.keep))
+        case .praying, .keep: return
         case .removePost(let id):
             guard ChurchState.isServerID(id) else { return }
             try await api.run(.delete, "\(churchPath)/posts/\(id)")
@@ -210,7 +205,7 @@ final class SyncEngine {
     private func sendPost(_ id: String) async throws {
         guard !ChurchState.isServerID(id), let post = store.post(id), let teamID = store.state.account?.teamID else { return }
         let dto: PostDTO = try await api.value(.post, "\(churchPath)/teams/\(teamID.uuidString)/posts",
-                                               body: PostBody(kind: post.kind.rawValue, body: post.body, verse: post.verse, keep: post.keep, clientID: id))
+                                               body: PostBody(kind: post.kind.rawValue, body: post.body, clientID: id))
         store.renamePost(id, to: dto.id.uuidString)
     }
 

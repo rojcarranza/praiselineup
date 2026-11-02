@@ -50,12 +50,12 @@ extension ChurchStore {
         mutate { $0.team = t }
     }
 
-    /// What this person sees: no removed or reported posts, nothing from a blocked teammate, no expired prayer
-    /// requests; pinned announcements first, then newest first.
-    func feed(at now: Date = .now) -> [Post] {
+    /// What this person sees: no removed or reported posts and nothing from a blocked teammate; pinned announcements first,
+    /// then newest first.
+    func feed() -> [Post] {
         let t = team
         return t.posts
-            .filter { !t.removed.contains($0.id) && !t.reported.contains($0.id) && !t.blocked.contains($0.author) && !$0.isExpired(at: now) }
+            .filter { !t.removed.contains($0.id) && !t.reported.contains($0.id) && !t.blocked.contains($0.author) }
             .sorted { a, b in
                 if a.pinned != b.pinned { return a.pinned }
                 return a.createdAt > b.createdAt
@@ -72,35 +72,15 @@ extension ChurchStore {
 
     /// Posts as this person. Announcements are the leader's and are pinned.
     @discardableResult
-    func post(_ kind: PostKind, body: String, keep: Bool = false, at now: Date = .now, id: String = "post-\(UUID().uuidString.prefix(8))") -> Post {
+    func post(_ kind: PostKind, body: String, at now: Date = .now, id: String = "post-\(UUID().uuidString.prefix(8))") -> Post {
         let post = Post(id: id, kind: kind, author: me.name, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
-                        createdAt: now, keep: kind == .prayer && keep, pinned: kind == .announcement)
+                        createdAt: now, pinned: kind == .announcement)
         updateTeam { $0.posts.append(post) }
         enqueue(.post(post.id))
         return post
     }
 
-    // MARK: Praying
-
-    func isPrayed(_ id: String) -> Bool { team.prayed.contains(id) }
-
-    /// Teammates praying plus this person's own tap.
-    func prayingCount(_ post: Post) -> Int { post.praying + (isPrayed(post.id) ? 1 : 0) }
-
-    func setPrayed(_ on: Bool, for id: String) {
-        updateTeam { if on { $0.prayed.insert(id) } else { $0.prayed.remove(id) } }
-        enqueue(.praying(id))
-    }
-
-    // MARK: Keeping, reporting, blocking and removing
-
-    /// The author keeps a prayer request past 30 days, or lets it expire again.
-    func setKeep(_ keep: Bool, for id: String) {
-        updateTeam { t in
-            if let i = t.posts.firstIndex(where: { $0.id == id }) { t.posts[i].keep = keep }
-        }
-        enqueue(.keep(id))
-    }
+    // MARK: Reporting, blocking and removing
 
     /// Hidden from this person at once and listed for the leader.
     func report(_ id: String) { updateTeam { $0.reported.insert(id) }; enqueue(.report(id)) }

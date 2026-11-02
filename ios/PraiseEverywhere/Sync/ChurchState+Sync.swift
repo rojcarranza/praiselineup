@@ -291,15 +291,12 @@ extension ChurchState {
 
     mutating func renamePost(_ old: String, to new: String) {
         for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
-        if team?.prayed.remove(old) != nil { team?.prayed.insert(new) }
         if team?.reported.remove(old) != nil { team?.reported.insert(new) }
         if team?.removed.remove(old) != nil { team?.removed.insert(new) }
         let pending = queue
         sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .post(old): .post(new)
-            case .praying(old): .praying(new)
-            case .keep(old): .keep(new)
             case .removePost(old): .removePost(new)
             case .report(old): .report(new)
             default: op
@@ -308,22 +305,15 @@ extension ChurchState {
     }
 
     func post(from d: PostDTO) -> Post {
-        Post(id: d.id.uuidString, kind: PostKind(rawValue: d.kind) ?? .prayer, author: d.authorName, body: d.body, verse: d.verse,
-             createdAt: d.createdAt ?? .now, keep: d.keep, praying: max(d.praying - (d.prayingByMe ? 1 : 0), 0), pinned: d.pinned)
+        Post(id: d.id.uuidString, kind: PostKind(named: d.kind), author: d.authorName, body: d.body, verse: d.verse,
+             createdAt: d.createdAt ?? .now, pinned: d.pinned)
     }
 
-    /// Replaces the feed with the server's, keeping posts not yet sent and the taps still queued.
+    /// Replaces the feed with the server's, keeping posts not yet sent and the blocks still queued.
     mutating func applyFeed(_ dtos: [PostDTO], blocks: [BlockDTO]?) {
         var t = team ?? TeamState()
         let local = t.posts.filter { !Self.isServerID($0.id) }
-        var posts = dtos.map { post(from: $0) }
-        for i in posts.indices {
-            let id = posts[i].id
-            if hasPending(.keep(id)), let mine = t.posts.first(where: { $0.id == id }) { posts[i].keep = mine.keep }
-            if hasPending(.praying(id)) { continue }
-            if dtos[i].prayingByMe { t.prayed.insert(id) } else { t.prayed.remove(id) }
-        }
-        t.posts = posts + local
+        t.posts = dtos.map { post(from: $0) } + local
         if let blocks {
             for name in t.blocked where !hasPending(.block(name)) { t.blocked.remove(name) }
             for b in blocks where !hasPending(.block(b.displayName)) { t.blocked.insert(b.displayName) }

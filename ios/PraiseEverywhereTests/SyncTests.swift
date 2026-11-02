@@ -140,14 +140,14 @@ final class SyncTests: XCTestCase {
         let (store, _, engine) = await signedIn(role: "member")
         await engine.syncNow()
         SyncStub.offline = true
-        let post = store.post(.prayer, body: "Please pray for my exam on Thursday.")
+        let post = store.post(.post, body: "Please pray for my exam on Thursday.")
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [.post(post.id)], "offline keeps the post")
         XCTAssertEqual(ChurchStore(directory: dir).outbox, [.post(post.id)], "a relaunch sends the same post under the same id")
 
         SyncStub.offline = false
         var sent: [[String: Any]] = []
-        let stored = #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(team)","kind":"prayer","authorID":"\#(me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#
+        let stored = #"{"id":"DDDDDDDD-0000-4000-8000-000000000001","teamID":"\#(team)","kind":"post","authorID":"\#(me)","authorName":"Anna Probe","body":"Please pray for my exam on Thursday.","keep":false,"pinned":false,"createdAt":"2026-10-30T17:24:54Z","praying":0,"prayingByMe":false}"#
         SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
             sent.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
             SyncStub.routes["GET churches/\(self.church)/teams/\(self.team)/posts"] = { _ in (200, "[\(stored)]") } // the feed now lists it
@@ -615,32 +615,35 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(engine.status, .idle)
     }
 
-    func testPostsPrayingAndKeepingGoThroughTheOutboxAndALocalPostBecomesTheServers() async {
+    /// Intent (PLS-7, the captain's answer): "No Pray button and no expiry anywhere". A post goes through the outbox and the local post
+    /// becomes the server's; a Pray tap or Keep switch left in an outbox from before is dropped unsent. The answer is the live test
+    /// server's for a post, which still carries keep, praying and prayingByMe for older builds.
+    func testAPostGoesThroughTheOutboxAndAnOldPrayTapOrKeepSwitchIsDroppedUnsent() async {
         let (store, _, engine) = await signedIn(role: "member")
         await engine.syncNow()
         XCTAssertEqual(store.feed().count, 0, "the sample posts are gone once there is a church")
         SyncStub.offline = true
-        let post = store.post(.prayer, body: "Pray for us", keep: true)
-        store.setPrayed(true, for: post.id)
-        XCTAssertEqual(store.outbox, [.post(post.id), .praying(post.id)])
+        let post = store.post(.post, body: "Pray for us")
+        store.mutate { $0.sync?.outbox += [.praying(post.id), .keep(post.id)] }
+        XCTAssertEqual(store.outbox, [.post(post.id), .praying(post.id), .keep(post.id)])
         XCTAssertEqual(store.feed().map(\.body), ["Pray for us"])
         SyncStub.offline = false
         let server = "DDDDDDDD-0000-4000-8000-000000000001"
-        let dto = #"{"pinned":false,"praying":0,"authorID":"\#(me)","authorName":"Anna Probe","teamID":"\#(team)","expiresAt":"2026-11-29T10:55:56Z","kind":"prayer","id":"\#(server)","prayingByMe":true,"body":"Pray for us","keep":true,"createdAt":"2026-10-30T10:55:56Z"}"#
+        let dto = #"{"pinned":false,"praying":0,"authorID":"\#(me)","authorName":"Anna Probe","teamID":"\#(team)","kind":"post","id":"\#(server)","prayingByMe":false,"body":"Pray for us","keep":false,"createdAt":"2026-10-30T10:55:56Z"}"#
+        var sent: [[String: Any]] = []
         SyncStub.routes["POST churches/\(church)/teams/\(team)/posts"] = { body in
-            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-            XCTAssertEqual(json["kind"] as? String, "prayer")
-            XCTAssertEqual(json["keep"] as? Bool, true)
+            sent.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
             return (200, dto)
         }
-        SyncStub.routes["PUT churches/\(church)/posts/\(server)/praying"] = { _ in (204, "") }
         SyncStub.routes["GET churches/\(church)/teams/\(team)/posts"] = { _ in (200, "[\(dto)]") }
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(sent.map { $0["kind"] as? String }, ["post"])
+        XCTAssertEqual(sent.first.map { Set($0.keys) }, ["kind", "body", "clientID"], "no keep or verse goes with a post")
+        let keys = SyncStub.log.map(\.key)
+        XCTAssertFalse(keys.contains { $0.contains("praying") || $0.hasPrefix("PATCH") }, "\(keys)")
         XCTAssertEqual(store.feed().map(\.id), [server])
-        XCTAssertTrue(store.isPrayed(server))
-        XCTAssertEqual(store.feed().first?.praying, 0, "the count excludes my own tap, as the screens add it")
-        XCTAssertEqual(store.prayingCount(store.feed()[0]), 1)
+        XCTAssertEqual(store.feed().first?.kind, .post)
     }
 
     /// Intent (PREB-25): "When the server ends a person's session while This Sunday is on screen and their church has no Sunday saved,

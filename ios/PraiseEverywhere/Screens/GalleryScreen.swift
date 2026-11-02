@@ -299,17 +299,12 @@ struct FeedbackGallery: View {
 }
 
 struct FeedGallery: View {
-    @State private var prayed = false
-    @State private var other = true
-    @State private var none = false
-
     var body: some View {
         VStack(alignment: .leading, spacing: PESpace.s6) {
             label("PostCard")
-            PEPostCard(kind: .announcement, author: "Anna Visser", role: "Leader", time: "2 h ago", title: "Rehearsal moved to Thursday", body_: "We meet at 19:30 in the hall. Bring your charts.", prayed: $none, pinned: true, onMenu: {})
-            PEPostCard(kind: .devotion, author: "Ruth Bakker", role: "Vocals", time: "Yesterday", title: "Morning light", body_: "Sing to the Lord a new song.", verse: "“Let everything that has breath praise the Lord.” Psalm 150:6", prayed: $none)
-            PEPostCard(kind: .prayer, author: "Daniel Mensah", role: "Drums", time: "Mon", body_: "Please pray for my dad's surgery on Friday.", praying: 6, prayed: $other, expires: "Expires in 5 days")
-            PEPostCard(kind: .prayer, author: "Mark de Vries", role: "Guitar", time: "Sun", body_: "Travel safety this week.", prayed: $prayed)
+            PEPostCard(kind: .announcement, author: "Anna Visser", role: "Leader", time: "2 h ago", title: "Rehearsal moved to Thursday", body_: "We meet at 19:30 in the hall. Bring your charts.", pinned: true, onMenu: {})
+            PEPostCard(kind: .post, author: "Ruth Bakker", role: "Vocals", time: "Yesterday", title: "Morning light", body_: "Sing to the Lord a new song.", verse: "“Let everything that has breath praise the Lord.” Psalm 150:6")
+            PEPostCard(kind: .post, author: "Daniel Mensah", role: "Drums", time: "Mon", body_: "Please pray for my dad's surgery on Friday.")
         }
     }
 }
