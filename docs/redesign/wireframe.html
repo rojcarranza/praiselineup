@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Skillfully wireframe</title>
+<!-- Direction B of the Play Skillfully plan (PRD section 7). Built from the plan the owner approved on
+     2 November 2026. Plain HTML, CSS and JavaScript: open this file in any browser from a clone of the
+     repository. Fonts come from the app's own files, so it needs no network. -->
+<style>
+@font-face{font-family:"PS Newsreader";src:url("../../ios/PraiseEverywhere/DesignSystem/Fonts/Newsreader-Medium.ttf");font-weight:500}
+@font-face{font-family:"PS Figtree";src:url("../../ios/PraiseEverywhere/DesignSystem/Fonts/Figtree-Regular.ttf");font-weight:400}
+@font-face{font-family:"PS Figtree";src:url("../../ios/PraiseEverywhere/DesignSystem/Fonts/Figtree-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"PS Figtree";src:url("../../ios/PraiseEverywhere/DesignSystem/Fonts/Figtree-Bold.ttf");font-weight:700}
+:root{--fg-1:#171915;--fg-2:#51534B;--fg-3:#6E6F66;--bg-0:#FBFBF7;--bg-1:#fff;--line-1:rgba(23,25,21,.10);--line-2:rgba(23,25,21,.18);--accent:#26713B;--accent-dim:#EEF6EF}
+body{margin:0;background:var(--bg-0);color:var(--fg-1);font:14px/1.45 "PS Figtree",-apple-system,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+h1{font:500 30px/1.15 "PS Newsreader",Georgia,serif;margin:0 0 6px}
+.lead{color:var(--fg-2);max-width:760px;margin:0 0 20px}
+#pv .pv-sw button{cursor:pointer}
+#pv .pv-rt span.pv-new{display:inline;color:#fff;font-size:9.5px}
+#pv .pv-rt span.pv-tag{display:inline-block;font-size:9.5px;color:#26713B}
+#pv .pv-rt span.pv-tag.band{color:#9E6C12}
+#pv .pv-rt span.pv-tag.mine{color:#51534B}
+#pv .pv-ctl-label{font-weight:600}
+footer{color:var(--fg-3);margin-top:24px;max-width:760px}
+#pv .pv-leave{color:#C8432E;margin-top:12px}
+#pv .pv-red{background:#C8432E;box-shadow:none}
+#pv{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+#pv .pv-phone{flex:0 0 300px;width:300px;height:620px;border-radius:46px;background:#1d201b;padding:9px;box-sizing:border-box}
+#pv .pv-scr{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:#F5F4EE;color:#171915;font-family:"PS Figtree",-apple-system,system-ui,sans-serif;font-size:13px;line-height:1.35;text-align:left}
+#pv .pv-scr *{box-sizing:border-box}
+#pv .pv-body{position:absolute;inset:0;overflow-y:auto;padding:38px 14px 92px;scrollbar-width:none}
+#pv .pv-body::-webkit-scrollbar{display:none}
+#pv .pv-status{position:absolute;top:0;left:0;right:0;height:32px;padding:11px 26px 0;display:flex;justify-content:space-between;font-weight:600;font-size:12px;z-index:4;pointer-events:none}
+#pv .pv-status.dark{color:#EEF1EA}
+#pv .pv-h{font-family:"PS Newsreader",Georgia,serif;font-weight:500;font-size:29px;letter-spacing:-0.4px;line-height:1.1;margin:10px 0 2px;color:#171915}
+#pv .pv-over{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:#26713B;margin-top:2px}
+#pv .pv-sub{color:#6E6F66;font-size:12px}
+#pv .pv-p{color:#6E6F66;font-size:13px;margin:6px 0 10px}
+#pv .pv-card{background:#fff;border-radius:18px;padding:12px;margin-top:10px;box-shadow:0 1px 2px rgba(23,69,39,.06),0 6px 16px rgba(23,69,39,.06)}
+#pv .pv-tint{background:#EEF6EF;border-radius:18px;padding:12px;margin-top:12px}
+#pv .pv-banner{background:#FDF6E4;border-radius:14px;padding:9px 11px;margin-top:10px;font-size:12px}
+#pv .pv-banner b{color:#9E6C12;display:block;font-size:12px}
+#pv .pv-rc{display:flex;gap:12px;align-items:center}
+#pv .pv-rc b{display:block;font-size:14px}
+#pv .pv-rc span{color:#6E6F66;font-size:12px}
+#pv .pv-team{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:#6E6F66}
+#pv .pv-avs{display:flex}
+#pv .pv-av{width:24px;height:24px;border-radius:50%;background:#D9ECDC;color:#1D5A30;font-size:9.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;margin-right:-5px;border:2px solid #fff}
+#pv .pv-av.ok{box-shadow:inset 0 -3px 0 #368A4B}
+#pv .pv-av.big{width:32px;height:32px;font-size:11px;margin-right:0;border:0}
+#pv button{font-family:inherit;cursor:pointer}
+#pv .pv-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:999px;background:#26713B;color:#fff;font-size:14px;font-weight:600;padding:11px;margin-top:12px;box-shadow:0 6px 14px rgba(38,113,59,.28)}
+#pv .pv-btn2{display:block;width:100%;border:0;border-radius:999px;background:#fff;color:#26713B;font-size:13px;font-weight:600;padding:9px;margin-top:8px}
+#pv .pv-black{display:block;width:100%;border:0;border-radius:999px;background:#000;color:#fff;font-size:14px;font-weight:600;padding:12px;margin-top:14px}
+#pv .pv-lbl{color:#6E6F66;font-size:12px;margin:16px 4px 6px;display:flex;justify-content:space-between}
+#pv .pv-group{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(23,69,39,.06)}
+#pv .pv-row{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(23,25,21,.08);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;text-align:left}
+#pv .pv-row:last-child{border-bottom:0}
+#pv .pv-rt{flex:1;min-width:0}
+#pv .pv-rt b{display:block;font-size:13.5px;font-weight:600}
+#pv .pv-rt span{display:block;color:#6E6F66;font-size:11.5px}
+#pv .pv-key{background:#EEF6EF;color:#1D5A30;font-weight:600;font-size:11.5px;min-width:26px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+#pv .pv-chk{width:20px;height:20px;border-radius:50%;border:1.5px solid #BEBDB1;flex:0 0 20px}
+#pv .pv-chk.on{background:#368A4B;border-color:#368A4B}
+#pv .pv-tag{display:inline-block;font-size:9.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:999px;border:1px solid #86C092;color:#26713B;margin-top:2px}
+#pv .pv-tag.band{border-color:#E3AE3F;color:#9E6C12}
+#pv .pv-tag.mine{border-color:#BEBDB1;color:#51534B}
+#pv .pv-date{flex:0 0 38px;text-align:center;line-height:1.05}
+#pv .pv-date small{display:block;font-size:10px;color:#6E6F66;text-transform:uppercase}
+#pv .pv-date b{font-size:18px}
+#pv .pv-search{background:#ECEBE3;border-radius:12px;padding:8px 10px;color:#93938A;font-size:13px;margin-top:8px}
+#pv .pv-chips{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+#pv .pv-chip{flex:0 0 auto;border:1px solid rgba(23,25,21,.16);background:#fff;color:#171915;border-radius:999px;padding:5px 11px;font-size:12px}
+#pv .pv-chip.on{background:#26713B;border-color:#26713B;color:#fff}
+#pv .pv-seg{display:flex;background:#ECEBE3;border-radius:11px;padding:2px;margin-top:10px}
+#pv .pv-seg button{flex:1;border:0;background:none;border-radius:9px;padding:6px 4px;font-size:12px;color:#171915}
+#pv .pv-seg button.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#pv .pv-plusbtn{position:absolute;right:14px;top:40px;width:32px;height:32px;border-radius:50%;border:0;background:#EEF6EF;color:#26713B;font-size:20px;line-height:1}
+#pv .pv-bar{height:6px;border-radius:3px;background:#ECEBE3;margin:8px 0 6px;overflow:hidden}
+#pv .pv-bar i{display:block;height:100%;width:27%;background:#368A4B}
+#pv .pv-a{border:0;background:none;color:#26713B;font-weight:600;font-size:12.5px;padding:2px 0}
+#pv .pv-tabs{position:absolute;left:12px;right:12px;bottom:14px;height:56px;border-radius:999px;background:rgba(251,251,247,.94);box-shadow:0 8px 24px rgba(10,31,18,.14),0 0 0 1px rgba(23,25,21,.06);display:flex;padding:4px;z-index:3}
+#pv .pv-tabs button{flex:1;border:0;background:none;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:600;color:#171915}
+#pv .pv-tabs button.on{background:rgba(23,25,21,.06);color:#26713B}
+#pv .pv-welcome{position:absolute;inset:0;background:#174527;color:#F5F4EE;padding:70px 24px 30px;display:flex;flex-direction:column}
+#pv .pv-wm{font-family:"PS Newsreader",Georgia,serif;font-size:22px;color:#A6E3A9;display:flex;align-items:center;gap:8px}
+#pv .pv-hero{font-family:"PS Newsreader",Georgia,serif;font-size:34px;line-height:1.08;letter-spacing:-0.5px;margin-top:26px}
+#pv .pv-welcome p{color:#B4D9BA;font-size:13.5px;margin-top:12px}
+#pv .pv-white{border:0;border-radius:999px;background:#fff;color:#000;font-size:15px;font-weight:600;padding:14px;width:100%}
+#pv .pv-wlink{border:0;background:none;color:#A6E3A9;font-size:14px;font-weight:600;padding:12px;width:100%}
+#pv .pv-back{border:0;background:none;color:#26713B;font-size:14px;padding:4px 0}
+#pv .pv-opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;padding:13px;margin-top:10px;color:inherit;box-shadow:0 1px 2px rgba(23,69,39,.06),0 6px 16px rgba(23,69,39,.05)}
+#pv .pv-opt b{display:block;font-size:15px}
+#pv .pv-opt span{display:block;color:#6E6F66;font-size:12px;margin-top:2px}
+#pv .pv-ico{flex:0 0 36px;height:36px;border-radius:11px;background:#EEF6EF;color:#26713B;display:flex;align-items:center;justify-content:center}
+#pv .pv-field{margin-top:12px}
+#pv .pv-field small{display:block;font-size:12px;color:#6E6F66;margin-bottom:4px}
+#pv .pv-field div{background:#fff;border:1px solid rgba(23,25,21,.16);border-radius:12px;padding:9px 11px;font-size:14px;display:flex;justify-content:space-between}
+#pv .pv-check{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:13px}
+#pv .pv-check i{width:18px;height:18px;border-radius:5px;background:#26713B;display:inline-block}
+#pv .pv-code{font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:500;letter-spacing:1px}
+#pv .pv-post .pv-who{display:flex;gap:8px;align-items:center}
+#pv .pv-post .pv-who b{display:block;font-size:13.5px}
+#pv .pv-post .pv-who span{display:block;font-size:11px;color:#6E6F66}
+#pv .pv-kind{font-size:10px;font-weight:600;letter-spacing:.06em;margin-top:8px;color:#9E6C12}
+#pv .pv-kind.pr{color:#3B7DA6}
+#pv .pv-kind.nt{color:#51534B}
+#pv .pv-post p{margin:4px 0 0;font-size:13.5px}
+#pv .pv-pin{box-shadow:inset 0 0 0 1.5px #E3AE3F}
+#pv .pv-stage{position:absolute;inset:0;background:#0B120E;color:#EEF1EA;padding:44px 18px 20px}
+#pv .pv-hold{border:0;border-radius:999px;background:#223128;color:#EEF1EA;font-size:12px;padding:6px 12px}
+#pv .pv-stage .pv-over{color:#7DD38A;margin-top:16px}
+#pv .pv-stage .pv-h{color:#EEF1EA;font-size:24px}
+#pv .pv-stage .l{margin-top:14px;font-size:15px;line-height:1}
+#pv .pv-stage .c{display:inline-block;white-space:pre}
+#pv .pv-stage .c i{display:block;font-style:normal;font-weight:700;color:#7DD38A;font-size:13.5px;height:17px}
+#pv .pv-next{position:absolute;left:18px;right:18px;bottom:24px;color:#A3ADA5;font-size:12px;border-top:1px solid rgba(238,241,234,.1);padding-top:10px}
+#pv .pv-scrim{position:absolute;inset:0;background:rgba(10,31,18,.32);z-index:5;border:0;width:100%}
+#pv .pv-sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:16px 16px 26px;z-index:6;max-height:82%;overflow-y:auto}
+#pv .pv-sheet .pv-sh{display:flex;justify-content:space-between;align-items:center}
+#pv .pv-sheet .pv-sh b{font-size:17px}
+#pv .pv-sheet ul{margin:8px 0 0;padding-left:18px;font-size:13px}
+#pv .pv-price{display:flex;justify-content:space-between;align-items:center;width:100%;border:1.5px solid rgba(23,25,21,.12);background:#fff;color:inherit;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;text-align:left}
+#pv .pv-price.on{border-color:#26713B;background:#EEF6EF}
+#pv .pv-price span{color:#6E6F66;font-size:11.5px}
+#pv .pv-new{font-size:9.5px;font-weight:700;color:#fff;background:#26713B;border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+#pv .pv-side{flex:1 1 280px;min-width:240px}
+#pv .pv-ctl{margin-bottom:14px}
+#pv .pv-ctl-label{color:var(--fg-2);margin-bottom:6px}
+#pv .pv-sw{display:flex;flex-wrap:wrap;gap:6px}
+#pv .pv-sw button{border:1px solid var(--line-2);background:var(--bg-1);color:var(--fg-1);border-radius:8px;padding:6px 10px;font-size:12.5px}
+#pv .pv-sw button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-dim)}
+#pv .pv-restart{border:1px solid var(--line-2);background:var(--bg-1);color:var(--fg-1);border-radius:8px;padding:6px 10px;font-size:12.5px}
+#pv .pv-notes{margin-top:16px;border-top:1px solid var(--line-1);padding-top:12px}
+#pv .pv-notes-h{font-weight:600}
+#pv .pv-notes p{margin:4px 0 0;color:var(--fg-2)}
+</style>
+</head>
+<body>
+<main>
+<h1>Play Skillfully wireframe</h1>
+<p class="lead">Direction B: your own songs, any number of bands and churches, and one Lineup showing what is next in all of them. Tap through the phone, switch who is using it, or jump to a screen. Numbers are the screen numbers in <a href="../PRD.md">PRD</a> section 7.3; the brief for the design team is <a href="../DESIGN-BRIEF.md">DESIGN-BRIEF.md</a>.</p>
+<div id="pv">
+  <div class="pv-phone"><div class="pv-scr" id="pv-scr"><div class="pv-body"><p>The wireframe draws when its script runs.</p></div></div></div>
+  <div class="pv-side">
+    <div class="pv-ctl"><div class="pv-ctl-label">Who is using it (sample people, not a setting)</div>
+      <div class="pv-sw" data-ctl="aud"><button type="button" data-v="me">Just me</button><button type="button" data-v="band">A band</button><button type="button" data-v="church">A church</button><button type="button" data-v="both">Band and church</button></div></div>
+    <button type="button" class="pv-restart" data-restart="1">Start from Welcome</button>
+    <div class="pv-notes"><div class="pv-notes-h" id="pv-nh"></div><p id="pv-nt"></p></div>
+    <div class="pv-notes">
+      <div class="pv-ctl"><div class="pv-ctl-label">First run</div><div class="pv-sw">
+        <button type="button" data-key="welcome" data-jump='{"scr": "welcome"}'>1 Welcome</button>
+        <button type="button" data-key="choose" data-jump='{"scr": "choose"}'>2 How will you play?</button>
+        <button type="button" data-key="band-new" data-jump='{"scr": "band-new"}'>24 Start your band</button>
+        <button type="button" data-key="church-new" data-jump='{"scr": "church-new"}'>3 Create a church</button>
+        <button type="button" data-key="join" data-jump='{"scr": "join"}'>4 Join a group</button>
+        <button type="button" data-key="invite-band" data-jump='{"scr": "invite-band"}'>5 Invite</button>
+      </div></div>
+      <div class="pv-ctl"><div class="pv-ctl-label">First tab</div><div class="pv-sw">
+        <button type="button" data-key="home-me" data-jump='{"aud": "me"}'>25 Practice · Just me</button>
+        <button type="button" data-key="home-band" data-jump='{"aud": "band"}'>26 Next gig · a band</button>
+        <button type="button" data-key="home-church" data-jump='{"aud": "church"}'>6 This Sunday · a church</button>
+        <button type="button" data-key="home-both" data-jump='{"aud": "both"}'>27 Lineup · band and church</button>
+        <button type="button" data-key="stage" data-jump='{"aud": "band", "scr": "stage"}'>9 Stage mode</button>
+      </div></div>
+      <div class="pv-ctl"><div class="pv-ctl-label">Library, Tools and Plus</div><div class="pv-sw">
+        <button type="button" data-key="library" data-jump='{"aud": "both", "scr": "library"}'>10 Library</button>
+        <button type="button" data-key="add" data-jump='{"aud": "both", "scr": "library", "sh": "add"}'>10 Add song</button>
+        <button type="button" data-key="tools" data-jump='{"aud": "both", "scr": "tools"}'>15 to 17 Tools</button>
+        <button type="button" data-key="plus" data-jump='{"aud": "me", "sh": "plus"}'>34 Plus</button>
+      </div></div>
+      <div class="pv-ctl"><div class="pv-ctl-label">Groups</div><div class="pv-sw">
+        <button type="button" data-key="groups-both" data-jump='{"aud": "both", "scr": "groups"}'>32 Groups</button>
+        <button type="button" data-key="groups-me" data-jump='{"aud": "me", "scr": "groups"}'>32 Groups · Just me</button>
+        <button type="button" data-key="group-band" data-jump='{"aud": "both", "scr": "groups", "grp": "band", "seg": "Feed"}'>18 Feed · band</button>
+        <button type="button" data-key="group-church" data-jump='{"aud": "church", "scr": "groups", "seg": "Feed"}'>18 Feed · church</button>
+        <button type="button" data-key="group-band" data-jump='{"aud": "both", "scr": "groups", "grp": "band", "seg": "Schedule"}'>20 Schedule · band</button>
+        <button type="button" data-key="group-band" data-jump='{"aud": "both", "scr": "groups", "grp": "band", "seg": "Members"}'>21 Members · band</button>
+        <button type="button" data-key="leave" data-jump='{"aud": "both", "scr": "groups", "grp": "band", "seg": "Members", "sh": "leave"}'>33 Leave a group</button>
+      </div></div>
+    </div>
+  </div>
+</div>
+<footer>Sample people and public-domain songs only. Ruth Jansen plays drums in Riverside Church's Sunday band and in The Wanderers, an invented band. The first tab's name follows the group: Practice for Just me, Gigs for a band, Sunday for a church, and Lineup for two or more groups. Nothing here is built.</footer>
+</main>
+<script>(function(){var e={aud:"both",tab:"follow",scr:"home",sh:null,grp:null,seg:"Feed",chip:"All",to:"Mine"},f=document.getElementById("pv"),G=document.getElementById("pv-scr"),I=document.getElementById("pv-nh"),x=document.getElementById("pv-nt"),b=[["Wayfaring Stranger","Traditional","Em","4/4 \xB7 72 BPM","mine"],["Scarborough Fair","Traditional","Am","3/4 \xB7 96 BPM","mine"],["Down to the River to Pray","Traditional","D","4/4 \xB7 80 BPM","band"],["House of the Rising Sun","Traditional","Am","6/8 \xB7 76 BPM","band"],["When the Saints Go Marching In","Traditional","F","4/4 \xB7 160 BPM","band"],["Holy, Holy, Holy","Reginald Heber","D","4/4 \xB7 92 BPM","church"],["Be Thou My Vision","Traditional Irish","D","3/4 \xB7 84 BPM","church"],["It Is Well with My Soul","Horatio Spafford","C","4/4 \xB7 76 BPM","church"],["Amazing Grace","John Newton","G","3/4 \xB7 72 BPM","starter"],["Come Thou Fount","Robert Robinson","D","3/4 \xB7 90 BPM","starter"]],k={mine:"Mine",band:"The Wanderers",church:"Riverside",starter:"Starter"},H={Mine:"mine","The Wanderers":"band",Riverside:"church",Starter:"starter"},B={me:["mine","starter"],band:["band","mine","starter"],church:["church","mine","starter"],both:["mine","band","church","starter"]},J={home:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',library:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.4-.9 3.1 14.6-3.4.9z"/>',tools:'<path d="M3 12h1M7 8v8M11 4v16M15 7v10M19 10v4"/>',groups:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',band:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',church:'<path d="M12 2v6M9 5h6M5 22V12l7-4 7 4v10M10 22v-5h4v5"/>'};function v(n,a){return a=a||20,'<svg width="'+a+'" height="'+a+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+J[n]+"</svg>"}var j='<svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="#fff"/></svg>';function V(){return e.tab==="lineup"?"Lineup":e.tab==="home"?"Home":{me:"Practice",band:"Gigs",church:"Sunday",both:"Lineup"}[e.aud]}function o(n,a){return(a?'<div class="pv-over">'+a+"</div>":"")+'<div class="pv-h">'+n+"</div>"}function E(n,a){var r=125.7,t=r*n/a;return'<svg width="52" height="52" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="20" fill="none" stroke="#ECEBE3" stroke-width="5"/><circle cx="25" cy="25" r="20" fill="none" stroke="#368A4B" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+t.toFixed(1)+" "+r+'" transform="rotate(-90 25 25)"/><text x="25" y="29" text-anchor="middle" font-weight="600" style="fill:#171915;font-size:12px">'+n+"/"+a+"</text></svg>"}function Y(n){for(var a=0;a<b.length;a++)if(b[a][0]===n)return b[a]}function C(n,a,r){return'<div class="pv-row"><div class="pv-rt"><b>'+n[0]+"</b><span>"+n[1]+" \xB7 "+n[3]+"</span>"+(r?'<span class="pv-tag '+n[4]+'">'+k[n[4]]+"</span>":"")+'</div><span class="pv-key">'+n[2]+"</span>"+(a===void 0?"":'<span class="pv-chk'+(a?" on":"")+'"></span>')+"</div>"}function g(n,a){return'<div class="pv-group">'+n.map(function(r,t){return C(Y(r),a[t])}).join("")+"</div>"}function c(n){return'<div class="pv-lbl">'+n+"</div>"}function d(n,a,r,t,s){return'<div class="pv-row"><div class="pv-date"><small>'+n+"</small><b>"+a+'</b></div><div class="pv-rt"><b>'+r+"</b><span>"+t+'</span></div><span class="pv-tag '+s.toLowerCase()+'">'+s+"</span></div>"}function O(n){return'<div class="pv-avs">'+n.map(function(a){return'<span class="pv-av'+(a[1]?" ok":"")+'">'+a[0]+"</span>"}).join("")+"</div>"}function i(n,a,r,t){return'<button class="'+(r||"pv-btn2")+'" data-go="'+n+'"'+(t||"")+">"+a+"</button>"}var y='<button class="pv-btn" data-go="stage">'+j+" Start stage mode</button>",w='<div class="pv-tint"><b>Play with others</b><div class="pv-sub">Start a band or a church team, or join one with a code. Joining is always free.</div>'+i("band-new","Start a band")+i("church-new","Create a church team")+i("join","Join with a code")+"</div>";function R(n,a,r,t,s,u,h,p,A){return o(n,a)+'<div class="pv-banner"><b>'+r[0]+"</b>"+r[1]+'</div><div class="pv-card"><div class="pv-rc">'+E(t,s)+"<div><b>"+(s-t)+" songs left to practise</b><span>"+u+'</span></div></div><div class="pv-team">'+O(h)+"<span>"+p+"</span></div>"+y+"</div>"+A}var K={me:function(){return o("Practice","Your songs")+'<div class="pv-card"><b>8 of 30 free songs</b><div class="pv-bar"><i></i></div><button class="pv-a" data-sh="plus">More with Plus</button></div>'+c("Keep practising")+g(["Wayfaring Stranger","Scarborough Fair","Amazing Grace"],[1,0,0])+c("Setlists")+'<div class="pv-card"><div class="pv-rt"><b>Open mic, Friday</b><span>5 songs \xB7 about 20 minutes</span></div>'+y+"</div>"+w},band:function(){return R("Next gig","Friday 6 November \xB7 20:30",["From Sam","Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes."],4,9,"The Wanderers \xB7 you're on drums",[["SM",1],["LS",1],["BR",0],["RJ",0]],"2 of 4 ready",c("Set 1 \xB7 5 songs")+g(["Down to the River to Pray","House of the Rising Sun"],[1,0])+c("Set 2 \xB7 4 songs")+g(["When the Saints Go Marching In"],[0]))},church:function(){return R("This Sunday","Sunday 8 November \xB7 10:00",["From Anna","Run-through at 9:15. Ruth, the click is on in-ears this week."],2,5,"Sunday band \xB7 you're on drums",[["AV",1],["DB",1],["RJ",0],["MB",1],["ED",0]],"3 of 5 teammates ready",c("Setlist \xB7 5 songs")+g(["Holy, Holy, Holy","Come Thou Fount","Be Thou My Vision","It Is Well with My Soul","Amazing Grace"],[1,1,0,0,0]))},both:function(){return o("Lineup","This week")+'<div class="pv-card"><div class="pv-over">Friday 6 November \xB7 20:30 \xB7 Gig</div><div class="pv-rc">'+E(4,9)+"<div><b>The Wanderers at De Kroeg</b><span>5 songs left \xB7 you're on drums</span></div></div>"+y+"</div>"+c("Coming up")+'<div class="pv-group">'+d("Sun","8","This Sunday","Riverside Church \xB7 drums \xB7 3 of 5 ready","Church")+d("Tue","10","Rehearsal","The Wanderers \xB7 Studio 3","Band")+d("Sun","15","Service","Riverside Church \xB7 not scheduled","Church")+d("Sat","21","Gig: a wedding","The Wanderers \xB7 Amersfoort","Band")+"</div>"}};function P(n,a,r){return'<div class="pv-chips">'+n.map(function(t){return'<button class="pv-chip'+(t===a?" on":"")+'" data-'+r+'="'+t+'">'+t+"</button>"}).join("")+"</div>"}function U(){var n=["All"].concat(B[e.aud].map(function(t){return k[t]}));n.indexOf(e.chip)<0&&(e.chip="All");var a=H[e.chip],r=b.filter(function(t){return B[e.aud].indexOf(t[4])>=0&&(!a||t[4]===a)});return'<button class="pv-plusbtn" data-sh="add" aria-label="Add song">+</button>'+o("Library")+'<div class="pv-search">Title, artist or key</div>'+P(n,e.chip,"chip")+c(r.length+" songs")+'<div class="pv-group">'+r.map(function(t){return C(t,void 0,1)}).join("")+"</div>"}function m(n,a,r,t,s,u,h,p){return'<div class="pv-card pv-post'+(h?" pv-pin":"")+'"><div class="pv-who"><span class="pv-av big">'+n+"</span><div><b>"+a+"</b><span>"+r+'</span></div></div><div class="pv-kind '+s+'">'+t+"</div><p>"+u+"</p>"+(p||"")+"</div>"}function z(n){return'<div class="pv-group">'+n.map(function(a){return'<div class="pv-row"><span class="pv-av big">'+a[0]+'</span><div class="pv-rt"><b>'+a[1]+"</b><span>"+a[2]+"</span></div></div>"}).join("")+"</div>"}function L(n){var a=n==="band",r="";return e.seg==="Feed"&&(r=a?m("SM","Sam Mulder","Leader \xB7 Guitar \xB7 2h","PINNED \xB7 ANNOUNCEMENT","","Load-in at 19:00 on Friday. Bring the small kit.",1)+m("LS","Lotte Smit","Vocals \xB7 Yesterday","NOTE","nt","New intro for Rising Sun: four bars of guitar alone, then all in."):m("AV","Anna Visser","Leader \xB7 Acoustic guitar \xB7 1h","PINNED \xB7 ANNOUNCEMENT","","Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.",1)+m("ED","Esther de Vries","Vocals \xB7 3h","PRAYER REQUEST","pr","Please pray for my mum's surgery on Thursday.",0,'<div class="pv-sub">Pray \xB7 5 \xB7 Expires 2 Dec</div>')),e.seg==="Schedule"&&(r='<div class="pv-group">'+(a?d("Fri","6","Gig at De Kroeg","2 sets \xB7 you: drums","Band")+d("Tue","10","Rehearsal","Studio 3 \xB7 you: drums","Band")+d("Sat","21","Gig: a wedding","Amersfoort \xB7 1 set","Band"):d("Sun","8","Service","You: drums \xB7 setlist published","Church")+d("Sun","15","Service","Not scheduled","Church"))+"</div>"),e.seg==="Members"&&(r=z(a?[["SM","Sam Mulder","Leader \xB7 Guitar"],["LS","Lotte Smit","Vocals"],["BR","Bram","Bass"],["RJ","Ruth Jansen (you)","Drums"]]:[["AV","Anna Visser","Leader \xB7 Acoustic guitar"],["DB","Daniel Bakker","Keys"],["RJ","Ruth Jansen (you)","Drums"],["ED","Esther de Vries","Vocals"]])+'<button class="pv-btn2 pv-leave" data-sh="leave">Leave '+(a?"The Wanderers":"Riverside Church")+"</button>"),(e.aud==="both"?i("groups","\u2039 Groups","pv-back"):"")+o(a?"The Wanderers":"Sunday band")+'<div class="pv-sub">'+(a?"Band \xB7 4 people":"Riverside Church")+'</div><div class="pv-seg">'+["Feed","Schedule","Members"].map(function(t){return'<button class="'+(t===e.seg?"on":"")+'" data-seg="'+t+'">'+t+"</button>"}).join("")+"</div>"+r}function S(n,a,r,t,s){return'<button class="pv-opt" data-go="'+n+'"'+(s||"")+'><span class="pv-ico">'+v(a)+"</span><span><b>"+r+"</b><span>"+t+"</span></span></button>"}function $(){return e.aud==="band"||e.aud==="church"?L(e.aud):e.grp?L(e.grp):e.aud==="me"?o("Groups")+w:o("Groups")+'<button class="pv-opt" data-grp="band"><span class="pv-ico">'+v("band")+'</span><span><b>The Wanderers</b><span>Band \xB7 4 people \xB7 drums</span></span></button><button class="pv-opt" data-grp="church"><span class="pv-ico">'+v("church")+"</span><span><b>Riverside Church</b><span>Church \xB7 Sunday band \xB7 drums</span></span></button>"+w}function q(){var n=e.aud==="me"?0:e.aud==="church"?2:1,a=[["Song 1 of 5","Wayfaring Stranger",["[Em]I am a poor way[Am]faring [Em]stranger,","[Em]Travelling through this [B7]world of [Em]woe"],"Scarborough Fair"],["Set 1 \xB7 song 1 of 5","Down to the River to Pray",["[D]As I went [G]down in the [D]river to pray,","[D]Studying a[A]bout that good old way"],"House of the Rising Sun"],["Song 1 of 5","Holy, Holy, Holy",["[D]Holy, holy, [Bm]holy! [G]Lord God Al[D]mighty!","Early in the [A]morning our [D]song shall rise"],"Come Thou Fount"]][n];function r(t){return'<div class="l">'+t.replace(/^([^\[]+)/,"[ ]$1").replace(/\[([^\]]+)\]([^\[]*)/g,function(s,u,h){return'<span class="c"><i>'+u+"</i>"+(h||" ")+"</span>"})+"</div>"}return'<div class="pv-stage">'+i("home","Hold to exit","pv-hold")+'<div class="pv-over">'+a[0]+'</div><div class="pv-h">'+a[1]+"</div>"+a[2].map(r).join("")+'<div class="pv-next">Next: '+a[3]+"</div></div>"}function l(n,a){return'<div class="pv-field"><small>'+n+"</small><div>"+a+"</div></div>"}var M='<div class="pv-check"><i></i> I am 16 or older</div>';function N(n,a){return o(n)+'<div class="pv-card"><div class="pv-code">K7Q-4MD</div><div class="pv-sub">Valid for a week.</div><button class="pv-a">Share invite link</button></div>'+i("home","Done","pv-btn",' data-aud="'+a+'"')}var T={welcome:function(){return'<div class="pv-welcome"><div class="pv-wm">'+v("band",22)+'Play Skillfully</div><div class="pv-hero">Your songs, in your key, ready to play.</div><p>Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.</p><div style="flex:1"></div>'+i("choose","Get started","pv-white")+i("join","I have an invite code","pv-wlink")+"</div>"},choose:function(){return i("welcome","\u2039 Back","pv-back")+o("How will you play?")+'<p class="pv-p">You can add a band or a church team later.</p>'+S("home","me","Just me","Your own songs, practice and stage mode. No account needed.",' data-aud="me"')+S("band-new","band","With my band","Shared songs, setlists, gigs and rehearsals.")+S("church-new","church","With my church team","Sunday setlists, the rota and the team feed.")+i("join","Join with a code or link")},"band-new":function(){return i("choose","\u2039 Back","pv-back")+o("Start your band")+l("Band name","The Wanderers")+l("Your part","Drums \u25BE")+M+'<p class="pv-p">Your bandmates join free.</p>'+i("invite-band","Sign in with Apple and start","pv-black")},"church-new":function(){return i("choose","\u2039 Back","pv-back")+o("Create a church")+l("Church name","Riverside Church")+l("Country","Netherlands")+l("CCLI licence (optional)","1234567")+l("First team","Sunday band")+M+i("invite-church","Sign in with Apple and create","pv-black")},"invite-band":function(){return N("Invite your band","band")},"invite-church":function(){return N("Invite your team","church")},join:function(){return i("welcome","\u2039 Back","pv-back")+o("Join with a code")+l("Code","K7Q-4MD")+'<div class="pv-card"><b>The Wanderers \xB7 Band</b><div class="pv-sub">Sam Mulder invited you</div>'+M+"</div>"+i("home","Sign in with Apple and join","pv-black",' data-aud="band"')}};function Q(){var n='<button class="pv-scrim" data-sh="none" aria-label="Close"></button><div class="pv-sheet"><div class="pv-sh"><b>',a='</b><button class="pv-a" data-sh="none">Close</button></div>';if(e.sh==="plus")return n+"Play Skillfully Plus"+a+'<ul><li>Unlimited songs of your own</li><li>Sync and backup on iPhone and iPad</li><li>Group songs never count toward the 30</li></ul><div class="pv-price on"><b>$14.99 once</b><span>Yours to keep, no renewals</span></div><button class="pv-btn">Buy Plus</button><button class="pv-a">Restore purchase</button><p class="pv-p">Churches stay free. Anyone joins any group free.</p></div>';if(e.sh==="leave"){var r=e.aud==="band"||e.grp==="band"?"band":"church",t=r==="band"?"The Wanderers":"Riverside Church";return n+"Leave "+t+"?"+a+'<ul><li>Your own songs stay yours.</li><li>Songs you added stay with the group, as its copies.</li><li>Its songs, dates and feed leave this phone.</li><li>An only leader hands over first, as today.</li></ul><button class="pv-btn pv-red" data-left="'+r+'">Leave</button><p class="pv-p">Join again any time with a new code.</p></div>'}if(e.sh==="add"){var s=["Mine"].concat(e.aud==="band"?["The Wanderers"]:e.aud==="church"?["Riverside"]:e.aud==="both"?["The Wanderers","Riverside"]:[]);s.indexOf(e.to)<0&&(e.to="Mine");var u=function(h,p,A){return'<div class="pv-row"><div class="pv-rt"><b>'+h+(A?'<span class="pv-new">NEW</span>':"")+"</b><span>"+p+"</span></div></div>"};return n+"Add song"+a+c("Add to")+P(s,e.to,"to")+'<div class="pv-group">'+u("Paste chords and lyrics","Chords above the words, from any sheet",1)+u("Type ChordPro","With a live preview and the credits")+u("Import song files",e.to==="Riverside"?"SongSelect PDFs or ChordPro files":"ChordPro files")+u("Combine songs","Sections from two songs, in one key")+'</div><p class="pv-p">'+(e.to==="Mine"?"8 of 30 free songs used.":"Group songs never count toward your 30.")+"</p></div>"}return""}var X={"welcome": ["1 · Welcome", "The new name and promise. Sign in with Apple moves to the steps that share or buy something, so Just me starts at once."], "choose": ["2 · How will you play?", "Three ways to start, plus Join. It replaces Create or join, which offered only Join and Create a church."], "band-new": ["24 · Start your band", "A band name and your part: no country and no CCLI licence. Sign in with Apple happens here."], "church-new": ["3 · Create a church", "The same fields as before; only Sign in with Apple moved here from Welcome."], "invite-band": ["5 · Invite", "A code and a link, valid for a week. The words follow the group."], "invite-church": ["5 · Invite", "A code and a link, valid for a week. The words follow the group."], "join": ["4 · Join a group", "Names the group's kind and who invited you. Joining is free. Groups opens it too, to join another group."], "home-me": ["25 · Practice, for Just me", "Your own songs, your setlists and the free count. Tap More with Plus."], "home-band": ["26 · Next gig, for a band", "The next date in band words: a gig with a place, two sets and ready marks."], "home-church": ["6 · This Sunday, for a church", "As today, with the songs called the setlist. A person in one church only keeps the tabs Sunday, Library, Tools and Team."], "home-both": ["27 · Lineup, for a band and a church", "Every group's coming dates, soonest first. Each date's songs are its setlist."], "leave": ["33 · Leave a group", "Tap Leave to see Lineup, Library and the tabs without that group."], "library": ["10 · Library", "Your songs and every group's songs, with a chip for each. Tap + to add a song."], "tools": ["15 to 17 · Tools", "As today: metronome, tuner and practice player."], "groups-me": ["32 · Groups, for Just me", "Start or join a band or church team later."], "groups-both": ["32 · Groups", "Every group you are in. With one group, this tab opens it and is named Team or Band."], "group-band": ["18, 20, 21 · The Wanderers", "A band's feed, schedule and members. Leave is under Members."], "group-church": ["18, 20, 21 · Sunday band", "The church's Team tab as today, with Leave under Members."], "stage": ["9 · Stage mode", "As today. For a gig it runs through every set. Tap Hold to exit."], "plus": ["34 · Plus", "One purchase of $14.99, with no subscriptions. Buy Plus opens Apple's purchase sheet in the app."], "add": ["10 · Add song", "You choose where the song goes. Paste is new; SongSelect shows only for a church."]};function _(){return e.sh?e.sh:e.scr==="home"?"home-"+e.aud:e.scr==="groups"?e.aud==="band"||e.aud==="church"?"group-"+e.aud:e.grp?"group-"+e.grp:"groups-"+e.aud:e.scr}function D(){var n=/^(home|library|tools|groups)$/.test(e.scr),a;e.scr==="welcome"?a=T.welcome():e.scr==="stage"?a=q():a='<div class="pv-body">'+(T[e.scr]?T[e.scr]():e.scr==="home"?K[e.aud]():e.scr==="library"?U():e.scr==="tools"?o("Tools")+'<div class="pv-card">Metronome, tuner and practice player, as today.</div>':$())+"</div>",a='<div class="pv-status'+(/^(welcome|stage)$/.test(e.scr)?" dark":"")+'"><span>9:41</span><span>\u25CF\u25CF\u25CF</span></div>'+a,n&&(a+='<div class="pv-tabs">'+[["home",V()],["library","Library"],["tools","Tools"],["groups",{me:"Groups",band:"Band",church:"Team",both:"Groups"}[e.aud]]].map(function(t){return'<button class="'+(e.scr===t[0]?"on":"")+'" data-tab="'+t[0]+'">'+v(t[0])+"<span>"+t[1]+"</span></button>"}).join("")+"</div>"),G.innerHTML=a+Q();var r=X[_()]||["",""];I.textContent=r[0],x.textContent=r[1],f.querySelectorAll("[data-jump]").forEach(function(t){var s=JSON.parse(t.getAttribute("data-jump"));t.setAttribute("aria-pressed",t.getAttribute("data-key")===_()&&(!s.seg||s.seg===e.seg)?"true":"false")}),f.querySelectorAll("[data-ctl] button").forEach(function(t){t.setAttribute("aria-pressed",t.getAttribute("data-v")===e[t.parentNode.getAttribute("data-ctl")]?"true":"false")})}f.addEventListener("click",function(n){var a=n.target.closest("button");if(!(!a||!f.contains(a))){var r=function(s){return a.getAttribute("data-"+s)},t=a.parentNode.getAttribute("data-ctl");if(r("jump")){Object.assign(e,{sh:null,grp:null,seg:"Feed",chip:"All",to:"Mine",scr:"home"},JSON.parse(r("jump")));D();return}t&&(e[t]=r("v"),e.grp=null,e.sh=null,/^(home|library|tools|groups|stage)$/.test(e.scr)||(e.scr="home")),r("restart")&&(e.scr="welcome",e.sh=null),r("aud")&&(e.aud=r("aud")),r("go")&&(e.scr=r("go"),e.sh=null,e.scr!=="groups"&&(e.grp=null)),r("tab")&&(e.scr=r("tab"),e.sh=null,e.grp=null,e.seg="Feed"),r("grp")&&(e.grp=r("grp"),e.seg="Feed"),["chip","seg","to"].forEach(function(s){r(s)&&(e[s]=r(s))}),r("sh")&&(e.sh=r("sh")==="none"?null:r("sh")),r("left")&&(e.aud=e.aud==="both"?r("left")==="band"?"church":"band":"me",e.sh=null,e.grp=null,e.scr="home"),D()}}),D()})();</script>
+</body>
+</html>

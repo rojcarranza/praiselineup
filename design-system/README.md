@@ -6,6 +6,8 @@ The design team's design system for the Praise Everywhere iPhone and iPad app. E
 - Zip SHA-256: `02183ea14ebf1f87be0564e7251a9bf5a53686d18b364018221da402a563c2ac`
 - Start with the team's own guide, [`delivered/readme.md`](delivered/readme.md): brand, voice, visual rules, iconography and the UX decisions that differ from the [PRD](../docs/PRD.md).
 
+**Rebrand, 2 November 2026.** The app is now Play Skillfully, for a solo player, a band or a church team. The team is asked to redesign on top of this system: [`docs/DESIGN-BRIEF.md`](../docs/DESIGN-BRIEF.md) says what to deliver. Until the new zip arrives, `delivered/` stays as it is, including the Praise Everywhere logo and the screen map in `delivered/github.md`, which predates PRD screens 24 to 34.
+
 The delivered files sit one folder down because the team's `readme.md` and this `README.md` would be the same file on macOS.
 
 ## What it contains
