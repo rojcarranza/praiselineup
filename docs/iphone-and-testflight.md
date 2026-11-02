@@ -2,7 +2,7 @@
 
 There are two ways to get the app onto a phone:
 
-- **Your own iPhone, from this Mac, over a cable.** Xcode builds the app and installs it. Use this to try each update yourself.
+- **Your own iPhone, from this Mac, over Wi-Fi or a cable.** One command builds the latest app, installs it and opens it. Use this to try each update yourself.
 - **TestFlight, for you and other people.** You upload a build to App Store Connect, and testers install it on their own phones with Apple's free TestFlight app, wherever they are.
 
 ## What has been tried on this project
@@ -10,6 +10,8 @@ There are two ways to get the app onto a phone:
 | Step | Status |
 |---|---|
 | Build from `main`, sign with your team, install and open on your iPhone 16 Pro Max over the cable | Done on 2 November 2026. The Mac only reached the phone after a replug and a reset of the Mac's device service. |
+| Build, install and open with `ios/Tools/install_on_iphone.sh` over Wi-Fi, no cable plugged in | INSTALL_RESULT |
+| Pair a phone over Wi-Fi with no cable at all (**Pair Nearby Device…**) | Not tried: your iPhone was paired with the cable first. Apple's page says it works from iOS 27. |
 | Sign in with Apple and an invite link on a real phone | Not confirmed yet. |
 | Anything in TestFlight: app record, archive, upload, testers, review | **Not tried yet.** Part 2 comes from Apple's documentation, not from doing it here. |
 
@@ -28,85 +30,120 @@ These come from `ios/PraiseEverywhere.xcodeproj/project.pbxproj`, `ios/PraiseEve
 
 ---
 
-## Part 1: your own iPhone, over the cable
+## Part 1: your own iPhone, over Wi-Fi or the cable
 
-You need this Mac with Xcode 27.1 or newer, a USB-C cable that carries data (some cables only charge), and your iPhone.
+You need this Mac with Xcode 27.1 or newer, and your iPhone on iOS 27 or later. For the first pairing you also need either the Mac and the phone on the same Wi-Fi network, or a USB-C cable that carries data (some cables only charge).
 
 ### Once: get the Mac and the phone ready
 
 1. **Sign in to Xcode.** Open Xcode, choose **Xcode > Settings > Apple Accounts**, and add the Apple Account that holds your developer membership.
 2. **Update the phone.** On the iPhone, open **Settings > General > Software Update** and install iOS 27 or later. The app does not install on an older iOS.
-3. **Plug the phone straight into the Mac**, not through a hub, and unlock it. When it asks **Trust This Computer?**, tap **Trust** and enter your passcode.
-4. **Open the project.** In Finder, open your copy of the project (on this Mac, `~/Dev/github.com/rojcarranza/praise-everywhere`) and double-click `ios/PraiseEverywhere.xcodeproj`.
-5. **Pair the phone.** In Xcode's toolbar, click the run destination menu (the device name beside the scheme name **PraiseEverywhere**) and choose **Manage Devices…**. Device Hub opens. Select your iPhone in the sidebar and click **Pair** if it shows.
-6. **Turn on Developer Mode.** On the iPhone, open **Settings > Privacy & Security > Developer Mode** and turn it on. Tap **Restart**. After the restart, confirm with **Enable** and your passcode. The switch only appears once pairing has started in step 5.
-7. **Check signing.** In Xcode's left sidebar, click the blue **PraiseEverywhere** project, then the **PraiseEverywhere** target, then **Signing & Capabilities**. **Automatically manage signing** should be on, with your developer team (`GS774V78F4`). If a **Register** button appears, click it: it adds your phone to your team.
+3. **Open Device Hub.** In Finder, open your copy of the project (on this Mac, `~/Dev/github.com/rojcarranza/praise-everywhere`) and double-click `ios/PraiseEverywhere.xcodeproj`. In Xcode's toolbar, click the run destination menu (the device name beside the scheme name **PraiseEverywhere**) and choose **Manage Devices…**. Device Hub opens.
+4. **Pair the phone**, in one of two ways:
+   - **Over Wi-Fi, with no cable.** Put the phone on the same Wi-Fi network as the Mac and unlock it. In Device Hub, click **+** in the toolbar, choose **Pair Nearby Device…**, choose iPhone at the top of the sheet, and follow the steps on the Mac and on the phone. Tap **Trust** on the phone when it asks. Apple's page says this needs iOS 27 or later. It has not been tried on this project.
+   - **With a cable.** Plug the phone straight into the Mac, not through a hub, and unlock it. When it asks **Trust This Computer?**, tap **Trust** and enter your passcode. Select your iPhone in Device Hub's sidebar and click **Pair** if it shows. Your iPhone 16 Pro Max was paired this way on 2 November 2026.
+5. **Turn on Developer Mode.** On the iPhone, open **Settings > Privacy & Security > Developer Mode** and turn it on. Tap **Restart**. After the restart, confirm with **Enable** and your passcode. The switch only appears once pairing has started in step 4.
+6. **Check signing.** In Xcode's left sidebar, click the blue **PraiseEverywhere** project, then the **PraiseEverywhere** target, then **Signing & Capabilities**. **Automatically manage signing** should be on, with your developer team (`GS774V78F4`). If a **Register** button appears, click it: it adds your phone to your team.
+7. **Run once from Xcode.** Choose your iPhone in the run destination menu and press **Run** (▶). The first run registers the phone with your team and makes a signing profile that includes it. The script below cannot do that part.
 
-The first run registers the phone with your team and makes a signing profile that includes it. That was done for your iPhone 16 Pro Max on 2 November 2026, so you only repeat steps 3 to 7 for a new phone, a phone that was reset, or after an iOS update (Apple asks you to pair again after one).
+That was done for your iPhone 16 Pro Max on 2 November 2026. Repeat steps 3 to 7 for a new phone or a phone that was reset, and steps 3 to 5 after an iOS update: Apple asks you to pair again after one.
 
-### Each update
+### Without the cable
 
-When a change is merged, it is on `main` on GitHub. To put it on your phone:
+Once the phone is paired, the cable can stay unplugged. Apple's Device Hub page says that after pairing, "you can disconnect the physical cable and run apps on the device through Xcode using Wi-Fi with IPv6 enabled on the same network as your Mac." On 2 November 2026 this Mac reached your iPhone over the local network, and the script below installed the app over Wi-Fi.
 
-1. **Get the latest code.** Open `ios/PraiseEverywhere.xcodeproj` as above, choose **Integrate > Pull…**, pick `origin/main`, and click **Pull**. Your copy should be on the `main` branch, as it is unless you changed it. If Pull asks you to sign in to GitHub and you would rather not, use the one line in the box below.
-2. **Plug in and unlock the phone.**
-3. **Choose your iPhone** in the run destination menu.
-4. **Press Run**: the ▶ button, **Product > Run**, or ⌘R. Xcode builds the app, installs it and opens it on the phone. Keep the phone unlocked until the app opens.
-5. **Click Stop** (■) when you are done, or just unplug. The app stays on the phone.
+For Wi-Fi to work:
 
-Each run replaces the copy on the phone and keeps your sign-in and data. A phone holds one copy of the app, so a copy from Xcode and a copy from TestFlight replace each other.
+- **The Mac and the phone are on the same Wi-Fi network.** A guest network, a VPN on either of them, or a network that keeps its devices apart (many hotel and office networks do) can stop the Mac finding the phone.
+- **The network has IPv6 turned on.** Apple asks for it. Most home routers have it on; it was not checked here.
+- **The phone is unlocked when the app opens.** The app installs on a locked phone, but only opens once the phone is unlocked.
 
-After the first pairing over the cable, Xcode can also install over Wi-Fi when the phone and the Mac are on the same network. The cable is the dependable way.
+If the cable is plugged in as well, the Mac may use it instead; you do not choose. The script says which way it used.
 
-<details>
-<summary>Getting the latest code from Terminal instead</summary>
+### Each update: one command
+
+Open **Terminal** (in **Applications > Utilities**) and run:
+
+```sh
+~/Dev/github.com/rojcarranza/praise-everywhere/ios/Tools/install_on_iphone.sh
+```
+
+The script:
+
+1. Finds your iPhone among the phones paired with this Mac, and checks that it can reach it over Wi-Fi or the cable.
+2. Gets the latest `main` from GitHub into a clean copy of its own, in `~/Library/Caches/PraiseEverywhere-iPhone/source`. Anything Xcode or you changed in your copy is left alone and not built.
+3. Builds the app there, signed with your team as Xcode does. The first build takes a few minutes; later ones only redo what changed.
+4. Installs it on the phone and opens it. If the phone is locked, it waits a minute for you to unlock it.
+
+When something stops it, it says in plain words what to do: no paired phone, a phone it cannot reach, Developer Mode off, a build or an install that failed. If it can see the phone but cannot connect, it offers to restart the Mac's device service, which is what opened the connection on 2 November: press Return to let it.
+
+Each run replaces the copy on the phone and keeps your sign-in and data. A phone holds one copy of the app, so a copy from this script, from Xcode and from TestFlight replace each other.
+
+- **More than one paired phone:** add `--phone` and the phone's name or identifier, for example `--phone "Roj's iPhone"`. The script remembers your choice in `~/.config/praise-everywhere/iphone`.
+- **Your own changes:** `--this-copy` builds your copy as it is, changes included, instead of `main` from GitHub.
+- `--help` lists both.
+
+Your copy gets the script itself with the latest code. Get it once with:
 
 ```sh
 git -C ~/Dev/github.com/rojcarranza/praise-everywhere pull
 ```
 
-</details>
+If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project. `git -C ~/Dev/github.com/rojcarranza/praise-everywhere stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
 
-### When Xcode does not see the phone
+### From Xcode instead
 
-Try these in order.
+1. **Get the latest code.** Open `ios/PraiseEverywhere.xcodeproj` as above, choose **Integrate > Pull…**, pick `origin/main`, and click **Pull**. Your copy should be on the `main` branch, as it is unless you changed it.
+2. **Unlock the phone**, on the same Wi-Fi network as the Mac or plugged in.
+3. **Choose your iPhone** in the run destination menu.
+4. **Press Run**: the ▶ button, **Product > Run**, or ⌘R. Xcode builds the app, installs it and opens it on the phone. Keep the phone unlocked until the app opens.
+5. **Click Stop** (■) when you are done. The app stays on the phone.
+
+Unlike the script, Xcode builds your copy as it is, with any edits Xcode made to it.
+
+### When the Mac does not see the phone
+
+The script tries the first steps itself and says which to do. Otherwise, try these in order.
 
 1. Unlock the phone and keep it unlocked.
-2. Unplug and plug in again, straight into the Mac with a data cable. On 2 November the Mac saw no iPhone at all until it was replugged.
-3. If you missed **Trust This Computer?**, unplug, restart the phone, and plug it in again.
-4. Check that **Settings > Privacy & Security > Developer Mode** is on.
-5. Open **Manage Devices…** from the run destination menu and click **Pair** if the phone shows it. After an iOS update the phone has to be paired again.
-6. If Device Hub lists the phone but Xcode will not build to it, or the phone stays "connecting": quit Xcode, unplug the phone, restart the Mac, and try again. Restarting resets the Mac's device service, which is what finally opened the connection on 2 November.
-7. If the phone says **Untrusted Developer**, open **Settings > General > VPN & Device Management**, tap your developer account and trust it.
-8. If the app installs but does not open the first time, connect the phone to the internet and open it again. Apple checks a newly signed app online the first time it opens.
+2. On Wi-Fi, check that the phone and the Mac are on the same network, and turn off a VPN on either of them.
+3. Or plug the phone in, straight into the Mac with a data cable, or unplug it and plug it in again. On 2 November the Mac saw no iPhone at all over the cable until it was replugged.
+4. If you missed **Trust This Computer?**, unplug, restart the phone, and plug it in again.
+5. Check that **Settings > Privacy & Security > Developer Mode** is on.
+6. Open **Manage Devices…** from the run destination menu and click **Pair** if the phone shows it. After an iOS update the phone has to be paired again.
+7. If Device Hub lists the phone but the Mac will not build to it, or the phone stays "connecting": run the script and press Return when it offers to restart the Mac's device service. That reset is what finally opened the connection on 2 November. If that does not help, quit Xcode, restart the phone and the Mac, and try again.
+8. If the phone says **Untrusted Developer**, open **Settings > General > VPN & Device Management**, tap your developer account and trust it.
+9. If the app installs but does not open the first time, connect the phone to the internet and open it again. Apple checks a newly signed app online the first time it opens.
 
 ### How long your copy keeps working
 
 - A **free** Apple Account (a "Personal Team" in Xcode) makes copies that stop opening after **7 days**.
-- Praise Everywhere is signed with your **paid** membership team, `GS774V78F4`, so that 7-day limit does not apply. Apple's pages do not say how long a paid team's copy lasts. If the app ever stops opening, plug in and press Run: Xcode renews the signing and installs again.
+- Praise Everywhere is signed with your **paid** membership team, `GS774V78F4`, so that 7-day limit does not apply. Apple's pages do not say how long a paid team's copy lasts. If the app ever stops opening, run the script again: the build renews the signing and installs again.
 
 <details>
-<summary>The whole cable install from Terminal instead</summary>
+<summary>What the script runs</summary>
 
-Find the phone's identifier once (the long code in the Identifier column):
+Find the phone's identifier (the long code in the Identifier column):
 
 ```sh
 xcrun devicectl list devices
 ```
 
-Then, for each update, with `<phone>` replaced by that identifier:
+Then, with `<phone>` replaced by that identifier and `~/Library/Caches/PraiseEverywhere-iPhone/source` holding a clone of the project on `main`:
 
 ```sh
-cd ~/Dev/github.com/rojcarranza/praise-everywhere && git pull
-xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere \
-  -destination 'platform=iOS,id=<phone>' -derivedDataPath /tmp/pe-phone \
-  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+cd ~/Library/Caches/PraiseEverywhere-iPhone/source && git fetch origin main && git checkout --detach FETCH_HEAD
+xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -configuration Debug \
+  -destination generic/platform=iOS -derivedDataPath ~/Library/Caches/PraiseEverywhere-iPhone \
+  -allowProvisioningUpdates build
 xcrun devicectl device install app --device <phone> \
-  /tmp/pe-phone/Build/Products/Debug-iphoneos/PraiseEverywhere.app
-xcrun devicectl device process launch --device <phone> com.rojcarranza.praiseeverywhere
+  ~/Library/Caches/PraiseEverywhere-iPhone/Build/Products/Debug-iphoneos/PraiseEverywhere.app
+xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.praiseeverywhere
 ```
 
-If the phone is listed but the build cannot reach it, this resets the Mac's device service without a restart (macOS starts it again on its own):
+The build is for any iPhone rather than for your phone, so it does not need the phone until the install. That is also why it cannot register a new phone, as Xcode's first Run does.
+
+If the phone is listed but the Mac cannot connect to it, this resets the Mac's device service without a restart (macOS starts it again on its own). It interrupts Xcode's connections to phones for a moment:
 
 ```sh
 pkill -f CoreDeviceService
@@ -206,10 +243,10 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 Read on 2 November 2026. Apple changes these pages; when a rule here and Apple's page disagree, Apple's page wins.
 
-Phone over the cable:
+Phone over Wi-Fi or the cable:
 
 - [Running your app on simulated or physical devices](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices): signing in, choosing the phone, Run, registering the phone.
-- [Managing your simulated and physical devices in Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub): Trust, pairing by cable and by Wi-Fi, pairing again after an iOS update.
+- [Managing your simulated and physical devices in Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub): Trust, pairing by cable, pairing over Wi-Fi with **Pair Nearby Device…** from iOS 27, running over Wi-Fi with IPv6 after pairing, pairing again after an iOS update.
 - [Enabling Developer Mode on a device](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 - [Developer account overview](https://developer.apple.com/support/compare-memberships/): a Personal Team's 7-day limit.
 - [Provisioning profile updates](https://developer.apple.com/help/account/provisioning-profiles/provisioning-profile-updates/): the online check the first time a newly signed app opens.
