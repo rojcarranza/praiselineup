@@ -48,7 +48,7 @@ struct PEChordChart: View {
             if let again = s.repeatOf {
                 HStack(spacing: 6) {
                     PEIcon(name: "repeat-2", size: size * 0.8, color: PEColor.textSecondary)
-                    Text("\(again) again").font(PEFont.display(size * 0.85, italic: true, relativeTo: .body)).foregroundStyle(PEColor.textSecondary)
+                    Text("\(again) again").font(PEFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PEColor.textSecondary)
                 }
             } else {
                 ForEach(Array(s.lines.enumerated()), id: \.offset) { _, line in lineView(line) }

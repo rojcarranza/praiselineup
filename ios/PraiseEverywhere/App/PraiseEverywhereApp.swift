@@ -56,10 +56,10 @@ struct PraiseEverywhereApp: App {
     }
 }
 
-/// Large titles in Newsreader, inline titles in Figtree, on the linen background.
+/// Large titles in Bricolage Grotesque, inline titles in Figtree, on the linen background.
 enum PENavigationAppearance {
     static func apply() {
-        let large = UIFont(name: "Newsreader-Medium", size: PEText.displayL.token.size)
+        let large = UIFont(name: "BricolageGrotesque-96ptExtraBold", size: PEText.displayL.token.size)
         let inline = UIFont(name: "Figtree-SemiBold", size: PEText.headline.token.size)
         let appearance = UINavigationBarAppearance()
         appearance.configureWithTransparentBackground()

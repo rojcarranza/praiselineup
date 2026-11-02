@@ -113,7 +113,7 @@ final class LineupServerChurchUITests: XCTestCase {
     /// A leader with a new church on the server, on the lineup editor with no songs yet.
     private func leaderOnTheEditor(_ id: String) -> XCUIApplication {
         let app = launch(id, reset: true)
-        wait(app.staticTexts["Practise this Sunday's lineup, together."], 30, "a fresh app opens on Welcome")
+        wait(app.staticTexts["Your songs, in your key, ready to play."], 30, "a fresh app opens on Welcome")
         app.buttons["Create a church instead"].tap()
         wait(app.staticTexts["Create a church"], 30, "signing in leads to Create a church")
         for (name, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
@@ -262,7 +262,7 @@ final class LineupServerChurchUITests: XCTestCase {
 
         // Reopened from This Sunday, the rows are there.
         app.navigationBars.buttons.firstMatch.tap()
-        wait(app.staticTexts["Lineup · 2 songs"], 15, "This Sunday shows the lineup")
+        wait(app.staticTexts["Setlist · 2 songs"], 15, "This Sunday shows the lineup")
         shoot("7-this-sunday")
         let edit = app.buttons["Edit lineup"]
         wait(edit, 10, "This Sunday offers Edit lineup")

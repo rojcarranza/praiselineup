@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The design's text styles. Sizes and weights come from DesignTokens (`--type-*`); faces are the bundled Figtree, Newsreader and JetBrains Mono.
+/// The design's text styles. Sizes and weights come from DesignTokens (`--type-*`); faces are the bundled Bricolage Grotesque (display), Figtree, JetBrains Mono and Newsreader (scripture italics only).
 enum PEText: String, CaseIterable {
     case displayXL = "type-display-xl", displayL = "type-display-l", displayM = "type-display-m", displayS = "type-display-s"
     case title1 = "type-title1", title2 = "type-title2", title3 = "type-title3", headline = "type-headline"
@@ -32,7 +32,7 @@ enum PEText: String, CaseIterable {
 enum PEFont {
     static func faceName(family: PETypeToken.Family, weight: Int, italic: Bool = false) -> String {
         switch family {
-        case .display: italic ? (weight >= 500 ? "Newsreader-MediumItalic" : "Newsreader-Italic") : "Newsreader-Medium"
+        case .display: italic ? (weight >= 500 ? "Newsreader-MediumItalic" : "Newsreader-Italic") : "BricolageGrotesque-96ptExtraBold"
         case .mono: "JetBrainsMono-Medium"
         case .sans:
             switch weight {
@@ -45,7 +45,9 @@ enum PEFont {
     }
 
     static func font(family: PETypeToken.Family, weight: Int, size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .body) -> Font {
-        .custom(faceName(family: family, weight: weight, italic: italic), size: size, relativeTo: relativeTo)
+        let font = Font.custom(faceName(family: family, weight: weight, italic: italic), size: size, relativeTo: relativeTo)
+        // Bricolage Grotesque is one variable file whose default is ExtraBold; the 700 styles ask for the Bold instance.
+        return family == .display && !italic ? font.weight(weight >= 750 ? .heavy : .bold) : font
     }
 
     /// Figtree at any size (for one-off sizes the design gives inside a component).
@@ -54,7 +56,7 @@ enum PEFont {
     }
 
     static func display(_ size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .title) -> Font {
-        font(family: .display, weight: 500, size: size, italic: italic, relativeTo: relativeTo)
+        font(family: .display, weight: italic ? 500 : 800, size: size, italic: italic, relativeTo: relativeTo)
     }
 }
 

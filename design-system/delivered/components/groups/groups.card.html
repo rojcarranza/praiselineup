@@ -1,0 +1,25 @@
+<!-- @dsCard group="Components" viewport="700x620" name="Groups" subtitle="ChoiceCard, GroupTag, GroupChips, DateRow, SetHeader, FreeSongsMeter, PlusSheet, LeaveSheet" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script><style>body{margin:0;padding:20px;background:var(--bg-app);font-family:var(--font-sans)}.g{display:grid;grid-template-columns:1fr 1fr;gap:16px}.c{display:flex;flex-direction:column;gap:10px}.k{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}</style></head><body><div id="r"></div>
+<script type="text/babel">
+const { ChoiceCard, GroupTag, GroupChips, DateRow, SetHeader, FreeSongsMeter, Card, ListGroup, Button } = window.PraiseEverywhereDesignSystem_881344;
+function Demo(){const [c,setC]=React.useState('All');return <div className="g">
+<div className="c"><span className="k">ChoiceCard</span>
+<ChoiceCard icon="user" title="Just me" subtitle="Your own songs, practice and stage mode." />
+<ChoiceCard icon="music-2" title="With my band" subtitle="Shared songs, setlists, gigs." selected accessory="radio" />
+<span className="k">GroupTag</span><div style={{display:'flex',gap:6}}><GroupTag kind="church" /><GroupTag kind="band">The Wanderers</GroupTag><GroupTag kind="mine" /><GroupTag kind="starter" /></div>
+<span className="k">GroupChips</span><GroupChips options={['All','Mine','The Wanderers','Riverside','Starter']} value={c} onChange={setC} />
+</div>
+<div className="c"><span className="k">DateRow</span>
+<div style={{background:'var(--surface-card)',borderRadius:20,boxShadow:'var(--shadow-xs)',overflow:'hidden'}}>
+<DateRow weekday="Fri" day="6" title="De Kroeg" kind="Gig" subtitle="2 sets · you: drums" group="band" groupName="The Wanderers" highlight />
+<DateRow weekday="Sun" day="8" title="This Sunday" kind="Service" subtitle="Riverside · 3 of 5 ready" group="church" last /></div>
+<span className="k">SetHeader</span><SetHeader set={1} count={5} duration="about 45 min" /><SetHeader count={5} />
+<div style={{background:'var(--night-900)',padding:'12px 14px',borderRadius:14}} data-theme="dark"><SetHeader stage set={1} song={1} of={5} /></div>
+<span className="k">FreeSongsMeter</span><Card padding={14}><FreeSongsMeter used={8} onPlus={()=>{}} /></Card><Card padding={14}><FreeSongsMeter used={30} onPlus={()=>{}} /></Card>
+</div></div>}
+ReactDOM.createRoot(document.getElementById('r')).render(<Demo/>);
+</script></body></html>

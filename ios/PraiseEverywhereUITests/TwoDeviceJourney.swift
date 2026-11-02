@@ -38,7 +38,7 @@ final class TwoDeviceJourney: XCTestCase {
     func testPhaseALeaderCreatesTheChurchPublishesTheLineupAndTurnsOnNotifications() throws {
         try phase("A")
         let app = launch(leaderID, name: leaderName, reset: true)
-        wait(app.staticTexts["Practise this Sunday's lineup, together."], 10, "a fresh app opens on Welcome")
+        wait(app.staticTexts["Your songs, in your key, ready to play."], 10, "a fresh app opens on Welcome")
         app.buttons["Create a church instead"].tap()
         wait(app.staticTexts["Create a church"], 20, "signing in leads to Create a church")
         for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
@@ -77,7 +77,7 @@ final class TwoDeviceJourney: XCTestCase {
         wait(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch, 5, "the lineup is published")
         shoot("a3-leader-published")
         app.navigationBars.buttons.firstMatch.tap()
-        wait(app.staticTexts["Lineup · 2 songs"], 10, "This Sunday shows the published lineup")
+        wait(app.staticTexts["Setlist · 2 songs"], 10, "This Sunday shows the published lineup")
         shoot("a4-leader-sunday-lineup")
         app.terminate()
 
@@ -93,7 +93,7 @@ final class TwoDeviceJourney: XCTestCase {
         try phase("B")
         let shared = try loadShared()
         let app = launch(memberID, name: memberName, reset: true, extra: ["-peOpenLink", shared.link])
-        wait(app.staticTexts["Practise this Sunday's lineup, together."], 10, "a fresh app opens on Welcome")
+        wait(app.staticTexts["Your songs, in your key, ready to play."], 10, "a fresh app opens on Welcome")
         app.buttons["Sign in with Apple"].tap()
         wait(app.staticTexts["Riverside Church · Sunday band"], 20, "the invite link opens Join with the leader's church")
         XCTAssertEqual(app.textFields["invite-code"].value as? String, shared.code, "the link's code is in the field")
@@ -101,7 +101,7 @@ final class TwoDeviceJourney: XCTestCase {
         app.buttons["I am 16 or older"].tap()
         app.buttons["Join"].tap()
         wait(app.navigationBars["This Sunday"], 20, "joining lands on This Sunday")
-        let lineup = app.staticTexts["Lineup · 2 songs"]
+        let lineup = app.staticTexts["Setlist · 2 songs"]
         wait(lineup, 45, "the leader's published lineup arrives from the server")
         shoot("b2-member-sunday-synced")
         // The rows' ids are read before any song opens: the open song's dock is also "song-" prefixed on the iPad.

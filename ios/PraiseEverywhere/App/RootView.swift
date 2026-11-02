@@ -102,7 +102,7 @@ struct LaunchRoute {
         if raw == "stage" { return LaunchRoute(section: .sunday, stage: true) }
         if raw == "welcome" { return LaunchRoute(firstRun: .welcome) }
         if raw == "join" { return LaunchRoute(firstRun: .join) }
-        if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment(rawValue: String(raw.dropFirst(6)).capitalized)) }
+        if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment.allCases.first { $0.route == String(raw.dropFirst(6)) }) }
         if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
         if raw == "notifications" { return LaunchRoute(section: .settings, settingsPath: [.notifications]) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }

@@ -16,13 +16,13 @@ function Metronome() {
   const tap = useTap(setBpm);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <SegmentedControl size="sm" options={[{ value: 'Lineup', label: 'This Sunday' }, { value: 'Free', label: 'Free' }]} value={mode} onChange={setMode} />
+      <SegmentedControl size="sm" options={[{ value: 'Lineup', label: window.PE.mode().home }, { value: 'Free', label: 'Free' }]} value={mode} onChange={setMode} />
       <TempoPanel title={lineup ? s.title : 'Free tempo'} feel={lineup ? s.feel : undefined} bpm={bpm} teamBpm={lineup ? s.bpm : undefined} time={time} subdivision={lineup ? s.sub : undefined} countIn={lineup ? s.countIn : undefined}
         playing={on} beat={beat} onToggle={() => setOn(!on)} onTempo={setBpm} onTap={tap} onSaveTeam={lineup && PE.leader ? () => {} : undefined}
         onPrev={lineup ? (i > 0 ? () => setI(i - 1) : null) : undefined} onNext={lineup ? (next ? () => setI(i + 1) : null) : undefined}
         accessory={lineup ? null : <div style={{ width: 200 }}><SegmentedControl size="sm" options={['2/4', '3/4', '4/4', '6/8']} value={free.time} onChange={v => setFree(f => ({ ...f, time: v }))} /></div>} />
       {lineup && <>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '0 6px' }}><span style={{ flex: 1, font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)' }}>Sunday 1 November · tap a song to load it</span></div>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '0 6px' }}><span style={{ flex: 1, font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)' }}>{window.PE.mode().eyebrow.split(' · ')[0]} · tap a song to load it</span></div>
         <Card padding={6}>{PE.songs.map((x, k) => {
           const cur = k === i; const t = tempos[x.id] || x.bpm;
           return <button key={x.id} type="button" onClick={() => setI(k)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '12px 12px', border: 0, borderRadius: 14, cursor: 'pointer', textAlign: 'left',
@@ -43,7 +43,7 @@ function Tuner() {
   const inTune = Math.abs(c) < 4;
   return (
     <Card padding={24} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <div style={{ font: '500 96px/1 var(--font-display)', color: inTune ? 'var(--accent)' : 'var(--text-primary)' }}>A</div>
+      <div style={{ font: '800 96px/1 var(--font-display)', color: inTune ? 'var(--accent)' : 'var(--text-primary)' }}>A</div>
       <div style={{ position: 'relative', width: '100%', height: 54 }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 26, height: 2, background: 'var(--border-strong)' }} />
         {[-40, -20, 0, 20, 40].map(t => <div key={t} style={{ position: 'absolute', left: (50 + t * 1.2) + '%', top: t ? 18 : 12, width: 2, height: t ? 18 : 30, background: t ? 'var(--border-strong)' : 'var(--accent)' }} />)}

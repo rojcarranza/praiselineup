@@ -206,7 +206,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let pages: [(route: String, tap: String?, controls: [[String]])] = [
             ("settings", nil, [["Drums", "Chords", "Vocals"], ["Light", "Automatic", "Dark"]]),
             ("team", nil, [["Feed", "Schedule", "Members"]]),
-            ("tools", nil, [["Tuner", "Metronome", "Player"]]),
+            ("tools", nil, [["Tuner", "Metronome", "Play along"]]),
             // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
             ("tools", "Free", [["Free", "2/4", "3/4", "4/4", "6/8"]]),
             ("library", nil, [["All", "Church", "Starter"]]),

@@ -38,7 +38,7 @@ struct APIError: Error, Equatable, LocalizedError {
     var isConflict: Bool { status == 409 }
 }
 
-/// A thin JSON client for the Praise Everywhere API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
+/// A thin JSON client for the Play Skillfully API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
 struct APIClient: Sendable {
     var baseURL: URL
     var session: URLSession = .shared

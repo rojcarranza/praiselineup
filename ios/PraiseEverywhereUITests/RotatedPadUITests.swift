@@ -119,7 +119,7 @@ final class RotatedPadUITests: XCTestCase {
     func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadLaunchedOnItsSide() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "lineup-editor", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments = ["-peRoute", "lineup-editor", "-peDesignSystem", "1", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
         app.launch()
         typeInTheScriptNote(app)
     }

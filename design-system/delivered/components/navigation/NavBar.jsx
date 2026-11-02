@@ -16,7 +16,7 @@ export function NavBar({ title, eyebrow, large = true, backLabel, onBack, leadin
       {large && (
         <div style={{ padding: '2px var(--screen-margin) 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {eyebrow && <span style={{ font: 'var(--type-overline)', letterSpacing: 'var(--tracking-overline)', textTransform: 'uppercase', color: 'var(--accent)' }}>{eyebrow}</span>}
-          <h1 style={{ margin: 0, font: 'var(--type-display-l)', letterSpacing: '-.015em', color: 'var(--text-primary)' }}>{title}</h1>
+          <h1 style={{ margin: 0, font: 'var(--type-display-l)', letterSpacing: 'var(--tracking-display)', color: 'var(--text-primary)' }}>{title}</h1>
         </div>
       )}
       {children}

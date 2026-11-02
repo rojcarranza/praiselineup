@@ -8,6 +8,7 @@
 		<string>Figtree-Medium.ttf</string>
 		<string>Figtree-SemiBold.ttf</string>
 		<string>Figtree-Bold.ttf</string>
+		<string>BricolageGrotesque-Variable.ttf</string>
 		<string>Newsreader-Medium.ttf</string>
 		<string>Newsreader-Italic.ttf</string>
 		<string>Newsreader-MediumItalic.ttf</string>
@@ -63,7 +64,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The tuner listens to your instrument to show the note it hears. Nothing is recorded or sent anywhere.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Praise Everywhere adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
+	<string>Play Skillfully adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

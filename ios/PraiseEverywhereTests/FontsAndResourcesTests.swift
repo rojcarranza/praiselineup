@@ -26,7 +26,7 @@ final class FontsAndResourcesTests: XCTestCase {
     }
 
     func testOFLTextsShipInTheApp() throws {
-        for family in ["figtree", "newsreader", "jetbrainsmono"] {
+        for family in ["figtree", "newsreader", "jetbrainsmono", "bricolagegrotesque"] {
             let url = try XCTUnwrap(Bundle.main.url(forResource: "OFL-\(family)", withExtension: "txt"), family)
             let text = try String(contentsOf: url, encoding: .utf8)
             XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"), family)

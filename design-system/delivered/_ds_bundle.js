@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"PraiseEverywhereDesignSystem_881344","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"2e17a739d4ac","components/core/IconButton.jsx":"d2f172d5e402","components/feed/PostCard.jsx":"ec133fd3d0b1","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"7ff130166b59","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"b8c481164490","components/navigation/NavBar.jsx":"ff57f7ee36d8","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"e46e1748915a","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/IPadApp.jsx":"7d1a95a33245","ui_kits/ios/LibraryScreen.jsx":"70a22cf3c887","ui_kits/ios/MergeScreen.jsx":"d96c7c32adc1","ui_kits/ios/ScheduleView.jsx":"a192c9aac514","ui_kits/ios/SettingsScreen.jsx":"2ce02a8cecec","ui_kits/ios/SongScreen.jsx":"614520597ebc","ui_kits/ios/StageScreen.jsx":"0fd3aa2ad0d8","ui_kits/ios/SundayScreen.jsx":"dbda706a08bc","ui_kits/ios/TeamScreen.jsx":"eac0bd6de129","ui_kits/ios/ToolsScreen.jsx":"05baaefbffb2","ui_kits/ios/WelcomeScreen.jsx":"1ef248269e0e","ui_kits/ios/data.js":"e67608f1e3df","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
+/* @ds-bundle: {"format":4,"namespace":"PraiseEverywhereDesignSystem_881344","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"2e17a739d4ac","components/core/IconButton.jsx":"d2f172d5e402","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"3f691ced2d65","components/groups/DateRow.jsx":"b922c6ddfb33","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"5281e07ed88f","components/groups/SetHeader.jsx":"f3f3609732a3","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"764e54517950","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"5c467ad7ffbd","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/GroupsScreen.jsx":"67bd97ebf400","ui_kits/ios/HomeScreens.jsx":"eec110867846","ui_kits/ios/IPadApp.jsx":"347fda1c98cd","ui_kits/ios/LibraryScreen.jsx":"ab2a7eb3166d","ui_kits/ios/MergeScreen.jsx":"d96c7c32adc1","ui_kits/ios/ScheduleView.jsx":"a192c9aac514","ui_kits/ios/SettingsScreen.jsx":"5bf75695a8f6","ui_kits/ios/SongScreen.jsx":"af5ffe86a5bc","ui_kits/ios/StageScreen.jsx":"4ad6cc8f34c5","ui_kits/ios/SundayScreen.jsx":"8f6e714f25ed","ui_kits/ios/TeamScreen.jsx":"44193946cf10","ui_kits/ios/ToolsScreen.jsx":"2184fe0a7717","ui_kits/ios/WelcomeScreen.jsx":"f0140104bd22","ui_kits/ios/data.js":"bdc9710c3360","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
 
 (() => {
 
@@ -437,6 +437,11 @@ const KIND = {
     label: 'Prayer request',
     icon: 'hand-heart',
     fg: 'var(--sky-500)'
+  },
+  note: {
+    label: 'Note',
+    icon: 'sticky-note',
+    fg: 'var(--text-secondary)'
   }
 };
 function PostCard({
@@ -525,7 +530,7 @@ function PostCard({
   }, title), verse && /*#__PURE__*/React.createElement("blockquote", {
     style: {
       margin: 0,
-      font: 'italic 400 18px/1.4 var(--font-display)',
+      font: 'italic 400 18px/1.4 var(--font-serif)',
       color: 'var(--text-primary)'
     }
   }, verse), body && /*#__PURE__*/React.createElement("p", {
@@ -1033,6 +1038,425 @@ function TextField({
 Object.assign(__ds_scope, { TextField });
 })(); } catch (e) { __ds_ns.__errors.push({ path: "components/forms/TextField.jsx", error: String((e && e.message) || e) }); }
 
+// components/groups/ChoiceCard.jsx
+try { (() => {
+function ChoiceCard({
+  icon,
+  title,
+  subtitle,
+  selected,
+  onClick,
+  accessory = 'chevron'
+}) {
+  const [pressed, setPressed] = React.useState(false);
+  return /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onClick,
+    "aria-pressed": selected,
+    onPointerDown: () => setPressed(true),
+    onPointerUp: () => setPressed(false),
+    onPointerLeave: () => setPressed(false),
+    style: {
+      width: '100%',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 14,
+      padding: 16,
+      border: 0,
+      borderRadius: 20,
+      cursor: 'pointer',
+      textAlign: 'left',
+      color: 'var(--text-primary)',
+      background: selected ? 'var(--accent-soft)' : 'var(--surface-card)',
+      boxShadow: selected ? 'inset 0 0 0 2px var(--accent)' : 'var(--shadow-card)',
+      transform: pressed ? 'scale(.985)' : 'none',
+      transition: 'transform 120ms var(--ease-out)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: '0 0 48px',
+      height: 48,
+      borderRadius: 14,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: selected ? 'var(--accent)' : 'var(--accent-soft)',
+      color: selected ? 'var(--text-on-accent)' : 'var(--accent)'
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: icon,
+    size: 24
+  })), /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      minWidth: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 3
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '700 19px/1.2 var(--font-display)',
+      fontStretch: 'var(--display-stretch)',
+      letterSpacing: '-.01em'
+    }
+  }, title), subtitle && /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: 'var(--type-subhead)',
+      color: 'var(--text-secondary)',
+      textWrap: 'pretty'
+    }
+  }, subtitle)), accessory === 'chevron' ? /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: 'var(--text-tertiary)'
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: "chevron-right",
+    size: 20
+  })) : accessory === 'radio' ? /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: selected ? 'var(--accent)' : 'var(--border-strong)'
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: selected ? 'circle-check' : 'circle',
+    size: 24
+  })) : accessory);
+}
+Object.assign(__ds_scope, { ChoiceCard });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/ChoiceCard.jsx", error: String((e && e.message) || e) }); }
+
+// components/groups/FreeSongsMeter.jsx
+try { (() => {
+function FreeSongsMeter({
+  used = 0,
+  total = 30,
+  plus,
+  onPlus
+}) {
+  const full = used >= total,
+    p = Math.min(1, used / total);
+  if (plus) return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      font: 'var(--type-subhead)',
+      color: 'var(--text-secondary)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '700 11px/1 var(--font-sans)',
+      letterSpacing: '.06em',
+      padding: '4px 8px',
+      borderRadius: 999,
+      background: 'var(--accent)',
+      color: 'var(--text-on-accent)'
+    }
+  }, "PLUS"), "Unlimited songs of your own");
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'baseline',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      font: 'var(--type-headline)',
+      color: 'var(--text-primary)'
+    }
+  }, used, " of ", total, " free songs"), onPlus && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: onPlus,
+    style: {
+      border: 0,
+      background: 'none',
+      padding: 0,
+      cursor: 'pointer',
+      color: 'var(--accent)',
+      font: '600 15px/1 var(--font-sans)'
+    }
+  }, "More with Plus")), /*#__PURE__*/React.createElement("div", {
+    role: "progressbar",
+    "aria-valuemin": 0,
+    "aria-valuemax": total,
+    "aria-valuenow": used,
+    style: {
+      height: 6,
+      borderRadius: 3,
+      background: 'var(--surface-sunken)',
+      overflow: 'hidden'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: p * 100 + '%',
+      height: '100%',
+      borderRadius: 3,
+      background: full ? 'var(--warning)' : 'var(--accent-bright)'
+    }
+  })), full && /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: 'var(--type-footnote)',
+      color: 'var(--warning-soft-text)'
+    }
+  }, "All 30 used. Group songs never count."));
+}
+Object.assign(__ds_scope, { FreeSongsMeter });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/FreeSongsMeter.jsx", error: String((e && e.message) || e) }); }
+
+// components/groups/GroupChips.jsx
+try { (() => {
+function GroupChips({
+  options = [],
+  value,
+  onChange,
+  label
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    role: "radiogroup",
+    "aria-label": label,
+    style: {
+      display: 'flex',
+      gap: 6,
+      overflowX: 'auto',
+      scrollbarWidth: 'none',
+      padding: '1px 1px 2px'
+    }
+  }, options.map(o => {
+    const v = typeof o === 'string' ? o : o.value,
+      l = typeof o === 'string' ? o : o.label,
+      on = v === value;
+    return /*#__PURE__*/React.createElement("button", {
+      key: v,
+      type: "button",
+      role: "radio",
+      "aria-checked": on,
+      onClick: () => onChange && onChange(v),
+      style: {
+        flex: '0 0 auto',
+        height: 32,
+        padding: '0 14px',
+        borderRadius: 999,
+        border: 0,
+        cursor: 'pointer',
+        font: (on ? '600' : '500') + ' 14px/1 var(--font-sans)',
+        background: on ? 'var(--accent)' : 'var(--surface-card)',
+        color: on ? 'var(--text-on-accent)' : 'var(--text-primary)',
+        boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--border-strong)'
+      }
+    }, l);
+  }));
+}
+Object.assign(__ds_scope, { GroupChips });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/GroupChips.jsx", error: String((e && e.message) || e) }); }
+
+// components/groups/GroupTag.jsx
+try { (() => {
+const K = {
+  church: ['var(--group-church)', 'var(--group-church-line)'],
+  band: ['var(--group-band)', 'var(--group-band-line)'],
+  mine: ['var(--group-mine)', 'var(--group-mine-line)'],
+  starter: ['var(--group-mine)', 'var(--group-mine-line)']
+};
+function GroupTag({
+  kind = 'mine',
+  children,
+  style
+}) {
+  const [fg, line] = K[kind] || K.mine;
+  return /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      height: 18,
+      padding: '0 7px',
+      borderRadius: 999,
+      boxShadow: 'inset 0 0 0 1px ' + line,
+      color: fg,
+      font: '700 10px/1 var(--font-sans)',
+      letterSpacing: '.05em',
+      textTransform: 'uppercase',
+      whiteSpace: 'nowrap',
+      ...style
+    }
+  }, children || {
+    church: 'Church',
+    band: 'Band',
+    mine: 'Mine',
+    starter: 'Starter'
+  }[kind]);
+}
+Object.assign(__ds_scope, { GroupTag });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/GroupTag.jsx", error: String((e && e.message) || e) }); }
+
+// components/groups/DateRow.jsx
+try { (() => {
+function DateRow({
+  weekday,
+  day,
+  title,
+  subtitle,
+  kind,
+  group = 'church',
+  groupName,
+  onClick,
+  last,
+  highlight
+}) {
+  const [pressed, setPressed] = React.useState(false);
+  return /*#__PURE__*/React.createElement("div", {
+    role: onClick ? 'button' : undefined,
+    onClick: onClick,
+    onPointerDown: () => setPressed(true),
+    onPointerUp: () => setPressed(false),
+    onPointerLeave: () => setPressed(false),
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12,
+      minHeight: 60,
+      padding: '8px 14px 8px 12px',
+      cursor: onClick ? 'pointer' : 'default',
+      background: pressed && onClick ? 'var(--surface-sunken)' : 'transparent',
+      boxShadow: last ? 'none' : 'inset 0 -0.5px 0 var(--separator)'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: '0 0 42px',
+      height: 46,
+      borderRadius: 12,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: highlight ? 'var(--accent)' : 'var(--surface-sunken)',
+      color: highlight ? 'var(--text-on-accent)' : 'var(--text-primary)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '700 10px/1 var(--font-sans)',
+      letterSpacing: '.06em',
+      textTransform: 'uppercase',
+      opacity: highlight ? .9 : .65
+    }
+  }, weekday), /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '800 20px/1.05 var(--font-display)',
+      fontStretch: 'var(--display-stretch)'
+    }
+  }, day)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 3
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 6,
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: 'var(--type-headline)',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis'
+    }
+  }, title), kind && /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: '0 0 auto',
+      font: '600 11px/1 var(--font-sans)',
+      color: 'var(--text-secondary)',
+      padding: '3px 6px',
+      borderRadius: 6,
+      background: 'var(--surface-sunken)'
+    }
+  }, kind)), subtitle && /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: 'var(--type-footnote)',
+      color: 'var(--text-secondary)',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis'
+    }
+  }, subtitle)), group && /*#__PURE__*/React.createElement(__ds_scope.GroupTag, {
+    kind: group
+  }, groupName), onClick && /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: 'var(--text-tertiary)'
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: "chevron-right",
+    size: 18
+  })));
+}
+Object.assign(__ds_scope, { DateRow });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/DateRow.jsx", error: String((e && e.message) || e) }); }
+
+// components/groups/SetHeader.jsx
+try { (() => {
+function SetHeader({
+  set,
+  count,
+  duration,
+  song,
+  of,
+  stage,
+  style
+}) {
+  if (stage) return /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      font: '700 12px/1 var(--font-sans)',
+      letterSpacing: '.08em',
+      textTransform: 'uppercase',
+      color: 'var(--accent)',
+      ...style
+    }
+  }, set != null && /*#__PURE__*/React.createElement("span", {
+    style: {
+      padding: '4px 8px',
+      borderRadius: 999,
+      background: 'var(--accent-soft)',
+      color: 'var(--accent-soft-text)'
+    }
+  }, "Set ", set), /*#__PURE__*/React.createElement("span", null, "Song ", song, " of ", of));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'baseline',
+      gap: 8,
+      padding: '0 4px',
+      ...style
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '800 17px/22px var(--font-display)',
+      fontStretch: 'var(--display-stretch)',
+      color: 'var(--text-primary)'
+    }
+  }, set != null ? 'Set ' + set : 'Setlist'), /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '600 13px/18px var(--font-sans)',
+      color: 'var(--text-secondary)'
+    }
+  }, count, " songs", duration ? ' · ' + duration : ''));
+}
+Object.assign(__ds_scope, { SetHeader });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/SetHeader.jsx", error: String((e && e.message) || e) }); }
+
 // components/lists/ListGroup.jsx
 try { (() => {
 function ListGroup({
@@ -1426,7 +1850,7 @@ function ChordChart({
       display: 'flex',
       alignItems: 'center',
       gap: 6,
-      font: 'italic 500 0.85em/1.4 var(--font-display)',
+      font: '600 0.85em/1.4 var(--font-sans)',
       color: 'var(--text-secondary)'
     }
   }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
@@ -2072,7 +2496,7 @@ function TempoPanel({
     }
   }, title && /*#__PURE__*/React.createElement("div", {
     style: {
-      font: (lg ? '500 24px/1.15 ' : '500 18px/1.2 ') + 'var(--font-display)',
+      font: (lg ? '800 24px/1.15 ' : '700 18px/1.2 ') + 'var(--font-display)',
       color: 'var(--text-primary)',
       whiteSpace: 'nowrap',
       overflow: 'hidden',
@@ -2322,7 +2746,7 @@ function NavBar({
     style: {
       margin: 0,
       font: 'var(--type-display-l)',
-      letterSpacing: '-.015em',
+      letterSpacing: 'var(--tracking-display)',
       color: 'var(--text-primary)'
     }
   }, title)), children);
@@ -2426,6 +2850,176 @@ function Sheet({
 Object.assign(__ds_scope, { Sheet });
 })(); } catch (e) { __ds_ns.__errors.push({ path: "components/navigation/Sheet.jsx", error: String((e && e.message) || e) }); }
 
+// components/groups/LeaveSheet.jsx
+try { (() => {
+function LeaveSheet({
+  open,
+  onClose,
+  groupName = 'the group',
+  onlyLeader,
+  onLeave,
+  onHandOver
+}) {
+  const items = onlyLeader ? ['You are the only leader.', 'Hand the group to another member first, then leave.'] : ['Your own songs stay yours.', 'Songs you added stay with the group, as its copies.', "Its songs, dates and feed leave this phone."];
+  return /*#__PURE__*/React.createElement(__ds_scope.Sheet, {
+    open: open,
+    onClose: onClose,
+    title: 'Leave ' + groupName + '?'
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 14,
+      padding: '0 4px'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 10
+    }
+  }, items.map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    style: {
+      display: 'flex',
+      gap: 10,
+      alignItems: 'flex-start',
+      font: 'var(--type-body)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: 'var(--text-tertiary)',
+      paddingTop: 1
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: "dot",
+    size: 20
+  })), t))), onlyLeader ? /*#__PURE__*/React.createElement(__ds_scope.Button, {
+    size: "lg",
+    full: true,
+    onClick: onHandOver
+  }, "Hand over first") : /*#__PURE__*/React.createElement(__ds_scope.Button, {
+    size: "lg",
+    variant: "destructive",
+    full: true,
+    onClick: onLeave
+  }, "Leave"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      textAlign: 'center',
+      font: 'var(--type-footnote)',
+      color: 'var(--text-secondary)'
+    }
+  }, "Join again any time with a new code.")));
+}
+Object.assign(__ds_scope, { LeaveSheet });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/LeaveSheet.jsx", error: String((e && e.message) || e) }); }
+
+// components/groups/PlusSheet.jsx
+try { (() => {
+function PlusSheet({
+  open,
+  onClose,
+  state = 'idle',
+  onBuy,
+  onRestore
+}) {
+  const bought = state === 'bought';
+  const items = ['Unlimited songs of your own', 'Sync and backup on iPhone and iPad', 'Group songs never count toward the 30'];
+  return /*#__PURE__*/React.createElement(__ds_scope.Sheet, {
+    open: open,
+    onClose: onClose,
+    title: "Play Skillfully Plus"
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 14,
+      padding: '0 4px'
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 10
+    }
+  }, items.map(t => /*#__PURE__*/React.createElement("span", {
+    key: t,
+    style: {
+      display: 'flex',
+      gap: 10,
+      alignItems: 'center',
+      font: 'var(--type-body)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: 'var(--accent)'
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: "check",
+    size: 20
+  })), t))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 12,
+      padding: '14px 16px',
+      borderRadius: 16,
+      background: 'var(--accent-soft)',
+      boxShadow: 'inset 0 0 0 1.5px var(--accent)'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      font: '800 26px/1 var(--font-display)',
+      fontStretch: 'var(--display-stretch)',
+      color: 'var(--text-primary)'
+    }
+  }, "$14.99"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      flex: 1,
+      font: 'var(--type-footnote)',
+      color: 'var(--text-secondary)'
+    }
+  }, "Once. Yours to keep, no renewals.")), bought ? /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: 'flex',
+      gap: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: 56,
+      borderRadius: 999,
+      background: 'var(--surface-sunken)',
+      font: '600 17px/1 var(--font-sans)',
+      color: 'var(--accent)'
+    }
+  }, /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+    name: "circle-check",
+    size: 20
+  }), "Plus is yours") : /*#__PURE__*/React.createElement(__ds_scope.Button, {
+    size: "lg",
+    full: true,
+    disabled: state === 'buying',
+    onClick: onBuy
+  }, state === 'buying' ? 'Buying…' : 'Buy Plus'), !bought && /*#__PURE__*/React.createElement(__ds_scope.Button, {
+    variant: "plain",
+    full: true,
+    onClick: onRestore
+  }, "Restore purchase"), state === 'restore-none' && /*#__PURE__*/React.createElement("span", {
+    style: {
+      textAlign: 'center',
+      font: 'var(--type-footnote)',
+      color: 'var(--text-secondary)'
+    }
+  }, "No Plus purchase found for this Apple ID."), /*#__PURE__*/React.createElement("span", {
+    style: {
+      textAlign: 'center',
+      font: 'var(--type-footnote)',
+      color: 'var(--text-tertiary)'
+    }
+  }, "Churches stay free. Anyone joins any group free.")));
+}
+Object.assign(__ds_scope, { PlusSheet });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/groups/PlusSheet.jsx", error: String((e && e.message) || e) }); }
+
 // components/navigation/TabBar.jsx
 try { (() => {
 function TabBar({
@@ -2503,10 +3097,10 @@ try { (() => {
   const {
     TabBar
   } = window.PraiseEverywhereDesignSystem_881344;
-  const TABS = [{
+  const tabsFor = M => [{
     id: 'sunday',
-    label: 'Sunday',
-    icon: 'sun'
+    label: M.tab,
+    icon: M.tabIcon
   }, {
     id: 'library',
     label: 'Library',
@@ -2517,9 +3111,9 @@ try { (() => {
     icon: 'audio-lines'
   }, {
     id: 'team',
-    label: 'Team',
-    icon: 'users',
-    badge: 2
+    label: M.tab4,
+    icon: M.groups.length === 1 ? 'users' : 'users-round',
+    badge: M.groups.length ? 2 : undefined
   }];
   function usePraiseState(viewAs, scheduled) {
     const PE = window.PE;
@@ -2527,7 +3121,9 @@ try { (() => {
     const me = leader ? 'Anna Visser' : 'Daniel Bakker';
     const [ready, setReadyMap] = React.useState({
       holy: true,
-      fount: true
+      fount: true,
+      river: true,
+      wayfaring: true
     });
     const [theme, setTheme] = React.useState('Automatic');
     const [scheduleState, setSchedule] = React.useState(PE.schedule);
@@ -2555,6 +3151,35 @@ try { (() => {
       nextMine
     };
   }
+  function HomeFor({
+    go,
+    st,
+    announce
+  }) {
+    const id = window.PE.mode().id;
+    if (id === 'Just me') return /*#__PURE__*/React.createElement(PracticeScreen, {
+      go: go,
+      ready: st.ready
+    });
+    if (id === 'Band') return /*#__PURE__*/React.createElement(NextGigScreen, {
+      go: go,
+      ready: st.ready,
+      announce: announce
+    });
+    if (id === 'Band + church') return /*#__PURE__*/React.createElement(LineupScreen, {
+      go: go,
+      ready: st.ready
+    });
+    return /*#__PURE__*/React.createElement(SundayScreen, {
+      go: go,
+      ready: st.ready,
+      announce: announce,
+      myRoles: st.myRoles,
+      nextMine: st.nextMine,
+      leader: st.leader,
+      me: st.me
+    });
+  }
   function PraiseApp({
     route,
     setRoute,
@@ -2577,9 +3202,23 @@ try { (() => {
     switch (route.screen) {
       case 'welcome':
         body = /*#__PURE__*/React.createElement(WelcomeScreen, {
+          key: route.arg || 'w',
+          initial: route.arg,
           done: () => setRoute({
             screen: 'sunday'
           })
+        });
+        break;
+      case 'church-home':
+        body = /*#__PURE__*/React.createElement(SundayScreen, {
+          go: go,
+          ready: st.ready,
+          announce: announce,
+          myRoles: st.myRoles,
+          nextMine: st.nextMine,
+          leader: st.leader,
+          me: st.me,
+          back: back
         });
         break;
       case 'song':
@@ -2605,9 +3244,7 @@ try { (() => {
         break;
       case 'stage':
         body = /*#__PURE__*/React.createElement(StageScreen, {
-          exit: () => setRoute({
-            screen: 'sunday'
-          })
+          exit: back
         });
         break;
       case 'library':
@@ -2619,33 +3256,56 @@ try { (() => {
         body = /*#__PURE__*/React.createElement(ToolsScreen, null);
         break;
       case 'team':
-        body = /*#__PURE__*/React.createElement(TeamScreen, {
-          key: route.arg || 'feed',
-          initial: route.arg,
-          schedule: st.schedule,
-          setSchedule: st.setSchedule,
-          me: st.me,
-          leader: st.leader
-        });
-        break;
+        {
+          const M = window.PE.mode();
+          const g = M.groups.length === 1 ? M.groups[0] : route.arg === 'band' || route.arg === 'church' ? route.arg : null;
+          const left = k => {
+            const rest = M.groups.filter(x => x !== k);
+            window.PE.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me');
+            setRoute({
+              screen: 'sunday'
+            });
+          };
+          const toList = M.groups.length > 1 ? () => setRoute({
+            screen: 'team'
+          }) : undefined;
+          body = g === 'band' ? /*#__PURE__*/React.createElement(BandScreen, {
+            key: "band",
+            back: toList,
+            onLeft: left
+          }) : g === 'church' ? /*#__PURE__*/React.createElement(TeamScreen, {
+            key: 'church' + (route.arg || ''),
+            initial: route.arg === 'Schedule' ? 'Schedule' : undefined,
+            schedule: st.schedule,
+            setSchedule: st.setSchedule,
+            me: st.me,
+            leader: st.leader,
+            back: toList,
+            onLeft: left
+          }) : /*#__PURE__*/React.createElement(GroupsScreen, {
+            go: go,
+            open: k => setRoute({
+              screen: 'team',
+              arg: k
+            })
+          });
+          break;
+        }
       case 'settings':
         body = /*#__PURE__*/React.createElement(SettingsScreen, {
           back: () => setRoute({
             screen: 'sunday'
           }),
           theme: st.theme,
-          setTheme: st.setTheme
+          setTheme: st.setTheme,
+          go: go
         });
         break;
       default:
-        body = /*#__PURE__*/React.createElement(SundayScreen, {
+        body = /*#__PURE__*/React.createElement(HomeFor, {
           go: go,
-          ready: st.ready,
-          announce: announce,
-          myRoles: st.myRoles,
-          nextMine: st.nextMine,
-          leader: st.leader,
-          me: st.me
+          st: st,
+          announce: announce
         });
     }
     const dark = st.theme === 'Dark';
@@ -2665,7 +3325,7 @@ try { (() => {
         overflow: 'auto'
       }
     }, body), tab && /*#__PURE__*/React.createElement(TabBar, {
-      tabs: TABS,
+      tabs: tabsFor(window.PE.mode()),
       active: tab,
       onChange: id => setRoute({
         screen: id
@@ -2681,7 +3341,9 @@ try { (() => {
   }
   Object.assign(window, {
     PraiseApp,
-    usePraiseState
+    usePraiseState,
+    HomeFor,
+    tabsFor
   });
 })();
 })(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/App.jsx", error: String((e && e.message) || e) }); }
@@ -2726,6 +3388,516 @@ try { (() => {
   });
 })();
 })(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/ClickHooks.jsx", error: String((e && e.message) || e) }); }
+
+// ui_kits/ios/GroupsScreen.jsx
+try { (() => {
+(() => {
+  const {
+    NavBar,
+    ChoiceCard,
+    SegmentedControl,
+    PostCard,
+    ListGroup,
+    ListRow,
+    Avatar,
+    Button,
+    IconButton,
+    DateRow,
+    LeaveSheet
+  } = window.PraiseEverywhereDesignSystem_881344;
+  function BandScreen({
+    back,
+    onLeft,
+    initial
+  }) {
+    const [t, setT] = React.useState(initial || 'Feed');
+    const [leave, setLeave] = React.useState(false);
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        position: 'relative',
+        height: '100%',
+        overflow: 'auto'
+      }
+    }, /*#__PURE__*/React.createElement(NavBar, {
+      safeTop: 54,
+      eyebrow: "Band \xB7 4 people",
+      title: "The Wanderers",
+      backLabel: back ? 'Groups' : undefined,
+      onBack: back,
+      trailing: t === 'Feed' ? /*#__PURE__*/React.createElement(IconButton, {
+        icon: "square-pen",
+        label: "New post",
+        variant: "tinted",
+        size: 36
+      }) : null
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: '0 16px 14px'
+      }
+    }, /*#__PURE__*/React.createElement(SegmentedControl, {
+      options: ['Feed', 'Schedule', 'Members'],
+      value: t,
+      onChange: setT
+    }))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: '0 16px 120px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12
+      }
+    }, t === 'Feed' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PostCard, {
+      type: "announcement",
+      pinned: true,
+      author: "Sam Mulder",
+      role: "Leader \xB7 Guitar",
+      time: "2h",
+      body: "Load-in at 19:00 on Friday. Bring the small kit."
+    }), /*#__PURE__*/React.createElement(PostCard, {
+      type: "note",
+      author: "Lotte Smit",
+      role: "Vocals",
+      time: "Yesterday",
+      body: "New intro for Rising Sun: four bars of guitar alone, then all in."
+    })), t === 'Schedule' && /*#__PURE__*/React.createElement(ListGroup, {
+      inset: false,
+      header: "Coming up"
+    }, /*#__PURE__*/React.createElement(DateRow, {
+      weekday: "Fri",
+      day: "6",
+      title: "De Kroeg",
+      kind: "Gig",
+      subtitle: "2 sets \xB7 you: drums",
+      group: null,
+      highlight: true
+    }), /*#__PURE__*/React.createElement(DateRow, {
+      weekday: "Tue",
+      day: "10",
+      title: "Rehearsal",
+      kind: "Rehearsal",
+      subtitle: "Studio 3 \xB7 you: drums",
+      group: null
+    }), /*#__PURE__*/React.createElement(DateRow, {
+      weekday: "Sat",
+      day: "21",
+      title: "A wedding",
+      kind: "Gig",
+      subtitle: "Amersfoort \xB7 1 set",
+      group: null
+    })), t === 'Members' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(ListGroup, {
+      inset: false,
+      header: "4 members",
+      footer: "Invite with a link or the code K7Q-4MD."
+    }, window.PE.bandPeople.map(p => /*#__PURE__*/React.createElement(ListRow, {
+      key: p.name,
+      title: p.name + (p.name === 'Ruth Jansen' ? ' (you)' : ''),
+      subtitle: p.role,
+      accessory: /*#__PURE__*/React.createElement(Avatar, {
+        name: p.name,
+        size: 32
+      })
+    }))), /*#__PURE__*/React.createElement(Button, {
+      variant: "plain",
+      full: true,
+      style: {
+        color: 'var(--danger)'
+      },
+      onClick: () => setLeave(true)
+    }, "Leave The Wanderers"))), /*#__PURE__*/React.createElement(LeaveSheet, {
+      open: leave,
+      groupName: "The Wanderers",
+      onClose: () => setLeave(false),
+      onLeave: () => {
+        setLeave(false);
+        onLeft && onLeft('band');
+      }
+    }));
+  }
+  function GroupsScreen({
+    go,
+    open
+  }) {
+    const M = window.PE.mode();
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
+      safeTop: 54,
+      title: "Groups"
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        padding: '0 16px 120px'
+      }
+    }, M.groups.map(g => {
+      const G = window.PE.GROUPS[g];
+      return /*#__PURE__*/React.createElement(ChoiceCard, {
+        key: g,
+        icon: G.icon,
+        title: G.name,
+        subtitle: G.sub,
+        onClick: () => open(g)
+      });
+    }), !M.groups.length && /*#__PURE__*/React.createElement("p", {
+      style: {
+        margin: '0 4px 4px',
+        font: 'var(--type-callout)',
+        color: 'var(--text-secondary)'
+      }
+    }, "You're playing on your own. Start or join a band or church team any time."), /*#__PURE__*/React.createElement(PlayWithOthers, {
+      go: go
+    })));
+  }
+  Object.assign(window, {
+    BandScreen,
+    GroupsScreen
+  });
+})();
+})(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/GroupsScreen.jsx", error: String((e && e.message) || e) }); }
+
+// ui_kits/ios/HomeScreens.jsx
+try { (() => {
+(() => {
+  const {
+    NavBar,
+    Avatar,
+    Banner,
+    Card,
+    Button,
+    ListGroup,
+    SongRow,
+    ProgressRing,
+    Icon,
+    SetHeader,
+    DateRow,
+    FreeSongsMeter,
+    PlusSheet,
+    GroupTag
+  } = window.PraiseEverywhereDesignSystem_881344;
+  const avatar = go => /*#__PURE__*/React.createElement("button", {
+    onClick: () => go('settings'),
+    style: {
+      border: 0,
+      background: 'none',
+      padding: 0,
+      cursor: 'pointer'
+    }
+  }, /*#__PURE__*/React.createElement(Avatar, {
+    name: "Ruth Jansen",
+    size: 34
+  }));
+  const songRow = (go, ready) => (id, i) => {
+    const s = window.PE.findSong(id);
+    return /*#__PURE__*/React.createElement(SongRow, {
+      key: id + i,
+      index: i + 1,
+      title: s.title,
+      artist: s.artist,
+      keyName: s.key,
+      time: s.time,
+      tempo: s.bpm,
+      ready: !!ready[id],
+      onClick: () => go('song', id)
+    });
+  };
+  function ReadyCard({
+    title,
+    sub,
+    left,
+    total,
+    people,
+    peopleLine,
+    onStage,
+    eyebrow
+  }) {
+    return /*#__PURE__*/React.createElement(Card, {
+      padding: 18,
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16
+      }
+    }, eyebrow && /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: 'var(--type-overline)',
+        letterSpacing: 'var(--tracking-overline)',
+        textTransform: 'uppercase',
+        color: 'var(--accent)'
+      }
+    }, eyebrow), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 14
+      }
+    }, /*#__PURE__*/React.createElement(ProgressRing, {
+      value: total - left,
+      total: total,
+      size: 56
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        font: 'var(--type-headline)'
+      }
+    }, title), /*#__PURE__*/React.createElement("div", {
+      style: {
+        font: 'var(--type-subhead)',
+        color: 'var(--text-secondary)'
+      }
+    }, sub))), people && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex'
+      }
+    }, people.map(([n, r], i) => /*#__PURE__*/React.createElement(Avatar, {
+      key: n,
+      name: n,
+      size: 30,
+      ring: true,
+      ready: r,
+      style: {
+        marginLeft: i ? -6 : 0
+      }
+    }))), /*#__PURE__*/React.createElement("span", {
+      style: {
+        flex: 1,
+        font: 'var(--type-footnote)',
+        color: 'var(--text-secondary)'
+      }
+    }, peopleLine)), /*#__PURE__*/React.createElement(Button, {
+      size: "lg",
+      icon: "play",
+      full: true,
+      onClick: onStage
+    }, "Start stage mode"));
+  }
+  function PlayWithOthers({
+    go
+  }) {
+    return /*#__PURE__*/React.createElement(Card, {
+      variant: "tint",
+      padding: 16,
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: '800 19px/1.2 var(--font-display)',
+        fontStretch: 'var(--display-stretch)',
+        color: 'var(--accent-soft-text)'
+      }
+    }, "Play with others"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: 'var(--type-subhead)',
+        color: 'var(--text-primary)'
+      }
+    }, "Start a band or a church team, or join one with a code. Joining is always free."), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 8
+      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      size: "sm",
+      variant: "secondary",
+      icon: "music-2",
+      onClick: () => go('welcome', 'band-new')
+    }, "Start a band"), /*#__PURE__*/React.createElement(Button, {
+      size: "sm",
+      variant: "secondary",
+      icon: "church",
+      onClick: () => go('welcome', 'church-new')
+    }, "Create a church team"), /*#__PURE__*/React.createElement(Button, {
+      size: "sm",
+      variant: "secondary",
+      icon: "ticket",
+      onClick: () => go('welcome', 'join')
+    }, "Join with a code")));
+  }
+  function PracticeScreen({
+    go,
+    ready
+  }) {
+    const [plus, setPlus] = React.useState(false);
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        position: 'relative',
+        minHeight: '100%'
+      }
+    }, /*#__PURE__*/React.createElement(NavBar, {
+      safeTop: 54,
+      eyebrow: "Your songs",
+      title: "Practice",
+      trailing: avatar(go)
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16,
+        padding: '0 16px 120px'
+      }
+    }, /*#__PURE__*/React.createElement(Card, {
+      padding: 16
+    }, /*#__PURE__*/React.createElement(FreeSongsMeter, {
+      used: 8,
+      onPlus: () => setPlus(true)
+    })), /*#__PURE__*/React.createElement(ListGroup, {
+      inset: false,
+      header: "Keep practising"
+    }, ['wayfaring', 'scarborough', 'grace'].map(songRow(go, ready))), /*#__PURE__*/React.createElement(ListGroup, {
+      inset: false,
+      header: "Setlists"
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: 16,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: 'var(--type-headline)'
+      }
+    }, "Open mic, Friday"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: 'var(--type-subhead)',
+        color: 'var(--text-secondary)'
+      }
+    }, "5 songs \xB7 about 20 minutes"), /*#__PURE__*/React.createElement(Button, {
+      size: "md",
+      icon: "play",
+      full: true,
+      style: {
+        marginTop: 10
+      },
+      onClick: () => {
+        window.PE.stageSet = {
+          ids: window.PE.openMic
+        };
+        go('stage');
+      }
+    }, "Start stage mode"))), /*#__PURE__*/React.createElement(PlayWithOthers, {
+      go: go
+    })), /*#__PURE__*/React.createElement(PlusSheet, {
+      open: plus,
+      onClose: () => setPlus(false)
+    }));
+  }
+  function NextGigScreen({
+    go,
+    ready,
+    announce = true
+  }) {
+    const g = window.PE.gig,
+      all = g.sets.flat(),
+      left = all.filter(id => !ready[id]).length;
+    const stage = () => {
+      window.PE.stageSet = {
+        sets: g.sets
+      };
+      go('stage');
+    };
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
+      safeTop: 54,
+      eyebrow: g.eyebrow,
+      title: "Next gig",
+      trailing: avatar(go)
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16,
+        padding: '0 16px 120px'
+      }
+    }, announce && /*#__PURE__*/React.createElement(Banner, {
+      tone: "announcement",
+      title: "From Sam"
+    }, g.ann), /*#__PURE__*/React.createElement(ReadyCard, {
+      title: left + ' songs left to practise',
+      sub: "The Wanderers \xB7 you're on drums",
+      left: left,
+      total: all.length,
+      people: [['Sam Mulder', true], ['Lotte Smit', true], ['Bram de Wit', false], ['Ruth Jansen', false]],
+      peopleLine: "2 of 4 ready",
+      onStage: stage
+    }), g.sets.map((set, si) => /*#__PURE__*/React.createElement("div", {
+      key: si,
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6
+      }
+    }, /*#__PURE__*/React.createElement(SetHeader, {
+      set: si + 1,
+      count: set.length,
+      duration: si ? 'about 20 min' : 'about 25 min'
+    }), /*#__PURE__*/React.createElement(ListGroup, {
+      inset: false
+    }, set.map(songRow(go, ready)))))));
+  }
+  function LineupScreen({
+    go,
+    ready
+  }) {
+    const g = window.PE.gig,
+      left = g.sets.flat().filter(id => !ready[id]).length;
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
+      safeTop: 54,
+      eyebrow: "This week",
+      title: "Lineup",
+      trailing: avatar(go)
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16,
+        padding: '0 16px 120px'
+      }
+    }, /*#__PURE__*/React.createElement(ReadyCard, {
+      eyebrow: "Friday 6 November \xB7 20:30 \xB7 Gig",
+      title: "The Wanderers at De Kroeg",
+      sub: left + " songs left · you're on drums",
+      left: left,
+      total: g.sets.flat().length,
+      onStage: () => {
+        window.PE.stageSet = {
+          sets: g.sets
+        };
+        go('stage');
+      }
+    }), /*#__PURE__*/React.createElement(ListGroup, {
+      inset: false,
+      header: "Coming up"
+    }, window.PE.lineup.map((d, i) => /*#__PURE__*/React.createElement(DateRow, {
+      key: i,
+      weekday: d.weekday,
+      day: d.day,
+      title: d.title,
+      kind: d.kind,
+      subtitle: d.sub,
+      group: d.group,
+      groupName: d.groupName,
+      highlight: i === 0,
+      onClick: () => go(d.group === 'church' ? 'church-home' : 'team', d.group)
+    })))));
+  }
+  Object.assign(window, {
+    PracticeScreen,
+    NextGigScreen,
+    LineupScreen,
+    PlayWithOthers
+  });
+})();
+})(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/HomeScreens.jsx", error: String((e && e.message) || e) }); }
 
 // ui_kits/ios/IPadApp.jsx
 try { (() => {
@@ -2787,7 +3959,7 @@ try { (() => {
       size: 22
     }))), children));
   }
-  const NAV = [['sunday', 'This Sunday', 'sun'], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines'], ['team', 'Team', 'users'], ['settings', 'Settings', 'settings']];
+  const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines']].concat(M.groups.map(g => ['group:' + g, window.PE.GROUPS[g].name, window.PE.GROUPS[g].icon]));
   function IPadApp({
     viewAs = 'Leader',
     announce = true,
@@ -2798,7 +3970,7 @@ try { (() => {
     const [teamTab, setTeamTab] = React.useState(null);
     const [detail, setDetail] = React.useState({
       screen: 'song',
-      id: 'well'
+      id: window.PE.mode().groups.includes('church') && window.PE.mode().groups.length === 1 ? 'well' : 'river'
     });
     const [stage, setStage] = React.useState(false);
     const [focus, setFocus] = React.useState(false);
@@ -2810,11 +3982,16 @@ try { (() => {
       });else if (screen === 'merge') setDetail({
         screen: 'merge'
       });else if (screen === 'stage') setStage(true);else if (screen === 'team') {
-        setTeamTab(arg || null);
-        setNav('team');
-      } else setNav(screen);
+        const M = window.PE.mode();
+        setTeamTab(null);
+        setNav(arg === 'band' || arg === 'church' ? 'group:' + arg : M.groups.length === 1 ? 'group:' + M.groups[0] : 'groups');
+      } else if (screen === 'church-home') setNav('group:church');else if (screen === 'welcome') setNav('welcome:' + (arg || ''));else setNav(screen);
     };
     const dark = st.theme === 'Dark';
+    const left = k => {
+      const rest = window.PE.mode().groups.filter(x => x !== k);
+      window.PE.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me');
+    };
     const split = nav === 'sunday' || nav === 'library';
     const hideCols = split && focus && detail.screen === 'song';
     const col = {
@@ -2849,12 +4026,12 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement("img", {
       src: dark ? '../../assets/logo-reversed.svg' : '../../assets/logo.svg',
-      alt: "Praise Everywhere",
+      alt: "Play Skillfully",
       style: {
         width: 150,
         margin: '0 0 18px 10px'
       }
-    }), NAV.map(([id, l, ic]) => {
+    }), window.PE.mode().groups.length > 0 && null, navFor(window.PE.mode()).map(([id, l, ic]) => {
       const on = nav === id;
       return /*#__PURE__*/React.createElement("button", {
         key: id,
@@ -2880,7 +4057,7 @@ try { (() => {
       }, /*#__PURE__*/React.createElement(Icon, {
         name: ic,
         size: 20
-      }), l, id === 'team' && /*#__PURE__*/React.createElement("span", {
+      }), l, id.startsWith('group:') && /*#__PURE__*/React.createElement("span", {
         style: {
           marginLeft: 'auto',
           minWidth: 20,
@@ -2896,17 +4073,43 @@ try { (() => {
       style: {
         flex: 1
       }
-    }), /*#__PURE__*/React.createElement("div", {
+    }), !window.PE.mode().groups.length && /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => setNav('groups'),
+      style: {
+        height: 44,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        padding: '0 12px',
+        border: 0,
+        borderRadius: 12,
+        cursor: 'pointer',
+        background: nav === 'groups' ? 'var(--accent)' : 'transparent',
+        color: nav === 'groups' ? 'var(--text-on-accent)' : 'var(--accent)',
+        font: '600 16px/1 var(--font-sans)'
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "plus",
+      size: 20
+    }), "Start or join a group"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      "aria-label": "Settings",
+      onClick: () => setNav('settings'),
       style: {
         display: 'flex',
         alignItems: 'center',
         gap: 10,
         padding: '10px 10px',
         borderRadius: 14,
-        background: 'var(--surface-card)'
+        border: 0,
+        cursor: 'pointer',
+        textAlign: 'left',
+        color: 'var(--text-primary)',
+        background: nav === 'settings' ? 'var(--accent-soft)' : 'var(--surface-card)'
       }
     }, /*#__PURE__*/React.createElement(Avatar, {
-      name: st.me,
+      name: window.PE.mode().me || st.me,
       size: 34
     }), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -2916,24 +4119,28 @@ try { (() => {
       style: {
         font: '600 14px/18px var(--font-sans)'
       }
-    }, st.me), /*#__PURE__*/React.createElement("div", {
+    }, window.PE.mode().me || st.me), /*#__PURE__*/React.createElement("div", {
       style: {
         font: 'var(--type-caption)',
         color: 'var(--text-secondary)'
       }
-    }, "Riverside Church \xB7 ", st.leader ? 'Leader' : 'Member')))), split ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("section", {
+    }, "Settings")), /*#__PURE__*/React.createElement("span", {
+      style: {
+        marginLeft: 'auto',
+        color: 'var(--text-tertiary)'
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      name: "settings",
+      size: 18
+    })))), split ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("section", {
       style: {
         ...col,
         display: hideCols ? 'none' : 'block'
       }
-    }, nav === 'sunday' ? /*#__PURE__*/React.createElement(SundayScreen, {
+    }, nav === 'sunday' ? /*#__PURE__*/React.createElement(HomeFor, {
       go: go,
-      ready: st.ready,
-      announce: announce,
-      myRoles: st.myRoles,
-      nextMine: st.nextMine,
-      leader: st.leader,
-      me: st.me
+      st: st,
+      announce: announce
     }) : /*#__PURE__*/React.createElement(LibraryScreen, {
       key: detail.id,
       go: go
@@ -2979,17 +4186,28 @@ try { (() => {
         height: '100%',
         margin: '0 auto'
       }
-    }, nav === 'tools' && /*#__PURE__*/React.createElement(ToolsScreen, null), nav === 'team' && /*#__PURE__*/React.createElement(TeamScreen, {
-      key: teamTab || 'feed',
-      initial: teamTab,
+    }, nav === 'tools' && /*#__PURE__*/React.createElement(ToolsScreen, null), nav === 'group:church' && /*#__PURE__*/React.createElement(TeamScreen, {
+      key: "church",
       schedule: st.schedule,
       setSchedule: st.setSchedule,
       me: st.me,
-      leader: st.leader
+      leader: st.leader,
+      onLeft: left
+    }), nav === 'group:band' && /*#__PURE__*/React.createElement(BandScreen, {
+      key: "band",
+      onLeft: left
+    }), nav === 'groups' && /*#__PURE__*/React.createElement(GroupsScreen, {
+      go: go,
+      open: k => setNav('group:' + k)
+    }), nav.startsWith('welcome:') && /*#__PURE__*/React.createElement(WelcomeScreen, {
+      key: nav,
+      initial: nav.slice(8) || 'choose',
+      done: () => setNav('sunday')
     }), nav === 'settings' && /*#__PURE__*/React.createElement(SettingsScreen, {
       back: () => setNav('sunday'),
       theme: st.theme,
-      setTheme: st.setTheme
+      setTheme: st.setTheme,
+      go: go
     }))), stage && /*#__PURE__*/React.createElement("div", {
       style: {
         position: 'absolute',
@@ -3039,20 +4257,48 @@ try { (() => {
     NavBar,
     IconButton,
     SearchField,
-    SegmentedControl,
     ListGroup,
     SongRow,
     ListRow,
     Sheet,
-    Badge
+    Badge,
+    GroupChips,
+    GroupTag,
+    FreeSongsMeter,
+    Icon
   } = window.PraiseEverywhereDesignSystem_881344;
+  const KIND = {
+    mine: 'Mine',
+    band: 'The Wanderers',
+    church: 'Riverside',
+    starter: 'Starter'
+  };
   function LibraryScreen({
     go
   }) {
+    const PE = window.PE,
+      M = PE.mode();
     const [q, setQ] = React.useState('');
-    const [f, setF] = React.useState('All');
+    const [chip, setChip] = React.useState('All');
     const [add, setAdd] = React.useState(false);
-    const list = (window.PE.custom || []).concat(window.PE.library).filter(s => (f === 'All' || (f === 'Starter' ? s.starter : !s.starter)) && (s.title + s.artist + s.key).toLowerCase().includes(q.toLowerCase()));
+    const [to, setTo] = React.useState('Mine');
+    const kinds = ['mine'].concat(M.groups).concat(['starter']);
+    const all = (PE.custom || []).map(s => ({
+      ...s,
+      g: 'mine'
+    })).concat(PE.bandSongs.map(s => ({
+      ...s,
+      g: s.group
+    }))).concat(PE.songs.map(s => ({
+      ...s,
+      g: 'church'
+    }))).concat(PE.library.filter(s => !PE.songs.some(x => x.id === s.id)).map(s => ({
+      ...s,
+      g: s.starter ? 'starter' : 'church'
+    }))).filter(s => kinds.includes(s.g) || s.g === 'church' && M.solo && false);
+    const want = Object.keys(KIND).find(k => KIND[k] === chip);
+    const list = all.filter(s => (!want || s.g === want) && (s.title + s.artist + s.key).toLowerCase().includes(q.toLowerCase()));
+    const toOpts = ['Mine'].concat(M.groups.map(g => KIND[g]));
     return /*#__PURE__*/React.createElement("div", {
       style: {
         position: 'relative',
@@ -3080,11 +4326,11 @@ try { (() => {
       value: q,
       onChange: setQ,
       placeholder: "Title, artist or key"
-    }), /*#__PURE__*/React.createElement(SegmentedControl, {
-      size: "sm",
-      options: ['All', 'Church', 'Starter'],
-      value: f,
-      onChange: setF
+    }), /*#__PURE__*/React.createElement(GroupChips, {
+      label: "Show",
+      options: ['All'].concat(kinds.map(k => KIND[k])),
+      value: chip,
+      onChange: setChip
     }))), /*#__PURE__*/React.createElement("div", {
       style: {
         paddingBottom: 120
@@ -3092,46 +4338,94 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(ListGroup, {
       header: list.length + ' songs'
     }, list.map(s => /*#__PURE__*/React.createElement(SongRow, {
-      key: s.id,
+      key: s.g + s.id,
       title: s.title,
       artist: s.artist,
       keyName: s.key,
       time: s.time,
       tempo: s.bpm,
-      starter: s.starter,
-      trailing: s.combined ? /*#__PURE__*/React.createElement(Badge, {
+      trailing: /*#__PURE__*/React.createElement("span", {
+        style: {
+          display: 'flex',
+          gap: 4
+        }
+      }, s.combined && /*#__PURE__*/React.createElement(Badge, {
         tone: "accent",
         icon: "layers"
-      }, "Combined") : null,
+      }, "Combined"), /*#__PURE__*/React.createElement(GroupTag, {
+        kind: s.g
+      }, s.g === 'mine' || s.g === 'starter' ? null : KIND[s.g])),
       onClick: () => s.sections && go('song', s.id)
     })))), /*#__PURE__*/React.createElement(Sheet, {
       open: add,
       title: "Add song",
       onClose: () => setAdd(false)
-    }, /*#__PURE__*/React.createElement(ListGroup, {
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        padding: '0 4px 12px'
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: '600 13px/18px var(--font-sans)',
+        color: 'var(--text-secondary)'
+      }
+    }, "Add to"), /*#__PURE__*/React.createElement(GroupChips, {
+      label: "Add to",
+      options: toOpts,
+      value: to,
+      onChange: setTo
+    })), /*#__PURE__*/React.createElement(ListGroup, {
       inset: false
     }, /*#__PURE__*/React.createElement(ListRow, {
+      icon: "clipboard-paste",
+      title: /*#__PURE__*/React.createElement("span", {
+        style: {
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6
+        }
+      }, "Paste chords and lyrics", /*#__PURE__*/React.createElement(Badge, {
+        tone: "solid"
+      }, "New")),
+      subtitle: "Chords above the words, from any sheet",
+      accessory: "chevron"
+    }), /*#__PURE__*/React.createElement(ListRow, {
       icon: "pencil-line",
-      title: "Type or paste",
-      subtitle: "ChordPro with a live preview",
+      iconBg: "var(--linen-500)",
+      title: "Type ChordPro",
+      subtitle: "With a live preview and the credits",
       accessory: "chevron"
     }), /*#__PURE__*/React.createElement(ListRow, {
       icon: "file-down",
       iconBg: "var(--sky-500)",
-      title: "Import ChordPro files",
-      subtitle: "From Files or any app that shares ChordPro",
+      title: "Import song files",
+      subtitle: to === 'Riverside' ? 'SongSelect PDFs or ChordPro files' : 'ChordPro files',
       accessory: "chevron"
     }), /*#__PURE__*/React.createElement(ListRow, {
       icon: "layers",
       iconBg: "var(--dawn-500)",
       title: "Combine songs",
-      subtitle: "Take sections from two songs, like one's chorus and another's verses",
+      subtitle: "Sections from two songs, in one key",
       accessory: "chevron",
       onClick: () => {
         setAdd(false);
         go('merge');
       }
-    }))));
+    })), /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: '14px 4px 4px'
+      }
+    }, to === 'Mine' ? /*#__PURE__*/React.createElement(FreeSongsMeter, {
+      used: 8
+    }) : /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: 'var(--type-footnote)',
+        color: 'var(--text-secondary)'
+      }
+    }, "Group songs never count toward your 30. Adding your own song gives the group its own copy."))));
   }
   window.LibraryScreen = LibraryScreen;
 })();
@@ -3801,14 +5095,18 @@ try { (() => {
     ListGroup,
     ListRow,
     Switch,
-    SegmentedControl
+    SegmentedControl,
+    PlusSheet
   } = window.PraiseEverywhereDesignSystem_881344;
   function SettingsScreen({
     back,
     theme,
-    setTheme
+    setTheme,
+    go
   }) {
+    const [plusOpen, setPlusOpen] = React.useState(false);
     const [cal, setCal] = React.useState(true);
+    const M = window.PE.mode();
     return /*#__PURE__*/React.createElement("div", {
       style: {
         height: '100%',
@@ -3817,7 +5115,7 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(NavBar, {
       safeTop: 54,
       title: "Settings",
-      backLabel: "Sunday",
+      backLabel: M.tab,
       onBack: back
     }), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3826,9 +5124,42 @@ try { (() => {
         gap: 22,
         paddingBottom: 60
       }
-    }, /*#__PURE__*/React.createElement(ListGroup, null, /*#__PURE__*/React.createElement(ListRow, {
-      title: "Anna Visser",
-      subtitle: "Riverside Church \xB7 Leader",
+    }, M.solo ? /*#__PURE__*/React.createElement(ListGroup, {
+      footer: "Just me works without an account. Sign in to join a group or buy Plus."
+    }, /*#__PURE__*/React.createElement(ListRow, {
+      icon: "user",
+      iconBg: "var(--linen-500)",
+      title: "Not signed in",
+      subtitle: "Sign in with Apple",
+      accessory: "chevron"
+    })) : /*#__PURE__*/React.createElement(ListGroup, null, /*#__PURE__*/React.createElement(ListRow, {
+      title: M.me || 'Anna Visser',
+      subtitle: M.groups.map(g => window.PE.GROUPS[g].name).join(' · '),
+      accessory: "chevron"
+    })), /*#__PURE__*/React.createElement(ListGroup, {
+      header: "Plus",
+      footer: "One purchase of $14.99. No subscriptions."
+    }, /*#__PURE__*/React.createElement(ListRow, {
+      icon: "sparkles",
+      iconBg: "var(--shout-500)",
+      title: "Play Skillfully Plus",
+      detail: "8 of 30 songs",
+      accessory: "chevron",
+      onClick: () => setPlusOpen(true)
+    })), /*#__PURE__*/React.createElement(ListGroup, {
+      header: "Groups",
+      footer: "Add a band or church team any time. Joining is always free."
+    }, M.groups.map(g => /*#__PURE__*/React.createElement(ListRow, {
+      key: g,
+      icon: window.PE.GROUPS[g].icon,
+      iconBg: g === 'band' ? 'var(--dawn-500)' : 'var(--green-600)',
+      title: window.PE.GROUPS[g].name,
+      subtitle: window.PE.GROUPS[g].sub,
+      accessory: "chevron"
+    })), /*#__PURE__*/React.createElement(ListRow, {
+      icon: "plus",
+      iconBg: "var(--linen-500)",
+      title: "Start or join a group",
       accessory: "chevron"
     })), /*#__PURE__*/React.createElement(ListGroup, {
       header: "My part",
@@ -3866,16 +5197,16 @@ try { (() => {
       detail: "14 pt",
       accessory: "chevron"
     })), /*#__PURE__*/React.createElement(ListGroup, {
-      header: "Sunday"
+      header: M.settingsHead
     }, /*#__PURE__*/React.createElement(ListRow, {
       icon: "moon-star",
       iconBg: "var(--sky-500)",
-      title: "Worship Focus setup",
+      title: "Stage Focus setup",
       accessory: "chevron"
     }), /*#__PURE__*/React.createElement(ListRow, {
       icon: "calendar",
       iconBg: "var(--dawn-500)",
-      title: "Add my services to Calendar",
+      title: 'Add my ' + M.events + ' to Calendar',
       accessory: /*#__PURE__*/React.createElement(Switch, {
         checked: cal,
         onChange: setCal
@@ -3886,9 +5217,9 @@ try { (() => {
       title: "Notifications",
       accessory: "chevron"
     })), /*#__PURE__*/React.createElement(ListGroup, {
-      header: "Church"
-    }, /*#__PURE__*/React.createElement(ListRow, {
-      title: "Hand the church to another member",
+      header: M.solo ? 'Account' : M.id
+    }, !M.solo && /*#__PURE__*/React.createElement(ListRow, {
+      title: 'Hand the ' + M.groupWord + ' to another member',
       accessory: "chevron"
     }), /*#__PURE__*/React.createElement(ListRow, {
       title: "Contact and privacy",
@@ -3896,7 +5227,10 @@ try { (() => {
     }), /*#__PURE__*/React.createElement(ListRow, {
       title: "Delete my account",
       destructive: true
-    }))));
+    }))), /*#__PURE__*/React.createElement(PlusSheet, {
+      open: plusOpen,
+      onClose: () => setPlusOpen(false)
+    }));
   }
   window.SettingsScreen = SettingsScreen;
 })();
@@ -3976,7 +5310,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const PE = window.PE;
     const part = pePart();
     const [cur, setCur] = React.useState(songId);
-    const song = PE.songs.find(s => s.id === cur) || PE.custom.find(s => s.id === cur) || PE.songs[4];
+    const song = PE.findSong(cur) || PE.songs[4];
     const li = PE.songs.indexOf(song);
     const [key, setKey] = React.useState(song.key);
     const [capo, setCapo] = React.useState(0);
@@ -4394,13 +5728,14 @@ try { (() => {
   const {
     ChordChart,
     Icon,
-    TempoPanel
+    TempoPanel,
+    SetHeader
   } = window.PraiseEverywhereDesignSystem_881344;
   function StageScreen({
     exit,
     wide
   }) {
-    const songs = window.PE.songs;
+    const songs = window.PE.stageSongs();
     const part = pePart();
     const drums = part === 'Drums';
     const [i, setI] = React.useState(0);
@@ -4505,16 +5840,18 @@ try { (() => {
         flex: 1,
         minWidth: 0
       }
-    }, /*#__PURE__*/React.createElement("div", {
+    }, s.setNo ? /*#__PURE__*/React.createElement(SetHeader, {
+      stage: true,
+      set: s.setNo,
+      song: s.setIdx,
+      of: s.setLen
+    }) : /*#__PURE__*/React.createElement(SetHeader, {
+      stage: true,
+      song: i + 1,
+      of: songs.length
+    }), /*#__PURE__*/React.createElement("div", {
       style: {
-        font: '600 12px/1 var(--font-sans)',
-        letterSpacing: '.08em',
-        textTransform: 'uppercase',
-        color: 'var(--accent)'
-      }
-    }, i + 1, " of ", songs.length), /*#__PURE__*/React.createElement("div", {
-      style: {
-        font: '500 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)',
+        font: '800 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)',
         marginTop: 6
       }
     }, s.title)), /*#__PURE__*/React.createElement("div", {
@@ -4656,6 +5993,7 @@ try { (() => {
     }, songs.map((x, k) => /*#__PURE__*/React.createElement("span", {
       key: x.id,
       style: {
+        marginLeft: k && x.setNo && songs[k - 1].setNo !== x.setNo ? 8 : 0,
         width: k === i ? 20 : 7,
         height: 7,
         borderRadius: 4,
@@ -4671,9 +6009,9 @@ try { (() => {
         font: '600 11px/1 var(--font-sans)',
         letterSpacing: '.08em',
         textTransform: 'uppercase',
-        color: 'var(--text-tertiary)'
+        color: next.setNo && next.setNo !== s.setNo ? 'var(--live)' : 'var(--text-tertiary)'
       }
-    }, "Next"), /*#__PURE__*/React.createElement("div", {
+    }, next.setNo && next.setNo !== s.setNo ? 'After the break · Set ' + next.setNo : 'Next'), /*#__PURE__*/React.createElement("div", {
       style: {
         font: '600 16px/1.4 var(--font-sans)'
       }
@@ -4686,7 +6024,7 @@ try { (() => {
         font: '600 15px/1.3 var(--font-sans)',
         color: 'var(--text-secondary)'
       }
-    }, "Last song"))), drums && !wide && /*#__PURE__*/React.createElement("div", {
+    }, s.setNo ? 'Last song of the last set' : 'Last song'))), drums && !wide && /*#__PURE__*/React.createElement("div", {
       style: {
         height: 30
       }
@@ -4719,15 +6057,19 @@ try { (() => {
     myRoles,
     nextMine,
     leader,
-    me
+    me,
+    back
   }) {
     const songs = window.PE.songs;
     const mine = songs.filter(s => ready[s.id]).length;
     const teamReady = [true, true, false, true, false];
+    const M = window.PE.MODES.Church;
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
       safeTop: 54,
-      eyebrow: "Sunday 1 November \xB7 10:00",
+      eyebrow: window.PE.MODES.Church.eyebrow,
       title: "This Sunday",
+      backLabel: back ? "Lineup" : undefined,
+      onBack: back,
       trailing: /*#__PURE__*/React.createElement("button", {
         onClick: () => go('settings'),
         style: {
@@ -4750,12 +6092,12 @@ try { (() => {
     }, offline && /*#__PURE__*/React.createElement(Banner, {
       tone: "offline",
       title: "Offline"
-    }, "Showing the lineup saved on this iPhone."), announce ? /*#__PURE__*/React.createElement(Banner, {
+    }, "Showing the lineup saved on this iPhone."), M.solo ? null : announce ? /*#__PURE__*/React.createElement(Banner, {
       tone: "announcement",
       title: "From Anna"
-    }, "Run-through at 9:15. Ruth, the click is on in-ears this week.") : myRoles.length ? /*#__PURE__*/React.createElement(Banner, {
+    }, M.ann) : myRoles.length ? /*#__PURE__*/React.createElement(Banner, {
       tone: "scheduled",
-      title: "You're scheduled this Sunday",
+      title: "You're playing " + (M.id === 'Band' ? 'this ' : 'this ') + M.when,
       action: /*#__PURE__*/React.createElement("button", {
         onClick: () => go('team', 'Schedule'),
         style: {
@@ -4768,9 +6110,9 @@ try { (() => {
           cursor: 'pointer'
         }
       }, "See schedule")
-    }, myRoles.join(' and '), " \xB7 run-through 9:15, service 10:00.") : /*#__PURE__*/React.createElement(Banner, {
+    }, myRoles.join(' and '), " \xB7 ", M.id === 'Band' ? 'soundcheck 18:30, on stage 20:30.' : 'run-through 9:15, service 10:00.') : /*#__PURE__*/React.createElement(Banner, {
       tone: "unscheduled",
-      title: "You're not scheduled this Sunday",
+      title: "You're not playing this " + M.when,
       action: /*#__PURE__*/React.createElement("button", {
         onClick: () => go('team', 'Schedule'),
         style: {
@@ -4783,7 +6125,7 @@ try { (() => {
           cursor: 'pointer'
         }
       }, "See schedule")
-    }, nextMine ? 'Next: ' + nextMine + '. ' : '', "You can still practise the lineup."), /*#__PURE__*/React.createElement(Card, {
+    }, nextMine ? 'Next: ' + nextMine + '. ' : '', "You can still practise the ", M.id === 'Band' ? 'setlist' : 'lineup', "."), /*#__PURE__*/React.createElement(Card, {
       padding: 18,
       style: {
         display: 'flex',
@@ -4808,12 +6150,12 @@ try { (() => {
       style: {
         font: 'var(--type-headline)'
       }
-    }, mine === songs.length ? "You're ready for Sunday" : songs.length - mine + ' songs left to practise'), /*#__PURE__*/React.createElement("div", {
+    }, mine === songs.length ? "You're ready for " + M.when : songs.length - mine + ' songs left to practise'), /*#__PURE__*/React.createElement("div", {
       style: {
         font: 'var(--type-subhead)',
         color: 'var(--text-secondary)'
       }
-    }, myRoles.length ? 'Sunday band · you\'re on ' + myRoles.filter(r => r !== 'Leader').join(', ').toLowerCase() : 'Sunday band · not serving this week'))), /*#__PURE__*/React.createElement("div", {
+    }, M.solo ? 'Your practice set' : myRoles.length ? M.team + ' · you\'re on ' + myRoles.filter(r => r !== 'Leader').join(', ').toLowerCase() : M.team + ' · not playing this time'))), !M.solo && /*#__PURE__*/React.createElement("div", {
       style: {
         display: 'flex',
         alignItems: 'center',
@@ -4858,10 +6200,13 @@ try { (() => {
       size: "lg",
       icon: "play",
       full: true,
-      onClick: () => go('stage')
+      onClick: () => {
+        window.PE.stageSet = null;
+        go('stage');
+      }
     }, "Start stage mode")), /*#__PURE__*/React.createElement(ListGroup, {
       inset: false,
-      header: "Lineup \xB7 5 songs"
+      header: "Setlist \xB7 5 songs"
     }, songs.map((s, i) => /*#__PURE__*/React.createElement(SongRow, {
       key: s.id,
       index: i + 1,
@@ -4898,12 +6243,12 @@ try { (() => {
         font: '600 15px/20px var(--font-sans)',
         color: 'var(--accent-soft-text)'
       }
-    }, "Anna's script note"), /*#__PURE__*/React.createElement("span", {
+    }, M.noteTitle), /*#__PURE__*/React.createElement("span", {
       style: {
         font: 'var(--type-subhead)',
         color: 'var(--text-primary)'
       }
-    }, "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.")))));
+    }, M.note)))));
   }
   window.SundayScreen = SundayScreen;
 })();
@@ -4924,15 +6269,19 @@ try { (() => {
     Sheet,
     TextField,
     Switch,
-    Button
+    Button,
+    LeaveSheet
   } = window.PraiseEverywhereDesignSystem_881344;
   function TeamScreen({
     initial,
     schedule,
     setSchedule,
     me,
-    leader
+    leader,
+    back,
+    onLeft
   }) {
+    const [leave, setLeave] = React.useState(false);
     const [t, setT] = React.useState(initial || 'Feed');
     const [prayed, setPrayed] = React.useState(false);
     const [compose, setCompose] = React.useState(false);
@@ -4947,6 +6296,8 @@ try { (() => {
       safeTop: 54,
       eyebrow: "Riverside Church",
       title: "Sunday band",
+      backLabel: back ? 'Groups' : undefined,
+      onBack: back,
       trailing: t === 'Feed' ? /*#__PURE__*/React.createElement(IconButton, {
         icon: "square-pen",
         label: "New post",
@@ -5011,7 +6362,14 @@ try { (() => {
         name: p.name,
         size: 32
       })
-    })))), /*#__PURE__*/React.createElement(Sheet, {
+    }))), t === 'Members' && /*#__PURE__*/React.createElement(Button, {
+      variant: "plain",
+      full: true,
+      style: {
+        color: 'var(--danger)'
+      },
+      onClick: () => setLeave(true)
+    }, "Leave Riverside Church")), /*#__PURE__*/React.createElement(Sheet, {
       open: compose,
       title: "New post",
       onClose: () => setCompose(false),
@@ -5041,7 +6399,17 @@ try { (() => {
       accessory: /*#__PURE__*/React.createElement(Switch, {
         checked: false
       })
-    })))));
+    })))), /*#__PURE__*/React.createElement(LeaveSheet, {
+      open: leave,
+      groupName: "Riverside Church",
+      onlyLeader: leader,
+      onClose: () => setLeave(false),
+      onLeave: () => {
+        setLeave(false);
+        onLeft && onLeft('church');
+      },
+      onHandOver: () => setLeave(false)
+    }));
   }
   window.TeamScreen = TeamScreen;
 })();
@@ -5095,7 +6463,7 @@ try { (() => {
       size: "sm",
       options: [{
         value: 'Lineup',
-        label: 'This Sunday'
+        label: window.PE.mode().home
       }, {
         value: 'Free',
         label: 'Free'
@@ -5143,7 +6511,7 @@ try { (() => {
         font: '600 13px/18px var(--font-sans)',
         color: 'var(--text-secondary)'
       }
-    }, "Sunday 1 November \xB7 tap a song to load it")), /*#__PURE__*/React.createElement(Card, {
+    }, window.PE.mode().eyebrow.split(' · ')[0], " \xB7 tap a song to load it")), /*#__PURE__*/React.createElement(Card, {
       padding: 6
     }, PE.songs.map((x, k) => {
       const cur = k === i;
@@ -5213,7 +6581,7 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        font: '500 96px/1 var(--font-display)',
+        font: '800 96px/1 var(--font-display)',
         color: inTune ? 'var(--accent)' : 'var(--text-primary)'
       }
     }, "A"), /*#__PURE__*/React.createElement("div", {
@@ -5400,24 +6768,73 @@ try { (() => {
   const {
     Button,
     TextField,
-    Icon
+    Icon,
+    ChoiceCard,
+    Card,
+    SegmentedControl
   } = window.PraiseEverywhereDesignSystem_881344;
-  function WelcomeScreen({
-    done
+  const pageS = {
+    height: '100%',
+    overflow: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    padding: '64px 20px 40px',
+    gap: 14,
+    background: 'var(--bg-app)',
+    boxSizing: 'border-box'
+  };
+  const h1S = {
+    margin: '4px 0 0',
+    font: 'var(--type-display-l)',
+    fontStretch: 'var(--display-stretch)',
+    letterSpacing: 'var(--tracking-display)'
+  };
+  const pS = {
+    margin: 0,
+    font: 'var(--type-callout)',
+    color: 'var(--text-secondary)',
+    textWrap: 'pretty'
+  };
+  const apple = (label, onClick) => /*#__PURE__*/React.createElement("button", {
+    onClick: onClick,
+    style: {
+      height: 54,
+      borderRadius: 999,
+      border: 0,
+      background: '#000',
+      color: '#fff',
+      font: '600 17px/1 var(--font-sans)',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "apple",
+    size: 18
+  }), label);
+  const age = /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 10,
+      font: 'var(--type-subhead)'
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    defaultChecked: true,
+    style: {
+      accentColor: 'var(--accent)',
+      width: 22,
+      height: 22
+    }
+  }), "I am 16 or older");
+  function Back({
+    to
   }) {
-    const [step, setStep] = React.useState('welcome');
-    const [code, setCode] = React.useState('');
-    if (step === 'join') return /*#__PURE__*/React.createElement("div", {
-      style: {
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '96px 24px 48px',
-        gap: 20,
-        background: 'var(--bg-app)'
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      onClick: () => setStep('welcome'),
+    return /*#__PURE__*/React.createElement("button", {
+      onClick: to,
       style: {
         alignSelf: 'flex-start',
         border: 0,
@@ -5433,92 +6850,247 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(Icon, {
       name: "chevron-left",
       size: 22
-    }), "Back"), /*#__PURE__*/React.createElement("h1", {
+    }), "Back");
+  }
+  function WelcomeScreen({
+    done,
+    initial
+  }) {
+    const [step, setStep] = React.useState(initial || 'welcome');
+    const [code, setCode] = React.useState('K7Q-4MD');
+    const [part, setPart] = React.useState('Drums');
+    const [joinState, setJoinState] = React.useState('ok');
+    const finish = m => {
+      window.PE.setMode && window.PE.setMode(m);
+      done();
+    };
+    if (step === 'choose') return /*#__PURE__*/React.createElement("div", {
+      style: pageS
+    }, /*#__PURE__*/React.createElement(Back, {
+      to: () => setStep('welcome')
+    }), /*#__PURE__*/React.createElement("h1", {
+      style: h1S
+    }, "How will you play?"), /*#__PURE__*/React.createElement("p", {
+      style: pS
+    }, "You can add a band or a church team later."), /*#__PURE__*/React.createElement(ChoiceCard, {
+      icon: "user",
+      title: "Just me",
+      subtitle: "Your own songs, practice and stage mode. No account needed.",
+      onClick: () => finish('Just me')
+    }), /*#__PURE__*/React.createElement(ChoiceCard, {
+      icon: "music-2",
+      title: "With my band",
+      subtitle: "Shared songs, setlists, gigs and rehearsals.",
+      onClick: () => setStep('band-new')
+    }), /*#__PURE__*/React.createElement(ChoiceCard, {
+      icon: "church",
+      title: "With my church team",
+      subtitle: "Sunday setlists, the rota and the team feed.",
+      onClick: () => setStep('church-new')
+    }), /*#__PURE__*/React.createElement(ChoiceCard, {
+      icon: "ticket",
+      title: "Join with a code or link",
+      subtitle: "Your leader sent you an invite.",
+      onClick: () => setStep('join')
+    }));
+    if (step === 'band-new') return /*#__PURE__*/React.createElement("div", {
+      style: pageS
+    }, /*#__PURE__*/React.createElement(Back, {
+      to: () => setStep('choose')
+    }), /*#__PURE__*/React.createElement("h1", {
+      style: h1S
+    }, "Start your band"), /*#__PURE__*/React.createElement(TextField, {
+      label: "Band name",
+      value: "The Wanderers"
+    }), /*#__PURE__*/React.createElement("div", {
       style: {
-        margin: 0,
-        font: 'var(--type-display-l)'
-      }
-    }, "Join your team"), /*#__PURE__*/React.createElement("p", {
-      style: {
-        margin: 0,
-        font: 'var(--type-callout)',
-        color: 'var(--text-secondary)'
-      }
-    }, "Enter the 6-character code your leader sent, or tap their invite link."), /*#__PURE__*/React.createElement(TextField, {
-      label: "Invite code",
-      mono: true,
-      value: code,
-      onChange: v => setCode(v.toUpperCase().slice(0, 7)),
-      placeholder: "RVS-4K2"
-    }), code.length >= 6 && /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: 'var(--surface-card)',
-        borderRadius: 16,
-        padding: 14,
         display: 'flex',
         flexDirection: 'column',
-        gap: 10,
-        boxShadow: 'var(--shadow-xs)'
+        gap: 6
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        font: 'var(--type-footnote)',
+        fontWeight: 500,
+        color: 'var(--text-secondary)'
+      }
+    }, "Your part"), /*#__PURE__*/React.createElement(SegmentedControl, {
+      size: "sm",
+      options: ['Guitar', 'Keys', 'Bass', 'Drums', 'Vocals'],
+      value: part,
+      onChange: setPart
+    })), age, /*#__PURE__*/React.createElement("p", {
+      style: pS
+    }, "Your bandmates join free."), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1
+      }
+    }), apple('Sign in with Apple and start', () => setStep('invite-band')));
+    if (step === 'church-new') return /*#__PURE__*/React.createElement("div", {
+      style: pageS
+    }, /*#__PURE__*/React.createElement(Back, {
+      to: () => setStep('choose')
+    }), /*#__PURE__*/React.createElement("h1", {
+      style: h1S
+    }, "Create a church"), /*#__PURE__*/React.createElement(TextField, {
+      label: "Church name",
+      value: "Riverside Church"
+    }), /*#__PURE__*/React.createElement(TextField, {
+      label: "Country",
+      value: "Netherlands"
+    }), /*#__PURE__*/React.createElement(TextField, {
+      label: "CCLI licence (optional)",
+      value: "1234567",
+      mono: true
+    }), /*#__PURE__*/React.createElement(TextField, {
+      label: "First team",
+      value: "Sunday band"
+    }), age, /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1
+      }
+    }), apple('Sign in with Apple and create', () => setStep('invite-church')));
+    if (step === 'invite-band' || step === 'invite-church') {
+      const band = step === 'invite-band';
+      return /*#__PURE__*/React.createElement("div", {
+        style: pageS
+      }, /*#__PURE__*/React.createElement("h1", {
+        style: {
+          ...h1S,
+          marginTop: 40
+        }
+      }, band ? 'Invite your band' : 'Invite your team'), /*#__PURE__*/React.createElement("p", {
+        style: pS
+      }, band ? 'Send this to your bandmates. Joining is free.' : 'Send this to your worship team. Joining is free.'), /*#__PURE__*/React.createElement(Card, {
+        padding: 20,
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          alignItems: 'flex-start'
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        style: {
+          font: '500 34px/1 var(--font-mono)',
+          letterSpacing: '.04em'
+        }
+      }, band ? 'K7Q-4MD' : 'RVS-4K2'), /*#__PURE__*/React.createElement("span", {
+        style: {
+          font: 'var(--type-footnote)',
+          color: 'var(--text-secondary)'
+        }
+      }, "Valid for a week."), /*#__PURE__*/React.createElement(Button, {
+        variant: "tinted",
+        size: "sm",
+        icon: "share"
+      }, "Share invite link")), /*#__PURE__*/React.createElement("div", {
+        style: {
+          flex: 1
+        }
+      }), /*#__PURE__*/React.createElement(Button, {
+        size: "lg",
+        full: true,
+        onClick: () => finish(band ? 'Band' : 'Church')
+      }, "Done"));
+    }
+    if (step === 'join') return /*#__PURE__*/React.createElement("div", {
+      style: pageS
+    }, /*#__PURE__*/React.createElement(Back, {
+      to: () => setStep('choose')
+    }), /*#__PURE__*/React.createElement("h1", {
+      style: h1S
+    }, "Join with a code"), /*#__PURE__*/React.createElement(TextField, {
+      label: "Code",
+      mono: true,
+      value: code,
+      onChange: v => setCode(v.toUpperCase().slice(0, 7))
+    }), /*#__PURE__*/React.createElement(SegmentedControl, {
+      size: "sm",
+      options: [{
+        value: 'ok',
+        label: 'Valid'
+      }, {
+        value: 'expired',
+        label: 'Expired'
+      }, {
+        value: 'member',
+        label: 'Already in'
+      }],
+      value: joinState,
+      onChange: setJoinState
+    }), joinState === 'ok' && /*#__PURE__*/React.createElement(Card, {
+      padding: 16,
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
         font: 'var(--type-headline)'
       }
-    }, "Riverside Church \xB7 Sunday band"), /*#__PURE__*/React.createElement("label", {
+    }, "The Wanderers \xB7 Band"), /*#__PURE__*/React.createElement("span", {
       style: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
+        font: 'var(--type-footnote)',
+        color: 'var(--text-secondary)'
+      }
+    }, "Sam Mulder invited you"), age), joinState === 'expired' && /*#__PURE__*/React.createElement(Card, {
+      variant: "tint",
+      padding: 16
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
         font: 'var(--type-subhead)'
       }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
-      defaultChecked: true,
+    }, "This invite has expired. Ask Sam for a new code.")), joinState === 'member' && /*#__PURE__*/React.createElement(Card, {
+      variant: "tint",
+      padding: 16
+    }, /*#__PURE__*/React.createElement("span", {
       style: {
-        accentColor: 'var(--accent)',
-        width: 20,
-        height: 20
+        font: 'var(--type-subhead)'
       }
-    }), "I am 16 or older")), /*#__PURE__*/React.createElement("div", {
+    }, "You're already in The Wanderers.")), /*#__PURE__*/React.createElement("div", {
       style: {
         flex: 1
       }
-    }), /*#__PURE__*/React.createElement(Button, {
+    }), joinState === 'ok' ? apple('Sign in with Apple and join', () => finish('Band')) : /*#__PURE__*/React.createElement(Button, {
       size: "lg",
       full: true,
-      disabled: code.length < 6,
-      onClick: done
-    }, "Join"));
+      variant: "secondary",
+      onClick: () => setStep('choose')
+    }, "Back"));
     return /*#__PURE__*/React.createElement("div", {
       style: {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        padding: '120px 28px 48px',
-        background: 'var(--green-800)',
-        color: 'var(--linen-50)'
+        padding: '112px 28px 36px',
+        background: 'var(--green-950)',
+        color: '#EEF1EA',
+        boxSizing: 'border-box'
       }
     }, /*#__PURE__*/React.createElement("img", {
       src: "../../assets/logo-reversed.svg",
-      alt: "",
+      alt: "Play Skillfully",
       style: {
-        width: 200,
+        width: 210,
         alignSelf: 'flex-start',
-        marginLeft: -10
+        marginLeft: -4
       }
     }), /*#__PURE__*/React.createElement("h1", {
       style: {
-        margin: '28px 0 0',
-        font: 'var(--type-display-xl)',
-        letterSpacing: '-.02em'
+        margin: '34px 0 0',
+        font: '800 46px/1 var(--font-display)',
+        fontStretch: '88%',
+        letterSpacing: '-.025em',
+        color: 'var(--sprout-400)'
       }
-    }, "Practise this Sunday's lineup, together."), /*#__PURE__*/React.createElement("p", {
+    }, "Your songs, in your key, ready to play."), /*#__PURE__*/React.createElement("p", {
       style: {
-        margin: '14px 0 0',
-        font: 'var(--type-callout)',
-        color: 'var(--green-200)'
+        margin: '16px 0 0',
+        font: '500 17px/1.4 var(--font-sans)',
+        color: '#C9D6CB'
       }
-    }, "Charts in your key, a click at the team's tempo, and a stage view that works without Wi-Fi."), /*#__PURE__*/React.createElement("div", {
+    }, "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team."), /*#__PURE__*/React.createElement("div", {
       style: {
         flex: 1
       }
@@ -5526,25 +7098,21 @@ try { (() => {
       style: {
         display: 'flex',
         flexDirection: 'column',
-        gap: 10
+        gap: 6
       }
     }, /*#__PURE__*/React.createElement("button", {
-      onClick: () => setStep('join'),
+      onClick: () => setStep('choose'),
       style: {
         height: 56,
         borderRadius: 999,
         border: 0,
-        background: '#fff',
-        color: '#000',
-        font: '600 17px/1 var(--font-sans)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
+        background: 'var(--sprout-400)',
+        color: 'var(--green-950)',
+        font: '700 17px/1 var(--font-sans)',
         cursor: 'pointer'
       }
-    }, "Sign in with Apple"), /*#__PURE__*/React.createElement("button", {
-      onClick: done,
+    }, "Get started"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setStep('join'),
       style: {
         height: 48,
         border: 0,
@@ -5553,7 +7121,14 @@ try { (() => {
         font: '600 16px/1 var(--font-sans)',
         cursor: 'pointer'
       }
-    }, "Create a church instead")));
+    }, "I have an invite code")), /*#__PURE__*/React.createElement("p", {
+      style: {
+        margin: '10px 0 0',
+        textAlign: 'center',
+        font: 'italic 400 14px/1.3 var(--font-serif)',
+        color: '#A3ADA5'
+      }
+    }, "\"Play skillfully, and shout for joy.\" Psalm 33:3"));
   }
   window.WelcomeScreen = WelcomeScreen;
 })();
@@ -5959,6 +7534,235 @@ window.PE = function () {
     shift
   };
 }();
+(() => {
+  const PE = window.PE;
+  const L = t => t;
+  PE.bandSongs = [{
+    id: 'river',
+    title: 'Down to the River to Pray',
+    artist: 'Traditional',
+    key: 'D',
+    time: '4/4',
+    bpm: 80,
+    group: 'band',
+    feel: 'Gospel shuffle, brushes',
+    stageNote: 'A cappella first verse, band in on the chorus.',
+    sections: [{
+      label: 'Verse',
+      lines: ['[D]As I went [G]down in the [D]river to pray,', '[D]Studying a[A]bout that good old way,', 'And [D]who shall [G]wear the [D]starry crown?', '[D]Good Lord, [A]show me the [D]way!']
+    }, {
+      label: 'Chorus',
+      lines: ['O [D]sisters, let\'s go [G]down,', '[D]Let\'s go down, [A]come on down,']
+    }]
+  }, {
+    id: 'rising',
+    title: 'House of the Rising Sun',
+    artist: 'Traditional',
+    key: 'Am',
+    time: '6/8',
+    bpm: 76,
+    group: 'band',
+    feel: 'Slow 6/8, arpeggios',
+    stageNote: 'Four bars of guitar alone, then all in.',
+    sections: [{
+      label: 'Verse 1',
+      lines: ['There [Am]is a [C]house in [D]New Or[F]leans', 'They [Am]call the [C]Rising [E]Sun,', 'And it\'s [Am]been the [C]ruin of [D]many a poor [F]boy,', 'And [Am]God, I [E]know I\'m [Am]one.']
+    }]
+  }, {
+    id: 'saints',
+    title: 'When the Saints Go Marching In',
+    artist: 'Traditional',
+    key: 'F',
+    time: '4/4',
+    bpm: 160,
+    group: 'band',
+    feel: 'Fast two-beat, loud',
+    stageNote: 'Everyone sings the last chorus. Big ending.',
+    sections: [{
+      label: 'Chorus',
+      lines: ['Oh, when the [F]saints go marching in,', 'Oh, when the saints go marching [C]in,', 'Oh, Lord, I [F]want to [Bb]be in that number,', 'When the [F]saints go [C]marching [F]in.']
+    }]
+  }, {
+    id: 'wayfaring',
+    title: 'Wayfaring Stranger',
+    artist: 'Traditional',
+    key: 'Em',
+    time: '4/4',
+    bpm: 72,
+    group: 'mine',
+    feel: 'Slow, half-time',
+    sections: [{
+      label: 'Verse 1',
+      lines: ['[Em]I am a poor way[Am]faring [Em]stranger,', '[Em]Travelling through this [B7]world of [Em]woe,', 'Yet [Em]there\'s no sickness, [Am]toil nor [Em]danger', '[Em]In that bright [B7]land to which I [Em]go.']
+    }]
+  }, {
+    id: 'scarborough',
+    title: 'Scarborough Fair',
+    artist: 'Traditional',
+    key: 'Am',
+    time: '3/4',
+    bpm: 96,
+    group: 'mine',
+    feel: 'Waltz, light',
+    sections: [{
+      label: 'Verse 1',
+      lines: ['[Am]Are you going to [G]Scarborough [Am]Fair?', '[C]Parsley, [Am]sage, rose[D]mary and [Am]thyme,', 'Re[Am]member me to [C]one who lives [G]there,', '[Am]She once [G]was a true love of [Am]mine.']
+    }]
+  }];
+  PE.findSong = id => PE.songs.find(s => s.id === id) || PE.bandSongs.find(s => s.id === id) || (PE.custom || []).find(s => s.id === id);
+  PE.gig = {
+    title: 'De Kroeg',
+    place: 'De Kroeg, Utrecht',
+    eyebrow: 'Friday 6 November · 20:30',
+    ann: 'Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes.',
+    sets: [['river', 'rising', 'wayfaring'], ['saints', 'scarborough']]
+  };
+  PE.openMic = ['wayfaring', 'scarborough', 'fount', 'grace', 'rising'];
+  PE.stageSongs = () => {
+    const st = PE.stageSet;
+    if (!st) return PE.songs;
+    if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({
+      ...PE.findSong(id),
+      setNo: si + 1,
+      setIdx: k + 1,
+      setLen: set.length
+    })));
+    return st.ids.map(PE.findSong);
+  };
+  PE.lineup = [{
+    weekday: 'Sun',
+    day: '8',
+    title: 'This Sunday',
+    kind: 'Service',
+    sub: 'Riverside Church · drums · 3 of 5 ready',
+    group: 'church'
+  }, {
+    weekday: 'Tue',
+    day: '10',
+    title: 'Rehearsal',
+    kind: 'Rehearsal',
+    sub: 'Studio 3 · you: drums',
+    group: 'band',
+    groupName: 'The Wanderers'
+  }, {
+    weekday: 'Sun',
+    day: '15',
+    title: 'Service',
+    kind: 'Service',
+    sub: 'Riverside Church · not scheduled',
+    group: 'church'
+  }, {
+    weekday: 'Sat',
+    day: '21',
+    title: 'A wedding',
+    kind: 'Gig',
+    sub: 'Amersfoort · 1 set',
+    group: 'band',
+    groupName: 'The Wanderers'
+  }];
+  PE.bandPeople = [{
+    name: 'Sam Mulder',
+    role: 'Leader · Guitar'
+  }, {
+    name: 'Lotte Smit',
+    role: 'Vocals'
+  }, {
+    name: 'Bram de Wit',
+    role: 'Bass'
+  }, {
+    name: 'Ruth Jansen',
+    role: 'Drums'
+  }];
+  const MODES = {
+    'Just me': {
+      id: 'Just me',
+      solo: true,
+      groups: [],
+      home: 'Practice',
+      tab: 'Practice',
+      tabIcon: 'guitar',
+      tab4: 'Groups',
+      eyebrow: 'Your songs',
+      when: 'today',
+      group: 'Just me',
+      groupWord: null,
+      team: null,
+      events: 'practice reminders',
+      settingsHead: 'Practice',
+      me: 'Ruth Jansen'
+    },
+    'Band': {
+      id: 'Band',
+      groups: ['band'],
+      home: 'Next gig',
+      tab: 'Gigs',
+      tabIcon: 'calendar-days',
+      tab4: 'Band',
+      eyebrow: 'Friday 6 November · 20:30',
+      when: 'Friday',
+      group: 'The Wanderers',
+      groupWord: 'band',
+      team: 'The Wanderers',
+      events: 'gigs and rehearsals',
+      settingsHead: 'Gigs',
+      me: 'Ruth Jansen'
+    },
+    'Church': {
+      id: 'Church',
+      groups: ['church'],
+      home: 'This Sunday',
+      tab: 'Sunday',
+      tabIcon: 'sun',
+      tab4: 'Team',
+      eyebrow: 'Sunday 8 November · 10:00',
+      when: 'Sunday',
+      group: 'Riverside Church',
+      groupWord: 'church',
+      team: 'Sunday band',
+      events: 'services',
+      ann: 'Run-through at 9:15. Ruth, the click is on in-ears this week.',
+      noteTitle: "Anna's run sheet",
+      note: 'Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.',
+      settingsHead: 'Sundays'
+    },
+    'Band + church': {
+      id: 'Band + church',
+      groups: ['band', 'church'],
+      home: 'Lineup',
+      tab: 'Lineup',
+      tabIcon: 'list-music',
+      tab4: 'Groups',
+      eyebrow: 'This week',
+      when: 'Friday',
+      group: 'Two groups',
+      groupWord: 'group',
+      team: null,
+      events: 'dates',
+      settingsHead: 'Dates',
+      me: 'Ruth Jansen'
+    }
+  };
+  PE.GROUPS = {
+    band: {
+      id: 'band',
+      name: 'The Wanderers',
+      kind: 'Band',
+      icon: 'music-2',
+      sub: 'Band · 4 people · drums',
+      code: 'K7Q-4MD'
+    },
+    church: {
+      id: 'church',
+      name: 'Riverside Church',
+      kind: 'Church',
+      icon: 'church',
+      sub: 'Church · Sunday band · drums',
+      code: 'RVS-4K2'
+    }
+  };
+  PE.MODES = MODES;
+  PE.mode = () => MODES[PE.modeName] || MODES.Church;
+})();
 })(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/data.js", error: String((e && e.message) || e) }); }
 
 // ui_kits/ios/ios-frame.jsx
@@ -6660,6 +8464,22 @@ __ds_ns.Stepper = __ds_scope.Stepper;
 __ds_ns.Switch = __ds_scope.Switch;
 
 __ds_ns.TextField = __ds_scope.TextField;
+
+__ds_ns.ChoiceCard = __ds_scope.ChoiceCard;
+
+__ds_ns.DateRow = __ds_scope.DateRow;
+
+__ds_ns.FreeSongsMeter = __ds_scope.FreeSongsMeter;
+
+__ds_ns.GroupChips = __ds_scope.GroupChips;
+
+__ds_ns.GroupTag = __ds_scope.GroupTag;
+
+__ds_ns.LeaveSheet = __ds_scope.LeaveSheet;
+
+__ds_ns.PlusSheet = __ds_scope.PlusSheet;
+
+__ds_ns.SetHeader = __ds_scope.SetHeader;
 
 __ds_ns.ListGroup = __ds_scope.ListGroup;
 

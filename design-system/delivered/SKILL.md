@@ -1,6 +1,6 @@
 ---
-name: praise-everywhere-design
-description: Use this skill to generate well-branded interfaces and assets for Praise Everywhere, either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for protoyping.
+name: play-skillfully-design
+description: Use this skill to generate well-branded interfaces and assets for Play Skillfully (formerly Praise Everywhere), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for protoyping.
 user-invocable: true
 ---
 

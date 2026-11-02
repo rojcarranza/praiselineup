@@ -61,7 +61,7 @@ final class DesignTokenParityTests: XCTestCase {
 
     func testPaletteAndAliasesMatchColorsCSS() throws {
         let css = try read("colors.css")
-        let rampPrefixes = ["green", "sprout", "linen", "night", "dawn", "red", "sky"]
+        let rampPrefixes = ["green", "sprout", "linen", "night", "dawn", "red", "sky", "shout", "string"]
         let palette = css.root.filter { k, v in v.hasPrefix("#") && rampPrefixes.contains(String(k.split(separator: "-")[0])) }
         XCTAssertEqual(Set(DesignTokens.palette.keys), Set(palette.keys), "palette names")
         for (name, value) in palette { XCTAssertEqual(DesignTokens.palette[name], color(value) { _ in nil }, name) }

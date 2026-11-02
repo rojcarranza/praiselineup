@@ -1,17 +1,20 @@
 :root{
---font-display:"Newsreader","Iowan Old Style","Palatino",Georgia,serif;
+--font-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+--font-serif:"Newsreader",Georgia,serif; /* scripture lines only */
 --font-sans:"Figtree",-apple-system,BlinkMacSystemFont,system-ui,sans-serif; /* Figtree: free (SIL OFL), bundled in the app */
---font-script:"Caveat Brush",cursive; /* logo wordmark only */
+--font-script:"Caveat Brush",cursive; /* archived logo only */
 --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace; /* free (SIL OFL) */
 --font-chord:var(--font-sans);
 
 --weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;
 
-/* Brand display (Newsreader) — large titles, song titles, welcome */
---type-display-xl:500 44px/1.05 var(--font-display);
---type-display-l:500 34px/1.1 var(--font-display);
---type-display-m:500 28px/1.15 var(--font-display);
---type-display-s:500 22px/1.2 var(--font-display);
+/* Brand display (Bricolage Grotesque, heavy, slightly condensed) — large titles, song titles, welcome */
+--type-display-xl:800 46px/1 var(--font-display);
+--type-display-l:800 34px/1.05 var(--font-display);
+--type-display-m:700 28px/1.1 var(--font-display);
+--type-display-s:700 22px/1.15 var(--font-display);
+--display-stretch:88%;
+--tracking-display:-.02em;
 
 /* iOS text styles (Figtree at Dynamic Type sizes) */
 --type-title1:700 28px/34px var(--font-sans);

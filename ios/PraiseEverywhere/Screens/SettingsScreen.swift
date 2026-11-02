@@ -79,8 +79,8 @@ struct SettingsScreen: View {
                         PEStepper(value: $settings.smallestTextSize, unit: "pt", range: DisplaySettings.minTextSize...DisplaySettings.maxTextSize, size: 32)
                     }
                 }
-                PEListGroup(header: "Sunday", footer: "Worship Focus comes in a later update.") {
-                    PEListRow(icon: "moon-star", iconBg: PEColor.palette("sky-500"), title: "Worship Focus setup", accessory: .chevron, action: { comingWithSignIn = "Worship Focus" })
+                PEListGroup(header: "Sunday", footer: "Stage Focus comes in a later update.") {
+                    PEListRow(icon: "moon-star", iconBg: PEColor.palette("sky-500"), title: "Stage Focus setup", accessory: .chevron, action: { comingWithSignIn = "Stage Focus" })
                     PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Add my services to Calendar", subtitle: calendar.problem) {
                         PESwitch(isOn: Binding(get: { calendar.isOn }, set: { on in
                             if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
@@ -104,11 +104,14 @@ struct SettingsScreen: View {
                     PEListRow(title: "Delete my account", destructive: true, action: { if store.account == nil { comingWithSignIn = "Deleting your account" } else { confirmingDelete = true } })
                         .accessibilityIdentifier("delete-account")
                 }
-                PEListGroup(header: "About") {
-                    NavigationLink(value: SettingsRoute.gallery) {
-                        PEListRow(icon: "music-2", iconBg: PEColor.palette("dawn-500"), title: "Design system", subtitle: "Every component, light and dark", accessory: .chevron)
+                // The component gallery is for the accessibility tests: only a run launched with `-peDesignSystem 1` lists it.
+                if UserDefaults.standard.bool(forKey: "peDesignSystem") {
+                    PEListGroup(header: "Test builds") {
+                        NavigationLink(value: SettingsRoute.gallery) {
+                            PEListRow(icon: "music-2", iconBg: PEColor.palette("dawn-500"), title: "Design system", subtitle: "Every component, light and dark", accessory: .chevron)
+                        }
+                        .buttonStyle(PERowPressStyle())
                     }
-                    .buttonStyle(PERowPressStyle())
                 }
             }
             .padding(.vertical, PESpace.s4).padding(.bottom, PESpace.s9)

@@ -34,10 +34,10 @@ struct WelcomeScreen: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -10)
-                .accessibilityLabel("Praise Everywhere")
-            Text("Practise this Sunday's lineup, together.").font(PEFont.display(PEText.displayXL.token.size, relativeTo: .largeTitle)).tracking(-0.6)
-                .foregroundStyle(PEColor.palette("linen-50")).padding(.top, 28).accessibilityAddTraits(.isHeader)
-            Text("Charts in your key, a click at the team's tempo, and a stage view that works without Wi-Fi.")
+                .accessibilityLabel("Play Skillfully")
+            Text("Your songs, in your key, ready to play.").font(PEFont.display(PEText.displayXL.token.size, relativeTo: .largeTitle)).tracking(-0.9)
+                .foregroundStyle(PEColor.palette("sprout-400")).padding(.top, 28).accessibilityAddTraits(.isHeader)
+            Text("Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.")
                 .peText(.callout, color: PEColor.palette("green-200")).padding(.top, 14)
             Spacer(minLength: PESpace.s8)
             if let failure = account.failure {
@@ -60,11 +60,14 @@ struct WelcomeScreen: View {
                 .buttonStyle(PEPressStyle())
                 .disabled(account.busy)
             }
+            Text("\u{201C}Play skillfully, and shout for joy.\u{201D} Psalm 33:3")
+                .font(PEFont.display(14, italic: true, relativeTo: .footnote)).foregroundStyle(PEColor.palette("linen-300"))
+                .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 10)
         }
         .frame(maxWidth: 560)
         .padding(.horizontal, 28).padding(.top, 72).padding(.bottom, PESpace.s8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(PEColor.palette("green-800"))
+        .background(PEColor.palette("green-950"))
         .environment(\.colorScheme, .dark)
     }
 

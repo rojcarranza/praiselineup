@@ -1,10 +1,13 @@
 import SwiftUI
 
 enum ToolSegment: String, CaseIterable, Hashable {
-    case metronome = "Metronome", tuner = "Tuner", player = "Player"
+    case metronome = "Metronome", tuner = "Tuner", player = "Play along"
+
+    /// The name `-peRoute tools-<route>` uses.
+    var route: String { self == .player ? "player" : rawValue.lowercased() }
 }
 
-/// The Tools tab (PRD 7.3 screens 15 to 17, design ToolsScreen): the metronome, the tuner and the own-audio player
+/// The Tools tab (PRD 7.3 screens 15 to 17, design ToolsScreen): the metronome, the tuner and the own-audio player (shown as Play along)
 /// behind one segmented control. The tuner listens only while its page shows; the metronome and player may keep
 /// going when you leave Tools, but opening the tuner silences both so it hears the instrument alone.
 struct ToolsScreen: View {
@@ -20,7 +23,10 @@ struct ToolsScreen: View {
                 switch segment {
                 case .metronome: MetronomeTool()
                 case .tuner: TunerTool(tuner: tuner)
-                case .player: PlayerTool(player: player)
+                case .player:
+                    Text("Play along with a recording you already have: change its key and speed, and loop a part to practise.")
+                        .peText(.footnote, color: PEColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                    PlayerTool(player: player)
                 }
             }
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)

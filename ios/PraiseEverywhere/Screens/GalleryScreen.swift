@@ -12,7 +12,7 @@ enum GalleryGroup: String, CaseIterable, Identifiable, Hashable {
     }
     var summary: String {
         switch self {
-        case .foundations: "Evergreen, Sprout, Linen, Night and Dawn; Newsreader, Figtree and JetBrains Mono"
+        case .foundations: "Evergreen, Volt, Shout, Linen, Night and Dawn; Bricolage Grotesque, Figtree and JetBrains Mono"
         case .core: "Icon, Button, IconButton, Badge, Card, Avatar"
         case .forms: "Switch, SegmentedControl, TextField, SearchField, Stepper"
         case .lists: "ListGroup, ListRow, SongRow"
@@ -120,7 +120,7 @@ struct FoundationsGallery: View {
             }
             label("Text styles")
             ForEach(PEText.allCases, id: \.self) { style in
-                Text(style == .overline ? "Sunday 1 November" : "Praise Everywhere").peText(style)
+                Text(style == .overline ? "Sunday 1 November" : "Play Skillfully").peText(style)
             }
         }
     }

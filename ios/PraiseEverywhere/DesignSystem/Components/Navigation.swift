@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: Nav bar
 
-/// A custom large-title header (eyebrow, Newsreader title, leading and trailing controls).
+/// A custom large-title header (eyebrow, Bricolage Grotesque title, leading and trailing controls).
 /// Screens inside the app's NavigationStack use the system bar styled by `PEAppearance`; this is for custom chrome.
 struct PENavBar<Leading: View, Trailing: View>: View {
     let title: String

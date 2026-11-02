@@ -3,7 +3,7 @@ import * as React from 'react';
  * Team-only feed post: announcement, devotion or prayer request, with a "praying" reaction.
  */
 export interface PostCardProps {
-  type?: 'announcement' | 'devotion' | 'prayer';
+  type?: 'announcement' | 'devotion' | 'prayer' | 'note';
   author: string;
   /** e.g. "Leader", "Vocals". */
   role?: string;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Avatar } from '../core/Avatar.jsx';
 import { Icon } from '../core/Icon.jsx';
-const KIND = { announcement: { label: 'Announcement', icon: 'megaphone', fg: 'var(--warning-soft-text)' }, devotion: { label: 'Devotion', icon: 'book-open', fg: 'var(--accent)' }, prayer: { label: 'Prayer request', icon: 'hand-heart', fg: 'var(--sky-500)' } };
+const KIND = { announcement: { label: 'Announcement', icon: 'megaphone', fg: 'var(--warning-soft-text)' }, devotion: { label: 'Devotion', icon: 'book-open', fg: 'var(--accent)' }, prayer: { label: 'Prayer request', icon: 'hand-heart', fg: 'var(--sky-500)' }, note: { label: 'Note', icon: 'sticky-note', fg: 'var(--text-secondary)' } };
 export function PostCard({ type = 'devotion', author, role, time, title, body, verse, praying = 0, prayed, onPray, expires, pinned, onMenu }) {
   const k = KIND[type];
   return (
@@ -18,7 +18,7 @@ export function PostCard({ type = 'devotion', author, role, time, title, body, v
         <Icon name={pinned ? 'pin' : k.icon} size={14} />{pinned ? 'Pinned · ' + k.label : k.label}
       </div>
       {title && <div style={{ font: 'var(--type-display-s)', color: 'var(--text-primary)' }}>{title}</div>}
-      {verse && <blockquote style={{ margin: 0, font: 'italic 400 18px/1.4 var(--font-display)', color: 'var(--text-primary)' }}>{verse}</blockquote>}
+      {verse && <blockquote style={{ margin: 0, font: 'italic 400 18px/1.4 var(--font-serif)', color: 'var(--text-primary)' }}>{verse}</blockquote>}
       {body && <p style={{ margin: 0, font: 'var(--type-body)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{body}</p>}
       {(type === 'prayer' || onPray) && <footer style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button type="button" aria-pressed={!!prayed} onClick={onPray} style={{ height: 34, padding: '0 14px', border: 0, borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,

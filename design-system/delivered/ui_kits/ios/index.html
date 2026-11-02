@@ -1,5 +1,5 @@
-<!-- @dsCard group="iOS App" viewport="900x940" name="Praise Everywhere iOS" subtitle="Click-through iPhone app: Sunday, song chart, stage mode, library, tools, team" -->
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Praise Everywhere · iOS UI kit</title><link rel="stylesheet" href="../../styles.css">
+<!-- @dsCard group="iOS App" viewport="900x940" name="Play Skillfully iPhone" subtitle="Click-through iPhone app: welcome + mode pick, home, song chart, stage, library, tools, team" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Play Skillfully · iOS UI kit</title><link rel="stylesheet" href="../../styles.css">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
@@ -11,6 +11,8 @@
 <script type="text/babel" src="ClickHooks.jsx"></script>
 <script type="text/babel" src="WelcomeScreen.jsx"></script>
 <script type="text/babel" src="SundayScreen.jsx"></script>
+<script type="text/babel" src="HomeScreens.jsx"></script>
+<script type="text/babel" src="GroupsScreen.jsx"></script>
 <script type="text/babel" src="SongScreen.jsx"></script>
 <script type="text/babel" src="StageScreen.jsx"></script>
 <script type="text/babel" src="MergeScreen.jsx"></script>
@@ -22,16 +24,16 @@
 <script type="text/babel" src="App.jsx"></script>
 <script type="text/babel" src="IPadApp.jsx"></script>
 <script type="text/babel">
-const JUMPS=[['welcome','Welcome & join'],['sunday','This Sunday'],['song','Song chart','grace'],['stage','Stage mode'],['library','Library'],['merge','Combine songs'],['tools','Tools'],['team','Team feed'],['team','Schedule','Schedule'],['settings','Settings']];
-const SCEN=[['device','Device',['iPhone','iPad']],['part','My part',['Chords','Drums','Vocals']],['viewAs','View as',['Leader','Member']],['announce','Announcement',['On','Off']],['scheduled','Scheduled Sunday',['Yes','No']]];
+const JUMPS=[['welcome','1 Welcome'],['welcome','2 How will you play?','choose'],['welcome','24 Start your band','band-new'],['welcome','4 Join a group','join'],['sunday','First tab'],['song','Song chart','grace'],['stage','Stage mode'],['library','Library'],['merge','Combine songs'],['tools','Tools'],['team','Groups / Team'],['settings','Settings']];
+const SCEN=[['device','Device',['iPhone','iPad']],['mode','Who is using it',['Just me','Band','Church','Band + church']],['part','My part',['Chords','Drums','Vocals']],['viewAs','View as',['Leader','Member']],['announce','Announcement',['On','Off']],['scheduled','Scheduled Sunday',['Yes','No']]];
 function Seg({label,opts,val,set}){return <div style={{display:'flex',flexDirection:'column',gap:6,marginTop:12}}><span style={{font:'600 11px/1 var(--font-sans)',letterSpacing:'.06em',textTransform:'uppercase',color:'var(--text-tertiary)'}}>{label}</span><div style={{display:'flex',gap:2,padding:2,borderRadius:10,background:'var(--linen-200)'}}>{opts.map(o=><button key={o} onClick={()=>set(o)} style={{flex:1,height:28,border:0,borderRadius:8,cursor:'pointer',font:'600 12px/1 var(--font-sans)',background:val===o?'#fff':'transparent',color:'var(--text-primary)',boxShadow:val===o?'0 1px 2px rgba(0,0,0,.12)':'none'}}>{o}</button>)}</div></div>}
 function Host(){const [route,setRoute]=React.useState(()=>{try{return JSON.parse(localStorage.getItem('pe-route'))||{screen:'sunday'}}catch(e){return {screen:'sunday'}}});
 React.useEffect(()=>{localStorage.setItem('pe-route',JSON.stringify(route))},[route]);
 const [sc,setSc]=React.useState(()=>{try{return JSON.parse(localStorage.getItem('pe-scenario'))||{device:'iPhone',viewAs:'Leader',announce:'On',scheduled:'Yes'}}catch(e){return {device:'iPhone',viewAs:'Leader',announce:'On',scheduled:'Yes'}}});
 React.useEffect(()=>{localStorage.setItem('pe-scenario',JSON.stringify(sc))},[sc]);
 const device=window.PE_FORCE_DEVICE||sc.device||'iPhone';
-const part=sc.part||'Chords';window.PE.part=part;window.PE.leader=sc.viewAs!=='Member';window.PE.setPart=v=>setSc(o=>({...o,part:v}));
+const part=sc.part||'Chords';window.PE.part=part;window.PE.leader=sc.viewAs!=='Member';window.PE.setPart=v=>setSc(o=>({...o,part:v}));const mode=sc.mode||'Church';window.PE.modeName=mode;window.PE.setMode=v=>setSc(o=>({...o,mode:v}));
 return <><nav className="jump"><div className="h"><img src="../../assets/logo.svg" style={{width:170}}/></div>{device!=='iPad'&&JUMPS.map(([s,l,a])=><button key={l} aria-current={route.screen===s&&(route.arg||null)===(s==='team'?(a||null):route.arg||null)?'true':'false'} onClick={()=>setRoute({screen:s,arg:a})}>{l}</button>)}<div style={{height:1,background:'var(--linen-200)',margin:'14px 0 2px'}}/>{SCEN.filter(([k])=>!(window.PE_FORCE_DEVICE&&k==='device')).map(([k,l,o])=><Seg key={k} label={l} opts={o} val={sc[k]} set={v=>setSc({...sc,[k]:v})}/>)}</nav>
-{device==='iPad'?<IPadFit><IPadDevice><IPadApp key={sc.viewAs+part} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IPadDevice></IPadFit>:<IOSDevice dark={route.screen==='stage'||route.screen==='welcome'}><PraiseApp key={part} route={route} setRoute={setRoute} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IOSDevice>}</>}
+{device==='iPad'?<IPadFit><IPadDevice><IPadApp key={sc.viewAs+part+mode} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IPadDevice></IPadFit>:<IOSDevice dark={route.screen==='stage'||route.screen==='welcome'}><PraiseApp key={part+mode} route={route} setRoute={setRoute} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IOSDevice>}</>}
 ReactDOM.createRoot(document.getElementById('root')).render(<Host/>);
 </script></body></html>

@@ -14,7 +14,7 @@ final class SettingsRowsUITests: XCTestCase {
 
     private func launch(_ route: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+        app.launchArguments = ["-peRoute", route, "-peDesignSystem", "1", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
         app.launch()
         return app
     }

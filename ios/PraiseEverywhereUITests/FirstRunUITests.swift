@@ -88,7 +88,7 @@ final class FirstRunUITests: XCTestCase {
     func testSignInCreateChurchAndSeeMembersThenDeleteTheAccount() {
         let id = "ui-leader-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Anna Visser")
-        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")
         app.buttons["Create a church instead"].tap()
         XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20), "signing in leads to Create a church")
         shoot(app, "create-church")
@@ -117,7 +117,7 @@ final class FirstRunUITests: XCTestCase {
         // Delete my account: the sole admin of an empty church may leave, and first run shows again.
         app.buttons["delete-account"].tap()
         app.buttons.matching(NSPredicate(format: "label == 'Delete my account' AND identifier != 'delete-account'")).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 20), "after deleting the account first run shows")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "after deleting the account first run shows")
     }
 
     /// A member joins by code and appears in the leader's list; the leader hands the church over and may then delete the account.
@@ -250,7 +250,7 @@ final class FirstRunUITests: XCTestCase {
 
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "the server ends the member's session")
         pull(app)
-        XCTAssertTrue(app.staticTexts["Practise this Sunday's lineup, together."].waitForExistence(timeout: 40), "the app goes back to Welcome")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 40), "the app goes back to Welcome")
         shoot(app, "session-welcome")
     }
 

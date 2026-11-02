@@ -1,7 +1,7 @@
 (() => {
-const { ChordChart, Icon, TempoPanel } = window.PraiseEverywhereDesignSystem_881344;
+const { ChordChart, Icon, TempoPanel, SetHeader } = window.PraiseEverywhereDesignSystem_881344;
 function StageScreen({ exit, wide }) {
-  const songs = window.PE.songs;
+  const songs = window.PE.stageSongs();
   const part = pePart();
   const drums = part === 'Drums';
   const [i, setI] = React.useState(0);
@@ -30,8 +30,8 @@ function StageScreen({ exit, wide }) {
       </div>
       <div style={{ padding: '4px ' + (wide ? 32 : 20) + 'px 12px', display: 'flex', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ font: '600 12px/1 var(--font-sans)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--accent)' }}>{i + 1} of {songs.length}</div>
-          <div style={{ font: '500 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)', marginTop: 6 }}>{s.title}</div>
+          {s.setNo ? <SetHeader stage set={s.setNo} song={s.setIdx} of={s.setLen} /> : <SetHeader stage song={i + 1} of={songs.length} />}
+          <div style={{ font: '800 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)', marginTop: 6 }}>{s.title}</div>
         </div>
         <div style={{ textAlign: 'right', font: '700 28px/1 var(--font-sans)', color: drums ? 'var(--text-primary)' : 'var(--chord)' }}>{drums ? bpm : s.key}<div style={{ font: '500 12px/1.6 var(--font-sans)', color: 'var(--text-secondary)' }}>{drums ? s.time + ' · key ' + s.key : s.time + ' · ' + s.bpm}</div></div>
       </div>
@@ -53,10 +53,10 @@ function StageScreen({ exit, wide }) {
       </div>
       </div>
       {!drums && <div style={{ padding: '14px ' + (wide ? 32 : 20) + 'px ' + (wide ? 22 : 34) + 'px', display: 'flex', alignItems: 'center', gap: 12, borderTop: '0.5px solid var(--separator)' }}>
-        <div style={{ display: 'flex', gap: 6 }}>{songs.map((x, k) => <span key={x.id} style={{ width: k === i ? 20 : 7, height: 7, borderRadius: 4, background: k === i ? 'var(--accent)' : 'var(--border-strong)' }} />)}</div>
+        <div style={{ display: 'flex', gap: 6 }}>{songs.map((x, k) => <span key={x.id} style={{ marginLeft: k && x.setNo && songs[k - 1].setNo !== x.setNo ? 8 : 0, width: k === i ? 20 : 7, height: 7, borderRadius: 4, background: k === i ? 'var(--accent)' : 'var(--border-strong)' }} />)}</div>
         <div style={{ flex: 1, textAlign: 'right' }}>
-          {next ? <><div style={{ font: '600 11px/1 var(--font-sans)', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>Next</div><div style={{ font: '600 16px/1.4 var(--font-sans)' }}>{next.title} · <span style={{ color: 'var(--chord)' }}>{next.key}</span></div></>
-            : <div style={{ font: '600 15px/1.3 var(--font-sans)', color: 'var(--text-secondary)' }}>Last song</div>}
+          {next ? <><div style={{ font: '600 11px/1 var(--font-sans)', letterSpacing: '.08em', textTransform: 'uppercase', color: next.setNo && next.setNo !== s.setNo ? 'var(--live)' : 'var(--text-tertiary)' }}>{next.setNo && next.setNo !== s.setNo ? 'After the break · Set ' + next.setNo : 'Next'}</div><div style={{ font: '600 16px/1.4 var(--font-sans)' }}>{next.title} · <span style={{ color: 'var(--chord)' }}>{next.key}</span></div></>
+            : <div style={{ font: '600 15px/1.3 var(--font-sans)', color: 'var(--text-secondary)' }}>{s.setNo ? 'Last song of the last set' : 'Last song'}</div>}
         </div>
       </div>}
       {drums && !wide && <div style={{ height: 30 }} />}

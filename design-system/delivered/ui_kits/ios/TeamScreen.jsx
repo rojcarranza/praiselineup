@@ -1,13 +1,14 @@
 (() => {
-const { NavBar, SegmentedControl, PostCard, IconButton, ListGroup, ListRow, Avatar, Badge, Sheet, TextField, Switch, Button } = window.PraiseEverywhereDesignSystem_881344;
-function TeamScreen({ initial, schedule, setSchedule, me, leader }) {
+const { NavBar, SegmentedControl, PostCard, IconButton, ListGroup, ListRow, Avatar, Badge, Sheet, TextField, Switch, Button, LeaveSheet } = window.PraiseEverywhereDesignSystem_881344;
+function TeamScreen({ initial, schedule, setSchedule, me, leader, back, onLeft }) {
+  const [leave, setLeave] = React.useState(false);
   const [t, setT] = React.useState(initial || 'Feed');
   const [prayed, setPrayed] = React.useState(false);
   const [compose, setCompose] = React.useState(false);
   const [kind, setKind] = React.useState('Prayer');
   return (
     <div style={{ position: 'relative', height: '100%', overflow: 'auto' }}>
-      <NavBar safeTop={54} eyebrow="Riverside Church" title="Sunday band" trailing={t === 'Feed' ? <IconButton icon="square-pen" label="New post" variant="tinted" size={36} onClick={() => setCompose(true)} /> : null}>
+      <NavBar safeTop={54} eyebrow="Riverside Church" title="Sunday band" backLabel={back ? 'Groups' : undefined} onBack={back} trailing={t === 'Feed' ? <IconButton icon="square-pen" label="New post" variant="tinted" size={36} onClick={() => setCompose(true)} /> : null}>
         <div style={{ padding: '0 16px 14px' }}><SegmentedControl options={['Feed', 'Schedule', 'Members']} value={t} onChange={setT} /></div>
       </NavBar>
       <div style={{ padding: '0 16px 120px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -20,6 +21,7 @@ function TeamScreen({ initial, schedule, setSchedule, me, leader }) {
         {t === 'Members' && <ListGroup inset={false} header="5 members" footer="Invite with a link or the code RVS-4K2.">
           {window.PE.people.map(p => <ListRow key={p.name} title={p.name} subtitle={p.role} accessory={<Avatar name={p.name} size={32} />} />)}
         </ListGroup>}
+        {t === 'Members' && <Button variant="plain" full style={{ color: 'var(--danger)' }} onClick={() => setLeave(true)}>Leave Riverside Church</Button>}
       </div>
       <Sheet open={compose} title="New post" onClose={() => setCompose(false)} footer={<Button full onClick={() => setCompose(false)}>Post to Sunday band</Button>}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -28,6 +30,7 @@ function TeamScreen({ initial, schedule, setSchedule, me, leader }) {
           {kind === 'Prayer' && <ListGroup inset={false}><ListRow title="Keep after 30 days" subtitle="Prayer requests expire by default" accessory={<Switch checked={false} />} /></ListGroup>}
         </div>
       </Sheet>
+      <LeaveSheet open={leave} groupName="Riverside Church" onlyLeader={leader} onClose={() => setLeave(false)} onLeave={() => { setLeave(false); onLeft && onLeft('church'); }} onHandOver={() => setLeave(false)} />
     </div>
   );
 }

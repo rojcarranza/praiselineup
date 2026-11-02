@@ -13,7 +13,7 @@ function SongScreen({ songId, back, ready, setReady, wide, focus, onFocus }) {
   const PE = window.PE;
   const part = pePart();
   const [cur, setCur] = React.useState(songId);
-  const song = PE.songs.find(s => s.id === cur) || PE.custom.find(s => s.id === cur) || PE.songs[4];
+  const song = PE.findSong(cur) || PE.songs[4];
   const li = PE.songs.indexOf(song);
   const [key, setKey] = React.useState(song.key);
   const [capo, setCapo] = React.useState(0);

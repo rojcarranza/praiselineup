@@ -58,7 +58,7 @@ palette, light = {}, {}
 for name, val in root_decls:
     val = val.strip()
     if re.fullmatch(r"#[0-9A-Fa-f]{6}", val) and not name.startswith(("bg-", "surface-", "text-")) and name.split("-")[0] in (
-        "green", "sprout", "linen", "night", "dawn", "red", "sky") :
+        "green", "sprout", "linen", "night", "dawn", "red", "sky", "shout", "string") :
         palette[name] = rgba(val, None)
 for name, val in root_decls:
     if name not in palette:

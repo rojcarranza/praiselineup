@@ -137,7 +137,7 @@ struct SundayScreen: View {
         let heading = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: PESpace.s4))
         return VStack(alignment: .leading, spacing: 6) {
             heading {
-                Text("Lineup · \(songs.count) song\(songs.count == 1 ? "" : "s")").font(PEFont.sans(600, 13, relativeTo: .footnote))
+                Text("Setlist · \(songs.count) song\(songs.count == 1 ? "" : "s")").font(PEFont.sans(600, 13, relativeTo: .footnote))
                     .foregroundStyle(PEColor.textSecondary).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isLeader && !songs.isEmpty {
                     Button { onOpen(.lineupEditor) } label: {

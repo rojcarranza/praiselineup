@@ -31,7 +31,7 @@ export function ChordChart({ sections = [], transpose = 0, capo = 0, flats, lyri
             {showNotes && s.note && <span style={{ font: 'italic 500 0.72em/1.2 var(--font-sans)', color: 'var(--note)', background: 'var(--note-bg)', padding: '2px 8px', borderRadius: 6 }}>{s.note}</span>}
           </div>}
           {s.repeat ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, font: 'italic 500 0.85em/1.4 var(--font-display)', color: 'var(--text-secondary)' }}><Icon name="repeat-2" size={size * 0.8} />{s.repeat} again</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, font: '600 0.85em/1.4 var(--font-sans)', color: 'var(--text-secondary)' }}><Icon name="repeat-2" size={size * 0.8} />{s.repeat} again</div>
           ) : s.lines.map((ln, li) => {
             const text = typeof ln === 'string' ? ln : ln.text;
             const note = typeof ln === 'string' ? null : ln.note;

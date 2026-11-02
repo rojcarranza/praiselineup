@@ -12,12 +12,12 @@ function IPadDevice({ children, dark }) {
     </div>
   );
 }
-const NAV = [['sunday', 'This Sunday', 'sun'], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines'], ['team', 'Team', 'users'], ['settings', 'Settings', 'settings']];
+const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines']].concat(M.groups.map(g => ['group:' + g, window.PE.GROUPS[g].name, window.PE.GROUPS[g].icon]));
 function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
   const st = usePraiseState(viewAs, scheduled);
   const [nav, setNav] = React.useState('sunday');
   const [teamTab, setTeamTab] = React.useState(null);
-  const [detail, setDetail] = React.useState({ screen: 'song', id: 'well' });
+  const [detail, setDetail] = React.useState({ screen: 'song', id: window.PE.mode().groups.includes('church') && window.PE.mode().groups.length === 1 ? 'well' : 'river' });
   const [stage, setStage] = React.useState(false);
   const [focus, setFocus] = React.useState(false);
   const [, force] = React.useState(0);
@@ -25,31 +25,35 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
     if (screen === 'song') setDetail({ screen: 'song', id: arg });
     else if (screen === 'merge') setDetail({ screen: 'merge' });
     else if (screen === 'stage') setStage(true);
-    else if (screen === 'team') { setTeamTab(arg || null); setNav('team'); }
+    else if (screen === 'team') { const M = window.PE.mode(); setTeamTab(null); setNav(arg === 'band' || arg === 'church' ? 'group:' + arg : M.groups.length === 1 ? 'group:' + M.groups[0] : 'groups'); }
+    else if (screen === 'church-home') setNav('group:church');
+    else if (screen === 'welcome') setNav('welcome:' + (arg || ''));
     else setNav(screen);
   };
   const dark = st.theme === 'Dark';
+  const left = k => { const rest = window.PE.mode().groups.filter(x => x !== k); window.PE.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me'); };
   const split = nav === 'sunday' || nav === 'library';
   const hideCols = split && focus && detail.screen === 'song';
   const col = { width: 372, flexShrink: 0, height: '100%', overflow: 'auto', position: 'relative', borderRight: '0.5px solid var(--separator)', background: 'var(--bg-app)' };
   return (
     <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', display: 'flex', height: '100%', background: 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
       <aside style={{ width: 236, flexShrink: 0, display: hideCols ? 'none' : 'flex', flexDirection: 'column', gap: 4, padding: '44px 12px 18px', background: 'var(--surface-sunken)', borderRight: '0.5px solid var(--separator)' }}>
-        <img src={dark ? '../../assets/logo-reversed.svg' : '../../assets/logo.svg'} alt="Praise Everywhere" style={{ width: 150, margin: '0 0 18px 10px' }} />
-        {NAV.map(([id, l, ic]) => {
+        <img src={dark ? '../../assets/logo-reversed.svg' : '../../assets/logo.svg'} alt="Play Skillfully" style={{ width: 150, margin: '0 0 18px 10px' }} />
+        {window.PE.mode().groups.length > 0 && null}{navFor(window.PE.mode()).map(([id, l, ic]) => {
           const on = nav === id;
           return <button key={id} type="button" onClick={() => { setNav(id); setTeamTab(null); }} style={{ height: 44, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px', border: 0, borderRadius: 12, cursor: 'pointer', textAlign: 'left',
-            background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--text-on-accent)' : 'var(--text-primary)', font: (on ? 600 : 500) + ' 16px/1 var(--font-sans)' }}><Icon name={ic} size={20} />{l}{id === 'team' && <span style={{ marginLeft: 'auto', minWidth: 20, height: 20, borderRadius: 10, background: on ? 'rgba(255,255,255,.25)' : 'var(--danger)', color: '#fff', font: '700 11px/20px var(--font-sans)', textAlign: 'center' }}>2</span>}</button>;
+            background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--text-on-accent)' : 'var(--text-primary)', font: (on ? 600 : 500) + ' 16px/1 var(--font-sans)' }}><Icon name={ic} size={20} />{l}{id.startsWith('group:') && <span style={{ marginLeft: 'auto', minWidth: 20, height: 20, borderRadius: 10, background: on ? 'rgba(255,255,255,.25)' : 'var(--danger)', color: '#fff', font: '700 11px/20px var(--font-sans)', textAlign: 'center' }}>2</span>}</button>;
         })}
         <div style={{ flex: 1 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px', borderRadius: 14, background: 'var(--surface-card)' }}>
-          <Avatar name={st.me} size={34} />
-          <div style={{ minWidth: 0 }}><div style={{ font: '600 14px/18px var(--font-sans)' }}>{st.me}</div><div style={{ font: 'var(--type-caption)', color: 'var(--text-secondary)' }}>Riverside Church · {st.leader ? 'Leader' : 'Member'}</div></div>
-        </div>
+        {!window.PE.mode().groups.length && <button type="button" onClick={() => setNav('groups')} style={{ height: 44, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px', border: 0, borderRadius: 12, cursor: 'pointer', background: nav === 'groups' ? 'var(--accent)' : 'transparent', color: nav === 'groups' ? 'var(--text-on-accent)' : 'var(--accent)', font: '600 16px/1 var(--font-sans)' }}><Icon name="plus" size={20} />Start or join a group</button>}
+        <button type="button" aria-label="Settings" onClick={() => setNav('settings')} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px', borderRadius: 14, border: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', background: nav === 'settings' ? 'var(--accent-soft)' : 'var(--surface-card)' }}>
+          <Avatar name={window.PE.mode().me || st.me} size={34} />
+          <div style={{ minWidth: 0 }}><div style={{ font: '600 14px/18px var(--font-sans)' }}>{window.PE.mode().me || st.me}</div><div style={{ font: 'var(--type-caption)', color: 'var(--text-secondary)' }}>Settings</div></div><span style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }}><Icon name="settings" size={18} /></span>
+        </button>
       </aside>
       {split ? <>
         <section style={{ ...col, display: hideCols ? 'none' : 'block' }}>
-          {nav === 'sunday' ? <SundayScreen go={go} ready={st.ready} announce={announce} myRoles={st.myRoles} nextMine={st.nextMine} leader={st.leader} me={st.me} /> : <LibraryScreen key={detail.id} go={go} />}
+          {nav === 'sunday' ? <HomeFor go={go} st={st} announce={announce} /> : <LibraryScreen key={detail.id} go={go} />}
         </section>
         <main style={{ flex: 1, minWidth: 0, position: 'relative', height: '100%', background: 'var(--surface-card)' }}>
           {detail.screen === 'merge'
@@ -60,8 +64,11 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
         <main style={{ flex: 1, minWidth: 0, height: '100%', overflow: 'hidden' }}>
           <div style={{ maxWidth: 760, height: '100%', margin: '0 auto' }}>
             {nav === 'tools' && <ToolsScreen />}
-            {nav === 'team' && <TeamScreen key={teamTab || 'feed'} initial={teamTab} schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} />}
-            {nav === 'settings' && <SettingsScreen back={() => setNav('sunday')} theme={st.theme} setTheme={st.setTheme} />}
+            {nav === 'group:church' && <TeamScreen key="church" schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} onLeft={left} />}
+            {nav === 'group:band' && <BandScreen key="band" onLeft={left} />}
+            {nav === 'groups' && <GroupsScreen go={go} open={k => setNav('group:' + k)} />}
+            {nav.startsWith('welcome:') && <WelcomeScreen key={nav} initial={nav.slice(8) || 'choose'} done={() => setNav('sunday')} />}
+            {nav === 'settings' && <SettingsScreen back={() => setNav('sunday')} theme={st.theme} setTheme={st.setTheme} go={go} />}
           </div>
         </main>
       )}

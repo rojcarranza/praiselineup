@@ -63,6 +63,19 @@ enum PEColor {
     static var warningSoftText: Color { token("warning-soft-text") }
     static var dangerSoft: Color { token("danger-soft") }
     static var dangerSoftText: Color { token("danger-soft-text") }
+    static var volt: Color { token("volt") }
+    static var groupChurch: Color { token("group-church") }
+    static var groupChurchLine: Color { token("group-church-line") }
+    static var groupBand: Color { token("group-band") }
+    static var groupBandLine: Color { token("group-band-line") }
+    static var groupMine: Color { token("group-mine") }
+    static var groupMineLine: Color { token("group-mine-line") }
+    static var surfaceBrand: Color { token("surface-brand") }
+    static var textOnBrand: Color { token("text-on-brand") }
+    static var accentBright: Color { token("accent-bright") }
+    static var live: Color { token("live") }
+    static var liveSoft: Color { token("live-soft") }
+    static var liveSoftText: Color { token("live-soft-text") }
 
     /// Every typed alias above by its CSS name, so the parity test can check each one.
     static var allAliases: [(name: String, color: Color)] {
@@ -75,7 +88,7 @@ enum PEColor {
          ("focus-ring", focusRing), ("chord", chord), ("lyric", lyric), ("note", note), ("note-bg", noteBg),
          ("section-label", sectionLabel), ("success", success), ("warning", warning), ("danger", danger),
          ("info", info), ("ready", ready), ("overlay-scrim", overlayScrim), ("warning-soft", warningSoft),
-         ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText)]
+         ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText), ("volt", volt), ("group-church", groupChurch), ("group-church-line", groupChurchLine), ("group-band", groupBand), ("group-band-line", groupBandLine), ("group-mine", groupMine), ("group-mine-line", groupMineLine), ("surface-brand", surfaceBrand), ("text-on-brand", textOnBrand), ("accent-bright", accentBright), ("live", live), ("live-soft", liveSoft), ("live-soft-text", liveSoftText)]
     }
 }
 

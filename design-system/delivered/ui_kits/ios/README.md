@@ -1,4 +1,10 @@
-# Praise Everywhere iOS UI kit
+# Play Skillfully iOS UI kit
+
+Direction B from https://github.com/rojcarranza/play-skillfully (docs/DESIGN-BRIEF.md). Use the **Who is using it** switch (Just me / Band / Church / Band + church) in the left panel; **1 Welcome** walks the first run.
+
+## Screens by PRD number
+- Drawn: 1, 2, 3, 4 (valid, expired, already in), 5 (band, church), 6, 9 (sets, after the break, last song of the last set), 10 (Add to chooser, free count), 11, 15–17, 18, 20, 21, 22 (not signed in, groups, Plus), 24, 25, 26, 27, 31, 32 (Just me, two groups), 33 (only-leader state in the component), 34 (sheet states in the component).
+- Not drawn yet: 7 Setlist and 8 Setlist editor as their own screens (sets appear on 26), 12 Song editor, 19 New post band kinds, 23 Owner admin, 28 Date page, 29 New date, 30 Paste chords and lyrics, plus offline / empty states for 25–27.
 
 Click-through iPhone (402×874) and iPad landscape (1194×834) designs. `index.html` has a **Device** switch; `ipad.html` opens straight on iPad. Open `index.html`; use the left list to jump between screens. The current screen is remembered in localStorage.
 
