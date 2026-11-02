@@ -10,7 +10,7 @@ There are two ways to get the app onto a phone:
 | Step | Status |
 |---|---|
 | Build from `main`, sign with your team, install and open on your iPhone 16 Pro Max over the cable | Done on 2 November 2026. The Mac only reached the phone after a replug and a reset of the Mac's device service. |
-| Build, install and open with `ios/Tools/install_on_iphone.sh` over Wi-Fi, no cable plugged in | INSTALL_RESULT |
+| Build, install and open with `ios/Tools/install_on_iphone.sh` over Wi-Fi | Done on 2 November 2026 on your iPhone 16 Pro Max, which the Mac reached over the local network. One install stopped with an error from the phone and went through when tried again straight after; the script now tries once more by itself. |
 | Pair a phone over Wi-Fi with no cable at all (**Pair Nearby Device…**) | Not tried: your iPhone was paired with the cable first. Apple's page says it works from iOS 27. |
 | Sign in with Apple and an invite link on a real phone | Not confirmed yet. |
 | Anything in TestFlight: app record, archive, upload, testers, review | **Not tried yet.** Part 2 comes from Apple's documentation, not from doing it here. |
