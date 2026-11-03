@@ -114,20 +114,36 @@ final class SyncTests: XCTestCase {
                                    "GET churches/\(church)/teams/\(team)/posts", "GET blocks"])
     }
 
-    func testTheLoopRunsALightRoundUntilFiveMinutesHavePassedThenAFullOne() async {
-        let (_, _, engine) = await signedIn()
-        engine.interval = .milliseconds(10)
-        engine.fullInterval = .milliseconds(150)
+    /// Runs the foreground loop until it has asked for changes `rounds` times, and returns how many of those rounds were full.
+    private func loop(_ engine: SyncEngine, rounds: Int) async -> (changes: Int, fulls: Int) {
+        engine.interval = .milliseconds(1)
         SyncStub.log.removeAll()
         let loop = Task { await engine.run() }
-        try? await Task.sleep(for: .milliseconds(400))
+        let deadline = ContinuousClock.now + .seconds(30)
+        while SyncStub.log.filter({ $0.key == "GET churches/\(church)/changes" }).count < rounds, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
         loop.cancel()
         await loop.value
         let keys = SyncStub.log.map(\.key)
-        let changes = keys.filter { $0 == "GET churches/\(church)/changes" }.count
-        let fulls = keys.filter { $0 == "GET blocks" }.count
-        XCTAssertGreaterThan(changes, fulls, "rounds between full refreshes ask only for changes")
-        XCTAssertGreaterThanOrEqual(fulls, 2, "the first round and a later one are full")
+        return (keys.filter { $0 == "GET churches/\(church)/changes" }.count, keys.filter { $0 == "GET blocks" }.count)
+    }
+
+    func testReturningToTheAppRefreshesInFullThenRunsLightRoundsUntilFiveMinutesHavePassed() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        engine.fullInterval = .seconds(3600)
+        let (changes, fulls) = await loop(engine, rounds: 3)
+        XCTAssertGreaterThanOrEqual(changes, 3)
+        XCTAssertEqual(fulls, 1, "a full refresh moments ago does not skip the one on return, and the rounds after it are light")
+    }
+
+    func testOnceFiveMinutesHavePassedTheLoopRefreshesInFull() async {
+        let (_, _, engine) = await signedIn()
+        engine.fullInterval = .zero
+        let (changes, fulls) = await loop(engine, rounds: 3)
+        XCTAssertGreaterThanOrEqual(changes, 3)
+        XCTAssertEqual(fulls, changes)
     }
 
     func testAnEditStillGoesUpWithinTheLightRound() async {

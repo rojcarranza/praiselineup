@@ -31,10 +31,12 @@ final class SyncEngine {
 
     private var api: APIClient { account.api }
 
-    /// Rounds until cancelled: the foreground loop.
+    /// Rounds until cancelled: the foreground loop. It starts on opening and on returning, so its first round is full.
     func run() async {
+        var full = true
         while !Task.isCancelled {
-            await sync(full: isFullDue)
+            await sync(full: full || isFullDue)
+            full = false
             try? await Task.sleep(for: interval)
         }
     }
