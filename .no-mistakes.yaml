@@ -1,6 +1,9 @@
-# Gates run locally (no-mistakes). The review gate needs ~/.no-mistakes/review-gate from dotfiles.
+# Pilot for the PR-Agent review gate. Gates run locally; GitHub runs nothing for this project.
+# The review gate needs ~/.no-mistakes/review-gate from dotfiles.
 no_ci: true
 allow_repo_commands: false
+commands:
+  test: xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:PraiseEverywhereTests test
 gates:
   - name: pr-agent-review
     after: review
