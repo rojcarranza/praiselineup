@@ -25,6 +25,8 @@ struct Song: Identifiable, Hashable, Codable {
     var countInBars = 1
     /// Added by a Just me player for themselves: it counts toward the 30 free songs and never goes to a group on its own.
     var own: Bool?
+    /// When a Just me player last saved this own song, to the second; Plus sync keeps the newest copy across devices.
+    var changedAt: Date?
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }

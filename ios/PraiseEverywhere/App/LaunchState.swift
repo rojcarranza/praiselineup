@@ -41,6 +41,15 @@ struct LaunchState {
     /// `-peOpenLink <url>` opens an invite link as if it had been tapped, for tests and pictures.
     static var openLink: URL? { UserDefaults.standard.string(forKey: "peOpenLink").flatMap(URL.init(string:)) }
 
+    /// `-peStore ok|empty|offline` sells Plus from a fake store (no Apple ID, no server), for pictures and UI tests. Debug builds only.
+    static var fakeStore: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "peStore")
+        #else
+        nil
+        #endif
+    }
+
     static var resetsStore: Bool { CommandLine.arguments.contains("-peResetStore") }
 
     /// `-peImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-peRoute import`);

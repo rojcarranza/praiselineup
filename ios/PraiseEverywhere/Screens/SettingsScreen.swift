@@ -20,6 +20,9 @@ struct SettingsScreen: View {
     @Environment(SyncEngine.self) private var sync
     @Environment(CalendarSync.self) private var calendar
     @Environment(PushModel.self) private var push
+    @Environment(PlusModel.self) private var plus
+    @Environment(\.authorizationController) private var authorization
+    @State private var showPlus = false
     /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
     @State private var comingWithSignIn: String?
     @State private var handingOver = false
@@ -92,6 +95,23 @@ struct SettingsScreen: View {
                     .buttonStyle(PERowPressStyle())
                 }
                 if store.isSynced { syncGroup }
+                PEListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
+                    if store.hasPlus {
+                        PEListRow(icon: "check", iconBg: PEColor.palette("sky-500"), title: "Plus bought", subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : nil)
+                            .accessibilityIdentifier("plus-row")
+                        PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
+                            Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }) }
+                        })
+                        .accessibilityIdentifier("restore-plus-settings")
+                    } else {
+                        PEListRow(icon: "sparkles", iconBg: PEColor.palette("dawn-500"), title: "Play Skillfully Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
+                            .accessibilityIdentifier("plus-row")
+                        PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
+                            Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }); if store.hasPlus == false { showPlus = true } }
+                        })
+                        .accessibilityIdentifier("restore-plus-settings")
+                    }
+                }
                 PEListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
                     if store.account?.church?.role == .churchAdmin {
                         PEListRow(title: "Hand the \(store.words.noun) to another member", accessory: .chevron, action: { handingOver = true })
@@ -120,6 +140,7 @@ struct SettingsScreen: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .peSheet(isPresented: $handingOver) { HandOverSheet { handingOver = false } }
+        .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete my account", role: .destructive) {
                 Task { if !(await account.deleteAccount()) { problem = account.failure } }

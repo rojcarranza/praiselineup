@@ -1,0 +1,24 @@
+{
+  "identifier" : "A7C0DE14",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : false,
+      "internalID" : "6740014990",
+      "localizations" : [
+        {
+          "description" : "Unlimited songs of your own, and sync between iPhone and iPad. Bought once.",
+          "displayName" : "Play Skillfully Plus",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.rojcarranza.praiseeverywhere.plus",
+      "referenceName" : "Plus",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {},
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

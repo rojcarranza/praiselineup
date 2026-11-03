@@ -10,6 +10,7 @@ struct PraiseEverywhereApp: App {
     @State private var store: ChurchStore
     @State private var account: AccountModel
     @State private var sync: SyncEngine
+    @State private var plus: PlusModel
 
     init() {
         PENavigationAppearance.apply()
@@ -38,6 +39,8 @@ struct PraiseEverywhereApp: App {
         _account = State(initialValue: account)
         let sync = SyncEngine(store: store, account: account)
         _sync = State(initialValue: sync)
+        let fake = LaunchState.fakeStore
+        _plus = State(initialValue: PlusModel(store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil))
         let push = PushModel()
         push.onPush = { [weak sync] in await sync?.syncNow() }
         account.onSignOut = { [weak push] api in push?.unregister(using: api) }
@@ -52,6 +55,7 @@ struct PraiseEverywhereApp: App {
                 .environment(store)
                 .environment(account)
                 .environment(sync)
+                .environment(plus)
                 .environment(push)
                 .environment(calendar)
                 .preferredColorScheme(settings.appearance.colorScheme)

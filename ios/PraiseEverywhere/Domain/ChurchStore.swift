@@ -112,6 +112,7 @@ final class ChurchStore {
         let isNew = !state.customSongs.contains { $0.id == song.id }
         if isNew, !canAddOwnSong { return false }
         if isNew { song.own = isJustMe ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
+        if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
         state.customSongs.removeAll { $0.id == song.id }
         state.customSongs.append(song)
         save()

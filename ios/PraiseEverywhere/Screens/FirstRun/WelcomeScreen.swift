@@ -70,7 +70,7 @@ struct WelcomeScreen: View {
 /// Apple's sheet, then the server, for the step that creates or joins. Already signed in, it does nothing and says so.
 /// A test run (`-peTestSignIn`) uses the test server's sign-in instead of Apple's sheet.
 @MainActor
-private func signInIfNeeded(_ account: AccountModel, _ authorization: AuthorizationController) async -> Bool {
+func signInIfNeeded(_ account: AccountModel, _ authorization: AuthorizationController) async -> Bool {
     if account.isSignedIn { return true }
     if let test = LaunchState.testSignIn {
         await account.signInForTest(id: test.id, name: test.name)

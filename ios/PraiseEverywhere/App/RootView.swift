@@ -24,6 +24,7 @@ struct RootView: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
+    @Environment(PlusModel.self) private var plus
     @Environment(PushModel.self) private var push
     @Environment(CalendarSync.self) private var calendar
     @Environment(\.scenePhase) private var scenePhase
@@ -64,6 +65,11 @@ struct RootView: View {
             await account.restore()
             await sync.run()
         }
+        // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
+        .task(id: PlusKey(phase: scenePhase, signedIn: account.isSignedIn)) {
+            guard scenePhase == .active else { return }
+            await plus.start()
+        }
         // No auto-lock while the app is on screen; it comes back in the background.
         .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
         // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
@@ -83,6 +89,7 @@ struct RootView: View {
     }
 }
 
+private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
 private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
 private struct CalendarKey: Equatable { var services: [Service]; var synced: Bool; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
 

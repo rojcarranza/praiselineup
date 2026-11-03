@@ -21,8 +21,37 @@ extension ChurchStore {
     /// Just me: this device is the whole app, no sign-in, no network.
     func startJustMe() { mutate { $0.justMe = true } }
 
-    /// Only the launch state calls this until the Plus piece records a real purchase.
-    func grantPlus() { mutate { $0.plus = true } }
+    /// Plus is on: the App Store holds the purchase (or restored it), or a launch argument set it for a picture.
+    func grantPlus() { if !hasPlus { mutate { $0.plus = true } } }
+
+    /// Apple took the purchase back. The songs stay on this device; only the 30-song limit and sync come back.
+    func revokePlus() { if hasPlus { mutate { $0.plus = nil } } }
+
+    // MARK: Plus sync
+
+    /// The own songs the server should hold. A song saved before sync existed has no time and loses to any real edit.
+    func ownSongsForSync() -> [OwnSongDTO] {
+        state.customSongs.filter { $0.own == true }.compactMap { song in
+            guard let body = try? JSONEncoder().encode(song) else { return nil }
+            return OwnSongDTO(id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
+        }
+    }
+
+    /// Takes the server's songs that are newer than ours, or that this device has never seen. Plus has no limit, so none is refused.
+    func mergeOwnSongs(_ remote: [OwnSongDTO]) {
+        mutate { state in
+            for item in remote {
+                let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
+                let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
+                guard item.updatedAt > localTime else { continue }
+                if item.deleted { if let local { state.customSongs.remove(at: local) }; continue }
+                guard var song = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
+                song.own = true
+                song.changedAt = item.updatedAt
+                if let local { state.customSongs[local] = song } else if !state.customSongs.contains(where: { $0.id == song.id }) { state.customSongs.append(song) }
+            }
+        }
+    }
 
     // MARK: The setlist
 

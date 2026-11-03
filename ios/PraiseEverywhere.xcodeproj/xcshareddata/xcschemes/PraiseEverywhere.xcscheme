@@ -37,6 +37,7 @@
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000010" BuildableName = "PraiseEverywhere.app" BlueprintName = "PraiseEverywhere" ReferencedContainer = "container:PraiseEverywhere.xcodeproj"/>
       </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference identifier = "../PraiseEverywhereTests/Plus.storekit"/>
    </LaunchAction>
    <ProfileAction buildConfiguration = "Release" shouldUseLaunchSchemeArgsEnv = "YES" savedToolIdentifier = "" useCustomWorkingDirectory = "NO" debugDocumentVersioning = "YES"/>
    <AnalyzeAction buildConfiguration = "Debug"/>
