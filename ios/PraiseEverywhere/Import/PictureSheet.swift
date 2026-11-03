@@ -35,7 +35,9 @@ enum PictureSheet {
     /// The text of a picture file, or nil when no text could be recognised.
     static func text(image url: URL) -> String? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let text = layout(recognise(image))
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let raw = (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1
+        let text = layout(recognise(image, orientation: CGImagePropertyOrientation(rawValue: raw) ?? .up))
         return text.isEmpty ? nil : text
     }
 
@@ -54,12 +56,13 @@ enum PictureSheet {
         return context.makeImage()
     }
 
-    private static func recognise(_ image: CGImage) -> [Piece] {
+    private static func recognise(_ image: CGImage, orientation: CGImagePropertyOrientation = .up) -> [Piece] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false // chord names and lyrics' own spellings are not words to correct
-        guard (try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])) != nil else { return [] }
-        let width = CGFloat(image.width), height = CGFloat(image.height)
+        guard (try? VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:]).perform([request])) != nil else { return [] }
+        let turned = orientation.rawValue >= 5 // Vision reports boxes on the upright image, whose sides swap for sideways ones
+        let width = CGFloat(turned ? image.height : image.width), height = CGFloat(turned ? image.width : image.height)
         return (request.results ?? []).compactMap { observation in
             guard let candidate = observation.topCandidates(1).first else { return nil }
             let box = observation.boundingBox // normalised, origin bottom left
