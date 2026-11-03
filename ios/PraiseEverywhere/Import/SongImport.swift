@@ -105,10 +105,9 @@ enum SongImport {
             if reading.pageCount > 0, reading.sections.isEmpty, PDFDocument(url: url)?.string?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
                 return pictureCandidate(url: url, text: PictureSheet.text(pdf: url))
             }
-            // A sheet that never mentions CCLI or SongSelect, or has no SongSelect header (the "Key - …" line), is any other chord sheet:
-            // its text goes through the same reader as a pasted one.
+            // A sheet that never mentions CCLI or SongSelect is any other chord sheet: its text goes through the same reader as a pasted one.
             if reading.pageCount > 0, let text = PDFDocument(url: url)?.string,
-               reading.writtenKey == nil || text.range(of: "CCLI|SongSelect", options: [.regularExpression, .caseInsensitive]) == nil {
+               text.range(of: "CCLI|SongSelect", options: [.regularExpression, .caseInsensitive]) == nil {
                 // A bare "Page 1" marker line is the viewer's, not the song's title.
                 let sheet = text.replacingOccurrences(of: #"(?m)^[ \t]*Page \d+[ \t]*\n?"#, with: "", options: .regularExpression)
                 return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: "No text to read; the pages may be pictures")

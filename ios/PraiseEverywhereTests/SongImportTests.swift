@@ -262,7 +262,7 @@ final class SongImportTests: XCTestCase {
         let text = "D         A\nWords go here and there\n"
         let c = SongImport.candidate(for: try write("My Untitled Song.txt", text))
         XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
-        XCTAssertEqual(c.song?.title, URL(fileURLWithPath: c.url.path).deletingPathExtension().lastPathComponent)
+        XCTAssertEqual(c.song?.title, "My Untitled Song")
         XCTAssertEqual(c.song?.key, "D")
     }
 
