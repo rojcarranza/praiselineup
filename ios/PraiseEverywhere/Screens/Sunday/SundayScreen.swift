@@ -156,8 +156,8 @@ struct SundayScreen: View {
                 PECard {
                     VStack(alignment: .leading, spacing: PESpace.s4) {
                         Text("No setlist yet").peText(.headline)
-                        Text(store.isLeader ? "Add the songs for \(store.words.thisDate) from the library and publish them to the \(store.words.group)."
-                             : "\(leaderFirst) hasn't published the songs for \(store.words.thisDate) yet.").peText(.subhead, color: PEColor.textSecondary)
+                        Text(store.isLeader ? "Add \(store.words.isBand ? "this gig" : "this Sunday")'s songs from the library and publish them to the \(store.words.group)."
+                             : "\(leaderFirst) hasn't published \(store.words.isBand ? "this gig" : "this Sunday")'s songs yet.").peText(.subhead, color: PEColor.textSecondary)
                         if store.isLeader { PEButton(title: "Build setlist", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
                     }
                 }

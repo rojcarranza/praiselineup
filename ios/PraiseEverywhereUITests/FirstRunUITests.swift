@@ -127,13 +127,13 @@ final class FirstRunUITests: XCTestCase {
     func testStartABandInviteAMemberAndPostANote() {
         let id = "ui-band-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Sam Mulder")
-        app.buttons["Sign in with Apple"].tap()
-        XCTAssertTrue(app.buttons["Start a band"].waitForExistence(timeout: 20), "a new person can start a band")
-        app.buttons["Start a band"].tap()
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(app.buttons["choice-band"].waitForExistence(timeout: 5), "a new person can start a band")
+        app.buttons["choice-band"].tap()
         XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
         shoot(app, "start-band")
         XCTAssertFalse(app.textFields["church-country"].exists || app.textFields["church-ccli"].exists, "a band has no country and no CCLI licence")
-        let start = app.buttons["Start band"]
+        let start = app.buttons["Sign in with Apple and start"]
         XCTAssertFalse(start.isEnabled, "nothing starts before the form is filled in")
         for (field, text) in [("band-name", "The Wanderers"), ("band-part", "Drums")] {
             let f = app.textFields[field]

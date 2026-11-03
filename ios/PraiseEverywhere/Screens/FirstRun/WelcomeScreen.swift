@@ -300,6 +300,7 @@ private struct CreateChurchStep: View {
 /// Start your band (PRD K, screen 24): a name, the part its starter plays and the age line. No country and no CCLI licence.
 private struct StartBandStep: View {
     @Environment(AccountModel.self) private var account
+    @Environment(\.authorizationController) private var authorization
     let back: () -> Void
     let onCreated: () -> Void
     @State private var name = ""
@@ -314,8 +315,11 @@ private struct StartBandStep: View {
             AgeCheck(ofAge: $ofAge)
             FailureLine(text: account.failure)
         } bottom: {
-            PEButton(title: "Start band", size: .lg, full: true) {
-                Task { if await account.createBand(name: name, part: part) { onCreated() } }
+            PEButton(title: account.isSignedIn ? "Start band" : "Sign in with Apple and start", size: .lg, full: true) {
+                Task {
+                    guard await signInIfNeeded(account, authorization) else { return }
+                    if await account.createBand(name: name, part: part) { onCreated() }
+                }
             }
             .disabled(!ready || account.busy)
         }
