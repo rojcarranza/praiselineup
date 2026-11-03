@@ -57,13 +57,17 @@ struct RootView: View {
         .environment(\.startStage, startDate)
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
-        .onChange(of: store.account?.church?.id) { _, id in if id != nil, !account.invitingAfterCreate { groupStep = nil } }
+        // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
+        .onChange(of: store.account?.church?.id) { _, id in
+            if id != nil, !account.invitingAfterCreate { groupStep = nil }
+            if id != nil, store.isSynced { Task { await sync.syncNow() } }
+        }
         // A tapped invite link while already in a group joins a second one.
         .onChange(of: account.pendingInviteCode) { _, code in if code != nil, account.hasChurch, groupStep == nil { groupStep = .join } }
         .onChange(of: account.invitingAfterCreate) { _, inviting in if !inviting { groupStep = nil } }
         .onOpenURL { account.open($0) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
-        // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute.
+        // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             guard !LaunchState.current.seedsGroups else { return }

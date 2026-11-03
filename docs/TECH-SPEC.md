@@ -125,7 +125,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 ## 6. Local store and sync
 
 - **Kept on the device:** every lineup of the member's churches published in the last 14 days and the next 30 days, all songs those lineups use, the member's preferences, and the starter library.
-- **Fetching:** on launch, on returning to the app, on pull-to-refresh, and when a push arrives. One call to `/changes?since=` returns every changed or deleted row since the last sync. There is no live connection, so the app uses no battery while idle (Inference).
+- **Fetching:** a full refresh runs on launch, on returning to the app, on pull-to-refresh, Sync now, when a push arrives, on a group switch and every 5 minutes while the app is open. One call to `/changes?since=` returns every changed or deleted row since the last sync. There is no live connection, so the app uses no battery while idle (Inference).
 - **Writes:** saved locally first, then sent from an outbox in order when online.
 - **Conflicts:**
   - Small fields (ready marks, tempos, notes): last write wins.
@@ -133,8 +133,8 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - **Stage mode** reads only the local store, so Wi-Fi never matters on Sunday.
 - **As built (piece 6, `ios/PraiseEverywhere/Sync`):**
   - The outbox holds markers that name a thing (a song, a Sunday's lineup, a ready mark), not request bodies; the body is built from the store when sent, so repeated edits coalesce. Pending local changes win over pulled rows.
-  - The loop also runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued. A push, while the app is open or when tapped, runs one round too (piece 7).
-  - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent. The app also reads `/starter-songs`, the team feed and `/blocks` on each round.
+  - Two kinds of round (cost plan PLSB-8, piece 2). A light round sends the queue, then makes one `/changes` call and nothing else; it runs every 30 seconds while the app is open (so a ready mark reaches the leader within a minute) and 1.5 seconds after a change is queued, so an edit still goes up within 1.5 seconds. A full refresh is a light round plus the members, the groups list and the other groups' dates, `/starter-songs`, the team feed and `/blocks`. It runs on launch, on returning, on pull-to-refresh, Sync now, a push (while the app is open or when tapped, piece 7), a group switch, and as the loop's round once 5 minutes have passed since the last one. A muted kind sends no push, so its feed waits up to 5 minutes.
+  - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent. The app reads `/starter-songs`, the team feed and `/blocks` on each full refresh.
   - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it. The Sunday link is kept in the server's `notes`.
   - Offline or a 5xx keeps the queue; a 4xx drops that change and Settings shows the refusal; a 401 signs out.
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout. The server answers a repeated key with the song it stored. If that copy is older than the song on the phone, the phone's words go as an ordinary `PUT`.

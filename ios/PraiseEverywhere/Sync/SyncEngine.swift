@@ -2,9 +2,11 @@ import Foundation
 import Observation
 
 /// Sends the outbox and fetches what changed (backend piece 6, tech spec 6). The store is always the source the screens read; this only
-/// moves it to and from the server: queued changes go first, in order, then one `/changes` call, the starter library and the feed.
-/// It runs on launch, on returning to the app, on pull-to-refresh, every half minute while the app is open (so a ready mark reaches
-/// the leader within a minute) and shortly after a change is queued. A push calls `syncNow()` too (piece 7).
+/// moves it to and from the server: queued changes go first, in order, then one `/changes` call. A full refresh adds the members, the
+/// other groups' dates, the starter library, the feed and the blocks.
+/// A full refresh runs on launch, on returning to the app, on pull-to-refresh, Sync now, a push (piece 7), a group switch and every
+/// 5 minutes. In between, every half minute while the app is open (so a ready mark reaches the leader within a minute) and shortly
+/// after a change is queued, a light round sends the queue and asks only for changes.
 @Observable
 @MainActor
 final class SyncEngine {
@@ -15,6 +17,9 @@ final class SyncEngine {
     private(set) var status: Status = .idle
     /// How long the loop waits between rounds while the app is open.
     var interval: Duration = .seconds(30)
+    /// How long a light round may stand in for a full refresh while the app is open.
+    var fullInterval: Duration = .seconds(300)
+    private var lastFull: ContinuousClock.Instant?
     private var current: Task<Void, Never>?
     private var scheduled: Task<Void, Never>?
 
@@ -26,10 +31,12 @@ final class SyncEngine {
 
     private var api: APIClient { account.api }
 
-    /// Rounds until cancelled: the foreground loop.
+    /// Rounds until cancelled: the foreground loop. It starts on opening and on returning, so its first round is full.
     func run() async {
+        var full = true
         while !Task.isCancelled {
-            await syncNow()
+            await sync(full: full || isFullDue)
+            full = false
             try? await Task.sleep(for: interval)
         }
     }
@@ -39,28 +46,38 @@ final class SyncEngine {
         scheduled?.cancel()
         scheduled = Task {
             try? await Task.sleep(for: .seconds(1.5))
-            if !Task.isCancelled { await syncNow() }
+            if !Task.isCancelled { await sync(full: isFullDue) }
         }
     }
 
+    private var isFullDue: Bool { lastFull.map { .now - $0 >= fullInterval } ?? true }
+
     /// One round: send what is queued, then fetch. Asked while a round runs, it waits for that one and then runs its own, so
     /// a caller that returns can count on everything queued before the call having been sent.
-    func syncNow() async {
+    func syncNow() async { await sync(full: true) }
+
+    /// A light round: send the queue and ask only for changes.
+    func syncLight() async { await sync(full: false) }
+
+    private func sync(full: Bool) async {
         guard store.isSynced else { return }
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
-        let round = Task { await self.round(); self.current = nil }
+        let round = Task { await self.round(full: full); self.current = nil }
         current = round
         await round.value
     }
 
-    private func round() async {
+    private func round(full: Bool) async {
         status = .syncing
         do {
             try await flush()
-            await account.refreshMembers()
-            await account.refreshGroups()
-            try await pull()
+            if full {
+                await account.refreshMembers()
+                await account.refreshGroups()
+            }
+            try await pull(full: full)
+            if full { lastFull = .now }
             status = .idle
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status = .idle } else { status = error.isOffline ? .offline : .failed(error.message) }
@@ -213,14 +230,16 @@ final class SyncEngine {
 
     // MARK: Fetching
 
-    private func pull() async throws {
+    private func pull(full: Bool) async throws {
         var path = "\(churchPath)/changes"
         if let since = store.since { path += "?since=\(APIClient.iso(since))" }
         let changes: ChangesDTO = try await api.value(.get, path)
-        let starters: [SongDTO] = try await api.value(.get, "starter-songs")
-        store.applyStarters(starters)
         store.applyChanges(changes)
-        if let teamID = store.state.account?.teamID {
+        if full {
+            let starters: [SongDTO] = try await api.value(.get, "starter-songs")
+            store.applyStarters(starters)
+        }
+        if full, let teamID = store.state.account?.teamID {
             let posts: [PostDTO] = try await api.value(.get, "\(churchPath)/teams/\(teamID.uuidString)/posts")
             let blocks: [BlockDTO]? = try? await api.value(.get, "blocks")
             store.applyFeed(posts, blocks: blocks)

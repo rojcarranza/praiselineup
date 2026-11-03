@@ -96,6 +96,65 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(SyncStub.log.contains { $0.key == "GET churches/\(church)/changes" && $0.query == "since=2026-10-30T10:55:54Z" })
     }
 
+    // Intent (cost plan PLSB-8, piece 2): the half-minute round sends the queue and asks only for changes; the full refresh adds the
+    // members, groups, starter songs, feed and blocks, and runs when asked and every 5 minutes.
+    private func requests(_ engineStep: () async -> Void) async -> [String] {
+        SyncStub.log.removeAll()
+        await engineStep()
+        return SyncStub.log.map(\.key)
+    }
+
+    func testTheHalfMinuteRoundAsksOnlyForChangesAndAFullRefreshAddsTheRest() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        let cheap = await requests { await engine.syncLight() }
+        XCTAssertEqual(cheap, ["GET churches/\(church)/changes"])
+        let full = await requests { await engine.syncNow() }
+        XCTAssertEqual(Set(full), ["GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
+                                   "GET churches/\(church)/teams/\(team)/posts", "GET blocks"])
+    }
+
+    /// Runs the foreground loop until it has asked for changes `rounds` times, and returns how many of those rounds were full.
+    private func loop(_ engine: SyncEngine, rounds: Int) async -> (changes: Int, fulls: Int) {
+        engine.interval = .milliseconds(1)
+        SyncStub.log.removeAll()
+        let loop = Task { await engine.run() }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while SyncStub.log.filter({ $0.key == "GET churches/\(church)/changes" }).count < rounds, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        loop.cancel()
+        await loop.value
+        let keys = SyncStub.log.map(\.key)
+        return (keys.filter { $0 == "GET churches/\(church)/changes" }.count, keys.filter { $0 == "GET blocks" }.count)
+    }
+
+    func testReturningToTheAppRefreshesInFullThenRunsLightRoundsUntilFiveMinutesHavePassed() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        engine.fullInterval = .seconds(3600)
+        let (changes, fulls) = await loop(engine, rounds: 3)
+        XCTAssertGreaterThanOrEqual(changes, 3)
+        XCTAssertEqual(fulls, 1, "a full refresh moments ago does not skip the one on return, and the rounds after it are light")
+    }
+
+    func testOnceFiveMinutesHavePassedTheLoopRefreshesInFull() async {
+        let (_, _, engine) = await signedIn()
+        engine.fullInterval = .zero
+        let (changes, fulls) = await loop(engine, rounds: 3)
+        XCTAssertGreaterThanOrEqual(changes, 3)
+        XCTAssertEqual(fulls, changes)
+    }
+
+    func testAnEditStillGoesUpWithinTheLightRound() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes["PUT churches/\(church)/parts"] = { _ in (200, "{}") }
+        store.enqueue(.parts)
+        let keys = await requests { await engine.syncLight() }
+        XCTAssertEqual(keys, ["PUT churches/\(church)/parts", "GET churches/\(church)/changes"])
+    }
+
     func testATeammatesReadyMarksShowOnThisSundayOnceTheyAreAllSet() async {
         let (store, _, engine) = await signedIn(changes: changesJSON(ready: [(other, true)]))
         await engine.syncNow()
