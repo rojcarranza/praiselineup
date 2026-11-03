@@ -266,6 +266,12 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(c.song?.key, "D")
     }
 
+    func testASheetThatSaysItsKeyInWordsKeepsTheSharp() throws {
+        let text = "Key - F#\n\nD         A\nWords go here and there\n"
+        let c = SongImport.candidate(for: try write("Sharp Song.txt", text))
+        XCTAssertEqual(c.key, "F#")
+    }
+
     func testAPDFThatIsAPictureOfAChordSheetIsReadOffTheImage() throws {
         let font = PlatformFontForTests.monospacedSystemFont(ofSize: 40, weight: .regular)
         let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
