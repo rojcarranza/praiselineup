@@ -55,7 +55,7 @@ enum SongImport {
     static let chordProExtensions: Set<String> = ["cho", "chopro", "crd", "chordpro", "pro", "txt", "text", "onsong"]
     /// Word and RTF files, read for their text.
     static let documentExtensions: Set<String> = ["rtf", "rtfd", "docx"]
-    /// What the file picker offers: PDFs, text, Word and RTF files, ChordPro and OnSong (Info.plist declares the type) and whole folders.
+    /// What the file picker offers: PDFs, pictures, text, Word and RTF files, ChordPro and OnSong (Info.plist declares the type) and whole folders.
     static var contentTypes: [UTType] {
         [.pdf, .folder, .plainText, .rtf, .image, UTType(importedAs: "org.chordpro.chordpro")]
             + ["org.openxmlformats.wordprocessingml.document"].compactMap { UTType($0) }
