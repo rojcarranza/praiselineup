@@ -97,7 +97,7 @@ extension ChurchStore {
         let gig = planDate(kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht", loadIn: at(3, 18, 30),
                            sets: [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)], assignments: [:])
         _ = planDate(kind: .rehearsal, date: at(8, 19), place: "Studio 4", loadIn: nil, sets: [], assignments: [:])
-        let ids = songs.prefix(5).map(\.id)
+        let ids = SampleChurch.lineup
         var lineup = Lineup()
         lineup.entries = ids.enumerated().map { LineupEntry(songID: $1, set: $0 < 3 ? 0 : 1) }
         saveLineup(lineup, for: gig.id, publish: false)

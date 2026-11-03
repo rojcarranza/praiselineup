@@ -40,7 +40,7 @@ final class GigTests: XCTestCase {
         let store = makeStore()
         let when = Date.now.addingTimeInterval(86400 * 4)
         let gig = store.planDate(kind: .gig, date: when, place: "", loadIn: nil, sets: twoSets, assignments: [:])
-        let ids = store.songs.prefix(3).map(\.id)
+        let ids = Array(SampleChurch.lineup.prefix(3))
         var lineup = Lineup()
         lineup.entries = [LineupEntry(songID: ids[0], set: 0), LineupEntry(songID: ids[1], set: 1), LineupEntry(songID: ids[2], set: 1)]
         store.saveLineup(lineup, for: gig.id, publish: false)
