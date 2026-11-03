@@ -11,6 +11,7 @@ struct LibraryScreen: View {
     @State private var query = ""
     @State private var filter = "All"
     @State private var showAdd = false
+    @State private var showPlus = false
     /// Files read so far while an import is being prepared; nil when none is.
     @State private var reading: ImportProgress?
 
@@ -24,6 +25,7 @@ struct LibraryScreen: View {
     private var songs: [Song] {
         store.songs.filter { song in
             switch filter {
+            case "Mine": song.own == true
             case "Church": !song.starter
             case "Starter": song.starter
             default: true
@@ -35,7 +37,7 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
-                PESegmentedControl(["All", "Church", "Starter"], selection: $filter, compact: true)
+                PESegmentedControl(store.isJustMe ? ["All", "Mine", "Starter"] : ["All", "Church", "Starter"], selection: $filter, compact: true)
                 PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
                     ForEach(songs) { song in
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
@@ -61,10 +63,14 @@ struct LibraryScreen: View {
             }
             .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
         }
-        .peSheet(isPresented: $showAdd, detent: .auto) {
-            AddSongSheet(onPaste: { showAdd = false; onOpen(.pasteChords) }, onType: { showAdd = false; onOpen(.songEditor(nil)) }, onImport: { showAdd = false; importFiles($0) },
-                         onCombine: { showAdd = false; onOpen(.combine) }, onClose: { showAdd = false })
+        .peSheet(isPresented: $showAdd, detent: store.isJustMe ? .large : .auto) {
+            // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
+            let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if store.canAddOwnSong { go() } else { showPlus = true } } }
+            AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
+                         onImport: { urls in showAdd = false; if store.canAddOwnSong { importFiles(urls) } else { showPlus = true } },
+                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: store.isJustMe && !store.hasPlus ? store.ownSongCount : nil)
         }
+        .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .overlay {
             if let reading {
                 VStack(spacing: PESpace.s4) {
@@ -108,6 +114,8 @@ struct AddSongSheet: View {
     var onImport: ([URL]) -> Void
     var onCombine: () -> Void
     var onClose: () -> Void
+    /// A Just me player's own songs so far, for the "8 of 30 free songs used" line; nil when songs do not count.
+    var freeSongs: Int?
     @State private var showImporter = false
 
     var body: some View {
@@ -120,6 +128,10 @@ struct AddSongSheet: View {
                           subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron) { showImporter = true }
                 PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",
                           subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
+            }
+            if let freeSongs {
+                Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").peText(.subhead, color: PEColor.textSecondary)
+                    .padding(.top, PESpace.s4).accessibilityIdentifier("add-song-free-count")
             }
         }
         // The picker opens over this sheet; presenting it after the sheet goes raced the dismissal and was dropped.

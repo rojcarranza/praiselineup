@@ -23,6 +23,8 @@ struct Song: Identifiable, Hashable, Codable {
     var feel: String?
     var subdivision: String?
     var countInBars = 1
+    /// Added by a Just me player for themselves: it counts toward the 30 free songs and never goes to a group on its own.
+    var own: Bool?
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }
@@ -138,5 +140,73 @@ enum SampleChurch {
              {chorus: Verse 1}
              """,
              stageNote: "Anna on capo 2. Slow and gentle.", feel: "Cross-stick waltz · drums out verse 3", subdivision: "8ths", countInBars: 1),
+        // Traditional folk songs for Just me and bands (PRD 7.5). Public-domain words; each still needs its copyright check before it ships (PRD 8).
+        Song(id: "wayfaring", title: "Wayfaring Stranger", artist: "Traditional", key: "Em", time: "4/4", bpm: 72, starter: true,
+             credits: ["Traditional American folk song", "Public domain · Starter library"],
+             chordPro: """
+             {start_of_verse: Verse 1}
+             I'm a [Em]poor wayfaring [Am]stranger,
+             A-[Em]traveling through this [B7]world of woe;
+             Yet [Em]there's no sickness, [Am]toil nor danger
+             In [G]that bright land to [D]which I [Em]go.
+             {end_of_verse}
+
+             {start_of_chorus: Chorus}
+             I'm [Em]going there to [Am]see my father,
+             I'm [G]going there no [D]more to [Em]roam;
+             I'm [Em]only going [Am]over Jordan,
+             I'm [G]only going [D]over [Em]home.
+             {end_of_chorus}
+             """,
+             stageNote: nil, feel: "Slow and steady, one strum to a beat", subdivision: "8ths", countInBars: 1),
+        Song(id: "scarborough", title: "Scarborough Fair", artist: "Traditional", key: "Am", time: "3/4", bpm: 96, starter: true,
+             credits: ["Traditional English ballad", "Public domain · Starter library"],
+             chordPro: """
+             {start_of_verse: Verse 1}
+             Are you [Am]going to Scar[G]borough [Am]Fair?
+             [C]Parsley, [Am]sage, rose[G]mary and [Am]thyme;
+             Re[C]member me to [G]one who lives [Am]there,
+             For [C]she once was a [G]true love of [Am]mine.
+             {end_of_verse}
+             """,
+             stageNote: nil, feel: "Gentle waltz, fingerpicked", subdivision: "8ths", countInBars: 1),
+        Song(id: "river-pray", title: "Down to the River to Pray", artist: "Traditional", key: "D", time: "4/4", bpm: 80, starter: true,
+             credits: ["Traditional American spiritual", "Public domain · Starter library"],
+             chordPro: """
+             {start_of_verse: Verse 1}
+             As I [D]went down in the [G]river to [D]pray,
+             Stud[D]ying about that [A]good old way,
+             And [D]who shall wear the [G]starry [D]crown?
+             Good [D]Lord, show me the [A]way, [D]
+             {end_of_verse}
+
+             {start_of_chorus: Chorus}
+             O sisters, let's go [D]down, let's go [G]down, come on [D]down,
+             O sisters, let's go [D]down, [A]down in the river to [D]pray.
+             {end_of_chorus}
+             """,
+             stageNote: nil, feel: "Easy 8ths, claps on 2 and 4", subdivision: "8ths", countInBars: 1),
+        Song(id: "rising-sun", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76, starter: true,
+             credits: ["Traditional American folk song", "Public domain · Starter library"],
+             chordPro: """
+             {start_of_verse: Verse 1}
+             There is a [Am]house in New [C]Orleans
+             They [D]call the Rising [F]Sun,
+             And it's [Am]been the ruin of [C]many a poor [E]boy,
+             And [Am]God, I [E]know I'm [Am]one.
+             {end_of_verse}
+             """,
+             stageNote: nil, feel: "Rolling 6/8 arpeggio", subdivision: "8ths", countInBars: 1),
+        Song(id: "saints", title: "When the Saints Go Marching In", artist: "Traditional", key: "F", time: "4/4", bpm: 160, starter: true,
+             credits: ["Traditional spiritual", "Public domain · Starter library"],
+             chordPro: """
+             {start_of_verse: Verse 1}
+             Oh, when the [F]saints go marching in,
+             Oh, when the saints go [C7]marching [F]in,
+             Oh, Lord, I want to be in that [Bb]number,
+             When the [F]saints go [C7]marching [F]in.
+             {end_of_verse}
+             """,
+             stageNote: nil, feel: "Bouncy swing, up-tempo", subdivision: "8ths", countInBars: 1),
     ]
 }

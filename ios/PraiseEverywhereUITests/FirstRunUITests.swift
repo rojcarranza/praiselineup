@@ -89,10 +89,11 @@ final class FirstRunUITests: XCTestCase {
         let id = "ui-leader-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Anna Visser")
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")
-        app.buttons["Create a church instead"].tap()
+        app.buttons["Get started"].tap()
+        app.buttons["choice-church"].tap()
         XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20), "signing in leads to Create a church")
         shoot(app, "create-church")
-        let create = app.buttons["Create church"]
+        let create = app.buttons["Sign in with Apple and create"]
         XCTAssertFalse(create.isEnabled, "nothing is created before the form is filled in")
         for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[field]
@@ -131,19 +132,16 @@ final class FirstRunUITests: XCTestCase {
 
         let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
         let app = launch(memberID, name: "Daniel Bakker")
-        app.buttons["Sign in with Apple"].tap()
-        XCTAssertTrue(app.staticTexts["Join with a code or link"].waitForExistence(timeout: 20) || app.buttons["Join with a code or link"].waitForExistence(timeout: 20))
-        app.buttons["Join with a code or link"].tap()
-        let join = app.buttons["Join"]
-        XCTAssertFalse(join.isEnabled, "Join waits for a live code")
+        app.buttons["I have an invite code"].tap()
+        let join = app.buttons["Sign in with Apple and join"]
+        XCTAssertFalse(join.isEnabled, "Join waits for a whole code")
         let field = app.textFields["invite-code"]
         field.tap()
         field.typeText(String(code.lowercased().prefix(5)))
         XCTAssertFalse(join.isEnabled)
         field.typeText(String(code.lowercased().suffix(1)))
         XCTAssertEqual(field.value as? String, InviteShape.format(code), "the code takes the design's shape as you type")
-        XCTAssertTrue(app.staticTexts["Riverside Church · Sunday band"].waitForExistence(timeout: 20), "the server says which church the code opens")
-        shoot(app, "join-preview")
+        shoot(app, "join-code")
         XCTAssertFalse(join.isEnabled, "the age line comes first")
         app.buttons["I am 16 or older"].tap()
         join.tap()
@@ -155,12 +153,14 @@ final class FirstRunUITests: XCTestCase {
 
         // The leader's phone: Members lists both people, and the church goes to the member.
         let lead = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "team-members"])
+        lead.buttons["I have an invite code"].tap()
         lead.buttons["Sign in with Apple"].tap()
         XCTAssertTrue(lead.staticTexts["2 members"].waitForExistence(timeout: 20), "the leader sees both people from the server")
         XCTAssertTrue(lead.staticTexts["Daniel Bakker"].exists)
         shoot(lead, "members")
         lead.terminate()
         let again = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "settings"])
+        again.buttons["I have an invite code"].tap()
         again.buttons["Sign in with Apple"].tap()
         XCTAssertTrue(again.buttons["hand-over"].waitForExistence(timeout: 20), "the church admin can hand the church over")
         again.buttons["hand-over"].tap()
@@ -194,6 +194,7 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
 
         let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["I have an invite code"].tap()
         app.buttons["Sign in with Apple"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         func scriptNote(_ title: String) -> XCUIElement {
@@ -240,6 +241,7 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertEqual(api("POST", "churches/\(church.id)/teams/\(church.teamID)/posts", token: leader.token, body: ["kind": "announcement", "body": "Rehearsal at nine"]).0, 200)
 
         let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["I have an invite code"].tap()
         app.buttons["Sign in with Apple"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         shoot(app, "session-signed-in")
@@ -292,6 +294,7 @@ final class FirstRunUITests: XCTestCase {
         let ledByMe = sunday([(member, "Leader"), (member, "Keys")])
 
         let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["I have an invite code"].tap()
         app.buttons["Sign in with Apple"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         pull(app)

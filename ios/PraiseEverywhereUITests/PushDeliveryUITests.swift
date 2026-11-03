@@ -83,15 +83,12 @@ final class PushDeliveryUITests: XCTestCase {
             let member = signIn(memberID, name: "Daniel Bakker")
             api("DELETE", "me", token: member.token)
         }
-        app.buttons["Sign in with Apple"].tap()
-        XCTAssertTrue(app.buttons["Join with a code or link"].waitForExistence(timeout: 30), "signing in leads to joining")
-        app.buttons["Join with a code or link"].tap()
+        app.buttons["I have an invite code"].tap()
         let field = app.textFields["invite-code"]
         field.tap()
         field.typeText(code.lowercased())
-        XCTAssertTrue(app.staticTexts["Riverside Church · Sunday band"].waitForExistence(timeout: 30), "the server says which church the code opens")
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Join"].tap()
+        app.buttons["Sign in with Apple and join"].tap()
         let access = app.descendants(matching: .any)["notifications-access"]
         XCTAssertTrue(access.waitForExistence(timeout: 30), "joining opens the notification settings this launch names")
         let on = app.staticTexts["Notifications are on"]

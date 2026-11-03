@@ -6,6 +6,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self { case .sunday: "Sunday"; case .library: "Library"; case .tools: "Tools"; case .team: "Team"; case .settings: "Settings" }
     }
+    /// The first and fourth tab follow who is using the app (PRD 7.2): a Just me player sees Practice and Groups.
+    func title(justMe: Bool) -> String {
+        switch self { case .sunday where justMe: "Practice"; case .team where justMe: "Groups"; default: title }
+    }
     var icon: String {
         switch self { case .sunday: "sun"; case .library: "library-big"; case .tools: "audio-lines"; case .team: "users"; case .settings: "settings" }
     }
@@ -28,25 +32,30 @@ struct RootView: View {
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
     @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
     @State private var stage = LaunchRoute.current.stage
+    /// A Just me player who chose to start or join a group: first run opens again on that step.
+    @State private var groupStep: FirstRunStep?
     @State private var stageStart = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
 
     var body: some View {
         let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
         Group {
-            if store.identity == nil || account.invitingAfterCreate {
-                // First run: Welcome until you sign in and join or create a church (pieces 4 and 5).
-                WelcomeScreen(start: LaunchRoute.current.firstRun)
+            if store.identity == nil || account.invitingAfterCreate || groupStep != nil {
+                // First run: Welcome, then Just me, or sign in to join or create a church.
+                WelcomeScreen(start: groupStep ?? LaunchRoute.current.firstRun, close: groupStep == nil ? nil : { groupStep = nil })
             } else if sizeClass == .compact {
-                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage)
+                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { groupStep = $0 })
             } else {
-                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage)
+                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { groupStep = $0 })
             }
         }
         .background(PEColor.bgApp)
         .fullScreenCover(isPresented: $stage) {
-            StageView(songs: store.lineup, start: stageStart) { stage = false }
+            StageView(songs: store.stageSongs, start: stageStart) { stage = false }
         }
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
+        // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
+        .onChange(of: store.account?.church?.id) { _, id in if id != nil, !account.invitingAfterCreate { groupStep = nil } }
+        .onChange(of: account.invitingAfterCreate) { _, inviting in if !inviting { groupStep = nil } }
         .onOpenURL { account.open($0) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute.

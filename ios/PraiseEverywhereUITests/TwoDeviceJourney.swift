@@ -39,7 +39,8 @@ final class TwoDeviceJourney: XCTestCase {
         try phase("A")
         let app = launch(leaderID, name: leaderName, reset: true)
         wait(app.staticTexts["Your songs, in your key, ready to play."], 10, "a fresh app opens on Welcome")
-        app.buttons["Create a church instead"].tap()
+        app.buttons["Get started"].tap()
+        app.buttons["choice-church"].tap()
         wait(app.staticTexts["Create a church"], 20, "signing in leads to Create a church")
         for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[field]
@@ -49,7 +50,7 @@ final class TwoDeviceJourney: XCTestCase {
         }
         app.staticTexts["Create a church"].tap()
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Create church"].tap()
+        app.buttons["Sign in with Apple and create"].tap()
         wait(app.staticTexts["Invite your team"], 20, "a new church shows its invite")
         // The label spells the code out for VoiceOver ("W T W 4 4 N"); the field shows it as WTW-44N.
         let label = app.staticTexts["invite-code-value"].label
@@ -93,12 +94,11 @@ final class TwoDeviceJourney: XCTestCase {
         let shared = try loadShared()
         let app = launch(memberID, name: memberName, reset: true, extra: ["-peOpenLink", shared.link])
         wait(app.staticTexts["Your songs, in your key, ready to play."], 10, "a fresh app opens on Welcome")
-        app.buttons["Sign in with Apple"].tap()
-        wait(app.staticTexts["Riverside Church · Sunday band"], 20, "the invite link opens Join with the leader's church")
+        wait(app.staticTexts["Join with a code"], 20, "the invite link opens Join")
         XCTAssertEqual(app.textFields["invite-code"].value as? String, shared.code, "the link's code is in the field")
         shoot("b1-member-join-by-link")
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Join"].tap()
+        app.buttons["Sign in with Apple and join"].tap()
         wait(app.navigationBars["This Sunday"], 20, "joining lands on This Sunday")
         let lineup = app.staticTexts["Setlist · 2 songs"]
         wait(lineup, 45, "the leader's published lineup arrives from the server")
@@ -211,7 +211,7 @@ final class TwoDeviceJourney: XCTestCase {
     private func keepSignedIn(_ id: String, name: String) {
         let app = launch(id, name: name, reset: false)
         let button = app.buttons["Sign in with Apple"]
-        if button.waitForExistence(timeout: 4) { button.tap() }
+        if app.buttons["I have an invite code"].waitForExistence(timeout: 4) { app.buttons["I have an invite code"].tap(); button.tap() }
         wait(app.navigationBars["This Sunday"], 20, "the kept session opens on This Sunday")
         app.terminate()
     }

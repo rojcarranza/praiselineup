@@ -18,13 +18,17 @@ struct PraiseEverywhereApp: App {
         let imports = LaunchState.importURLs
         if !imports.isEmpty {
             let review = SongImport.review(SongImport.read(imports), existing: store.songs)
-            if LaunchState.importSaves { review.newSongs.forEach(store.add) } else { LaunchRoute.importReview = review }
+            if LaunchState.importSaves { review.newSongs.forEach { store.add($0) } } else { LaunchRoute.importReview = review }
         }
         LaunchState.current.applyChurch(to: store, settings: settings)
         if let songID = LaunchRoute.current.songID { LaunchState.current.apply(to: store, settings: settings, songID: songID) }
         // A routed launch (tests and pictures) skips first run as the leader, or as the member with `-peIdentity member`.
         if store.identity == nil, LaunchRoute.isRouted, LaunchRoute.current.firstRun == nil, LaunchState.testSignIn == nil {
-            store.setIdentity(UserDefaults.standard.string(forKey: "peIdentity") == "member" ? .member : .leader)
+            switch UserDefaults.standard.string(forKey: "peIdentity") {
+            case "justme": store.startJustMe()
+            case "member": store.setIdentity(.member)
+            default: store.setIdentity(.leader)
+            }
         }
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         _settings = State(initialValue: settings)

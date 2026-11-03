@@ -6,6 +6,7 @@ struct ImportReviewScreen: View {
     let review: ImportReview
     var onSaved: ([Song]) -> Void
     @Environment(ChurchStore.self) private var store
+    @State private var showPlus = false
 
     private var newSongs: [Song] { review.newSongs }
 
@@ -55,14 +56,16 @@ struct ImportReviewScreen: View {
         .safeAreaInset(edge: .bottom) {
             if !newSongs.isEmpty {
                 PEButton(title: "Save \(newSongs.count) \(newSongs.count == 1 ? "song" : "songs")", size: .lg, icon: "check", full: true) {
-                    newSongs.forEach(store.add)
-                    onSaved(newSongs)
+                    // A Just me player saves up to their 30 free songs; the rest wait behind the Plus offer.
+                    let saved = newSongs.filter { store.add($0) }
+                    if saved.count < newSongs.count { showPlus = true } else { onSaved(saved) }
                 }
                 .padding(.horizontal, PELayout.screenMargin).padding(.vertical, PESpace.s4)
                 .background(PEColor.bgApp.opacity(0.94))
             }
         }
         .peScreenBackground()
+        .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
     }
 
     /// "Matt Redman · Key C · also in G · 2 files"

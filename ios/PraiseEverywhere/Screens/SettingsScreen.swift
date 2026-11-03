@@ -57,7 +57,7 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(spacing: 22) {
                 PEListGroup {
-                    PEListRow(title: store.me.name, subtitle: "\(store.churchName) · \(store.me.roleLabel)")
+                    PEListRow(title: store.me.name, subtitle: store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)")
                 }
                 PEListGroup(header: "My part", footer: "Sets what song screens and stage mode show you. Drums: tempo first, lyrics only. Vocals: lyrics only, bigger text.") {
                     PESegmentedControl(options: PEPart.allCases.map { PEOption(value: $0, label: $0.rawValue) }, selection: $settings.myPart, compact: true)
@@ -92,7 +92,7 @@ struct SettingsScreen: View {
                     .buttonStyle(PERowPressStyle())
                 }
                 if store.isSynced { syncGroup }
-                PEListGroup(header: "Church", footer: churchFooter) {
+                PEListGroup(header: store.isJustMe ? "Account" : "Church", footer: churchFooter) {
                     if store.account?.church?.role == .churchAdmin {
                         PEListRow(title: "Hand the church to another member", accessory: .chevron, action: { handingOver = true })
                             .accessibilityIdentifier("hand-over")

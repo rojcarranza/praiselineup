@@ -8,6 +8,7 @@ extension ChurchStore {
     /// This person once first run (or a routed launch) has said who they are; nil shows Welcome. `me` stands in with the
     /// sample leader until then.
     var identity: Member? {
+        if state.justMe == true, state.account?.church == nil { return me }
         if let account = state.account { return account.church == nil ? nil : me }
         return state.memberName == nil ? nil : me
     }

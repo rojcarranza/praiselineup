@@ -43,6 +43,18 @@ struct ChurchState: Codable {
     var account: AccountSnapshot?
     /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
     var sync: SyncState?
+    /// True once this person chose Just me in first run (piece 1): no account, songs on this device only. Optional so a store saved before still reads.
+    var justMe: Bool?
+    /// Plus bought: lifts the 30 free songs of your own. Nothing sets it until the purchase piece.
+    var plus: Bool?
+    /// The setlist a Just me player practises and plays in stage mode.
+    var setlist: PersonalSetlist?
+}
+
+/// A Just me player's one setlist: a name and song ids in order.
+struct PersonalSetlist: Codable, Hashable {
+    var name = "My setlist"
+    var songIDs: [String] = []
 }
 
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
@@ -93,11 +105,18 @@ final class ChurchStore {
 
     func song(_ id: String) -> Song? { state.song(id) }
 
-    func add(_ song: Song) {
+    /// Saves a song. A new song of a Just me player's own past the free limit is refused (PRD I); editing one always saves.
+    @discardableResult
+    func add(_ song: Song) -> Bool {
+        var song = song
+        let isNew = !state.customSongs.contains { $0.id == song.id }
+        if isNew, !canAddOwnSong { return false }
+        if isNew { song.own = isJustMe ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
         state.customSongs.removeAll { $0.id == song.id }
         state.customSongs.append(song)
         save()
-        enqueue(.song(song.id))
+        if song.own != true { enqueue(.song(song.id)) }
+        return true
     }
 
     /// The team tempo everyone sees (the drummer's "Save for team").
@@ -132,6 +151,9 @@ final class ChurchStore {
 
     /// Who is using this device (design: view as Leader or Member).
     var me: Member {
+        if state.justMe == true, state.account?.church == nil {
+            return Member(name: state.account?.user.displayName ?? state.memberName ?? "You", role: "Member")
+        }
         if let account = state.account { return Member(name: account.user.displayName, role: account.church?.role.detail ?? "Member") }
         return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
     }

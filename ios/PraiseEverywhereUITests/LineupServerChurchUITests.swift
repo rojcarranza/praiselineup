@@ -114,7 +114,8 @@ final class LineupServerChurchUITests: XCTestCase {
     private func leaderOnTheEditor(_ id: String) -> XCUIApplication {
         let app = launch(id, reset: true)
         wait(app.staticTexts["Your songs, in your key, ready to play."], 30, "a fresh app opens on Welcome")
-        app.buttons["Create a church instead"].tap()
+        app.buttons["Get started"].tap()
+        app.buttons["choice-church"].tap()
         wait(app.staticTexts["Create a church"], 30, "signing in leads to Create a church")
         for (name, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[name]
@@ -124,7 +125,7 @@ final class LineupServerChurchUITests: XCTestCase {
         }
         app.staticTexts["Create a church"].tap()
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Create church"].tap()
+        app.buttons["Sign in with Apple and create"].tap()
         wait(app.staticTexts["Invite your team"], 30, "a new church shows its invite")
         app.buttons["Done"].tap()
         wait(app.buttons["Build lineup"], 30, "a new church has no lineup yet")
@@ -275,7 +276,7 @@ final class LineupServerChurchUITests: XCTestCase {
         // Closed and opened again without the reset: the saved copy still has the rows.
         let again = launch(id, reset: false)
         let signIn = again.buttons["Sign in with Apple"]
-        if signIn.waitForExistence(timeout: 6) { signIn.tap() }
+        if again.buttons["I have an invite code"].waitForExistence(timeout: 6) { again.buttons["I have an invite code"].tap(); signIn.tap() }
         wait(again.navigationBars["This Sunday"], 30, "the kept session opens on This Sunday")
         again.terminate()
         let editor = launch(id, reset: false, route: "lineup-editor")

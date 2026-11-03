@@ -69,12 +69,12 @@ final class SongImportTests: XCTestCase {
             XCTAssertFalse(song.chart.chords.isEmpty, song.title)
             XCTAssertTrue(song.credits.contains { $0.hasPrefix("CCLI Song #") }, song.title)
         }
-        review.newSongs.forEach(store.add)
+        review.newSongs.forEach { store.add($0) }
         XCTAssertEqual(store.songs.count, before + 141)
         let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
         XCTAssertEqual(again.alreadyCount, 141, "every song is already in the library")
         XCTAssertTrue(again.newSongs.isEmpty, "importing again adds none")
-        again.newSongs.forEach(store.add)
+        again.newSongs.forEach { store.add($0) }
         XCTAssertEqual(store.songs.count, before + 141)
     }
 
@@ -95,7 +95,7 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(review.newSongs.count, 140)
         XCTAssertEqual(review.alreadyCount, 1)
         XCTAssertEqual(review.songs.filter(\.alreadyInLibrary).map(\.song.id), ["ccli-7269101"])
-        review.newSongs.forEach(store.add)
+        review.newSongs.forEach { store.add($0) }
         XCTAssertEqual(store.songs.count, before + 1 + 140)
         XCTAssertEqual(store.songs.filter { SongImport.ccliNumber(of: $0) == "7269101" }.count, 1, "no second Alleluia")
     }

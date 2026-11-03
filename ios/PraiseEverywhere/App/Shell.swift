@@ -6,13 +6,14 @@ struct PhoneShell: View {
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
     var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
     /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack.
     @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
 
     var body: some View {
         TabView(selection: $section) {
             ForEach(AppSection.tabs) { s in
-                Tab(s.title, systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
+                Tab(s.title(justMe: store.isJustMe), systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
                     if s == .library {
                         NavigationStack(path: $libraryPath) {
                             LibraryScreen { libraryPath.append($0) }
@@ -25,6 +26,20 @@ struct PhoneShell: View {
                                     case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
                                     }
                                 }
+                        }
+                    } else if s == .sunday && store.isJustMe {
+                        NavigationStack(path: $sundayNav) {
+                            PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups)
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
+                                            .accessibilityLabel("Settings, \(store.me.name)")
+                                    }
+                                }
+                                .navigationDestination(for: SundayRoute.self) { route in
+                                    if case .song(let id) = route { SongScreen(songID: id) }
+                                }
+                                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                         }
                     } else if s == .sunday {
                         NavigationStack(path: $sundayNav) {
@@ -50,6 +65,8 @@ struct PhoneShell: View {
                         }
                     } else if s == .tools {
                         NavigationStack { ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome) }
+                    } else if s == .team && store.isJustMe {
+                        NavigationStack { JustMeGroupsScreen(onGroups: onGroups) }
                     } else if s == .team {
                         NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }
                     } else {
@@ -76,6 +93,7 @@ struct PadShell: View {
     /// `.song` is the chart open beside This Sunday; `.schedule` is pushed over This Sunday in its column.
     @Binding var sundayPath: [SundayRoute]
     var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
     @Environment(ChurchStore.self) private var store
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
@@ -122,7 +140,7 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
-        } else if section == .sunday {
+        } else if section == .sunday && !store.isJustMe {
             NavigationSplitView(columnVisibility: $sundayColumns) {
                 PadSidebar(section: $section)
             } content: {
@@ -185,7 +203,9 @@ struct PadShell: View {
                         switch section {
                         case .settings: SettingsScreen()
                         case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome)
+                        case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
                         case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
+                        case .sunday: PadPractice(onStage: onStage, onGroups: onGroups)
                         default: PlaceholderScreen(section: section)
                         }
                     }
@@ -232,7 +252,7 @@ struct PadSidebar: View {
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
     /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
     @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
-        let title = Text(s.title).peText(.body)
+        let title = Text(s.title(justMe: store.isJustMe)).peText(.body)
         let icon = PEIcon(name: s.icon, size: 20)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PESpace.s3) { icon; title }
@@ -249,7 +269,7 @@ struct PadSidebar: View {
                 PEAvatar(name: store.me.name, size: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
-                    Text("\(store.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
+                    Text(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -258,7 +278,21 @@ struct PadSidebar: View {
         }
         .buttonStyle(PEPressStyle())
         .accessibilityLabel("Settings, \(store.me.name)")
-        .accessibilityValue("\(store.churchName) · \(store.me.roleLabel)")
+        .accessibilityValue(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)")
+    }
+}
+
+/// Practice on iPad: the Just me home with a chart pushed over it.
+struct PadPractice: View {
+    var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
+    @State private var path: [String] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            PracticeScreen(onOpen: { path.append($0) }, onStage: onStage, onGroups: onGroups)
+                .navigationDestination(for: String.self) { SongScreen(songID: $0) }
+        }
     }
 }
 

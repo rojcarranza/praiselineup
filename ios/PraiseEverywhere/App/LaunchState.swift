@@ -65,6 +65,15 @@ struct LaunchState {
         if flag("offline") == true { Connectivity.shared.forcedOffline = true }
         if flag("announce") == false { store.dismissAnnouncement() }
         if flag("unscheduled") == true { store.unscheduleMeThisSunday() }
+        // `own=N` gives a Just me player N songs of their own (with `justMe=1`), for pictures and tests of the free count.
+        if flag("justMe") == true { store.startJustMe() }
+        if let own = int("own"), store.isJustMe, store.ownSongCount == 0 {
+            for n in 1...max(own, 1) where own > 0 {
+                store.add(Song(id: "own-\(n)", title: "My song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
+                               chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
+            }
+        }
+        if flag("plus") == true { store.grantPlus() }
     }
 
     /// Writes the song settings the state names into the store, for the song the route opens.

@@ -284,7 +284,7 @@ final class ChartFitTests: XCTestCase {
     }
 
     func testLibrarySearchMatchesTitleArtistAndKey() {
-        let songs = SampleChurch.songs
+        let songs = SampleChurch.songs.filter { ["holy", "fount", "vision", "well", "grace"].contains($0.id) }   // the five hymns; the folk songs have their own keys
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "grace") }.map(\.id), ["grace"])
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "heber") }.map(\.id), ["holy"])
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "C") }.map(\.id), ["fount", "well", "grace"], "a key matches the key, a title or an artist")

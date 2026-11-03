@@ -5,7 +5,7 @@
 | **Product** | Play Skillfully, named after Psalm 33:3, "play skillfully". Formerly Praise Everywhere, and before that "WT Lineup 2.0". |
 | **Platforms** | iPhone and iPad, native. Android later. |
 | **Owner** | Roj Carranza |
-| **Status** | Draft, round 10. The owner renamed the app and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Play Skillfully changes, built in six pieces, none built yet (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). The app's code still says Praise Everywhere until piece 1 renames it. |
+| **Status** | Draft, round 10. The owner renamed the app and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Play Skillfully changes, built in six pieces; piece 1, Just me, is built (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). The app's code still says Praise Everywhere until piece 1 renames it. |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
 | **Repositories** | `rojcarranza/play-skillfully`: the iOS app (frontend) and this PRD. `rojcarranza/play-skillfully-backend` (Q14): the Swift server. The owner renamed both on GitHub on 2 November 2026; they were `Praise-Everywhere` and `praise-everywhere-backend`. |
 | **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
@@ -301,6 +301,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 - Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
 - A Just me player keeps their songs when they later start or join a group.
 - Starting a church and joining with an invite work as today, with Sign in with Apple moved from Welcome to the step that starts or joins (screens 3 and 4).
+- Built (piece 1): Welcome has no sign-in; How will you play? offers Just me, With my church team and Join with a code, and the band choice joins it with piece 3. Joining shows the group's name only after sign-in, because the server answers an invite code only to a signed-in person. A returning person signs in with Apple from the Join with a code step. Just me gets Practice (one setlist, the free count, More with Plus) and Groups; the Plus sheet's Buy Plus waits for piece 6 of section 12. The five traditional songs are bundled for everyone and still need their copyright check.
 - Acceptance:
   - [ ] A first-run UI test for each start: Just me, church and invite now, band once piece 3 ships.
   - [ ] Just me reaches Practice with airplane mode on and no Apple Account signed in to the app.

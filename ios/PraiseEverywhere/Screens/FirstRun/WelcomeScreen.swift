@@ -3,30 +3,32 @@ import SwiftUI
 
 enum FirstRunStep: Hashable { case welcome, choose, join, create, invite }
 
-/// First run (PRD 7.3 screens 1 to 4, design WelcomeScreen): Welcome with Sign in with Apple, then Create a church or
-/// Join with a code or link, and for a new church the invite. Each step talks to the server through `AccountModel`;
-/// once the person belongs to a church the shell takes over.
+/// First run (PRD 7.3 screens 1 to 4): Welcome with no sign-in, How will you play? (Just me, a church team or a code), then
+/// Create a church or Join with a code. Sign in with Apple moves to the step that creates or joins. Just me needs no account.
+/// A Just me player who later starts or joins a group comes back here from Practice or Groups and `close` takes them back.
 struct WelcomeScreen: View {
     @Environment(AccountModel.self) private var account
+    @Environment(ChurchStore.self) private var store
     @Environment(\.authorizationController) private var authorization
-    /// Where first run starts when a launch route says so; otherwise it follows the account.
+    /// Where first run starts when a launch route says so, or Practice sends a Just me player; otherwise it follows the account.
     var start: FirstRunStep?
+    /// Set when first run was opened from inside the app: Back on its first step closes it.
+    var close: (() -> Void)?
     @State private var chosen: FirstRunStep?
-    @State private var wantsCreate = false
 
     private var step: FirstRunStep {
         if let chosen { return chosen }
         if let start { return start }
-        guard account.snapshot != nil else { return .welcome }
-        return account.pendingInviteCode != nil ? .join : .choose
+        if account.pendingInviteCode != nil { return .join }
+        return account.snapshot != nil ? .choose : .welcome
     }
 
     var body: some View {
         switch step {
         case .welcome: welcome
-        case .choose: ChooseStep(go: { chosen = $0 })
-        case .join: JoinStep(back: { chosen = .choose }, onJoined: {})
-        case .create: CreateChurchStep(back: { chosen = .choose }, onCreated: { chosen = .invite })
+        case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: { store.startJustMe(); close?() })
+        case .join: JoinStep(back: close ?? { chosen = .welcome }, onJoined: { close?() }, onSignedIn: { chosen = $0 ? nil : .choose; if $0 { close?() } })
+        case .create: CreateChurchStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite })
         case .invite: InviteStep()
         }
     }
@@ -40,25 +42,17 @@ struct WelcomeScreen: View {
             Text("Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.")
                 .peText(.callout, color: PEColor.palette("green-200")).padding(.top, 14)
             Spacer(minLength: PESpace.s8)
-            if let failure = account.failure {
-                Text(failure).peText(.subhead, color: PEColor.palette("dawn-300")).padding(.bottom, 12).accessibilityIdentifier("sign-in-failure")
-            }
             VStack(spacing: 10) {
-                Button { Task { await signIn(thenCreate: false) } } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "apple.logo").font(.system(size: 20, weight: .semibold))
-                        Text("Sign in with Apple").font(PEFont.sans(600, 17, relativeTo: .body))
-                    }
-                    .foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 56).background(.white, in: Capsule()).contentShape(Capsule())
+                Button { chosen = .choose } label: {
+                    Text("Get started").font(PEFont.sans(600, 17, relativeTo: .body))
+                        .foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 56).background(.white, in: Capsule()).contentShape(Capsule())
                 }
                 .buttonStyle(PEPressStyle(dims: false))
-                .disabled(account.busy)
-                Button { Task { await signIn(thenCreate: true) } } label: {
-                    Text("Create a church instead").font(PEFont.sans(600, 16, relativeTo: .callout)).foregroundStyle(PEColor.palette("sprout-300"))
+                Button { chosen = .join } label: {
+                    Text("I have an invite code").font(PEFont.sans(600, 16, relativeTo: .callout)).foregroundStyle(PEColor.palette("sprout-300"))
                         .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(PEPressStyle())
-                .disabled(account.busy)
             }
             Text("\u{201C}Play skillfully, and shout for joy.\u{201D} Psalm 33:3")
                 .font(PEFont.display(14, italic: true, relativeTo: .footnote)).foregroundStyle(PEColor.palette("linen-300"))
@@ -70,23 +64,25 @@ struct WelcomeScreen: View {
         .background(PEColor.palette("green-950"))
         .environment(\.colorScheme, .dark)
     }
+}
 
-    /// Apple's sheet, then the server. A test run (`-peTestSignIn`) uses the test server's sign-in instead of Apple's sheet.
-    private func signIn(thenCreate: Bool) async {
-        if let test = LaunchState.testSignIn {
-            await account.signInForTest(id: test.id, name: test.name)
-        } else {
-            do {
-                guard let credential = try await AppleSignIn.request(using: authorization) else { return }
-                await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName)
-            } catch {
-                account.failure = error.localizedDescription
-                return
-            }
+/// Apple's sheet, then the server, for the step that creates or joins. Already signed in, it does nothing and says so.
+/// A test run (`-peTestSignIn`) uses the test server's sign-in instead of Apple's sheet.
+@MainActor
+private func signInIfNeeded(_ account: AccountModel, _ authorization: AuthorizationController) async -> Bool {
+    if account.isSignedIn { return true }
+    if let test = LaunchState.testSignIn {
+        await account.signInForTest(id: test.id, name: test.name)
+    } else {
+        do {
+            guard let credential = try await AppleSignIn.request(using: authorization) else { return false }
+            await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName)
+        } catch {
+            account.failure = error.localizedDescription
+            return false
         }
-        guard account.failure == nil, account.snapshot != nil, !account.hasChurch else { return }
-        chosen = thenCreate ? .create : account.pendingInviteCode != nil ? .join : .choose
     }
+    return account.failure == nil && account.snapshot != nil
 }
 
 /// The shared look of a first-run page after Welcome: a back button, a title and a column that scrolls under a bottom button.
@@ -146,28 +142,61 @@ private struct FailureLine: View {
     }
 }
 
-/// Create or join (PRD 7.3 screen 2).
+/// How will you play? (PRD 7.3 screen 2). Just me starts at once, with no account. Starting a band joins this list with bands (piece 7).
 private struct ChooseStep: View {
-    @Environment(AccountModel.self) private var account
+    let back: () -> Void
     let go: (FirstRunStep) -> Void
+    let justMe: () -> Void
 
     var body: some View {
-        StepPage(back: nil) {
-            Text("Welcome, \(account.snapshot?.user.displayName ?? "friend")").peText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("Join your team with a code or link from your leader, or start a church of your own.").peText(.callout, color: PEColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        StepPage(back: back) {
+            Text("How will you play?").peText(.displayL).accessibilityAddTraits(.isHeader)
+            Text("You can add a church team later.").peText(.callout, color: PEColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 12) {
+                ChoiceRow(icon: "user", title: "Just me", detail: "Your own songs, practice and stage mode. No account needed.", id: "choice-just-me", action: justMe)
+                ChoiceRow(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "choice-church") { go(.create) }
+            }
         } bottom: {
-            PEButton(title: "Join with a code or link", size: .lg, full: true) { go(.join) }
-            PEButton(title: "Create a church", variant: .secondary, size: .lg, full: true) { go(.create) }
-            PEButton(title: "Sign out", variant: .plain, full: true) { account.signOut() }
+            PEButton(title: "Join with a code or link", variant: .secondary, size: .lg, full: true) { go(.join) }
         }
+    }
+}
+
+private struct ChoiceRow: View {
+    let icon: String
+    let title: String
+    let detail: String
+    let id: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 14) {
+                PEIcon(name: icon, size: 22, color: PEColor.accentSoftText).frame(width: 44, height: 44)
+                    .background(PEColor.accentSoft, in: RoundedRectangle(cornerRadius: PERadius.md, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).peText(.headline)
+                    Text(detail).peText(.subhead, color: PEColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.card, style: .continuous)).peShadow(.xs)
+            .contentShape(RoundedRectangle(cornerRadius: PERadius.card, style: .continuous))
+        }
+        .buttonStyle(PEPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
     }
 }
 
 private struct JoinStep: View {
     @Environment(AccountModel.self) private var account
+    @Environment(\.authorizationController) private var authorization
     let back: () -> Void
     let onJoined: () -> Void
+    /// After Sign in with Apple alone; true when the person already belongs to a church, so the app takes over.
+    let onSignedIn: (Bool) -> Void
     @State private var code = ""
     @State private var ofAge = false
     @State private var preview: InvitePreviewDTO?
@@ -176,7 +205,7 @@ private struct JoinStep: View {
 
     var body: some View {
         StepPage(back: back) {
-            Text("Join your team").peText(.displayL).accessibilityAddTraits(.isHeader)
+            Text("Join with a code").peText(.displayL).accessibilityAddTraits(.isHeader)
             Text("Enter the 6-character code your leader sent, or tap their invite link.").peText(.callout, color: PEColor.textSecondary)
                 // Keeps both lines when the keyboard takes the page's height.
                 .fixedSize(horizontal: false, vertical: true)
@@ -189,13 +218,22 @@ private struct JoinStep: View {
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                 .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.card, style: .continuous)).peShadow(.xs)
+            } else if !account.isSignedIn {
+                AgeCheck(ofAge: $ofAge)
             } else if checked, InviteCode.isComplete(code) {
                 Text("That code is not live. Check it, or ask your leader for a new one.").peText(.subhead, color: PEColor.danger)
                     .accessibilityIdentifier("code-not-live")
             }
             FailureLine(text: account.failure)
         } bottom: {
-            PEButton(title: "Join", size: .lg, full: true, action: join).disabled(!canJoin)
+            PEButton(title: account.isSignedIn ? "Join" : "Sign in with Apple and join", size: .lg, full: true, action: join).disabled(!canJoin)
+            // A returning person on a new phone has no code to enter: signing in brings their church back.
+            if !account.isSignedIn {
+                PEButton(title: "Sign in with Apple", variant: .plain, full: true) {
+                    Task { if await signInIfNeeded(account, authorization) { onSignedIn(account.hasChurch) } }
+                }
+                .disabled(account.busy)
+            }
         }
         .onAppear {
             account.failure = nil
@@ -203,19 +241,26 @@ private struct JoinStep: View {
         }
         .task(id: code) {
             preview = nil; checked = false
-            guard InviteCode.isComplete(code) else { return }
+            guard InviteCode.isComplete(code), account.isSignedIn else { return }
             preview = await account.preview(code: code)
             checked = true
         }
     }
 
-    private var canJoin: Bool { preview != nil && ofAge && !account.busy }
+    /// The server shows what a code opens only to a signed-in person, so before sign-in the code's shape is all that is checked.
+    private var canJoin: Bool { (account.isSignedIn ? preview != nil : InviteCode.isComplete(code)) && ofAge && !account.busy }
 
-    private func join() { Task { if await account.join(code: code) { onJoined() } } }
+    private func join() {
+        Task {
+            guard await signInIfNeeded(account, authorization) else { return }
+            if await account.join(code: code) { onJoined() }
+        }
+    }
 }
 
 private struct CreateChurchStep: View {
     @Environment(AccountModel.self) private var account
+    @Environment(\.authorizationController) private var authorization
     let back: () -> Void
     let onCreated: () -> Void
     @State private var name = ""
@@ -234,8 +279,11 @@ private struct CreateChurchStep: View {
             AgeCheck(ofAge: $ofAge)
             FailureLine(text: account.failure)
         } bottom: {
-            PEButton(title: "Create church", size: .lg, full: true) {
-                Task { if await account.createChurch(name: name, country: country, ccli: ccli, team: team) { onCreated() } }
+            PEButton(title: account.isSignedIn ? "Create church" : "Sign in with Apple and create", size: .lg, full: true) {
+                Task {
+                    guard await signInIfNeeded(account, authorization) else { return }
+                    if await account.createChurch(name: name, country: country, ccli: ccli, team: team) { onCreated() }
+                }
             }
             .disabled(!ready || account.busy)
         }
