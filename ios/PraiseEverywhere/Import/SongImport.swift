@@ -109,7 +109,9 @@ enum SongImport {
             // A sheet with no SongSelect "CCLI Song #" footer (it may quote a bare "CCLI #" licence line) is any other chord sheet:
             // its text goes through the same reader as a pasted one. A SongSelect sheet whose key line fails still keeps its CCLI number.
             if reading.ccliNumber == nil, let text {
-                return textCandidate(url: url, kind: .songSelectPDF, text: text, emptyProblem: "No text to read; the pages may be pictures")
+                // Some viewers print a bare "Page 1" first line; it is not the song's title.
+                let sheet = text.replacingOccurrences(of: #"\A\s*Page \d+[ \t]*\n"#, with: "", options: .regularExpression)
+                return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: "No text to read; the pages may be pictures")
             }
             return candidate(from: reading, url: url)
         case .picture:

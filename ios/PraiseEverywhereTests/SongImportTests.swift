@@ -257,6 +257,7 @@ final class SongImportTests: XCTestCase {
         for name in files {
             let c = SongImport.candidate(for: folder.appendingPathComponent(name))
             XCTAssertTrue(c.isComplete, "\(name): \(c.problems.joined(separator: ", "))")
+            XCTAssertFalse(c.title?.hasPrefix("Page ") ?? false, "\(name): a viewer's page marker became the title")
         }
     }
 
