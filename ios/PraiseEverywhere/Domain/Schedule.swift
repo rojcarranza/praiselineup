@@ -26,13 +26,31 @@ enum LineupState: String, Codable {
     case published, draft, none
 }
 
-/// One Sunday on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
+/// What a date is (PRD M): a church's service, or a band's gig or rehearsal.
+enum DateKind: String, Codable, CaseIterable {
+    case service, gig, rehearsal
+    var title: String { rawValue.capitalized }
+}
+
+/// One set of a gig: its name and how many minutes the leader plans it for ("Set 1, 45 minutes").
+struct GigSet: Hashable, Codable {
+    var name: String
+    var minutes: Int
+}
+
+/// One Sunday, gig or rehearsal on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
 struct Service: Identifiable, Hashable, Codable {
     var id: String
     var date: Date
     var lineup: LineupState = .none
-    /// Role name to member name.
+    /// Part name to member name.
     var assignments: [String: String] = [:]
+    var kind: DateKind = .service
+    var place = ""
+    /// When the band arrives; nil for a church, or a gig with no load-in.
+    var loadIn: Date?
+    /// A gig's sets in order. Empty means one set with no name: a service, or a rehearsal that plays straight through.
+    var sets: [GigSet] = []
 
     private static func formatter(_ format: String) -> DateFormatter {
         let f = DateFormatter()
@@ -53,9 +71,23 @@ struct Service: Identifiable, Hashable, Codable {
     var time: String { Self.clock.string(from: date) }
     var monthName: String { Self.month.string(from: date) }
 
-    func member(for role: ServiceRole) -> String? { assignments[role.rawValue] }
-    func roles(of name: String) -> [ServiceRole] { ServiceRole.allCases.filter { assignments[$0.rawValue] == name } }
-    var openRoles: Int { ServiceRole.allCases.filter { assignments[$0.rawValue] == nil }.count }
+    func member(for part: String) -> String? { assignments[part] }
+    /// The parts this person plays on this date, in the group's order, then any part the group no longer lists.
+    func roles(of name: String, in parts: [String] = ServiceRole.allCases.map(\.rawValue)) -> [String] {
+        let listed = parts.filter { assignments[$0] == name }
+        return listed + assignments.filter { $0.value == name && !parts.contains($0.key) }.keys.sorted()
+    }
+    func openRoles(in parts: [String]) -> Int { parts.filter { assignments[$0] == nil }.count }
+    /// How many sets a lineup is divided into: at least one.
+    var setCount: Int { max(sets.count, 1) }
+    var isGig: Bool { kind == .gig }
+    var loadInTime: String? { loadIn.map { Self.clock.string(from: $0) } }
+    /// "Set 1" for the set at that index, or the leader's own name for it.
+    func setName(_ index: Int) -> String { sets.indices.contains(index) ? sets[index].name : "Set \(index + 1)" }
+    func setMinutes(_ index: Int) -> Int? { sets.indices.contains(index) ? sets[index].minutes : nil }
+
+    /// "Friday 6 November · 20:30", the line above a date's title.
+    var whenLine: String { "\(longDate) · \(time)" }
 
     /// A date at the service's hour on that day in the current calendar.
     static func sunday(year: Int, month: Int, day: Int, hour: Int = 10) -> Date {
@@ -104,4 +136,29 @@ extension SampleChurch {
         Service(id: "n22", date: Service.sunday(year: 2026, month: 11, day: 22), assignments: [
             "Leader": "Anna Visser", "Acoustic guitar": "Anna Visser", "Keys": "Daniel Bakker", "Bass": "Mark de Boer", "Vocals": "Lotte Smit"]),
     ]
+}
+
+extension Service {
+    /// A date saved before gigs has none of the newer fields.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), date: try c.decode(Date.self, forKey: .date),
+                  lineup: try c.decodeIfPresent(LineupState.self, forKey: .lineup) ?? .none,
+                  assignments: try c.decodeIfPresent([String: String].self, forKey: .assignments) ?? [:],
+                  kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
+                  loadIn: try c.decodeIfPresent(Date.self, forKey: .loadIn), sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
+    }
+}
+
+extension ServiceRole {
+    /// The icon for a part by its name: the six a church starts with keep theirs, and a band's own parts get the nearest.
+    static func icon(forPart name: String) -> String {
+        if let known = ServiceRole(rawValue: name) { return known.icon }
+        let n = name.lowercased()
+        if n.contains("drum") || n.contains("perc") { return "drum" }
+        if n.contains("key") || n.contains("piano") || n.contains("synth") { return "piano" }
+        if n.contains("vocal") || n.contains("sing") || n.contains("mic") { return "mic-vocal" }
+        if n.contains("lead") { return "flag" }
+        return "guitar"
+    }
 }

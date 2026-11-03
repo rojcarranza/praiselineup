@@ -35,6 +35,9 @@ extension ChurchStore {
     /// Saves a service's lineup. Edits leave it a draft; `publish` marks it published for the schedule and This Sunday.
     func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false) {
         var all = services
+        // A gig's songs are kept set by set, so the order here is the order the server answers in.
+        var lineup = lineup
+        if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
         if let i = all.firstIndex(where: { $0.id == serviceID }) {
             all[i].lineup = publish || (isSynced && all[i].lineup == .published) ? .published : .draft
         }

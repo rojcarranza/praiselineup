@@ -18,6 +18,9 @@ struct ScheduleList: View {
     @Environment(ChurchStore.self) private var store
     @State private var editing: Service?
     @State private var cantMakeIt: Service?
+    @State private var planning = false
+    /// The date just planned, whose setlist the leader builds next.
+    @State private var planned: Service?
 
     var body: some View {
         let services = store.services
@@ -25,16 +28,35 @@ struct ScheduleList: View {
         VStack(spacing: PESpace.s5) {
             // Add service goes under the month where they do not fit on one line, since beside it a word broke to share the width (PREB-54).
             PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
-                Text("\(services.first?.monthName ?? "") · you serve \(mineCount) of \(services.count)")
+                Text(store.words.isBand ? "\(services.count) date\(services.count == 1 ? "" : "s") · you play on \(mineCount)"
+                     : "\(services.first?.monthName ?? "") · you serve \(mineCount) of \(services.count)")
                     .font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-                if store.isLeader { PEButton(title: "Add service", variant: .tinted, size: .sm, icon: "plus") { store.addService() } }
+                if store.isLeader, store.words.isBand {
+                    PEButton(title: "Plan a gig", variant: .tinted, size: .sm, icon: "plus") { planning = true }.accessibilityIdentifier("plan-a-gig")
+                } else if store.isLeader {
+                    PEButton(title: "Add service", variant: .tinted, size: .sm, icon: "plus") { store.addService() }
+                }
             }
             .padding(.horizontal, 4)
-            ForEach(services) { service in
-                ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = service })
+            if store.words.isBand && !store.hasPlannedDate {
+                PECard {
+                    VStack(alignment: .leading, spacing: PESpace.s3) {
+                        Text("Nothing planned").peText(.headline)
+                        Text(store.isLeader ? "Plan a gig or a rehearsal and the band sees it here." : "Your leader hasn't planned a gig or a rehearsal yet.")
+                            .peText(.subhead, color: PEColor.textSecondary)
+                    }
+                }
+            } else {
+                ForEach(services) { service in
+                    ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = service })
+                }
             }
         }
+        .peSheet(isPresented: $planning, detent: .large, takesTyping: true) {
+            DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
+        }
+        .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
         .peSheet(item: $editing, detent: .large) { service in
             AssignSheet(service: service, onClose: { editing = nil }) { assignments in
                 store.assign(assignments, to: service.id)
@@ -65,32 +87,46 @@ private struct ServiceCard: View {
                 // date and a badge broke their words to share the width (PREB-54).
                 PEBesideOrUnder(spacing: 10, underSpacing: PESpace.s3, alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
+                        if service.kind != .service { Text(service.place.isEmpty ? service.kind.title : "\(service.kind.title) · \(service.place)").peText(.overline, color: PEColor.accent) }
                         Text(service.shortDate).peText(.displayS).accessibilityAddTraits(.isHeader)
                         PEFlowLayout(alignment: .center, spacing: 6) {
                             PEBadge(text: service.time, icon: "clock")
+                            if let loadIn = service.loadInTime { PEBadge(text: "Load-in \(loadIn)", icon: "truck") }
+                            if service.sets.count > 0 { PEBadge(text: "\(service.sets.count) set\(service.sets.count == 1 ? "" : "s")", icon: "list-music") }
                             switch service.lineup {
                             case .published: PEBadge(text: "Setlist published", tone: .accent, icon: "list-music")
                             case .draft: PEBadge(text: "Setlist draft", tone: .warning)
                             case .none: PEBadge(text: "No setlist yet")
                             }
-                            if service.openRoles > 0 { PEBadge(text: "\(service.openRoles) open", tone: .warning, icon: "user-round-x") }
+                            if service.openRoles(in: store.parts) > 0 { PEBadge(text: "\(service.openRoles(in: store.parts)) open", tone: .warning, icon: "user-round-x") }
                         }
                         // The badges wrap, so they have no say in whether the date and the button fit on one line.
                         .frame(idealWidth: 0)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if store.isLeader {
-                        PEButton(title: "Edit", variant: .secondary, size: .sm, icon: "pencil", action: onEdit)
-                            .accessibilityLabel("Edit \(service.longDate)")
+                        PEButton(title: store.words.isBand ? "Parts" : "Edit", variant: .secondary, size: .sm, icon: "pencil", action: onEdit)
+                            .accessibilityLabel("\(store.words.isBand ? "Parts for" : "Edit") \(service.longDate)")
                     } else if mine {
                         PEBadge(text: "You're on", tone: .solid, icon: "check")
                     }
                 }
                 .padding(.horizontal, 4).padding(.top, 2)
                 VStack(spacing: 0) {
-                    ForEach(ServiceRole.allCases) { role in
-                        RoleRow(role: role, person: service.member(for: role), me: store.me.name)
+                    ForEach(store.parts, id: \.self) { part in
+                        RoleRow(role: part, person: service.member(for: part), me: store.me.name)
                     }
+                }
+                if store.words.isBand {
+                    NavigationLink { DatePageScreen(serviceID: service.id) } label: {
+                        HStack {
+                            Text("Open \(service.kind.title.lowercased())").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                            PEIcon(name: "chevron-right", size: 16, color: PEColor.accent)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: PELayout.hitMin)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("open-\(service.id)")
                 }
                 if !store.isLeader && mine {
                     PEButton(title: "Can't make it? Tell \(store.leaderToTell(about: service))", variant: .plain, size: .sm, action: onCantMakeIt)
@@ -106,7 +142,7 @@ private struct ServiceCard: View {
 
 /// A role with who plays it: "You" on the accent when it is this person, "Unassigned" in warning text when nobody does.
 struct RoleRow: View {
-    let role: ServiceRole
+    let role: String
     var person: String?
     var me: String?
     var expanded = false
@@ -115,12 +151,12 @@ struct RoleRow: View {
     var body: some View {
         let mine = person != nil && person == me
         let row = HStack(spacing: 12) {
-            PEIcon(name: role.icon, size: 15, color: mine ? PEColor.textOnAccent : PEColor.textSecondary).frame(width: 28, height: 28)
+            PEIcon(name: ServiceRole.icon(forPart: role), size: 15, color: mine ? PEColor.textOnAccent : PEColor.textSecondary).frame(width: 28, height: 28)
                 .background(mine ? PEColor.accent : PEColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             // The role and the person on one line where they fit, then the person under the role, then the avatar under the name,
             // since side by side a word broke to share the width (PREB-54). The person keeps to the row's right edge throughout.
             PEBesideOrUnder(spacing: 12, underSpacing: PESpace.s2, underAlignment: .trailing) {
-                Text(role.rawValue).peText(.subhead, color: PEColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text(role).peText(.subhead, color: PEColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
                 if let person {
                     PEBesideOrUnder(spacing: 8, underSpacing: PESpace.s2, underAlignment: .trailing) {
                         Text(mine ? "You" : String(person.split(separator: " ").first ?? Substring(person)))
@@ -139,11 +175,11 @@ struct RoleRow: View {
         .contentShape(Rectangle())
         if let onTap {
             Button(action: onTap) { row }.buttonStyle(PEPressStyle(dims: false))
-                .accessibilityLabel("\(role.rawValue), \(person.map { mine ? "you" : $0 } ?? "unassigned")")
-                .accessibilityHint("Choose who plays \(role.rawValue.lowercased())")
+                .accessibilityLabel("\(role), \(person.map { mine ? "you" : $0 } ?? "unassigned")")
+                .accessibilityHint("Choose who plays \(role.lowercased())")
         } else {
             row.accessibilityElement(children: .combine)
-                .accessibilityLabel("\(role.rawValue), \(person.map { mine ? "you" : $0 } ?? "unassigned")")
+                .accessibilityLabel("\(role), \(person.map { mine ? "you" : $0 } ?? "unassigned")")
         }
     }
 }
@@ -157,7 +193,6 @@ struct AssignSheet: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var assignments: [String: String]
-    @State private var open: ServiceRole?
 
     /// At the two largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the
     /// sheet and still cut the caption, and on an iPhone SE the button too (PREB-56). An iPad's sheet holds it whole at every size.
@@ -173,27 +208,12 @@ struct AssignSheet: View {
     var body: some View {
         PESheetContent(title: service.longDate, onClose: onClose) {
             VStack(spacing: PESpace.s4) {
-                VStack(spacing: 2) {
-                    ForEach(ServiceRole.allCases) { role in
-                        RoleRow(role: role, person: assignments[role.rawValue], me: store.me.name, expanded: open == role) {
-                            withAnimation(PEMotion.easeOutFast) { open = open == role ? nil : role }
-                        }
-                        .accessibilityIdentifier("assign-\(role.id)")
-                        if open == role {
-                            PEFlowLayout(alignment: .center, spacing: 6) {
-                                ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
-                                chip(nil, role: role)
-                            }
-                            .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
-                            .accessibilityElement(children: .contain)
-                        }
-                    }
-                }
+                PartsPicker(assignments: $assignments)
                 if captionScrolls { caption }
             }
         } footer: {
             VStack(spacing: PESpace.s4) {
-                PEButton(title: "Save and notify team", full: true) { onSave(assignments) }
+                PEButton(title: store.words.isBand ? "Save and notify the band" : "Save and notify team", full: true) { onSave(assignments) }
                 if !captionScrolls { caption }
             }
         }
@@ -203,12 +223,38 @@ struct AssignSheet: View {
         Text("Changes show in each member's calendar the next time their app syncs.").peText(.caption, color: PEColor.textTertiary)
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
+}
 
-    private func chip(_ person: String?, role: ServiceRole) -> some View {
-        let on = assignments[role.rawValue] == person
+/// Who plays each of the group's parts on one date: tap a part, then pick a person or Unassigned.
+struct PartsPicker: View {
+    @Binding var assignments: [String: String]
+    @Environment(ChurchStore.self) private var store
+    @State private var open: String?
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(store.parts, id: \.self) { role in
+                RoleRow(role: role, person: assignments[role], me: store.me.name, expanded: open == role) {
+                    withAnimation(PEMotion.easeOutFast) { open = open == role ? nil : role }
+                }
+                .accessibilityIdentifier("assign-\(role)")
+                if open == role {
+                    PEFlowLayout(alignment: .center, spacing: 6) {
+                        ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
+                        chip(nil, role: role)
+                    }
+                    .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
+                    .accessibilityElement(children: .contain)
+                }
+            }
+        }
+    }
+
+    private func chip(_ person: String?, role: String) -> some View {
+        let on = assignments[role] == person
         let first = person.map { String($0.split(separator: " ").first ?? Substring($0)) } ?? "Unassigned"
         return Button {
-            assignments[role.rawValue] = person
+            assignments[role] = person
             withAnimation(PEMotion.easeOutFast) { open = nil }
         } label: {
             HStack(spacing: 6) {

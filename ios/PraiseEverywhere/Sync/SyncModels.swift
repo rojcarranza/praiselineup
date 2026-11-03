@@ -83,16 +83,27 @@ struct SundayBody: Encodable {
     var title: String?
     var notes: String?
     var scriptNote: String?
+    var kind: String?
+    var place: String?
+    var loadInAt: Date?
+    var sets: [SetBody]?
     /// A new Sunday's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.sundayClientIDs`).
     var clientID: String?
 
     /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
-    func isSaved(in dto: SundayDTO) -> Bool { (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote }
+    func isSaved(in dto: SundayDTO) -> Bool {
+        (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote && (place ?? "") == dto.place
+            && (loadInAt.map { Int($0.timeIntervalSince1970) } == dto.loadInAt.map { Int($0.timeIntervalSince1970) })
+            && (sets ?? []) == dto.sets
+    }
 }
+
+struct SetBody: Codable, Hashable { var name: String; var minutes: Int }
 
 struct LineupSongBody: Encodable {
     var id: UUID?
     var songID: UUID
+    var setIndex: Int?
     var key: String?
     var tempo: Int?
     var timeSignature: String?
@@ -105,10 +116,20 @@ struct LineupSongDTO: Codable, Hashable {
     var id: UUID
     var songID: UUID
     var position: Int
+    /// Which set the song is in, from 0. A server from before sets has none.
+    var setIndex: Int
     var key: String
     var tempo: Int?
     var timeSignature: String
     var notes: String
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id); songID = try c.decode(UUID.self, forKey: .songID); position = try c.decode(Int.self, forKey: .position)
+        setIndex = try c.decodeIfPresent(Int.self, forKey: .setIndex) ?? 0
+        key = try c.decode(String.self, forKey: .key); tempo = try c.decodeIfPresent(Int.self, forKey: .tempo)
+        timeSignature = try c.decode(String.self, forKey: .timeSignature); notes = try c.decode(String.self, forKey: .notes)
+    }
 }
 
 struct RoleAssignmentDTO: Codable, Hashable {
@@ -125,10 +146,26 @@ struct SundayDTO: Codable, Hashable {
     var title: String
     var notes: String
     var scriptNote: String
+    var kind: String
+    var place: String
+    var loadInAt: Date?
+    var sets: [SetBody]
     var publishedAt: Date?
     var songs: [LineupSongDTO]
     var roles: [RoleAssignmentDTO]
     var deletedAt: Date?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id); teamID = try c.decode(UUID.self, forKey: .teamID); serviceAt = try c.decode(Date.self, forKey: .serviceAt)
+        title = try c.decode(String.self, forKey: .title); notes = try c.decode(String.self, forKey: .notes); scriptNote = try c.decode(String.self, forKey: .scriptNote)
+        // A server from before gigs sends none of these: every date it holds is a service.
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "service"; place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
+        loadInAt = try c.decodeIfPresent(Date.self, forKey: .loadInAt); sets = try c.decodeIfPresent([SetBody].self, forKey: .sets) ?? []
+        publishedAt = try c.decodeIfPresent(Date.self, forKey: .publishedAt)
+        songs = try c.decode([LineupSongDTO].self, forKey: .songs); roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
+    }
 }
 
 struct TempoBody: Encodable { var tempo: Int }
@@ -183,6 +220,8 @@ enum OutboxOp: Codable, Hashable {
     /// A ready mark: the Sunday, then the song.
     case ready(String, String)
     case post(String)
+    /// The group's list of parts, as a leader last edited it.
+    case parts
     /// A Pray tap and a Keep switch from before posts became generic, still in an outbox saved then: dropped unsent (PLS-7).
     case praying(String)
     case keep(String)
@@ -221,6 +260,8 @@ struct SyncState: Codable, Equatable {
     var lastRefusal: String?
     /// Local song ids the server has replaced, old to new. Optional so a store saved earlier still reads.
     var renamedSongs: [String: String]?
+    /// Local date ids the server has replaced, old to new, so a page opened before a date's first save was answered finds it. Optional so a store saved earlier still reads.
+    var renamedServices: [String: String]?
     /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
     /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
     var songClientIDs: [String: String]?

@@ -90,6 +90,7 @@ struct LaunchState {
         }
         if flag("plus") == true { store.grantPlus() }
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
+        if flag("band") == true { store.startSampleBand() }
     }
 
     /// Writes the song settings the state names into the store, for the song the route opens.

@@ -17,7 +17,13 @@ enum ServerRole: String, Codable, Hashable {
 }
 
 /// What a group is (PRD K, 7.7). Every group saved or served before bands is a church.
-enum GroupKind: String, Codable, Hashable { case church, band }
+enum GroupKind: String, Codable, Hashable {
+    case church, band
+    /// A church starts with the six parts of a Sunday band, a band with five (PRD M). A leader can change the list.
+    var defaultParts: [String] {
+        self == .band ? ["Vocals", "Guitar", "Bass", "Drums", "Keys"] : ServiceRole.allCases.map(\.rawValue)
+    }
+}
 
 struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String? }
 struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String? }
@@ -28,18 +34,22 @@ struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: B
 struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String? }
 struct ChurchDTO: Codable, Hashable {
     var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole; var kind: GroupKind
+    /// The parts a date can be filled with. A group saved before parts, or an older server, has the kind's own list.
+    var parts: [String]
 
-    init(id: UUID, name: String, country: String, ccliLicenceNumber: String?, role: ServerRole, kind: GroupKind = .church) {
+    init(id: UUID, name: String, country: String, ccliLicenceNumber: String?, role: ServerRole, kind: GroupKind = .church, parts: [String]? = nil) {
         self.id = id; self.name = name; self.country = country; self.ccliLicenceNumber = ccliLicenceNumber; self.role = role; self.kind = kind
+        self.parts = parts ?? kind.defaultParts
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(UUID.self, forKey: .id), name: try c.decode(String.self, forKey: .name), country: try c.decode(String.self, forKey: .country),
                   ccliLicenceNumber: try c.decodeIfPresent(String.self, forKey: .ccliLicenceNumber), role: try c.decode(ServerRole.self, forKey: .role),
-                  kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church)
+                  kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church, parts: try c.decodeIfPresent([String].self, forKey: .parts))
     }
 }
+struct PartsBody: Encodable { var parts: [String] }
 struct TeamDTO: Codable, Hashable { var id: UUID; var name: String; var archived: Bool; var memberIDs: [UUID] }
 struct MemberDTO: Codable, Hashable { var userID: UUID; var displayName: String; var role: ServerRole; var teamIDs: [UUID]; var part: String? }
 struct TransferBody: Encodable { var toUserID: UUID }

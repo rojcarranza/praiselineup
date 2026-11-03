@@ -8,14 +8,18 @@ import UIKit
 /// and a copy would keep the old ids, hide the songs and publish a lineup nobody can see. A song's sheet can be open when that
 /// happens, so it follows the song to its new id and keeps what the leader has changed.
 struct LineupEditorScreen: View {
+    /// The date being built; nil is this Sunday's, the first on the schedule.
+    var serviceID: String?
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var seeded = false
     @State private var showAdd = false
+    /// The set a song picked from the library goes into.
+    @State private var addToSet = 0
     @State private var editing: LineupEntry?
     @State private var published = false
 
-    private var service: Service { store.thisSunday }
+    private var service: Service { serviceID.flatMap { store.service($0) } ?? store.thisSunday }
     private var lineup: Lineup { store.lineup(for: service.id) }
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
@@ -25,18 +29,19 @@ struct LineupEditorScreen: View {
                 // At the accessibility text sizes the badge goes under the date, so neither breaks a word to share the width (PREB-45).
                 let heading = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s4))
                 heading {
-                    Text(service.longDate).peText(.overline, color: PEColor.accent).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(service.kind == .service ? service.longDate : "\(service.kind.title) · \(service.whenLine)").peText(.overline, color: PEColor.accent).frame(maxWidth: .infinity, alignment: .leading)
                     if published {
                         PEBadge(text: "Published", tone: .accent, icon: "check")
                     } else {
                         PEBadge(text: "Draft", tone: .warning)
                     }
                 }
-                PEButton(title: "Add from library", variant: .tinted, icon: "plus", full: true) { showAdd = true }
+                if service.kind != .service { setsBlock }
+                if service.sets.isEmpty { PEButton(title: "Add from library", variant: .tinted, icon: "plus", full: true) { addToSet = 0; showAdd = true } }
                 songs
-                PETextField(label: "Script note", placeholder: "Pray after the second song, then keys pad into the next.",
+                PETextField(label: "Script note", placeholder: store.words.isBand ? "Count in from the click, then straight into the next song." : "Pray after the second song, then keys pad into the next.",
                             text: Binding(get: { lineup.scriptNote ?? "" }, set: { new in change { $0.scriptNote = new.isEmpty ? nil : new } }),
-                            helper: "Shown on This Sunday and in stage mode.", multiline: true, rows: 3)
+                            helper: store.words.isBand ? "Shown on Next gig and in stage mode." : "Shown on This Sunday and in stage mode.", multiline: true, rows: 3)
                 PETextField(label: "Reference link", placeholder: "https://",
                             text: Binding(get: { lineup.link ?? "" }, set: { new in change { $0.link = new.isEmpty ? nil : new } }),
                             helper: "A playlist or recording for the team.")
@@ -51,7 +56,8 @@ struct LineupEditorScreen: View {
         .peSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
             AddToLineupSheet(songs: store.songs.filter { !lineup.contains($0.id) }, onClose: { showAdd = false }) { song in
                 showAdd = false
-                change { $0.entries.append(LineupEntry(songID: song.id)) }
+                let set = min(addToSet, service.setCount - 1)
+                change { $0.entries.append(LineupEntry(songID: song.id, set: set == 0 ? nil : set)) }
             }
         }
         .peSheet(item: $editing, detent: .large, takesTyping: true) { opened in
@@ -86,22 +92,85 @@ struct LineupEditorScreen: View {
 
     // MARK: Songs
 
-    private var songs: some View {
-        let entries = lineup.entries
-        return PEListGroup(header: "Songs · \(entries.count)", inset: false) {
-            ForEach(Array(entries.enumerated()), id: \.element.songID) { i, entry in
-                if let song = store.song(entry.songID) {
-                    row(i, entry: entry, song: song)
+    @ViewBuilder private var songs: some View {
+        if service.sets.isEmpty {
+            let entries = lineup.entries
+            PEListGroup(header: "Songs · \(entries.count)", inset: false) {
+                ForEach(Array(entries.enumerated()), id: \.element.songID) { i, entry in
+                    if let song = store.song(entry.songID) {
+                        row(i, entry: entry, song: song, first: i == 0, last: i == entries.count - 1)
+                    }
+                }
+                if entries.isEmpty {
+                    Text("No songs yet. Add them from the library.").peText(.body, color: PEColor.textSecondary)
+                        .padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            if entries.isEmpty {
-                Text("No songs yet. Add them from the library.").peText(.body, color: PEColor.textSecondary)
-                    .padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: PESpace.s6) {
+                ForEach(0..<service.setCount, id: \.self) { set in
+                    let entries = lineup.entries(inSet: set, of: service.setCount)
+                    VStack(alignment: .leading, spacing: 6) {
+                        PESetHeader(set: set + 1, name: service.sets.indices.contains(set) ? service.sets[set].name : nil, count: entries.count,
+                                    planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: entries.compactMap { store.song($0.songID) }))
+                        PEListGroup(inset: false) {
+                            ForEach(Array(entries.enumerated()), id: \.element.songID) { i, entry in
+                                if let song = store.song(entry.songID) {
+                                    row(i, entry: entry, song: song, first: i == 0, last: i == entries.count - 1)
+                                }
+                            }
+                            if entries.isEmpty {
+                                Text("No songs in this set yet.").peText(.subhead, color: PEColor.textSecondary).padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        PEButton(title: "Add to \(service.setName(set))", variant: .tinted, size: .sm, icon: "plus") { addToSet = set; showAdd = true }
+                            .accessibilityIdentifier("add-to-set-\(set + 1)")
+                    }
+                }
             }
         }
     }
 
-    private func row(_ i: Int, entry: LineupEntry, song: Song) -> some View {
+    // MARK: Sets
+
+    /// A gig's sets: their names and lengths, add and remove one (PRD M, screen 8). A set that goes hands its songs to the last one left.
+    private var setsBlock: some View {
+        VStack(alignment: .leading, spacing: PESpace.s3) {
+            Text("Sets").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary).padding(.horizontal, 4)
+            PEListGroup(inset: false) {
+                ForEach(service.sets.indices, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: PESpace.s3) {
+                        PETextField(placeholder: "Set \(i + 1)", text: Binding(get: { service.sets[i].name }, set: { name in editSets { $0[i].name = name } }))
+                        PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s2) {
+                            Text("Length").peText(.subhead, color: PEColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: PESpace.s3) {
+                                PEIconButton(icon: "minus", size: 32, label: "Shorten \(service.setName(i)) by 5 minutes") { editSets { $0[i].minutes = max(5, $0[i].minutes - 5) } }
+                                Text("\(service.sets[i].minutes) min").font(PEFont.sans(600, 16, relativeTo: .body)).monospacedDigit().frame(minWidth: 64)
+                                PEIconButton(icon: "plus", size: 32, label: "Lengthen \(service.setName(i)) by 5 minutes") { editSets { $0[i].minutes = min(600, $0[i].minutes + 5) } }
+                                PEIconButton(icon: "trash", size: 32, label: "Remove \(service.setName(i))") { editSets { $0.remove(at: i) } }
+                            }
+                        }
+                    }
+                    .padding(PESpace.s5)
+                }
+            }
+            if service.sets.count < 6 {
+                PEButton(title: "Add a set", variant: .tinted, size: .sm, icon: "plus") {
+                    editSets { $0.append(GigSet(name: "Set \($0.count + 1)", minutes: $0.last?.minutes ?? 45)) }
+                }
+                .accessibilityIdentifier("add-set")
+            }
+        }
+    }
+
+    private func editSets(_ edit: (inout [GigSet]) -> Void) {
+        var sets = service.sets
+        edit(&sets)
+        published = false
+        store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, loadIn: service.loadIn, sets: sets)
+    }
+
+    private func row(_ i: Int, entry: LineupEntry, song: Song, first: Bool, last: Bool) -> some View {
         let played = store.lineupSong(entry) ?? song
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
@@ -133,13 +202,43 @@ struct LineupEditorScreen: View {
             .accessibilityHint("Set the key, tempo, time and note for this Sunday")
             .accessibilityIdentifier("lineup-\(song.id)")
             HStack(spacing: PESpace.s3) {
-                PEIconButton(icon: "chevron-up", size: 36, label: "Move \(song.title) up") { change { $0.entries.swapAt(i, i - 1) } }.disabled(i == 0)
-                PEIconButton(icon: "chevron-down", size: 36, label: "Move \(song.title) down") { change { $0.entries.swapAt(i, i + 1) } }
-                    .disabled(i == lineup.entries.count - 1)
-                PEIconButton(icon: "x", size: 36, label: "Remove \(song.title)") { change { $0.entries.remove(at: i) } }
+                PEIconButton(icon: "chevron-up", size: 36, label: "Move \(song.title) up") { move(entry, by: -1) }.disabled(first)
+                PEIconButton(icon: "chevron-down", size: 36, label: "Move \(song.title) down") { move(entry, by: 1) }.disabled(last)
+                if service.sets.count > 1 { moveToSet(entry, song) }
+                PEIconButton(icon: "x", size: 36, label: "Remove \(song.title)") { change { l in l.entries.removeAll { $0.songID == entry.songID } } }
             }
         }
         .padding(.horizontal, PESpace.s5).padding(.vertical, PESpace.s4).frame(minHeight: PELayout.rowHeight)
+    }
+
+    /// Swaps the song with the one before or after it in the same set.
+    private func move(_ entry: LineupEntry, by step: Int) {
+        change { l in
+            let count = service.setCount
+            let set = min(entry.set ?? 0, count - 1)
+            let inSet = l.entries.indices.filter { min(l.entries[$0].set ?? 0, count - 1) == set }
+            guard let at = inSet.firstIndex(where: { l.entries[$0].songID == entry.songID }), inSet.indices.contains(at + step) else { return }
+            l.entries.swapAt(inSet[at], inSet[at + step])
+        }
+    }
+
+    /// A song moves to the end of another set from its row's menu.
+    private func moveToSet(_ entry: LineupEntry, _ song: Song) -> some View {
+        Menu {
+            ForEach(0..<service.setCount, id: \.self) { set in
+                Button(service.setName(set)) {
+                    change { l in
+                        guard let i = l.entries.firstIndex(where: { $0.songID == entry.songID }) else { return }
+                        var moved = l.entries.remove(at: i)
+                        moved.set = set == 0 ? nil : set
+                        l.entries.append(moved)
+                    }
+                }
+            }
+        } label: {
+            PEIcon(name: "chevrons-up-down", size: 16, color: PEColor.accent).frame(width: 36, height: 36).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Move \(song.title) to another set")
     }
 
     /// "V1 V2 C V3", the sections in order, as the wireframe's arrangement chip reads.

@@ -30,14 +30,19 @@ struct SundayScreen: View {
         let roles = store.myRoles(in: service)
         ScrollView {
             VStack(alignment: .leading, spacing: PESpace.s6) {
-                Text("\(service.longDate) · \(service.time)").peText(.overline, color: PEColor.accent)
-                if connectivity.isOffline {
-                    PEBanner(tone: .offline, title: "Offline", message: "Showing the setlist saved on this \(device).")
+                if store.words.isBand && !store.hasPlannedDate {
+                    nothingPlanned
+                } else {
+                    Text(service.whenLine).peText(.overline, color: PEColor.accent)
+                    if service.kind != .service { DateFacts(service: service) }
+                    if connectivity.isOffline {
+                        PEBanner(tone: .offline, title: "Offline", message: "Showing the setlist saved on this \(device).")
+                    }
+                    banner(roles: roles)
+                    readyCard(songs: songs, roles: roles)
+                    lineup(songs)
+                    scriptNote
                 }
-                banner(roles: roles)
-                readyCard(songs: songs, roles: roles)
-                lineup(songs)
-                scriptNote
             }
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
@@ -47,17 +52,29 @@ struct SundayScreen: View {
         .onAppear { connectivity.start() }
     }
 
+    /// A band with nothing on the schedule: the leader plans a gig, a member waits for one (PRD 7.3 screen 26).
+    private var nothingPlanned: some View {
+        PECard {
+            VStack(alignment: .leading, spacing: PESpace.s4) {
+                Text("Nothing planned").peText(.headline)
+                Text(store.isLeader ? "Plan a gig or a rehearsal with a place and its sets, then build the setlist and tell the band."
+                     : "Your leader hasn't planned a gig or a rehearsal yet.").peText(.subhead, color: PEColor.textSecondary)
+                if store.isLeader { PEButton(title: "Plan a gig", variant: .tinted, icon: "plus") { onOpen(.schedule) }.accessibilityIdentifier("plan-a-gig") }
+            }
+        }
+    }
+
     // MARK: Banner
 
     /// The leader's announcement until it is dismissed, then whether this person is scheduled (design SundayScreen).
-    @ViewBuilder private func banner(roles: [ServiceRole]) -> some View {
+    @ViewBuilder private func banner(roles: [String]) -> some View {
         if store.showsAnnouncement, let announcement = store.announcement {
             let leaderFirst = announcement.from.split(separator: " ").first.map(String.init) ?? "the leader"
             PEBanner(tone: .announcement, title: "From \(leaderFirst)", message: announcement.text, onClose: { store.dismissAnnouncement() })
         } else if !roles.isEmpty {
             let runThrough = store.isSynced ? "" : " · run-through \(SampleChurch.runThrough)"
             PEBanner(tone: .scheduled, title: "You're scheduled \(store.words.thisDate)",
-                     message: "\(roles.map(\.rawValue).joined(separator: " and "))\(runThrough), service \(store.thisSunday.time).") {
+                     message: "\(roles.joined(separator: " and "))\(runThrough), service \(store.thisSunday.time).") {
                 seeSchedule
             }
         } else {
@@ -77,20 +94,21 @@ struct SundayScreen: View {
     }
 
     /// "on keys", "on acoustic guitar and bass", or "as leader" when that is the only role.
-    static func rolePhrase(_ roles: [ServiceRole]) -> String {
-        let playing = roles.filter { $0 != .leader }.map { $0.rawValue.lowercased() }
-        if playing.isEmpty { return roles.contains(.leader) ? "as leader" : "" }
+    static func rolePhrase(_ roles: [String]) -> String {
+        let leader = ServiceRole.leader.rawValue
+        let playing = roles.filter { $0 != leader }.map { $0.lowercased() }
+        if playing.isEmpty { return roles.contains(leader) ? "as leader" : "" }
         return "on " + playing.joined(separator: " and ")
     }
 
     // MARK: Ready card
 
-    private func readyCard(songs: [Song], roles: [ServiceRole]) -> some View {
+    private func readyCard(songs: [Song], roles: [String]) -> some View {
         let mine = songs.filter { store.isReady($0.id) }.count
         let left = songs.count - mine
         let team = store.people
         let teamReady = team.filter { store.isTeammateReady($0) }.count
-        let playing = roles.filter { $0 != .leader }.map { $0.rawValue.lowercased() }
+        let playing = roles.filter { $0 != ServiceRole.leader.rawValue }.map { $0.lowercased() }
         // At the largest text size the ring goes above its words, which beside it would break a word to share the width (PREB-44).
         let ringAndWords = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
         return PECard(padding: 18) {
@@ -98,8 +116,8 @@ struct SundayScreen: View {
                 ringAndWords {
                     PEProgressRing(value: mine, total: songs.count, size: 56, label: "\(mine) of \(songs.count) songs ready")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(left == 0 ? "You're ready for Sunday" : "\(left) song\(left == 1 ? "" : "s") left to practise").peText(.headline)
-                        Text(roles.isEmpty ? "\(store.teamName) · not serving this week"
+                        Text(left == 0 ? "You're ready for \(store.words.isBand ? "the gig" : "Sunday")" : "\(left) song\(left == 1 ? "" : "s") left to practise").peText(.headline)
+                        Text(roles.isEmpty ? "\(store.teamName) · not playing \(store.words.isBand ? "this gig" : "this week")"
                              : "\(store.teamName) · you're \(playing.isEmpty ? "leading" : "on " + playing.joined(separator: ", "))")
                             .peText(.subhead, color: PEColor.textSecondary)
                     }
@@ -161,19 +179,49 @@ struct SundayScreen: View {
                         if store.isLeader { PEButton(title: "Build setlist", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
                     }
                 }
-            } else {
+            } else if service.sets.isEmpty {
                 PEListGroup(inset: false) {
-                    ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
-                        PESongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
-                                  keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
-                                  ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
-                            // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
-                            .background(selection == song.id ? PEColor.surfaceTint : .clear)
-                            .accessibilityIdentifier("song-\(song.id)")
+                    ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in songRow(i, song, drums: drums) }
+                }
+            } else {
+                setGroups(drums: drums)
+            }
+        }
+    }
+
+    private var service: Service { store.thisSunday }
+
+    /// A gig's songs set by set, each under its own header with its length (design NextGigScreen).
+    private func setGroups(drums: Bool) -> some View {
+        let lineup = store.lineup(for: service.id)
+        return VStack(alignment: .leading, spacing: PESpace.s6) {
+            ForEach(0..<service.setCount, id: \.self) { set in
+                let entries = lineup.entries(inSet: set, of: service.setCount)
+                let songs = entries.compactMap { store.lineupSong($0) }
+                VStack(alignment: .leading, spacing: 6) {
+                    PESetHeader(set: set + 1, name: service.sets.indices.contains(set) ? service.sets[set].name : nil, count: songs.count,
+                                planned: service.setMinutes(set), estimate: Self.minutes(of: songs))
+                    PEListGroup(inset: false) {
+                        ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in songRow(i, song, drums: drums) }
+                        if songs.isEmpty {
+                            Text("No songs in this set yet.").peText(.subhead, color: PEColor.textSecondary).padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }
         }
+    }
+
+    /// About how long songs run: a song takes about four minutes whatever its tempo (the app does not know its length).
+    static func minutes(of songs: [Song]) -> Int { songs.count * 4 }
+
+    private func songRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
+        PESongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
+                  keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
+                  ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
+            // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
+            .background(selection == song.id ? PEColor.surfaceTint : .clear)
+            .accessibilityIdentifier("song-\(song.id)")
     }
 
     /// This Sunday's leader by first name, for the script note and the empty lineup; "The leader" when a church on the server has none set.

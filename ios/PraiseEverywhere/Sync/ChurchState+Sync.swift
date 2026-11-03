@@ -182,6 +182,9 @@ extension ChurchState {
         return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
     }
 
+    /// The id a date goes by now: a page opened just before the date's first save was answered still holds the local id the server replaced.
+    func currentServiceID(_ id: String) -> String { sync?.renamedServices?[id] ?? id }
+
     func lineup(for serviceID: String) -> Lineup {
         if let saved = lineups?[serviceID] { return saved }
         return !isSynced && serviceID == SampleChurch.schedule[0].id ? SampleChurch.defaultLineup : Lineup()
@@ -190,7 +193,8 @@ extension ChurchState {
     /// The body that saves a Sunday's date, link and script note on the server. The reference link is the Sunday's `notes`.
     func sundayBody(_ service: Service) -> SundayBody {
         let lineup = lineup(for: service.id)
-        return SundayBody(serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "")
+        return SundayBody(serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "", kind: service.kind.rawValue, place: service.place,
+                          loadInAt: service.loadIn, sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
@@ -205,15 +209,19 @@ extension ChurchState {
             let key = KeyNames.normalized(s.key)
             return LineupEntry(songID: id, key: key == own?.key ? nil : key, bpm: s.tempo == own?.bpm ? nil : s.tempo,
                                time: s.timeSignature == own?.time ? nil : s.timeSignature, note: s.notes.isEmpty ? nil : s.notes,
-                               lineupSongID: s.id.uuidString)
+                               set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
         let state: LineupState = d.publishedAt != nil ? .published : d.songs.isEmpty ? .none : .draft
-        return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments), lineup)
+        return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
+                        place: d.place, loadIn: d.loadInAt, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
     }
 
     mutating func renameService(_ old: String, to new: String) {
         sync?.sundayClientIDs?[old] = nil
+        var renamed = sync?.renamedServices ?? [:]
+        renamed[old] = new
+        sync?.renamedServices = renamed
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
         let pending = queue

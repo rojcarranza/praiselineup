@@ -19,7 +19,7 @@ enum CalendarPlan {
         for service in services where service.date >= now {
             let roles = service.roles(of: me)
             if roles.isEmpty { continue }
-            result[service.id] = CalendarEntry(title: "\(team) · \(roles.map(\.rawValue).joined(separator: ", "))", start: service.date, end: service.date.addingTimeInterval(length))
+            result[service.id] = CalendarEntry(title: "\(team) · \(roles.joined(separator: ", "))", start: service.date, end: service.date.addingTimeInterval(length))
         }
         return result
     }

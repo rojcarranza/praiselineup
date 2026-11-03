@@ -66,6 +66,8 @@ struct PersonalSetlist: Codable, Hashable {
 @MainActor
 final class ChurchStore {
     private(set) var state: ChurchState
+    /// The date stage mode is playing while it is open from a date's own page; nil plays this Sunday's. Never saved.
+    var stageDateID: String?
     private let fileURL: URL?
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
@@ -189,10 +191,13 @@ final class ChurchStore {
     /// The next service: the first on the schedule.
     var thisSunday: Service { services[0] }
 
-    func myRoles(in service: Service) -> [ServiceRole] { service.roles(of: me.name) }
+    /// The parts a date in this group can be filled with, in the group's order.
+    var parts: [String] { state.account?.church?.parts ?? kind.defaultParts }
+
+    func myRoles(in service: Service) -> [String] { service.roles(of: me.name, in: parts) }
 
     /// The next service after this Sunday where this person plays.
-    var nextServiceOfMine: Service? { services.dropFirst().first { !$0.roles(of: me.name).isEmpty } }
+    var nextServiceOfMine: Service? { services.dropFirst().first { !myRoles(in: $0).isEmpty } }
 
     /// All of this Sunday's songs marked ready on this device.
     var readyForSunday: Bool { !lineup.isEmpty && lineup.allSatisfy { isReady($0.id) } }
@@ -213,7 +218,7 @@ final class ChurchStore {
     }
 
     /// Saves the schedule; a Sunday made here that the server has not heard of is queued to be created first.
-    private func persist(_ all: [Service]) {
+    func persist(_ all: [Service]) {
         state.services = all
         save()
         for service in all where isSynced && !ChurchState.isServerID(service.id) { enqueue(.sunday(service.id)) }
@@ -233,7 +238,7 @@ final class ChurchStore {
     /// Takes this person off this Sunday (the design's "scheduled: No" view): the leader's seat goes to Daniel, the rest to Sam.
     func unscheduleMeThisSunday() {
         var assignments = thisSunday.assignments
-        for role in myRoles(in: thisSunday) { assignments[role.rawValue] = role == .leader ? "Daniel Bakker" : "Sam Mulder" }
+        for role in myRoles(in: thisSunday) { assignments[role] = role == ServiceRole.leader.rawValue ? "Daniel Bakker" : "Sam Mulder" }
         assign(assignments, to: thisSunday.id)
     }
 

@@ -117,6 +117,7 @@ final class SyncEngine {
             } else {
                 try await api.run(.delete, "\(churchPath)/sundays/\(sid)/ready/\(lineupSongID)")
             }
+        case .parts: try await api.run(.put, "\(churchPath)/parts", body: PartsBody(parts: store.parts))
         case .post(let id): try await sendPost(id)
         case .praying, .keep: return
         case .removePost(let id):
@@ -186,7 +187,7 @@ final class SyncEngine {
         for entry in store.state.lineup(for: sid).entries where !ChurchState.isServerID(entry.songID) { try await sendSong(entry.songID) }
         let songs = store.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
             guard let song = UUID(uuidString: e.songID) else { return nil }
-            return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: e.note)
+            return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: e.note)
         }
         let dto: SundayDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs", body: LineupBody(songs: songs))
         store.adoptLineupIDs(dto, for: sid)

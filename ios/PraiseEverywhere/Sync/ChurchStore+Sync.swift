@@ -86,13 +86,13 @@ extension ChurchStore {
 
     /// A service's leader by first name; before there is a church a service with none set falls to the sample leader, and on the server it stays nil.
     func leaderFirstName(of service: Service) -> String? {
-        let name = service.member(for: .leader) ?? (isSynced ? nil : SampleChurch.scriptNote.from)
+        let name = service.member(for: ServiceRole.leader.rawValue) ?? (isSynced ? nil : SampleChurch.scriptNote.from)
         return name?.split(separator: " ").first.map(String.init)
     }
 
     /// Who this person tells when they can't make a service: its leader by first name, or "the leader" when none is set or they lead it themselves.
     func leaderToTell(about service: Service) -> String {
-        myRoles(in: service).contains(.leader) ? "the leader" : leaderFirstName(of: service) ?? "the leader"
+        myRoles(in: service).contains(ServiceRole.leader.rawValue) ? "the leader" : leaderFirstName(of: service) ?? "the leader"
     }
 
     /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.

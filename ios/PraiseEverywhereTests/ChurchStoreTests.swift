@@ -68,20 +68,20 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertTrue(store.readyForSunday); XCTAssertTrue(store.isTeammateReady(store.me))
 
         let n15 = store.services[2]
-        XCTAssertEqual(n15.openRoles, 1); XCTAssertNil(n15.member(for: .bass))
+        XCTAssertEqual(n15.openRoles(in: store.parts), 1); XCTAssertNil(n15.member(for: ServiceRole.bass.rawValue))
         store.assign(n15.assignments.merging([ServiceRole.bass.rawValue: "Sam Mulder"]) { $1 }, to: n15.id)
         store.setMe("Daniel Bakker")
         store.dismissAnnouncement()
         let added = store.addService()
 
         let again = ChurchStore(directory: dir)
-        XCTAssertEqual(again.services[2].member(for: .bass), "Sam Mulder"); XCTAssertEqual(again.services[2].openRoles, 0)
+        XCTAssertEqual(again.services[2].member(for: ServiceRole.bass.rawValue), "Sam Mulder"); XCTAssertEqual(again.services[2].openRoles(in: again.parts), 0)
         XCTAssertEqual(again.me.name, "Daniel Bakker"); XCTAssertFalse(again.isLeader)
-        XCTAssertEqual(again.myRoles(in: again.thisSunday), [.keys])
+        XCTAssertEqual(again.myRoles(in: again.thisSunday), [ServiceRole.keys.rawValue])
         XCTAssertFalse(again.showsAnnouncement)
         XCTAssertEqual(again.services.last?.id, added.id); XCTAssertEqual(again.services.count, SampleChurch.schedule.count + 1)
         XCTAssertEqual(Calendar.current.dateComponents([.day], from: SampleChurch.schedule.last!.date, to: added.date).day, 7, "the Sunday after the last one")
-        XCTAssertEqual(added.openRoles, ServiceRole.allCases.count); XCTAssertEqual(added.lineup, .none)
+        XCTAssertEqual(added.openRoles(in: again.parts), ServiceRole.allCases.count); XCTAssertEqual(added.lineup, .none)
 
         again.unscheduleMeThisSunday()
         XCTAssertTrue(again.myRoles(in: again.thisSunday).isEmpty)

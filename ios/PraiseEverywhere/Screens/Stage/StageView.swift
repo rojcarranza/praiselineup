@@ -7,6 +7,8 @@ import UIKit
 /// panel beside the lyrics (design decisions, PRE-9).
 struct StageView: View {
     let songs: [Song]
+    /// Where each song stands in its set when the date has several; empty otherwise.
+    var places: [StagePlace] = []
     var onExit: () -> Void
 
     @Environment(ChurchStore.self) private var store
@@ -36,8 +38,9 @@ struct StageView: View {
 
     static let holdDuration: TimeInterval = 0.9
 
-    init(songs: [Song], start: Int = 0, onExit: @escaping () -> Void) {
+    init(songs: [Song], places: [StagePlace] = [], start: Int = 0, onExit: @escaping () -> Void) {
         self.songs = songs
+        self.places = places.count == songs.count ? places : []
         self.onExit = onExit
         _session = State(initialValue: StageSession(count: songs.count, start: start))
     }
@@ -55,6 +58,10 @@ struct StageView: View {
 
     private var song: Song? { songs.indices.contains(session.index) ? songs[session.index] : nil }
     private var next: Song? { songs.indices.contains(session.index + 1) ? songs[session.index + 1] : nil }
+    private var place: StagePlace? { places.indices.contains(session.index) ? places[session.index] : nil }
+    private var nextPlace: StagePlace? { places.indices.contains(session.index + 1) ? places[session.index + 1] : nil }
+    /// The next song opens another set: the band takes a break between them (design StageScreen, "After the break").
+    private var nextOpensSet: StagePlace? { nextPlace.flatMap { $0.set != place?.set ? $0 : nil } }
 
     /// The smallest stage text is 14 pt for every part, so a song takes as few pages as possible; the fit grows it from there.
     private var stageSize: CGFloat { max(14, CGFloat(settings.smallestTextSize)) }
@@ -261,7 +268,7 @@ struct StageView: View {
         return columns {
             VStack(alignment: .leading, spacing: 2) {
                 // The overline style uppercases what it draws, but only a plain Text's label with it: this reads "SONG 1 OF 5" on every page.
-                detailText("Song \(session.index + 1) of \(songs.count)".uppercased(), whole: singerPageScrolls).peText(.overline, color: PEColor.accent)
+                detailText((place.map { "\($0.setName) · Song \($0.number) of \($0.count)" } ?? "Song \(session.index + 1) of \(songs.count)").uppercased(), whole: singerPageScrolls).peText(.overline, color: PEColor.accent)
                     .accessibilityValue(Self.showsTiming ? String(openMillis ?? -1) + " ms" : "")
                 detailText(song.title, whole: pageScrolls).font(PEFont.display(wide ? 28 : 24, relativeTo: .title)).foregroundStyle(PEColor.textPrimary)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
@@ -396,13 +403,13 @@ struct StageView: View {
     @ViewBuilder private var nextSong: some View {
         if let next {
             VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
-                Text("Next").peText(.overline, color: PEColor.textTertiary)
+                Text(nextOpensSet.map { "After the break · \($0.setName)" } ?? "Next").peText(.overline, color: nextOpensSet == nil ? PEColor.textTertiary : PEColor.accent)
                 (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PEColor.chord))
                     .font(PEFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .combine)
         } else {
-            Text("Last song").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.textSecondary)
+            Text(place == nil ? "Last song" : "Last song of the last set").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.textSecondary)
         }
     }
 

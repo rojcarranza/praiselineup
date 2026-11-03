@@ -39,6 +39,7 @@ struct RootView: View {
 
     var body: some View {
         let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
+        let startDate = StartStageAction { id in store.stageDateID = id; startStage() }
         Group {
             if store.identity == nil || account.invitingAfterCreate || groupStep != nil {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
@@ -51,8 +52,9 @@ struct RootView: View {
         }
         .background(PEColor.bgApp)
         .fullScreenCover(isPresented: $stage) {
-            StageView(songs: store.stageSongs, start: stageStart) { stage = false }
+            StageView(songs: store.stageSongs, places: store.stageSets, start: stageStart) { stage = false; store.stageDateID = nil }
         }
+        .environment(\.startStage, startDate)
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
         .onChange(of: store.account?.church?.id) { _, id in if id != nil, !account.invitingAfterCreate { groupStep = nil } }

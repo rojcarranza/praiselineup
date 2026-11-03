@@ -25,6 +25,7 @@ struct PEIcon: View {
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
         "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "lock": "lock", "lock-open": "lock.open",
         "scroll-text": "scroll", "church": "building.columns", "sticky-note": "note.text",
+        "map-pin": "mappin.and.ellipse", "truck": "box.truck", "trash": "trash",
     ]
 
     let name: String
