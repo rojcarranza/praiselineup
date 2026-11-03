@@ -244,7 +244,7 @@ enum SongImport {
         let writers = [chart.meta["artist"], chart.meta["composer"], chart.meta["lyricist"]].compactMap { $0 }
         c.writers = writers
         // The sheet may say its key in words ("Key of G", "Key - C | Tempo - 62"); otherwise the first chord stands for it.
-        let saidKey = text.range(of: #"(?i)\bkey\s*(?:of|[-:–])\s*([A-G][#b♯♭]?m?)(?![A-Za-z0-9])"#, options: .regularExpression)
+        let saidKey = text.range(of: #"\b(?i:key)\s*(?:of|[-:–])\s*([A-G][#b♯♭]?m?)(?![A-Za-z0-9])"#, options: .regularExpression)
             .flatMap { text[$0].range(of: #"[A-G][#b♯♭]?m?\s*$"#, options: .regularExpression).map { String(text[$0]).trimmingCharacters(in: .whitespaces) } }
         c.key = chart.key ?? saidKey ?? chart.chords.first.flatMap { Chord.parse($0)?.root.name(ascii: true) }
         c.tempo = chart.meta["tempo"].flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
