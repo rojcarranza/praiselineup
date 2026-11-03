@@ -39,6 +39,7 @@ final class PlusModel {
     func start() async {
         if let shown = try? await storefront.price() { price = shown }
         if let receipt = await storefront.current() { await apply(receipt) }
+        else if store.hasPlus, let latest = await storefront.latest(), latest.revoked { await apply(latest) }
         if listener == nil {
             listener = Task { [weak self, storefront] in
                 for await receipt in storefront.updates() { await self?.apply(receipt) }
@@ -46,6 +47,9 @@ final class PlusModel {
         }
         if store.hasPlus { await syncSongs() }
     }
+
+    /// Stops listening for purchases and refunds. StoreKit hands each update to one listener, so a model that is done must let go.
+    func stop() { listener?.cancel(); listener = nil }
 
     /// Buy Plus. A Just me player signs in with Apple first, so the songs have an account to sync to.
     func buy(signIn: () async -> Bool) async {

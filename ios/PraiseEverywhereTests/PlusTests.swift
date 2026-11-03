@@ -10,6 +10,7 @@ import XCTest
 final class PlusTests: XCTestCase {
     private var dir: URL!
     private var session: SKTestSession!
+    private var models: [PlusModel] = []
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-plus-\(UUID().uuidString)", isDirectory: true)
@@ -23,6 +24,8 @@ final class PlusTests: XCTestCase {
         for _ in 0..<50 where (try? await Product.products(for: [PlusProduct.id]))?.isEmpty != false { try await Task.sleep(for: .milliseconds(100)) }
     }
     override func tearDown() async throws {
+        models.forEach { $0.stop() }
+        models = []
         session.clearTransactions()
         try? FileManager.default.removeItem(at: dir)
     }
@@ -33,7 +36,9 @@ final class PlusTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
-        return (PlusModel(store: store, account: account), account, store)
+        let model = PlusModel(store: store, account: account)
+        models.append(model)
+        return (model, account, store)
     }
 
     private func song(_ n: Int) -> Song {
@@ -89,7 +94,9 @@ final class PlusTests: XCTestCase {
         for n in 1...31 { store.add(song(n)) }
         let transaction = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: UInt(transaction.identifier))
-        for _ in 0..<50 where store.hasPlus { try await Task.sleep(for: .milliseconds(100)) }
+        // Whether StoreKit's update reaches the listener or the app was closed at the time, the next launch finds the refund.
+        for _ in 0..<20 where store.hasPlus { try await Task.sleep(for: .milliseconds(100)) }
+        await plus.start()
         XCTAssertFalse(store.hasPlus, "Apple took the purchase back")
         XCTAssertEqual(store.ownSongCount, 31, "the songs stay on the device")
         XCTAssertFalse(store.canAddOwnSong)

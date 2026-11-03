@@ -67,7 +67,8 @@ struct RootView: View {
         }
         // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
         .task(id: PlusKey(phase: scenePhase, signedIn: account.isSignedIn)) {
-            guard scenePhase == .active else { return }
+            // Unit tests run inside this app and drive their own PlusModel; two listeners would split StoreKit's updates between them.
+            guard scenePhase == .active, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
             await plus.start()
         }
         // No auto-lock while the app is on screen; it comes back in the background.

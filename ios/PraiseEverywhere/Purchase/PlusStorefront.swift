@@ -21,6 +21,8 @@ protocol PlusStorefront: Sendable {
     func purchase() async throws -> PlusPurchaseResult
     /// The Plus the App Store holds for this Apple ID right now, if any.
     func current() async -> PlusReceipt?
+    /// The newest Plus transaction, refunded or not: how a refund that arrived while the app was closed is found on the next launch.
+    func latest() async -> PlusReceipt?
     /// Asks the App Store to bring back earlier purchases, then reads them (App Store guideline 3.1.1).
     func restore() async throws -> PlusReceipt?
     /// Purchases and refunds that finish outside a purchase the person just made.
@@ -68,6 +70,11 @@ struct StoreKitStorefront: PlusStorefront {
         return nil
     }
 
+    func latest() async -> PlusReceipt? {
+        guard let verification = await Transaction.latest(for: PlusProduct.id), case .verified(let t) = verification else { return nil }
+        return PlusReceipt(jws: verification.jwsRepresentation, revoked: t.revocationDate != nil)
+    }
+
     func restore() async throws -> PlusReceipt? {
         try await AppStore.sync()
         return await current()
@@ -107,6 +114,7 @@ struct FakeStorefront: PlusStorefront {
         return .bought(PlusReceipt(jws: "fake", revoked: false))
     }
     func current() async -> PlusReceipt? { nil }
+    func latest() async -> PlusReceipt? { nil }
     func restore() async throws -> PlusReceipt? {
         if mode == "offline" { throw URLError(.notConnectedToInternet) }
         return mode == "ok" ? PlusReceipt(jws: "fake", revoked: false) : nil
