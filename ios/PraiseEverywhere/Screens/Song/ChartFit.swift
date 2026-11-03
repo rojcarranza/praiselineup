@@ -38,6 +38,8 @@ struct ChartFitter {
         }
         var best: (size: CGFloat, cols: Int)?
         for cols in options {
+            // A chart that does not fit at the smallest size fits at no larger one, so one check ends what was 17 failed tries.
+            guard fits(size: smallest, columns: cols, in: area, tail: tail) else { continue }
             var size = Self.largestSize
             while size >= smallest {
                 if fits(size: size, columns: cols, in: area, tail: tail) { break }
@@ -174,7 +176,9 @@ struct ChartFitter {
     }
 
     private func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
-        UIFont(name: name, size: scaled(size, style)) ?? UIFont.systemFont(ofSize: scaled(size, style))
+        MeasureCache.shared.font(name, size, style, traits.preferredContentSizeCategory) {
+            UIFont(name: name, size: scaled(size, style)) ?? UIFont.systemFont(ofSize: scaled(size, style))
+        }
     }
 
     private func lineHeight(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
@@ -182,7 +186,9 @@ struct ChartFitter {
     }
 
     private func textWidth(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
-        (text as NSString).size(withAttributes: [.font: font(name, size, style)]).width
+        MeasureCache.shared.width(text, name, size, style, traits.preferredContentSizeCategory) {
+            (text as NSString).size(withAttributes: [.font: font(name, size, style)]).width
+        }
     }
 
     func sectionHeight(_ s: ChartSectionModel, size: CGFloat, width: CGFloat) -> CGFloat {
@@ -245,5 +251,38 @@ struct ChartFitter {
         var rows: [Int: CGFloat] = [:]
         for (i, placement) in ChartLineWrap.place(items, in: width).enumerated() { rows[placement.row] = max(rows[placement.row] ?? 0, heights[i]) }
         return rows.values.reduce(0, +) + bottom
+    }
+}
+
+/// Fonts and text widths the fit has already measured. A fit measures the same words at the same sizes again and again (every size
+/// it tries, every refit while a song opens), so the answers are kept. The key holds everything a measurement depends on.
+private final class MeasureCache: @unchecked Sendable {
+    static let shared = MeasureCache()
+    private struct FontKey: Hashable { var name: String, size: CGFloat, style: UIFont.TextStyle, category: UIContentSizeCategory }
+    private struct WidthKey: Hashable { var text: String, font: FontKey }
+    private let lock = NSLock()
+    private var fonts: [FontKey: UIFont] = [:]
+    private var widths: [WidthKey: CGFloat] = [:]
+    /// A library of long charts measured in one session stays far below this; it only stops growth without end.
+    private let limit = 200_000
+
+    func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> UIFont) -> UIFont {
+        let key = FontKey(name: name, size: size, style: style, category: category)
+        if let font = lock.withLock({ fonts[key] }) { return font }
+        let font = make()
+        lock.withLock { fonts[key] = font }
+        return font
+    }
+
+    func width(_ text: String, _ name: String, _ size: CGFloat, _ style: UIFont.TextStyle, _ category: UIContentSizeCategory, make: () -> CGFloat) -> CGFloat {
+        let key = WidthKey(text: text, font: FontKey(name: name, size: size, style: style, category: category))
+        // `make` measures with a cached font, so it runs outside the lock.
+        if let width = lock.withLock({ widths[key] }) { return width }
+        let width = make()
+        lock.withLock {
+            if widths.count >= limit { widths.removeAll(keepingCapacity: true) }
+            widths[key] = width
+        }
+        return width
     }
 }

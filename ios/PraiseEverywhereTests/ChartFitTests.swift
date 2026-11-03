@@ -291,4 +291,29 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "D") }.map(\.id), ["holy", "fount", "vision", "well"])
         XCTAssertEqual(songs.filter { LibraryScreen.matches($0, query: "e♭") }.map(\.id), [])
     }
+
+    /// PLS-31 (opening a song from the Library or a setlist waited 2-3 s): a chart too long for one iPhone screen at the smallest size,
+    /// shaped like a SongSelect chart (36 lines, 4 chords a line, made-up words), is fitted on every open. Every size from 30 to 14
+    /// failed in turn and measured the whole chart again, so the fit took seconds. It must come back in well under a second, with the
+    /// same answer: the smallest size, paged.
+    func testALongChartFitsAnIPhoneWithoutAWait() {
+        let words = ["morning", "river", "lantern", "harbor", "silver", "meadow", "thunder", "candle", "echo", "willow", "ember", "garden"]
+        let chords = ["G", "D/F#", "Em7", "Cadd9", "Am7", "Dsus4", "C/E", "Bm"]
+        var n = 0
+        func line() -> ChartLineModel {
+            n += 1
+            let text = (0..<4).map { i in "[\(chords[(n + i * 3) % chords.count])]\(words[(n + i) % words.count]) \(words[(n * 3 + i) % words.count]) " }.joined()
+            return ChartLineModel(text)
+        }
+        let sections = (1...9).map { i in ChartSectionModel(label: "Verse \(i)", lines: (0..<4).map { _ in line() }) }
+        let f = ChartFitter(sections: sections, display: .identity, credits: ["Words and music by nobody", "CCLI Song # 0000000"],
+                            traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let start = CFAbsoluteTimeGetCurrent()
+        let layout = f.layout(in: Self.iphoneChartArea, smallest: 14, columns: 1, fit: true, tail: Self.readyRow, pageInset: 24)
+        let took = CFAbsoluteTimeGetCurrent() - start
+        XCTAssertTrue(layout.isPaged)
+        XCTAssertEqual(layout.size, 14)
+        XCTAssertEqual(layout.pages.flatMap { $0 }.flatMap { $0 }.reduce(0) { $0 + $1.lines.count }, 36, "every line is placed")
+        XCTAssertLessThan(took, 0.3, "the fit took \(took) s")
+    }
 }

@@ -90,7 +90,8 @@ struct SongScreen: View {
     }
 
     private func refit(_ song: Song, _ prefs: SongPrefs) {
-        guard chartArea.width > 0 else { return }
+        // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
+        guard chartArea.width > 0, headerHeight > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs),
                                  showNotes: prefs.showNotes, credits: song.credits, traits: traits)
