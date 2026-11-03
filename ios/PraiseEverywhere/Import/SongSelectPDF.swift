@@ -69,8 +69,7 @@ enum SongSelectPDF {
         reading.guessedLigatures = builder.guessedLigatures
         if reading.title == nil { reading.problems.append("No title") }
         if reading.writtenKey == nil { reading.problems.append("No key line (Key - …)") }
-        if reading.ccliNumber == nil { reading.problems.append("No CCLI song number") }
-        if reading.copyright.isEmpty { reading.problems.append("No copyright line") }
+        // The CCLI number and the copyright line are not required: a sheet from anywhere else has neither, and SongSelect's own always have both.
         if reading.sections.isEmpty { reading.problems.append("No chart text; the pages may be pictures") }
         else if reading.chordCount == 0 { reading.problems.append("No chords found") }
         return reading

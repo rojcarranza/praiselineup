@@ -1,3 +1,4 @@
+import PDFKit
 import UIKit
 import XCTest
 @testable import PraiseEverywhere
@@ -35,7 +36,7 @@ final class SongImportTests: XCTestCase {
             let reading = SongSelectPDF.read(url: file)
             if reading.isSongSelectLayout { layout += 1 }
             if let language = reading.footerLanguage { languages.insert(language) }
-            guard reading.isComplete else { incomplete.append(reading.fileName); continue }
+            guard reading.isComplete, reading.isSongSelectLayout else { incomplete.append(reading.fileName); continue }
             complete += 1
             XCTAssertNotNil(reading.title, reading.fileName)
             XCTAssertNotNil(reading.writtenKey, reading.fileName)
@@ -59,9 +60,9 @@ final class SongImportTests: XCTestCase {
         let candidates = SongImport.read([Self.folder])
         XCTAssertEqual(candidates.count, 193)
         let review = SongImport.review(candidates, existing: store.songs)
-        XCTAssertEqual(review.songs.count, 141, "one song per CCLI number, and the one sheet with no CCLI footer read as any other chord sheet")
-        XCTAssertEqual(Set(review.songs.map(\.song.id)).count, 141)
-        XCTAssertEqual(review.unreadable.count, 4)
+        XCTAssertEqual(review.songs.count, 142, "one song per CCLI number, and the sheets with no CCLI footer or key line read as any other chord sheet")
+        XCTAssertEqual(Set(review.songs.map(\.song.id)).count, 142)
+        XCTAssertEqual(review.unreadable.count, 3)
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
         for song in review.newSongs where song.id.hasPrefix("ccli-") {
@@ -70,12 +71,12 @@ final class SongImportTests: XCTestCase {
             XCTAssertTrue(song.credits.contains { $0.hasPrefix("CCLI Song #") }, song.title)
         }
         review.newSongs.forEach { store.add($0) }
-        XCTAssertEqual(store.songs.count, before + 141)
+        XCTAssertEqual(store.songs.count, before + 142)
         let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
-        XCTAssertEqual(again.alreadyCount, 141, "every song is already in the library")
+        XCTAssertEqual(again.alreadyCount, 142, "every song is already in the library")
         XCTAssertTrue(again.newSongs.isEmpty, "importing again adds none")
         again.newSongs.forEach { store.add($0) }
-        XCTAssertEqual(store.songs.count, before + 141)
+        XCTAssertEqual(store.songs.count, before + 142)
     }
 
     // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.
@@ -92,11 +93,11 @@ final class SongImportTests: XCTestCase {
         store.mutate { $0.upsertSong(syncedDTO(id: UUID(), title: "Alleluia", ccli: "7269101")) }
         XCTAssertEqual(store.songs.count, before + 1)
         let review = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
-        XCTAssertEqual(review.newSongs.count, 140)
+        XCTAssertEqual(review.newSongs.count, 141)
         XCTAssertEqual(review.alreadyCount, 1)
         XCTAssertEqual(review.songs.filter(\.alreadyInLibrary).map(\.song.id), ["ccli-7269101"])
         review.newSongs.forEach { store.add($0) }
-        XCTAssertEqual(store.songs.count, before + 1 + 140)
+        XCTAssertEqual(store.songs.count, before + 1 + 141)
         XCTAssertEqual(store.songs.filter { SongImport.ccliNumber(of: $0) == "7269101" }.count, 1, "no second Alleluia")
     }
 
@@ -239,6 +240,59 @@ final class SongImportTests: XCTestCase {
         let c = SongImport.candidate(for: blank)
         XCTAssertNil(c.song)
         XCTAssertFalse(c.problems.isEmpty, "a PDF with no text is named, never saved")
+    }
+
+    // MARK: No CCLI number, copyright line or key; pictures ("we should be able to import without ccli, also ... picture with chords and lyrics")
+
+    /// The files PLSB-12 found the importer rejecting; PE_NOT_SONGSELECT points elsewhere. Skipped where the folder is absent.
+    func testEverySheetInTheNotSongSelectFolderImportsWithoutCCLIOrCopyright() throws {
+        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["PE_NOT_SONGSELECT"]
+            ?? "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect", isDirectory: true)
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path), !names.isEmpty else {
+            throw XCTSkip("The Not SongSelect folder is not on this computer")
+        }
+        let files = names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted()
+        for name in files {
+            let c = SongImport.candidate(for: folder.appendingPathComponent(name))
+            XCTAssertTrue(c.isComplete, "\(name): \(c.problems.joined(separator: ", "))")
+        }
+    }
+
+    func testATextSheetWithNoTitleTakesItsTitleFromTheFileNameAndItsKeyFromItsFirstChord() throws {
+        let text = "D         A\nWords go here and there\n"
+        let c = SongImport.candidate(for: try write("My Untitled Song.txt", text))
+        XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
+        XCTAssertEqual(c.song?.title, URL(fileURLWithPath: c.url.path).deletingPathExtension().lastPathComponent)
+        XCTAssertEqual(c.song?.key, "D")
+    }
+
+    func testAPDFThatIsAPictureOfAChordSheetIsReadOffTheImage() throws {
+        let font = PlatformFontForTests.monospacedSystemFont(ofSize: 40, weight: .regular)
+        let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
+        let image = UIGraphicsImageRenderer(bounds: bounds).image { context in
+            UIColor.white.setFill()
+            context.fill(bounds)
+            var y: CGFloat = 60
+            for line in Self.amazingGrace.components(separatedBy: "\n") {
+                (line as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: [.font: font, .foregroundColor: UIColor.black])
+                y += 60
+            }
+        }
+        let pdf = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            context.beginPage()
+            image.draw(in: bounds)
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-picture.pdf")
+        try pdf.write(to: url)
+        XCTAssertEqual(PDFDocument(url: url)?.string?.trimmingCharacters(in: .whitespacesAndNewlines), "", "the PDF has no text layer")
+        let c = SongImport.candidate(for: url)
+        XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
+        XCTAssertEqual(c.song?.chart.sections.first?.chords.prefix(3), ["G", "G7", "C"], "the chords sit over their words in the picture")
+
+        let png = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-photo.png")
+        try XCTUnwrap(image.pngData()).write(to: png)
+        XCTAssertEqual(SongImport.kind(of: png), .picture)
+        XCTAssertTrue(SongImport.candidate(for: png).isComplete)
     }
 
     func testMinorKeyAndBracketedChordsFollowTheKey() {
