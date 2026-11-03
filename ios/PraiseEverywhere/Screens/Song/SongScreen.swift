@@ -203,6 +203,10 @@ struct SongScreen: View {
         .onAppear { applyLaunchState(song, prefs) }
         .onDisappear { if metronome.isPlaying { metronome.stop() } }
         .task(id: barTouch) { await hideBarLater() }
+        .onChange(of: voiceOver) { _, on in
+            if on { barShown = true }
+            barTouch += 1
+        }
         .background {
             if playing && prefs.autoScroll && part != .drums {
                 TimelineView(.periodic(from: .now, by: 1 / 30)) { ctx in
