@@ -89,18 +89,86 @@ final class SongChartUITests: XCTestCase {
         return texts
     }
 
-    func testClickStartsInOneTapAtTheSongTempo() {
+    /// PRE-9 piece 2: "the click starts in one tap at the song's tempo". PLS-31 (captain): "I want a way to autohide the panel of metronome
+    /// where you configure the tempo / bpm. My goal is to not occupied much the song and lyrics", built as the approved plan A: the bar floats
+    /// over the chart, hides into the Click button 3 seconds after the count-in or the last touch on it, and a tap on that button brings it back.
+    func testClickStartsInOneTapAndItsBarHidesIntoTheClickButton() {
         let app = launchGrace()
+        let pages = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page '")).firstMatch
+        let firstChord = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'chord '")).firstMatch
+        XCTAssertTrue(firstChord.waitForExistence(timeout: 5), "the chart did not show")
+        let fit = (pages: pages.exists ? pages.label : nil, line: firstChord.frame)
+
         app.buttons["Click"].tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the metronome bar did not appear")
+        let stop = app.buttons["Stop click"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the metronome bar did not appear")
         XCTAssertTrue(app.otherElements["72 beats per minute"].exists || app.staticTexts["72 beats per minute"].exists,
                       "the click did not start at the song's 72 bpm")
         XCTAssertTrue(app.buttons["Tap tempo"].exists)
         XCTAssertTrue(app.buttons["Auto-scroll"].exists)
+        // The bar floats over the chart: the chart keeps its pages and its text size.
+        XCTAssertEqual(pages.exists ? pages.label : nil, fit.pages, "the chart's pages changed when the click started")
+        XCTAssertEqual(firstChord.frame, fit.line, "the chart moved or changed size when the click started")
 
-        app.buttons["Stop click"].tap()
-        XCTAssertTrue(app.buttons["Start click"].waitForNonExistence(timeout: 5) || !app.buttons["Stop click"].exists)
+        // After the count-in and 3 seconds the bar hides by itself, and the Click button shows the tempo.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 12), "the bar did not hide by itself")
+        XCTAssertTrue(app.buttons["Click, 72"].exists, "the Click button did not show the tempo while the bar was hidden")
+        XCTAssertEqual(firstChord.frame, fit.line, "the chart moved when the bar hid")
+
+        // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again:
+        // three touches about 2 seconds apart keep it up longer than 3 seconds.
+        app.buttons["Click, 72"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "a tap on the Click button did not bring the bar back")
+        for _ in 0..<3 {
+            XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
+            app.buttons["Faster"].tap()
+        }
+        XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
+        // It hides again, and the Click button shows the tempo you now hear.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 6), "the bar did not hide after the last touch")
+        XCTAssertTrue(app.buttons["Click, 75"].exists, "the Click button did not show the new tempo")
+
+        // With the bar back, its pause stops the click and the bar goes.
+        app.buttons["Click, 75"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 5), "the Click button did not go back to its icon")
         XCTAssertFalse(app.buttons["Tap tempo"].exists, "the metronome bar stayed after stopping the click")
+        app.terminate()
+    }
+
+    /// PLS-31 (captain), the drummer's half of the approved plan: while the click plays, the drummer's tempo panel folds into a strip of
+    /// the beat blocks, the tempo and stop by the same rule as the click's bar; a tap on the strip opens the full panel, and the full
+    /// panel shows when the click is stopped.
+    func testDrummerPanelFoldsIntoAStripWhileTheClickPlays() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-myPart", "Drums", "-smallestTextSize", "14"]
+        app.launch()
+        let start = app.buttons["Start click"], stop = app.buttons["Stop click"], tap = app.buttons["Tap tempo"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the click did not start")
+        XCTAssertTrue(tap.exists, "the full panel did not stay while the click counted in")
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 12), "the panel did not fold by itself")
+        let strip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch
+        XCTAssertTrue(strip.exists, "no strip while the click plays")
+        XCTAssertEqual(strip.label, "Tempo panel, 72 beats per minute")
+        XCTAssertTrue(stop.isHittable, "the strip has no stop")
+        XCTAssertLessThanOrEqual(app.otherElements["drum-strip"].frame.height, 64, "the strip is taller than the plan's 64 points")
+
+        // A tap on the strip opens the full panel over the chart, whose buttons work, and it folds again 3 seconds later.
+        strip.tap()
+        XCTAssertTrue(tap.waitForExistence(timeout: 5), "a tap on the strip did not open the full panel")
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
+        XCTAssertEqual(strip.label, "Tempo panel, 73 beats per minute", "the full panel's Faster did not change the tempo")
+
+        // Stopping from the strip brings back the full panel, so the tempo can be set before playing.
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "the click did not stop")
+        XCTAssertTrue(tap.exists, "the full panel did not come back when the click stopped")
+        XCTAssertFalse(strip.exists, "the strip stayed after the click stopped")
         app.terminate()
     }
 }

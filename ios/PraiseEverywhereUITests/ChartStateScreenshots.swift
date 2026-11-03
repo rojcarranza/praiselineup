@@ -35,8 +35,9 @@ final class ChartStateScreenshots: XCTestCase {
         Shot(name: "key-sheet", state: "sheet=key"),
         Shot(name: "capo-sheet", state: "key=A,capo=2,sheet=capo"),
         Shot(name: "display-sheet", state: "sheet=display"),
-        Shot(name: "playing-auto-scroll", state: "playing=1,autoScroll=1", delay: 6),
-        Shot(name: "playing-dark", state: "playing=1,autoScroll=1", dark: true, delay: 6),
+        Shot(name: "playing-auto-scroll", state: "playing=1,autoScroll=1", delay: 2),
+        Shot(name: "playing-dark", state: "playing=1,autoScroll=1", dark: true, delay: 2),
+        Shot(name: "playing-bar-hidden", state: "playing=1", delay: 8),
         Shot(name: "practice-tempo", state: "playing=1,practice=60", delay: 3),
         Shot(name: "count-in", route: "song-well", state: "playing=1", delay: 2),
         Shot(name: "notes-hidden", state: "notes=0"),
@@ -46,6 +47,7 @@ final class ChartStateScreenshots: XCTestCase {
         Shot(name: "columns-2", state: "columns=2", padOnly: true),
         Shot(name: "focus", state: "focus=1", padOnly: true, delay: 2.5),
         Shot(name: "drums", extra: ["-myPart", "Drums"]),
+        Shot(name: "drums-playing", state: "playing=1", extra: ["-myPart", "Drums"], delay: 8),
         Shot(name: "holy", route: "song-holy"),
         Shot(name: "library", route: "library"),
         Shot(name: "library-dark", route: "library", dark: true),
@@ -64,7 +66,7 @@ final class ChartStateScreenshots: XCTestCase {
         Shot(name: "landscape-columns-2", state: "columns=2", landscape: true, padOnly: true),
         Shot(name: "landscape-holy", route: "song-holy", landscape: true, padOnly: true),
         Shot(name: "landscape-focus", state: "focus=1", landscape: true, padOnly: true, delay: 2.5),
-        Shot(name: "landscape-playing", state: "playing=1,autoScroll=1", landscape: true, padOnly: true, delay: 6),
+        Shot(name: "landscape-playing", state: "playing=1,autoScroll=1", landscape: true, padOnly: true, delay: 2),
         Shot(name: "landscape-dark", dark: true, landscape: true, padOnly: true),
     ]
 
