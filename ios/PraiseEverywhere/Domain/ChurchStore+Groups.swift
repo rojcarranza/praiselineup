@@ -131,7 +131,7 @@ extension ChurchStore {
     }
 
     private func myPart(in service: Service) -> String? {
-        let roles = service.roles(of: me.name).map(\.rawValue)
+        let roles = myRoles(in: service)
         return roles.isEmpty ? nil : roles.joined(separator: " and ")
     }
 
