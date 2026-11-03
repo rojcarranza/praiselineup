@@ -119,6 +119,8 @@ struct PESongRow: View {
     var time: String?
     var starter = false
     var combined = false
+    /// Whose song this is when the Library holds several groups': "Mine" or a group's name.
+    var owner: String?
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
@@ -148,6 +150,7 @@ struct PESongRow: View {
                         PEWholeWords(title).peText(.headline)
                         if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
                         if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
+                        if let owner { PEBadge(text: owner, tone: .neutral, compact: true) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if !subtitle.isEmpty { PEWholeWords(subtitle).peText(.subhead, color: PEColor.textSecondary) }

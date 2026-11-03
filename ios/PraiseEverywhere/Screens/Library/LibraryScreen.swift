@@ -22,31 +22,49 @@ struct LibraryScreen: View {
         return q.count <= 2 && KeyNames.normalized(q) == song.key
     }
 
-    /// The Starter filter exists only while Starter songs is on.
-    private var filters: [String] {
-        (store.isJustMe ? ["All", "Mine"] : ["All", store.words.libraryChip]) + (store.showStarterSongs ? ["Starter"] : [])
+    /// With two or more groups the chips are All, Mine, each group by name and Starter; the rows carry whose song each is (PRD L).
+    private var several: Bool { store.hasSeveralGroups }
+
+    /// The Starter chip exists only while Starter songs is on.
+    private var chips: [String] {
+        let starter = store.showStarterSongs ? ["Starter"] : []
+        if several { return ["All", "Mine"] + store.groups.map(\.church.name) + starter }
+        return (store.isJustMe ? ["All", "Mine"] : ["All", store.words.libraryChip]) + starter
     }
 
-    private var songs: [Song] {
-        store.songs.filter { song in
+    private var rows: [LibrarySong] {
+        if several {
+            return store.librarySongs.filter { entry in
+                switch filter {
+                case "All": true
+                case "Mine": entry.owner == .mine
+                case "Starter": entry.owner == .starter
+                default: entry.owner == .group(filter)
+                }
+            }.filter { Self.matches($0.song, query: query) }
+        }
+        return store.songs.filter { song in
             switch filter {
             case "Mine": song.own == true
             case store.words.libraryChip: !song.starter
             case "Starter" where store.showStarterSongs: song.starter
             default: true
             }
-        }.filter { Self.matches($0, query: query) }
+        }.filter { Self.matches($0, query: query) }.map { LibrarySong(song: $0, owner: .mine) }
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
-                PESegmentedControl(filters, selection: $filter, compact: true)
+                PESegmentedControl(chips, selection: $filter, compact: true)
+                let songs = rows.map(\.song)
                 PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
-                    ForEach(songs) { song in
+                    ForEach(rows) { entry in
+                        let song = entry.song
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined, ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
+                                  starter: song.starter, combined: song.combined, owner: several ? entry.owner.tag : nil,
+                                  ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
                             .background(selection == song.id ? PEColor.surfaceTint : .clear)
                             .accessibilityIdentifier("song-\(song.id)")
@@ -64,16 +82,17 @@ struct LibraryScreen: View {
         .navigationTitle("Library")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                PEIconButton(icon: "plus", variant: .tinted, size: 36, label: "Add song") { showAdd = true }
+                PEIconButton(icon: "plus", variant: .tinted, size: 36, label: "Add song") { store.addTarget = .mine; showAdd = true }
             }
             .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
         }
-        .peSheet(isPresented: $showAdd, detent: store.isJustMe ? .large : .auto) {
+        .peSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
             // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
-            let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if store.canAddOwnSong { go() } else { showPlus = true } } }
+            let canAdd = { store.hasSeveralGroups && store.addTarget == .mine ? store.canAddMine : store.canAddOwnSong }
+            let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
             AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
-                         onImport: { urls in showAdd = false; if store.canAddOwnSong { importFiles(urls) } else { showPlus = true } },
-                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: store.isJustMe && !store.hasPlus ? store.ownSongCount : nil)
+                         onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
+                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: (store.isJustMe || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
         }
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .overlay {
@@ -122,9 +141,24 @@ struct AddSongSheet: View {
     /// A Just me player's own songs so far, for the "8 of 30 free songs used" line; nil when songs do not count.
     var freeSongs: Int?
     @State private var showImporter = false
+    @Environment(ChurchStore.self) private var store
+
+    /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
+    private var addTo: some View {
+        PEListGroup(header: "Add to", inset: false) {
+            PEListRow(title: "Mine", accessory: store.addTarget == .mine ? .check : .none) { store.addTarget = .mine }
+                .accessibilityIdentifier("add-to-mine")
+            ForEach(store.groupsToAddTo) { group in
+                PEListRow(title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
+                          accessory: store.addTarget == .group(group.id) ? .check : .none) { store.addTarget = .group(group.id) }
+                    .accessibilityIdentifier("add-to-\(group.id)")
+            }
+        }
+    }
 
     var body: some View {
         PESheetContent(title: "Add song", onClose: onClose) {
+            if store.hasSeveralGroups { addTo.padding(.bottom, PESpace.s5) }
             PEListGroup(inset: false, separatorInset: 58) {
                 PEListRow(icon: "clipboard-paste", iconBg: PEColor.palette("green-500"), title: "Paste chords and lyrics",
                           subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)

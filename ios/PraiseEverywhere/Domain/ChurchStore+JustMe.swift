@@ -18,6 +18,9 @@ extension ChurchStore {
     /// A Just me player on the free tier with all 30 used gets the Plus offer instead of a new song.
     var canAddOwnSong: Bool { !isJustMe || hasPlus || ownSongCount < Self.freeSongLimit }
 
+    /// Songs of this person's own past the free limit need Plus, in a group or not (PRD L: group songs never count).
+    var canAddMine: Bool { hasPlus || ownSongCount < Self.freeSongLimit }
+
     /// Just me: this device is the whole app, no sign-in, no network.
     func startJustMe() { mutate { $0.justMe = true } }
 

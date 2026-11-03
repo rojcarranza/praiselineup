@@ -53,6 +53,9 @@ struct ChurchState: Codable {
     var showStarterSongs: Bool?
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
+    /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
+    /// opening another parks them here and brings that group's back. Optional so a store saved earlier still reads.
+    var parked: [String: ParkedGroup]?
 }
 
 /// A Just me player's one setlist: a name and song ids in order.
@@ -73,6 +76,8 @@ final class ChurchStore {
     @ObservationIgnored var onOutboxChange: (() -> Void)?
     /// Whether the first change in the outbox is on its way to the server right now.
     @ObservationIgnored var sendingFirst = false
+    /// Where Add song puts the next new song (PRD L); not saved. Mine unless a leader picked one of their groups.
+    var addTarget: AddTarget = .mine
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -109,8 +114,8 @@ final class ChurchStore {
     /// The songs every list offers: starter songs only while Starter songs is on, then the songs added on this device.
     var songs: [Song] { state.listedSongs }
 
-    /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off.
-    func song(_ id: String) -> Song? { state.song(id) }
+    /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
+    func song(_ id: String) -> Song? { state.song(id) ?? state.parked?.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
 
     var showStarterSongs: Bool { state.showStarterSongs == true }
 
@@ -133,8 +138,15 @@ final class ChurchStore {
     func add(_ song: Song) -> Bool {
         var song = song
         let isNew = !state.customSongs.contains { $0.id == song.id }
-        if isNew, !canAddOwnSong { return false }
-        if isNew { song.own = isJustMe ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
+        var mine = isJustMe
+        if isNew, hasSeveralGroups {
+            switch addTarget {
+            case .mine: mine = true
+            case .group(let id): open(group: id)
+            }
+        }
+        if isNew, mine ? !canAddMine : !canAddOwnSong { return false }
+        if isNew { song.own = mine ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
         state.customSongs.removeAll { $0.id == song.id }
         state.customSongs.append(song)

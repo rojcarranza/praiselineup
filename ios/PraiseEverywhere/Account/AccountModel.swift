@@ -61,6 +61,7 @@ final class AccountModel {
         store.setAccount(AccountSnapshot(user: session.user))
         await followStarterSongs(session.user)
         let churches: [ChurchDTO] = try await client.value(.get, "churches")
+        store.reconcileGroups(churches)
         if let church = churches.first { try await load(church) }
     }
 
@@ -72,7 +73,9 @@ final class AccountModel {
             store.setAccount({ var s = saved; s.user = user; return s }())
             await followStarterSongs(user)
             let churches: [ChurchDTO] = try await client.value(.get, "churches")
-            if let church = churches.first { try await load(church) } else { store.setAccount(AccountSnapshot(user: user)) }
+            store.reconcileGroups(churches)
+            // The group that was open stays open; a new phone, or a group left elsewhere, opens the first.
+            if let church = churches.first(where: { $0.id == saved.church?.id }) ?? churches.first { try await load(church) } else { store.setAccount(AccountSnapshot(user: user)) }
         } catch let error as APIError where error.isUnauthorized {
             signOut()
         } catch {}
@@ -138,8 +141,27 @@ final class AccountModel {
         }
     }
 
+    /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
+    func refreshGroups() async {
+        guard let me = snapshot?.user.id, store.state.parked?.isEmpty == false,
+              let churches: [ChurchDTO] = try? await client.value(.get, "churches") else { return }
+        store.reconcileGroups(churches)
+        for group in store.groups where !group.isOpen {
+            guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
+            store.applyDates(sundays.filter { $0.deletedAt == nil }.map { dto in
+                GroupDate(id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName)
+            }, to: group.id)
+        }
+    }
+
+    /// Opens another of this person's groups: its saved rows show at once, then the server's.
+    func open(group id: UUID) async {
+        store.open(group: id)
+        await refresh()
+    }
+
     func refresh() async {
-        guard let church = snapshot?.church else { return }
+        guard storage.token != nil, let church = snapshot?.church else { return }
         do {
             let fresh: ChurchDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
             try await load(fresh)
@@ -203,14 +225,14 @@ final class AccountModel {
         }
     }
 
-    /// Leaves the church. The last admin must hand it over first; the server says so.
+    /// Leaves a group (the open one unless `id` names another). The last admin must hand it over first; the server says so.
+    /// The group's songs, dates and feed leave this phone; this person's own songs stay.
     @discardableResult
-    func leaveChurch() async -> Bool {
-        guard let church = snapshot?.church, let user = snapshot?.user else { return false }
+    func leaveChurch(_ id: UUID? = nil) async -> Bool {
+        guard let id = id ?? snapshot?.church?.id else { return false }
         return await perform {
-            try await self.client.run(.post, "churches/\(church.id.uuidString)/leave")
-            self.store.leaveSync()
-            self.store.setAccount(AccountSnapshot(user: user))
+            try await self.client.run(.post, "churches/\(id.uuidString)/leave")
+            self.store.removeGroup(id)
         }
     }
 
@@ -228,7 +250,7 @@ final class AccountModel {
     @discardableResult
     func open(_ url: URL) -> Bool {
         guard let code = ServerConfig.inviteCode(in: url) else { return false }
-        if !hasChurch { pendingInviteCode = code }
+        pendingInviteCode = code
         return true
     }
 

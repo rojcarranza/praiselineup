@@ -5,6 +5,7 @@ import SwiftUI
 struct MembersSegment: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @State private var leaving = false
 
     /// The code in the footer: the signed-in team's live code for a leader, nothing for a member, the sample's before sign-in.
     private var footer: String? {
@@ -32,6 +33,10 @@ struct MembersSegment: View {
                     ShareLink(item: link) { PEListRow(title: "Share invite link", accessory: .chevron) }.buttonStyle(PERowPressStyle())
                 }
             }
+            if store.isSynced {
+                PEButton(title: "Leave \(store.churchName)", variant: .plain, full: true) { leaving = true }
+                    .tint(PEColor.danger).foregroundStyle(PEColor.danger).accessibilityIdentifier("leave-group")
+            }
             if store.isLeader, !store.reportedPosts.isEmpty {
                 PEListGroup(header: "Reported posts", footer: "Reported posts leave the feed until you decide.", inset: false) {
                     ForEach(store.reportedPosts) { post in
@@ -45,5 +50,6 @@ struct MembersSegment: View {
                 }
             }
         }
+        .peSheet(isPresented: $leaving) { LeaveGroupSheet { leaving = false } }
     }
 }

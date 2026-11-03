@@ -91,7 +91,12 @@ struct LaunchState {
         if flag("plus") == true { store.grantPlus() }
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true { store.startSampleBand() }
+        if seedsGroups { store.seedTwoGroups() }
     }
+
+    /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: Riverside Church (open) and The Wanderers, a band. Sync stays off, as
+    /// there is no server behind them.
+    var seedsGroups: Bool { int("groups") == 2 }
 
     /// Writes the song settings the state names into the store, for the song the route opens.
     @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {

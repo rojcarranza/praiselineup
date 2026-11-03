@@ -333,6 +333,8 @@ Built in task PLS-11: the server stores a kind on each group and a part on each 
 
 **L. Several groups, one Lineup, joining and leaving (piece 4, needs K)**
 
+Built in task PLS-12 with no server change (the server already lists every group at `GET /churches`, takes a second invite, lists a group's dates and lets a person leave). The app keeps the open group's rows in the store as before and parks every other group's rows beside them; opening a group swaps them. Lineup lists the open group's dates and each parked group's dates, which a sync round refreshes from `GET /churches/{id}/sundays`. A date row opens its group's first page (This Sunday or Next gig), not that date's own page, because the date page (screen 28) belongs to the Gigs and sets piece. Add song asks Mine or a group the person leads, since only a leader adds to a group's library. Settings still hands over the open group only.
+
 - One person can be in any number of groups. The app keeps each group's songs, dates and feed apart.
 - The first tab follows the group: Practice for Just me, Gigs for a band, Sunday for a church, and Lineup for two or more groups (7.2). The owner chose this in round 10.
 - Lineup (screen 27) lists every group's coming dates, soonest first, each tagged with its group's kind.
@@ -344,10 +346,10 @@ Built in task PLS-11: the server stores a kind on each group and a part on each 
 - A person in one church only keeps today's four tabs: Sunday, Library, Tools and Team.
 - iPad: the sidebar lists Lineup, Library, Tools and each group by name. Settings sits behind the avatar.
 - Acceptance:
-  - [ ] Sync tests with two groups: nothing from one group shows in the other.
-  - [ ] One person in a band and a church sees both groups' dates on Lineup, soonest first.
-  - [ ] Leaving a group keeps every song of your own and removes that group's songs, dates and feed from the device.
-  - [ ] An only leader cannot leave until they hand the group to another member.
+  - [x] Sync tests with two groups: nothing from one group shows in the other.
+  - [x] One person in a band and a church sees both groups' dates on Lineup, soonest first.
+  - [x] Leaving a group keeps every song of your own and removes that group's songs, dates and feed from the device.
+  - [x] An only leader cannot leave until they hand the group to another member.
 
 **M. Gigs, rehearsals and sets (piece 5, needs K)**
 

@@ -1,0 +1,192 @@
+import XCTest
+@testable import PraiseEverywhere
+
+/// Intent (PLS-12, PRD L "Several groups, one Lineup, joining and leaving"): one person in any number of groups; the app keeps each
+/// group's songs, dates and feed apart; Lineup lists every group's dates soonest first; Add song asks where the song goes; leaving
+/// keeps your own songs and takes the group's songs, dates and feed off the device. The server is replaced by canned answers in the shape
+/// of the real one (a person already in Riverside Church joins The Wanderers with a code, PRD journey 12).
+@MainActor
+final class GroupsTests: XCTestCase {
+    private var dir: URL!
+    private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
+    private let churchID = "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"
+    private let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
+    private let churchTeam = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let bandTeam = "7E0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private var user: String { #"{"ageConfirmed16":true,"displayName":"Ruth Jansen","id":"\#(userID)"}"# }
+    private var church: String { #"{"name":"Riverside Church","id":"\#(churchID)","role":"member","country":"NL","kind":"church"}"# }
+    private var band: String { #"{"name":"The Wanderers","id":"\#(bandID)","role":"member","country":"","kind":"band"}"# }
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-groups-\(UUID().uuidString)", isDirectory: true)
+        StubServer.reset()
+    }
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+
+    private func model() -> (AccountModel, ChurchStore) {
+        let store = ChurchStore(directory: dir)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubServer.self]
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        return (account, store)
+    }
+
+    private func stubChurch(_ id: String, team: String, name: String, part: String, others: String = "") {
+        StubServer.routes["GET churches/\(id)/members"] = (200, #"[{"teamIDs":["\#(team)"],"role":"member","displayName":"Ruth Jansen","userID":"\#(userID)","part":"\#(part)"}\#(others)]"#)
+        StubServer.routes["GET churches/\(id)/teams"] = (200, #"[{"name":"\#(name)","archived":false,"memberIDs":["\#(userID)"],"id":"\#(team)"}]"#)
+    }
+
+    /// Ruth is in Riverside Church, signed in; then she joins The Wanderers with a code.
+    private func twoGroups() async throws -> (AccountModel, ChurchStore) {
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[\(church)]")
+        stubChurch(churchID, team: churchTeam, name: "Sunday band", part: "Drums")
+        stubChurch(bandID, team: bandTeam, name: "The Wanderers", part: "Drums", others: #",{"teamIDs":["\#(bandTeam)"],"role":"church_admin","displayName":"Sam Mulder","userID":"5A5A5A5A-4019-42AF-B2B2-5CA463ED2D9A","part":"Guitar"}"#)
+        let (account, store) = model()
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertEqual(store.groups.count, 1)
+        // A song Riverside's leader added, so the two groups' libraries differ.
+        store.mutate {
+            $0.customSongs.append(Song(id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Chisholm", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Great is Thy [G]faithfulness"))
+            $0.sync?.songVersions["11111111-1111-1111-1111-111111111111"] = 1
+        }
+        StubServer.routes["POST invites/K7Q4MD/accept"] = (200, band)
+        StubServer.routes["GET churches"] = (200, "[\(church),\(band)]")
+        let joined = await account.join(code: "K7Q-4MD")
+        XCTAssertTrue(joined, account.failure ?? "")
+        return (account, store)
+    }
+
+    func testJoiningASecondGroupKeepsTheFirstAndTheTabsBecomeLineupAndGroups() async throws {
+        let (_, store) = try await twoGroups()
+        XCTAssertEqual(store.groups.map(\.church.name), ["Riverside Church", "The Wanderers"])
+        XCTAssertEqual(store.churchName, "The Wanderers", "the group just joined is the open one")
+        XCTAssertEqual(store.kind, .band)
+        XCTAssertEqual([AppSection.sunday, .library, .tools, .team].map { $0.title(store) }, ["Lineup", "Library", "Tools", "Groups"])
+        XCTAssertEqual(store.groups.map(\.summary), ["Church · 1 person · drums", "Band · 2 people · drums"])
+    }
+
+    func testNothingFromOneGroupShowsInTheOther() async throws {
+        let (_, store) = try await twoGroups()
+        let songID = "11111111-1111-1111-1111-111111111111"
+        XCTAssertNil(store.state.customSongs.first { $0.id == songID }, "Riverside's song is not in The Wanderers' open songs")
+        XCTAssertEqual(store.post(.post, body: "New intro for Rising Sun").author, "Ruth Jansen")
+        XCTAssertEqual(store.feed().count, 1)
+        store.open(group: UUID(uuidString: churchID)!)
+        XCTAssertEqual(store.churchName, "Riverside Church")
+        XCTAssertNotNil(store.state.customSongs.first { $0.id == songID })
+        XCTAssertTrue(store.feed().isEmpty, "the band's note is not in the church feed")
+        XCTAssertEqual(store.state.sync?.churchID.uuidString, churchID)
+        store.open(group: UUID(uuidString: bandID)!)
+        XCTAssertEqual(store.feed().map(\.body), ["New intro for Rising Sun"])
+        XCTAssertNil(store.state.customSongs.first { $0.id == songID })
+    }
+
+    func testLineupListsEveryGroupsComingDatesSoonestFirstEachTaggedWithItsKind() async throws {
+        let (_, store) = try await twoGroups()
+        let now = Date(timeIntervalSince1970: 1_793_000_000) // 26 Oct 2026
+        let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
+        store.mutate {
+            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": "Ruth Jansen"]), Service(id: "gig-0", date: day(3))]
+            $0.parked?[self.churchID]?.dates = [GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil),
+                                                GroupDate(id: "old", groupID: UUID(uuidString: self.churchID)!, date: day(-9), myPart: nil)]
+        }
+        let dates = store.lineupDates(now: now)
+        XCTAssertEqual(dates.map(\.date.id), ["gig-0", "sun-1", "gig-1"], "soonest first across both groups; a past date is not listed")
+        XCTAssertEqual(dates.map(\.kindTag), ["Band", "Church", "Band"])
+        XCTAssertEqual(dates.last?.subtitle, "The Wanderers · you: drums")
+    }
+
+    func testTheServersDatesForAGroupThatIsNotOpenReachLineup() async throws {
+        let (account, store) = try await twoGroups()
+        let sunday = "2099-11-08T10:00:00Z"
+        StubServer.routes["GET churches/\(churchID)/sundays"] = (200, #"[{"id":"D1D1D1D1-4019-42AF-B2B2-5CA463ED2D9A","teamID":"\#(churchTeam)","serviceAt":"\#(sunday)","title":"","notes":"","scriptNote":"","songs":[],"roles":[{"userID":"\#(userID)","roleName":"Drums"}]}]"#)
+        await account.refreshGroups()
+        let dates = store.lineupDates()
+        XCTAssertEqual(dates.map(\.group.church.name), ["Riverside Church"])
+        XCTAssertEqual(dates.first?.date.myPart, "Drums")
+    }
+
+    func testLeavingAKeepsYourOwnSongsAndTakesTheGroupAwayThenTheTabsGoBack() async throws {
+        let (account, store) = try await twoGroups()
+        store.addTarget = .mine
+        XCTAssertTrue(store.add(Song(id: "mine-1", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")))
+        XCTAssertEqual(store.song("mine-1")?.own, true)
+        StubServer.routes["POST churches/\(bandID)/leave"] = (204, "")
+        StubServer.routes["GET churches"] = (200, "[\(church)]")
+        let left = await account.leaveChurch()
+        XCTAssertTrue(left, account.failure ?? "")
+        XCTAssertEqual(store.groups.map(\.church.name), ["Riverside Church"])
+        XCTAssertEqual(store.churchName, "Riverside Church", "the other group opens")
+        XCTAssertFalse(store.hasSeveralGroups)
+        XCTAssertEqual([AppSection.sunday, .team].map { $0.title(store) }, ["Sunday", "Team"])
+        XCTAssertEqual(store.song("mine-1")?.title, "Wayfaring Stranger")
+        XCTAssertNotNil(store.song("11111111-1111-1111-1111-111111111111"), "Riverside's songs came back")
+        XCTAssertTrue(store.feed().isEmpty, "the band's feed is gone from this device")
+    }
+
+    func testAnOnlyChurchAdminIsRefusedAndStaysInTheGroup() async throws {
+        let (account, store) = try await twoGroups()
+        StubServer.routes["POST churches/\(bandID)/leave"] = (409, #"{"error":true,"reason":"Hand over the church before leaving"}"#)
+        let left = await account.leaveChurch()
+        XCTAssertFalse(left)
+        XCTAssertEqual(account.failure, "Hand over the church before leaving")
+        XCTAssertEqual(store.groups.count, 2)
+    }
+
+    func testAddSongAsksWhereItGoesMineCountsTowardThirtyAGroupsDoesNot() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate { $0.account?.church?.role = .leader; $0.parked?[churchID]?.church.role = .leader }
+        XCTAssertEqual(store.groupsToAddTo.map(\.church.name), ["Riverside Church", "The Wanderers"])
+        store.addTarget = .group(UUID(uuidString: churchID)!)
+        XCTAssertTrue(store.add(Song(id: "church-song", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")))
+        XCTAssertEqual(store.churchName, "Riverside Church", "the song went to the group picked")
+        XCTAssertNil(store.song("church-song")?.own)
+        XCTAssertEqual(store.ownSongCount, 0, "a group's song never counts")
+        XCTAssertTrue(store.outbox.contains(.song("church-song")), "and it goes to the server")
+        store.addTarget = .mine
+        for n in 1...30 { XCTAssertTrue(store.add(Song(id: "m\(n)", title: "Mine \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La"))) }
+        XCTAssertFalse(store.add(Song(id: "m31", title: "Mine 31", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La")), "the 31st song of my own needs Plus")
+        store.addTarget = .group(UUID(uuidString: bandID)!)
+        XCTAssertTrue(store.add(Song(id: "band-song", title: "Rising Sun", artist: "Trad", key: "Am", time: "6/8", bpm: 76, chordPro: "[Am]There is a house")), "a song added to a group still saves")
+    }
+
+    func testAddingMySongToAGroupGivesTheGroupItsOwnCopyAndMineStays() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate { $0.account?.church?.role = .leader }
+        store.addTarget = .mine
+        XCTAssertTrue(store.add(Song(id: "my-wayfaring", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")))
+        let copy = try XCTUnwrap(store.copyToGroup("my-wayfaring", group: UUID(uuidString: bandID)!))
+        XCTAssertNil(copy.own)
+        XCTAssertEqual(store.librarySongs.first { $0.song.id == copy.id }?.owner, .group("The Wanderers"))
+        store.update(copy.id) { _ in }
+        var edited = copy; edited.key = "Dm"
+        store.add(edited)
+        XCTAssertEqual(store.song("my-wayfaring")?.key, "Em", "editing the band's copy never changes mine")
+        XCTAssertEqual(store.librarySongs.first { $0.song.id == "my-wayfaring" }?.owner, .mine)
+    }
+
+    func testTheLibraryHoldsEverySongPersonCanSeeWithWhoseItIs() async throws {
+        let (_, store) = try await twoGroups()
+        let owners = Dictionary(uniqueKeysWithValues: store.librarySongs.map { ($0.song.id, $0.owner) })
+        XCTAssertEqual(owners["11111111-1111-1111-1111-111111111111"], .group("Riverside Church"), "a parked group's songs are listed too")
+        XCTAssertEqual(owners["wayfaring"], .starter)
+    }
+
+    func testTwoGroupsSurviveARelaunch() async throws {
+        let (_, store) = try await twoGroups()
+        let again = ChurchStore(directory: dir)
+        XCTAssertEqual(again.groups.map(\.church.name), store.groups.map(\.church.name))
+        XCTAssertNotNil(again.song("11111111-1111-1111-1111-111111111111"))
+    }
+
+    func testTheServerNoLongerListingAGroupTakesItOffThisDevice() async throws {
+        let (account, store) = try await twoGroups()
+        StubServer.routes["GET me"] = (200, user)
+        StubServer.routes["GET churches"] = (200, "[\(church)]")
+        StubServer.routes["GET churches/\(churchID)"] = (200, church)
+        await account.restore()
+        XCTAssertEqual(store.groups.map(\.church.name), ["Riverside Church"])
+        XCTAssertEqual(store.churchName, "Riverside Church")
+    }
+}

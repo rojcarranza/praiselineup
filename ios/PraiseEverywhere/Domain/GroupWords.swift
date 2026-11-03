@@ -44,3 +44,11 @@ extension AppSection {
         return switch self { case .sunday: words.homeTab; case .team: words.groupTab; default: title }
     }
 }
+
+extension AppSection {
+    /// The tab's name for this person right now: Practice and Groups for Just me, the group's words for one group, Lineup and Groups for two or more.
+    @MainActor func title(_ store: ChurchStore) -> String {
+        if store.hasSeveralGroups { return switch self { case .sunday: "Lineup"; case .team: "Groups"; default: title } }
+        return title(store.words, justMe: store.isJustMe)
+    }
+}

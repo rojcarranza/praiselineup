@@ -59,6 +59,7 @@ final class SyncEngine {
         do {
             try await flush()
             await account.refreshMembers()
+            await account.refreshGroups()
             try await pull()
             status = .idle
         } catch let error as APIError {

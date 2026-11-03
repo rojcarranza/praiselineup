@@ -139,6 +139,21 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden) // the design's plain circle, not a circle inside the bar's glass
             }
+            // A song of my own can be given to a group I lead: the group gets its own copy (PRD L).
+            if song.own == true, !store.groupsToAddTo.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        ForEach(store.groupsToAddTo) { group in
+                            Button(group.church.name) { store.copyToGroup(song.id, group: group.id) }
+                        }
+                    } label: {
+                        PEIcon(name: "users", size: 17, color: PEColor.textPrimary).frame(width: 34, height: 34)
+                            .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                    }
+                    .accessibilityLabel("Add to a group").accessibilityIdentifier("song-add-to-group")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             // The leader edits a church song in the song editor (piece 6); the starter hymns stay as charted.
             if store.isLeader && !song.starter {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -1,0 +1,282 @@
+import Foundation
+
+/// One group's rows while another group is open (PRD 6.2 L): its songs, dates, lineups, ready marks, feed and where the server stands.
+/// Dates of a parked group are refreshed by sync (`GET churches/{id}/sundays`), so Lineup lists them without opening the group.
+struct ParkedGroup: Codable {
+    var church: ChurchDTO
+    var teamID: UUID?
+    var teamName: String?
+    var members: [MemberDTO] = []
+    var inviteCode: String?
+    var songs: [Song] = []
+    var services: [Service]?
+    var lineups: [String: Lineup]?
+    var ready: Set<String> = []
+    var teamBpm: [String: Int] = [:]
+    var dismissedAnnouncement: String?
+    var team: TeamState?
+    var sync: SyncState?
+    var dates: [GroupDate] = []
+}
+
+/// One coming date of one group, as Lineup lists it.
+struct GroupDate: Codable, Hashable, Identifiable {
+    var id: String
+    var groupID: UUID
+    var date: Date
+    /// The part this person plays on that date, if they have one.
+    var myPart: String?
+}
+
+/// A group this person is in, open or parked.
+struct GroupInfo: Identifiable, Hashable {
+    var church: ChurchDTO
+    var members: Int
+    var myPart: String?
+    var isOpen: Bool
+    var id: UUID { church.id }
+    var words: GroupWords { GroupWords(kind: church.kind) }
+    /// "Band · 4 people · drums" or "Church · Sunday band · drums", as Groups lists it.
+    var summary: String {
+        let size = "\(members) \(members == 1 ? "person" : "people")"
+        return [church.kind == .band ? "Band" : "Church", size, myPart?.lowercased()].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// A date on Lineup with the group it belongs to.
+struct LineupDate: Identifiable, Hashable {
+    var group: GroupInfo
+    var date: GroupDate
+    var id: String { "\(group.id)-\(date.id)" }
+    var title: String { group.church.kind == .band ? "Gig" : "Sunday service" }
+    var kindTag: String { group.church.kind == .band ? "Band" : "Church" }
+    var subtitle: String { [group.church.name, date.myPart.map { "you: \($0.lowercased())" }].compactMap { $0 }.joined(separator: " · ") }
+}
+
+extension ChurchState {
+    /// Moves the open group's rows into `parked`, leaving the fields for the next group to fill. Songs this person made for themselves stay.
+    mutating func parkOpenGroup() {
+        guard let account, let church = account.church else { return }
+        var group = ParkedGroup(church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode)
+        group.songs = customSongs.filter { $0.own != true }
+        customSongs.removeAll { $0.own != true }
+        group.services = services; services = nil
+        group.lineups = lineups; lineups = nil
+        group.ready = ready; ready = []
+        group.teamBpm = teamBpm; teamBpm = [:]
+        group.dismissedAnnouncement = dismissedAnnouncement; dismissedAnnouncement = nil
+        group.team = team; team = TeamState()
+        group.sync = sync; sync = nil
+        group.dates = parked?[church.id.uuidString]?.dates ?? []
+        var all = parked ?? [:]
+        all[church.id.uuidString] = group
+        parked = all
+    }
+
+    /// Brings a parked group's rows back as the open group's.
+    mutating func unpark(_ id: UUID) {
+        guard let group = parked?[id.uuidString] else { return }
+        customSongs.removeAll { $0.own != true }
+        customSongs += group.songs
+        services = group.services
+        lineups = group.lineups
+        ready = group.ready
+        teamBpm = group.teamBpm
+        dismissedAnnouncement = group.dismissedAnnouncement
+        team = group.team ?? TeamState()
+        sync = group.sync
+        parked?[id.uuidString] = nil
+    }
+}
+
+extension ChurchStore {
+    /// Every group this person is in: the open one and the parked ones, by name.
+    var groups: [GroupInfo] {
+        var all: [GroupInfo] = []
+        if let account = state.account, let church = account.church {
+            all.append(GroupInfo(church: church, members: account.members.count, myPart: account.members.first { $0.userID == account.user.id }?.part, isOpen: true))
+        }
+        for group in (state.parked ?? [:]).values {
+            let me = state.account?.user.id
+            all.append(GroupInfo(church: group.church, members: group.members.count, myPart: group.members.first { $0.userID == me }?.part, isOpen: false))
+        }
+        return all.sorted { $0.church.name.localizedCaseInsensitiveCompare($1.church.name) == .orderedAscending }
+    }
+
+    /// Two or more groups: Lineup and Groups take the first and fourth tab (PRD 7.2).
+    var hasSeveralGroups: Bool { groups.count >= 2 }
+
+    /// Opens another group of this person's: the open one's rows park, this one's come back.
+    func open(group id: UUID) {
+        guard let account = state.account, account.church?.id != id, let group = state.parked?[id.uuidString] else { return }
+        setAccount(AccountSnapshot(user: account.user, church: group.church, teamID: group.teamID, teamName: group.teamName, members: group.members, inviteCode: group.inviteCode))
+    }
+
+    // MARK: Lineup
+
+    /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
+    func lineupDates(now: Date = .now) -> [LineupDate] {
+        let start = Calendar.current.startOfDay(for: now)
+        var all: [LineupDate] = []
+        for group in groups {
+            let dates: [GroupDate]
+            if group.isOpen {
+                dates = (state.services ?? []).map { GroupDate(id: $0.id, groupID: group.id, date: $0.date, myPart: myPart(in: $0)) }
+            } else {
+                dates = state.parked?[group.id.uuidString]?.dates ?? []
+            }
+            all += dates.filter { $0.date >= start }.map { LineupDate(group: group, date: $0) }
+        }
+        return all.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
+    }
+
+    private func myPart(in service: Service) -> String? {
+        let roles = service.roles(of: me.name).map(\.rawValue)
+        return roles.isEmpty ? nil : roles.joined(separator: " and ")
+    }
+
+    func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked?[id.uuidString]?.dates = dates } }
+
+    // MARK: Server's list
+
+    /// What `GET churches` says: a group the server no longer lists leaves this device; one it lists that this device has not seen is
+    /// parked empty until it is opened.
+    func reconcileGroups(_ churches: [ChurchDTO]) {
+        let ids = Set(churches.map(\.id))
+        mutate { state in
+            if let open = state.account?.church, !ids.contains(open.id) { state.forgetOpenGroup() }
+            for id in (state.parked ?? [:]).keys where UUID(uuidString: id).map({ !ids.contains($0) }) ?? true { state.parked?[id] = nil }
+            for church in churches {
+                if state.account?.church?.id == church.id { continue }
+                if state.parked?[church.id.uuidString] != nil { state.parked?[church.id.uuidString]?.church = church; continue }
+                var all = state.parked ?? [:]
+                all[church.id.uuidString] = ParkedGroup(church: church)
+                state.parked = all
+            }
+        }
+    }
+
+    /// This person left a group, or the server no longer lists it: its rows leave this device. Their own songs and settings stay.
+    func removeGroup(_ id: UUID) {
+        if state.account?.church?.id == id {
+            leaveSync()
+            mutate { $0.forgetOpenGroup() }
+            if let next = groups.first { open(group: next.id) }
+        } else {
+            mutate { $0.parked?[id.uuidString] = nil }
+        }
+    }
+}
+
+extension ChurchState {
+    /// The open group is gone from the server: its rows leave, and the account stays without a church.
+    mutating func forgetOpenGroup() {
+        guard account?.church != nil else { return }
+        customSongs.removeAll { sync?.songVersions[$0.id] != nil || $0.own != true }
+        services = nil; lineups = nil; ready = []; teamBpm = [:]; dismissedAnnouncement = nil
+        team = TeamState(posts: SampleTeam.posts(now: .now)); sync = nil
+        account?.church = nil; account?.teamID = nil; account?.teamName = nil; account?.members = []; account?.inviteCode = nil
+    }
+}
+
+// MARK: Library and Add song
+
+/// Where Add song puts a new song.
+enum AddTarget: Hashable { case mine, group(UUID) }
+
+/// Whose song a Library row is.
+enum LibraryOwner: Hashable {
+    case mine, starter
+    case group(String)
+
+    var tag: String? { switch self { case .mine: "Mine"; case .starter: nil; case .group(let name): name } }
+}
+
+struct LibrarySong: Identifiable {
+    var song: Song
+    var owner: LibraryOwner
+    var id: String { song.id }
+}
+
+extension ChurchStore {
+    /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
+    /// the group last saved them.
+    var librarySongs: [LibrarySong] {
+        let open = state.account?.church?.name ?? ""
+        var all = state.listedSongs.map { LibrarySong(song: $0, owner: $0.own == true ? .mine : $0.starter ? .starter : .group(open)) }
+        for group in (state.parked ?? [:]).values.sorted(by: { $0.church.name < $1.church.name }) {
+            all += group.songs.map { LibrarySong(song: $0, owner: .group(group.church.name)) }
+        }
+        return all
+    }
+
+    /// The groups a new song can go to: the ones this person leads, since only a leader adds to a group's library.
+    var groupsToAddTo: [GroupInfo] { groups.filter { $0.church.role.isLeader } }
+
+    /// Gives a group its own copy of a song of this person's (PRD L): the copy is the group's, and the original stays Mine.
+    @discardableResult
+    func copyToGroup(_ songID: String, group id: UUID) -> Song? {
+        guard let original = state.customSongs.first(where: { $0.id == songID && $0.own == true }) else { return nil }
+        let previous = addTarget
+        addTarget = .group(id)
+        defer { addTarget = previous }
+        var copy = original
+        copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
+        copy.own = nil
+        return add(copy) ? copy : nil
+    }
+}
+
+// MARK: Pictures and tests
+
+extension ChurchStore {
+    /// Ruth Jansen, a drummer in Riverside Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
+    /// one song in each group. PRD 7.9's story; `-peState groups=2` runs it.
+    func seedTwoGroups(now: Date = .now) {
+        let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
+        let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!, bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
+        let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!, bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
+        let calendar = Calendar.current
+        func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
+            let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
+            let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
+            let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+            return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
+        }
+        let riverside = ChurchDTO(id: churchID, name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        let sam = UUID(), anna = UUID()
+        let user = UserDTO(id: me, displayName: "Ruth Jansen", ageConfirmed16: true)
+        let churchMembers = [MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
+                             MemberDTO(userID: me, displayName: "Ruth Jansen", role: .member, teamIDs: [churchTeam], part: "Drums")]
+        let bandMembers = [MemberDTO(userID: sam, displayName: "Sam Mulder", role: .churchAdmin, teamIDs: [bandTeam], part: "Guitar"),
+                           MemberDTO(userID: UUID(), displayName: "Lotte Smit", role: .member, teamIDs: [bandTeam], part: "Vocals"),
+                           MemberDTO(userID: UUID(), displayName: "Bram de Wit", role: .member, teamIDs: [bandTeam], part: "Bass"),
+                           MemberDTO(userID: me, displayName: "Ruth Jansen", role: .member, teamIDs: [bandTeam], part: "Drums")]
+        let churchSong = Song(id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Thomas Chisholm", key: "D", time: "4/4", bpm: 72,
+                              chordPro: "{start_of_verse: Verse 1}\n[D]Great is Thy [G]faithfulness, O God my [D]Father\n{end_of_verse}")
+        let bandSong = Song(id: "22222222-2222-2222-2222-222222222222", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76,
+                            chordPro: "{start_of_verse: Verse 1}\nThere is a [Am]house in New [C]Orleans\n{end_of_verse}")
+        let mine = Song(id: "own-wayfaring", title: "Wayfaring Stranger (my version)", artist: "Traditional", key: "Em", time: "4/4", bpm: 72,
+                        chordPro: "{start_of_verse: Verse 1}\nI'm a [Em]poor wayfaring [Am]stranger\n{end_of_verse}", own: true)
+        var sync = SyncState(churchID: churchID)
+        sync.songVersions[churchSong.id] = 1
+        var band = ParkedGroup(church: wanderers, teamID: bandTeam, teamName: "The Wanderers", members: bandMembers)
+        band.songs = [bandSong]
+        band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: next(6, hour: 20, minute: 30), myPart: "Drums"),
+                      GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums"),
+                      GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums")]
+        band.sync = SyncState(churchID: bandID)
+        band.sync?.songVersions[bandSong.id] = 1
+        let sundays = [Service(id: "sun-1", date: next(1, hour: 10), assignments: ["Drums": "Ruth Jansen"]),
+                       Service(id: "sun-2", date: next(1, hour: 10, weeks: 1))]
+        mutate {
+            $0.justMe = true
+            $0.account = AccountSnapshot(user: user, church: riverside, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
+            $0.customSongs = [churchSong, mine]
+            $0.sync = sync
+            $0.services = sundays
+            $0.parked = [bandID.uuidString: band]
+        }
+    }
+}

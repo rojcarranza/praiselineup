@@ -13,7 +13,7 @@ struct PhoneShell: View {
     var body: some View {
         TabView(selection: $section) {
             ForEach(AppSection.tabs) { s in
-                Tab(s.title(store.words, justMe: store.isJustMe), systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
+                Tab(s.title(store), systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
                     if s == .library {
                         NavigationStack(path: $libraryPath) {
                             LibraryScreen { libraryPath.append($0) }
@@ -27,6 +27,8 @@ struct PhoneShell: View {
                                     }
                                 }
                         }
+                    } else if s == .sunday && store.hasSeveralGroups {
+                        LineupTab(onStage: onStage)
                     } else if s == .sunday && store.isJustMe {
                         NavigationStack(path: $sundayNav) {
                             PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups)
@@ -65,6 +67,8 @@ struct PhoneShell: View {
                         }
                     } else if s == .tools {
                         NavigationStack { ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome) }
+                    } else if s == .team && store.hasSeveralGroups {
+                        GroupsTab(onGroups: onGroups)
                     } else if s == .team && store.isJustMe {
                         NavigationStack { JustMeGroupsScreen(onGroups: onGroups) }
                     } else if s == .team {
@@ -138,6 +142,20 @@ struct PadShell: View {
                         if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
                     }
                 }
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else if section == .sunday && store.hasSeveralGroups {
+            NavigationSplitView {
+                PadSidebar(section: $section)
+            } detail: {
+                LineupTab(onStage: onStage)
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else if section == .team && store.hasSeveralGroups {
+            NavigationSplitView {
+                PadSidebar(section: $section)
+            } detail: {
+                GroupsTab(onGroups: onGroups)
             }
             .navigationSplitViewStyle(.balanced)
         } else if section == .sunday && !store.isJustMe {
@@ -252,7 +270,7 @@ struct PadSidebar: View {
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
     /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
     @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
-        let title = Text(s.title(store.words, justMe: store.isJustMe)).peText(.body)
+        let title = Text(s.title(store)).peText(.body)
         let icon = PEIcon(name: s.icon, size: 20)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PESpace.s3) { icon; title }
