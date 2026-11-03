@@ -103,7 +103,7 @@ final class SongEditorTests: XCTestCase {
         var checked = 0
         for name in names.filter({ $0.lowercased().hasSuffix(".pdf") }).sorted() {
             let reading = SongSelectPDF.read(url: folder.appendingPathComponent(name))
-            guard reading.isComplete, let song = SongImport.song(from: reading) else { continue }
+            guard reading.isComplete, reading.isSongSelectLayout, let song = SongImport.song(from: reading) else { continue }
             let draft = SongEditorDraft(song: song)
             XCTAssertTrue(draft.isComplete, "\(reading.fileName): the credits did not fill from the import")
             XCTAssertFalse(draft.text.contains("{ccli"), "\(reading.fileName): a directive stayed in the chart")

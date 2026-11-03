@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 // selectable text become songs after a review. A song with a CCLI number is one song however many files hold it.
 
 enum ImportFileKind: String {
-    case songSelectPDF, chordPro, document, unknown
+    case songSelectPDF, chordPro, document, picture, unknown
 }
 
 /// One file as the review list shows it: what was read, what stopped a complete reading, and the song it would save.
@@ -55,9 +55,9 @@ enum SongImport {
     static let chordProExtensions: Set<String> = ["cho", "chopro", "crd", "chordpro", "pro", "txt", "text", "onsong"]
     /// Word and RTF files, read for their text.
     static let documentExtensions: Set<String> = ["rtf", "rtfd", "docx"]
-    /// What the file picker offers: PDFs, text, Word and RTF files, ChordPro and OnSong (Info.plist declares the type) and whole folders.
+    /// What the file picker offers: PDFs, pictures, text, Word and RTF files, ChordPro and OnSong (Info.plist declares the type) and whole folders.
     static var contentTypes: [UTType] {
-        [.pdf, .folder, .plainText, .rtf, UTType(importedAs: "org.chordpro.chordpro")]
+        [.pdf, .folder, .plainText, .rtf, .image, UTType(importedAs: "org.chordpro.chordpro")]
             + ["org.openxmlformats.wordprocessingml.document"].compactMap { UTType($0) }
     }
 
@@ -79,7 +79,7 @@ enum SongImport {
             let scoped = group.root.startAccessingSecurityScopedResource()
             defer { if scoped { group.root.stopAccessingSecurityScopedResource() } }
             for file in group.files {
-                candidates.append(candidate(for: file))
+                autoreleasepool { candidates.append(candidate(for: file)) }
                 done += 1
                 progress?(done, total)
             }
@@ -92,6 +92,7 @@ enum SongImport {
         if SongSelectPDF.fileExtensions.contains(ext) { return .songSelectPDF }
         if chordProExtensions.contains(ext) { return .chordPro }
         if documentExtensions.contains(ext) { return .document }
+        if PictureSheet.imageExtensions.contains(ext) { return .picture }
         return .unknown
     }
 
@@ -100,17 +101,34 @@ enum SongImport {
         switch kind(of: url) {
         case .songSelectPDF:
             let reading = SongSelectPDF.read(url: url)
-            // A sheet that never mentions CCLI or SongSelect is any other chord sheet: its text goes through the same reader as a pasted one.
-            if reading.pageCount > 0, let text = PDFDocument(url: url)?.string,
-               text.range(of: "CCLI|SongSelect", options: [.regularExpression, .caseInsensitive]) == nil {
-                return textCandidate(url: url, kind: .songSelectPDF, text: text, emptyProblem: "No text to read; the pages may be pictures")
+            let text = reading.pageCount > 0 ? PDFDocument(url: url)?.string : nil
+            // A PDF whose pages are pictures has no text layer: the words and chords are read off the pictures.
+            if reading.pageCount > 0, reading.sections.isEmpty, text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
+                return pictureCandidate(url: url, text: PictureSheet.text(pdf: url))
+            }
+            // A sheet with no SongSelect "CCLI Song #" footer (it may quote a bare "CCLI #" licence line) is any other chord sheet:
+            // its text goes through the same reader as a pasted one. A SongSelect sheet whose key line fails still keeps its CCLI number.
+            if reading.ccliNumber == nil, let text {
+                // Some viewers print a bare "Page 1" first line; it is not the song's title.
+                let sheet = text.replacingOccurrences(of: #"\A\s*Page \d+[ \t]*\n"#, with: "", options: .regularExpression)
+                return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: "No text to read; the pages may be pictures")
             }
             return candidate(from: reading, url: url)
+        case .picture:
+            return pictureCandidate(url: url, text: PictureSheet.text(image: url))
         case .chordPro, .document:
             return chordProCandidate(url: url)
         case .unknown:
-            return ImportCandidate(url: url, kind: .unknown, problems: ["Not a chord sheet the app can read (PDF, ChordPro, OnSong, text, Word or RTF)"])
+            return ImportCandidate(url: url, kind: .unknown, problems: ["Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)"])
         }
+    }
+
+    /// A picture of a chord sheet, read through the same reader as a pasted one; the review names it when nothing could be recognised.
+    private static func pictureCandidate(url: URL, text: String?) -> ImportCandidate {
+        guard let text else {
+            return ImportCandidate(url: url, kind: kind(of: url), problems: ["No text recognised; the picture may be too small or blurred to read"])
+        }
+        return textCandidate(url: url, kind: kind(of: url), text: text, emptyProblem: "No text recognised in the picture")
     }
 
     static func candidate(from reading: SongSelectReading, url: URL) -> ImportCandidate {
@@ -218,12 +236,18 @@ enum SongImport {
             c.problems.append(emptyProblem)
             return c
         }
-        let chart = ChordPro.parse(ChordsAboveWords.convert(chordProText(from: text)).chordPro)
-        let title = chart.title ?? chart.meta["subtitle"]
+        var chart = ChordPro.parse(ChordsAboveWords.convert(chordProText(from: text)).chordPro)
+        // A sheet with no title takes it from the file name.
+        let fileTitle = url.deletingPathExtension().lastPathComponent.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = chart.title ?? chart.meta["subtitle"] ?? (fileTitle.isEmpty ? nil : fileTitle)
         c.title = title
+        if chart.title == nil, let title { chart.meta["title"] = title }
         let writers = [chart.meta["artist"], chart.meta["composer"], chart.meta["lyricist"]].compactMap { $0 }
         c.writers = writers
-        c.key = chart.key ?? chart.chords.first.flatMap { Chord.parse($0)?.root.name(ascii: true) }
+        // The sheet may say its key in words ("Key of G", "Key - C | Tempo - 62"); otherwise the first chord stands for it.
+        let saidKey = text.range(of: #"\b(?i:key)\s*(?:of|[-:–])\s*([A-G][#b♯♭]?m?)(?![A-Za-z0-9])"#, options: .regularExpression)
+            .flatMap { text[$0].range(of: #"[A-G][#b♯♭]?m?\s*$"#, options: .regularExpression).map { String(text[$0]).trimmingCharacters(in: .whitespaces) } }
+        c.key = chart.key ?? saidKey ?? chart.chords.first.flatMap { Chord.parse($0)?.root.name(ascii: true) }
         c.tempo = chart.meta["tempo"].flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
         c.time = chart.meta["time"]
         c.ccliNumber = chart.meta["ccli"].map { $0.filter(\.isNumber) }.flatMap { $0.isEmpty ? nil : $0 }
