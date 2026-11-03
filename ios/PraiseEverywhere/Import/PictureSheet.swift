@@ -4,140 +4,591 @@ import ImageIO
 import PDFKit
 import Vision
 
-/// Reads a chord sheet that is a picture (a scanned or screenshot PDF, or a photo file): the recognised words keep the place
-/// they have on the page, so the chords stay above the words they belong to, and the result goes through the same reader as
-/// a pasted chords-above-words chart. Pages with two columns are read one column after the other.
+/// Reads a chord sheet that is a picture (a picture-only PDF, a photo file or a photo from Photos). Apple's on-device text
+/// recognition gives every word its box on the page; the words go back on lines and columns, small marks the first look left
+/// unread are looked at again, and the chart is built with the same line kinds and chord placement as a SongSelect PDF.
+/// Nothing leaves the phone and nothing is kept: the picture is read where it is and only the chart text is saved.
 enum PictureSheet {
     static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "heif", "tif", "tiff"]
 
-    /// One recognised piece of text with its box on the page, y measured from the top, all in points of the page.
-    struct Piece: Hashable {
+    /// The longest side, in pixels, a picture is read at; a bigger photo is scaled down first.
+    static let readSize = 3200
+
+    /// One recognised line: every letter with the left and right edge of its word spread over it, in pixels, y from the top.
+    struct Line {
         var text: String
+        var letters: [Letter]
+        var minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat
+        var confidence: Float
+        /// Each word with its own box. A tall observation can hold two lines of writing (chords written above the words), and the
+        /// words' boxes say which line each belongs to.
+        var words: [(text: String, rect: CGRect)] = []
+        /// True for text read in a second look at ink the first look left, matched to a chord or changed by a repair; the check page marks it.
+        var reread = false
+        /// What the line covers on the page: its words' boxes, which hug slanted writing closer than the line's own box.
+        var covered: [CGRect] { words.isEmpty ? [CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)] : words.map { $0.rect.insetBy(dx: -$0.rect.height * 0.3, dy: -$0.rect.height * 0.1) } }
+    }
+
+    struct Letter {
+        var char: Character
         var minX: CGFloat
         var maxX: CGFloat
-        var minY: CGFloat
-        var height: CGFloat
     }
 
-    /// The text of a PDF whose pages are pictures, or nil when no text could be recognised.
-    static func text(pdf url: URL) -> String? {
+    /// What a picture holds as a chart: the sections, the title and key it says, and which chords the reader was unsure of.
+    struct Reading {
+        var sections: [ChartSectionModel] = []
+        var title: String?
+        var key: String?
+        /// Positions (in reading order) of the chords the reader was unsure of; the check page marks them.
+        var unsureChords: Set<Int> = []
+        /// The pages as small pictures for the check page; never saved.
+        var previews: [CGImage] = []
+        var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
+    }
+
+    // MARK: Entry points
+
+    /// The chart of a PDF whose pages are pictures, or nil when no text could be recognised.
+    static func read(pdf url: URL) -> Reading? {
         guard let document = PDFDocument(url: url), document.pageCount > 0 else { return nil }
-        var pages: [String] = []
+        var pages: [(lines: [Line], size: CGSize)] = []
+        var previews: [CGImage] = []
         for index in 0..<document.pageCount {
             guard let page = document.page(at: index), let image = render(page) else { continue }
-            let pieces = recognise(image)
-            let text = layout(pieces)
-            if !text.isEmpty { pages.append(text) }
+            pages.append((readLines(image), CGSize(width: image.width, height: image.height)))
+            if let small = preview(image) { previews.append(small) }
         }
-        return pages.isEmpty ? nil : pages.joined(separator: "\n\n")
+        return chart(pages: pages, previews: previews)
     }
 
-    /// The text of a picture file, or nil when no text could be recognised.
-    static func text(image url: URL) -> String? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let raw = (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1
-        let text = layout(recognise(image, orientation: CGImagePropertyOrientation(rawValue: raw) ?? .up))
-        return text.isEmpty ? nil : text
+    /// The chart of a picture file, or nil when no text could be recognised.
+    static func read(image url: URL) -> Reading? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return read(source: source)
+    }
+
+    /// The chart of a picture held in memory (a photo from Photos), or nil when no text could be recognised.
+    static func read(imageData data: Data) -> Reading? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return read(source: source)
+    }
+
+    private static func read(source: CGImageSource) -> Reading? {
+        // The thumbnail is upright whatever the camera's orientation and no bigger than the size the reader works at.
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: readSize]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return chart(pages: [(readLines(image), CGSize(width: image.width, height: image.height))], previews: preview(image).map { [$0] } ?? [])
     }
 
     /// A page drawn at about 3 times its size, white behind it, so small chords are sharp enough to recognise.
     private static func render(_ page: PDFPage) -> CGImage? {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return nil }
-        let scale: CGFloat = min(3, 4000 / max(box.width, box.height))
+        let scale: CGFloat = min(4, CGFloat(readSize) / max(box.width, box.height))
         let width = Int(box.width * scale), height = Int(box.height * scale)
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -box.minX, y: -box.minY)
         page.draw(with: .mediaBox, to: context)
         return context.makeImage()
     }
 
-    private static func recognise(_ image: CGImage, orientation: CGImagePropertyOrientation = .up) -> [Piece] {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false // chord names and lyrics' own spellings are not words to correct
-        guard (try? VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:]).perform([request])) != nil else { return [] }
-        let turned = orientation.rawValue >= 5 // Vision reports boxes on the upright image, whose sides swap for sideways ones
-        let width = CGFloat(turned ? image.height : image.width), height = CGFloat(turned ? image.width : image.height)
-        return (request.results ?? []).compactMap { observation in
+    /// The page as a picture of at most 1400 pixels, for the check page.
+    private static func preview(_ image: CGImage) -> CGImage? {
+        let scale = min(1, 1400 / CGFloat(max(image.width, image.height)))
+        let width = max(1, Int(CGFloat(image.width) * scale)), height = max(1, Int(CGFloat(image.height) * scale))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
+    }
+
+    // MARK: Recognition
+
+    /// The lines of one page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
+    static func readLines(_ image: CGImage) -> [Line] {
+        var lines = recognise(image)
+        guard !lines.isEmpty else { return [] }
+        lines += tiledLines(image, known: lines)
+        let ink = Ink(image)
+        let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
+        for cluster in unread {
+            let pad = Int(cluster.height)
+            guard let piece = crop(image, cluster, pad: pad) else { continue }
+            let got = recognise(piece)
+            for var line in got {
+                // Back to page pixels: the crop is the cluster with a margin of `pad` all round.
+                line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + cluster.minX - CGFloat(pad), maxX: $0.maxX + cluster.minX - CGFloat(pad)) }
+                line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: cluster.minX - CGFloat(pad), dy: cluster.minY - CGFloat(pad))) }
+                line.minX += cluster.minX - CGFloat(pad); line.maxX += cluster.minX - CGFloat(pad)
+                line.minY += cluster.minY - CGFloat(pad); line.maxY += cluster.minY - CGFloat(pad)
+                line.reread = true
+                lines.append(line)
+            }
+        }
+        lines += ink.matchLoneMarks(lines: lines)
+        return droppingEchoes(lines)
+    }
+
+    /// A second look can read the same mark the first look read, its box having missed the ink a little; a reread single chord
+    /// beside the same chord on the same row is that echo, not another chord.
+    private static func droppingEchoes(_ lines: [Line]) -> [Line] {
+        return lines.enumerated().filter { index, line in
+            guard line.reread, line.words.count <= 1, line.text.count <= 6, SongSelectPDF.isChord(line.text) else { return true }
+            let height = line.maxY - line.minY
+            return !lines.enumerated().contains { otherIndex, other in
+                otherIndex != index && (other.reread == false || other.text.contains(" ")) &&
+                other.text.split(separator: " ").contains(Substring(line.text))
+                    && other.minX - line.maxX < height * 2 && line.minX - other.maxX < height * 2
+                    && min(other.maxY, line.maxY) - max(other.minY, line.minY) > height * 0.5
+            }
+        }.map(\.element)
+    }
+
+    /// The page read again in six overlapping tiles, each blown up to the reader's full size, so small and handwritten marks it passed
+    /// over on the whole page are found; only what overlaps nothing already read is kept.
+    private static func tiledLines(_ image: CGImage, known: [Line]) -> [Line] {
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        var kept: [Line] = []
+        var covered = known.flatMap(\.covered)
+        let columns = 2, rows = 3, overlap: CGFloat = 0.12
+        for row in 0..<rows { for column in 0..<columns {
+            let x0 = max(0, width * (CGFloat(column) / CGFloat(columns) - overlap / 2)), x1 = min(width, width * (CGFloat(column + 1) / CGFloat(columns) + overlap / 2))
+            let y0 = max(0, height * (CGFloat(row) / CGFloat(rows) - overlap / 2)), y1 = min(height, height * (CGFloat(row + 1) / CGFloat(rows) + overlap / 2))
+            let tile = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).integral
+            guard let piece = image.cropping(to: tile) else { continue }
+            for var line in recognise(piece) {
+                line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + tile.minX, maxX: $0.maxX + tile.minX) }
+                line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: tile.minX, dy: tile.minY)) }
+                line.minX += tile.minX; line.maxX += tile.minX; line.minY += tile.minY; line.maxY += tile.minY
+                // Kept only when no word of it sits on something already read.
+                let mine = line.words.map(\.rect)
+                let overlapping = mine.filter { word in covered.contains { $0.intersection(word).area > 0.3 * word.area } }.count
+                guard !mine.isEmpty, overlapping == 0 else { continue }
+                kept.append(line)
+                covered += mine
+            }
+        } }
+        return kept
+    }
+
+    /// Lines with the box of each word. The text is read with the minimum text height lowered to nothing, so the small chords above the
+    /// words are read too; the older request class reads fewer of them.
+    private static func recognise(_ image: CGImage) -> [Line] {
+        let observations = blocking { () async -> [RecognizedTextObservation] in
+            var request = RecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false // chord names and lyrics' own spellings are not words to correct
+            request.automaticallyDetectsLanguage = false
+            request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
+            request.minimumTextHeightFraction = 0
+            return (try? await request.perform(on: image)) ?? []
+        }
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        return observations.compactMap { observation -> Line? in
             guard let candidate = observation.topCandidates(1).first else { return nil }
-            let box = observation.boundingBox // normalised, origin bottom left
-            return Piece(text: candidate.string, minX: box.minX * width, maxX: box.maxX * width,
-                         minY: (1 - box.maxY) * height, height: box.height * height)
-        }
-    }
-
-    /// Puts the pieces back on lines and columns of a monospaced page: one character wide is what the pieces average.
-    static func layout(_ pieces: [Piece]) -> String {
-        let pieces = pieces.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
-        guard !pieces.isEmpty else { return "" }
-        let widths = pieces.compactMap { piece -> CGFloat? in
-            let count = piece.text.count
-            return count >= 4 ? (piece.maxX - piece.minX) / CGFloat(count) : nil
-        }.sorted()
-        let character = widths.isEmpty ? 10 : widths[widths.count / 2]
-        let heights = pieces.map(\.height).sorted()
-        let lineHeight = heights[heights.count / 2]
-
-        var out: [String] = []
-        for column in columns(of: pieces, character: character) {
-            for line in lines(of: column, lineHeight: lineHeight) {
-                var text = ""
-                for piece in line.sorted(by: { $0.minX < $1.minX }) {
-                    let at = Int(((piece.minX - column.map(\.minX).min()!) / character).rounded())
-                    if text.count < at { text += String(repeating: " ", count: at - text.count) }
-                    else if !text.isEmpty, !text.hasSuffix(" ") { text += " " }
-                    text += piece.text
+            let text = candidate.string
+            var letters: [Letter] = []
+            var words: [(text: String, rect: CGRect)] = []
+            var index = text.startIndex
+            while index < text.endIndex {
+                if text[index] == " " { letters.append(Letter(char: " ", minX: -1, maxX: -1)); index = text.index(after: index); continue }
+                var end = index
+                while end < text.endIndex, text[end] != " " { end = text.index(after: end) }
+                let word = text[index..<end]
+                // A letter's own box comes back as its word's or line's box; the word's is reliable, so its letters share it equally.
+                if let box = candidate.boundingBox(for: index..<end)?.boundingBox.cgRect {
+                    words.append((String(word), CGRect(x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height)))
+                    let minX = box.minX * width, step = box.width * width / CGFloat(word.count)
+                    for (k, char) in word.enumerated() { letters.append(Letter(char: char, minX: minX + step * CGFloat(k), maxX: minX + step * CGFloat(k + 1))) }
                 }
-                out.append(text)
+                index = end
             }
-            out.append("")
+            let box = observation.boundingBox.cgRect // normalised, origin bottom left
+            return Line(text: text, letters: letters, minX: box.minX * width, maxX: box.maxX * width,
+                        minY: (1 - box.maxY) * height, maxY: (1 - box.minY) * height, confidence: candidate.confidence, words: words)
         }
-        return out.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Two columns when a gap about as wide as a few characters runs the full height between the left pieces and the right ones;
-    /// the gap is found among the pieces that start right of the page's middle.
-    private static func columns(of pieces: [Piece], character: CGFloat) -> [[Piece]] {
-        let minX = pieces.map(\.minX).min()!, maxX = pieces.map(\.maxX).max()!
-        guard maxX - minX > character * 40 else { return [pieces] }
-        let mid = (minX + maxX) / 2
-        // A right column starts where several pieces share a left edge near the middle and at most a title line crosses it.
-        let starts = pieces.map(\.minX).filter { $0 > mid - character * 8 && $0 < mid + character * 8 }.sorted()
-        var clusters: [(x: CGFloat, count: Int)] = []
-        for x in starts {
-            if let last = clusters.last, x - last.x <= character * 1.2 { clusters[clusters.count - 1].count += 1 } else { clusters.append((x, 1)) }
-        }
-        for cluster in clusters where cluster.count >= 4 {
-            let boundary = cluster.x - character * 0.5
-            // A title above the columns may run across the gap; it stays with the left column, which is read first.
-            let crossing = pieces.filter { $0.minX < boundary - character && $0.maxX > boundary + character }
-            if crossing.count <= 3 {
-                let left = pieces.filter { $0.minX < boundary }, right = pieces.filter { $0.minX >= boundary }
-                if left.count >= 4, right.count >= 4 { return [left, right] }
-            }
-        }
-        return [pieces]
+    /// Runs an async job to its end on the thread that asks; the reader is only ever called off the main thread or in tests.
+    private static func blocking<T: Sendable>(_ job: @escaping @Sendable () async -> T) -> T {
+        let box = Box<T>()
+        let done = DispatchSemaphore(value: 0)
+        Task.detached(priority: .userInitiated) { box.value = await job(); done.signal() }
+        done.wait()
+        return box.value!
     }
 
-    /// Pieces whose vertical middles sit within half a line height make one line, read top to bottom.
-    private static func lines(of pieces: [Piece], lineHeight: CGFloat) -> [[Piece]] {
-        var lines: [[Piece]] = []
-        var middles: [CGFloat] = []
-        for piece in pieces.sorted(by: { $0.minY < $1.minY }) {
-            let middle = piece.minY + piece.height / 2
-            if let last = middles.last, abs(middle - last) < lineHeight * 0.5 {
-                lines[lines.count - 1].append(piece)
-                middles[middles.count - 1] = (last + middle) / 2
+    private final class Box<T>: @unchecked Sendable { var value: T? }
+
+    private static func crop(_ image: CGImage, _ rect: CGRect, pad: Int) -> CGImage? {
+        guard let piece = image.cropping(to: rect) else { return nil }
+        let width = Int(rect.width) + 2 * pad, height = Int(rect.height) + 2 * pad
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(piece, in: CGRect(x: pad, y: pad, width: Int(rect.width), height: Int(rect.height)))
+        return context.makeImage()
+    }
+
+    // MARK: Chart
+
+    /// Runs, lines, columns and chord placement as the SongSelect PDF reader does them, on the recognised lines of every page.
+    static func chart(pages: [(lines: [Line], size: CGSize)], previews: [CGImage]) -> Reading? {
+        var builder = SongSelectPDF.ChartBuilder()
+        var reading = Reading(previews: previews)
+        var chordOrder = 0
+        var unsureOrder: Set<Int> = []
+        for (pageIndex, page) in pages.enumerated() {
+            guard page.size.width > 0 else { continue }
+            let scale = 612 / page.size.width
+            let pageHeight = page.size.height * scale
+            let lines = exploded(page.lines).map { repaired($0) }
+            var runs = lines.flatMap { runs(of: $0, scale: scale, pageHeight: pageHeight) }
+            runs.removeAll { isPageNumber($0.text) }
+            guard !runs.isEmpty else { continue }
+            let sizes = runs.map(\.size).sorted()
+            let typical = sizes[sizes.count / 2]
+            let rows = rows(of: runs)
+            var columns = [rows]
+            if let boundary = columnBoundary(runs) {
+                columns = [rows.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty }, rows.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty }]
+            }
+            var started = pageIndex > 0 || false // the rows above the first section name or chord row are the sheet's heading
+            for column in columns {
+                for row in column {
+                    let text = SongSelectPDF.joined(row).trimmingCharacters(in: CharacterSet(charactersIn: "[]J "))
+                    var kind = SongSelectPDF.classify(row, bodyHasBold: false)
+                    if case .label = kind { kind = .lyrics }
+                    if ChordsAboveWords.isLabel(text) || text.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
+                        kind = .label(SongSelectPDF.sectionTitle(text))
+                    }
+                    // Handwriting leaves a stray mark or two on a row of chords: a row that is mostly chords is a chord row, and
+                    // the marks that are no chord are left out. Its chords are marked for the check page.
+                    var trimmed = false
+                    if case .lyrics = kind {
+                        let tokens = SongSelectPDF.tokens(of: row)
+                        let chords = tokens.filter { SongSelectPDF.isChord($0.text) }
+                        if chords.count >= 2, chords.count * 10 >= tokens.count * 6 { kind = .chords(chords); trimmed = true }
+                    }
+                    let size = row.first?.size ?? typical, y = row.first?.minY ?? 0
+                    switch kind {
+                    case .label(let name):
+                        started = true
+                        builder.label(name)
+                    case .chords(let tokens):
+                        started = true
+                        builder.chords(tokens, size: size, y: y)
+                        let unsure = trimmed || row.contains { $0.isUnsure }
+                        for _ in tokens { if unsure { unsureOrder.insert(chordOrder) }; chordOrder += 1 }
+                    case .lyrics:
+                        if let said = keyLine(text) {
+                            reading.key = said
+                        } else if !started {
+                            // The top line of the sheet, before any chord or section name, is its title; the rest of the heading is dropped.
+                            if reading.title == nil, pageIndex == 0 { reading.title = text }
+                        } else {
+                            builder.lyrics(SongSelectPDF.mergedGlyphs(row), size: size, y: y)
+                        }
+                    }
+                }
+            }
+        }
+        reading.sections = builder.finish()
+        guard reading.chordCount > 0 || !reading.sections.isEmpty else { return nil }
+        // Marks follow the chords in reading order; when the count differs the marks cannot be trusted and none are shown.
+        reading.unsureChords = reading.chordCount == chordOrder ? unsureOrder : []
+        return reading
+    }
+
+    /// An observation about twice as tall as the usual line holds two lines of writing, such as chords written above the words;
+    /// it becomes one line per word so each word goes to the line its own box sits on.
+    static func exploded(_ lines: [Line]) -> [Line] {
+        let heights = lines.map { $0.maxY - $0.minY }.sorted()
+        guard !heights.isEmpty else { return lines }
+        let usual = heights[heights.count / 2]
+        return lines.flatMap { line -> [Line] in
+            guard line.maxY - line.minY > usual * 1.4, line.words.count > 1 else { return [line] }
+            return line.words.map { word in
+                var piece = Line(text: word.text, letters: [], minX: word.rect.minX, maxX: word.rect.maxX, minY: word.rect.minY, maxY: word.rect.maxY,
+                                 confidence: line.confidence, reread: line.reread)
+                let step = word.rect.width / CGFloat(word.text.count)
+                piece.letters = word.text.enumerated().map { Letter(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1)) }
+                piece.words = [word]
+                return piece
+            }
+        }
+    }
+
+    /// "Key - C", "Key of G" or "Key: Am" on a line of its own.
+    private static func keyLine(_ text: String) -> String? {
+        guard let match = text.range(of: #"^(?i:key)\s*(?:of|[-:–])?\s*([A-G][#b♯♭]?m?)\s*$"#, options: .regularExpression) else { return nil }
+        return text[match].range(of: #"[A-G][#b♯♭]?m?\s*$"#, options: .regularExpression).map { String(text[$0]).trimmingCharacters(in: .whitespaces) }
+    }
+
+    private static func isPageNumber(_ text: String) -> Bool {
+        text.range(of: #"^(?i:page)\s*\d+(\s*(/|of)\s*\d+)?$"#, options: .regularExpression) != nil
+    }
+
+    /// Chord rows read by eye wobble a little: a bar for a slash, a joined pair of chords, a "b" or "#" kept apart.
+    /// Only a token that is no chord yet and becomes one (or two) is changed, and the line is marked unsure.
+    private static func repaired(_ line: Line) -> Line {
+        let tokens = line.text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard tokens.count >= 1, tokens.count <= 12 else { return line }
+        let fixed = tokens.flatMap { repairedToken($0) }
+        let chordish = fixed.filter { SongSelectPDF.isChord($0) }
+        guard chordish.count * 2 > fixed.count, fixed != tokens else { return line }
+        return rebuilt(line, tokens: fixed)
+    }
+
+    /// One token that is no chord, as the chord or chords it was most likely meant to be; the token itself when no safe reading exists.
+    static func repairedToken(_ token: String) -> [String] {
+        // A capital M after a bare root is a handwritten minor: "DM" for "Dm". "CM7" stays a major seventh.
+        if token.range(of: #"^[A-G][#b]?M$"#, options: .regularExpression) != nil { return [String(token.dropLast()) + "m"] }
+        if SongSelectPDF.isChord(token) { return [token] }
+        // A bar, I or l read for a slash: "A|C#", "AIC#".
+        let slashed = token.replacingOccurrences(of: #"(?<=[A-G0-9#b])[|Il\\](?=[A-G])"#, with: "/", options: .regularExpression)
+        if slashed != token, SongSelectPDF.isChord(slashed) { return [slashed] }
+        // Chords written without a space: "CD", "CDG". Only a token with exactly one way to cut it into chords is cut.
+        var ways: [Int: [[String]]] = [token.count: [[]]]
+        let letters = Array(token)
+        for start in stride(from: letters.count - 1, through: 0, by: -1) {
+            var found: [[String]] = []
+            for end in (start + 1)...letters.count {
+                let piece = String(letters[start..<end])
+                guard letters[start].isUppercase, SongSelectPDF.isChord(piece), let rest = ways[end] else { continue }
+                found += rest.map { [piece] + $0 }
+            }
+            ways[start] = found
+        }
+        if let cuts = ways[0], cuts.count == 1, cuts[0].count >= 2 { return cuts[0] }
+        return [token]
+    }
+
+    /// The line with its words replaced and spaced over the same box, letters spread evenly over the box of each word.
+    private static func rebuilt(_ line: Line, tokens: [String]) -> Line {
+        var out = line
+        let words = line.text.split(separator: " ", omittingEmptySubsequences: true).count
+        // The words keep their boxes when the count holds; a split word shares its old box between its two chords.
+        var boxes: [(CGFloat, CGFloat)] = []
+        var start = line.letters.startIndex
+        while start < line.letters.endIndex {
+            if line.letters[start].char == " " { start += 1; continue }
+            var end = start
+            while end < line.letters.endIndex, line.letters[end].char != " " { end += 1 }
+            boxes.append((line.letters[start].minX, line.letters[end - 1].maxX))
+            start = end
+        }
+        guard boxes.count == words else { return line }
+        var letters: [Letter] = []
+        var number = 0
+        for (index, original) in line.text.split(separator: " ", omittingEmptySubsequences: true).enumerated() {
+            let pieces = repairedToken(String(original))
+            let (lo, hi) = boxes[index]
+            let total = pieces.reduce(0) { $0 + $1.count }
+            var at = lo
+            for piece in pieces {
+                if number > 0 { letters.append(Letter(char: " ", minX: -1, maxX: -1)) }
+                number += 1
+                let share = (hi - lo) * CGFloat(piece.count) / CGFloat(max(1, total))
+                let step = share / CGFloat(piece.count)
+                for (k, char) in piece.enumerated() { letters.append(Letter(char: char, minX: at + step * CGFloat(k), maxX: at + step * CGFloat(k + 1))) }
+                at += share
+            }
+        }
+        out.letters = letters
+        out.text = tokens.joined(separator: " ")
+        out.reread = true
+        return out
+    }
+
+    /// One recognised line as runs: split where the gap between letters is wider than a letter or so, so a chord row of
+    /// "G/B      C" is two runs at their own places, as a PDF draws them. Points of a 612-wide page, y up.
+    private static func runs(of line: Line, scale: CGFloat, pageHeight: CGFloat) -> [SongSelectPDF.Run] {
+        // A space has no box of its own: it sits between the letters around it.
+        var points: [(char: String, minX: CGFloat, maxX: CGFloat)] = []
+        for (i, letter) in line.letters.enumerated() {
+            if letter.char == " " {
+                let left = points.last?.maxX ?? line.minX * scale
+                let right = line.letters[(i + 1)...].first { $0.char != " " }.map { $0.minX * scale } ?? left
+                points.append((" ", left, max(left, right)))
             } else {
-                lines.append([piece])
-                middles.append(middle)
+                points.append((String(letter.char), letter.minX * scale, letter.maxX * scale))
             }
         }
-        return lines
+        let size = (line.maxY - line.minY) * scale
+        var label = line.text.trimmingCharacters(in: .whitespaces)
+        if label.hasPrefix("["), label.hasSuffix("]") || label.hasSuffix("J") { label = String(label.dropFirst().dropLast()) } // "[Chorus]"; a bracket can read as J
+        let minY = pageHeight - line.maxY * scale
+        let unsure = line.confidence < 0.5 || line.reread
+        var out: [SongSelectPDF.Run] = []
+        var current: [SongSelectPDF.Glyph] = []
+        func flush() {
+            let ink = current.filter { !$0.isWhitespace }
+            guard let first = ink.first, let last = ink.last else { current = []; return }
+            var text = current.map(\.text).joined().trimmingCharacters(in: .whitespaces)
+            if label != line.text.trimmingCharacters(in: .whitespaces), out.isEmpty { text = label }
+            var run = SongSelectPDF.Run(text: text, glyphs: Array(current.drop(while: \.isWhitespace)), minX: first.minX, maxX: last.maxX, minY: minY, fontName: "", size: size)
+            run.isUnsure = unsure
+            out.append(run)
+            current = []
+        }
+        var lastInk: CGFloat?
+        for point in points {
+            let isSpace = point.char == " "
+            if !isSpace, let lastInk, point.minX - lastInk > size * 1.2 { flush() }
+            current.append(SongSelectPDF.Glyph(text: point.char, minX: point.minX, maxX: point.maxX, startsRun: current.isEmpty))
+            if !isSpace { lastInk = point.maxX }
+        }
+        flush()
+        return out
+    }
+
+    /// A picture's rows wobble: runs share a row when their middles are closer than half the smaller of their heights, so a line of
+    /// small handwritten chords above printed words stays its own row. Top row first, left to right.
+    private static func rows(of runs: [SongSelectPDF.Run]) -> [[SongSelectPDF.Run]] {
+        let middle = { (run: SongSelectPDF.Run) in run.minY + run.size / 2 }
+        var rows: [[SongSelectPDF.Run]] = []
+        for run in runs.sorted(by: { middle($0) > middle($1) }) {
+            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5 { rows[rows.count - 1].append(run) }
+            else { rows.append([run]) }
+        }
+        return rows.map { $0.sorted { $0.minX < $1.minX } }
+    }
+
+    /// Two columns: a gap down the middle of the page that few runs cross, with several runs starting just right of it.
+    private static func columnBoundary(_ runs: [SongSelectPDF.Run]) -> CGFloat? {
+        var best: (x: CGFloat, score: Int)?
+        var x: CGFloat = 612 * 0.4
+        while x < 612 * 0.62 {
+            let crossing = runs.filter { $0.minX < x - 2 && $0.maxX > x + 2 }.count
+            let starting = runs.filter { $0.minX >= x && $0.minX < x + 25 }.count
+            if crossing <= max(1, runs.count / 40), starting >= 4, best == nil || starting > best!.score { best = (x, starting) }
+            x += 2
+        }
+        return best?.x
+    }
+}
+
+// MARK: Ink
+
+private extension CGRect { var area: CGFloat { isNull ? 0 : width * height } }
+
+/// The dark marks of a page, for finding what the first look left unread.
+struct Ink {
+    let width: Int, height: Int
+    var dark: [Bool]
+
+    init(_ image: CGImage) {
+        let width = image.width, height = image.height
+        self.width = width; self.height = height
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        pixels.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        // The paper is the lighter quarter of the page; ink is anything well below it.
+        var histogram = [Int](repeating: 0, count: 256)
+        for p in pixels { histogram[Int(p)] += 1 }
+        var seen = 0, paper = 255
+        for level in 0..<256 { seen += histogram[level]; if seen * 4 >= pixels.count * 3 { paper = level; break } }
+        dark = pixels.map { Int($0) < paper - 70 }
+    }
+
+    /// Clusters of ink the recognised boxes do not cover: connected marks, joined when close on one row.
+    func unreadClusters(covered: [CGRect]) -> [CGRect] {
+        var mask = dark
+        for r in covered {
+            let x0 = max(0, Int(r.minX) - 4), x1 = min(width - 1, Int(r.maxX) + 4), y0 = max(0, Int(r.minY) - 4), y1 = min(height - 1, Int(r.maxY) + 4)
+            if x0 > x1 || y0 > y1 { continue }
+            for y in y0...y1 { for x in x0...x1 { mask[y * width + x] = false } }
+        }
+        var seen = [Bool](repeating: false, count: width * height)
+        var boxes: [CGRect] = []
+        for start in 0..<(width * height) where mask[start] && !seen[start] {
+            var stack = [start]
+            seen[start] = true
+            var minX = width, maxX = 0, minY = height, maxY = 0, count = 0
+            while let p = stack.popLast() {
+                let x = p % width, y = p / width
+                count += 1
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+                for dy in -1...1 { for dx in -1...1 where dx != 0 || dy != 0 {
+                    let nx = x + dx, ny = y + dy
+                    guard nx >= 0, ny >= 0, nx < width, ny < height else { continue }
+                    let q = ny * width + nx
+                    if mask[q] && !seen[q] { seen[q] = true; stack.append(q) }
+                } }
+            }
+            if count >= 12 { boxes.append(CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)) }
+        }
+        boxes.sort { $0.minX < $1.minX }
+        var clusters: [CGRect] = []
+        for b in boxes {
+            if let i = clusters.firstIndex(where: { c in
+                let overlap = min(c.maxY, b.maxY) - max(c.minY, b.minY)
+                return overlap > 0.3 * min(c.height, b.height) && b.minX - c.maxX < 0.6 * max(c.height, b.height) && b.minX >= c.minX
+            }) { clusters[i] = clusters[i].union(b) } else { clusters.append(b) }
+        }
+        return clusters.filter { $0.height >= 12 && $0.height < 200 && $0.width < 600 }
+    }
+
+    /// Coverage of a box on a 16 by 20 grid, to compare marks by shape.
+    private func shape(_ r: CGRect) -> [Float] {
+        var grid = [Float](repeating: 0, count: 16 * 20)
+        for gy in 0..<20 { for gx in 0..<16 {
+            let x0 = Int(r.minX + r.width * CGFloat(gx) / 16), x1 = max(x0 + 1, Int(r.minX + r.width * CGFloat(gx + 1) / 16))
+            let y0 = Int(r.minY + r.height * CGFloat(gy) / 20), y1 = max(y0 + 1, Int(r.minY + r.height * CGFloat(gy + 1) / 20))
+            var on = 0, all = 0
+            for y in max(0, y0)..<min(y1, height) { for x in max(0, x0)..<min(x1, width) { all += 1; if dark[y * width + x] { on += 1 } } }
+            grid[gy * 16 + gx] = all == 0 ? 0 : Float(on) / Float(all)
+        } }
+        return grid
+    }
+
+    /// A box shrunk to the ink inside it.
+    private func tight(_ r: CGRect) -> CGRect {
+        var minX = Int.max, maxX = -1, minY = Int.max, maxY = -1
+        for y in max(0, Int(r.minY))..<min(height, Int(r.maxY)) { for x in max(0, Int(r.minX))..<min(width, Int(r.maxX)) where dark[y * width + x] {
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        } }
+        return maxX < 0 ? r : CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+    }
+
+    /// A lone mark the reader could not name is a chord letter when its shape is clearly closer to one chord letter read on this
+    /// page than to every other; otherwise it stays unread and is never guessed.
+    func matchLoneMarks(lines: [PictureSheet.Line]) -> [PictureSheet.Line] {
+        var references: [(letter: String, shape: [Float])] = []
+        for line in lines where line.text.count <= 3 {
+            for token in line.text.split(separator: " ") where token.count == 1 && "ABCDEFG".contains(token) {
+                guard let letter = line.letters.first(where: { String($0.char) == token }) else { continue }
+                let r = tight(CGRect(x: letter.minX - 2, y: line.minY - 2, width: letter.maxX - letter.minX + 4, height: line.maxY - line.minY + 4))
+                references.append((String(token), shape(r)))
+            }
+        }
+        guard !references.isEmpty else { return [] }
+        var found: [PictureSheet.Line] = []
+        for r in unreadClusters(covered: lines.flatMap(\.covered)) where r.width < r.height * 1.2 {
+            let mine = shape(r)
+            var best: [String: Float] = [:]
+            for ref in references {
+                let d = zip(mine, ref.shape).reduce(Float(0)) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }
+                best[ref.letter] = min(best[ref.letter] ?? .infinity, d)
+            }
+            let order = best.sorted { $0.value < $1.value }
+            let clear = order.count >= 2 ? order[0].value * 2 < order[1].value : order[0].value < 15
+            guard clear, let letter = order.first?.key else { continue }
+            found.append(PictureSheet.Line(text: letter, letters: [.init(char: Character(letter), minX: r.minX, maxX: r.maxX)],
+                                           minX: r.minX, maxX: r.maxX, minY: r.minY, maxY: r.maxY, confidence: 0.5, reread: true))
+        }
+        return found
     }
 }

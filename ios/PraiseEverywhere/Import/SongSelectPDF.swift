@@ -98,6 +98,8 @@ enum SongSelectPDF {
         var minY: CGFloat
         var fontName: String
         var size: CGFloat
+        /// Set by the picture reader for text it is not sure of; a PDF's own text is never unsure.
+        var isUnsure = false
         var bold: Bool { fontName.lowercased().contains("bold") }
     }
 

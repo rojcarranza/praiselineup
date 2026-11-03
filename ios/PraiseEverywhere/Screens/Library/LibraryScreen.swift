@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Library (PRD 7.2): search by title, artist or key; All, Church and Starter; the song count; Add song.
@@ -92,6 +93,7 @@ struct LibraryScreen: View {
             let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
             AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
                          onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
+                         onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
                          onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: (store.isJustMe || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
         }
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
@@ -99,7 +101,10 @@ struct LibraryScreen: View {
             if let reading {
                 VStack(spacing: PESpace.s4) {
                     PEProgressRing(value: reading.done, total: reading.total, size: 56)
-                    Text(reading.total > 0 ? "Reading \(reading.done) of \(reading.total) files" : "Reading files").peText(.body)
+                    Text(reading.total > 0 ? "Reading \(reading.done) of \(reading.total) \(reading.pictures ? "pictures and files" : "files")" : "Reading files").peText(.body)
+                    if reading.pictures {
+                        Text("Pictures are read on this phone. The first time takes longer.").peText(.footnote, color: PEColor.textSecondary).multilineTextAlignment(.center)
+                    }
                 }
                 .padding(PESpace.s8)
                 .background(PEColor.surfaceRaised, in: RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
@@ -111,11 +116,34 @@ struct LibraryScreen: View {
 
     /// Reads the picked files where they are, off the main thread, then opens the review. Nothing is saved until Save.
     private func importFiles(_ urls: [URL]) {
-        reading = ImportProgress()
+        reading = ImportProgress(pictures: urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath })
         let existing = store.songs
         Task.detached(priority: .userInitiated) {
             let candidates = SongImport.read(urls) { done, total in
-                Task { @MainActor in reading = ImportProgress(done: done, total: total) }
+                Task { @MainActor in reading = ImportProgress(done: done, total: total, pictures: reading?.pictures ?? false) }
+            }
+            let review = SongImport.review(candidates, existing: existing)
+            await MainActor.run {
+                reading = nil
+                onOpen(.importReview(review))
+            }
+        }
+    }
+
+    /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
+    private func importPhotos(_ items: [PhotosPickerItem]) {
+        reading = ImportProgress(total: items.count, pictures: true)
+        let existing = store.songs
+        Task.detached(priority: .userInitiated) {
+            var candidates: [ImportCandidate] = []
+            for (number, item) in items.enumerated() {
+                let name = "Photo \(number + 1)"
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    candidates.append(SongImport.candidate(photo: data, name: name))
+                } else {
+                    candidates.append(ImportCandidate(url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture, problems: ["The photo could not be loaded"]))
+                }
+                await MainActor.run { reading = ImportProgress(done: number + 1, total: items.count, pictures: true) }
             }
             let review = SongImport.review(candidates, existing: existing)
             await MainActor.run {
@@ -129,6 +157,8 @@ struct LibraryScreen: View {
 struct ImportProgress: Equatable {
     var done = 0
     var total = 0
+    /// Pictures take longer to read, most of all the first time, so the overlay says so.
+    var pictures = false
 }
 
 /// Add song: paste chords and lyrics, type ChordPro, import song files or combine songs.
@@ -136,11 +166,14 @@ struct AddSongSheet: View {
     var onPaste: () -> Void
     var onType: () -> Void
     var onImport: ([URL]) -> Void
+    var onPhotos: ([PhotosPickerItem]) -> Void = { _ in }
     var onCombine: () -> Void
     var onClose: () -> Void
     /// A Just me player's own songs so far, for the "8 of 30 free songs used" line; nil when songs do not count.
     var freeSongs: Int?
     @State private var showImporter = false
+    @State private var showPhotos = false
+    @State private var photos: [PhotosPickerItem] = []
     @Environment(ChurchStore.self) private var store
 
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
@@ -165,6 +198,9 @@ struct AddSongSheet: View {
                 PEListRow(icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits", accessory: .chevron, action: onType)
                 PEListRow(icon: "file-down", iconBg: PEColor.palette("sky-500"), title: "Import song files",
                           subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron) { showImporter = true }
+                PEListRow(icon: "photo-on-rectangle", iconBg: PEColor.palette("shout-500"), title: "Choose from Photos",
+                          subtitle: "A picture of a chord sheet, read on this phone", accessory: .chevron) { showPhotos = true }
+                    .accessibilityIdentifier("add-song-photos")
                 PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",
                           subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
             }
@@ -172,6 +208,12 @@ struct AddSongSheet: View {
                 Text("\(min(freeSongs, ChurchStore.freeSongLimit)) of \(ChurchStore.freeSongLimit) free songs used").peText(.subhead, color: PEColor.textSecondary)
                     .padding(.top, PESpace.s4).accessibilityIdentifier("add-song-free-count")
             }
+        }
+        .photosPicker(isPresented: $showPhotos, selection: $photos, matching: .images)
+        .onChange(of: photos) { _, items in
+            guard !items.isEmpty else { return }
+            photos = []
+            onPhotos(items)
         }
         // The picker opens over this sheet; presenting it after the sheet goes raced the dismissal and was dropped.
         .fileImporter(isPresented: $showImporter, allowedContentTypes: SongImport.contentTypes, allowsMultipleSelection: true) { result in

@@ -3,10 +3,20 @@ import SwiftUI
 /// Import review (PRE-9 piece 5): the songs the picked files hold, one per CCLI number, and the files the app could not read
 /// fully, which are named here and never saved. Save adds the new songs to the church's library.
 struct ImportReviewScreen: View {
-    let review: ImportReview
     var onSaved: ([Song]) -> Void
     @Environment(ChurchStore.self) private var store
+    @State private var review: ImportReview
     @State private var showPlus = false
+    /// Every song read off a picture opens on the check page before the review.
+    @State private var checking: Bool
+    /// The picture song being edited in the song editor, which saves it itself.
+    @State private var editing: ImportSong?
+
+    init(review: ImportReview, onSaved: @escaping ([Song]) -> Void) {
+        _review = State(initialValue: review)
+        _checking = State(initialValue: !review.pictureSongs.isEmpty)
+        self.onSaved = onSaved
+    }
 
     private var newSongs: [Song] { review.newSongs }
 
@@ -66,6 +76,23 @@ struct ImportReviewScreen: View {
         }
         .peScreenBackground()
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+        .fullScreenCover(isPresented: $checking) {
+            NavigationStack {
+                PictureCheckScreen(songs: review.pictureSongs, onEdit: { editing = $0 }, onDone: { checking = false })
+                    .fullScreenCover(item: $editing) { item in
+                        NavigationStack {
+                            SongEditorScreen(songID: nil, starting: item.song, onSaved: { saved in
+                                // The editor saved it: it leaves the import, and the check goes on with the rest.
+                                if let i = review.songs.firstIndex(where: { $0.id == item.id }) { review.songs[i].song = saved; review.songs[i].alreadyInLibrary = true; review.songs[i].picture = nil }
+                                editing = nil
+                                if review.pictureSongs.isEmpty { checking = false }
+                            })
+                            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { editing = nil } } }
+                        }
+                    }
+            }
+            .environment(store)
+        }
     }
 
     /// "Matt Redman · Key C · also in G · 2 files"
