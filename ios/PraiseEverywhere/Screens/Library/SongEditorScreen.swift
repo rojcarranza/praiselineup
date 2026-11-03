@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 struct SongEditorScreen: View {
     /// nil writes a new song; an id edits that song (never a starter hymn).
     var songID: String?
+    /// A song not saved yet that the editor opens filled in with, such as one read off a picture; saving makes it a new song.
+    var starting: Song?
     /// Paste chords and lyrics (PRD 6.1 J): the chart field takes chords-above-words text and the chart is made from it.
     var pasting = false
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
@@ -59,6 +61,8 @@ struct SongEditorScreen: View {
         seeded = true
         if let existing {
             draft = SongEditorDraft(song: existing)
+        } else if let starting {
+            draft = SongEditorDraft(song: starting)
         } else if pasting, LaunchState.current["editor"] == "pasted" {
             // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
             pastedText = "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"

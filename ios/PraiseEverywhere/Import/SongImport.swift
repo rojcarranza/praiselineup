@@ -24,10 +24,22 @@ struct ImportCandidate: Identifiable, Hashable {
     /// Why the file cannot be saved, in plain words; empty when it can.
     var problems: [String] = []
     var song: Song?
+    /// For a song read off a picture: the picture to check it against, and the chords the reader was unsure of.
+    var picture: PictureCheck?
 
     var id: String { url.path }
     var fileName: String { url.lastPathComponent }
     var isComplete: Bool { problems.isEmpty && song != nil }
+}
+
+/// A picture a song was read from, for the check page: the pages as small pictures held in memory (never saved) and
+/// the positions, in reading order, of the chords the reader was unsure of.
+struct PictureCheck: Hashable {
+    let id = UUID()
+    let pages: [CGImage]
+    var unsureChords: Set<Int>
+    static func == (a: PictureCheck, b: PictureCheck) -> Bool { a.id == b.id && a.unsureChords == b.unsureChords }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 /// One song the review would save, with the files it came from. Several keys of one song become one song.
@@ -37,6 +49,8 @@ struct ImportSong: Identifiable, Hashable {
     /// Keys of the other files of this song, which the app changes to itself.
     var otherKeys: [String] = []
     var alreadyInLibrary = false
+    /// Set when the song was read off a picture: it opens on the check page before it can be saved.
+    var picture: PictureCheck?
 
     var id: String { song.id }
 }
@@ -46,6 +60,8 @@ struct ImportReview: Hashable {
     var unreadable: [ImportCandidate] = []
     var fileCount = 0
 
+    /// The songs read off pictures, which the check page shows before the review.
+    var pictureSongs: [ImportSong] { songs.filter { $0.picture != nil && !$0.alreadyInLibrary } }
     var newSongs: [Song] { songs.filter { !$0.alreadyInLibrary }.map(\.song) }
     var alreadyCount: Int { songs.filter(\.alreadyInLibrary).count }
 }
@@ -104,7 +120,7 @@ enum SongImport {
             let text = reading.pageCount > 0 ? PDFDocument(url: url)?.string : nil
             // A PDF whose pages are pictures has no text layer: the words and chords are read off the pictures.
             if reading.pageCount > 0, reading.sections.isEmpty, text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
-                return pictureCandidate(url: url, text: PictureSheet.text(pdf: url))
+                return pictureCandidate(url: url, reading: PictureSheet.read(pdf: url))
             }
             // A sheet with no SongSelect "CCLI Song #" footer (it may quote a bare "CCLI #" licence line) is any other chord sheet:
             // its text goes through the same reader as a pasted one. A SongSelect sheet whose key line fails still keeps its CCLI number.
@@ -115,7 +131,7 @@ enum SongImport {
             }
             return candidate(from: reading, url: url)
         case .picture:
-            return pictureCandidate(url: url, text: PictureSheet.text(image: url))
+            return pictureCandidate(url: url, reading: PictureSheet.read(image: url))
         case .chordPro, .document:
             return chordProCandidate(url: url)
         case .unknown:
@@ -123,12 +139,30 @@ enum SongImport {
         }
     }
 
-    /// A picture of a chord sheet, read through the same reader as a pasted one; the review names it when nothing could be recognised.
-    private static func pictureCandidate(url: URL, text: String?) -> ImportCandidate {
-        guard let text else {
-            return ImportCandidate(url: url, kind: kind(of: url), problems: ["No text recognised; the picture may be too small or blurred to read"])
+    /// A picture of a chord sheet; the review names it when nothing could be recognised.
+    private static func pictureCandidate(url: URL, reading: PictureSheet.Reading?) -> ImportCandidate {
+        guard let reading, reading.chordCount > 0 else {
+            return ImportCandidate(url: url, kind: kind(of: url), problems: ["No chords recognised; the picture may be too small or blurred to read"])
         }
-        return textCandidate(url: url, kind: kind(of: url), text: text, emptyProblem: "No text recognised in the picture")
+        return pictureCandidate(url: url, kind: kind(of: url), reading: reading)
+    }
+
+    /// A picture read from memory, such as a photo from Photos, named by `name`.
+    static func candidate(photo data: Data, name: String) -> ImportCandidate {
+        let url = URL(fileURLWithPath: "/photos").appendingPathComponent(name)
+        guard let reading = PictureSheet.read(imageData: data), reading.chordCount > 0 else {
+            return ImportCandidate(url: url, kind: .picture, problems: ["No chords recognised; the photo may be too small or blurred to read"])
+        }
+        return pictureCandidate(url: url, kind: .picture, reading: reading)
+    }
+
+    private static func pictureCandidate(url: URL, kind: ImportFileKind, reading: PictureSheet.Reading) -> ImportCandidate {
+        var chart = ChordProSong(sections: reading.sections)
+        if let title = reading.title { chart.meta["title"] = title }
+        if let key = reading.key { chart.meta["key"] = key }
+        var c = chartCandidate(url: url, kind: kind, chart: chart, saidKey: nil)
+        c.picture = PictureCheck(pages: reading.previews, unsureChords: reading.unsureChords)
+        return c
     }
 
     static func candidate(from reading: SongSelectReading, url: URL) -> ImportCandidate {
@@ -236,7 +270,17 @@ enum SongImport {
             c.problems.append(emptyProblem)
             return c
         }
-        var chart = ChordPro.parse(ChordsAboveWords.convert(chordProText(from: text)).chordPro)
+        let chart = ChordPro.parse(ChordsAboveWords.convert(chordProText(from: text)).chordPro)
+        // The sheet may say its key in words ("Key of G", "Key - C | Tempo - 62"); otherwise the first chord stands for it.
+        let saidKey = text.range(of: #"\b(?i:key)\s*(?:of|[-:–])\s*([A-G][#b♯♭]?m?)(?![A-Za-z0-9])"#, options: .regularExpression)
+            .flatMap { text[$0].range(of: #"[A-G][#b♯♭]?m?\s*$"#, options: .regularExpression).map { String(text[$0]).trimmingCharacters(in: .whitespaces) } }
+        return chartCandidate(url: url, kind: kind, chart: chart, saidKey: saidKey)
+    }
+
+    /// The song a read chart makes: the title from the chart or the file name, the key it says or its first chord.
+    static func chartCandidate(url: URL, kind: ImportFileKind, chart: ChordProSong, saidKey: String?) -> ImportCandidate {
+        var chart = chart
+        var c = ImportCandidate(url: url, kind: kind)
         // A sheet with no title takes it from the file name.
         let fileTitle = url.deletingPathExtension().lastPathComponent.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = chart.title ?? chart.meta["subtitle"] ?? (fileTitle.isEmpty ? nil : fileTitle)
@@ -244,9 +288,6 @@ enum SongImport {
         if chart.title == nil, let title { chart.meta["title"] = title }
         let writers = [chart.meta["artist"], chart.meta["composer"], chart.meta["lyricist"]].compactMap { $0 }
         c.writers = writers
-        // The sheet may say its key in words ("Key of G", "Key - C | Tempo - 62"); otherwise the first chord stands for it.
-        let saidKey = text.range(of: #"\b(?i:key)\s*(?:of|[-:–])\s*([A-G][#b♯♭]?m?)(?![A-Za-z0-9])"#, options: .regularExpression)
-            .flatMap { text[$0].range(of: #"[A-G][#b♯♭]?m?\s*$"#, options: .regularExpression).map { String(text[$0]).trimmingCharacters(in: .whitespaces) } }
         c.key = chart.key ?? saidKey ?? chart.chords.first.flatMap { Chord.parse($0)?.root.name(ascii: true) }
         c.tempo = chart.meta["tempo"].flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
         c.time = chart.meta["time"]
@@ -294,7 +335,7 @@ enum SongImport {
                 }
             } else {
                 index[song.id] = review.songs.count
-                review.songs.append(ImportSong(song: song, files: [candidate.fileName], alreadyInLibrary: existingIDs.contains(song.id) || ccliNumber(of: song).map(existingCCLI.contains) == true))
+                review.songs.append(ImportSong(song: song, files: [candidate.fileName], alreadyInLibrary: existingIDs.contains(song.id) || ccliNumber(of: song).map(existingCCLI.contains) == true, picture: candidate.picture))
             }
         }
         return review
