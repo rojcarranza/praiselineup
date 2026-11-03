@@ -5,9 +5,9 @@ import XCTest
 final class SundayUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(route: String, state: String = "") -> XCUIApplication {
+    private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"]
+        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
         if !state.isEmpty { app.launchArguments += ["-peState", state] }
         app.launch()
         return app
@@ -59,8 +59,9 @@ final class SundayUITests: XCTestCase {
     /// Intent (the captain, 2 November 2026): remove the Mark ready toggle from the Library: "I only want that features when I'm
     /// practicing the current lineup only, not all the songs in the library". Amazing Grace is in the lineup and in the Library;
     /// opened from the Library no page of its chart offers Mark ready, and opened from This Sunday its last page still does.
+    /// The Library lists the starter hymn only with the Starter songs switch on, which is off by default.
     func testMarkReadyShowsOnlyOnASongOpenedFromTheLineup() {
-        let library = launch(route: "library")
+        let library = launch(route: "library", extra: ["-showStarterSongs", "1"])
         element(library, "song-grace").tap()
         XCTAssertTrue(library.buttons["Display"].waitForExistence(timeout: 10), "Amazing Grace did not open from the Library")
         let chart = library.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
