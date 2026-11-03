@@ -112,6 +112,7 @@ struct SongScreen: View {
         let prefs = store.prefs(song.id)
         let part = settings.myPart
         let playing = metronome.isPlaying
+        let floats = playing && !voiceOver
         let bpm = Binding<Int>(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) })
         // A GeometryReader's size is the room inside the safe area, whether the chart scrolls under the dock or is paged above it.
         GeometryReader { geo in
@@ -122,7 +123,7 @@ struct SongScreen: View {
         }
         // The click's bar floats over the chart, so the chart keeps its fit and its text size while the bar comes and goes.
         .overlay(alignment: .bottom) {
-            if part != .drums && playing && barShown {
+            if part != .drums && floats && barShown {
                 metronomeBar(song, prefs, bpm: bpm)
                     .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
                     .frame(maxWidth: wide ? 500 : .infinity)
@@ -134,7 +135,7 @@ struct SongScreen: View {
         .background(PEColor.surfaceCard)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                if part == .drums && playing {
+                if part == .drums && floats {
                     // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                     drumStrip(song, prefs)
                         .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
@@ -149,6 +150,7 @@ struct SongScreen: View {
                 } else if part == .drums {
                     drumPanel(song, prefs, bpm: bpm)
                 } else {
+                    if playing && !floats { metronomeBar(song, prefs, bpm: bpm) }
                     dock(song, prefs)
                 }
             }
@@ -390,7 +392,7 @@ struct SongScreen: View {
 
     /// Hides the bar 3 s after the count-in ends and after the last touch on it. With VoiceOver on it stays, so every control stays in reach.
     private func hideBarLater() async {
-        guard barShown, !voiceOver, LaunchState.current.flag("keepBar") != true else { return }
+        guard barShown, !voiceOver else { return }
         do {
             while metronome.isPlaying, metronome.beatPosition()?.isCountIn != false { try await Task.sleep(for: .milliseconds(100)) }
             try await Task.sleep(for: Self.barShowsFor)
