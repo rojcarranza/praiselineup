@@ -168,6 +168,8 @@ final class GroupsTests: XCTestCase {
 
     func testTheLibraryHoldsEverySongPersonCanSeeWithWhoseItIs() async throws {
         let (_, store) = try await twoGroups()
+        XCTAssertNil(store.librarySongs.first { $0.song.id == "wayfaring" }, "Starter songs is off until the person turns it on")
+        store.setShowStarterSongs(true)
         let owners = Dictionary(uniqueKeysWithValues: store.librarySongs.map { ($0.song.id, $0.owner) })
         XCTAssertEqual(owners["11111111-1111-1111-1111-111111111111"], .group("Riverside Church"), "a parked group's songs are listed too")
         XCTAssertEqual(owners["wayfaring"], .starter)

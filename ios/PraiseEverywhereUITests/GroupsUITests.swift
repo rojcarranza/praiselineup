@@ -9,7 +9,7 @@ final class GroupsUITests: XCTestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", route, "-peResetStore", "-peState", "groups=2", "-smallestTextSize", "14", "-myPart", "Drums",
-                               "-appearance", dark ? "Dark" : "Light"]
+                               "-appearance", dark ? "Dark" : "Light", "-showStarterSongs", "1"]
         app.launch()
         return app
     }
