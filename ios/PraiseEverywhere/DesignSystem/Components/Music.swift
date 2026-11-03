@@ -598,17 +598,7 @@ struct PETempoPanel: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: 6) {
-                ForEach(0..<beats, id: \.self) { i in
-                    let on = playing && i == beat, first = i == 0
-                    RoundedRectangle(cornerRadius: large ? 12 : 9, style: .continuous)
-                        .fill(on ? (first ? PEColor.palette("dawn-400") : PEColor.accent) : PEColor.surfaceSunken)
-                        .overlay(alignment: .top) { if first && !on { UnevenRoundedRectangle(topLeadingRadius: large ? 12 : 9, topTrailingRadius: large ? 12 : 9).fill(PEColor.palette("dawn-400")).frame(height: 3) } }
-                        .frame(height: large ? 34 : 22)
-                        .animation(on ? nil : .easeOut(duration: PEMotion.beatFade), value: on)
-                }
-            }
-            .accessibilityHidden(true)
+            PETempoBeats(beats: beats, current: playing ? beat : -1, large: large)
             HStack(spacing: PESpace.s5) {
                 if !locked { round("minus", "Slower", large ? 52 : 40) { bpm -= 1 } }
                 VStack(spacing: 4) {
@@ -716,6 +706,28 @@ struct PETempoPanel: View {
                 .frame(maxWidth: .infinity, minHeight: 36).background(tint ? PEColor.accentSoft : PEColor.surfaceSunken, in: Capsule()).contentShape(Capsule())
         }
         .buttonStyle(PEPressStyle())
+    }
+}
+
+/// The tempo panel's beat blocks: beat 1 has a gold top edge, and the beat sounding lights, gold on beat 1.
+struct PETempoBeats: View {
+    var beats: Int
+    var current = -1
+    var large = false
+
+    var body: some View {
+        let radius: CGFloat = large ? 12 : 9
+        HStack(spacing: 6) {
+            ForEach(0..<beats, id: \.self) { i in
+                let on = i == current, first = i == 0
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(on ? (first ? PEColor.palette("dawn-400") : PEColor.accent) : PEColor.surfaceSunken)
+                    .overlay(alignment: .top) { if first && !on { UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(PEColor.palette("dawn-400")).frame(height: 3) } }
+                    .frame(height: large ? 34 : 22)
+                    .animation(on ? nil : .easeOut(duration: PEMotion.beatFade), value: on)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

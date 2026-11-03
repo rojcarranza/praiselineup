@@ -33,12 +33,19 @@ struct SongScreen: View {
     @State private var lastTick: Date?
     @State private var pageElapsed: TimeInterval = 0
     @State private var appliedLaunchState = false
+    /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
+    /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
+    @State private var barShown = false
+    @State private var barTouch = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let metronome = MetronomeEngine.shared
 
     /// Height of the Mark ready row under the chart, kept out of the fitted area.
     private static let readyBlock: CGFloat = 76
     private static let pageDots: CGFloat = 30
     private static let minimumFitHeight: CGFloat = 240
+    private static let barShowsFor: Duration = .seconds(3)
 
     init(songID: String, focus: Binding<Bool>? = nil, inLineup: Bool = false) {
         self.focus = focus
@@ -113,13 +120,35 @@ struct SongScreen: View {
             }
             .onChange(of: geo.size, initial: true) { _, size in chartArea = size }
         }
+        // The click's bar floats over the chart, so the chart keeps its fit and its text size while the bar comes and goes.
+        .overlay(alignment: .bottom) {
+            if part != .drums && playing && barShown {
+                metronomeBar(song, prefs, bpm: bpm)
+                    .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                    .frame(maxWidth: wide ? 500 : .infinity)
+                    .padding(.horizontal, wide ? 0 : 12)
+                    .padding(.bottom, 8)
+                    .transition(barTransition)
+            }
+        }
         .background(PEColor.surfaceCard)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                if part == .drums {
+                if part == .drums && playing {
+                    // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
+                    drumStrip(song, prefs)
+                        .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
+                        .overlay(alignment: .bottom) {
+                            if barShown {
+                                drumPanel(song, prefs, bpm: bpm)
+                                    .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .transition(barTransition)
+                            }
+                        }
+                } else if part == .drums {
                     drumPanel(song, prefs, bpm: bpm)
                 } else {
-                    if playing { metronomeBar(song, prefs, bpm: bpm) }
                     dock(song, prefs)
                 }
             }
@@ -171,6 +200,7 @@ struct SongScreen: View {
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         .onAppear { applyLaunchState(song, prefs) }
         .onDisappear { if metronome.isPlaying { metronome.stop() } }
+        .task(id: barTouch) { await hideBarLater() }
         .background {
             if playing && prefs.autoScroll && part != .drums {
                 TimelineView(.periodic(from: .now, by: 1 / 30)) { ctx in
@@ -276,7 +306,17 @@ struct SongScreen: View {
         return PEFitRow(whenTooWide: .shrink) {
             DockButton(label: "Key", value: key) { sheet = .key }
             if part == .chords { DockButton(label: "Capo", value: prefs.capo > 0 ? "\(prefs.capo)" : "–") { sheet = .capo } }
-            DockButton(label: "Click", icon: "metronome", active: metronome.isPlaying) { toggleClick(song, prefs) }
+            if metronome.isPlaying {
+                // The tempo you hear and the beat, with beat 1 in gold. With the bar hidden a tap brings it back; with it shown a tap stops the click.
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+                    DockButton(label: "Click", value: "\(metronome.bpm)", active: true, beats: metronome.beatsPerBar,
+                               beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1) {
+                        if barShown { toggleClick(song, prefs) } else { showBar() }
+                    }
+                }
+            } else {
+                DockButton(label: "Click", icon: "metronome") { toggleClick(song, prefs) }
+            }
             if part == .chords {
                 DockButton(label: "Lyrics", icon: "mic-vocal", active: lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
             } else {
@@ -323,15 +363,44 @@ struct SongScreen: View {
         }
     }
 
+    private func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+            DrumStrip(bpm: metronome.bpm, teamBpm: song.bpm, beats: metronome.beatsPerBar, beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1,
+                      onOpen: showBar, onStop: { toggleClick(song, prefs) })
+        }
+    }
+
     /// One tap starts the click at the song's tempo, or this person's practice tempo if they set one.
     private func toggleClick(_ song: Song, _ prefs: SongPrefs) {
         if metronome.isPlaying {
             metronome.stop()
+            barShown = false
         } else {
             metronome.start(bpm: prefs.practiceBpm ?? song.bpm, beatsPerBar: song.beatsPerBar, countInBars: song.countInBars)
             lastTick = nil; pageElapsed = 0
+            // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
+            barShown = true; barTouch += 1
         }
     }
+
+    private func showBar() {
+        withAnimation(PEMotion.easeOut) { barShown = true }
+        barTouch += 1
+    }
+
+    /// Hides the bar 3 s after the count-in ends and after the last touch on it. With VoiceOver on it stays, so every control stays in reach.
+    private func hideBarLater() async {
+        guard barShown, !voiceOver, LaunchState.current.flag("keepBar") != true else { return }
+        do {
+            while metronome.isPlaying, metronome.beatPosition()?.isCountIn != false { try await Task.sleep(for: .milliseconds(100)) }
+            try await Task.sleep(for: Self.barShowsFor)
+        } catch { return }
+        guard !voiceOver else { return }
+        withAnimation(PEMotion.easeOut) { barShown = false }
+    }
+
+    /// The bar slides down out of the way, or fades where the person asked for less motion.
+    private var barTransition: AnyTransition { reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity) }
 
     /// A practice tempo is personal: the team tempo stays as the leader saved it (PRD 6.1 C).
     private func setPractice(_ bpm: Int, song: Song) {
@@ -408,6 +477,9 @@ struct DockButton: View {
     var value: String?
     var icon: String?
     var active = false
+    /// The bar's beats, drawn in the label's place while the click plays: `beat` is lit, beat 1 in gold.
+    var beats: Int?
+    var beat = -1
     var action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -420,6 +492,8 @@ struct DockButton: View {
                     Text(value ?? "").font(PEFont.sans(700, 17, relativeTo: .body)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.chord)
                 }
                 Text(label).font(PEFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PEColor.textOnAccent : PEColor.textPrimary).opacity(0.85)
+                    .opacity(beats == nil ? 1 : 0)
+                    .overlay { if let beats { beatDots(beats) } }
             }
             // One line: where the dock has too little room, the words get smaller rather than break.
             .lineLimit(1).minimumScaleFactor(0.5)
@@ -432,6 +506,53 @@ struct DockButton: View {
         .buttonStyle(PEPressStyle(dims: false))
         .accessibilityLabel(value.map { "\(label), \($0)" } ?? label)
         .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func beatDots(_ beats: Int) -> some View {
+        HStack(spacing: 3) {
+            ForEach(0..<beats, id: \.self) { i in
+                Capsule().fill(i == beat ? (i == 0 ? PEColor.palette("dawn-400") : PEColor.textOnAccent) : PEColor.textOnAccent.opacity(0.35))
+                    .frame(width: i == 0 ? 10 : 5, height: 5)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A drummer's tempo panel folded down while the click plays (PLS-31): the beat blocks, the tempo and stop on one row.
+/// A tap on the blocks or the tempo opens the full panel.
+struct DrumStrip: View {
+    let bpm: Int
+    var teamBpm: Int?
+    let beats: Int
+    var beat = -1
+    var onOpen: () -> Void
+    var onStop: () -> Void
+
+    var body: some View {
+        HStack(spacing: PESpace.s4) {
+            Button(action: onOpen) {
+                HStack(spacing: PESpace.s4) {
+                    PETempoBeats(beats: beats, current: beat)
+                    Text("\(bpm)").font(PEFont.sans(700, 22, relativeTo: .title3)).monospacedDigit()
+                        .foregroundStyle(teamBpm != nil && teamBpm != bpm ? PEColor.warningSoftText : PEColor.textPrimary)
+                }
+                .padding(.leading, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PEPressStyle())
+            .accessibilityLabel("Tempo panel, \(bpm) beats per minute")
+            .accessibilityHint("Shows the whole tempo panel")
+            Button(action: onStop) {
+                PEIcon(name: "square", size: 18, color: PEColor.textOnAccent).frame(width: 44, height: 44).background(PEColor.accent, in: Circle())
+            }
+            .buttonStyle(PEPressStyle(scale: 0.94, dims: false)).accessibilityLabel("Stop click")
+        }
+        .padding(10)
+        .background(PEColor.surfaceRaised, in: Capsule())
+        .peShadow(.raised)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("drum-strip")
     }
 }
 
