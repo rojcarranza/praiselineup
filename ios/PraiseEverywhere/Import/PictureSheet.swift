@@ -74,6 +74,22 @@ enum PictureSheet {
         return read(source: source)
     }
 
+    /// The chart of pages scanned together with the camera, upright, in the order scanned: they make one song, as a PDF's pages do.
+    /// `progress` hears the number of pages read so far.
+    static func read(pages: [CGImage], progress: (Int) -> Void = { _ in }) -> Reading? {
+        var read: [(lines: [Line], size: CGSize)] = []
+        var previews: [CGImage] = []
+        for (index, page) in pages.enumerated() {
+            autoreleasepool {
+                guard let image = fitted(page, longest: CGFloat(readSize)) else { return }
+                read.append((readLines(image), CGSize(width: image.width, height: image.height)))
+                if let small = preview(image) { previews.append(small) }
+            }
+            progress(index + 1)
+        }
+        return chart(pages: read, previews: previews)
+    }
+
     private static func read(source: CGImageSource) -> Reading? {
         // The thumbnail is upright whatever the camera's orientation and no bigger than the size the reader works at.
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
@@ -99,11 +115,16 @@ enum PictureSheet {
     }
 
     /// The page as a picture of at most 1400 pixels, for the check page.
-    private static func preview(_ image: CGImage) -> CGImage? {
-        let scale = min(1, 1400 / CGFloat(max(image.width, image.height)))
+    private static func preview(_ image: CGImage) -> CGImage? { fitted(image, longest: 1400) }
+
+    /// The picture scaled down so its longest side is at most `longest` pixels, on white; a smaller one is drawn at its own size.
+    private static func fitted(_ image: CGImage, longest: CGFloat) -> CGImage? {
+        let scale = min(1, longest / CGFloat(max(image.width, image.height)))
         let width = max(1, Int(CGFloat(image.width) * scale)), height = max(1, Int(CGFloat(image.height) * scale))
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         return context.makeImage()
@@ -267,8 +288,11 @@ enum PictureSheet {
                     let text = SongSelectPDF.joined(row).trimmingCharacters(in: CharacterSet(charactersIn: "[]J "))
                     var kind = SongSelectPDF.classify(row, bodyHasBold: false)
                     if case .label = kind { kind = .lyrics }
-                    if ChordsAboveWords.isLabel(text) || text.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
-                        kind = .label(SongSelectPDF.sectionTitle(text))
+                    // A section name read with a digit for a letter inside the word ("So1o 2", "Ch0rus") is still that section name.
+                    let named = text.replacingOccurrences(of: #"(?<=[A-Za-z])[1|](?=[A-Za-z])"#, with: "l", options: .regularExpression)
+                        .replacingOccurrences(of: #"(?<=[A-Za-z])0(?=[A-Za-z])"#, with: "o", options: .regularExpression)
+                    if ChordsAboveWords.isLabel(named) || named.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
+                        kind = .label(SongSelectPDF.sectionTitle(named))
                     }
                     // Handwriting leaves a stray mark or two on a row of chords: a row that is mostly chords is a chord row, and
                     // the marks that are no chord are left out. Its chords are marked for the check page.

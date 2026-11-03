@@ -54,11 +54,11 @@ struct PictureCheckScreen: View {
         VStack(alignment: .leading, spacing: PESpace.s3) {
             Text("The picture").peText(.footnote, color: PEColor.textSecondary)
             ForEach(Array((item.picture?.pages ?? []).enumerated()), id: \.offset) { _, page in
-                Image(decorative: page, scale: 1)
+                // Not decorative: VoiceOver says each page is there (a decorative picture is left out, whatever its label).
+                Image(page, scale: 1, label: Text("The picture the song was read from"))
                     .resizable().scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(PEColor.borderSubtle) }
-                    .accessibilityLabel("The picture the song was read from")
             }
         }
     }
