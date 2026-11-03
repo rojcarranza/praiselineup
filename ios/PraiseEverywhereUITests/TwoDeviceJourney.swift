@@ -200,7 +200,7 @@ final class TwoDeviceJourney: XCTestCase {
 
     private func launch(_ id: String, name: String, reset: Bool, route: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name]
+        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name, "-showStarterSongs", "1"]
             + (reset ? ["-peResetStore"] : []) + (route.map { ["-peRoute", $0] } ?? []) + extra
         app.launch()
         return app

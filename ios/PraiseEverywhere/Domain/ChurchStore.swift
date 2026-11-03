@@ -49,6 +49,10 @@ struct ChurchState: Codable {
     var plus: Bool?
     /// The setlist a Just me player practises and plays in stage mode.
     var setlist: PersonalSetlist?
+    /// The Starter songs switch: nil or false hides the ten bundled songs (and the server's starter list) from every list.
+    var showStarterSongs: Bool?
+    /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
+    var starterSongsUnsent: Bool?
 }
 
 /// A Just me player's one setlist: a name and song ids in order.
@@ -100,10 +104,27 @@ final class ChurchStore {
 
     // MARK: Songs
 
-    /// Starter songs, with any team tempo the leader saved, then the songs added on this device.
-    var songs: [Song] { state.library }
+    /// The songs every list offers: starter songs only while Starter songs is on, then the songs added on this device.
+    var songs: [Song] { state.listedSongs }
 
+    /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off.
     func song(_ id: String) -> Song? { state.song(id) }
+
+    var showStarterSongs: Bool { state.showStarterSongs == true }
+
+    /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
+    func setShowStarterSongs(_ on: Bool) {
+        mutate { $0.showStarterSongs = on; $0.starterSongsUnsent = $0.account != nil ? true : nil }
+    }
+
+    /// The server's answer for the signed-in person wins, unless a change made here is still waiting to be sent.
+    func adoptStarterSongs(from user: UserDTO) {
+        guard state.starterSongsUnsent != true, LaunchState.forcedStarterSongs == nil, let on = user.showStarterSongs, on != showStarterSongs else { return }
+        mutate { $0.showStarterSongs = on }
+    }
+
+    func starterSongsSent() { mutate { $0.starterSongsUnsent = nil } }
+    var starterSongsUnsent: Bool { state.starterSongsUnsent == true }
 
     /// Saves a song. A new song of a Just me player's own past the free limit is refused (PRD I); editing one always saves.
     @discardableResult

@@ -22,8 +22,9 @@ enum GroupKind: String, Codable, Hashable { case church, band }
 struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String? }
 struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String? }
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
-struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool }
-struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool? }
+/// `showStarterSongs` is the Starter songs switch kept with the sign-in; nil from a server that does not send it yet.
+struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool? }
+struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool?; var showStarterSongs: Bool? }
 struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String? }
 struct ChurchDTO: Codable, Hashable {
     var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole; var kind: GroupKind

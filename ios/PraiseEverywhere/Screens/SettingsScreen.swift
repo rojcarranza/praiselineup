@@ -82,6 +82,12 @@ struct SettingsScreen: View {
                         PEStepper(value: $settings.smallestTextSize, unit: "pt", range: DisplaySettings.minTextSize...DisplaySettings.maxTextSize, size: 32)
                     }
                 }
+                PEListGroup(header: "Library", footer: "Ten songs that come with the app. They stay hidden until you turn this on, and they follow your sign-in. A Sunday or setlist that already uses one still plays it.") {
+                    PEListRow(icon: "music-2", iconBg: PEColor.palette("dawn-500"), title: "Starter songs") {
+                        PESwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
+                    }
+                    .accessibilityIdentifier("starter-songs")
+                }
                 PEListGroup(header: "Sunday", footer: "Stage Focus comes in a later update.") {
                     PEListRow(icon: "moon-star", iconBg: PEColor.palette("sky-500"), title: "Stage Focus setup", accessory: .chevron, action: { comingWithSignIn = "Stage Focus" })
                     PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Add my services to Calendar", subtitle: calendar.problem) {

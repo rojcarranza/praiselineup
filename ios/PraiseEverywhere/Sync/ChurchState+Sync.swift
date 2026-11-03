@@ -39,6 +39,9 @@ extension ChurchState {
         return base + customSongs
     }
 
+    /// What lists offer: the library without the starter songs while the Starter songs switch is off.
+    var listedSongs: [Song] { showStarterSongs == true ? library : library.filter { !$0.starter } }
+
     func song(_ id: String) -> Song? { library.first { $0.id == id } }
 
     /// The body that saves a song on the server: the credits come from the chart's directives, else from the credit lines.

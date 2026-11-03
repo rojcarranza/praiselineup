@@ -8,7 +8,7 @@ final class JustMeUITests: XCTestCase {
 
     private func launch(state: String? = nil, route: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peResetStore", "-peServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+        app.launchArguments = ["-peResetStore", "-peServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + extra
         if let state { app.launchArguments += ["-peState", state] }
         if let route { app.launchArguments += ["-peRoute", route] }
         app.launch()

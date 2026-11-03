@@ -81,7 +81,7 @@ final class AccessibilityAuditTests: XCTestCase {
     private func launch(route: String, extra: [String] = [], reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         let part = route == "stage-drums" ? "Drums" : "Chords"
-        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route] + (reset ? ["-peResetStore"] : []) + ["-myPart", part, "-smallestTextSize", "14"] + extra
+        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route] + (reset ? ["-peResetStore"] : []) + ["-myPart", part, "-smallestTextSize", "14", "-showStarterSongs", "1"] + extra
         app.launch()
         return app
     }

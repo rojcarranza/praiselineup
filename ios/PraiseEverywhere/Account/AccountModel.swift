@@ -59,6 +59,7 @@ final class AccountModel {
     private func start(_ session: SessionDTO) async throws {
         storage.token = session.token
         store.setAccount(AccountSnapshot(user: session.user))
+        await followStarterSongs(session.user)
         let churches: [ChurchDTO] = try await client.value(.get, "churches")
         if let church = churches.first { try await load(church) }
     }
@@ -69,11 +70,28 @@ final class AccountModel {
         do {
             let user: UserDTO = try await client.value(.get, "me")
             store.setAccount({ var s = saved; s.user = user; return s }())
+            await followStarterSongs(user)
             let churches: [ChurchDTO] = try await client.value(.get, "churches")
             if let church = churches.first { try await load(church) } else { store.setAccount(AccountSnapshot(user: user)) }
         } catch let error as APIError where error.isUnauthorized {
             signOut()
         } catch {}
+    }
+
+    /// The Starter songs switch follows the sign-in: take the server's value, or send a change made here that it has not heard.
+    private func followStarterSongs(_ user: UserDTO) async {
+        if store.starterSongsUnsent { await sendStarterSongs() } else { store.adoptStarterSongs(from: user) }
+    }
+
+    private func sendStarterSongs() async {
+        let on = store.showStarterSongs
+        if let _: UserDTO = try? await client.value(.patch, "me", body: UpdateMeBody(showStarterSongs: on)) { store.starterSongsSent() }
+    }
+
+    /// Settings' Starter songs switch: applies at once on this device and, signed in, goes to the server so other devices follow.
+    func setStarterSongs(_ on: Bool) async {
+        store.setShowStarterSongs(on)
+        if isSignedIn { await sendStarterSongs() }
     }
 
     /// Runs as someone signs out, with a client that still holds their session: push to this phone stops for them.

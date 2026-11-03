@@ -25,7 +25,7 @@ struct PracticeScreen: View {
                 freeSongs
                 if store.songs.isEmpty {
                     PECard(variant: .tint) {
-                        Text("No songs yet. Pick a starter song in the Library, or tap Add song there.").peText(.body)
+                        Text("No songs yet. Tap Add song in the Library, or turn on Starter songs in Settings.").peText(.body)
                     }
                 } else {
                     PEListGroup(header: "Keep practising", inset: false) {

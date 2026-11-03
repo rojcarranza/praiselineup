@@ -98,7 +98,7 @@ final class LineupServerChurchUITests: XCTestCase {
 
     private func launch(_ id: String, reset: Bool, route: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", "Anna Visser", "-peServer", server.absoluteString]
+        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", "Anna Visser", "-peServer", server.absoluteString, "-showStarterSongs", "1"]
             + (reset ? ["-peResetStore"] : []) + (route.map { ["-peRoute", $0] } ?? [])
         app.launch()
         return app

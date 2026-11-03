@@ -50,7 +50,7 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertEqual(sections[1].lines[0].chordPro, "It is [G]well [D]with my [G]soul,", "the chorus moved from C to G")
         XCTAssertEqual(sections[1].note, "build", "notes travel with their section")
         store.add(mix)
-        XCTAssertEqual(store.songs.count, SampleChurch.songs.count + 1)
+        XCTAssertEqual(store.songs.map(\.id), [mix.id], "the starter songs are hidden by default, so the library is the combined song")
         XCTAssertEqual(store.song(mix.id)?.title, mix.title)
     }
 

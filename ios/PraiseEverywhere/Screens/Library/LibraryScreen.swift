@@ -22,12 +22,17 @@ struct LibraryScreen: View {
         return q.count <= 2 && KeyNames.normalized(q) == song.key
     }
 
+    /// The Starter filter exists only while Starter songs is on.
+    private var filters: [String] {
+        (store.isJustMe ? ["All", "Mine"] : ["All", store.words.libraryChip]) + (store.showStarterSongs ? ["Starter"] : [])
+    }
+
     private var songs: [Song] {
         store.songs.filter { song in
             switch filter {
             case "Mine": song.own == true
             case store.words.libraryChip: !song.starter
-            case "Starter": song.starter
+            case "Starter" where store.showStarterSongs: song.starter
             default: true
             }
         }.filter { Self.matches($0, query: query) }
@@ -37,7 +42,7 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
-                PESegmentedControl(store.isJustMe ? ["All", "Mine", "Starter"] : ["All", store.words.libraryChip, "Starter"], selection: $filter, compact: true)
+                PESegmentedControl(filters, selection: $filter, compact: true)
                 PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
                     ForEach(songs) { song in
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,

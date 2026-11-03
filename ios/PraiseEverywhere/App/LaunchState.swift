@@ -50,6 +50,12 @@ struct LaunchState {
         #endif
     }
 
+    /// `-showStarterSongs 1` (or `0`) sets the Starter songs switch for a run, and the server's answer does not change it.
+    /// Tests that read starter songs from a list launch with it on.
+    static var forcedStarterSongs: Bool? {
+        UserDefaults.standard.object(forKey: "showStarterSongs") == nil ? nil : UserDefaults.standard.bool(forKey: "showStarterSongs")
+    }
+
     static var resetsStore: Bool { CommandLine.arguments.contains("-peResetStore") }
 
     /// `-peImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-peRoute import`);
@@ -83,6 +89,7 @@ struct LaunchState {
             }
         }
         if flag("plus") == true { store.grantPlus() }
+        if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
     }
 
     /// Writes the song settings the state names into the store, for the song the route opens.

@@ -22,7 +22,12 @@ struct CombineScreen: View {
 
     var body: some View {
         ScrollView {
-            if wide {
+            if store.songs.count < 2 {
+                PECard(variant: .tint) {
+                    Text("Combine songs needs two songs. Add a song in the Library, or turn on Starter songs in Settings.").peText(.body)
+                }
+                .padding(.horizontal, PELayout.screenMargin)
+            } else if wide {
                 HStack(alignment: .top, spacing: PESpace.s6) {
                     VStack(spacing: PESpace.s6) { setup }.frame(maxWidth: .infinity)
                     VStack(spacing: PESpace.s6) { orderAndKey; preview }.frame(maxWidth: .infinity)
@@ -53,8 +58,9 @@ struct CombineScreen: View {
         guard !seeded else { return }
         seeded = true
         let songs = store.songs
+        guard songs.count >= 2 else { return }
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
-        let well = songs.first { $0.id == "well" } ?? songs[min(1, songs.count - 1)]
+        let well = songs.first { $0.id == "well" } ?? songs[1]
         firstID = grace.id; secondID = well.id; key = grace.key
         name = "\(grace.title) with \(well.title.split(separator: " ").prefix(3).joined(separator: " ")) chorus"
         let wellChorus = well.chart.sections.firstIndex { $0.label?.lowercased().hasPrefix("chorus") == true } ?? 0

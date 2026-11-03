@@ -21,7 +21,7 @@ final class EditorUITests: XCTestCase {
 
     private func launch(route: String, state: String = "", reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + (reset ? ["-peResetStore"] : [])
+        app.launchArguments = ["-peRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + (reset ? ["-peResetStore"] : [])
         if !state.isEmpty { app.launchArguments += ["-peState", state] }
         app.launch()
         return app
