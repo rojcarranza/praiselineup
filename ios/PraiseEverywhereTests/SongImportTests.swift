@@ -177,7 +177,9 @@ final class SongImportTests: XCTestCase {
     """
 
     private func write(_ name: String, _ text: String) throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-\(name)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(name)
         try text.write(to: url, atomically: true, encoding: .utf8)
         return url
     }

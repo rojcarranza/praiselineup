@@ -79,7 +79,7 @@ enum SongImport {
             let scoped = group.root.startAccessingSecurityScopedResource()
             defer { if scoped { group.root.stopAccessingSecurityScopedResource() } }
             for file in group.files {
-                candidates.append(candidate(for: file))
+                autoreleasepool { candidates.append(candidate(for: file)) }
                 done += 1
                 progress?(done, total)
             }
@@ -101,13 +101,14 @@ enum SongImport {
         switch kind(of: url) {
         case .songSelectPDF:
             let reading = SongSelectPDF.read(url: url)
+            let text = reading.pageCount > 0 ? PDFDocument(url: url)?.string : nil
             // A PDF whose pages are pictures has no text layer: the words and chords are read off the pictures.
-            if reading.pageCount > 0, reading.sections.isEmpty, PDFDocument(url: url)?.string?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
+            if reading.pageCount > 0, reading.sections.isEmpty, text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
                 return pictureCandidate(url: url, text: PictureSheet.text(pdf: url))
             }
-            // A sheet that never mentions CCLI or SongSelect is any other chord sheet: its text goes through the same reader as a pasted one.
-            if reading.pageCount > 0, let text = PDFDocument(url: url)?.string,
-               text.range(of: "CCLI|SongSelect", options: [.regularExpression, .caseInsensitive]) == nil {
+            // A sheet with no SongSelect "CCLI Song #" footer (it may quote a bare "CCLI #" licence line) is any other chord sheet:
+            // its text goes through the same reader as a pasted one. A SongSelect sheet whose key line fails still keeps its CCLI number.
+            if reading.ccliNumber == nil, let text {
                 return textCandidate(url: url, kind: .songSelectPDF, text: text, emptyProblem: "No text to read; the pages may be pictures")
             }
             return candidate(from: reading, url: url)
