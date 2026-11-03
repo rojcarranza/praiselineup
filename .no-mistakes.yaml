@@ -1,0 +1,7 @@
+# Gates run locally (no-mistakes). The review gate needs ~/.no-mistakes/review-gate from dotfiles.
+no_ci: true
+allow_repo_commands: false
+gates:
+  - name: pr-agent-review
+    after: review
+    command: python3 "$HOME/.no-mistakes/review-gate/review-gate.py"
