@@ -351,6 +351,8 @@ The owner approved the plan on 2 November 2026 (PRD round 10, plan PRE-98). Noth
 
 ---
 
+Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (service, gig or rehearsal), a place, a load-in time and sets, each with a name and a length the leader types; the app shows the songs' total beside it, estimated at four minutes a song since songs carry no length. A lineup song names its set. The server keeps these on the Sunday row (migration M012) and the group's list of parts on the church (`PUT /churches/{id}/parts`); every new field is optional, so an older store or server still reads. The Date page, New date sheet and setlist editor are built from the wireframe and design-system components. Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song. `-peState band=1` starts a band with a gig and a rehearsal for pictures and tests.
+
 ## 23. Sources
 
 1. npm: chordsheetjs (GPL-2.0-only): https://www.npmjs.com/package/chordsheetjs ; chords-db (MIT): https://www.npmjs.com/package/@tombatossals/chords-db

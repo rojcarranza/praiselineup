@@ -318,7 +318,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 
 **K. Bands as a kind of group (piece 3, needs I)**
 
-Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too. The server's group list is `GET /churches`, which now carries each group's kind. The tables keep their church names. Gigs and rehearsals (M) and the Lineup tab (L) are later pieces, so a band's first tab is Gigs with the same page as This Sunday, titled Next gig.
+Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too. The server's group list is `GET /churches`, which now carries each group's kind. The tables keep their church names. The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
 
 - A group is a church or a band. Every existing church stays a church; the server renames run as migrations that keep the rows.
 - Start your band (screen 24): band name, your part, "I am 16 or older", then Sign in with Apple. No country and no CCLI licence.
@@ -350,6 +350,8 @@ Built in task PLS-11: the server stores a kind on each group and a part on each 
   - [ ] An only leader cannot leave until they hand the group to another member.
 
 **M. Gigs, rehearsals and sets (piece 5, needs K)**
+
+Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (service, gig or rehearsal), a place, a load-in time and sets, each with a name and a length the leader types; the app shows the songs' total beside it, estimated at four minutes a song since songs carry no length. A lineup song names its set. The server keeps these on the Sunday row (migration M012) and the group's list of parts on the church (`PUT /churches/{id}/parts`); every new field is optional, so an older store or server still reads. The Date page, New date sheet and setlist editor are built from the wireframe and design-system components. Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song. `-peState band=1` starts a band with a gig and a rehearsal for pictures and tests.
 
 - A band's date is a gig or a rehearsal, with a place, a start time, an optional load-in time and one or more sets (screens 28 and 29).
 - A setlist can hold several sets, each with a name and a length, such as "Set 1, 45 minutes" (screen 8).
