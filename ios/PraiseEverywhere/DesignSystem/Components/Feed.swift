@@ -10,6 +10,8 @@ enum PEPostKind {
 
 struct PEPostCard: View {
     var kind: PEPostKind = .post
+    /// A word for the kind in place of its own, such as a band's "Note" for a post.
+    var kindLabel: String?
     let author: String
     var role: String?
     var time: String?
@@ -37,7 +39,7 @@ struct PEPostCard: View {
             }
             HStack(spacing: 6) {
                 PEIcon(name: pinned ? "pin" : kind.icon, size: 14, color: kind.color)
-                PEWholeWords(pinned ? "Pinned · \(kind.label)" : kind.label).peText(.overline, color: kind.color)
+                PEWholeWords(pinned ? "Pinned · \((kindLabel ?? kind.label))" : (kindLabel ?? kind.label)).peText(.overline, color: kind.color)
             }
             .accessibilityElement(children: .combine)
             if let title { Text(title).peText(.displayS).accessibilityAddTraits(.isHeader) }

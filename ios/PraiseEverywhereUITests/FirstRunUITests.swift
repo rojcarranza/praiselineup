@@ -162,10 +162,12 @@ final class FirstRunUITests: XCTestCase {
 
         app.tabBars.buttons["Band"].tap()
         XCTAssertTrue(app.staticTexts["The Wanderers"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Band · 2 people"].waitForExistence(timeout: 10), "the band page names its kind and size")
+        XCTAssertTrue(app.staticTexts["Band · 1 person"].waitForExistence(timeout: 5), "the band starts with its starter")
+        pull(app)
+        XCTAssertTrue(app.staticTexts["Band · 2 people"].waitForExistence(timeout: 20), "the band page names its kind and size")
         XCTAssertTrue(app.staticTexts["Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement."].exists)
         app.buttons["New note"].tap()
-        let text = app.textViews["post-text"]
+        let text = app.descendants(matching: .any)["post-text"].firstMatch
         XCTAssertTrue(text.waitForExistence(timeout: 5))
         text.tap()
         text.typeText("New intro for Rising Sun: four bars of guitar alone, then all in.")

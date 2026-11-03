@@ -18,7 +18,7 @@ struct TeamScreen: View {
         page
             .peScreenBackground()
             .navigationTitle(store.words.isBand ? store.churchName : store.teamName)
-            .navigationSubtitle(store.words.isBand ? "Band · \(store.people.count) people" : store.churchName)
+            .navigationSubtitle(store.words.isBand ? "Band · \(store.people.count) \(store.people.count == 1 ? "person" : "people")" : store.churchName)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
             .peSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
@@ -86,7 +86,7 @@ private struct PostRow: View {
     let onMenu: (Post) -> Void
 
     var body: some View {
-        PEPostCard(kind: post.kind.cardKind, author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
+        PEPostCard(kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
                    body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) })
             .accessibilityIdentifier("post-\(post.id)")
     }
