@@ -14,7 +14,7 @@ final class NotificationSettingsUITests: XCTestCase {
         let app = launch(reset: true)
         let announcements = app.switches["Announcements"]
         XCTAssertTrue(announcements.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.switches["Lineup published"].value as? String, "1", "every kind starts on")
+        XCTAssertEqual(app.switches["Setlist published"].value as? String, "1", "every kind starts on")
         announcements.tap()
         XCTAssertEqual(announcements.value as? String, "0")
         XCTAssertEqual(app.switches["Team posts"].value as? String, "1", "the other kinds are unchanged")

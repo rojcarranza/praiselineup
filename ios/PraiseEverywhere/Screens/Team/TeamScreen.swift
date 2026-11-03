@@ -17,8 +17,8 @@ struct TeamScreen: View {
     var body: some View {
         page
             .peScreenBackground()
-            .navigationTitle(store.teamName)
-            .navigationSubtitle(store.churchName)
+            .navigationTitle(store.words.isBand ? store.churchName : store.teamName)
+            .navigationSubtitle(store.words.isBand ? "Band · \(store.people.count) people" : store.churchName)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
             .peSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
@@ -48,7 +48,7 @@ struct TeamScreen: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if segment == .feed {
             ToolbarItem(placement: .topBarTrailing) {
-                PEIconButton(icon: "square.and.pencil", variant: .tinted, size: 36, label: "New post") { composing = true }
+                PEIconButton(icon: "square.and.pencil", variant: .tinted, size: 36, label: store.words.isBand ? "New note" : "New post") { composing = true }
             }
             .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
         }
@@ -69,7 +69,7 @@ private struct FeedList: View {
             let posts = store.feed()
             VStack(spacing: PESpace.s5) {
                 if posts.isEmpty {
-                    PECard(variant: .tint) { Text("Nothing in the feed yet. Share a devotion, a prayer request or anything else with the team.").peText(.body) }
+                    PECard(variant: .tint) { Text(store.words.emptyFeed).peText(.body) }
                 }
                 ForEach(posts) { post in
                     PostRow(post: post, now: context.date, onMenu: onMenu)

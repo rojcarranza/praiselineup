@@ -44,7 +44,7 @@ final class SettingsRowsUITests: XCTestCase {
     private func walkTheRows(in app: XCUIApplication, _ way: String) {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
         open("Notifications", from: "Settings", in: app, way) {
-            if !app.switches["Lineup published"].waitForExistence(timeout: 5) { problems.append("\(way): the Notifications page shows no switches") }
+            if !app.switches["Setlist published"].waitForExistence(timeout: 5) { problems.append("\(way): the Notifications page shows no switches") }
         }
         open("Design system", from: "Settings", in: app, way) {
             for group in ["Colours and type", "Core", "Forms", "Lists", "Navigation", "Music", "Feedback", "Feed"] {

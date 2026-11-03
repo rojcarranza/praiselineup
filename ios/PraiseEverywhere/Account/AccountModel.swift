@@ -147,6 +147,18 @@ final class AccountModel {
         }
     }
 
+    /// Starts a band (PRD K, screen 24): a name and the part its starter plays. No country, no CCLI licence; the invite follows.
+    @discardableResult
+    func createBand(name: String, part: String) async -> Bool {
+        await perform {
+            try await self.confirmAge()
+            let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part)
+            let band: ChurchDTO = try await self.client.value(.post, "churches", body: body)
+            self.invitingAfterCreate = true
+            try await self.load(band)
+        }
+    }
+
     /// What an invite code opens: the church and team, or nil when the code is not live.
     func preview(code: String) async -> InvitePreviewDTO? {
         let preview: InvitePreviewDTO? = try? await client.value(.get, "invites/\(Self.plain(code))")

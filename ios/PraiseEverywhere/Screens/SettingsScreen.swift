@@ -28,7 +28,7 @@ struct SettingsScreen: View {
 
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
-            ? "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first."
+            ? "Handing over makes another member the \(store.words.isBand ? "band's leader" : "church admin") and you a leader. Deleting your account needs a \(store.words.noun) you lead to have another admin first."
             : "Contact and privacy comes in a later update. Deleting your account removes you from the server."
     }
 
@@ -92,9 +92,9 @@ struct SettingsScreen: View {
                     .buttonStyle(PERowPressStyle())
                 }
                 if store.isSynced { syncGroup }
-                PEListGroup(header: store.isJustMe ? "Account" : "Church", footer: churchFooter) {
+                PEListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
                     if store.account?.church?.role == .churchAdmin {
-                        PEListRow(title: "Hand the church to another member", accessory: .chevron, action: { handingOver = true })
+                        PEListRow(title: "Hand the \(store.words.noun) to another member", accessory: .chevron, action: { handingOver = true })
                             .accessibilityIdentifier("hand-over")
                     }
                     PEListRow(title: "Contact and privacy", accessory: .chevron, action: { comingWithSignIn = "Contact and privacy" })
@@ -125,7 +125,7 @@ struct SettingsScreen: View {
                 Task { if !(await account.deleteAccount()) { problem = account.failure } }
             }
         } message: {
-            Text("This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. Church songs and lineups stay with the church.")
+            Text("This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun).")
         }
         .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK") {}
@@ -151,9 +151,9 @@ private struct HandOverSheet: View {
         VStack(alignment: .leading, spacing: PESpace.s6) {
             Text("Hand over \(store.churchName)").peText(.title2).accessibilityAddTraits(.isHeader)
             if others.isEmpty {
-                Text("Nobody else is in the church yet. Invite someone from Team, then hand it over.").peText(.callout, color: PEColor.textSecondary)
+                Text("Nobody else is in the \(store.words.noun) yet. Invite someone from \(store.words.groupTab), then hand it over.").peText(.callout, color: PEColor.textSecondary)
             } else {
-                Text("They become the church admin. You stay a leader.").peText(.callout, color: PEColor.textSecondary)
+                Text("They become the \(store.words.isBand ? "band's leader" : "church admin"). You stay a leader.").peText(.callout, color: PEColor.textSecondary)
                 PEListGroup(inset: false) {
                     ForEach(others, id: \.userID) { member in
                         PEListRow(title: member.displayName, subtitle: member.role.detail, accessory: picked == member ? .check : .none, action: { picked = member })

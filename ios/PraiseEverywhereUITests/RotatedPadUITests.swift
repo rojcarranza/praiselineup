@@ -104,7 +104,7 @@ final class RotatedPadUITests: XCTestCase {
 
         open("Sunday", title: "This Sunday")
         push("Edit team", title: "Schedule")
-        push("Edit lineup", title: "Lineup editor")
+        push("Edit setlist", title: "Setlist editor")
         open("Tools", title: "Tools")
         open("Team", title: "Sunday band")
         open("Settings", title: "Settings")
@@ -128,7 +128,7 @@ final class RotatedPadUITests: XCTestCase {
         let app = chartOfASongTypedAfterRotating()
         app.collectionViews["Sidebar"].staticTexts["Sunday"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "This Sunday did not open")
-        app.buttons["Edit lineup"].tap()
+        app.buttons["Edit setlist"].tap()
         typeInTheScriptNote(app)
     }
 
@@ -151,7 +151,7 @@ final class RotatedPadUITests: XCTestCase {
         let rose = clearOfTheKeyboard()
         shoot("script-note-above-keyboard")
         XCTAssertTrue(rose, "the tap left the Script note ending at y \(below.frame.maxY), under the keyboard's top at y \(keyboard.frame.minY)")
-        XCTAssertGreaterThanOrEqual(label.frame.minY, app.navigationBars["Lineup editor"].frame.maxY, "the Script note rose under the bar")
+        XCTAssertGreaterThanOrEqual(label.frame.minY, app.navigationBars["Setlist editor"].frame.maxY, "the Script note rose under the bar")
         note.typeText(" Keys alone on verse two.\nBand back in on the chorus.\nEnd on the last line.\nHold the final chord.")
         XCTAssertTrue("\(note.value ?? "")".hasSuffix("Hold the final chord."), "the typing did not reach the Script note: \(note.value ?? "")")
         let followed = clearOfTheKeyboard()

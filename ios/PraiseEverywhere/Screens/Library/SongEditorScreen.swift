@@ -188,7 +188,9 @@ struct SongEditorScreen: View {
             PETextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title, helper: required(draft.title))
             PETextField(label: "Writers", placeholder: "John Newton", text: $draft.writers, helper: required(draft.writers))
             PETextField(label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright, helper: required(draft.copyright))
-            PETextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli, helper: "Leave it empty for a public domain song.")
+            if !store.words.isBand {
+                PETextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli, helper: "Leave it empty for a public domain song.")
+            }
             HStack(alignment: .top, spacing: PESpace.s4) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Key").peText(.footnote, color: PEColor.textSecondary)

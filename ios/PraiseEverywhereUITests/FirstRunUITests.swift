@@ -121,6 +121,69 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "after deleting the account first run shows")
     }
 
+    /// Intent (PLS-11, PRD K acceptance): "A UI test starts a band, invites a member and posts a note" and "A band never shows CCLI,
+    /// SongSelect, devotion, prayer or Sunday words". Start a band as a new person, see its invite, have a member join by that code,
+    /// and post a note on the band's own tabs.
+    func testStartABandInviteAMemberAndPostANote() {
+        let id = "ui-band-\(UUID().uuidString.prefix(8))"
+        let app = launch(id, name: "Sam Mulder")
+        app.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(app.buttons["Start a band"].waitForExistence(timeout: 20), "a new person can start a band")
+        app.buttons["Start a band"].tap()
+        XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
+        shoot(app, "start-band")
+        XCTAssertFalse(app.textFields["church-country"].exists || app.textFields["church-ccli"].exists, "a band has no country and no CCLI licence")
+        let start = app.buttons["Start band"]
+        XCTAssertFalse(start.isEnabled, "nothing starts before the form is filled in")
+        for (field, text) in [("band-name", "The Wanderers"), ("band-part", "Drums")] {
+            let f = app.textFields[field]
+            f.tap()
+            f.typeText(text)
+        }
+        app.staticTexts["Start your band"].tap()
+        app.buttons["I am 16 or older"].tap()
+        XCTAssertTrue(start.isEnabled)
+        start.tap()
+        XCTAssertTrue(app.staticTexts["Invite your band"].waitForExistence(timeout: 20), "a new band shows its invite")
+        shoot(app, "band-invite")
+        let code = String(app.staticTexts["invite-code-value"].label.dropFirst("Invite code ".count)).filter { !$0.isWhitespace }
+        XCTAssertEqual(code.count, 6, "the invite shows the server's code")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 10), "a band lands on its own first page")
+        XCTAssertTrue(app.tabBars.buttons["Gigs"].exists && app.tabBars.buttons["Band"].exists, "the tabs follow the band")
+        XCTAssertFalse(app.tabBars.buttons["Sunday"].exists || app.tabBars.buttons["Team"].exists)
+
+        // A bandmate joins with the code, through the API, and is listed with their part.
+        let ruth = signInThroughAPI("ui-bandmate-\(UUID().uuidString.prefix(8))", name: "Ruth Jansen")
+        _ = api("PATCH", "me", token: ruth.token, body: ["ageConfirmed16": true])
+        let (_, preview) = api("GET", "invites/\(code)", token: ruth.token)
+        XCTAssertEqual(preview?["kind"] as? String, "band")
+        XCTAssertEqual(api("POST", "invites/\(code)/accept", token: ruth.token).0, 200)
+
+        app.tabBars.buttons["Band"].tap()
+        XCTAssertTrue(app.staticTexts["The Wanderers"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Band · 2 people"].waitForExistence(timeout: 10), "the band page names its kind and size")
+        XCTAssertTrue(app.staticTexts["Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement."].exists)
+        app.buttons["New note"].tap()
+        let text = app.textViews["post-text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        text.tap()
+        text.typeText("New intro for Rising Sun: four bars of guitar alone, then all in.")
+        XCTAssertTrue(app.buttons["Post to The Wanderers"].isEnabled)
+        XCTAssertTrue(app.staticTexts["Note"].exists || app.buttons["Note"].exists, "a band posts a note")
+        shoot(app, "band-new-note")
+        app.buttons["Post to The Wanderers"].tap()
+        XCTAssertTrue(app.staticTexts["New intro for Rising Sun: four bars of guitar alone, then all in."].waitForExistence(timeout: 10), "the note is in the feed")
+        shoot(app, "band-feed")
+        for word in ["CCLI", "SongSelect", "devotion", "prayer", "Pray", "Sunday"] {
+            XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).count, 0, "a band reads \(word)")
+        }
+        app.terminate()
+        // Tidy up: the bandmate leaves the server first, so the band's only leader may delete the account too.
+        XCTAssertEqual(api("DELETE", "me", token: ruth.token).0, 204)
+        XCTAssertEqual(api("DELETE", "me", token: signInThroughAPI(id, name: "Sam Mulder").token).0, 204)
+    }
+
     /// A member joins by code and appears in the leader's list; the leader hands the church over and may then delete the account.
     func testJoinByCodeThenHandOverThenDelete() {
         let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"

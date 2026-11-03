@@ -318,6 +318,8 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 
 **K. Bands as a kind of group (piece 3, needs I)**
 
+Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too. The server's group list is `GET /churches`, which now carries each group's kind. The tables keep their church names. Gigs and rehearsals (M) and the Lineup tab (L) are later pieces, so a band's first tab is Gigs with the same page as This Sunday, titled Next gig.
+
 - A group is a church or a band. Every existing church stays a church; the server renames run as migrations that keep the rows.
 - Start your band (screen 24): band name, your part, "I am 16 or older", then Sign in with Apple. No country and no CCLI licence.
 - Words follow the group's kind everywhere a person reads them: tab names, titles, feed kinds, invites and push notifications (7.7).
@@ -325,9 +327,9 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 - The server's `/me` lists every group a person is in.
 - "Setlist" replaces "lineup" in the app for a date's songs, churches included (7.7).
 - Acceptance:
-  - [ ] Server access tests: a band member never reads another group's data. Migration tests keep every existing church row.
-  - [ ] A UI test starts a band, invites a member and posts a note.
-  - [ ] A band never shows CCLI, SongSelect, devotion, prayer or Sunday words.
+  - [x] Server access tests: a band member never reads another group's data. Migration tests keep every existing church row.
+  - [x] A UI test starts a band, invites a member and posts a note.
+  - [x] A band never shows CCLI, SongSelect, devotion, prayer or Sunday words.
 
 **L. Several groups, one Lineup, joining and leaving (piece 4, needs K)**
 

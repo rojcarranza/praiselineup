@@ -13,7 +13,7 @@ struct PhoneShell: View {
     var body: some View {
         TabView(selection: $section) {
             ForEach(AppSection.tabs) { s in
-                Tab(s.title(justMe: store.isJustMe), systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
+                Tab(s.title(store.words, justMe: store.isJustMe), systemImage: PEIcon.symbols[s.icon] ?? s.icon, value: s) {
                     if s == .library {
                         NavigationStack(path: $libraryPath) {
                             LibraryScreen { libraryPath.append($0) }
@@ -177,7 +177,7 @@ struct PadShell: View {
                         if let id = sundaySong {
                             SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
                         } else {
-                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the lineup to see its chart.") }
+                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
                                 .peScreenBackground(PEColor.surfaceCard)
                         }
                     }
@@ -252,7 +252,7 @@ struct PadSidebar: View {
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
     /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
     @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
-        let title = Text(s.title(justMe: store.isJustMe)).peText(.body)
+        let title = Text(s.title(store.words, justMe: store.isJustMe)).peText(.body)
         let icon = PEIcon(name: s.icon, size: 20)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PESpace.s3) { icon; title }
@@ -298,6 +298,7 @@ struct PadPractice: View {
 
 /// Stands in for each tab until its own piece is built.
 struct PlaceholderScreen: View {
+    @Environment(ChurchStore.self) private var store
     let section: AppSection
 
     private var copy: (eyebrow: String?, message: String) {
@@ -325,7 +326,7 @@ struct PlaceholderScreen: View {
             .padding(.horizontal, PELayout.screenMargin)
         }
         .background(PEColor.bgApp)
-        .navigationTitle(section == .sunday ? "This Sunday" : section.title)
+        .navigationTitle(section == .sunday ? store.words.homeTitle : section.title(store.words))
     }
 }
 

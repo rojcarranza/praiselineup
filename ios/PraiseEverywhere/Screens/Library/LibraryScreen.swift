@@ -26,7 +26,7 @@ struct LibraryScreen: View {
         store.songs.filter { song in
             switch filter {
             case "Mine": song.own == true
-            case "Church": !song.starter
+            case store.words.libraryChip: !song.starter
             case "Starter": song.starter
             default: true
             }
@@ -37,7 +37,7 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
-                PESegmentedControl(store.isJustMe ? ["All", "Mine", "Starter"] : ["All", "Church", "Starter"], selection: $filter, compact: true)
+                PESegmentedControl(store.isJustMe ? ["All", "Mine", "Starter"] : ["All", store.words.libraryChip, "Starter"], selection: $filter, compact: true)
                 PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
                     ForEach(songs) { song in
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,

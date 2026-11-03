@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-enum FirstRunStep: Hashable { case welcome, choose, join, create, invite }
+enum FirstRunStep: Hashable { case welcome, choose, join, create, band, invite }
 
 /// First run (PRD 7.3 screens 1 to 4): Welcome with no sign-in, How will you play? (Just me, a church team or a code), then
 /// Create a church or Join with a code. Sign in with Apple moves to the step that creates or joins. Just me needs no account.
@@ -29,6 +29,7 @@ struct WelcomeScreen: View {
         case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: { store.startJustMe(); close?() })
         case .join: JoinStep(back: close ?? { chosen = .welcome }, onJoined: { close?() }, onSignedIn: { chosen = $0 ? nil : .choose; if $0 { close?() } })
         case .create: CreateChurchStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite })
+        case .band: StartBandStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite })
         case .invite: InviteStep()
         }
     }
@@ -154,6 +155,7 @@ private struct ChooseStep: View {
             Text("You can add a church team later.").peText(.callout, color: PEColor.textSecondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 12) {
                 ChoiceRow(icon: "user", title: "Just me", detail: "Your own songs, practice and stage mode. No account needed.", id: "choice-just-me", action: justMe)
+                ChoiceRow(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "choice-band") { go(.band) }
                 ChoiceRow(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "choice-church") { go(.create) }
             }
         } bottom: {
@@ -213,7 +215,7 @@ private struct JoinStep: View {
             InviteCodeField(code: $code, focused: $codeFocused) { if canJoin { join() } }
             if let preview {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("\(preview.churchName) · \(preview.teamName)").peText(.headline)
+                    Text(preview.kind == .band ? "\(preview.churchName) · Band" : "\(preview.churchName) · \(preview.teamName)").peText(.headline)
                     AgeCheck(ofAge: $ofAge)
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -295,14 +297,43 @@ private struct CreateChurchStep: View {
     }
 }
 
+/// Start your band (PRD K, screen 24): a name, the part its starter plays and the age line. No country and no CCLI licence.
+private struct StartBandStep: View {
+    @Environment(AccountModel.self) private var account
+    let back: () -> Void
+    let onCreated: () -> Void
+    @State private var name = ""
+    @State private var part = ""
+    @State private var ofAge = false
+
+    var body: some View {
+        StepPage(back: back) {
+            Text("Start your band").peText(.displayL).accessibilityAddTraits(.isHeader)
+            PETextField(label: "Band name", placeholder: "The Wanderers", text: $name).accessibilityIdentifier("band-name")
+            PETextField(label: "Your part", placeholder: "Drums", text: $part, helper: "Your bandmates join free.").accessibilityIdentifier("band-part")
+            AgeCheck(ofAge: $ofAge)
+            FailureLine(text: account.failure)
+        } bottom: {
+            PEButton(title: "Start band", size: .lg, full: true) {
+                Task { if await account.createBand(name: name, part: part) { onCreated() } }
+            }
+            .disabled(!ready || account.busy)
+        }
+        .onAppear { account.failure = nil }
+    }
+
+    private var ready: Bool { ofAge && !name.trimmingCharacters(in: .whitespaces).isEmpty }
+}
+
 /// After creating a church: the team's invite code and link (PRD 7.3 screen 3, "Next: invite").
 private struct InviteStep: View {
     @Environment(AccountModel.self) private var account
 
     var body: some View {
         StepPage(back: nil) {
-            Text("Invite your team").peText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("\(account.snapshot?.church?.name ?? "Your church") is ready. Share this code or link with your team.")
+            let band = account.snapshot?.church?.kind == .band
+            Text(band ? "Invite your band" : "Invite your team").peText(.displayL).accessibilityAddTraits(.isHeader)
+            Text("\(account.snapshot?.church?.name ?? (band ? "Your band" : "Your church")) is ready. Share this code or link with your \(band ? "band" : "team").")
                 .peText(.callout, color: PEColor.textSecondary).fixedSize(horizontal: false, vertical: true)
             if let code = account.snapshot?.inviteCode {
                 InviteCard(code: code, link: account.inviteLink)

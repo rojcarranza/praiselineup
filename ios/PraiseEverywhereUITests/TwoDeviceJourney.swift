@@ -61,9 +61,9 @@ final class TwoDeviceJourney: XCTestCase {
         shoot("a1-leader-invite")
         app.buttons["Done"].tap()
         wait(app.navigationBars["This Sunday"], 10, "creating a church lands on This Sunday")
-        wait(app.buttons["Build lineup"], 10, "a new church has no lineup yet")
+        wait(app.buttons["Build setlist"], 10, "a new church has no lineup yet")
         shoot("a2-leader-sunday-no-lineup")
-        app.buttons["Build lineup"].tap()
+        app.buttons["Build setlist"].tap()
         wait(app.buttons["Add from library"], 10, "the lineup editor opens")
         for _ in 0..<2 {
             app.buttons["Add from library"].tap()

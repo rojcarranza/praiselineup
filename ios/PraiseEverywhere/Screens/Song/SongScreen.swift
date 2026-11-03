@@ -135,7 +135,7 @@ struct SongScreen: View {
             if let focus {
                 ToolbarItem(placement: .topBarLeading) {
                     PEIconButton(icon: focus.wrappedValue ? "minimize-2" : "maximize-2", variant: .secondary, size: 34,
-                                 label: focus.wrappedValue ? "Show lineup" : "Full screen chart") { withAnimation(PEMotion.easeOut) { focus.wrappedValue.toggle() } }
+                                 label: focus.wrappedValue ? "Show setlist" : "Full screen chart") { withAnimation(PEMotion.easeOut) { focus.wrappedValue.toggle() } }
                 }
                 .sharedBackgroundVisibility(.hidden) // the design's plain circle, not a circle inside the bar's glass
             }
@@ -183,9 +183,9 @@ struct SongScreen: View {
                 PEFlowLayout(alignment: .center, spacing: 6) {
                     if notTeam {
                         Button { store.update(song.id) { $0.key = nil } } label: {
-                            PEBadge(text: "Not the team key · back to \(song.key)", tone: .warning, icon: "undo-2")
+                            PEBadge(text: "\(store.words.notGroupKey) · back to \(song.key)", tone: .warning, icon: "undo-2")
                         }
-                        .buttonStyle(PEPressStyle()).accessibilityLabel("Not the team key. Back to \(song.key)")
+                        .buttonStyle(PEPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
                     }
                     if prefs.capo > 0 { PEBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
                     if lyricsOnly { PEBadge(text: "Lyrics only") }

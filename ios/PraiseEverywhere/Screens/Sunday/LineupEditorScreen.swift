@@ -45,7 +45,7 @@ struct LineupEditorScreen: View {
             .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
         .peScreenBackground(takesTyping: true)
-        .navigationTitle("Lineup editor")
+        .navigationTitle("Setlist editor")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: seed)
         .peSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
@@ -162,8 +162,8 @@ struct LineupEditorScreen: View {
             PECard(variant: .tint, padding: PESpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PEIcon(name: "check", size: 20, color: PEColor.accent)
-                    Text(store.isSynced ? "Published to your church. Your team sees these songs on This Sunday."
-                         : "Published on this \(device). Your team is told once you create or join a church.")
+                    Text(store.isSynced ? "Published to your \(store.words.noun). Your \(store.words.group) sees these songs on \(store.words.homeTitle)."
+                         : "Published on this \(device). Your \(store.words.group) is told once you create or join a \(store.words.noun).")
                         .peText(.subhead, color: PEColor.accentSoftText)
                 }
             }
@@ -197,7 +197,7 @@ private struct AddToLineupSheet: View {
                             .accessibilityIdentifier("add-\(song.id)")
                     }
                     if shown.isEmpty {
-                        Text(songs.isEmpty ? "Every song in the library is already in the lineup." : "No songs match “\(query)”.")
+                        Text(songs.isEmpty ? "Every song in the library is already in the setlist." : "No songs match “\(query)”.")
                             .peText(.body, color: PEColor.textSecondary).padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }

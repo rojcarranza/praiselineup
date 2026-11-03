@@ -117,7 +117,7 @@ final class PushDeliveryUITests: XCTestCase {
         let sundayPath = "churches/\(churchID)/sundays/\(sunday?["id"] as? String ?? "")"
         api("PUT", "\(sundayPath)/roles", token: leader.token, body: ["roles": [["userID": member.userID, "roleName": "Keys"]]])
         api("POST", "\(sundayPath)/publish", token: leader.token)
-        expectBanner("Lineup published for Sunday band", picture: "push-lineup")
+        expectBanner("Setlist published for Sunday band", picture: "push-lineup")
         api("PUT", "\(sundayPath)/roles", token: leader.token, body: ["roles": [["userID": member.userID, "roleName": "Drums"]]])
         expectBanner("Rota changed for Sunday band", picture: "push-rota")
 

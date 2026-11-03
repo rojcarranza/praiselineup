@@ -288,7 +288,7 @@ struct FeedbackGallery: View {
             label("Banner")
             PEBanner(tone: .announcement, title: "Rehearsal moved", message: "Thursday at 19:30 in the hall.", onClose: {})
             PEBanner(tone: .info, title: "Capo 2", message: "Play G shapes, sounds in A.")
-            PEBanner(tone: .offline, title: "Offline", message: "Showing the lineup saved on this iPhone.")
+            PEBanner(tone: .offline, title: "Offline", message: "Showing the setlist saved on this iPhone.")
             PEBanner(tone: .scheduled, title: "You're on Sunday", message: "Chords, 1 November.")
             PEBanner(tone: .unscheduled, title: "Not scheduled", message: "Anna has not added you yet.")
             PEBanner(tone: .danger, title: "Could not save", message: "Try again when you're back online.")

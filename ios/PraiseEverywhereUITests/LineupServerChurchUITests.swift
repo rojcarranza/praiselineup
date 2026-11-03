@@ -128,8 +128,8 @@ final class LineupServerChurchUITests: XCTestCase {
         app.buttons["Sign in with Apple and create"].tap()
         wait(app.staticTexts["Invite your team"], 30, "a new church shows its invite")
         app.buttons["Done"].tap()
-        wait(app.buttons["Build lineup"], 30, "a new church has no lineup yet")
-        app.buttons["Build lineup"].tap()
+        wait(app.buttons["Build setlist"], 30, "a new church has no lineup yet")
+        app.buttons["Build setlist"].tap()
         wait(app.buttons["Add from library"], 15, "the lineup editor opens")
         return app
     }
@@ -265,8 +265,8 @@ final class LineupServerChurchUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         wait(app.staticTexts["Setlist · 2 songs"], 15, "This Sunday shows the lineup")
         shoot("7-this-sunday")
-        let edit = app.buttons["Edit lineup"]
-        wait(edit, 10, "This Sunday offers Edit lineup")
+        let edit = app.buttons["Edit setlist"]
+        wait(edit, 10, "This Sunday offers Edit setlist")
         edit.tap()
         wait(app.buttons["Remove Amazing Grace"], 15, "the reopened editor shows the hymn's row")
         XCTAssertTrue(app.buttons["Remove Holy, Holy, Holy"].exists, "the reopened editor shows the other row")

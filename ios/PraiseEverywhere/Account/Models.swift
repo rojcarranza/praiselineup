@@ -9,21 +9,54 @@ enum ServerRole: String, Codable, Hashable {
     var label: String { isLeader ? "Leader" : "Member" }
     /// The line under a name on Members.
     var detail: String { self == .churchAdmin ? "Leader · Church admin" : label }
+    /// The line under a name in a band: the role and, when they said it, the part they play.
+    func detail(in kind: GroupKind, part: String?) -> String {
+        guard kind == .band else { return detail }
+        return [label, part].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
 }
+
+/// What a group is (PRD K, 7.7). Every group saved or served before bands is a church.
+enum GroupKind: String, Codable, Hashable { case church, band }
 
 struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String? }
 struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String? }
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
 struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool }
 struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool? }
-struct CreateChurchBody: Encodable { var name: String; var country: String; var ccliLicenceNumber: String?; var firstTeamName: String }
-struct ChurchDTO: Codable, Hashable { var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole }
+struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String? }
+struct ChurchDTO: Codable, Hashable {
+    var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole; var kind: GroupKind
+
+    init(id: UUID, name: String, country: String, ccliLicenceNumber: String?, role: ServerRole, kind: GroupKind = .church) {
+        self.id = id; self.name = name; self.country = country; self.ccliLicenceNumber = ccliLicenceNumber; self.role = role; self.kind = kind
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(UUID.self, forKey: .id), name: try c.decode(String.self, forKey: .name), country: try c.decode(String.self, forKey: .country),
+                  ccliLicenceNumber: try c.decodeIfPresent(String.self, forKey: .ccliLicenceNumber), role: try c.decode(ServerRole.self, forKey: .role),
+                  kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church)
+    }
+}
 struct TeamDTO: Codable, Hashable { var id: UUID; var name: String; var archived: Bool; var memberIDs: [UUID] }
-struct MemberDTO: Codable, Hashable { var userID: UUID; var displayName: String; var role: ServerRole; var teamIDs: [UUID] }
+struct MemberDTO: Codable, Hashable { var userID: UUID; var displayName: String; var role: ServerRole; var teamIDs: [UUID]; var part: String? }
 struct TransferBody: Encodable { var toUserID: UUID }
 struct CreateInviteBody: Encodable { var teamID: UUID }
 struct InviteDTO: Codable, Hashable { var code: String; var teamID: UUID; var role: ServerRole; var expiresAt: Date; var usedCount: Int }
-struct InvitePreviewDTO: Codable, Hashable { var churchName: String; var teamName: String; var role: ServerRole }
+struct InvitePreviewDTO: Codable, Hashable {
+    var churchName: String; var teamName: String; var role: ServerRole; var kind: GroupKind
+
+    init(churchName: String, teamName: String, role: ServerRole, kind: GroupKind = .church) {
+        self.churchName = churchName; self.teamName = teamName; self.role = role; self.kind = kind
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(churchName: try c.decode(String.self, forKey: .churchName), teamName: try c.decode(String.self, forKey: .teamName),
+                  role: try c.decode(ServerRole.self, forKey: .role), kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church)
+    }
+}
 
 /// What the app keeps of the signed-in person between launches, so it opens signed in and shows the church offline.
 struct AccountSnapshot: Codable, Hashable {

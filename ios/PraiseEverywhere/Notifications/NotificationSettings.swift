@@ -8,7 +8,7 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .lineup: "Lineup published"
+        case .lineup: "Setlist published"
         case .rota: "Rota changes"
         case .announcement: "Announcements"
         case .teamPost: "Team posts"

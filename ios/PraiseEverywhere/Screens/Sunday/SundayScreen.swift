@@ -32,7 +32,7 @@ struct SundayScreen: View {
             VStack(alignment: .leading, spacing: PESpace.s6) {
                 Text("\(service.longDate) · \(service.time)").peText(.overline, color: PEColor.accent)
                 if connectivity.isOffline {
-                    PEBanner(tone: .offline, title: "Offline", message: "Showing the lineup saved on this \(device).")
+                    PEBanner(tone: .offline, title: "Offline", message: "Showing the setlist saved on this \(device).")
                 }
                 banner(roles: roles)
                 readyCard(songs: songs, roles: roles)
@@ -43,7 +43,7 @@ struct SundayScreen: View {
         }
         .peScreenBackground()
         .refreshable { await sync.syncNow() }
-        .navigationTitle("This Sunday")
+        .navigationTitle(store.words.homeTitle)
         .onAppear { connectivity.start() }
     }
 
@@ -56,13 +56,13 @@ struct SundayScreen: View {
             PEBanner(tone: .announcement, title: "From \(leaderFirst)", message: announcement.text, onClose: { store.dismissAnnouncement() })
         } else if !roles.isEmpty {
             let runThrough = store.isSynced ? "" : " · run-through \(SampleChurch.runThrough)"
-            PEBanner(tone: .scheduled, title: "You're scheduled this Sunday",
+            PEBanner(tone: .scheduled, title: "You're scheduled \(store.words.thisDate)",
                      message: "\(roles.map(\.rawValue).joined(separator: " and "))\(runThrough), service \(store.thisSunday.time).") {
                 seeSchedule
             }
         } else {
             let next = store.nextServiceOfMine.map { "Next: \($0.shortDate) \(Self.rolePhrase(store.myRoles(in: $0))). " } ?? ""
-            PEBanner(tone: .unscheduled, title: "You're not scheduled this Sunday", message: "\(next)You can still practise the lineup.") {
+            PEBanner(tone: .unscheduled, title: "You're not scheduled \(store.words.thisDate)", message: "\(next)You can still practise the setlist.") {
                 seeSchedule
             }
         }
@@ -143,22 +143,22 @@ struct SundayScreen: View {
                     Button { onOpen(.lineupEditor) } label: {
                         HStack(spacing: 4) {
                             PEIcon(name: "pencil", size: 14, color: PEColor.accent)
-                            Text("Edit lineup").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
+                            Text("Edit setlist").font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.accent)
                         }
                         .fixedSize(horizontal: true, vertical: false)
                         .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
                     }
-                    .buttonStyle(PEPressStyle()).accessibilityLabel("Edit lineup")
+                    .buttonStyle(PEPressStyle()).accessibilityLabel("Edit setlist")
                 }
             }
             .padding(.horizontal, PESpace.s6)
             if songs.isEmpty {
                 PECard {
                     VStack(alignment: .leading, spacing: PESpace.s4) {
-                        Text("No lineup yet").peText(.headline)
-                        Text(store.isLeader ? "Add this Sunday's songs from the library and publish them to the team."
-                             : "\(leaderFirst) hasn't published this Sunday's songs yet.").peText(.subhead, color: PEColor.textSecondary)
-                        if store.isLeader { PEButton(title: "Build lineup", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
+                        Text("No setlist yet").peText(.headline)
+                        Text(store.isLeader ? "Add the songs for \(store.words.thisDate) from the library and publish them to the \(store.words.group)."
+                             : "\(leaderFirst) hasn't published the songs for \(store.words.thisDate) yet.").peText(.subhead, color: PEColor.textSecondary)
+                        if store.isLeader { PEButton(title: "Build setlist", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
                     }
                 }
             } else {

@@ -68,7 +68,7 @@ struct StageView: View {
             if let song {
                 content(song).ignoresSafeArea(.container, edges: rail > 0 ? .trailing : [])
             } else {
-                ContentUnavailableView("No lineup yet", systemImage: "music.note.list")
+                ContentUnavailableView("No setlist yet", systemImage: "music.note.list")
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing - $0.safeAreaInsets.leading }) { sideInsetGap = $0 }

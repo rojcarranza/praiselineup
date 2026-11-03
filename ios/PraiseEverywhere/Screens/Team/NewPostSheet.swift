@@ -21,10 +21,10 @@ struct NewPostSheet: View {
     private var postInTitleRow: Bool { height < 255 }
 
     var body: some View {
-        PESheetContent(title: "New post", onClose: onDone, footerInTitleRow: postInTitleRow) {
+        PESheetContent(title: store.words.isBand ? "New note" : "New post", onClose: onDone, footerInTitleRow: postInTitleRow) {
             VStack(alignment: .leading, spacing: postInTitleRow ? PESpace.s4 : PESpace.s5) {
-                if kinds.count > 1 { PESegmentedControl(options: kinds.map { PEOption(value: $0, label: $0.title) }, selection: $kind) }
-                PETextField(placeholder: "Share with your team", text: $text, multiline: true, rows: rows)
+                if kinds.count > 1 { PESegmentedControl(options: kinds.map { PEOption(value: $0, label: store.words.title(of: $0)) }, selection: $kind) }
+                PETextField(placeholder: store.words.postPrompt, text: $text, multiline: true, rows: rows)
                     .focused($focused)
                     .accessibilityIdentifier("post-text")
             }

@@ -69,9 +69,9 @@ private struct ServiceCard: View {
                         PEFlowLayout(alignment: .center, spacing: 6) {
                             PEBadge(text: service.time, icon: "clock")
                             switch service.lineup {
-                            case .published: PEBadge(text: "Lineup published", tone: .accent, icon: "list-music")
-                            case .draft: PEBadge(text: "Lineup draft", tone: .warning)
-                            case .none: PEBadge(text: "No lineup yet")
+                            case .published: PEBadge(text: "Setlist published", tone: .accent, icon: "list-music")
+                            case .draft: PEBadge(text: "Setlist draft", tone: .warning)
+                            case .none: PEBadge(text: "No setlist yet")
                             }
                             if service.openRoles > 0 { PEBadge(text: "\(service.openRoles) open", tone: .warning, icon: "user-round-x") }
                         }
