@@ -234,6 +234,28 @@ final class AccountModel {
         }
     }
 
+    /// Renames the open group (PLS-47). Only its church admin may; the server trims the name and answers the renamed group,
+    /// and every other phone in the group reads the new name at its next refresh.
+    @discardableResult
+    func renameGroup(to name: String) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            let renamed: ChurchDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)", body: ChurchNameBody(name: name))
+            self.store.renameGroup(church.id, to: renamed.name)
+        }
+    }
+
+    /// Takes a person out of the open group (PLS-47): the church admin may remove anyone else. They leave the member list here at once;
+    /// their own phone drops the group at its next refresh, as when they leave it themselves.
+    @discardableResult
+    func remove(_ member: MemberDTO) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            try await self.client.run(.delete, "churches/\(church.id.uuidString)/members/\(member.userID.uuidString)")
+            self.store.removeMember(member.userID, from: church.id)
+        }
+    }
+
     /// Leaves a group (the open one unless `id` names another). The only admin of a group with other people must hand it over first (the server says so); the last person may leave and the server then deletes the group.
     /// The group's songs, dates and feed leave this phone; this person's own songs stay.
     @discardableResult

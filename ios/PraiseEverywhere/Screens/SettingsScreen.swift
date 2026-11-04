@@ -26,6 +26,8 @@ struct SettingsScreen: View {
     /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
     @State private var comingWithSignIn: String?
     @State private var handingOver = false
+    @State private var renaming = false
+    @State private var removing = false
     @State private var confirmingDelete = false
     @State private var problem: String?
 
@@ -120,6 +122,10 @@ struct SettingsScreen: View {
                 }
                 PEListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
                     if store.account?.church?.role == .churchAdmin {
+                        PEListRow(title: "Rename the \(store.words.noun)", accessory: .chevron, action: { renaming = true })
+                            .accessibilityIdentifier("rename-group")
+                        PEListRow(title: "Remove someone from the \(store.words.noun)", accessory: .chevron, action: { removing = true })
+                            .accessibilityIdentifier("remove-member")
                         PEListRow(title: "Hand the \(store.words.noun) to another member", accessory: .chevron, action: { handingOver = true })
                             .accessibilityIdentifier("hand-over")
                     }
@@ -146,6 +152,8 @@ struct SettingsScreen: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .peSheet(isPresented: $handingOver) { HandOverSheet { handingOver = false } }
+        .peSheet(isPresented: $renaming, takesTyping: true) { RenameGroupSheet { renaming = false } }
+        .peSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete my account", role: .destructive) {
@@ -196,6 +204,72 @@ private struct HandOverSheet: View {
             Spacer(minLength: 0)
         }
         .padding(PESpace.s7)
+        .onAppear { account.failure = nil }
+    }
+}
+
+/// Rename the open group (PLS-47), for its church admin: the name is filled in, and everyone in the group reads the new one.
+private struct RenameGroupSheet: View {
+    @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+    let done: () -> Void
+    @State private var name = ""
+
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        PESheetContent(title: "Rename the \(store.words.noun)", onClose: done) {
+            VStack(alignment: .leading, spacing: PESpace.s5) {
+                PETextField(label: "\(store.words.nounTitle) name", placeholder: store.churchName, text: $name,
+                            helper: "Everyone in the \(store.words.noun) sees the new name.")
+                    .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("group-name")
+                if let failure = account.failure { Text(failure).peText(.subhead, color: PEColor.danger) }
+            }
+        } footer: {
+            PEButton(title: "Save name", size: .lg, full: true) {
+                Task { if await account.renameGroup(to: trimmed) { done() } }
+            }
+            .disabled(trimmed.isEmpty || trimmed == store.churchName || account.busy)
+            .accessibilityIdentifier("save-group-name")
+        }
+        .onAppear { name = store.churchName; account.failure = nil }
+    }
+}
+
+/// Remove someone from the open group (PLS-47), for its church admin: pick a person, then remove them.
+private struct RemoveMemberSheet: View {
+    @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+    let done: () -> Void
+    @State private var picked: MemberDTO?
+
+    private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
+
+    var body: some View {
+        PESheetContent(title: "Remove someone", onClose: done) {
+            VStack(alignment: .leading, spacing: PESpace.s5) {
+                if others.isEmpty {
+                    Text("Nobody else is in the \(store.words.noun) yet.").peText(.callout, color: PEColor.textSecondary)
+                } else {
+                    Text("They leave \(store.churchName), and its songs, dates and feed leave their phone. They can join again with a new code.")
+                        .peText(.callout, color: PEColor.textSecondary)
+                    PEListGroup(inset: false) {
+                        ForEach(others, id: \.userID) { member in
+                            PEListRow(title: member.displayName, subtitle: member.role.detail(in: store.kind, part: member.part),
+                                      accessory: picked == member ? .check : .none, action: { picked = member })
+                        }
+                    }
+                }
+                if let failure = account.failure { Text(failure).peText(.subhead, color: PEColor.danger) }
+            }
+        } footer: {
+            PEButton(title: picked.map { "Remove \($0.displayName)" } ?? "Remove", variant: .destructive, size: .lg, full: true) {
+                guard let picked else { return }
+                Task { if await account.remove(picked) { done() } }
+            }
+            .disabled(picked == nil || account.busy)
+            .accessibilityIdentifier("remove-confirm")
+        }
         .onAppear { account.failure = nil }
     }
 }

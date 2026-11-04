@@ -63,10 +63,10 @@ final class FirstRunUITests: XCTestCase {
         return Session(token: json?["token"] as? String ?? "", userID: user?["id"] as? String ?? "")
     }
 
-    /// Riverside Church on the server with this person as its admin, its one team and a live invite code.
-    private func makeChurch(for leader: Session) -> (id: String, teamID: String, code: String) {
+    /// A church on the server (Riverside Church unless named) with this person as its admin, its one team and a live invite code.
+    private func makeChurch(for leader: Session, named name: String = "Riverside Church") -> (id: String, teamID: String, code: String) {
         _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
-        let (_, church) = api("POST", "churches", token: leader.token, body: ["name": "Riverside Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
+        let (_, church) = api("POST", "churches", token: leader.token, body: ["name": name, "country": "Netherlands", "firstTeamName": "Sunday band"])
         let churchID = church?["id"] as? String ?? ""
         // The invite, made by the leader through the API; the team id comes from the teams list.
         var request = URLRequest(url: URL(string: "churches/\(churchID)/teams", relativeTo: server)!)
@@ -241,6 +241,65 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 409, "the new admin is the last admin of a church with another member")
         XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "once alone, the new admin can delete the account")
+    }
+
+    /// Intent (PLS-47, the captain: "as an admin, I want to be able to delete person and rename church name ... for example i want to
+    /// rename Praise Church into Praise"). The church admin renames Praise Church to Praise and removes Daniel from Settings, and the
+    /// server's own answers agree.
+    func testTheChurchAdminRenamesTheChurchAndRemovesAPerson() {
+        let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(leaderID, name: "Anna Visser")
+        let church = makeChurch(for: leader, named: "Praise Church")
+        let member = signInThroughAPI("ui-member-\(UUID().uuidString.prefix(8))", name: "Daniel Bakker")
+        _ = api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true])
+        XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
+        defer { _ = api("DELETE", "me", token: member.token); _ = api("DELETE", "me", token: leader.token) }
+
+        let app = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "settings"])
+        app.buttons["I have an invite code"].tap()
+        app.buttons["Sign in with Apple"].tap()
+        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "the church admin can rename the church")
+        XCTAssertTrue(app.staticTexts["Praise Church · Leader"].exists)
+        app.swipeUp(); app.swipeUp(); app.swipeUp()
+        shoot(app, "settings-church")
+
+        // Rename: the sheet starts from the church's name, and Praise is saved on the server for everyone in the church.
+        app.buttons["rename-group"].tap()
+        let field = app.textFields["group-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "Praise Church", "the sheet starts from the name the church has")
+        XCTAssertFalse(app.buttons["save-group-name"].isEnabled, "an unchanged name has nothing to save")
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " Church".count))
+        XCTAssertEqual(field.value as? String, "Praise")
+        shoot(app, "rename")
+        app.buttons["save-group-name"].tap()
+        let closed = NSPredicate(format: "exists == false")
+        expectation(for: closed, evaluatedWith: field)
+        waitForExpectations(timeout: 20)
+        XCTAssertEqual(api("GET", "churches/\(church.id)", token: member.token).1?["name"] as? String, "Praise", "the server renamed the church for its members")
+
+        // Remove: Daniel is picked and removed, and the server no longer lets him into the church.
+        app.buttons["remove-member"].tap()
+        XCTAssertTrue(app.buttons["Daniel Bakker, Member"].waitForExistence(timeout: 5), "the sheet lists everyone else")
+        XCTAssertFalse(app.buttons["remove-confirm"].isEnabled, "nobody is removed before someone is picked")
+        app.buttons["Daniel Bakker, Member"].tap()
+        shoot(app, "remove")
+        app.buttons["Remove Daniel Bakker"].tap()
+        expectation(for: closed, evaluatedWith: app.buttons["remove-confirm"])
+        waitForExpectations(timeout: 20)
+        XCTAssertEqual(api("GET", "churches/\(church.id)", token: member.token).0, 404, "the server took Daniel out of the church")
+
+        // Every place the app names the church reads Praise, and Members lists only the people left.
+        app.swipeDown(); app.swipeDown(); app.swipeDown()
+        XCTAssertTrue(app.staticTexts["Praise · Leader"].waitForExistence(timeout: 5), "Settings names the church Praise")
+        shoot(app, "settings-renamed")
+        app.tabBars.buttons["Team"].tap()
+        app.buttons["Members"].tap()
+        XCTAssertTrue(app.staticTexts["1 member"].waitForExistence(timeout: 5), "Members counts only the people left")
+        XCTAssertFalse(app.staticTexts["Daniel Bakker"].exists)
+        XCTAssertTrue(app.buttons["Leave Praise"].exists, "the leave button names the church Praise")
+        shoot(app, "members-after")
     }
 
     /// Intent (PREB-23): "In a church on the server with no leader set for this Sunday, the empty lineup card reads 'The leader

@@ -449,7 +449,7 @@ A person in one church only sees exactly today's four tabs.
 | **Library** | Every song the person can see, song chart, song editor, Add song (paste, type, import, combine) |
 | **Tools** | Own-audio player, tuner, metronome |
 | **Groups, Band or Team** | Groups list; each group's Feed, Schedule and Members; invite; leave |
-| **Settings** (behind the avatar) | Account, Plus, notifications, calendar, Stage Focus setup, appearance, hand over a group, owner admin |
+| **Settings** (behind the avatar) | Account, Plus, notifications, calendar, Stage Focus setup, appearance, rename a group, remove someone from it, hand over a group, owner admin |
 
 - The tab name is short; the screen title can be longer. The Gigs tab is titled "Next gig" or "Next rehearsal", and the Sunday tab "This Sunday".
 - When a Just me player starts or joins their first group, tabs 1 and 4 take that group's words. At a second group they become Lineup and Groups. Leaving a group reverses it.

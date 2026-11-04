@@ -146,6 +146,27 @@ extension ChurchStore {
         }
     }
 
+    /// A group's new name from the server, for the open group or a parked one. A band's one team carries the band's name, so it is
+    /// renamed with it, as the server does.
+    func renameGroup(_ id: UUID, to name: String) {
+        mutate { state in
+            if state.account?.church?.id == id {
+                if state.account?.church?.kind == .band, state.account?.teamName == state.account?.church?.name { state.account?.teamName = name }
+                state.account?.church?.name = name
+            } else if let group = state.parked?[id.uuidString] {
+                if group.church.kind == .band, group.teamName == group.church.name { state.parked?[id.uuidString]?.teamName = name }
+                state.parked?[id.uuidString]?.church.name = name
+            }
+        }
+    }
+
+    /// A person the server took out of a group leaves its member list here at once; the next refresh reads the server's own list.
+    func removeMember(_ userID: UUID, from id: UUID) {
+        mutate { state in
+            if state.account?.church?.id == id { state.account?.members.removeAll { $0.userID == userID } } else { state.parked?[id.uuidString]?.members.removeAll { $0.userID == userID } }
+        }
+    }
+
     /// The songs the server lists for a group that is not open, so Library shows them without opening the group. An open group keeps
     /// its own rows (sync owns them); a group that has left the list is ignored.
     func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
