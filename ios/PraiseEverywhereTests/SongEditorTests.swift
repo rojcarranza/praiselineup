@@ -112,8 +112,27 @@ final class SongEditorTests: XCTestCase {
         XCTAssertEqual(saved.credits, song.credits)
     }
 
-    /// Intent (PRD 8, rule 2): "Every song keeps its title, writers, copyright line and CCLI song number". An edit that clears a credit
-    /// the song has does not save; a new song still asks for writers and a copyright line (PRD 6.1 B).
+    /// The same intent wherever the captain's folder is absent: PRD 7.5's Amazing Grace as a ChordPro file names its lyricist but has no
+    /// copyright line. Imported and renamed, it saves; the writers it came with stay required.
+    func testAChordProFileWithoutACopyrightLineSavesANewTitle() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pe-editor-\(UUID().uuidString).cho")
+        try SongEditorDraft.sampleChordPro.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let song = try XCTUnwrap(SongImport.candidate(for: file).song, "the file did not import")
+        var draft = SongEditorDraft(song: song)
+        XCTAssertTrue(draft.copyright.isEmpty, "the fixture has no copyright line")
+        draft.title = "Amazing Grace in G"
+        XCTAssertTrue(draft.isComplete, "a copyright line the song came without kept Save off")
+        let saved = draft.song(existing: song, id: song.id)
+        XCTAssertEqual(saved.title, "Amazing Grace in G")
+        XCTAssertTrue(saved.chart.sections == song.chart.sections, "a chord or line moved")
+        XCTAssertEqual(saved.credits, song.credits)
+        draft.writers = ""
+        XCTAssertFalse(draft.isComplete, "the writers the song came with were cleared")
+    }
+
+    /// Intent (PRD 8, rule 2): "Every song keeps its title, writers, copyright line and CCLI song number". An edit that clears the
+    /// copyright line a song has does not save; a new song still asks for one (PRD 6.1 B).
     func testACreditTheSongHasCannotBeCleared() {
         var typed = SongEditorDraft()
         typed.paste(SongEditorDraft.sampleChordPro)
@@ -124,9 +143,6 @@ final class SongEditorTests: XCTestCase {
         XCTAssertTrue(cleared.isComplete)
         cleared.copyright = " "
         XCTAssertFalse(cleared.isComplete, "the copyright line the song has was cleared")
-        cleared.copyright = "Public domain"
-        cleared.writers = ""
-        XCTAssertFalse(cleared.isComplete, "the writers the song has were cleared")
     }
 
     func testEditingAnImportedSongSelectSongKeepsEveryChordWhereItWas() throws {
