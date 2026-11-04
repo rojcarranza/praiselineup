@@ -295,7 +295,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 **I. Start as Just me (piece 1)**
 
 - The name Play Skillfully shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is a later task.
-- Welcome offers Get started and I have an invite code (screen 1). Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
+- Welcome offers Get started, I have an invite code and I already have an account (screen 1); the last signs in with Apple and brings the person's groups back, creating nothing. Creating a church or band right after a sign-in that found groups opens them instead of making a new one. Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
 - Just me opens Practice (screen 25) with no sign-in, no age question and no network. Its songs stay on the device.
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
 - Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
@@ -462,7 +462,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **First run**
 
-1. **Welcome** (Changed) †. The name Play Skillfully, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code. No sign-in here. State: no network (Just me still starts).
+1. **Welcome** (Changed) †. The name Play Skillfully, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code; I already have an account (Sign in with Apple, for a returning person on a new phone). No other sign-in here. State: no network (Just me still starts).
 2. **How will you play?** (Changed; was Create or join) †. Four choices: **Just me** ("Your own songs, practice and stage mode. No account needed."); **With my band** ("Shared songs, setlists, gigs and rehearsals."); **With my church team** ("Sunday setlists, the rota and the team feed."); **Join with a code or link**. A line under the title: "You can add a band or a church team later."
 3. **Create a church** (Changed) †. Church name, country, CCLI licence number (optional), first team name, "I am 16 or older". Action: Sign in with Apple and create, moved here from Welcome. Next: invite.
 4. **Join a group** (Changed; was Join a church) †. A code field, or opened from a link; the group's name and kind and who invited you ("The Wanderers, Band. Sam Mulder invited you."); display name; "I am 16 or older". Action: Sign in with Apple and join, or Join for a person already signed in. Joining is free. States: invite expired; already a member; joining a second group (opened from Groups).
@@ -504,7 +504,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 19. **New post** (Changed). The kinds follow the group: post (anyone) and announcement (leaders) in a church; announcement and note in a band. Text only.
 20. **Schedule** (Changed; was Rota) †. The group's dates by month, each with a kind tag, the place and sets for a band, and my part; my dates highlighted. Leader actions: plan a date (screen 29), assign people from the group's own parts list.
 21. **Members** (Changed) †. Members with their parts and roles; invite; change a role (leader); edit the group's parts list (leader); the review queue of reported posts (leader); at the bottom, **Leave** followed by the group's name.
-33. **Leave a group** (New sheet) †. "Leave The Wanderers?" and what happens: your own songs stay yours; songs you added stay with the group, as its copies; its songs, dates and feed leave this phone; an only leader hands over first. Actions: Leave; Close. Under them: "Join again any time with a new code." State: only leader (Leave becomes Hand over first).
+33. **Leave a group** (New sheet) †. "Leave The Wanderers?" and what happens: your own songs stay yours; songs you added stay with the group, as its copies; its songs, dates and feed leave this phone; an only leader hands over first, unless nobody else is left. Actions: Leave; Close. Under them: "Join again any time with a new code." States: only leader with other people in the group (Leave becomes Hand over first); the last person (Leave becomes Delete and leave, and the server deletes the group with its songs, dates and feed).
 
 **Settings** (behind the avatar)
 

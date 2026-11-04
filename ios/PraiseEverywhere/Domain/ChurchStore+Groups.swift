@@ -38,7 +38,8 @@ struct GroupInfo: Identifiable, Hashable {
     var words: GroupWords { GroupWords(kind: church.kind) }
     /// "Band · 4 people · drums" or "Church · Sunday band · drums", as Groups lists it.
     var summary: String {
-        let size = "\(members) \(members == 1 ? "person" : "people")"
+        // A group this phone has not read the members of yet has none listed: no count is better than "0 people".
+        let size = members == 0 ? nil : "\(members) \(members == 1 ? "person" : "people")"
         return [church.kind == .band ? "Band" : "Church", size, myPart?.lowercased()].compactMap { $0 }.joined(separator: " · ")
     }
 }
@@ -136,6 +137,28 @@ extension ChurchStore {
     }
 
     func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked?[id.uuidString]?.dates = dates } }
+
+    /// The members the server listed for a group, open or parked. Answers that name a group other than the open one belong to
+    /// whichever it was when the request was made, so they go to that group's own rows.
+    func applyMembers(_ members: [MemberDTO], to id: UUID) {
+        mutate { state in
+            if state.account?.church?.id == id { state.account?.members = members } else { state.parked?[id.uuidString]?.members = members }
+        }
+    }
+
+    /// The songs the server lists for a group that is not open, so Library shows them without opening the group. An open group keeps
+    /// its own rows (sync owns them); a group that has left the list is ignored.
+    func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
+        mutate { state in
+            guard state.parked?[id.uuidString] != nil else { return }
+            let live = dtos.filter { !$0.starter && $0.deletedAt == nil && !$0.archived }
+            let songs = live.map { state.song(from: $0) }
+            var sync = state.parked?[id.uuidString]?.sync ?? SyncState(churchID: id)
+            sync.songVersions = Dictionary(live.map { ($0.id.uuidString, $0.version) }, uniquingKeysWith: { $1 })
+            state.parked?[id.uuidString]?.songs = songs
+            state.parked?[id.uuidString]?.sync = sync
+        }
+    }
 
     // MARK: Server's list
 

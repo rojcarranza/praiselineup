@@ -28,9 +28,18 @@ struct WelcomeScreen: View {
         case .welcome: welcome
         case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: { store.startJustMe(); close?() })
         case .join: JoinStep(back: close ?? { chosen = .welcome }, onJoined: { close?() }, onSignedIn: { chosen = $0 ? nil : .choose; if $0 { close?() } })
-        case .create: CreateChurchStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite })
-        case .band: StartBandStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite })
+        case .create: CreateChurchStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite }, onRestored: { close?() })
+        case .band: StartBandStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite }, onRestored: { close?() })
         case .invite: InviteStep()
+        }
+    }
+
+    /// Sign in with Apple from Welcome: a person with groups lands in the app (RootView ends first run); one with none goes on to choose.
+    private func signIn() {
+        Task {
+            if await signInIfNeeded(account, authorization) {
+                if account.hasChurch { close?() } else { chosen = .choose }
+            }
         }
     }
 
@@ -54,6 +63,17 @@ struct WelcomeScreen: View {
                         .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(PEPressStyle())
+                // A returning person (a new phone, a reinstall) signs in here and their groups come back; nothing is created.
+                Button { signIn() } label: {
+                    Text("I already have an account").font(PEFont.sans(600, 16, relativeTo: .callout)).foregroundStyle(PEColor.palette("sprout-300"))
+                        .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(PEPressStyle())
+                .disabled(account.busy)
+                .accessibilityIdentifier("welcome-sign-in")
+                if let failure = account.failure {
+                    Text(failure).peText(.subhead, color: PEColor.danger).accessibilityIdentifier("first-run-failure")
+                }
             }
             Text("\u{201C}Play skillfully, and shout for joy.\u{201D} Psalm 33:3")
                 .font(PEFont.display(14, italic: true, relativeTo: .footnote)).foregroundStyle(PEColor.palette("linen-300"))
@@ -265,6 +285,8 @@ private struct CreateChurchStep: View {
     @Environment(\.authorizationController) private var authorization
     let back: () -> Void
     let onCreated: () -> Void
+    /// Signing in found groups this person already has: they open, nothing is created.
+    let onRestored: () -> Void
     @State private var name = ""
     @State private var country = Locale.current.localizedString(forRegionCode: Locale.current.region?.identifier ?? "") ?? ""
     @State private var ccli = ""
@@ -283,8 +305,10 @@ private struct CreateChurchStep: View {
         } bottom: {
             PEButton(title: account.isSignedIn ? "Create church" : "Sign in with Apple and create", size: .lg, full: true) {
                 Task {
+                    let wasSignedIn = account.isSignedIn
                     guard await signInIfNeeded(account, authorization) else { return }
-                    if await account.createChurch(name: name, country: country, ccli: ccli, team: team) { onCreated() }
+                    if await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn) { onCreated() }
+                    else if !wasSignedIn, account.hasChurch, account.failure == nil { onRestored() }
                 }
             }
             .disabled(!ready || account.busy)
@@ -303,6 +327,7 @@ private struct StartBandStep: View {
     @Environment(\.authorizationController) private var authorization
     let back: () -> Void
     let onCreated: () -> Void
+    let onRestored: () -> Void
     @State private var name = ""
     @State private var part = ""
     @State private var ofAge = false
@@ -317,8 +342,10 @@ private struct StartBandStep: View {
         } bottom: {
             PEButton(title: account.isSignedIn ? "Start band" : "Sign in with Apple and start", size: .lg, full: true) {
                 Task {
+                    let wasSignedIn = account.isSignedIn
                     guard await signInIfNeeded(account, authorization) else { return }
-                    if await account.createBand(name: name, part: part) { onCreated() }
+                    if await account.createBand(name: name, part: part, freshSignIn: !wasSignedIn) { onCreated() }
+                    else if !wasSignedIn, account.hasChurch, account.failure == nil { onRestored() }
                 }
             }
             .disabled(!ready || account.busy)

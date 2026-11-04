@@ -63,6 +63,7 @@ final class AccountModel {
         let churches: [ChurchDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
         if let church = churches.first { try await load(church) }
+        await refreshGroups()
     }
 
     /// Opens the app signed in: asks the server who this is and refreshes the church. Offline, the saved copy stays.
@@ -113,7 +114,8 @@ final class AccountModel {
     // MARK: Church
 
     /// A church's members, team and, for a leader, the invite code of this person's team.
-    private func load(_ church: ChurchDTO) async throws {
+    /// `onlyIfOpen`: a background refresh of the open group, which must not bring a group back that the person has since switched away from.
+    private func load(_ church: ChurchDTO, onlyIfOpen: Bool = false) async throws {
         guard let user = snapshot?.user else { return }
         let id = church.id.uuidString
         let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
@@ -129,15 +131,16 @@ final class AccountModel {
                 code = made.code
             }
         }
+        if onlyIfOpen, snapshot?.church?.id != church.id { return }
         store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
     }
 
     /// Just the member list, the cheap part of a refresh that sync does every time.
     func refreshMembers() async {
-        guard var saved = snapshot, let church = saved.church else { return }
+        guard let church = snapshot?.church else { return }
+        // The answer goes to the group it was asked for, never to whichever group is open when it lands.
         if let members: [MemberDTO] = try? await client.value(.get, "churches/\(church.id.uuidString)/members") {
-            saved.members = members
-            store.setAccount(saved)
+            store.applyMembers(members, to: church.id)
         }
     }
 
@@ -147,6 +150,9 @@ final class AccountModel {
               let churches: [ChurchDTO] = try? await client.value(.get, "churches") else { return }
         store.reconcileGroups(churches)
         for group in store.groups where !group.isOpen {
+            // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
+            if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
+            if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") { store.applyParkedSongs(changes.songs, to: group.id) }
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
             store.applyDates(sundays.filter { $0.deletedAt == nil }.map { dto in
                 GroupDate(id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName)
@@ -164,7 +170,7 @@ final class AccountModel {
         guard storage.token != nil, let church = snapshot?.church else { return }
         do {
             let fresh: ChurchDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
-            try await load(fresh)
+            try await load(fresh, onlyIfOpen: true)
         } catch let error as APIError where error.isUnauthorized { signOut() }
         catch let error as APIError where error.isNotFound { await restore() }
         catch {}
@@ -177,8 +183,10 @@ final class AccountModel {
     }
 
     @discardableResult
-    func createChurch(name: String, country: String, ccli: String, team: String) async -> Bool {
-        await perform {
+    func createChurch(name: String, country: String, ccli: String, team: String, freshSignIn: Bool = false) async -> Bool {
+        // Signing in just now found groups this person already has: they are theirs to use, so nothing new is made.
+        if freshSignIn, hasChurch { return false }
+        return await perform {
             try await self.confirmAge()
             let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team)
             let church: ChurchDTO = try await self.client.value(.post, "churches", body: body)
@@ -189,8 +197,9 @@ final class AccountModel {
 
     /// Starts a band (PRD K, screen 24): a name and the part its starter plays. No country, no CCLI licence; the invite follows.
     @discardableResult
-    func createBand(name: String, part: String) async -> Bool {
-        await perform {
+    func createBand(name: String, part: String, freshSignIn: Bool = false) async -> Bool {
+        if freshSignIn, hasChurch { return false }
+        return await perform {
             try await self.confirmAge()
             let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part)
             let band: ChurchDTO = try await self.client.value(.post, "churches", body: body)
@@ -225,7 +234,7 @@ final class AccountModel {
         }
     }
 
-    /// Leaves a group (the open one unless `id` names another). The last admin must hand it over first; the server says so.
+    /// Leaves a group (the open one unless `id` names another). The only admin of a group with other people must hand it over first (the server says so); the last person may leave and the server then deletes the group.
     /// The group's songs, dates and feed leave this phone; this person's own songs stay.
     @discardableResult
     func leaveChurch(_ id: UUID? = nil) async -> Bool {
