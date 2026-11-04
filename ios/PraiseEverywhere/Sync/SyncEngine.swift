@@ -60,7 +60,8 @@ final class SyncEngine {
     func syncLight() async { await sync(full: false) }
 
     private func sync(full: Bool) async {
-        guard store.isSynced else { return }
+        // A seeded test state (`-peState groups=2`) has no session on any server: a round would be refused and sign it out.
+        guard store.isSynced, !LaunchState.current.seedsGroups else { return }
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
         let round = Task { await self.round(full: full); self.current = nil }
@@ -230,18 +231,25 @@ final class SyncEngine {
 
     // MARK: Fetching
 
+    /// Asks for what changed in the open group. The answer belongs to the group that was open when the request went out; if the person
+    /// opened another group while it was away, it is dropped (the next round asks again), never put into the group that is open now.
     private func pull(full: Bool) async throws {
+        let churchID = store.state.account?.church?.id
+        func stillOpen() -> Bool { store.state.account?.church?.id == churchID }
         var path = "\(churchPath)/changes"
         if let since = store.since { path += "?since=\(APIClient.iso(since))" }
         let changes: ChangesDTO = try await api.value(.get, path)
+        guard stillOpen() else { return }
         store.applyChanges(changes)
         if full {
             let starters: [SongDTO] = try await api.value(.get, "starter-songs")
+            guard stillOpen() else { return }
             store.applyStarters(starters)
         }
         if full, let teamID = store.state.account?.teamID {
             let posts: [PostDTO] = try await api.value(.get, "\(churchPath)/teams/\(teamID.uuidString)/posts")
             let blocks: [BlockDTO]? = try? await api.value(.get, "blocks")
+            guard stillOpen() else { return }
             store.applyFeed(posts, blocks: blocks)
         }
         store.recordSync(at: .now, since: changes.serverTime)

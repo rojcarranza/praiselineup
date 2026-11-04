@@ -63,21 +63,24 @@ struct LeaveGroupSheet: View {
     @Environment(AccountModel.self) private var account
 
     private var name: String { store.churchName }
-    /// The server keeps the only church admin from leaving; a leader who is not the admin may.
-    private var mustHandOver: Bool {
-        guard let account = store.account, account.church?.role == .churchAdmin else { return false }
-        return !account.members.contains { $0.role == .churchAdmin && $0.userID != account.user.id }
-    }
+    private var mustHandOver: Bool { LeaveRule.of(store.account) == .handOverFirst }
+    private var isLast: Bool { LeaveRule.of(store.account) == .deletesGroup }
 
     var body: some View {
         PESheetContent(title: "Leave \(name)?", onClose: onClose) {
             VStack(alignment: .leading, spacing: PESpace.s5) {
                 PEListGroup(inset: false) {
                     PEListRow(icon: "music-2", title: "Your own songs stay yours")
-                    PEListRow(icon: "users", title: "Songs you added stay with the \(store.words.noun)", subtitle: "They remain its copies.")
-                    PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Its songs, dates and feed leave this phone")
+                    if isLast {
+                        PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Its songs, dates and feed are deleted")
+                    } else {
+                        PEListRow(icon: "users", title: "Songs you added stay with the \(store.words.noun)", subtitle: "They remain its copies.")
+                        PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Its songs, dates and feed leave this phone")
+                    }
                 }
-                if mustHandOver {
+                if isLast {
+                    Text("You are the last person in this \(store.words.noun). Leaving deletes it for good.").peText(.subhead, color: PEColor.textSecondary)
+                } else if mustHandOver {
                     Text("You are the \(store.words.isBand ? "band's" : "church's") only admin. Hand it to another member first, from Settings, then leave.").peText(.subhead, color: PEColor.textSecondary)
                 } else {
                     Text("Join again any time with a new code.").peText(.subhead, color: PEColor.textSecondary)
@@ -86,7 +89,7 @@ struct LeaveGroupSheet: View {
             }
         } footer: {
             VStack(spacing: PESpace.s3) {
-                PEButton(title: mustHandOver ? "Hand over first" : "Leave", variant: mustHandOver ? .secondary : .destructive, size: .lg, full: true) {
+                PEButton(title: mustHandOver ? "Hand over first" : isLast ? "Delete and leave" : "Leave", variant: mustHandOver ? .secondary : .destructive, size: .lg, full: true) {
                     if mustHandOver { onClose(); return }
                     Task { if await account.leaveChurch() { onClose() } }
                 }
@@ -95,5 +98,19 @@ struct LeaveGroupSheet: View {
             }
         }
         .onAppear { account.failure = nil }
+    }
+}
+
+/// What leaving the open group means for this person. The last person may leave and the server then deletes the group with its songs;
+/// the only church admin of a group that still has other people hands it over first.
+enum LeaveRule: Equatable {
+    case leave, handOverFirst, deletesGroup
+
+    static func of(_ account: AccountSnapshot?) -> LeaveRule {
+        guard let account, account.church != nil else { return .leave }
+        // Only a list that holds this person alone says they are the last; a list not read yet says nothing.
+        if account.members.count == 1, account.members[0].userID == account.user.id { return .deletesGroup }
+        guard account.church?.role == .churchAdmin else { return .leave }
+        return account.members.contains { $0.role == .churchAdmin && $0.userID != account.user.id } ? .leave : .handOverFirst
     }
 }
