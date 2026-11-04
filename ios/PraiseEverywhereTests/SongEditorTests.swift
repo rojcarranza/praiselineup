@@ -95,6 +95,56 @@ final class SongEditorTests: XCTestCase {
         XCTAssertEqual(restored.copyright, "Public domain")
     }
 
+    /// Intent (PLS-46, the captain's words): "i want to change the title, i can't save to change the title of the song". The Hosanna
+    /// sheet they scanned came without writers or a copyright line; renamed in the editor, it saves with its chart and credits as they were.
+    func testASheetImportedWithoutCreditsSavesANewTitle() throws {
+        let url = URL(fileURLWithPath: "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf")
+        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let song = try XCTUnwrap(SongImport.candidate(for: url).song, "the sheet did not import")
+        var draft = SongEditorDraft(song: song)
+        XCTAssertTrue(draft.writers.isEmpty && draft.copyright.isEmpty, "the fixture is a sheet without writers or a copyright line")
+        draft.title = "Hosanna"
+        XCTAssertTrue(draft.isComplete, "a credit the song came without kept Save off")
+        let saved = draft.song(existing: song, id: song.id)
+        XCTAssertEqual(saved.title, "Hosanna")
+        XCTAssertEqual(saved.chart.meta["title"], "Hosanna")
+        XCTAssertTrue(saved.chart.sections == song.chart.sections, "a chord or line moved")
+        XCTAssertEqual(saved.credits, song.credits)
+    }
+
+    /// The same intent wherever the captain's folder is absent: PRD 7.5's Amazing Grace as a ChordPro file names its lyricist but has no
+    /// copyright line. Imported and renamed, it saves; the writers it came with stay required.
+    func testAChordProFileWithoutACopyrightLineSavesANewTitle() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pe-editor-\(UUID().uuidString).cho")
+        try SongEditorDraft.sampleChordPro.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let song = try XCTUnwrap(SongImport.candidate(for: file).song, "the file did not import")
+        var draft = SongEditorDraft(song: song)
+        XCTAssertTrue(draft.copyright.isEmpty, "the fixture has no copyright line")
+        draft.title = "Amazing Grace in G"
+        XCTAssertTrue(draft.isComplete, "a copyright line the song came without kept Save off")
+        let saved = draft.song(existing: song, id: song.id)
+        XCTAssertEqual(saved.title, "Amazing Grace in G")
+        XCTAssertTrue(saved.chart.sections == song.chart.sections, "a chord or line moved")
+        XCTAssertEqual(saved.credits, song.credits)
+        draft.writers = ""
+        XCTAssertFalse(draft.isComplete, "the writers the song came with were cleared")
+    }
+
+    /// Intent (PRD 8, rule 2): "Every song keeps its title, writers, copyright line and CCLI song number". An edit that clears the
+    /// copyright line a song has does not save; a new song still asks for one (PRD 6.1 B).
+    func testACreditTheSongHasCannotBeCleared() {
+        var typed = SongEditorDraft()
+        typed.paste(SongEditorDraft.sampleChordPro)
+        XCTAssertFalse(typed.isComplete, "a new song asks for its copyright line")
+        typed.copyright = "Public domain"
+        let song = typed.song(existing: nil, id: "typed-amazinggrace")
+        var cleared = SongEditorDraft(song: song)
+        XCTAssertTrue(cleared.isComplete)
+        cleared.copyright = " "
+        XCTAssertFalse(cleared.isComplete, "the copyright line the song has was cleared")
+    }
+
     func testEditingAnImportedSongSelectSongKeepsEveryChordWhereItWas() throws {
         let folder = SongImportTests.folder
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path), !names.isEmpty else {

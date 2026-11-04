@@ -44,8 +44,15 @@ struct SongEditorDraft: Equatable {
 
     var chart: ChordProSong { ChordPro.parse(text) }
     var hasChart: Bool { chart.sections.contains { !$0.lines.isEmpty } }
-    /// Title, writers and a copyright line are required (PRD 6.1 B); a public domain song has no CCLI number.
-    var isComplete: Bool { hasChart && ![title, writers, copyright].contains { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
+    /// A title is always required. Writers and a copyright line are required for a new song (PRD 6.1 B) and for a song that has them,
+    /// so an edit never removes a credit (PRD 8, rule 2); a song that came without one, such as a chord sheet read with no copyright
+    /// line, saves without it. A public domain song has no CCLI number.
+    var isComplete: Bool {
+        hasChart && !Self.isBlank(title) && !(requiresWriters && Self.isBlank(writers)) && !(requiresCopyright && Self.isBlank(copyright))
+    }
+    var requiresWriters: Bool { loaded.map { !Self.isBlank($0.writers) } ?? true }
+    var requiresCopyright: Bool { loaded.map { !Self.isBlank($0.copyright) } ?? true }
+    private static func isBlank(_ value: String) -> Bool { value.trimmingCharacters(in: .whitespaces).isEmpty }
 
     /// Lines of ChordPro that are meta directives (title, key, tempo and the like).
     static func isMetaDirective(_ raw: String) -> Bool {
