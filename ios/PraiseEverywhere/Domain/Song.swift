@@ -30,7 +30,8 @@ struct Song: Identifiable, Hashable, Codable {
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }
-    var subtitle: String { "\(artist) · \(time) · \(bpm) BPM" }
+    /// "John Newton · 3/4 · 72 BPM"; a song without writers reads "4/4 · 80 BPM" (PLS-50).
+    var subtitle: String { [artist, time, "\(bpm) BPM"].filter { !$0.isEmpty }.joined(separator: " · ") }
 }
 
 /// Riverside Church's starter songs: the five public-domain hymns charted in the design (PRD 7.5, PRE-9 assumption).
