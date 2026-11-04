@@ -94,6 +94,7 @@ struct LibraryScreen: View {
             AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
                          onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
                          onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
+                         onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
                          onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: (store.isJustMe || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
         }
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
@@ -101,7 +102,7 @@ struct LibraryScreen: View {
             if let reading {
                 VStack(spacing: PESpace.s4) {
                     PEProgressRing(value: reading.done, total: reading.total, size: 56)
-                    Text(reading.total > 0 ? "Reading \(reading.done) of \(reading.total) \(reading.pictures ? "pictures and files" : "files")" : "Reading files").peText(.body)
+                    Text(reading.label).peText(.body)
                     if reading.pictures {
                         Text("Pictures are read on this phone. The first time takes longer.").peText(.footnote, color: PEColor.textSecondary).multilineTextAlignment(.center)
                     }
@@ -152,6 +153,22 @@ struct LibraryScreen: View {
             }
         }
     }
+
+    /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
+    private func importScan(_ pages: [CGImage]) {
+        reading = ImportProgress(total: pages.count, pictures: true, scan: true)
+        let existing = store.songs
+        Task.detached(priority: .userInitiated) {
+            let candidate = SongImport.candidate(scan: pages, name: "Scanned sheet") { done in
+                Task { @MainActor in reading = ImportProgress(done: done, total: pages.count, pictures: true, scan: true) }
+            }
+            let review = SongImport.review([candidate], existing: existing)
+            await MainActor.run {
+                reading = nil
+                onOpen(.importReview(review))
+            }
+        }
+    }
 }
 
 struct ImportProgress: Equatable {
@@ -159,14 +176,23 @@ struct ImportProgress: Equatable {
     var total = 0
     /// Pictures take longer to read, most of all the first time, so the overlay says so.
     var pictures = false
+    /// The pages of one camera scan, which are one song.
+    var scan = false
+
+    var label: String {
+        guard total > 0 else { return "Reading files" }
+        return "Reading \(done) of \(total) \(scan ? (total == 1 ? "page" : "pages") : pictures ? "pictures and files" : "files")"
+    }
 }
 
-/// Add song: paste chords and lyrics, type ChordPro, import song files or combine songs.
+/// Add song: paste chords and lyrics, type ChordPro, import song files, choose from Photos, scan a chord sheet or combine songs.
 struct AddSongSheet: View {
     var onPaste: () -> Void
     var onType: () -> Void
     var onImport: ([URL]) -> Void
     var onPhotos: ([PhotosPickerItem]) -> Void = { _ in }
+    /// The pages of one camera scan, upright and in order.
+    var onScan: ([CGImage]) -> Void = { _ in }
     var onCombine: () -> Void
     var onClose: () -> Void
     /// A Just me player's own songs so far, for the "8 of 30 free songs used" line; nil when songs do not count.
@@ -174,6 +200,7 @@ struct AddSongSheet: View {
     @State private var showImporter = false
     @State private var showPhotos = false
     @State private var photos: [PhotosPickerItem] = []
+    @State private var showScanner = false
     @Environment(ChurchStore.self) private var store
 
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
@@ -201,6 +228,13 @@ struct AddSongSheet: View {
                 PEListRow(icon: "photo-on-rectangle", iconBg: PEColor.palette("shout-500"), title: "Choose from Photos",
                           subtitle: "A picture of a chord sheet, read on this phone", accessory: .chevron) { showPhotos = true }
                     .accessibilityIdentifier("add-song-photos")
+                if DocumentScanner.isAvailable {
+                    PEListRow(icon: "scan-line", iconBg: PEColor.palette("night-500"), title: "Scan a chord sheet",
+                              subtitle: "Paper, with the camera; pages scanned together are one song", accessory: .chevron) {
+                        if let standIn = DocumentScanner.standInPages { onScan(DocumentScanner.standInScan(standIn)) } else { showScanner = true }
+                    }
+                    .accessibilityIdentifier("add-song-scan")
+                }
                 PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",
                           subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
             }
@@ -214,6 +248,14 @@ struct AddSongSheet: View {
             guard !items.isEmpty else { return }
             photos = []
             onPhotos(items)
+        }
+        // The camera opens over this sheet, as the pickers do.
+        .fullScreenCover(isPresented: $showScanner) {
+            DocumentScanner(onScanned: { pages in
+                showScanner = false
+                if !pages.isEmpty { onScan(pages) }
+            }, onCancel: { showScanner = false })
+            .ignoresSafeArea()
         }
         // The picker opens over this sheet; presenting it after the sheet goes raced the dismissal and was dropped.
         .fileImporter(isPresented: $showImporter, allowedContentTypes: SongImport.contentTypes, allowsMultipleSelection: true) { result in

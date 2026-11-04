@@ -36,6 +36,40 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertNotNil(c.picture, "a picture song opens on the check page")
     }
 
+    /// PLS-35, the captain's answer "Pages scanned together are one song (hosanna's two pages → one song)": the typed sheet's two pages,
+    /// handed over as the camera hands over a scan, are read as one song with its 11 sections and chords and open on the check page with both pages.
+    func testPagesScannedTogetherAreReadAsOneSong() throws {
+        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
+        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let pages = DocumentScanner.standInScan([url])
+        XCTAssertEqual(pages.count, 2)
+        var counted: [Int] = []
+        let c = SongImport.candidate(scan: pages, name: "Scanned sheet") { counted.append($0) }
+        XCTAssertEqual(counted, [1, 2], "the reading overlay counts the pages as they are read")
+        XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
+        XCTAssertEqual(c.song?.chart.sections.count, 11, "the second page's sections follow the first page's in one song")
+        let result = score(c, truth: Self.hosanna)
+        XCTAssertGreaterThanOrEqual(result.right, 116)
+        XCTAssertEqual(result.wrong, [], "a chord that is not on the sheet is worse than a missing one")
+        XCTAssertEqual(c.picture?.pages.count, 2, "the check page shows every scanned page")
+        let review = SongImport.review([c], existing: [])
+        XCTAssertEqual(review.songs.count, 1)
+        XCTAssertEqual(review.pictureSongs.count, 1, "a scanned song opens on the check page")
+    }
+
+    /// A scan with no chords on it, such as the wrong side of the paper, is named in the review and never saved.
+    func testAScanWithNoChordsIsNamedAndNeverSaved() throws {
+        let blank = UIGraphicsImageRenderer(size: CGSize(width: 1240, height: 1754)).image { context in
+            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 1240, height: 1754))
+        }
+        let c = SongImport.candidate(scan: [try XCTUnwrap(DocumentScanner.upright(blank))], name: "Scanned sheet")
+        XCTAssertNil(c.song)
+        XCTAssertFalse(c.problems.isEmpty)
+        let review = SongImport.review([c], existing: [])
+        XCTAssertTrue(review.newSongs.isEmpty)
+        XCTAssertEqual(review.unreadable.count, 1)
+    }
+
     /// PLS-35 done-when 5: the handwritten photo keeps its columns and sections apart and no chord is invented. The target of 44 of 88 is met
     /// by the reader on a Mac (48); the simulator's recogniser reads fewer handwritten chords, so here the floor is lower.
     func testThePhotoWithHandwrittenChordsReadsWithoutInventingChords() throws {

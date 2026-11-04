@@ -156,6 +156,15 @@ enum SongImport {
         return pictureCandidate(url: url, kind: .picture, reading: reading)
     }
 
+    /// Pages scanned together with the camera, held in memory and never saved: they are one song, named by `name` until its title is read.
+    static func candidate(scan pages: [CGImage], name: String, progress: (Int) -> Void = { _ in }) -> ImportCandidate {
+        let url = URL(fileURLWithPath: "/scans").appendingPathComponent(name)
+        guard let reading = PictureSheet.read(pages: pages, progress: progress), reading.chordCount > 0 else {
+            return ImportCandidate(url: url, kind: .picture, problems: ["No chords recognised; scan the sheet again flat and in good light"])
+        }
+        return pictureCandidate(url: url, kind: .picture, reading: reading)
+    }
+
     private static func pictureCandidate(url: URL, kind: ImportFileKind, reading: PictureSheet.Reading) -> ImportCandidate {
         var chart = ChordProSong(sections: reading.sections)
         if let title = reading.title { chart.meta["title"] = title }

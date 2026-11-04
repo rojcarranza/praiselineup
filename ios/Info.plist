@@ -64,6 +64,8 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The tuner listens to your instrument to show the note it hears. Nothing is recorded or sent anywhere.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan a chord sheet uses the camera to read a paper chord sheet into a song. The pictures are read on this phone and never kept or sent anywhere.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Play Skillfully adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
 	<key>UIBackgroundModes</key>
