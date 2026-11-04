@@ -19,10 +19,11 @@ final class EditorUITests: XCTestCase {
     {end_of_verse}
     """
 
-    private func launch(route: String, state: String = "", reset: Bool = true) -> XCUIApplication {
+    private func launch(route: String, state: String = "", reset: Bool = true, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + (reset ? ["-peResetStore"] : [])
         if !state.isEmpty { app.launchArguments += ["-peState", state] }
+        app.launchArguments += extra
         app.launch()
         return app
     }
@@ -30,8 +31,8 @@ final class EditorUITests: XCTestCase {
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     /// Swipes the page until the element can be tapped (the page is longer than an iPhone, and a keyboard may cover it).
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
+        for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp() }
         XCTAssertTrue(element.isHittable, "\(element) is not reachable")
     }
 
@@ -103,6 +104,67 @@ final class EditorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the pasted song's chart did not open")
         XCTAssertTrue(app.staticTexts["John Newton · 4/4 · 80 BPM"].exists)
         app.terminate()
+    }
+
+    /// Intent (PLS-46, the captain's words after scanning a sheet): "i want to change the title, i can't save to change the title of the
+    /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
+    /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
+    func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
+        let app = launch(route: "library", extra: ["-peImport", try Self.hosanna(), "-peImportSave"])
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
+        row.tap()
+        let edit = app.buttons["Edit song"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
+        edit.tap()
+
+        let title = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the editor did not open on the imported title")
+        // A whole song's live preview sits above the credits.
+        reveal(title, in: app, swipes: 20)
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        let typed = (title.value as? String) ?? ""
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + "Hosanna\n")
+        reveal(app.textFields["Public domain, or © and the publisher"], in: app, swipes: 20)
+        shoot("editor-renamed-credits", app)
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a song that came without writers or a copyright line")
+        app.buttons["Save"].tap()
+
+        XCTAssertTrue(app.staticTexts["Hosanna"].waitForExistence(timeout: 10), "the chart did not show the new title")
+        shoot("chart-renamed", app)
+        back(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the Library did not show")
+        XCTAssertTrue(row.label.hasPrefix("Hosanna"), "the Library row lost the song")
+        XCTAssertFalse(row.label.contains("Acoustic"), "the Library still shows the title read off the sheet")
+        app.terminate()
+    }
+
+    /// The same sheet before it is saved: the check page's Edit opens the editor on it, and the editor saves it without the credits
+    /// the sheet never had.
+    func testASheetEditedOnItsCheckPageSavesWithoutCredits() throws {
+        let app = launch(route: "import", extra: ["-peImport", try Self.hosanna()])
+        let edit = element(app, "check-edit")
+        XCTAssertTrue(edit.waitForExistence(timeout: 120), "the check page did not open on the sheet")
+        edit.tap()
+        XCTAssertTrue(app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch.waitForExistence(timeout: 10),
+                      "the editor did not open on the sheet's title")
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a sheet that came without writers or a copyright line")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(edit.waitForNonExistence(timeout: 10), "the check page stayed open after the editor saved the sheet")
+        app.terminate()
+    }
+
+    /// The Hosanna sheet the captain scanned, read where it is on this Mac.
+    private static func hosanna() throws -> String {
+        let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
+        guard FileManager.default.fileExists(atPath: sheet) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        return sheet
+    }
+
+    /// With PE_SHOTS_DIR set (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
+    private func shoot(_ name: String, _ app: XCUIApplication) {
+        guard let folder = ProcessInfo.processInfo.environment["PE_SHOTS_DIR"], !folder.isEmpty else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
     }
 
     private func revealed(_ app: XCUIApplication, _ text: String) -> Bool {

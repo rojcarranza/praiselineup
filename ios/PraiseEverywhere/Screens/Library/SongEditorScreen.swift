@@ -190,8 +190,9 @@ struct SongEditorScreen: View {
             Text("Required credits").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                 .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
             PETextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title, helper: required(draft.title))
-            PETextField(label: "Writers", placeholder: "John Newton", text: $draft.writers, helper: required(draft.writers))
-            PETextField(label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright, helper: required(draft.copyright))
+            PETextField(label: "Writers", placeholder: "John Newton", text: $draft.writers, helper: required(draft.writers, draft.requiresWriters))
+            PETextField(label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright,
+                        helper: required(draft.copyright, draft.requiresCopyright))
             if !store.words.isBand {
                 PETextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli, helper: "Leave it empty for a public domain song.")
             }
@@ -214,7 +215,11 @@ struct SongEditorScreen: View {
         }
     }
 
-    private func required(_ value: String) -> String? { value.trimmingCharacters(in: .whitespaces).isEmpty ? "Required" : nil }
+    /// An empty credit the song never had is not asked for: a chord sheet often has no writers or copyright line.
+    private func required(_ value: String, _ isRequired: Bool = true) -> String? {
+        guard value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return isRequired ? "Required" : "The song came without one. Add it if you know it."
+    }
 
     private var keyPicker: some View {
         Menu {
