@@ -130,8 +130,9 @@ struct PESongRow: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// A part a song does not have, such as writers on a picture sheet, is left out rather than leaving a dot (PLS-50).
     private var subtitle: String {
-        [artist, time, tempo.map { "\($0) BPM" }].compactMap { $0 }.joined(separator: " · ")
+        [artist, time, tempo.map { "\($0) BPM" }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var body: some View {

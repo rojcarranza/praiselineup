@@ -154,6 +154,25 @@ final class EditorUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-50's goal): a song with no writers shows "4/4 · 80 BPM" under its title in the Library and on its chart, with no
+    /// leading dot. The Hosanna sheet came without writers, as pictures often do.
+    func testASheetWithoutWritersShowsTimeAndTempoUnderItsTitle() throws {
+        let app = launch(route: "library", extra: ["-peImport", try Self.hosanna(), "-peImportSave"])
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
+        reveal(row, in: app) // below the starter songs
+        shoot("library-no-writers", app)
+        let rowLabel = row.label
+        row.tap()
+        XCTAssertTrue(app.buttons["Edit song"].waitForExistence(timeout: 10), "the imported song's chart did not open")
+        shoot("chart-no-writers", app)
+        // The row's words are title, subtitle and key, in that order.
+        XCTAssertTrue(rowLabel.contains(", 4/4 · 80 BPM, "), "the Library row reads: \(rowLabel)")
+        XCTAssertFalse(rowLabel.contains("· 4/4"), "the Library row reads: \(rowLabel)")
+        XCTAssertTrue(app.staticTexts["4/4 · 80 BPM"].exists, "the chart's line under the title is not \"4/4 · 80 BPM\"")
+        app.terminate()
+    }
+
     /// The Hosanna sheet the captain scanned, read where it is on this Mac.
     private static func hosanna() throws -> String {
         let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
