@@ -137,6 +137,80 @@ final class AccountTests: XCTestCase {
         XCTAssertNotNil(store.identity)
     }
 
+    // MARK: Rename and remove (PLS-47)
+
+    /// Intent (PLS-47, the captain: "as an admin, I want to be able to ... rename church name ... for example i want to rename
+    /// Praise Church into Praise"). The answer is the one a local server from play-skillfully-backend main gave on 4 November 2026.
+    func testTheChurchAdminRenamesTheChurchAndEveryPlaceReadsTheNewName() async throws {
+        stubLeaderServer()
+        StubServer.routes["PATCH churches/\(churchID)"] = (200, #"{"id":"\#(churchID)","role":"church_admin","kind":"church","parts":["Leader","Acoustic guitar","Keys","Drums","Bass","Vocals"],"country":"NL","name":"Praise"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        let renamed = await account.renameGroup(to: "Praise")
+        XCTAssertTrue(renamed)
+        let sent = try XCTUnwrap(StubServer.bodies["PATCH churches/\(churchID)"])
+        XCTAssertEqual(try JSONSerialization.jsonObject(with: sent) as? [String: String], ["name": "Praise"])
+        XCTAssertEqual(store.churchName, "Praise")
+        XCTAssertEqual(store.groups.map(\.church.name), ["Praise"])
+        XCTAssertEqual(store.teamName, "Sunday band", "a church's team keeps its own name")
+        XCTAssertEqual(ChurchStore(directory: dir).churchName, "Praise", "the new name stays after a relaunch")
+    }
+
+    /// Intent (PLS-47): a refused rename says why in the server's words and keeps the name the server still has.
+    func testARefusedRenameKeepsTheNameAndSaysWhy() async {
+        stubLeaderServer()
+        StubServer.routes["PATCH churches/\(churchID)"] = (403, #"{"reason":"Your role cannot do this","error":true}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        let renamed = await account.renameGroup(to: "Praise")
+        XCTAssertFalse(renamed)
+        XCTAssertEqual(account.failure, "Your role cannot do this")
+        XCTAssertEqual(store.churchName, "Riverside Church")
+    }
+
+    /// Intent (PLS-47): the server renames a band's one team with the band, so the app's Post to and Gigs lines follow it too.
+    func testRenamingABandRenamesItsTeamWithIt() async {
+        stubLeaderServer()
+        StubServer.routes["GET churches"] = (200, #"[{"name":"The Wanderers","id":"\#(churchID)","role":"church_admin","country":"","kind":"band"}]"#)
+        StubServer.routes["GET churches/\(churchID)/teams"] = (200, #"[{"name":"The Wanderers","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#)
+        StubServer.routes["PATCH churches/\(churchID)"] = (200, #"{"id":"\#(churchID)","role":"church_admin","kind":"band","parts":["Vocals","Guitar","Bass","Drums","Keys"],"country":"","name":"Wanderers"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "sam", name: "Anna Visser")
+        XCTAssertEqual(store.teamName, "The Wanderers")
+        let renamed = await account.renameGroup(to: "Wanderers")
+        XCTAssertTrue(renamed)
+        XCTAssertEqual(store.churchName, "Wanderers")
+        XCTAssertEqual(store.teamName, "Wanderers")
+    }
+
+    /// Intent (PLS-47, the captain: "as an admin, I want to be able to delete person"): the church admin removes Daniel, the server is
+    /// asked to, and Members lists only the people left.
+    func testTheChurchAdminRemovesAPersonAndMembersListsOnlyThePeopleLeft() async {
+        stubLeaderServer()
+        StubServer.routes["DELETE churches/\(churchID)/members/\(otherID)"] = (204, "")
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        let daniel = store.account!.members.first { $0.displayName == "Daniel Bakker" }!
+        let removed = await account.remove(daniel)
+        XCTAssertTrue(removed)
+        XCTAssertTrue(StubServer.log.contains("DELETE churches/\(churchID)/members/\(otherID)"))
+        XCTAssertEqual(store.people.map(\.name), ["Anna Visser"])
+        XCTAssertEqual(ChurchStore(directory: dir).people.map(\.name), ["Anna Visser"], "the list stays right after a relaunch")
+    }
+
+    /// Intent (PLS-47): a refused removal says why in the server's words and keeps the person listed.
+    func testARefusedRemovalKeepsThePersonAndSaysWhy() async {
+        stubLeaderServer()
+        StubServer.routes["DELETE churches/\(churchID)/members/\(otherID)"] = (403, #"{"error":true,"reason":"Your role cannot do this"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        let daniel = store.account!.members.first { $0.displayName == "Daniel Bakker" }!
+        let removed = await account.remove(daniel)
+        XCTAssertFalse(removed)
+        XCTAssertEqual(account.failure, "Your role cannot do this")
+        XCTAssertEqual(store.people.map(\.name), ["Anna Visser", "Daniel Bakker"])
+    }
+
     func testAnEndedSessionSignsThePersonOutOnRestore() async {
         stubLeaderServer()
         let (account, store, storage) = model()

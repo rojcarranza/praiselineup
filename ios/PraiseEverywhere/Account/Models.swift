@@ -53,6 +53,8 @@ struct PartsBody: Encodable { var parts: [String] }
 struct TeamDTO: Codable, Hashable { var id: UUID; var name: String; var archived: Bool; var memberIDs: [UUID] }
 struct MemberDTO: Codable, Hashable { var userID: UUID; var displayName: String; var role: ServerRole; var teamIDs: [UUID]; var part: String? }
 struct TransferBody: Encodable { var toUserID: UUID }
+/// A group's new name: the server trims it and cuts it to 80 characters, as when the group was made.
+struct ChurchNameBody: Encodable { var name: String }
 struct CreateInviteBody: Encodable { var teamID: UUID }
 struct InviteDTO: Codable, Hashable { var code: String; var teamID: UUID; var role: ServerRole; var expiresAt: Date; var usedCount: Int }
 struct InvitePreviewDTO: Codable, Hashable {
