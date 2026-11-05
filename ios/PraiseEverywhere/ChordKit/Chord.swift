@@ -22,6 +22,12 @@ struct Chord: Hashable {
         return Chord(root: root, quality: quality, bass: bass)
     }
 
+    /// The bass note of a bass-only mark such as "/C#", which a sheet prints where the bass moves under the same chord; nil for anything else.
+    static func bassOnly(_ text: String) -> Note? {
+        guard text.hasPrefix("/"), let (note, rest) = Note.parse(text.dropFirst()), rest.isEmpty else { return nil }
+        return note
+    }
+
     func name(ascii: Bool = false) -> String {
         root.name(ascii: ascii) + quality + (bass.map { "/" + $0.name(ascii: ascii) } ?? "")
     }
@@ -53,6 +59,7 @@ struct ChordDisplay: Hashable {
            let chord = Chord.parse(String(written.dropFirst().dropLast())) {
             return "(" + chord.transposed(transposition).name() + ")"
         }
+        if let bass = Chord.bassOnly(written) { return "/" + transposition.apply(bass).name() }
         guard let chord = Chord.parse(written) else { return written }
         return chord.transposed(transposition).name()
     }

@@ -15,6 +15,8 @@ struct PEChordChart: View {
     var columnsContent: [[ChartSectionModel]]?
     var credits: [String] = []
     var onChordTap: ((String) -> Void)?
+    /// How many beats a bar row without bar lines is cut at: the song's time signature.
+    var beatsPerBar = 4
 
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
@@ -48,7 +50,7 @@ struct PEChordChart: View {
             if let again = s.repeatOf {
                 HStack(spacing: 6) {
                     PEIcon(name: "repeat-2", size: size * 0.8, color: PEColor.textSecondary)
-                    Text("\(again) again").font(PEFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PEColor.textSecondary)
+                    Text(ChartSectionModel.againText(again, count: s.repeatCount)).font(PEFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PEColor.textSecondary)
                 }
             } else {
                 ForEach(Array(s.lines.enumerated()), id: \.offset) { _, line in lineView(line) }
@@ -61,7 +63,34 @@ struct PEChordChart: View {
             .padding(.horizontal, 8).padding(.vertical, 1).background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
-    private func lineView(_ line: ChartLineModel) -> some View {
+    @ViewBuilder private func lineView(_ line: ChartLineModel) -> some View {
+        if let row = BarRow(line, beatsPerBar: beatsPerBar) {
+            // A bar row has no lyric to sit over: it is chords on their beats, and a lyrics-only chart leaves it out.
+            if !lyricsOnly { barRowView(row) }
+        } else {
+            textLineView(line)
+        }
+    }
+
+    private func barRowView(_ row: BarRow) -> some View {
+        PEFlowLayout(alignment: .center, spacing: size * BarGrid.gap, lineSpacing: size * BarGrid.gap) {
+            ForEach(Array(row.bars.enumerated()), id: \.offset) { _, bar in
+                HStack(spacing: size * BarGrid.cellGap) {
+                    ForEach(Array(BarRow.cells(of: bar).enumerated()), id: \.offset) { _, cell in
+                        if let cell { chordView(cell) } else { Text("–").font(PEFont.sans(600, size * 0.92, relativeTo: .body)).foregroundStyle(PEColor.textTertiary) }
+                    }
+                }
+                .padding(.horizontal, size * BarGrid.padH).padding(.vertical, size * BarGrid.padV)
+                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(PEColor.borderStrong, lineWidth: 1))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(BarRow.cells(of: bar).map { $0.map { "chord \(display.name(for: $0))" } ?? "held" }.joined(separator: ", "))
+            }
+            if let extra = row.extra { Text(extra).font(PEFont.sans(600, size * 0.8, relativeTo: .body)).foregroundStyle(PEColor.textSecondary) }
+        }
+        .padding(.bottom, size * 0.25)
+    }
+
+    private func textLineView(_ line: ChartLineModel) -> some View {
         let hasChords = !lyricsOnly && line.hasChords
         return ViewThatFits(in: .horizontal) {
             // On one row each segment stays whole under its chord.
@@ -139,6 +168,22 @@ struct PEChordChart: View {
     }
 }
 
+/// The spacing of a bar grid, in text sizes; ChartFitter measures the same boxes.
+enum BarGrid {
+    static let gap: CGFloat = 0.4
+    static let cellGap: CGFloat = 0.2
+    static let padH: CGFloat = 0.5
+    static let padV: CGFloat = 0.25
+}
+
+extension ChartSectionModel {
+    /// "Chorus 1 again", with "×2" when the sheet repeats it twice.
+    static func againText(_ again: String, count: Int?) -> String {
+        let name = withoutCount(again)
+        return count.map { "\(name) again ×\($0)" } ?? "\(name) again"
+    }
+}
+
 enum ChartColumns {
     /// Sections split as evenly as the design's reference did: the first column takes the extra one.
     static func evenSplit(count: Int, columns: Int) -> [[Int]] {
@@ -179,7 +224,7 @@ struct PEFlowLayout: Layout {
             var sz = s.sizeThatFits(.unspecified)
             // A child wider than the line takes the line's width and wraps, so it cannot push the page past the screen (PREB-49). A chart syllable is fixed and keeps its own.
             if sz.width > width { sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
-            if x > 0 && x + sz.width > width { closeRow(); y += lineSpacing; x = 0; rowH = 0 }
+            if x > 0 && x + sz.width > width + 0.5 { closeRow(); y += lineSpacing; x = 0; rowH = 0 }
             frames.append(CGRect(x: x, y: 0, width: sz.width, height: sz.height))
             x += sz.width + spacing; rowH = max(rowH, sz.height); maxW = max(maxW, x - spacing)
         }
