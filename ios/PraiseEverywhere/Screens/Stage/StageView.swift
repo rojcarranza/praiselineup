@@ -402,12 +402,19 @@ struct StageView: View {
 
     @ViewBuilder private var nextSong: some View {
         if let next {
-            VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
-                Text(nextOpensSet.map { "After the break · \($0.setName)" } ?? "Next").peText(.overline, color: nextOpensSet == nil ? PEColor.textTertiary : PEColor.accent)
-                (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PEColor.chord))
-                    .font(PEFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
+            // One plain tap opens the next song at its first page from any page of this one (the tap zones turn a page at a time).
+            Button { session.go(to: session.index + 1) } label: {
+                VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
+                    Text(nextOpensSet.map { "After the break · \($0.setName)" } ?? "Next").peText(.overline, color: nextOpensSet == nil ? PEColor.textTertiary : PEColor.accent)
+                    (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PEColor.chord) + Text(" ›").foregroundStyle(PEColor.textTertiary))
+                        .font(PEFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PEColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
+                }
+                .frame(minHeight: PELayout.hitMin).contentShape(Rectangle())
             }
+            .buttonStyle(PEPressStyle(scale: 1))
             .accessibilityElement(children: .combine)
+            .accessibilityHint("Opens this song from its first page")
+            .accessibilityIdentifier("stage-next-song")
         } else {
             Text(place == nil ? "Last song" : "Last song of the last set").font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.textSecondary)
         }

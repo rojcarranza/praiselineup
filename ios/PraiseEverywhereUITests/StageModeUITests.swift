@@ -79,6 +79,20 @@ final class StageModeUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Captain's ask: play only the first part of a song, then go straight to the next without paging through the rest.
+    func testNextLabelOpensTheNextSongFromTheFirstPage() {
+        let app = launch(route: "stage")
+        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
+        XCTAssertTrue(position(app, 1).exists)
+        let next = app.buttons["stage-next-song"]
+        XCTAssertTrue(next.exists, "the Next label is not a button")
+        XCTAssertTrue(next.label.contains(Self.titles[1]))
+        next.tap()
+        XCTAssertTrue(position(app, 2).waitForExistence(timeout: 5), "one tap did not open song 2")
+        XCTAssertTrue(app.buttons["Hold to exit"].exists)
+        app.terminate()
+    }
+
     /// The iPhone Duo's simulator runtimes, iOS 27.1 and its own iOS 27.2, deliver no typeKey press to the app at all: the stage's key catcher,
     /// first responder in the key window, never sees a press, and a key typed into a text field lands nowhere while typeText
     /// still does. The keys are driven on the other runtimes (the iPhone 18 Pro and the iPad); every key's mapping is in
