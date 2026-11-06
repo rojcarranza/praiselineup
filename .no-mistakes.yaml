@@ -3,7 +3,9 @@
 no_ci: true
 allow_repo_commands: false
 commands:
-  test: xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:PraiseEverywhereTests test
+  # The unit tests run on a simulator kept for the gate, made here the first time. They run inside the app, and on a simulator another
+  # run shares, that run's own app can come to the front: ScreenAwakeTests then finds this app in the background, where auto-lock is back.
+  test: xcrun simctl list devices available | grep -qF '    PE-gate iPhone 18 Pro (' || xcrun simctl create 'PE-gate iPhone 18 Pro' 'iPhone 18 Pro'; xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -destination 'platform=iOS Simulator,name=PE-gate iPhone 18 Pro' -only-testing:PraiseEverywhereTests test
 gates:
   - name: pr-agent-review
     after: review
