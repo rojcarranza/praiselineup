@@ -15,8 +15,9 @@ making='PE-gate-making iPhone 18 Pro'
 xcrun simctl list devices available | grep -qF "    $name (" && exit 0
 
 cd "$(dirname "$0")/../.." || exit 1
-# A run cut short leaves a half-made simulator under the making name: start again from a new one.
-xcrun simctl list devices | sed -n "s/^    $making (\([0-9A-F-]*\)).*/\1/p" | while read -r old; do xcrun simctl delete "$old"; done
+# A run cut short leaves a half-made simulator under the making name: start again from a new one. One still booted may be another
+# run's, still making it, so it stays.
+xcrun simctl list devices | sed -n "s/^    $making (\([0-9A-F-]*\)) (Shutdown).*/\1/p" | while read -r old; do xcrun simctl delete "$old"; done
 
 udid=$(xcrun simctl create "$making" 'iPhone 18 Pro') || exit 1
 log=$(mktemp -t pe-gate) || exit 1
