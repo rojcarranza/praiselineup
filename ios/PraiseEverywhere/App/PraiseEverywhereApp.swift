@@ -11,6 +11,9 @@ struct PraiseEverywhereApp: App {
     @State private var account: AccountModel
     @State private var sync: SyncEngine
     @State private var plus: PlusModel
+    /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
+    @State private var spotify = SpotifyAccount(storage: LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage())
+    @State private var playback = SpotifyPlayback()
 
     init() {
         PENavigationAppearance.apply()
@@ -58,6 +61,8 @@ struct PraiseEverywhereApp: App {
                 .environment(plus)
                 .environment(push)
                 .environment(calendar)
+                .environment(spotify)
+                .environment(playback)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
         }

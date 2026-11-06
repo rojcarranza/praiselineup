@@ -23,6 +23,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(SpotifyPlayback.self) private var playback
     @Environment(SyncEngine.self) private var sync
     @Environment(PlusModel.self) private var plus
     @Environment(PushModel.self) private var push
@@ -65,7 +66,7 @@ struct RootView: View {
         // A tapped invite link while already in a group joins a second one.
         .onChange(of: account.pendingInviteCode) { _, code in if code != nil, account.hasChurch, groupStep == nil { groupStep = .join } }
         .onChange(of: account.invitingAfterCreate) { _, inviting in if !inviting { groupStep = nil } }
-        .onOpenURL { account.open($0) }
+        .onOpenURL { if !account.open($0) { playback.handle(url: $0) } }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {

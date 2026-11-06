@@ -48,6 +48,24 @@ struct RememberedRecordings {
         defaults.string(forKey: key(songID)).flatMap(SpotifyListen.parse)
     }
 
+    private func trackKey(_ songID: String) -> String { "spotifyTrack.\(songID)" }
+
+    /// The recording this device picked from the search results for the song, if any.
+    func track(for songID: String) -> SpotifyTrack? {
+        defaults.data(forKey: trackKey(songID)).flatMap { try? JSONDecoder().decode(SpotifyTrack.self, from: $0) }
+    }
+
+    func setTrack(_ track: SpotifyTrack?, for songID: String) {
+        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: trackKey(songID)) } else { defaults.removeObject(forKey: trackKey(songID)) }
+    }
+
+    /// The Spotify track the in-app player plays for the song: the picked one, otherwise a pasted track link.
+    func playableURI(for songID: String) -> String? {
+        if let track = track(for: songID) { return track.uri }
+        guard let parts = link(for: songID)?.pathComponents, parts.count == 3, parts[1] == "track" else { return nil }
+        return "spotify:track:\(parts[2])"
+    }
+
     func set(_ url: URL?, for songID: String) {
         if let url { defaults.set(url.absoluteString, forKey: key(songID)) } else { defaults.removeObject(forKey: key(songID)) }
     }
