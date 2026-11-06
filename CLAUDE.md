@@ -15,8 +15,8 @@ xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere \
 
 UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or one suite such as `-only-testing:PraiseEverywhereUITests/SettingsRowsUITests`. The gate device is the iPhone 18 Pro on the iOS 27.0 simulator.
 
-- Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. A simulator that has never run the tests needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first.
-- Several simulators share the name `iPhone 18 Pro`. Pick one by id (`xcrun simctl list devices available`) with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device.
+- Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. For per-task simulator setup, see "Simulators per task" below; for manual runs, a new simulator needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first.
+- Several simulators share the name `iPhone 18 Pro`. For per-task development, the task simulator script picks one by id automatically. For manual runs, use `xcrun simctl list devices available` with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device.
 - `TunerUITests` expects the microphone permission undecided: run `xcrun simctl privacy <udid> reset microphone com.rojcarranza.praiseeverywhere` first.
 - Some suites skip unless set up: `LineupServerChurchUITests`, `SyncLiveTests` and `PushDeliveryUITests` need the test server or its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) skip unless `TEST_RUNNER_PE_SHOTS_DIR` names a folder. Point it at the task's evidence folder, never the repository.
@@ -30,3 +30,13 @@ Unit tests prove the model and the rules. They do not show a screen. Run the UI 
 - changes the accessibility of a page: run `AccessibilityAuditTests`.
 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16). A change that only touches the domain, sync or import logic needs unit tests alone.
+
+## Simulators per task
+
+Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel runs never share one. None stays booted on the Mac when idle. `ios/Tools/task_simulator.sh` does the work:
+
+1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Air 11-inch (M4)"`.
+2. When the run is done, run `sh ios/Tools/task_simulator.sh down`. The next `up` boots it again.
+3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
+
+The script refuses to shut down or delete a simulator while a build or test run is using it. `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
