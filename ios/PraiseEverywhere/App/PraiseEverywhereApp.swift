@@ -12,8 +12,8 @@ struct PraiseEverywhereApp: App {
     @State private var sync: SyncEngine
     @State private var plus: PlusModel
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
-    @State private var spotify = SpotifyAccount(storage: LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage())
-    @State private var playback = SpotifyPlayback()
+    @State private var spotify: SpotifyAccount
+    @State private var playback: SpotifyPlayback
 
     init() {
         PENavigationAppearance.apply()
@@ -35,6 +35,17 @@ struct PraiseEverywhereApp: App {
             }
         }
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
+        if LaunchState.current["spotify"] == "demo" {
+            // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
+            let tokens = SpotifyTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
+            _spotify = State(initialValue: SpotifyAccount(clientID: "demo", storage: MemorySpotifyStorage(tokens: tokens)))
+            let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true })
+            if let id = LaunchRoute.current.songID { playback.showDemo(songID: id) }
+            _playback = State(initialValue: playback)
+        } else {
+            _spotify = State(initialValue: SpotifyAccount(storage: LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage()))
+            _playback = State(initialValue: SpotifyPlayback())
+        }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())

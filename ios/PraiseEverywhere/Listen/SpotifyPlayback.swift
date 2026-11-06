@@ -85,6 +85,25 @@ final class SpotifyPlayback {
     }
 
     func handle(url: URL) { _ = remote.handle(url: url) }
+
+    /// Test launches only (`-peSpotify demo`): a recording already playing for the song, so the strip and the stage control can be seen without Spotify.
+    func showDemo(songID: String) {
+        self.songID = songID
+        state = SpotifyPlayerState(uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
+        status = .ready
+    }
+}
+
+/// A remote that does nothing, for the `-peSpotify demo` test launch.
+@MainActor final class DemoRemote: SpotifyRemote {
+    var onState: ((SpotifyPlayerState) -> Void)?
+    var onConnection: ((Bool) -> Void)?
+    func play(uri: String, token: String) {}
+    func pause() {}
+    func resume() {}
+    func seek(to seconds: TimeInterval) {}
+    func disconnect() {}
+    func handle(url: URL) -> Bool { false }
 }
 
 /// The real remote: the Spotify iOS SDK's App Remote (the Spotify app does the playing; this app only sends play, pause and seek and reads its state).

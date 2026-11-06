@@ -37,7 +37,7 @@ struct ListenStrip: View {
             .padding(12)
             .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: PERadius.md, style: .continuous).stroke(PEColor.surfaceSunken, lineWidth: 1))
-            .accessibilityIdentifier("listen-strip")
+            .accessibilityElement(children: .contain).accessibilityIdentifier("listen-strip")
         } else if case .failed(let message) = playback.status {
             Text(message).peText(.footnote, color: PEColor.danger).padding(.horizontal, 12)
         } else if playback.status == .notInstalled {
