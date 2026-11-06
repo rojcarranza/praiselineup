@@ -36,5 +36,5 @@ if ! plus_tests; then
   exit 1
 fi
 xcrun simctl shutdown "$udid"
-xcrun simctl rename "$udid" "$name"
+xcrun simctl rename "$udid" "$name" || exit 1
 echo "Made $name"
