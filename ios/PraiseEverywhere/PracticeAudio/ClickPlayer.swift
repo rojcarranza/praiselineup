@@ -1,38 +1,60 @@
 import AVFoundation
 
-/// Plays the click: three pre-rendered buffers scheduled on the player node's own sample clock, never on a timer.
-/// Works live and in the engine's offline manual rendering mode, which the timing tests use.
+/// Plays the metronome: pre-rendered hits scheduled on the player nodes' own sample clock, never on a timer.
+/// Each voice has two player nodes of its own, used in turn, because one node plays one buffer at a time: a drum that
+/// rings on is not cut off by the next hit of the same drum. Works live and in the engine's offline manual rendering mode, which the timing tests use.
 final class ClickPlayer {
     /// How far ahead beats are scheduled; the caller tops this up about every 0.1 s.
     static let lookahead: TimeInterval = 0.35
     /// Beat 0 lands at least this long after `play()` so the first buffer is never late.
     static let startDelay: TimeInterval = 0.1
+    /// The live nodes start together at a host time this far ahead, so their sample clocks agree.
+    private static let syncDelay: TimeInterval = 0.05
 
     let engine: AVAudioEngine
     let sampleRate: Double
-    let node = AVAudioPlayerNode()
+    /// Two nodes for each lane of `DrumKit.Voice`, a lane's hits taking them in turn. Node 0 is the clock: the beat lights and the scheduler read its time.
+    let nodes: [AVAudioPlayerNode]
+    var node: AVAudioPlayerNode { nodes[0] }
     /// Seconds between a sample leaving the player and reaching the speaker; the UI's beat lights allow for it.
     var outputLatency: TimeInterval = 0
+    /// What to play. Change it only while stopped.
+    /// The pattern's headroom keeps its loudest moments under full scale.
+    var pattern = MetronomePattern() { didSet { applyGain() } }
+    /// The volume as a gain, 0...1.
+    var gain: Float = 1 { didSet { applyGain() } }
+    /// Which of a lane's two nodes plays its next hit.
+    private var turn = [Int](repeating: 0, count: DrumKit.Voice.laneCount)
     private(set) var schedule: ClickSchedule?
     /// The first beat not yet handed to the player node.
     private(set) var nextBeatIndex = 0
-    private let accent: AVAudioPCMBuffer
-    private let beat: AVAudioPCMBuffer
-    private let countIn: AVAudioPCMBuffer
+    private var voices: [DrumKit.Voice: [Float]] = [:]
+    private var buffers: [HitKey: AVAudioPCMBuffer] = [:]
+    private let format: AVAudioFormat
     /// The engine's manual rendering sample time when the player started, when there is no render time to read.
     private var manualStartSampleTime: Int64 = 0
 
-    /// Attaches a player node to `engine` at a mono Float32 format and pre-renders the clicks.
+    private struct HitKey: Hashable {
+        var voice: DrumKit.Voice
+        var gain: Float
+    }
+
+    /// Attaches the player nodes to `engine` at a mono Float32 format.
     /// Throws when the engine refuses the connection to its main mixer.
     init(engine: AVAudioEngine, sampleRate: Double) throws {
         self.engine = engine
         self.sampleRate = sampleRate
-        let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
-        accent = Self.renderClick(.accent, format: format)
-        beat = Self.renderClick(.beat, format: format)
-        countIn = Self.renderClick(.countIn, format: format)
-        engine.attach(node)
-        try engine.connectNode(node, to: engine.mainMixerNode, format: format)
+        format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+        nodes = (0..<(2 * DrumKit.Voice.laneCount)).map { _ in AVAudioPlayerNode() }
+        for node in nodes {
+            engine.attach(node)
+            try engine.connectNode(node, to: engine.mainMixerNode, format: format)
+        }
+        applyGain()
+    }
+
+    private func applyGain() {
+        for node in nodes { node.volume = gain * pattern.headroom }
     }
 
     var isPlaying: Bool { schedule != nil }
@@ -41,8 +63,14 @@ final class ClickPlayer {
     /// Throws when the node cannot start, for example while the engine is not running.
     func start(schedule: ClickSchedule) throws {
         nextBeatIndex = 0
+        turn = [Int](repeating: 0, count: DrumKit.Voice.laneCount)
         manualStartSampleTime = engine.isInManualRenderingMode ? engine.manualRenderingSampleTime : 0
-        try node.playAudio()
+        if engine.isInManualRenderingMode {
+            for node in nodes { try node.playAudio() }
+        } else {
+            let at = AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: Self.syncDelay))
+            for node in nodes { try node.playAudio(at: at) }
+        }
         self.schedule = schedule
         scheduleBeats(until: Int64(Self.lookahead * sampleRate))
     }
@@ -54,7 +82,12 @@ final class ClickPlayer {
         while schedule.sampleTime(ofBeat: nextBeatIndex) < sampleTime {
             let position = schedule.beat(index: nextBeatIndex)
             let when = AVAudioTime(sampleTime: schedule.sampleTime(ofBeat: nextBeatIndex), atRate: sampleRate)
-            node.scheduleBuffer(buffer(for: position), at: when, options: [], completionHandler: nil)
+            let hits = position.isCountIn ? pattern.countInHits(tick: position.beatInBar) : pattern.hits(tick: position.beatInBar)
+            for hit in hits {
+                let lane = hit.voice.lane
+                turn[lane] ^= 1
+                nodes[2 * lane + turn[lane]].scheduleBuffer(buffer(for: hit), at: when, options: [], completionHandler: nil)
+            }
             nextBeatIndex += 1
         }
     }
@@ -75,9 +108,9 @@ final class ClickPlayer {
         schedule = next
     }
 
-    /// Stops the node, which drops anything still scheduled, and forgets the schedule.
+    /// Stops the nodes, which drops anything still scheduled, and forgets the schedule.
     func stop() {
-        node.stop()
+        for node in nodes { node.stop() }
         schedule = nil
         nextBeatIndex = 0
     }
@@ -105,35 +138,27 @@ final class ClickPlayer {
         return schedule.beat(atSampleTime: sampleTime)
     }
 
-    private func buffer(for position: BeatPosition) -> AVAudioPCMBuffer {
-        if position.isCountIn { return countIn }
-        return position.isAccent ? accent : beat
-    }
-
-    /// The three click sounds: a sine burst with a short attack and a fast exponential decay.
-    enum Click {
-        case accent, beat, countIn
-
-        var frequency: Double { self == .accent ? 1200 : 900 }
-        var level: Float { switch self { case .accent: 0.9; case .beat: 0.65; case .countIn: 0.35 } }
-        static let duration: TimeInterval = 0.04
-        static let attack: TimeInterval = 0.002
-        static let decay: TimeInterval = 0.006
-        static let release: TimeInterval = 0.004
-    }
-
-    private static func renderClick(_ click: Click, format: AVAudioFormat) -> AVAudioPCMBuffer {
-        let rate = format.sampleRate
-        let frames = Int(Click.duration * rate)
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames))!
-        buffer.frameLength = AVAudioFrameCount(frames)
-        let attack = Click.attack * rate, decay = Click.decay * rate, release = Click.release * rate
-        let samples = buffer.floatChannelData![0]
-        for i in 0..<frames {
-            let t = Double(i)
-            let envelope = min(t / attack, 1) * exp(-max(t - attack, 0) / decay) * min(Double(frames - i) / release, 1)
-            samples[i] = click.level * Float(envelope * sin(2 * .pi * click.frequency * t / rate))
+    /// The hit's voice at its gain, rendered once and kept.
+    private func buffer(for hit: Hit) -> AVAudioPCMBuffer {
+        let key = HitKey(voice: hit.voice, gain: hit.gain)
+        if let buffer = buffers[key] { return buffer }
+        let samples: [Float]
+        if let cached = voices[hit.voice] { samples = cached } else {
+            samples = DrumKit.render(hit.voice, sampleRate: sampleRate)
+            voices[hit.voice] = samples
         }
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        let out = buffer.floatChannelData![0]
+        for i in 0..<samples.count { out[i] = samples[i] * hit.gain }
+        buffers[key] = buffer
         return buffer
+    }
+
+    /// Renders every voice the pattern can play now, so the first beat never waits for synthesis.
+    func prepare() {
+        for tick in 0..<(pattern.meter.beatsPerBar * pattern.meter.ticksPerBeat(for: pattern.sound)) {
+            for hit in pattern.hits(tick: tick) + pattern.countInHits(tick: tick) { _ = buffer(for: hit) }
+        }
     }
 }

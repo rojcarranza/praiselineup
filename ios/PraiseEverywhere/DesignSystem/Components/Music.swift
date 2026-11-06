@@ -508,11 +508,13 @@ struct PEBeatLights: View {
     /// -1 when stopped.
     var current = -1
     var size: CGFloat = 10
+    /// Every how many beats a long light is drawn after the first; 0 for the first alone.
+    var group = 0
 
     var body: some View {
         HStack(spacing: size * 0.6) {
             ForEach(0..<beats, id: \.self) { i in
-                let on = i == current, first = i == 0
+                let on = i == current, first = i == 0 || (group > 0 && i % group == 0)
                 Capsule()
                     .fill(on ? (first ? PEColor.palette("dawn-400") : PEColor.accent) : PEColor.borderStrong)
                     .frame(width: first ? size * 2 : size, height: size)
@@ -537,6 +539,7 @@ struct PEMetronomeBar: View {
     var onToggle: () -> Void = {}
     var onTap: (() -> Void)?
     var onAutoScroll: (() -> Void)?
+    var onSound: (() -> Void)?
 
     private var personal: Bool { teamBpm != nil && teamBpm != bpm }
 
@@ -551,7 +554,7 @@ struct PEMetronomeBar: View {
                 .buttonStyle(PEPressStyle(scale: 0.94, dims: false))
                 .accessibilityLabel(playing ? "Stop click" : "Start click")
                 VStack(alignment: .leading, spacing: 6) {
-                    PEBeatLights(beats: Int(time.split(separator: "/").first ?? "4") ?? 4, current: playing ? beat : -1, size: 9)
+                    PEBeatLights(beats: Meter(time: time).lights, current: playing ? beat : -1, size: 9, group: Meter(time: time).lightGroup)
                     Text(countIn ? "Count-in…" : personal ? "Practising at \(bpm), team tempo \(teamBpm ?? bpm)" : "\(time) · team tempo")
                         .peText(.caption, color: personal ? PEColor.warningSoftText : PEColor.textSecondary).lineLimit(2)
                 }
@@ -564,12 +567,13 @@ struct PEMetronomeBar: View {
                 .frame(minWidth: 38).accessibilityElement(children: .combine).accessibilityLabel("\(bpm) beats per minute")
                 small("plus", "Faster") { bpm += 1 }
             }
-            if onTap != nil || onAutoScroll != nil || personal {
+            if onTap != nil || onAutoScroll != nil || onSound != nil || personal {
                 HStack(spacing: 6) {
                     if let onTap { pill("Tap tempo", action: onTap) }
                     if let onAutoScroll {
                         pill("Auto-scroll", icon: "arrow-down-to-line", on: autoScroll == true, action: onAutoScroll)
                     }
+                    if let onSound { pill("Sound", icon: "audio-lines", action: onSound) }
                     if personal, let teamBpm { pill("Team tempo", warn: true) { bpm = teamBpm } }
                 }
             }
@@ -632,7 +636,7 @@ struct PETempoPanel: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var personal: Bool { teamBpm != nil && teamBpm != bpm }
-    private var beats: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
+    private var meter: Meter { Meter(time: time) }
 
     var body: some View {
         VStack(spacing: large ? PESpace.s6 : PESpace.s5 - 2) {
@@ -643,7 +647,7 @@ struct PETempoPanel: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            PETempoBeats(beats: beats, current: playing ? beat : -1, large: large)
+            PETempoBeats(beats: meter.lights, current: playing ? beat : -1, large: large, group: meter.lightGroup)
             HStack(spacing: PESpace.s5) {
                 if !locked { round("minus", "Slower", large ? 52 : 40) { bpm -= 1 } }
                 VStack(spacing: 4) {
@@ -759,12 +763,14 @@ struct PETempoBeats: View {
     var beats: Int
     var current = -1
     var large = false
+    /// Every how many beats a gold-topped block is drawn after the first; 0 for the first alone.
+    var group = 0
 
     var body: some View {
         let radius: CGFloat = large ? 12 : 9
         HStack(spacing: 6) {
             ForEach(0..<beats, id: \.self) { i in
-                let on = i == current, first = i == 0
+                let on = i == current, first = i == 0 || (group > 0 && i % group == 0)
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(on ? (first ? PEColor.palette("dawn-400") : PEColor.accent) : PEColor.surfaceSunken)
                     .overlay(alignment: .top) { if first && !on { UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(PEColor.palette("dawn-400")).frame(height: 3) } }

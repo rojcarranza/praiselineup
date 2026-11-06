@@ -41,24 +41,61 @@ final class MetronomeEngine {
             guard clamped != storedBPM else { return }
             storedBPM = clamped
             if isPlaying, let player, var schedule = player.schedule {
-                schedule.bpm = Double(clamped)
+                schedule.bpm = Double(clamped * ticksPerBeat)
                 player.change(schedule: schedule)
             }
         }
     }
-    private var storedBeatsPerBar = 4
+    private var storedMeter = Meter(time: "4/4")
     private var storedCountInBars = 1
+    private var storedSound = MetronomeSound.click
+    private var storedVolume = 1.0
+    @ObservationIgnored private var soundOverride: MetronomeSound?
+    @ObservationIgnored private let defaults: UserDefaults
 
     // Clamped in explicit setters: under @Observable a `didSet` that reassigns its own property re-enters the
     // macro's setter and recurses forever.
-    var beatsPerBar: Int {
-        get { storedBeatsPerBar }
-        set { storedBeatsPerBar = max(newValue, 1) }
+    /// The time signature, such as "6/8". Change it while stopped; `start` sets it.
+    var time: String {
+        get { "\(storedMeter.numerator)/\(storedMeter.denominator)" }
+        set { storedMeter = Meter(time: newValue) }
     }
+    var meter: Meter { storedMeter }
+    /// The number over the line: how many beat lights show.
+    var beatsPerBar: Int { storedMeter.lights }
     var countInBars: Int {
         get { storedCountInBars }
         set { storedCountInBars = min(max(newValue, Self.countInRange.lowerBound), Self.countInRange.upperBound) }
     }
+
+    /// The sound the metronome plays, kept on this phone. Changing it while playing carries on in the new sound
+    /// from the top of a bar, without a count-in. A screen that asks for a sound of its own (`start(sound:)`) overrides it while it plays.
+    var sound: MetronomeSound {
+        get { storedSound }
+        set {
+            guard newValue != storedSound else { return }
+            storedSound = newValue
+            defaults.set(newValue.rawValue, forKey: Self.soundKey)
+            if isPlaying { resume() }
+        }
+    }
+    /// The sound that sounds now.
+    var playingSound: MetronomeSound { soundOverride ?? storedSound }
+
+    /// The volume, 0.1...1, kept on this phone. The gain follows the square of it, so the slider moves the loudness evenly.
+    var volume: Double {
+        get { storedVolume }
+        set {
+            storedVolume = min(max(newValue, Self.volumeRange.lowerBound), Self.volumeRange.upperBound)
+            defaults.set(storedVolume, forKey: Self.volumeKey)
+            player?.gain = Self.gain(volume: storedVolume)
+        }
+    }
+    nonisolated static let volumeRange = 0.1...1.0
+    nonisolated static func gain(volume: Double) -> Float { Float(volume * volume) }
+    nonisolated static let soundKey = "metronomeSound", volumeKey = "metronomeVolume"
+
+    private var ticksPerBeat: Int { storedMeter.ticksPerBeat(for: playingSound) }
     private(set) var isPlaying = false
 
     @ObservationIgnored private let engine = AVAudioEngine()
@@ -67,17 +104,22 @@ final class MetronomeEngine {
     @ObservationIgnored private var tapTempo = TapTempo()
     @ObservationIgnored private var configurationObserver: NSObjectProtocol?
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        storedSound = defaults.string(forKey: Self.soundKey).flatMap(MetronomeSound.init(rawValue:)) ?? .click
+        if let saved = defaults.object(forKey: Self.volumeKey) as? Double { storedVolume = min(max(saved, Self.volumeRange.lowerBound), Self.volumeRange.upperBound) }
         configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.engineConfigurationChanged() }
         }
     }
 
-    /// Starts the click with these settings (or the current ones), restarting if it is already playing.
-    func start(bpm: Int? = nil, beatsPerBar: Int? = nil, countInBars: Int? = nil) {
+    /// Starts with these settings (or the current ones), restarting if it is already playing.
+    /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
+    func start(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
         if isPlaying { stop() }
+        soundOverride = sound
         if let bpm { self.bpm = bpm }
-        if let beatsPerBar { self.beatsPerBar = beatsPerBar }
+        if let time { self.time = time }
         if let countInBars { self.countInBars = countInBars }
         let session = AVAudioSession.sharedInstance()
         // Errors are ignored: the simulator has no real session and the click still renders.
@@ -85,6 +127,9 @@ final class MetronomeEngine {
         try? session.setActive(true)
         guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: session.sampleRate > 0 ? session.sampleRate : 48_000) else { return }
         self.player = player
+        player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
+        player.gain = Self.gain(volume: storedVolume)
+        player.prepare()
         player.outputLatency = session.outputLatency
         engine.prepare()
         do {
@@ -111,8 +156,8 @@ final class MetronomeEngine {
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
     }
 
-    func toggle(bpm: Int? = nil, beatsPerBar: Int? = nil, countInBars: Int? = nil) {
-        if isPlaying { stop() } else { start(bpm: bpm, beatsPerBar: beatsPerBar, countInBars: countInBars) }
+    func toggle(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
+        if isPlaying { stop() } else { start(bpm: bpm, time: time, countInBars: countInBars, sound: sound) }
     }
 
     /// Tap tempo: sets `bpm` from the recent taps once there are two of them.
@@ -121,15 +166,17 @@ final class MetronomeEngine {
     }
 
     /// The beat sounding at `date` on the audio clock; nil when stopped. Not observable: poll it every frame.
+    /// `beatInBar` is the beat light to show: the beat, or in 6/8 the eighth note of the six.
     func beatPosition(at date: Date = .now) -> BeatPosition? {
-        guard isPlaying else { return nil }
-        return player?.currentBeat(at: date)
+        guard isPlaying, var position = player?.currentBeat(at: date) else { return nil }
+        position.beatInBar = storedMeter.light(tick: position.beatInBar, sound: playingSound)
+        return position
     }
 
     var isCountingIn: Bool { beatPosition()?.isCountIn == true }
 
     private func schedule(countInBars: Int, sampleRate: Double) -> ClickSchedule {
-        ClickSchedule(bpm: Double(bpm), beatsPerBar: beatsPerBar, countInBars: countInBars, sampleRate: sampleRate,
+        ClickSchedule(bpm: Double(bpm * ticksPerBeat), beatsPerBar: storedMeter.ticksPerBar(for: playingSound), countInBars: countInBars, sampleRate: sampleRate,
                       startSampleTime: Int64(ClickPlayer.startDelay * sampleRate))
     }
 
@@ -140,9 +187,18 @@ final class MetronomeEngine {
 
     /// A route or sample-rate change stops the engine; start it again and resume the click without a count-in.
     private func engineConfigurationChanged() {
-        guard isPlaying, !engine.isRunning, let player else { return }
+        guard isPlaying, !engine.isRunning else { return }
+        resume()
+    }
+
+    /// Carries on from the top of a bar with the current sound, without a count-in.
+    private func resume() {
+        guard let player else { return }
+        player.stop()
+        player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
+        player.prepare()
         do {
-            try engine.start()
+            if !engine.isRunning { try engine.start() }
             try player.start(schedule: schedule(countInBars: 0, sampleRate: player.sampleRate))
         } catch {
             stop()

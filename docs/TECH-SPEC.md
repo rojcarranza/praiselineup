@@ -160,6 +160,9 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 - An AVAudioEngine graph with a player node fed pre-rendered click buffers, scheduled ahead on the audio clock, not on timers.
 - Accent patterns per time signature; count-in of 1 or 2 bars; a tempo map that follows the lineup order.
+- **Sounds:** a Sound choice kept on each phone (not synced): the new click (the default), a drum beat (kick, snare, hi-hat) or a soft drum beat (kick, side stick, shaker), with a volume slider beside it. Every sound is made in code (`DrumKit`), so nothing is licensed or shipped as audio. The drum beats play eighth notes in 2/4, 3/4 and 4/4 and count in with drumsticks; they ignore a song's subdivision and feel lines. The drummer's stage panel always plays the click.
+- **Counting 6/8:** the tempo counts the dotted quarter, two big beats a bar each split into three eighth notes; the beat lights stay six, with 1 and 4 drawn larger.
+- **Voices:** one player node plays one buffer at a time (a later hit replaces a ringing one), so each voice has its own pair of nodes, started together at one host time; the offline test compares the rendered mix with the hits added up at their scheduled samples.
 - The background audio mode keeps it running when locked. Worship Drummer plans the same behaviour (source 8).
 - **On every song screen** (PRD 6.1 C): one shared metronome service plays while the chart stays on screen. It posts each beat's audio time to the UI, which flashes the beat lights on the display frame nearest that time, so the lights match the sound, not a timer (Inference).
 - **Practice tempo:** a personal tempo per song, stored in the member's song preferences; the lineup's tempo stays the team's.
