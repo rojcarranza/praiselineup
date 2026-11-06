@@ -46,13 +46,53 @@ final class ChartFitTests: XCTestCase {
         }
     }
 
+    /// PLS-74 (the captain: "prevent me from scrolling to the next page"): the credits and Mark ready stand under the shorter column, so a
+    /// chart whose taller column fills the page still fits it when the other column is short. They used to take room under both columns.
+    func testCreditsAndMarkReadyTakeTheShorterColumnsRoomNotTheTallerOnes() {
+        let song = SampleChurch.songs.first { $0.id == "well" }!
+        let lines = song.chart.sections.flatMap(\.lines)
+        let tall = ChartSectionModel(label: "Verse", lines: Array(lines.prefix(8)))
+        let short = ChartSectionModel(label: "Chorus", lines: Array(lines.suffix(2)))
+        let fitter = ChartFitter(sections: [tall, short], display: .identity, credits: song.credits, traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let width: CGFloat = 1130
+        let columnWidth = (width - 14 * 2.2) / 2
+        let tallHeight = fitter.sectionHeight(tall, size: 14, width: columnWidth)
+        let shortHeight = fitter.sectionHeight(short, size: 14, width: columnWidth)
+        XCTAssertGreaterThan(tallHeight, shortHeight + Self.readyRow + 40, "the fixture needs a short column with room for the footer")
+        let area = CGSize(width: width, height: tallHeight / ChartFitter.slack + 1)
+        let pages = fitter.pages(size: 14, count: 2, in: area, tail: Self.readyRow)
+        XCTAssertEqual(pages.count, 1, "the footer fits under the short column")
+        XCTAssertEqual(pages[0].map { $0.count }, [1, 1])
+        XCTAssertLessThanOrEqual(fitter.pageHeight(pages[0], size: 14, in: area, tail: Self.readyRow, credits: true), area.height)
+    }
+
+    /// PLS-74 (three columns on a wide iPad "when every chord line still fits on one row"): a third column is used only at a size where
+    /// no chord line wraps, because a wrapped line leaves a chord alone on its own row.
+    func testThreeColumnsAreUsedOnlyWhereEveryChordLineStaysOnOneRow() {
+        var usedThree = false
+        for height in stride(from: 300, through: 700, by: 20) {
+            let area = CGSize(width: 1500, height: CGFloat(height))
+            for song in SampleChurch.songs {
+                let f = fitter(song)
+                let layout = f.layout(in: area, smallest: 14, columns: 0, fit: true, tail: Self.readyRow, maxColumns: 3, linesStayWhole: true)
+                guard layout.columns == 3 else { continue }
+                usedThree = true
+                let width = (area.width - 2 * layout.size * 2.2) / 3
+                XCTAssertTrue(f.keepsLinesOnOneRow(size: layout.size, width: width), "\(song.title) at \(layout.size) pt in \(height) pt wraps a line in three columns")
+            }
+        }
+        XCTAssertTrue(usedThree, "no sample song used three columns, so this run proved nothing")
+        let narrow = fitter(SampleChurch.songs[0]).layout(in: CGSize(width: 1130, height: 400), smallest: 14, columns: 0, fit: true, maxColumns: 3, linesStayWhole: true)
+        XCTAssertLessThanOrEqual(narrow.columns, 3)
+    }
+
     func testHidingNotesRerunsTheFitAndCanGrowTheText() {
         let song = SampleChurch.songs.first { $0.id == "grace" }!
         let verse1 = song.chart.sections[0]
         XCTAssertLessThan(fitter(song, showNotes: false).sectionHeight(verse1, size: 14, width: 200),
                           fitter(song, showNotes: true).sectionHeight(verse1, size: 14, width: 200), "the note chip takes room on its line")
         var grew = false
-        for height in stride(from: 300, through: 800, by: 10) {
+        for height in stride(from: 200, through: 800, by: 1) {
             let area = CGSize(width: 362, height: CGFloat(height))
             let withNotes = fitter(song, showNotes: true).layout(in: area, smallest: 14, columns: 1, fit: true)
             let without = fitter(song, showNotes: false).layout(in: area, smallest: 14, columns: 1, fit: true)
