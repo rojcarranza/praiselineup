@@ -189,7 +189,8 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(published.waitForExistence(timeout: 10), "the sample lineup starts published")
         let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
         let publishedHeight = published.frame.height, dateHeight = date.frame.height
-        app.buttons["Move Holy, Holy, Holy down"].tap()
+        let holy = app.buttons["lineup-holy"], other = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-' AND identifier != 'lineup-holy'")).firstMatch
+        holy.press(forDuration: 1.0, thenDragTo: other, withVelocity: .slow, thenHoldForDuration: 0.5)
         let draft = app.staticTexts["Draft"]
         XCTAssertTrue(draft.waitForExistence(timeout: 5), "an edit makes the lineup a draft")
         let line = draft.frame.height
@@ -311,8 +312,8 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertEqual(add.frame.maxX, page.maxX, accuracy: 0.5, "Add from library left the page's margin")
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-'")).allElementsBoundByIndex
         XCTAssertEqual(rows.count, 6, "the lineup did not show every song")
-        let controls = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Move ' OR label BEGINSWITH 'Remove '")).allElementsBoundByIndex
-        XCTAssertEqual(controls.count, 18, "the lineup did not show three buttons for every song")
+        let controls = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '")).allElementsBoundByIndex
+        XCTAssertEqual(controls.count, 6, "the lineup did not show a Remove button for every song")
         for element in [app.staticTexts["Draft"]] + rows + controls {
             XCTAssertGreaterThanOrEqual(element.frame.minX, page.minX - 0.5, "\(element.label) starts past the page's edge")
             XCTAssertLessThanOrEqual(element.frame.maxX, page.maxX + 0.5, "\(element.label) ends past the page's edge")

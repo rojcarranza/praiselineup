@@ -93,14 +93,28 @@ struct LineupEditorScreen: View {
     // MARK: Songs
 
     @ViewBuilder private var songs: some View {
+        songLists
+            .reorderContainer(for: LineupEntry.self, in: Int.self) { drop in
+                // Only a ForEach filtered to existing songs may be reorderable: a row that draws nothing crashes SwiftUI at lift.
+                guard let id = drop.sources.first else { return }
+                var before: String?
+                if case .before(let target) = drop.destination.position { before = target }
+                Self.lightHaptic()
+                change { $0.move(id, toSet: drop.destination.collectionID, of: service.setCount, before: before) }
+            }
+    }
+
+    private static func lightHaptic() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+
+    @ViewBuilder private var songLists: some View {
         if service.sets.isEmpty {
             let entries = lineup.entries
+            let shown = entries.filter { store.song($0.songID) != nil }
             PEListGroup(header: "Songs · \(entries.count)", inset: false) {
-                ForEach(Array(entries.enumerated()), id: \.element.songID) { i, entry in
-                    if let song = store.song(entry.songID) {
-                        row(i, entry: entry, song: song, first: i == 0, last: i == entries.count - 1)
-                    }
+                ForEach(shown, id: \.songID) { entry in
+                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
                 }
+                .reorderable(collectionID: 0)
                 if entries.isEmpty {
                     Text("No songs yet. Add them from the library.").peText(.body, color: PEColor.textSecondary)
                         .padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
@@ -114,11 +128,11 @@ struct LineupEditorScreen: View {
                         PESetHeader(set: set + 1, name: service.sets.indices.contains(set) ? service.sets[set].name : nil, count: entries.count,
                                     planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: entries.compactMap { store.song($0.songID) }))
                         PEListGroup(inset: false) {
-                            ForEach(Array(entries.enumerated()), id: \.element.songID) { i, entry in
-                                if let song = store.song(entry.songID) {
-                                    row(i, entry: entry, song: song, first: i == 0, last: i == entries.count - 1)
-                                }
+                            let shown = entries.filter { store.song($0.songID) != nil }
+                            ForEach(shown, id: \.songID) { entry in
+                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
                             }
+                            .reorderable(collectionID: set)
                             if entries.isEmpty {
                                 Text("No songs in this set yet.").peText(.subhead, color: PEColor.textSecondary).padding(PESpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -170,7 +184,7 @@ struct LineupEditorScreen: View {
         store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, loadIn: service.loadIn, sets: sets)
     }
 
-    private func row(_ i: Int, entry: LineupEntry, song: Song, first: Bool, last: Bool) -> some View {
+    private func row(_ i: Int, entry: LineupEntry, song: Song) -> some View {
         let played = store.lineupSong(entry) ?? song
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
@@ -201,9 +215,13 @@ struct LineupEditorScreen: View {
             .accessibilityLabel("\(i + 1), \(song.title), key \(played.key), \(played.time), \(played.bpm) BPM")
             .accessibilityHint("Set the key, tempo, time and note for this Sunday")
             .accessibilityIdentifier("lineup-\(song.id)")
+            .accessibilityAction(named: "Move up") { move(entry, to: .up) }
+            .accessibilityAction(named: "Move down") { move(entry, to: .down) }
+            .accessibilityAction(named: "Move to top") { move(entry, to: .top) }
+            .accessibilityAction(named: "Move to bottom") { move(entry, to: .bottom) }
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in Self.lightHaptic() })
             HStack(spacing: PESpace.s3) {
-                PEIconButton(icon: "chevron-up", size: 36, label: "Move \(song.title) up") { move(entry, by: -1) }.disabled(first)
-                PEIconButton(icon: "chevron-down", size: 36, label: "Move \(song.title) down") { move(entry, by: 1) }.disabled(last)
+                PEIcon(name: "grip", size: 16, color: PEColor.textTertiary).frame(width: 24, height: 36).accessibilityHidden(true)
                 if service.sets.count > 1 { moveToSet(entry, song) }
                 PEIconButton(icon: "x", size: 36, label: "Remove \(song.title)") { change { l in l.entries.removeAll { $0.songID == entry.songID } } }
             }
@@ -211,15 +229,27 @@ struct LineupEditorScreen: View {
         .padding(.horizontal, PESpace.s5).padding(.vertical, PESpace.s4).frame(minHeight: PELayout.rowHeight)
     }
 
-    /// Swaps the song with the one before or after it in the same set.
-    private func move(_ entry: LineupEntry, by step: Int) {
-        change { l in
-            let count = service.setCount
-            let set = min(entry.set ?? 0, count - 1)
-            let inSet = l.entries.indices.filter { min(l.entries[$0].set ?? 0, count - 1) == set }
-            guard let at = inSet.firstIndex(where: { l.entries[$0].songID == entry.songID }), inSet.indices.contains(at + step) else { return }
-            l.entries.swapAt(inSet[at], inSet[at + step])
+    private enum Step { case up, down, top, bottom }
+
+    /// The accessibility moves: the song goes one place or to either end of its set, and VoiceOver says where it landed.
+    private func move(_ entry: LineupEntry, to step: Step) {
+        let count = service.setCount
+        guard let here = lineup.place(of: entry.songID, of: count) else { return }
+        let set = min(entry.set ?? 0, count - 1)
+        let inSet = lineup.entries(inSet: set, of: count).map(\.songID)
+        let target: Int
+        switch step {
+        case .up: target = here.index - 1
+        case .down: target = here.index + 1
+        case .top: target = 0
+        case .bottom: target = here.count - 1
         }
+        guard target >= 0, target < here.count, target != here.index else { return }
+        // Moving down lands after the song at the target; every other move lands before it.
+        let after = target > here.index
+        let before: String? = after ? (target + 1 < inSet.count ? inSet[target + 1] : nil) : inSet[target]
+        change { $0.move(entry.songID, toSet: set, of: count, before: before) }
+        AccessibilityNotification.Announcement("\(target + 1) of \(here.count)").post()
     }
 
     /// A song moves to the end of another set from its row's menu.

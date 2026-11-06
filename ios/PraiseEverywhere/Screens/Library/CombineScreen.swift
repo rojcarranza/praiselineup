@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Combine songs (design MergeScreen): sections from two songs in one order, played in one key, credits from both kept.
 struct CombineScreen: View {
@@ -135,9 +136,34 @@ struct CombineScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    private struct PickRow: Identifiable { var id: Int; var pick: ChurchStore.CombinePick }
+    private var pickRows: [PickRow] { picks.enumerated().map { PickRow(id: $0.offset, pick: $0.element) } }
+
+    /// Moves a section to a place in the order and tells VoiceOver where it landed.
+    private func movePick(_ from: Int, to place: Int) {
+        guard picks.indices.contains(from), picks.indices.contains(place), from != place else { return }
+        picks.insert(picks.remove(at: from), at: place)
+        AccessibilityNotification.Announcement("\(place + 1) of \(picks.count)").post()
+    }
+
     @ViewBuilder private var orderAndKey: some View {
+        orderList
+            .reorderContainer(for: PickRow.self) { drop in
+                guard let from = drop.sources.first else { return }
+                var place = picks.count - 1
+                if case .before(let target) = drop.destination.position { place = from < target ? target - 1 : target }
+                guard from != place else { return }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                picks.insert(picks.remove(at: from), at: place)
+            }
+        orderKey
+    }
+
+    @ViewBuilder private var orderList: some View {
         PEListGroup(header: "Order · \(picks.count) section\(picks.count == 1 ? "" : "s")", inset: false) {
-            ForEach(Array(picks.enumerated()), id: \.offset) { i, pick in
+            ForEach(pickRows) { item in
+                let i = item.id
+                let pick = item.pick
                 let l = label(pick)
                 let timeDiffers = store.song(pick.songID)?.time != first?.time
                 HStack(spacing: PESpace.s4) {
@@ -150,14 +176,23 @@ struct CombineScreen: View {
                         Text(l.song).peText(.footnote, color: PEColor.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    PEIconButton(icon: "chevron-up", size: 36, label: "Move \(l.section) up") { picks.swapAt(i, i - 1) }.disabled(i == 0)
-                    PEIconButton(icon: "chevron-down", size: 36, label: "Move \(l.section) down") { picks.swapAt(i, i + 1) }.disabled(i == picks.count - 1)
+                    PEIcon(name: "grip", size: 16, color: PEColor.textTertiary).frame(width: 24, height: 36).accessibilityHidden(true)
                     PEIconButton(icon: "x", size: 36, label: "Remove \(l.section)") { picks.remove(at: i) }
                 }
                 .padding(.horizontal, PESpace.s5).padding(.vertical, PESpace.s3).frame(minHeight: PELayout.rowHeight)
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(named: "Move up") { movePick(i, to: i - 1) }
+                .accessibilityAction(named: "Move down") { movePick(i, to: i + 1) }
+                .accessibilityAction(named: "Move to top") { movePick(i, to: 0) }
+                .accessibilityAction(named: "Move to bottom") { movePick(i, to: picks.count - 1) }
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in UIImpactFeedbackGenerator(style: .light).impactOccurred() })
             }
+            .reorderable()
             if picks.isEmpty { Text("No sections yet.").peText(.body, color: PEColor.textSecondary).padding(PESpace.s6) }
         }
+    }
+
+    @ViewBuilder private var orderKey: some View {
         if let first, let second {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Play it all in").peText(.footnote, color: PEColor.textSecondary)
