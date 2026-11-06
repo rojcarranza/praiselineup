@@ -275,15 +275,17 @@ extension ChurchStore {
 
 extension ChurchStore {
     /// Ruth Jansen, a drummer in Riverside Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
-    /// one song in each group. PRD 7.9's story; `-peState groups=2` runs it.
+    /// one song in each group. PRD 7.9's story; `-peState groups=2` runs it. Riverside's Sundays follow the band's first gig, so Lineup shows
+    /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
     func seedTwoGroups(now: Date = .now) {
         let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
         let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!, bandID = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
         let churchTeam = UUID(uuidString: "3B0481C8-C4FA-45E4-A5F3-32083E14130E")!, bandTeam = UUID(uuidString: "7E0481C8-C4FA-45E4-A5F3-32083E14130E")!
         let calendar = Calendar.current
-        func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
+        /// The first `weekday` after the day of `after` (today unless given), `weeks` weeks on.
+        func next(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0, after: Date? = nil) -> Date {
             let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
-            let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
+            let day = calendar.nextDate(after: calendar.startOfDay(for: after ?? now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime) ?? start
             let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
         }
@@ -307,13 +309,14 @@ extension ChurchStore {
         sync.songVersions[churchSong.id] = 1
         var band = ParkedGroup(church: wanderers, teamID: bandTeam, teamName: "The Wanderers", members: bandMembers)
         band.songs = [bandSong]
-        band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: next(6, hour: 20, minute: 30), myPart: "Drums"),
+        let gig = next(6, hour: 20, minute: 30)
+        band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums"),
                       GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums"),
                       GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums")]
         band.sync = SyncState(churchID: bandID)
         band.sync?.songVersions[bandSong.id] = 1
-        let sundays = [Service(id: "sun-1", date: next(1, hour: 10), assignments: ["Drums": "Ruth Jansen"]),
-                       Service(id: "sun-2", date: next(1, hour: 10, weeks: 1))]
+        let sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: ["Drums": "Ruth Jansen"]),
+                       Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig))]
         mutate {
             $0.justMe = true
             $0.account = AccountSnapshot(user: user, church: riverside, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)

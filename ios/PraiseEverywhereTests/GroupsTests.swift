@@ -97,6 +97,27 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(dates.last?.subtitle, "The Wanderers · you: drums")
     }
 
+    /// Intent (bug: GroupsUITests' Lineup test failed on every Friday and Saturday, because the seed put the gig after that week's Sunday;
+    /// PRD journey 12: "Lineup shows Friday's gig above Sunday's service"): the two-group state the UI tests and pictures launch with
+    /// (`-peState groups=2`) lists the band's Friday gig first and Riverside's Sunday service second, whatever day it is today.
+    func testTheTwoGroupSeedListsFridaysGigAboveSundaysServiceOnEveryDayOfTheWeek() {
+        let calendar = Calendar.current
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))!
+        for offset in 0..<7 {
+            for hour in [8, 23] {
+                let now = calendar.date(byAdding: DateComponents(day: offset, hour: hour), to: monday)!
+                let today = "\(calendar.weekdaySymbols[calendar.component(.weekday, from: now) - 1]) \(hour):00"
+                let store = ChurchStore(directory: dir.appendingPathComponent("\(offset)-\(hour)", isDirectory: true))
+                store.seedTwoGroups(now: now)
+                let dates = store.lineupDates(now: now)
+                XCTAssertEqual(dates.count, 5, "three Wanderers dates and two Riverside Sundays, \(today)")
+                XCTAssertEqual(dates.prefix(2).map(\.date.id), ["gig-1", "sun-1"], "the gig comes before Sunday, \(today)")
+                XCTAssertEqual(dates.prefix(2).map(\.kindTag), ["Band", "Church"], today)
+                XCTAssertEqual(dates.prefix(2).map { calendar.component(.weekday, from: $0.date.date) }, [6, 1], "a Friday, then a Sunday, \(today)")
+            }
+        }
+    }
+
     func testTheServersDatesForAGroupThatIsNotOpenReachLineup() async throws {
         let (account, store) = try await twoGroups()
         let sunday = "2099-11-08T10:00:00Z"
