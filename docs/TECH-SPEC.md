@@ -270,7 +270,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 | FitLayout | The 30 starter hymns laid out on iPad and iPhone screen sizes: whole sections, never below the smallest size, two columns chosen when they fit at a larger size | Every change |
 | Domain unit tests | Role rules, expiry, sync ordering | Every change |
 | PracticeAudio | Click timing drift under 1 ms over 10 minutes (offline render test); time-pitch settings; beat callbacks match the rendered clicks | Every change |
-| Import | The church's SongSelect folder read in place on the owner's Mac: 193 files, 188 complete charts with every chord on its syllable, 140 songs, one per CCLI number, importing again adds none, unreadable files named; a ChordPro file keeps its credits | Every change on that Mac; skipped elsewhere |
+| Import | The church's SongSelect folder read in place on the owner's Mac (193 files when the import was built; the church adds more): every file except five named ones a complete chart with every chord on its syllable, one song per CCLI number, importing again adds none, unreadable files named; a ChordPro file keeps its credits | Every change on that Mac; skipped elsewhere |
 | SyncStore | Outbox order, conflict prompt, offline reads, against the backend run locally with Postgres in Docker | Before each TestFlight |
 | UI tests | Stage mode with networking off; onboarding with an invite code | Before each TestFlight |
 | Manual | Two accounts in one church; a Bluetooth pedal; a real Sunday at the owner's church | Each release |
