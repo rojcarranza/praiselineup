@@ -15,8 +15,8 @@ xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere \
 
 UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or one suite such as `-only-testing:PraiseEverywhereUITests/SettingsRowsUITests`. The gate device is the iPhone 18 Pro on the iOS 27.0 simulator.
 
-- Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. A simulator that has never run the tests needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first.
-- Several simulators share the name `iPhone 18 Pro`. Pick one by id (`xcrun simctl list devices available`) with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device.
+- Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. For per-task simulator setup, see "Simulators per task" below; for manual runs, a new simulator needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first.
+- Several simulators share the name `iPhone 18 Pro`. For per-task development, the task simulator script picks one by id automatically. For manual runs, use `xcrun simctl list devices available` with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device.
 - `TunerUITests` expects the microphone permission undecided: run `xcrun simctl privacy <udid> reset microphone com.rojcarranza.praiseeverywhere` first.
 - Some suites skip unless set up: `LineupServerChurchUITests`, `SyncLiveTests` and `PushDeliveryUITests` need the test server or its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) skip unless `TEST_RUNNER_PE_SHOTS_DIR` names a folder. Point it at the task's evidence folder, never the repository.
