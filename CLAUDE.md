@@ -6,17 +6,17 @@ The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target 
 
 Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 
-Unit tests, the gate's command (`.no-mistakes.yaml`) on a simulator of your own:
+Unit tests, as the gate runs them (`ios/Tools/gate_unit_tests.sh`), on a simulator of your own:
 
 ```sh
 xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere \
   -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseEverywhereTests test
 ```
 
-UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or one suite such as `-only-testing:PraiseEverywhereUITests/SettingsRowsUITests`, on an iPhone 18 Pro. The gate runs the unit tests on its own simulator, `PE-gate iPhone 18 Pro`, which `ios/Tools/make_gate_simulator.sh` makes the first time.
+UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or one suite such as `-only-testing:PraiseEverywhereUITests/SettingsRowsUITests`, on an iPhone 18 Pro. The gate runs each unit test run on its own copy of `PE-gate iPhone 18 Pro`, a simulator `ios/Tools/make_gate_simulator.sh` makes the first time.
 
-- Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. For per-task simulator setup, see "Simulators per task" below; for manual runs, a new simulator needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first. On a new simulator the first test purchase in `PlusTests` asks to sign in to a sandbox Apple Account and waits; run the tests once with `-test-timeouts-enabled YES`, as the gate's script does, and later purchases go through.
-- Several simulators share the name `iPhone 18 Pro`. For per-task development, the task simulator script picks one by id automatically. For manual runs, use `xcrun simctl list devices available` with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device. Never pick `PE-gate iPhone 18 Pro` or a `PE-gate run` copy: the gate copies the first and deletes the copies, and when another run brings its app to the front of the simulator the unit tests run on, `ScreenAwakeTests` finds this app in the background and fails.
+- Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. A simulator that has never run the tests needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first. On a new simulator the first test purchase in `PlusTests` asks to sign in to a sandbox Apple Account and waits; run the tests once with `-test-timeouts-enabled YES`, as the gate's script does, and later purchases go through.
+- Several simulators share the name `iPhone 18 Pro`. Pick one by id (`xcrun simctl list devices available`) with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device. Never pick `PE-gate iPhone 18 Pro` or a `PE-gate run` copy: the gate copies the first and deletes the copies, and when another run brings its app to the front of the simulator the unit tests run on, `ScreenAwakeTests` finds this app in the background and fails.
 - `TunerUITests` expects the microphone permission undecided: run `xcrun simctl privacy <udid> reset microphone com.rojcarranza.praiseeverywhere` first.
 - Some suites skip unless set up: `LineupServerChurchUITests`, `SyncLiveTests` and `PushDeliveryUITests` need the test server or its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) skip unless `TEST_RUNNER_PE_SHOTS_DIR` names a folder. Point it at the task's evidence folder, never the repository.
