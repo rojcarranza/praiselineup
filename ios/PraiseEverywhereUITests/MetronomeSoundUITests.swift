@@ -37,7 +37,7 @@ final class MetronomeSoundUITests: XCTestCase {
 
         // Put the phone's choice back so other tests start from the default.
         click.tap()
-        slider.adjust(toNormalizedSliderPosition: 1)
+        slider.adjust(toNormalizedSliderPosition: 0.78)
         app.terminate()
     }
 

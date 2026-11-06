@@ -49,7 +49,7 @@ final class MetronomeEngine {
     private var storedMeter = Meter(time: "4/4")
     private var storedCountInBars = 1
     private var storedSound = MetronomeSound.click
-    private var storedVolume = 1.0
+    private var storedVolume = MetronomeEngine.defaultVolume
     @ObservationIgnored private var soundOverride: MetronomeSound?
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -92,6 +92,8 @@ final class MetronomeEngine {
         }
     }
     nonisolated static let volumeRange = 0.1...1.0
+    /// Where the slider starts: the captain chose 80% when approving the plan; the sounds themselves are louder than before.
+    nonisolated static let defaultVolume = 0.8
     nonisolated static func gain(volume: Double) -> Float { Float(volume * volume) }
     nonisolated static let soundKey = "metronomeSound", volumeKey = "metronomeVolume"
 

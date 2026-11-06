@@ -101,7 +101,7 @@ final class MetronomeSoundTests: XCTestCase {
     }
 
     // Intent: PLS-67 question 3, "one choice on this phone": the sound and volume are kept in the phone's own settings and
-    // come back on the next launch; an unknown or missing value falls back to the new click at full volume.
+    // come back on the next launch; an unknown or missing value falls back to the new click at 80%.
     @MainActor func testSoundAndVolumeAreKeptOnThisPhone() throws {
         let suite = "metronome-sound-tests"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -110,7 +110,8 @@ final class MetronomeSoundTests: XCTestCase {
 
         let first = MetronomeEngine(defaults: defaults)
         XCTAssertEqual(first.sound, .click)
-        XCTAssertEqual(first.volume, 1)
+        XCTAssertEqual(first.volume, MetronomeEngine.defaultVolume)
+        XCTAssertEqual(first.volume, 0.8, "PLS-67: the captain chose 80% as the starting volume")
         first.sound = .soft
         first.volume = 0.4
         let second = MetronomeEngine(defaults: defaults)
