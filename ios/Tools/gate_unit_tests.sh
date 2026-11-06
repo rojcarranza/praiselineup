@@ -11,8 +11,7 @@ sh ios/Tools/make_gate_simulator.sh || exit 1
 
 # A run cut short leaves its copy behind, named with the run's process id: delete those whose run has gone.
 xcrun simctl list devices | sed -n 's/^ *PE-gate run \([0-9]*\) iPhone 18 Pro (\([0-9A-F-]*\)).*/\1 \2/p' | while read -r pid old; do
-  xcrun simctl shutdown "$old" 2> /dev/null || true
-  xcrun simctl delete "$old"
+  kill -0 "$pid" 2> /dev/null || { xcrun simctl shutdown "$old" 2> /dev/null; xcrun simctl delete "$old"; }
 done
 
 source=$(xcrun simctl list devices available | sed -n 's/^ *PE-gate iPhone 18 Pro (\([0-9A-F-]*\)).*/\1/p' | head -n 1)
