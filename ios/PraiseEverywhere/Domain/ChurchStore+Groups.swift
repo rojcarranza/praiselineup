@@ -239,6 +239,8 @@ enum LibraryOwner: Hashable {
 struct LibrarySong: Identifiable {
     var song: Song
     var owner: LibraryOwner
+    /// The group that owns the song, by id: names are not unique, so marks and chips find a group's look by this (PLS-89).
+    var groupID: UUID?
     var id: String { song.id }
 }
 
@@ -247,9 +249,13 @@ extension ChurchStore {
     /// the group last saved them.
     var librarySongs: [LibrarySong] {
         let open = state.account?.church?.name ?? ""
-        var all = state.listedSongs.map { LibrarySong(song: $0, owner: $0.own == true ? .mine : $0.starter ? .starter : .group(open)) }
+        let openID = state.account?.church?.id
+        var all = state.listedSongs.map { song -> LibrarySong in
+            let mine = song.own == true, group = !mine && !song.starter
+            return LibrarySong(song: song, owner: mine ? .mine : song.starter ? .starter : .group(open), groupID: group ? openID : nil)
+        }
         for group in (state.parked ?? [:]).values.sorted(by: { $0.church.name < $1.church.name }) {
-            all += group.songs.map { LibrarySong(song: $0, owner: .group(group.church.name)) }
+            all += group.songs.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
         }
         return all
     }

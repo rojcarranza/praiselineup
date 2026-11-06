@@ -102,12 +102,6 @@ extension ChurchStore {
         GroupLook.resolve(groups.map(\.church))[id] ?? GroupLook(icon: .church, color: .green)
     }
 
-    /// The look of the group with this name, for the Library tag that holds only the name.
-    func look(named name: String) -> GroupLook? {
-        guard let id = groups.first(where: { $0.church.name == name })?.id else { return nil }
-        return look(of: id)
-    }
-
     /// The open group's look, for the Settings row and the iPad name card.
     var openLook: GroupLook? { state.account?.church.map { look(of: $0.id) } }
 

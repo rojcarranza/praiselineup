@@ -110,6 +110,17 @@ final class GroupLookTests: XCTestCase {
         XCTAssertEqual(store.look(of: parked.id), GroupLook(icon: .star, color: .violet))
     }
 
+    func testTwoGroupsWithOneNameKeepTheirOwnLooksOnTheirLibrarySongs() {
+        let store = ChurchStore(directory: dir)
+        store.seedTwoGroups()
+        let parked = store.groups.first { !$0.isOpen }!
+        store.renameGroup(parked.id, to: store.churchName)
+        store.applyLook(GroupLook(icon: .dove, color: .berry), to: parked.id)
+        let owners = Set(store.librarySongs.compactMap(\.groupID))
+        XCTAssertEqual(owners.count, 2, "each group's songs carry that group's id, not its name")
+        XCTAssertNotEqual(store.look(of: parked.id), store.look(of: store.state.account!.church!.id))
+    }
+
     // MARK: Readable in light and dark (spec: 4.5:1, checked from the colour values)
 
     private func luminance(_ c: PEColorValue, over base: PEColorValue? = nil) -> Double {
