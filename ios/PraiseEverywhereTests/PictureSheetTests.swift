@@ -27,7 +27,7 @@ final class PictureSheetTests: XCTestCase {
     func testTheTypedChordSheetSavedAsPicturesReadsAsOneSongWithNoWrongChord() throws {
         let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
         guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
-        let c = SongImport.candidate(for: url)
+        let c = RealSheets.candidate(for: url)
         XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
         XCTAssertEqual(c.song?.chart.sections.count, 11)
         let result = score(c, truth: Self.hosanna)
@@ -57,7 +57,8 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertEqual(review.pictureSongs.count, 1, "a scanned song opens on the check page")
     }
 
-    /// A scan with no chords on it, such as the wrong side of the paper, is named in the review and never saved.
+    /// Intent (PRD 6.1 B: the review "names any file the app could not read fully, which is never saved with chords missing"):
+    /// a scan with no chords on it, such as the wrong side of the paper, is named in the review and never saved.
     func testAScanWithNoChordsIsNamedAndNeverSaved() throws {
         let blank = UIGraphicsImageRenderer(size: CGSize(width: 1240, height: 1754)).image { context in
             UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 1240, height: 1754))
@@ -75,7 +76,7 @@ final class PictureSheetTests: XCTestCase {
     func testThePhotoWithHandwrittenChordsReadsWithoutInventingChords() throws {
         let url = URL(fileURLWithPath: Self.folder + "At The Cross (+ Love ran red, C. Tomlin).pdf")
         guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
-        let c = SongImport.candidate(for: url)
+        let c = RealSheets.candidate(for: url)
         let result = score(c, truth: Self.cross)
         XCTAssertGreaterThanOrEqual(result.right, 15)
         XCTAssertLessThanOrEqual(result.wrong.count, 1)
@@ -106,8 +107,8 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertFalse(none.problems.isEmpty, "a photo that cannot be read is named, never saved")
     }
 
-    /// Handwritten and low-resolution chord rows: a bar read for a slash, glued chords and a capital M are read as the chord meant;
-    /// a token with no single reading is left as it is.
+    /// Intent (PLS-35, the picture reader reads small and handwritten chords): in handwritten and low-resolution chord rows a bar read
+    /// for a slash, glued chords and a capital M are read as the chord meant; a token with no single reading is left as it is.
     func testChordRowMisreadsAreRepairedOnlyWhenOneReadingFits() {
         XCTAssertEqual(PictureSheet.repairedToken("FIA"), ["F/A"])
         XCTAssertEqual(PictureSheet.repairedToken("CDG"), ["C", "D", "G"])
@@ -117,7 +118,8 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertEqual(PictureSheet.repairedToken("hello"), ["hello"])
     }
 
-    /// The check page marks the chords the reader was unsure of, counted in reading order.
+    /// Intent (PLS-35, every picture song opens on a check page with its unsure chords marked): the check page marks the chords the
+    /// reader was unsure of, counted in reading order.
     func testTheCheckPageMarksTheUnsureChordsInReadingOrder() {
         let chart = ChordPro.parse("{title: T}\n[G]one [D]two\n[Em]three")
         let sections = PictureCheckChart.sections(of: chart, unsure: [1])

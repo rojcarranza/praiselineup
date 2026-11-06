@@ -100,7 +100,7 @@ final class SongEditorTests: XCTestCase {
     func testASheetImportedWithoutCreditsSavesANewTitle() throws {
         let url = URL(fileURLWithPath: "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf")
         guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
-        let song = try XCTUnwrap(SongImport.candidate(for: url).song, "the sheet did not import")
+        let song = try XCTUnwrap(RealSheets.candidate(for: url).song, "the sheet did not import")
         var draft = SongEditorDraft(song: song)
         XCTAssertTrue(draft.writers.isEmpty && draft.copyright.isEmpty, "the fixture is a sheet without writers or a copyright line")
         draft.title = "Hosanna"
@@ -150,9 +150,10 @@ final class SongEditorTests: XCTestCase {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path), !names.isEmpty else {
             throw XCTSkip("The Worship Chords folder is not on this computer (\(folder.path))")
         }
+        let pdfs = names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted()
         var checked = 0
-        for name in names.filter({ $0.lowercased().hasSuffix(".pdf") }).sorted() {
-            let reading = SongSelectPDF.read(url: folder.appendingPathComponent(name))
+        for name in pdfs {
+            let reading = RealSheets.reading(of: folder.appendingPathComponent(name))
             guard reading.isComplete, reading.isSongSelectLayout, let song = SongImport.song(from: reading) else { continue }
             let draft = SongEditorDraft(song: song)
             XCTAssertTrue(draft.isComplete, "\(reading.fileName): the credits did not fill from the import")
@@ -168,6 +169,6 @@ final class SongEditorTests: XCTestCase {
             XCTAssertTrue(again.artist == song.artist, "\(reading.fileName): the writers changed")
             checked += 1
         }
-        XCTAssertEqual(checked, 188, "every complete SongSelect reading went through the editor")
+        XCTAssertEqual(checked, pdfs.count - SongImportTests.notCompleteSongSelect.count, "every complete SongSelect reading went through the editor")
     }
 }

@@ -117,7 +117,8 @@ enum SongImport {
         switch kind(of: url) {
         case .songSelectPDF:
             let reading = SongSelectPDF.read(url: url)
-            let text = reading.pageCount > 0 ? PDFDocument(url: url)?.string : nil
+            // The text layer as one string, read only when the position reader found no chart: most sheets never need the file opened again.
+            lazy var text = reading.pageCount > 0 ? PDFDocument(url: url)?.string : nil
             // A PDF whose pages are pictures has no text layer: the words and chords are read off the pictures.
             if reading.pageCount > 0, reading.sections.isEmpty, text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
                 return pictureCandidate(url: url, reading: PictureSheet.read(pdf: url))

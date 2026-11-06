@@ -174,7 +174,7 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 - **Add song**, one button in the Library tab, offers three ways:
   1. Type or paste the song in the chord editor, with a live preview of the chart.
   2. Import song files from the Files app: SongSelect chord-sheet PDFs and ChordPro files (SongSelect Premium exports ChordPro, source 14), one file, several or a whole folder. A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
-  3. The owner's church songs come from the church's own SongSelect chord sheets (its Worship Chords folder: 193 files, 140 songs), imported with item 2. Nothing in Worship Lineup changes and nothing is read from it (decision Q12).
+  3. The owner's church songs come from the church's own SongSelect chord sheets (its Worship Chords folder: 193 files and 140 songs when the import was built; the church keeps adding sheets), imported with item 2. Nothing in Worship Lineup changes and nothing is read from it (decision Q12).
 - Starter hymns are off by default. A **Starter songs** switch in Settings, in a Library group, turns them on: they then appear in the library with a "Starter" badge. The switch follows the sign-in, so flipping it once changes every device. A Sunday or setlist that already uses a starter song still plays it with the switch off.
 - Play Skillfully adds a fourth way, Paste chords and lyrics (J), and asks where a new song goes: your own songs or one of your groups (L).
 - Leaders and church admins add and edit songs; members read them (recommended answer, Q15).

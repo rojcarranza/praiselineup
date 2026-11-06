@@ -7,8 +7,8 @@ import XCTest
 /// copying them (skipped elsewhere)"; each SongSelect file becomes a chart with title, key, sections, chords, copyright and CCLI
 /// number; both footer languages read; the whole folder gives one song per CCLI number and importing again adds none; a file the
 /// app cannot read fully is named in the review list, never saved with chords missing; an imported ChordPro file keeps title,
-/// writers, copyright and CCLI number. The plan counted 191 readable files and 142 songs; the folder itself holds 190 SongSelect
-/// files, of which two have a picture for a body and one lacks its footer, so 188 files read in full and give 140 songs.
+/// writers, copyright and CCLI number. The folder held 193 files when the import was built and the church keeps adding sheets to it,
+/// so the tests name the five files that are not complete SongSelect charts and hold every other file, however many, to the full rule.
 private typealias PlatformFontForTests = UIFont
 
 @MainActor
@@ -16,6 +16,16 @@ final class SongImportTests: XCTestCase {
     /// The church's own SongSelect folder, read in place. PE_WORSHIP_CHORDS points elsewhere.
     static let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["PE_WORSHIP_CHORDS"]
         ?? "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Worship Chords", isDirectory: true)
+
+    /// The folder's files without SongSelect's key line and footer: two other chord sheets with no CCLI number, and one that does
+    /// not read in full.
+    static let notSongSelectLayout = ["God So Loved-chords-D.pdf.pdf 2.pdf", "We+Worship+You A.pdf", "thank-you-for-loving-me-E.pdf"]
+    /// SongSelect sheets with a picture for a body: no chart to read from the text.
+    static let pictureBodies = ["I Thank God-chords-G.pdf", "Made For More chords.pdf"]
+    /// The sheets with no CCLI footer or key line that read as any other chord sheet, each its own song.
+    static let otherChordSheets = ["God So Loved-chords-D.pdf.pdf 2.pdf", "We+Worship+You A.pdf"]
+    /// Every file of the folder that is not a complete SongSelect chart.
+    static var notCompleteSongSelect: [String] { (notSongSelectLayout + pictureBodies).sorted() }
 
     private func worshipChordsFiles() throws -> [URL] {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path), !names.isEmpty else {
@@ -30,14 +40,13 @@ final class SongImportTests: XCTestCase {
 
     func testEverySongSelectFileInPlaceBecomesACompleteChart() throws {
         let files = try worshipChordsFiles()
-        XCTAssertEqual(files.count, 193, "every file of the folder is read where it is")
-        var complete = 0, layout = 0, languages = Set<String>(), incomplete: [String] = []
+        XCTAssertGreaterThanOrEqual(files.count, 193, "every file of the folder is read where it is")
+        var languages = Set<String>(), noLayout: [String] = [], incomplete: [String] = []
         for file in files {
-            let reading = SongSelectPDF.read(url: file)
-            if reading.isSongSelectLayout { layout += 1 }
+            let reading = RealSheets.reading(of: file)
+            if !reading.isSongSelectLayout { noLayout.append(reading.fileName) }
             if let language = reading.footerLanguage { languages.insert(language) }
             guard reading.isComplete, reading.isSongSelectLayout else { incomplete.append(reading.fileName); continue }
-            complete += 1
             XCTAssertNotNil(reading.title, reading.fileName)
             XCTAssertNotNil(reading.writtenKey, reading.fileName)
             XCTAssertNotNil(reading.ccliNumber, reading.fileName)
@@ -47,22 +56,28 @@ final class SongImportTests: XCTestCase {
             // Every chord sits over the syllable the sheet drew at its left edge, never inside an unbroken word.
             XCTAssertEqual(reading.chordsInsideWords, 0, "\(reading.fileName): a chord landed inside a word")
         }
-        XCTAssertEqual(layout, 190, "files with SongSelect's key line and footer")
-        XCTAssertEqual(complete, 188)
+        XCTAssertEqual(noLayout.sorted(), Self.notSongSelectLayout.sorted(), "only these lack SongSelect's key line and footer")
+        XCTAssertEqual(incomplete.sorted(), Self.notCompleteSongSelect, "every other file is a complete chart")
         XCTAssertEqual(languages, ["en", "nl"], "CCLI Song # and CCLI Lied # footers both read")
-        XCTAssertEqual(incomplete.count, 5, "named in the review list, never saved: \(incomplete)")
     }
 
     func testImportingTheWholeFolderGivesOneSongPerCCLINumberAndImportingAgainAddsNone() throws {
-        _ = try worshipChordsFiles()
+        let files = try worshipChordsFiles()
         let store = makeStore()
         let before = store.songs.count
-        let candidates = SongImport.read([Self.folder])
-        XCTAssertEqual(candidates.count, 193)
+        let candidates = RealSheets.imported(Self.folder)
+        XCTAssertEqual(candidates.count, files.count)
         let review = SongImport.review(candidates, existing: store.songs)
-        XCTAssertEqual(review.songs.count, 142, "one song per CCLI number, and the sheets with no CCLI footer or key line read as any other chord sheet")
-        XCTAssertEqual(Set(review.songs.map(\.song.id)).count, 142)
-        XCTAssertEqual(review.unreadable.count, 3)
+        // One song per CCLI number the complete SongSelect sheets print, and one for each other chord sheet.
+        let numbers = Set(files.map(RealSheets.reading(of:)).filter { $0.isComplete && $0.isSongSelectLayout }.compactMap(\.ccliNumber))
+        XCTAssertEqual(Set(review.songs.map(\.song.id).filter { $0.hasPrefix("ccli-") }), Set(numbers.map { "ccli-\($0)" }), "one song per CCLI number")
+        XCTAssertEqual(review.songs.filter { !$0.song.id.hasPrefix("ccli-") }.flatMap(\.files).sorted(), Self.otherChordSheets.sorted(),
+                       "the sheets with no CCLI footer or key line read as any other chord sheet")
+        let songCount = numbers.count + Self.otherChordSheets.count
+        XCTAssertEqual(review.songs.count, songCount)
+        XCTAssertEqual(Set(review.songs.map(\.song.id)).count, songCount)
+        XCTAssertEqual(review.unreadable.map(\.fileName).sorted(), Self.notCompleteSongSelect.filter { !Self.otherChordSheets.contains($0) },
+                       "named in the review list, never saved")
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
         for song in review.newSongs where song.id.hasPrefix("ccli-") {
@@ -71,12 +86,13 @@ final class SongImportTests: XCTestCase {
             XCTAssertTrue(song.credits.contains { $0.hasPrefix("CCLI Song #") }, song.title)
         }
         review.newSongs.forEach { store.add($0) }
-        XCTAssertEqual(store.songs.count, before + 142)
+        XCTAssertEqual(store.songs.count, before + songCount)
+        // Importing again reads the files again, so a sheet read differently the second time would show here as a new song.
         let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
-        XCTAssertEqual(again.alreadyCount, 142, "every song is already in the library")
+        XCTAssertEqual(again.alreadyCount, songCount, "every song is already in the library")
         XCTAssertTrue(again.newSongs.isEmpty, "importing again adds none")
         again.newSongs.forEach { store.add($0) }
-        XCTAssertEqual(store.songs.count, before + 142)
+        XCTAssertEqual(store.songs.count, before + songCount)
     }
 
     // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.
@@ -92,25 +108,26 @@ final class SongImportTests: XCTestCase {
         let before = store.songs.count
         store.mutate { $0.upsertSong(syncedDTO(id: UUID(), title: "Alleluia", ccli: "7269101")) }
         XCTAssertEqual(store.songs.count, before + 1)
-        let review = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
-        XCTAssertEqual(review.newSongs.count, 141)
+        let songCount = SongImport.review(RealSheets.imported(Self.folder), existing: []).songs.count
+        let review = SongImport.review(RealSheets.imported(Self.folder), existing: store.songs)
+        XCTAssertEqual(review.newSongs.count, songCount - 1)
         XCTAssertEqual(review.alreadyCount, 1)
         XCTAssertEqual(review.songs.filter(\.alreadyInLibrary).map(\.song.id), ["ccli-7269101"])
         review.newSongs.forEach { store.add($0) }
-        XCTAssertEqual(store.songs.count, before + 1 + 141)
+        XCTAssertEqual(store.songs.count, before + songCount)
         XCTAssertEqual(store.songs.filter { SongImport.ccliNumber(of: $0) == "7269101" }.count, 1, "no second Alleluia")
     }
 
     func testASongImportedThenRenamedBySyncIsInTheLibraryWhenImportedAgain() throws {
         _ = try worshipChordsFiles()
         let store = makeStore()
-        let first = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
+        let first = SongImport.review(RealSheets.imported(Self.folder), existing: store.songs)
         let alleluia = try XCTUnwrap(first.newSongs.first { $0.id == "ccli-7269101" })
         store.add(alleluia)
         let serverID = UUID()
         store.applySaved(syncedDTO(id: serverID, title: alleluia.title, ccli: "7269101"), replacing: alleluia.id)
         XCTAssertNil(store.songs.first { $0.id == "ccli-7269101" }, "the local id was renamed to the server's")
-        let again = SongImport.review(SongImport.read([Self.folder]), existing: store.songs)
+        let again = SongImport.review(RealSheets.imported(Self.folder), existing: store.songs)
         XCTAssertEqual(again.songs.first { $0.song.id == "ccli-7269101" }?.alreadyInLibrary, true)
         XCTAssertEqual(again.alreadyCount, 1)
     }
@@ -255,7 +272,7 @@ final class SongImportTests: XCTestCase {
         }
         let files = names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted()
         for name in files {
-            let c = SongImport.candidate(for: folder.appendingPathComponent(name))
+            let c = RealSheets.candidate(for: folder.appendingPathComponent(name))
             XCTAssertTrue(c.isComplete, "\(name): \(c.problems.joined(separator: ", "))")
             XCTAssertFalse(c.title?.hasPrefix("Page ") ?? false, "\(name): a viewer's page marker became the title")
         }
