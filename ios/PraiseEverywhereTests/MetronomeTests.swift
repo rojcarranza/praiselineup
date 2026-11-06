@@ -157,7 +157,7 @@ final class MetronomeTests: XCTestCase {
 
 /// Renders the click offline, block by block, scheduling one lookahead ahead before every block as the live engine
 /// does, and finds every click onset: the first sample over a small threshold after at least 10 ms under it.
-private final class OfflineClick {
+final class OfflineClick {
     let engine = AVAudioEngine()
     let player: ClickPlayer
     let sampleRate: Double
@@ -168,8 +168,12 @@ private final class OfflineClick {
     private let threshold: Float = 0.005
     private let quietFrames: Int
     private var quietRun: Int
+    /// The left channel of everything rendered, when asked to keep it.
+    private(set) var samples: [Float] = []
+    private let keepsSamples: Bool
 
-    init(sampleRate: Double, blockFrames: AVAudioFrameCount = 4_096) throws {
+    init(sampleRate: Double, blockFrames: AVAudioFrameCount = 4_096, keepsSamples: Bool = false) throws {
+        self.keepsSamples = keepsSamples
         self.sampleRate = sampleRate
         self.blockFrames = blockFrames
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
@@ -198,6 +202,7 @@ private final class OfflineClick {
 
     private func scan() {
         let samples = block.floatChannelData![0]
+        if keepsSamples { self.samples.append(contentsOf: UnsafeBufferPointer(start: samples, count: Int(block.frameLength))) }
         for i in 0..<Int(block.frameLength) {
             if abs(samples[i]) > threshold {
                 if quietRun >= quietFrames { onsets.append(renderedFrames + Int64(i)) }

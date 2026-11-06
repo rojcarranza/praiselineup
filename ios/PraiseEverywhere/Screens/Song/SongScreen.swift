@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 enum SongSheet: Identifiable, Hashable {
-    case key, capo, display, listen, chord(String)
+    case key, capo, display, listen, sound, chord(String)
     var id: String {
-        switch self { case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .chord(let c): "chord-\(c)" }
+        switch self { case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .chord(let c): "chord-\(c)" }
     }
 }
 
@@ -207,7 +207,7 @@ struct SongScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .listen ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
+        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .listen || sheet == .sound ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         .onAppear { applyLaunchState(song, prefs) }
@@ -325,7 +325,7 @@ struct SongScreen: View {
             if metronome.isPlaying {
                 // The tempo you hear and the beat, with beat 1 in gold. With the bar hidden a tap brings it back; with it shown a tap stops the click.
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
-                    DockButton(label: "Click", value: "\(metronome.bpm)", active: true, beats: metronome.beatsPerBar,
+                    DockButton(label: "Click", value: "\(metronome.bpm)", active: true, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup,
                                beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1) {
                         if barShown { toggleClick(song, prefs) } else { showBar() }
                     }
@@ -351,7 +351,8 @@ struct SongScreen: View {
             PEMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: metronome.isPlaying, beat: position?.beatInBar ?? -1,
                            countIn: position?.isCountIn == true, autoScroll: prefs.autoScroll,
                            onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
-                           onAutoScroll: { store.update(song.id) { $0.autoScroll.toggle() } })
+                           onAutoScroll: { store.update(song.id) { $0.autoScroll.toggle() } },
+                           onSound: { sheet = .sound })
         }
     }
 
@@ -381,7 +382,7 @@ struct SongScreen: View {
 
     private func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
-            DrumStrip(bpm: metronome.bpm, teamBpm: song.bpm, beats: metronome.beatsPerBar, beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1,
+            DrumStrip(bpm: metronome.bpm, teamBpm: song.bpm, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup, beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1,
                       onOpen: showBar, onStop: { toggleClick(song, prefs) })
         }
     }
@@ -392,7 +393,7 @@ struct SongScreen: View {
             metronome.stop()
             barShown = false
         } else {
-            metronome.start(bpm: prefs.practiceBpm ?? song.bpm, beatsPerBar: song.beatsPerBar, countInBars: song.countInBars)
+            metronome.start(bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
             lastTick = nil; pageElapsed = 0
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
@@ -433,7 +434,7 @@ struct SongScreen: View {
         guard let last = lastTick, !userScrolling, metronome.beatPosition(at: date)?.isCountIn != true else { return }
         let dt = date.timeIntervalSince(last)
         let bpm = Double(prefs.practiceBpm ?? song.bpm)
-        let secondsPerLine = 60 / bpm * Double(song.beatsPerBar) * 2
+        let secondsPerLine = 60 / bpm * Double(Meter(time: song.time).beatsPerBar) * 2
         if layout.isPaged {
             let lines = max(1, layout.pages[min(page, layout.pages.count - 1)].flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) })
             pageElapsed += dt
@@ -463,6 +464,7 @@ struct SongScreen: View {
             case "key": .key
             case "capo": .capo
             case "display": .display
+            case "sound": .sound
             case "chord": parts.count > 1 ? .chord(parts[1]) : nil
             default: nil
             }
@@ -483,6 +485,8 @@ struct SongScreen: View {
             DisplaySheet(songID: song.id, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs), onClose: close)
         case .listen:
             ListenSheet(song: song, onClose: close)
+        case .sound:
+            MetronomeSoundSheet(onClose: { close(); barTouch += 1 })
         case .chord(let name):
             ChordSheet(name: name, capo: prefs.capo, onClose: close)
         }
@@ -497,6 +501,8 @@ struct DockButton: View {
     var active = false
     /// The bar's beats, drawn in the label's place while the click plays: `beat` is lit, beat 1 in gold.
     var beats: Int?
+    /// Every how many beats a long dot is drawn after the first; 0 for the first alone (6/8 draws beats 1 and 4 long).
+    var group = 0
     var beat = -1
     var action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -529,8 +535,9 @@ struct DockButton: View {
     private func beatDots(_ beats: Int) -> some View {
         HStack(spacing: 3) {
             ForEach(0..<beats, id: \.self) { i in
-                Capsule().fill(i == beat ? (i == 0 ? PEColor.palette("dawn-400") : PEColor.textOnAccent) : PEColor.textOnAccent.opacity(0.35))
-                    .frame(width: i == 0 ? 10 : 5, height: 5)
+                let long = i == 0 || (group > 0 && i % group == 0)
+                Capsule().fill(i == beat ? (long ? PEColor.palette("dawn-400") : PEColor.textOnAccent) : PEColor.textOnAccent.opacity(0.35))
+                    .frame(width: long ? 10 : 5, height: 5)
             }
         }
         .accessibilityHidden(true)
@@ -543,6 +550,7 @@ struct DrumStrip: View {
     let bpm: Int
     var teamBpm: Int?
     let beats: Int
+    var group = 0
     var beat = -1
     var onOpen: () -> Void
     var onStop: () -> Void
@@ -551,7 +559,7 @@ struct DrumStrip: View {
         HStack(spacing: PESpace.s4) {
             Button(action: onOpen) {
                 HStack(spacing: PESpace.s4) {
-                    PETempoBeats(beats: beats, current: beat)
+                    PETempoBeats(beats: beats, current: beat, group: group)
                     Text("\(bpm)").font(PEFont.sans(700, 22, relativeTo: .title3)).monospacedDigit()
                         .foregroundStyle(teamBpm != nil && teamBpm != bpm ? PEColor.warningSoftText : PEColor.textPrimary)
                 }

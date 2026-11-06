@@ -461,7 +461,7 @@ struct StageView: View {
         if metronome.isPlaying {
             metronome.stop()
         } else {
-            metronome.start(bpm: session.tempos[song.id] ?? song.bpm, beatsPerBar: song.beatsPerBar, countInBars: song.countInBars)
+            metronome.start(bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: song.countInBars, sound: .click)
         }
     }
 
@@ -469,7 +469,7 @@ struct StageView: View {
     private func restartClickIfPlaying() {
         guard metronome.isPlaying, let song else { return }
         metronome.stop()
-        metronome.start(bpm: session.tempos[song.id] ?? song.bpm, beatsPerBar: song.beatsPerBar, countInBars: 0)
+        metronome.start(bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
     }
 
     private func exit() {

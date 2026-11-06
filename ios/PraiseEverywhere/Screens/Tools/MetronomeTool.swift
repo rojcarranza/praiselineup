@@ -43,6 +43,7 @@ struct MetronomeTool: View {
             }
             .padding(PESpace.s6).background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.card, style: .continuous)).peShadow(.card)
             .onChange(of: freeBpm) { _, now in if !isLineup, metronome.isPlaying { metronome.bpm = now } }
+            PECard { MetronomeSoundControls() }
             if isLineup {
                 Text("\(store.thisSunday.longDate) · tap a song to load it").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, PESpace.s3)
@@ -95,9 +96,9 @@ struct MetronomeTool: View {
 
     private func start() {
         if isLineup, let song {
-            metronome.start(bpm: store.prefs(song.id).practiceBpm ?? song.bpm, beatsPerBar: song.beatsPerBar, countInBars: song.countInBars)
+            metronome.start(bpm: store.prefs(song.id).practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
         } else {
-            metronome.start(bpm: freeBpm, beatsPerBar: Int(freeTime.prefix(1)) ?? 4, countInBars: 0)
+            metronome.start(bpm: freeBpm, time: freeTime, countInBars: 0)
         }
     }
 
