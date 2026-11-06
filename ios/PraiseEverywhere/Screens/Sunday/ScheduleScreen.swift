@@ -21,6 +21,7 @@ struct ScheduleScreen: View {
 struct ScheduleList: View {
     @Environment(ChurchStore.self) private var store
     @State private var editing: Service?
+    @State private var removing: Service?
     @State private var cantMakeIt: Service?
     @State private var planning = false
     /// The date just planned, whose setlist the leader builds next.
@@ -53,7 +54,7 @@ struct ScheduleList: View {
                 }
             } else {
                 ForEach(services) { service in
-                    ServiceCard(service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = service })
+                    ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service })
                 }
             }
         }
@@ -62,11 +63,12 @@ struct ScheduleList: View {
         }
         .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
         .peSheet(item: $editing, detent: .large) { service in
-            AssignSheet(service: service, onClose: { editing = nil }) { assignments in
+            AssignSheet(service: service, onClose: { editing = nil }, onRemove: { store.removeService(service.id); editing = nil }) { assignments in
                 store.assign(assignments, to: service.id)
                 editing = nil
             }
         }
+        .removeServiceDialog(service: $removing)
         .alert("Can't make it?", isPresented: Binding(get: { cantMakeIt != nil }, set: { if !$0 { cantMakeIt = nil } }), presenting: cantMakeIt) { _ in
             Button("OK") {}
         } message: { service in
@@ -80,6 +82,7 @@ struct ScheduleList: View {
 private struct ServiceCard: View {
     let service: Service
     var onEdit: () -> Void
+    var onRemove: () -> Void
     var onCantMakeIt: () -> Void
     @Environment(ChurchStore.self) private var store
 
@@ -139,6 +142,12 @@ private struct ServiceCard: View {
             }
         }
         .overlay { if mine { RoundedRectangle(cornerRadius: PERadius.card, style: .continuous).strokeBorder(PEColor.accent, lineWidth: 1.5) } }
+        .contextMenu {
+            if store.isLeader {
+                Button(store.words.editMenuItem, systemImage: "pencil", action: onEdit)
+                Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive, action: onRemove)
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("service-\(service.id)")
     }
@@ -192,19 +201,22 @@ struct RoleRow: View {
 struct AssignSheet: View {
     let service: Service
     var onClose: () -> Void
+    var onRemove: (() -> Void)?
     var onSave: ([String: String]) -> Void
 
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var assignments: [String: String]
+    @State private var confirmingRemove: Service?
 
     /// At the two largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the
     /// sheet and still cut the caption, and on an iPhone SE the button too (PREB-56). An iPad's sheet holds it whole at every size.
     private var captionScrolls: Bool { UIDevice.current.userInterfaceIdiom == .phone && typeSize >= .accessibility4 }
 
-    init(service: Service, onClose: @escaping () -> Void, onSave: @escaping ([String: String]) -> Void) {
+    init(service: Service, onClose: @escaping () -> Void, onRemove: (() -> Void)? = nil, onSave: @escaping ([String: String]) -> Void) {
         self.service = service
         self.onClose = onClose
+        self.onRemove = onRemove
         self.onSave = onSave
         _assignments = State(initialValue: service.assignments)
     }
@@ -214,6 +226,10 @@ struct AssignSheet: View {
             VStack(spacing: PESpace.s4) {
                 PartsPicker(assignments: $assignments)
                 AddRoleRow()
+                if onRemove != nil {
+                    PEButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
+                        .accessibilityIdentifier("remove-service").padding(.top, PESpace.s4)
+                }
                 if captionScrolls { caption }
             }
         } footer: {
@@ -222,6 +238,7 @@ struct AssignSheet: View {
                 if !captionScrolls { caption }
             }
         }
+        .removeServiceDialog(service: $confirmingRemove) { _ in onRemove?() }
     }
 
     private var caption: some View {
@@ -311,5 +328,30 @@ struct PartsPicker: View {
         .buttonStyle(PEPressStyle(dims: false))
         .accessibilityLabel(person ?? "Unassigned")
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+extension View {
+    /// The one confirmation before a date is removed. Removing deletes its setlist and who plays for good, so there is no undo.
+    func removeServiceDialog(service: Binding<Service?>, onRemove: ((Service) -> Void)? = nil) -> some View {
+        modifier(RemoveServiceDialog(service: service, onRemove: onRemove))
+    }
+}
+
+private struct RemoveServiceDialog: ViewModifier {
+    @Binding var service: Service?
+    var onRemove: ((Service) -> Void)?
+    @Environment(ChurchStore.self) private var store
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Remove \(service?.longDate ?? "this date")?", isPresented: Binding(get: { service != nil }, set: { if !$0 { service = nil } }),
+                                   titleVisibility: .visible, presenting: service) { service in
+            Button("Remove for good", role: .destructive) {
+                if let onRemove { onRemove(service) } else { store.removeService(service.id) }
+            }
+            Button("Keep it", role: .cancel) {}
+        } message: { _ in
+            Text("Its setlist and who plays are deleted for good. This can't be undone.")
+        }
     }
 }

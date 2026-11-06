@@ -28,6 +28,10 @@ struct GroupWords: Equatable {
         isBand ? "Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement."
                : "Nothing in the feed yet. Share a devotion, a prayer request or anything else with the team."
     }
+    /// The button and menu item that remove one date: "Remove this service", or "Remove this gig" in a band.
+    func removeThis(_ kind: DateKind) -> String { isBand ? "Remove this \(kind.rawValue)" : "Remove this service" }
+    func removeMenuItem(_ kind: DateKind) -> String { isBand ? "Remove \(kind.rawValue)" : "Remove service" }
+    var editMenuItem: String { isBand ? "Edit parts" : "Edit who plays" }
     /// The Library chip that holds the group's songs.
     var libraryChip: String { isBand ? "Band" : "Church" }
 }

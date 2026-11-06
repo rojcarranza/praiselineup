@@ -153,6 +153,18 @@ extension ChurchStore {
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
     func renameSong(_ old: String, to new: String) { mutate { $0.renameSong(old, to: new) } }
     func currentSongID(_ id: String) -> String { state.currentSongID(id) }
+    /// Removes a date for good (a leader's choice, no undo): it leaves the schedule now, and the delete is queued so a sync cannot bring it back.
+    /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
+    func removeService(_ id: String) {
+        let id = state.currentServiceID(id)
+        let creating = sendingFirst && state.queue.first == .sunday(id)
+        mutate { state in
+            // Before there is a church the schedule is the sample one, which is not stored until it changes.
+            if state.services == nil && !state.isSynced { state.services = SampleChurch.schedule }
+            state.removeService(id, keepingFirst: sendingFirst)
+        }
+        if ChurchState.isServerID(id) || creating { enqueue(.removeService(id)) }
+    }
     func renameService(_ old: String, to new: String) { mutate { $0.renameService(old, to: new) } }
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
     func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }

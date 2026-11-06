@@ -110,6 +110,37 @@ final class SundayUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-82, the captain: "no way to remove them"): the Edit sheet ends in Remove this service, a long press on the card offers
+    /// Edit who plays and Remove service, and either way one confirmation stands before the date goes. Keeping it leaves it.
+    func testLeaderRemovesAServiceFromTheEditSheetAndFromTheLongPressMenu() {
+        let app = launch(route: "schedule")
+        let edit = app.buttons["Edit Sunday 15 November"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the Schedule did not show the leader's Edit")
+        edit.tap()
+        let remove = app.buttons["Remove this service"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "the Edit sheet did not end in Remove this service")
+        remove.tap()
+        XCTAssertTrue(app.buttons["Remove for good"].waitForExistence(timeout: 5), "no confirmation stood before removing")
+        // The confirmation is a popover on this iPhone: tapping outside it keeps the service.
+        app.otherElements["PopoverDismissRegion"].tap()
+        XCTAssertTrue(app.buttons["Remove for good"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Save and notify team"].exists, "Keep it closed the sheet")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+
+        // The long-press menu on the 22 November card.
+        let other = app.staticTexts["Sun 22 Nov"]
+        XCTAssertTrue(other.waitForExistence(timeout: 5))
+        other.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Edit who plays"].waitForExistence(timeout: 5), "the long press did not offer Edit who plays")
+        app.buttons["Remove service"].tap()
+        XCTAssertTrue(app.buttons["Remove for good"].waitForExistence(timeout: 5))
+        app.buttons["Remove for good"].tap()
+        XCTAssertTrue(app.staticTexts["Sun 22 Nov"].waitForNonExistence(timeout: 5), "the removed service is still on the schedule")
+        XCTAssertTrue(app.staticTexts["Sun 15 Nov"].exists, "another service went with it")
+        app.terminate()
+    }
+
     func testMemberSeesWhoIsOnWithoutEditing() {
         let app = launch(route: "schedule", state: "me=member")
         XCTAssertTrue(element(app, "You're on").waitForExistence(timeout: 10), "the member's card did not say You're on")
