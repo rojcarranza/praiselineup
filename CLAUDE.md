@@ -1,6 +1,6 @@
 # Play Skillfully: notes for Claude
 
-The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target names stay `PraiseEverywhere`. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target names stay `PraiseEverywhere`. Test layers are in `docs/TECH-SPEC.md` section 16.
 
 ## Build and test
 
