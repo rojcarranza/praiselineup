@@ -181,7 +181,9 @@ final class SpotifyAccount {
             if status == 403 { throw SpotifyFailure.notOnList }
             guard status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) else { throw SpotifyFailure.network("Spotify did not answer. Try again.") }
             if me.product != "premium" { throw SpotifyFailure.notPremium }
-            let value = SpotifyTokens(accessToken: granted.accessToken, refreshToken: granted.refreshToken ?? "", expiresAt: now().addingTimeInterval(granted.expiresIn),
+            // Without a refresh token the sign-in would end after an hour, so it is not kept.
+            guard let refresh = granted.refreshToken, !refresh.isEmpty else { throw SpotifyFailure.network("Spotify did not give a lasting sign-in. Try again.") }
+            let value = SpotifyTokens(accessToken: granted.accessToken, refreshToken: refresh, expiresAt: now().addingTimeInterval(granted.expiresIn),
                                       signedInAt: now(), displayName: me.displayName ?? me.id)
             tokens = value; storage.tokens = value
         } catch let failure as SpotifyFailure {
@@ -200,7 +202,8 @@ final class SpotifyAccount {
         guard var current = tokens else { throw SpotifyFailure.signedOut }
         if !current.isExpired(at: now()) { return current.accessToken }
         let (data, status) = try await send(SpotifyRequests.refresh(token: current.refreshToken, clientID: clientID))
-        if status == 400 || status == 401 { disconnect(); problem = .signedOut; throw SpotifyFailure.signedOut }
+        // Only Spotify saying the refresh token is no longer good (revoked, or the six months are over) signs the person out.
+        if status == 400 || status == 401, String(decoding: data, as: UTF8.self).contains("invalid_grant") { disconnect(); problem = .signedOut; throw SpotifyFailure.signedOut }
         guard status == 200, let granted = try? JSONDecoder().decode(Granted.self, from: data) else { throw SpotifyFailure.network("Spotify did not answer. Try again.") }
         current.accessToken = granted.accessToken
         current.expiresAt = now().addingTimeInterval(granted.expiresIn)

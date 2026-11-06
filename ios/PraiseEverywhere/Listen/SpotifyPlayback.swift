@@ -69,6 +69,11 @@ final class SpotifyPlayback {
             let token = try await account.validAccessToken()
             self.songID = songID
             remote.play(uri: uri, token: token)
+            // Waking the Spotify app can end with the person never coming back: say so instead of waiting for ever.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(20))
+                if let self, status == .connecting { status = .failed("Spotify did not answer. Open the Spotify app, then try Play again.") }
+            }
         } catch let failure as SpotifyFailure {
             status = .failed(failure.message)
         } catch {

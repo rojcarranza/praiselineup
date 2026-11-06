@@ -17,6 +17,8 @@ struct ListenSheet: View {
     @State private var choosing = false
     @State private var searching = false
     @State private var problem: String?
+    /// The running title search: a newer search or leaving the sheet cancels it, so an old answer never replaces newer results.
+    @State private var searchTask: Task<Void, Never>?
     private let store = RememberedRecordings()
 
     private var openTarget: URL { SpotifyListen.url(title: song.title, remembered: remembered ?? track?.link) }
@@ -35,8 +37,9 @@ struct ListenSheet: View {
         }
         .onAppear {
             remembered = store.link(for: song.id); track = store.track(for: song.id)
-            if spotify.isConnected && !playable { Task { await search() } }
+            if spotify.isConnected && !playable { startSearch() }
         }
+        .onDisappear { searchTask?.cancel() }
     }
 
     // MARK: Connected: play here
@@ -54,7 +57,7 @@ struct ListenSheet: View {
             PEButton(title: "Play here", icon: "play", full: true) { playSaved() }.accessibilityIdentifier("listen-play")
             if let problem { Text(problem).peText(.footnote, color: PEColor.danger) }
             HStack(spacing: 10) {
-                PEButton(title: "Change recording", variant: .secondary, size: .sm) { choosing = true; Task { await search() } }.accessibilityIdentifier("listen-change")
+                PEButton(title: "Change recording", variant: .secondary, size: .sm) { choosing = true; startSearch() }.accessibilityIdentifier("listen-change")
                 PEButton(title: "Open in Spotify", variant: .secondary, size: .sm) { openURL(openTarget) }.accessibilityIdentifier("listen-open")
                 PEButton(title: "Forget", variant: .plain, size: .sm) { forget() }.accessibilityIdentifier("listen-forget")
             }
@@ -85,18 +88,24 @@ struct ListenSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func startSearch() {
+        searchTask?.cancel()
+        results = []
+        searchTask = Task { await search() }
+    }
+
     private func search() async {
         searching = true; problem = nil
-        defer { searching = false }
+        defer { if !Task.isCancelled { searching = false } }
         do {
             let token = try await spotify.validAccessToken()
             let (data, status) = try await SpotifyAccount.liveTransport(SpotifySearch.request(title: song.title, token: token))
             guard status == 200 else { problem = "Spotify did not answer. Try again."; return }
-            results = SpotifySearch.tracks(from: data)
+            if !Task.isCancelled { results = SpotifySearch.tracks(from: data) }
         } catch let failure as SpotifyFailure {
-            problem = failure.message
+            if !Task.isCancelled { problem = failure.message }
         } catch {
-            problem = "Could not reach Spotify. Check your connection and try again."
+            if !Task.isCancelled { problem = "Could not reach Spotify. Check your connection and try again." }
         }
     }
 
@@ -108,6 +117,7 @@ struct ListenSheet: View {
 
     private func playSaved() {
         guard let uri = store.playableURI(for: song.id) else { return }
+        searchTask?.cancel()
         Task { await playback.play(uri: uri, songID: song.id, account: spotify) }
         onClose()
     }
@@ -148,6 +158,6 @@ struct ListenSheet: View {
     private func forget() {
         store.set(nil, for: song.id); store.setTrack(nil, for: song.id)
         remembered = nil; track = nil; results = []; choosing = false
-        if spotify.isConnected { Task { await search() } }
+        if spotify.isConnected { startSearch() }
     }
 }

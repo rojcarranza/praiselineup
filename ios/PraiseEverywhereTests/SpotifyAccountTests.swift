@@ -80,7 +80,7 @@ final class SpotifyAccountTests: XCTestCase {
     // Intent: the one-hour access token is refreshed with the refresh token, keeping it when Spotify sends no new one; an expired six months signs out.
     func testRefreshAndExpiry() async throws {
         var clock = t0
-        var answers: [(Data, Int)] = [(json(["access_token": "A2", "expires_in": 3600]), 200), (Data(), 400)]
+        var answers: [(Data, Int)] = [(json(["access_token": "A2", "expires_in": 3600]), 200), (Data(), 400), (json(["error": "invalid_grant"]), 400)]
         var sent: [URLRequest] = []
         let storage = MemorySpotifyStorage(tokens: SpotifyTokens(accessToken: "A1", refreshToken: "R1", expiresAt: t0.addingTimeInterval(3600), signedInAt: t0, displayName: "Roj"))
         let account = SpotifyAccount(clientID: "cid", storage: storage, transport: { r in sent.append(r); return answers.removeFirst() }, now: { clock })
@@ -93,8 +93,25 @@ final class SpotifyAccountTests: XCTestCase {
         XCTAssertEqual(body(sent[0])["grant_type"], "refresh_token")
         XCTAssertEqual(body(sent[0])["refresh_token"], "R1")
         XCTAssertEqual(storage.tokens?.refreshToken, "R1")
+        // A 400 that does not say the refresh token is bad (a hiccup) keeps the person signed in.
         clock = t0.addingTimeInterval(7300)
+        do { _ = try await account.validAccessToken(); XCTFail("expected a failure") } catch { XCTAssertNotEqual(error as? SpotifyFailure, .signedOut) }
+        XCTAssertTrue(account.isConnected)
         do { _ = try await account.validAccessToken(); XCTFail("expected sign-out") } catch { XCTAssertEqual(error as? SpotifyFailure, .signedOut) }
+        XCTAssertFalse(account.isConnected)
+        XCTAssertNil(storage.tokens)
+    }
+
+    // Intent: a sign-in that comes back without a refresh token would end after an hour, so it is not kept.
+    func testSignInWithoutARefreshTokenIsNotKept() async {
+        let storage = MemorySpotifyStorage()
+        let account = SpotifyAccount(clientID: "cid", storage: storage, transport: { r in
+            r.url!.host == "accounts.spotify.com" ? (self.json(["access_token": "A", "expires_in": 3600]), 200) : (self.json(["id": "u", "product": "premium"]), 200)
+        })
+        await account.connect { url in
+            let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
+            return URL(string: "praiseeverywhere-spotify://callback?code=c&state=\(state)")!
+        }
         XCTAssertFalse(account.isConnected)
         XCTAssertNil(storage.tokens)
     }
