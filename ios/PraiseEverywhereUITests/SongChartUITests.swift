@@ -35,6 +35,44 @@ final class SongChartUITests: XCTestCase {
         app.terminate()
     }
 
+    /// PLS-64 piece one, the captain's ask: a Listen button on the song page that opens the song in their own Spotify. The sheet offers
+    /// Open in Spotify and keeps a pasted Spotify link for the song on the device. The Spotify app itself is not driven.
+    func testListenSheetKeepsAPastedLink() throws {
+        let app = launchGrace()
+        let shots = ProcessInfo.processInfo.environment["PE_SHOTS_DIR"]
+        func shot(_ name: String) {
+            guard let shots else { return }
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
+        }
+        shot("song-after")
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet")
+        shot("listen-sheet")
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText("not a link")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5)) // the sheet rises with the keyboard; tap Save where it settles
+        app.buttons["listen-save"].tap()
+        XCTAssertTrue(app.staticTexts["That is not a Spotify link."].waitForExistence(timeout: 5))
+        // A fresh sheet has an empty field.
+        app.buttons["Close"].tap()
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["listen-save"].tap()
+        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link was not kept")
+        shot("listen-saved")
+        app.buttons["Close"].tap()
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the link was not remembered when the sheet reopened")
+        app.buttons["listen-forget"].tap()
+        XCTAssertTrue(app.buttons["listen-save"].waitForExistence(timeout: 5))
+        app.terminate()
+    }
+
     /// PREB-43: "On an iPad, a chart line that needs a second row breaks between words at any text size and in lyrics-only mode, so
     /// "Lord God Almighty!" never shows as "Lord God Al / mighty!" and "adore Thee" never as "a / dore Thee"". Holy, Holy, Holy has four
     /// words with a chord inside them, and each side of such a word reports its own frame, so the two must end on the same row. A line
