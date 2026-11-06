@@ -21,6 +21,7 @@ struct ChartFitter {
     var showNotes = true
     var credits: [String] = []
     var traits: UITraitCollection = .current
+    var beatsPerBar = 4
 
     static let largestSize: CGFloat = 30
     /// Analytic measuring is a point or two off SwiftUI's; this keeps the fitted chart inside the screen.
@@ -223,7 +224,28 @@ struct ChartFitter {
         }
     }
 
+    /// A bar row draws one box per bar, wrapping between boxes; a lyrics-only chart leaves it out.
+    private func barRowHeight(_ row: BarRow, size: CGFloat, width: CGFloat) -> CGFloat {
+        if lyricsOnly { return 0 }
+        let chordH = max(size * 1.25, lineHeight("Figtree-Bold", size * 0.92, .body))
+        let boxH = chordH + 2 * size * BarGrid.padV
+        func cellWidth(_ cell: String?) -> CGFloat { cell.map { chordWidth($0, size: size) } ?? textWidth("–", "Figtree-Bold", size * 0.92, .body) }
+        let widths = row.bars.map { bar -> CGFloat in
+            let cells = BarRow.cells(of: bar)
+            return cells.reduce(0) { $0 + cellWidth($1) } + CGFloat(cells.count - 1) * size * BarGrid.cellGap + 2 * size * BarGrid.padH
+        }
+        // The printed count ("x2") is one more child of the same flow, and PEFlowLayout wraps past width + 0.5.
+        let extraWidth = row.extra.map { textWidth($0, "Figtree-Bold", size * 0.8, .body) }
+        var rows = 1, x: CGFloat = 0
+        for w in widths + (extraWidth.map { [$0] } ?? []) {
+            if x > 0 && x + w > width + 0.5 { rows += 1; x = 0 }
+            x += w + size * BarGrid.gap
+        }
+        return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * 0.25
+    }
+
     private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
+        if let row = BarRow(line, beatsPerBar: beatsPerBar) { return barRowHeight(row, size: size, width: width) }
         let hasChords = !lyricsOnly && line.hasChords
         let lyricH = lineHeight("Figtree-Regular", size, .body)
         let chordH = hasChords ? max(size * 1.25, lineHeight("Figtree-Bold", size * 0.92, .body)) : 0

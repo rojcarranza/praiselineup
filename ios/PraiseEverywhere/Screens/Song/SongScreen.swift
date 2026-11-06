@@ -94,7 +94,7 @@ struct SongScreen: View {
         guard chartArea.width > 0, headerHeight > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs),
-                                 showNotes: prefs.showNotes, credits: song.credits, traits: traits)
+                                 showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
         let width = chartArea.width - margin * 2
         let height = chartArea.height - headerHeight - 12
         let smallest = CGFloat(settings.smallestTextSize)
@@ -253,7 +253,7 @@ struct SongScreen: View {
     private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
         PEChordChart(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                      size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
-                     onChordTap: { sheet = .chord($0) })
+                     onChordTap: { sheet = .chord($0) }, beatsPerBar: song.beatsPerBar)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 

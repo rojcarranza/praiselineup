@@ -117,7 +117,7 @@ struct StageView: View {
     private func refit(_ song: Song) {
         guard fitArea.width > 0, fitArea.height > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
-        let fitter = ChartFitter(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits)
+        let fitter = ChartFitter(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits, beatsPerBar: song.beatsPerBar)
         var new = fitter.layout(in: fitArea, smallest: stageSize, columns: 0, fit: true, maxColumns: maxColumns)
         if new.pages.isEmpty { new = ChartLayout(size: stageSize, pages: [[[]]]) }
         if new != layout { layout = new; session.pageCount = new.pages.count }
@@ -308,7 +308,7 @@ struct StageView: View {
     private func chartPage(_ song: Song) -> some View {
         let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
         return PEChordChart(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
-                            size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [])
+                            size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [], beatsPerBar: song.beatsPerBar)
     }
 
     private func chart(_ song: Song) -> some View {

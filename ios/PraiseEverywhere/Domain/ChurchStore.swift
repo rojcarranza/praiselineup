@@ -272,7 +272,7 @@ final class ChurchStore {
             let parsed = song.chart
             guard parsed.sections.indices.contains(pick.sectionIndex) else { continue }
             var section = parsed.sections[pick.sectionIndex]
-            if let again = section.repeatOf, let source = parsed.sections.first(where: { $0.label == again }) { section = source }
+            if let again = section.repeatTarget, let source = parsed.sections.first(where: { $0.label.map(ChartSectionModel.withoutCount) == again }) { section = source }
             let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
             sectionsOut.append(ChordPro.transposed(section, by: t))
         }

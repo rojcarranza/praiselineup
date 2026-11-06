@@ -66,6 +66,16 @@ struct ChartSectionModel: Hashable {
     /// Set for a `{chorus: Verse 1}` reference, shown as "Verse 1 again" instead of lines.
     var repeatOf: String?
 
+    /// A repeat's label without its count: "Chorus 1 (2x)" is a repeat of "Chorus 1".
+    var repeatTarget: String? { repeatOf.map(Self.withoutCount) }
+    /// "Chorus 1 (2x)" as "Chorus 1".
+    static func withoutCount(_ label: String) -> String { label.replacingOccurrences(of: #"\s*\(\d+x\)\s*$"#, with: "", options: .regularExpression) }
+    /// How many times a repeat is played, from "(2x)" after its label.
+    var repeatCount: Int? {
+        guard let again = repeatOf, let match = again.range(of: #"\((\d+)x\)\s*$"#, options: .regularExpression) else { return nil }
+        return Int(again[match].filter(\.isNumber))
+    }
+
     /// Every chord as written, in order of first appearance.
     var chords: [String] {
         var seen: [String] = []
@@ -211,11 +221,69 @@ enum ChordPro {
             var l = line
             l.segments = line.segments.map { seg in
                 var s = seg
-                if let c = seg.chord, let chord = Chord.parse(c) { s.chord = chord.transposed(t).name(ascii: true) }
+                if let c = seg.chord, let bass = Chord.bassOnly(c) { s.chord = "/" + t.apply(bass).name(ascii: true) }
+                else if let c = seg.chord, let chord = Chord.parse(c) { s.chord = chord.transposed(t).name(ascii: true) }
                 return s
             }
             return l
         }
         return copy
+    }
+}
+
+// MARK: Bar rows
+
+/// A chart line written as bars, "| C / / / | Dsus / D / |", read as chords on their beats. Imported sheets store one per line, and
+/// charts stored before the reader understood bars hold the "/" and "|" as chords of their own; both read the same here.
+struct BarRow: Hashable {
+    /// One bar per entry, one slot per beat: the chord struck there, nil where the chord before it holds.
+    var bars: [[String?]]
+    /// What the sheet printed beside the bars, such as "x2".
+    var extra: String?
+
+    static func isBarMark(_ token: String) -> Bool { !token.isEmpty && token.contains("|") && token.allSatisfy { "|:".contains($0) } }
+    static func isHold(_ token: String) -> Bool { !token.isEmpty && token.allSatisfy { "/-.%–".contains($0) } }
+    private static func isCount(_ token: String) -> Bool { token.range(of: #"^\(?[xX]?\d+[xX]?\)?$"#, options: .regularExpression) != nil }
+
+    /// The bars of `line`, or nil when it is not a bar row: it needs a bar line or a held beat, and nothing printed among them but a count.
+    /// A row with no bar lines is cut every `beatsPerBar` beats.
+    init?(_ line: ChartLineModel, beatsPerBar: Int) {
+        enum Token { case chord(String), hold, bar }
+        var tokens: [Token] = []
+        var extras: [String] = []
+        for seg in line.segments {
+            if let chord = seg.chord {
+                if Self.isBarMark(chord) { tokens.append(.bar) } else if Self.isHold(chord) { tokens.append(.hold) } else { tokens.append(.chord(chord)) }
+            }
+            for word in seg.text.split(whereSeparator: \.isWhitespace).map(String.init) {
+                if Self.isBarMark(word) { tokens.append(.bar) } else if Self.isHold(word) { tokens.append(.hold) } else if Self.isCount(word) { extras.append(word) } else { return nil }
+            }
+        }
+        let hasBar = tokens.contains { if case .bar = $0 { true } else { false } }
+        let hasHold = tokens.contains { if case .hold = $0 { true } else { false } }
+        let hasChord = tokens.contains { if case .chord = $0 { true } else { false } }
+        guard hasBar || hasHold, hasChord || hasBar else { return nil }
+        var bars: [[String?]] = [], current: [String?] = []
+        func close() { if !current.isEmpty { bars.append(current); current = [] } }
+        for token in tokens {
+            switch token {
+            case .bar: close()
+            case .chord(let c): current.append(c)
+            case .hold: current.append(nil)
+            }
+            if !hasBar, current.count == max(beatsPerBar, 1) { close() }
+        }
+        close()
+        guard !bars.isEmpty else { return nil }
+        self.bars = bars
+        self.extra = extras.isEmpty ? nil : extras.joined(separator: " ")
+    }
+
+    /// What one bar shows: nothing but a dash when every beat holds, the chord alone when it is struck on the first beat and held, and
+    /// otherwise a cell for each beat with a dash where the chord holds.
+    static func cells(of bar: [String?]) -> [String?] {
+        if bar.allSatisfy({ $0 == nil }) { return [nil] }
+        if bar.first! != nil, bar.dropFirst().allSatisfy({ $0 == nil }) { return [bar[0]] }
+        return bar
     }
 }
