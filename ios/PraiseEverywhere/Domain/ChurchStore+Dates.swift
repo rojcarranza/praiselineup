@@ -75,7 +75,7 @@ extension ChurchStore {
 
     /// The leader's new list of parts for the whole group.
     func setParts(_ parts: [String]) {
-        mutate { $0.account?.church?.parts = parts }
+        mutate { if $0.account?.church != nil { $0.account?.church?.parts = parts } else { $0.localParts = parts } }
         if isSynced { enqueue(.parts) }
     }
 
