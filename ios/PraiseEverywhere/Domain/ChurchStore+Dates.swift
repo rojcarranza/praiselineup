@@ -61,6 +61,18 @@ extension ChurchStore {
         if clamped { saveLineup(lineup, for: id, publish: all[i].lineup == .published) }
     }
 
+    /// The most roles a group can have; the server takes the same.
+    static let maxRoles = 20
+
+    /// Adds one role to the group's list for every date. False when the name is empty, over 40 letters, already there or the list is full.
+    @discardableResult func addRole(_ name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name.count <= 40, parts.count < Self.maxRoles,
+              !parts.contains(where: { $0.lowercased() == name.lowercased() }) else { return false }
+        setParts(parts + [name])
+        return true
+    }
+
     /// The leader's new list of parts for the whole group.
     func setParts(_ parts: [String]) {
         mutate { $0.account?.church?.parts = parts }

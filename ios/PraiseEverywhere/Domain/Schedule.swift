@@ -151,14 +151,21 @@ extension Service {
 }
 
 extension ServiceRole {
-    /// The icon for a part by its name: the six a church starts with keep theirs, and a band's own parts get the nearest.
+    /// The icon for a part by its name: the six a church starts with keep theirs, a name with a known word gets the nearest, and any other role gets a neutral person.
     static func icon(forPart name: String) -> String {
         if let known = ServiceRole(rawValue: name) { return known.icon }
         let n = name.lowercased()
-        if n.contains("drum") || n.contains("perc") { return "drum" }
-        if n.contains("key") || n.contains("piano") || n.contains("synth") { return "piano" }
-        if n.contains("vocal") || n.contains("sing") || n.contains("mic") { return "mic-vocal" }
-        if n.contains("lead") { return "flag" }
-        return "guitar"
+        func has(_ words: [String]) -> Bool { words.contains { n.contains($0) } }
+        if has(["drum", "perc"]) { return "drum" }
+        if has(["key", "piano", "synth"]) { return "piano" }
+        if has(["vocal", "sing", "mic"]) { return "mic-vocal" }
+        if has(["lead"]) { return "flag" }
+        if has(["guitar", "bass", "ukulele", "banjo", "violin", "cello"]) { return "guitar" }
+        if has(["devotion", "prayer", "pray", "reading", "scripture", "bible", "word"]) { return "book-open" }
+        if has(["welcome", "host", "greet", "usher", "hospitality"]) { return "hand-heart" }
+        if has(["sound", "tech", "mix", "audio", "monitor"]) { return "audio-lines" }
+        if has(["slide", "media", "lyric", "projection", "video", "stream"]) { return "presentation" }
+        if has(["kid", "youth", "child", "choir", "team"]) { return "users" }
+        return "user"
     }
 }
