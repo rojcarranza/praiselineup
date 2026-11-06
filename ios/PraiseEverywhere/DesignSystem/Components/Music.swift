@@ -14,6 +14,8 @@ struct PEChordChart: View {
     /// The sections of each column, from ChartFitter; nil splits `sections` evenly over `columns`.
     var columnsContent: [[ChartSectionModel]]?
     var credits: [String] = []
+    /// Drawn under the credits in the last column (the Mark ready row), so it takes the room the shorter column has left.
+    var footer: AnyView?
     var onChordTap: ((String) -> Void)?
     /// How many beats a bar row without bar lines is cut at: the song's time signature.
     var beatsPerBar = 4
@@ -22,22 +24,28 @@ struct PEChordChart: View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: size * 2.2) {
-                ForEach(Array(cols.enumerated()), id: \.offset) { _, col in
-                    VStack(alignment: .leading, spacing: size * 1.1) {
-                        ForEach(Array(col.enumerated()), id: \.offset) { _, section in sectionView(section) }
+                ForEach(Array(cols.enumerated()), id: \.offset) { index, col in
+                    VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: size * ChartSpacing.section) {
+                            ForEach(Array(col.enumerated()), id: \.offset) { _, section in sectionView(section) }
+                        }
+                        // The credits and Mark ready stand under the last column, the one the sections fill last (ChartFitter leaves it the room).
+                        if index == cols.count - 1 {
+                            if !credits.isEmpty {
+                                VStack(alignment: .leading, spacing: 2) { ForEach(credits, id: \.self) { Text($0).peText(.caption, color: PEColor.textTertiary) } }
+                                    .padding(.top, PESpace.s4)
+                            }
+                            footer
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-            }
-            if !credits.isEmpty {
-                VStack(alignment: .leading, spacing: 2) { ForEach(credits, id: \.self) { Text($0).peText(.caption, color: PEColor.textTertiary) } }
-                    .padding(.top, PESpace.s4)
             }
         }
     }
 
     private func sectionView(_ s: ChartSectionModel) -> some View {
-        VStack(alignment: .leading, spacing: size * 0.35) {
+        VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
             if s.label != nil || (showNotes && s.note != nil) {
                 HStack(spacing: PESpace.s4) {
                     if let label = s.label {
@@ -87,7 +95,7 @@ struct PEChordChart: View {
             }
             if let extra = row.extra { Text(extra).font(PEFont.sans(600, size * 0.8, relativeTo: .body)).foregroundStyle(PEColor.textSecondary) }
         }
-        .padding(.bottom, size * 0.25)
+        .padding(.bottom, size * ChartSpacing.underChord)
     }
 
     private func textLineView(_ line: ChartLineModel) -> some View {
@@ -109,7 +117,7 @@ struct PEChordChart: View {
             // Too long for one row: the same line word by word, which can break between words.
             wrappedLine(line, hasChords: hasChords)
         }
-        .padding(.bottom, size * (hasChords ? 0.25 : 0.1))
+        .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
     }
 
     private func wrappedLine(_ line: ChartLineModel, hasChords: Bool) -> some View {
@@ -136,7 +144,7 @@ struct PEChordChart: View {
                 chordText(name ?? " ")
             }
         }
-        .frame(minHeight: size * 1.25, alignment: .bottomLeading)
+        .frame(minHeight: size * ChartSpacing.chordRow, alignment: .bottomLeading)
     }
 
     private func lyricText(_ text: String, hasChords: Bool) -> some View {
@@ -166,6 +174,19 @@ struct PEChordChart: View {
         let isChord = chord.flatMap(display.chord(for:)) != nil
         return [name.map { isChord ? "chord \($0)" : $0 }, text.isEmpty ? nil : text].compactMap { $0 }.joined(separator: " ")
     }
+}
+
+/// The vertical spacing of a chart, in text sizes. ChartFitter measures the same gaps, and stage mode draws them too.
+enum ChartSpacing {
+    /// Between a section's label and its lines, and between its lines.
+    static let line: CGFloat = 0.2
+    /// The least height of a row of chords.
+    static let chordRow: CGFloat = 1.1
+    /// Under a line that has chords, and under one that has none.
+    static let underChord: CGFloat = 0.12
+    static let underLyric: CGFloat = 0.1
+    /// Between the sections of a column.
+    static let section: CGFloat = 0.75
 }
 
 /// The spacing of a bar grid, in text sizes; ChartFitter measures the same boxes.

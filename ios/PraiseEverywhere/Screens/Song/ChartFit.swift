@@ -28,8 +28,9 @@ struct ChartFitter {
     static let slack: CGFloat = 0.97
 
     /// `columns` 0 means auto: the column count (1 or 2 where the area is wide enough, up to `maxColumns` where it is wider) that lets the biggest text fit.
-    /// `tail` is what must follow the last section in its column (the Mark ready row); the credits are measured here.
-    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2) -> ChartLayout {
+    /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
+    /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
+    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false) -> ChartLayout {
         let cap = max(maxColumns, 1)
         let options = columns == 0 ? Array(1...(area.width >= 900 ? cap : area.width >= 600 ? min(cap, 2) : 1)) : [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
@@ -40,10 +41,10 @@ struct ChartFitter {
         var best: (size: CGFloat, cols: Int)?
         for cols in options {
             // A chart that does not fit at the smallest size fits at no larger one, so one check ends what was 17 failed tries.
-            guard fits(size: smallest, columns: cols, in: area, tail: tail) else { continue }
+            guard fits(size: smallest, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) else { continue }
             var size = Self.largestSize
             while size >= smallest {
-                if fits(size: size, columns: cols, in: area, tail: tail) { break }
+                if fits(size: size, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) { break }
                 size -= 1
             }
             if size >= smallest, best == nil || size > best!.size { best = (size, cols) }
@@ -53,8 +54,20 @@ struct ChartFitter {
         return ChartLayout(size: smallest, pages: pages(size: smallest, count: cols, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail))
     }
 
-    func fits(size: CGFloat, columns: Int, in area: CGSize, tail: CGFloat = 0) -> Bool {
-        pages(size: size, count: columns, in: area, tail: tail).count <= 1 && keepsWordsWhole(size: size, width: columnWidth(size, count: columns, in: area))
+    func fits(size: CGFloat, columns: Int, in area: CGSize, tail: CGFloat = 0, linesStayWhole: Bool = false) -> Bool {
+        let width = columnWidth(size, count: columns, in: area)
+        return pages(size: size, count: columns, in: area, tail: tail).count <= 1 && keepsWordsWhole(size: size, width: width)
+            && (!linesStayWhole || columns < 3 || keepsLinesOnOneRow(size: size, width: width))
+    }
+
+    /// Every line of chords and words fits one row of the column, so no chord is left alone on a row of its own.
+    func keepsLinesOnOneRow(size: CGFloat, width: CGFloat) -> Bool {
+        sections.allSatisfy { section in
+            section.repeatOf != nil || section.lines.allSatisfy { line in
+                let hasChords = !lyricsOnly && line.hasChords
+                return BarRow(line, beatsPerBar: beatsPerBar) != nil || oneRowWidth(line, size: size, hasChords: hasChords) <= width
+            }
+        }
     }
 
     /// The largest size from `size` down that keeps every word narrower than its column, never below `smallest`. A size a person set
@@ -83,21 +96,21 @@ struct ChartFitter {
     }
 
     /// Sections packed into pages of `count` columns of the area's height, in order, each section whole unless it is
-    /// taller than a column. The credits and `tail` are drawn under the whole chart, so every column of the last page
-    /// leaves them room. With `limitPages` 1 everything goes into one page and the last column simply overflows (scrolling).
+    /// taller than a column. The credits and `tail` are drawn under the last column of the last page, which leaves them room. With `limitPages` 1 everything goes into one page and the last column simply overflows (scrolling).
     func pages(size: CGFloat, count: Int, in area: CGSize, tail: CGFloat = 0, limitPages: Int = .max) -> [[[ChartSectionModel]]] {
         let width = columnWidth(size, count: count, in: area)
         let columnHeight = area.height * Self.slack
-        let lastPageHeight = columnHeight - creditsHeight - tail
+        // The credits and the tail stand under the last column, which the sections fill last, so it is the shorter one.
+        let lastColumnHeight = columnHeight - creditsHeight(width: width) - tail
         var rest = sections
-        if limitPages <= 1 { return [packPage(&rest, height: columnHeight, count: count, width: width, size: size, overflow: true)] }
+        if limitPages <= 1 { return [packPage(&rest, height: columnHeight, lastHeight: columnHeight, count: count, width: width, size: size, overflow: true)] }
         var pages: [[[ChartSectionModel]]] = []
         repeat {
             var afterLast = rest
-            let last = packPage(&afterLast, height: lastPageHeight, count: count, width: width, size: size, overflow: false)
+            let last = packPage(&afterLast, height: columnHeight, lastHeight: lastColumnHeight, count: count, width: width, size: size, overflow: false)
             if afterLast.isEmpty { pages.append(last); break }
             var afterFull = rest
-            var full = packPage(&afterFull, height: columnHeight, count: count, width: width, size: size, overflow: false)
+            var full = packPage(&afterFull, height: columnHeight, lastHeight: columnHeight, count: count, width: width, size: size, overflow: false)
             if afterFull.isEmpty {
                 // A full page that takes everything leaves no room under it for the credits and the tail: its last section
                 // goes on to the next page, or, when it holds only one, the page keeps that room and the rest carries over.
@@ -114,29 +127,38 @@ struct ChartFitter {
         return pages
     }
 
-    private var creditsHeight: CGFloat {
-        credits.isEmpty ? 0 : CGFloat(credits.count) * lineHeight("Figtree-Regular", 12, .caption1) + PESpace.s4
+    /// The credit lines at the width of the column they stand under, a long one wrapping.
+    private func creditsHeight(width: CGFloat) -> CGFloat {
+        guard !credits.isEmpty else { return 0 }
+        let face = font("Figtree-Regular", 12, .caption1)
+        let lines = credits.reduce(CGFloat(0)) { total, credit in
+            let wrapped = (credit as NSString).boundingRect(with: CGSize(width: max(width, 1), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, attributes: [.font: face], context: nil).height
+            return total + max(wrapped.rounded(.up), face.lineHeight.rounded(.up))
+        }
+        return lines + CGFloat(credits.count - 1) * 2 + PESpace.s4
     }
 
-    /// What a page draws: its tallest column, then (on the last page) the credits and `tail` under the whole chart.
+    /// What a page draws: its tallest column, where on the last page the last column also holds the credits and `tail`.
     func pageHeight(_ page: [[ChartSectionModel]], size: CGFloat, in area: CGSize, tail: CGFloat, credits: Bool) -> CGFloat {
         let width = columnWidth(size, count: max(page.count, 1), in: area)
-        let gap = size * 1.1
-        let tallest = page.map { column in
+        let gap = size * ChartSpacing.section
+        let footer = credits ? creditsHeight(width: width) + tail : 0
+        return page.enumerated().map { index, column in
             column.enumerated().reduce(CGFloat(0)) { $0 + ($1.offset > 0 ? gap : 0) + sectionHeight($1.element, size: size, width: width) }
+                + (index == page.count - 1 ? footer : 0)
         }.max() ?? 0
-        return tallest + (credits ? creditsHeight : 0) + tail
     }
 
-    /// Takes sections from the front of `rest` into one page of `count` columns of `height`. With `overflow` the last
-    /// column takes everything left.
-    private func packPage(_ rest: inout [ChartSectionModel], height: CGFloat, count: Int, width: CGFloat, size: CGFloat, overflow: Bool) -> [[ChartSectionModel]] {
-        let gap = size * 1.1
+    /// Takes sections from the front of `rest` into one page of `count` columns of `height` (the last of `lastHeight`). With
+    /// `overflow` the last column takes everything left.
+    private func packPage(_ rest: inout [ChartSectionModel], height fullHeight: CGFloat, lastHeight: CGFloat, count: Int, width: CGFloat, size: CGFloat, overflow: Bool) -> [[ChartSectionModel]] {
+        let gap = size * ChartSpacing.section
         var columns: [[ChartSectionModel]] = []
         var column: [ChartSectionModel] = []
         var used: CGFloat = 0
         func close() { columns.append(column); column = []; used = 0 }
         while columns.count < count, let s = rest.first {
+            let height = columns.count == count - 1 ? lastHeight : fullHeight
             let h = sectionHeight(s, size: size, width: width)
             let needed = (column.isEmpty ? 0 : gap) + h
             if used + needed <= height || overflow && columns.count == count - 1 {
@@ -194,7 +216,7 @@ struct ChartFitter {
 
     func sectionHeight(_ s: ChartSectionModel, size: CGFloat, width: CGFloat) -> CGFloat {
         var h: CGFloat = 0
-        let spacing = size * 0.35
+        let spacing = size * ChartSpacing.line
         let chipHeight = lineHeight("Newsreader-MediumItalic", size * 0.72, .caption1) + 2
         if s.label != nil || (showNotes && s.note != nil) {
             h += max(s.label == nil ? 0 : lineHeight("Figtree-Bold", size * 0.62, .caption1), showNotes && s.note != nil ? chipHeight : 0)
@@ -227,7 +249,7 @@ struct ChartFitter {
     /// A bar row draws one box per bar, wrapping between boxes; a lyrics-only chart leaves it out.
     private func barRowHeight(_ row: BarRow, size: CGFloat, width: CGFloat) -> CGFloat {
         if lyricsOnly { return 0 }
-        let chordH = max(size * 1.25, lineHeight("Figtree-Bold", size * 0.92, .body))
+        let chordH = max(size * ChartSpacing.chordRow, lineHeight("Figtree-Bold", size * 0.92, .body))
         let boxH = chordH + 2 * size * BarGrid.padV
         func cellWidth(_ cell: String?) -> CGFloat { cell.map { chordWidth($0, size: size) } ?? textWidth("–", "Figtree-Bold", size * 0.92, .body) }
         let widths = row.bars.map { bar -> CGFloat in
@@ -241,22 +263,28 @@ struct ChartFitter {
             if x > 0 && x + w > width + 0.5 { rows += 1; x = 0 }
             x += w + size * BarGrid.gap
         }
-        return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * 0.25
+        return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * ChartSpacing.underChord
+    }
+
+    /// The width of a line drawn on one row as whole segments, each with room for its chord, and its note after them.
+    private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool) -> CGFloat {
+        let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
+        return line.segments.reduce(noteWidth ?? 0) { total, seg in
+            var w = lyricWidth(seg.text, size: size, hasChords: hasChords)
+            if hasChords, let c = seg.chord { w = max(w, chordWidth(c, size: size)) }
+            return total + w.rounded(.up)
+        }
     }
 
     private func lineHeight(_ line: ChartLineModel, size: CGFloat, width: CGFloat, chipHeight: CGFloat) -> CGFloat {
         if let row = BarRow(line, beatsPerBar: beatsPerBar) { return barRowHeight(row, size: size, width: width) }
         let hasChords = !lyricsOnly && line.hasChords
         let lyricH = lineHeight("Figtree-Regular", size, .body)
-        let chordH = hasChords ? max(size * 1.25, lineHeight("Figtree-Bold", size * 0.92, .body)) : 0
-        let bottom = size * (hasChords ? 0.25 : 0.1)
+        let chordH = hasChords ? max(size * ChartSpacing.chordRow, lineHeight("Figtree-Bold", size * 0.92, .body)) : 0
+        let bottom = size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric)
         let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
         // The chart draws a line that fits one row as whole segments, every one with room for a chord.
-        let oneRow = line.segments.reduce(noteWidth ?? 0) { total, seg in
-            var w = lyricWidth(seg.text, size: size, hasChords: hasChords)
-            if hasChords, let c = seg.chord { w = max(w, chordWidth(c, size: size)) }
-            return total + w.rounded(.up)
-        }
+        let oneRow = oneRowWidth(line, size: size, hasChords: hasChords)
         if oneRow <= width { return max(chordH + lyricH, noteWidth == nil ? 0 : chipHeight) + bottom }
         // Otherwise it draws the rows ChartLineWrap gives it, and only a row with a chord has a chord row.
         let pieces = line.pieces(showingChords: hasChords)

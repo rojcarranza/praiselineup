@@ -93,7 +93,7 @@ struct SongScreen: View {
         // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
         guard chartArea.width > 0, headerHeight > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
-        let fitter = ChartFitter(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs),
+        let fitter = ChartFitter(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs),
                                  showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
         let width = chartArea.width - margin * 2
         let height = chartArea.height - headerHeight - 12
@@ -102,7 +102,8 @@ struct SongScreen: View {
         let fit = prefs.fit && height >= Self.minimumFitHeight
         let fixed = prefs.fit ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup ? Self.readyBlock : 0, pageInset: Self.pageDots)
+        let new = fitter.layout(in: area, smallest: smallest, columns: prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup ? Self.readyBlock : 0, pageInset: Self.pageDots,
+                               maxColumns: 3, linesStayWhole: true)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
         largestSize = fitter.largestWholeSize(from: ChartFitter.largestSize, smallest: smallest, columns: prefs.columns, in: area)
     }
@@ -228,30 +229,44 @@ struct SongScreen: View {
 
     // MARK: Chart
 
+    /// The song's title and details, and the badges that change how it is played. Where the width allows, all on one row, so the chart
+    /// gets the height; on a narrow screen the details and the badges go under the title.
     private func header(_ song: Song, _ prefs: SongPrefs) -> some View {
         let key = prefs.key ?? song.key
         let notTeam = key != song.key
         let lyricsOnly = lyricsOnly(prefs)
+        let hasBadges = prefs.capo > 0 || notTeam || lyricsOnly
+        @ViewBuilder func badges() -> some View {
+            if notTeam {
+                Button { store.update(song.id) { $0.key = nil } } label: {
+                    PEBadge(text: "\(store.words.notGroupKey) · back to \(song.key)", tone: .warning, icon: "undo-2")
+                }
+                .buttonStyle(PEPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
+            }
+            if prefs.capo > 0 { PEBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
+            if lyricsOnly { PEBadge(text: "Lyrics only") }
+        }
         return VStack(alignment: .leading, spacing: 0) {
-            Text(song.title).peText(.displayM).accessibilityAddTraits(.isHeader)
-            Text(song.subtitle).peText(.subhead, color: PEColor.textSecondary).padding(.top, 4).padding(.bottom, 10)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(song.title).peText(.displayS).lineLimit(1).accessibilityAddTraits(.isHeader)
+                        Text(song.subtitle).peText(.subhead, color: PEColor.textSecondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    if hasBadges { HStack(spacing: 6) { badges() } }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(song.title).peText(.displayM).accessibilityAddTraits(.isHeader)
+                    Text(song.subtitle).peText(.subhead, color: PEColor.textSecondary).padding(.top, 2).padding(.bottom, 6)
+                    if hasBadges { PEFlowLayout(alignment: .center, spacing: 6) { badges() }.padding(.bottom, 6) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if settings.myPart == .drums, let note = song.stageNote {
                 Text(note).font(PEFont.sans(500, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.note)
                     .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.bottom, 12)
-            }
-            if prefs.capo > 0 || notTeam || lyricsOnly {
-                PEFlowLayout(alignment: .center, spacing: 6) {
-                    if notTeam {
-                        Button { store.update(song.id) { $0.key = nil } } label: {
-                            PEBadge(text: "\(store.words.notGroupKey) · back to \(song.key)", tone: .warning, icon: "undo-2")
-                        }
-                        .buttonStyle(PEPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
-                    }
-                    if prefs.capo > 0 { PEBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
-                    if lyricsOnly { PEBadge(text: "Lyrics only") }
-                }
-                .padding(.bottom, 12)
+                    .background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.vertical, 8)
             }
             Color.clear.frame(height: 6)
         }
@@ -259,9 +274,13 @@ struct SongScreen: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
     }
 
+    /// A later section that repeats an earlier one in full is drawn once and then reads "Chorus again", as in stage mode.
+    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.collapsingRepeats }
+
     private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
-        PEChordChart(sections: song.chart.sections, display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+        PEChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                      size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
+                     footer: credits && inLineup ? AnyView(readyRow(song)) : nil,
                      onChordTap: { sheet = .chord($0) }, beatsPerBar: song.beatsPerBar)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -280,7 +299,6 @@ struct SongScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 header(song, prefs)
                 chart(song, prefs, columns: layout.pages.first ?? [[]], credits: true)
-                if inLineup { readyRow(song) }
             }
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -299,7 +317,6 @@ struct SongScreen: View {
                 ForEach(Array(layout.pages.enumerated()), id: \.offset) { i, columns in
                     VStack(alignment: .leading, spacing: 0) {
                         chart(song, prefs, columns: columns, credits: i == layout.pages.count - 1)
-                        if inLineup && i == layout.pages.count - 1 { readyRow(song) }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, margin)
