@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 enum SongSheet: Identifiable, Hashable {
-    case key, capo, display, chord(String)
+    case key, capo, display, listen, chord(String)
     var id: String {
-        switch self { case .key: "key"; case .capo: "capo"; case .display: "display"; case .chord(let c): "chord-\(c)" }
+        switch self { case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .chord(let c): "chord-\(c)" }
     }
 }
 
@@ -186,6 +186,15 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            // Listen: the song in Spotify, for everyone (PLS-64).
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { sheet = .listen } label: {
+                    PEIcon(name: "headphones", size: 17, color: PEColor.textPrimary).frame(width: 34, height: 34)
+                        .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                }
+                .accessibilityLabel("Listen").accessibilityIdentifier("song-listen")
+            }
+            .sharedBackgroundVisibility(.hidden)
             // The leader edits a church song in the song editor (piece 6); the starter hymns stay as charted.
             if store.isLeader && !song.starter {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -198,7 +207,7 @@ struct SongScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
+        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .listen ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         .onAppear { applyLaunchState(song, prefs) }
@@ -472,6 +481,8 @@ struct SongScreen: View {
             CapoSheet(key: prefs.key ?? song.key, capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
         case .display:
             DisplaySheet(songID: song.id, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs), onClose: close)
+        case .listen:
+            ListenSheet(song: song, onClose: close)
         case .chord(let name):
             ChordSheet(name: name, capo: prefs.capo, onClose: close)
         }
