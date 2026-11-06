@@ -10,6 +10,7 @@ struct LibraryScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
     @State private var query = ""
+    /// "All", "Mine", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
     @State private var filter = "All"
     @State private var showAdd = false
     @State private var showPlus = false
@@ -29,9 +30,11 @@ struct LibraryScreen: View {
     /// The Starter chip exists only while Starter songs is on.
     private var chips: [String] {
         let starter = store.showStarterSongs ? ["Starter"] : []
-        if several { return ["All", "Mine"] + store.groups.map(\.church.name) + starter }
+        if several { return ["All", "Mine"] + store.groups.map { $0.id.uuidString } + starter }
         return (store.isJustMe ? ["All", "Mine"] : ["All", store.words.libraryChip]) + starter
     }
+
+    private func chipLabel(_ chip: String) -> String { UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }?.church.name } ?? chip }
 
     private var rows: [LibrarySong] {
         if several {
@@ -40,7 +43,7 @@ struct LibraryScreen: View {
                 case "All": true
                 case "Mine": entry.owner == .mine
                 case "Starter": entry.owner == .starter
-                default: entry.owner == .group(filter)
+                default: entry.groupID?.uuidString == filter
                 }
             }.filter { Self.matches($0.song, query: query) }
         }
@@ -58,13 +61,13 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
-                PESegmentedControl(chips, selection: $filter, compact: true)
+                PESegmentedControl(options: chips.map { PEOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil) }, selection: $filter, compact: true)
                 let songs = rows.map(\.song)
                 PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
                     ForEach(rows) { entry in
                         let song = entry.song
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined, owner: several ? entry.owner.tag : nil,
+                                  starter: song.starter, combined: song.combined, owner: several ? entry.owner.tag : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
                                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
                             .background(selection == song.id ? PEColor.surfaceTint : .clear)
@@ -209,7 +212,7 @@ struct AddSongSheet: View {
             PEListRow(title: "Mine", accessory: store.addTarget == .mine ? .check : .none) { store.addTarget = .mine }
                 .accessibilityIdentifier("add-to-mine")
             ForEach(store.groupsToAddTo) { group in
-                PEListRow(title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
+                PEListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
                           accessory: store.addTarget == .group(group.id) ? .check : .none) { store.addTarget = .group(group.id) }
                     .accessibilityIdentifier("add-to-\(group.id)")
             }

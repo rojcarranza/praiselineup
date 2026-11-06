@@ -48,6 +48,8 @@ enum PERowAccessory { case none, chevron, check }
 struct PEListRow<Trailing: View>: View {
     var icon: String?
     var iconBg: Color = PEColor.accent
+    /// A group's own mark instead of an icon on `iconBg` (PLS-89).
+    var look: GroupLook?
     let title: String
     var subtitle: String?
     var detail: String?
@@ -63,7 +65,13 @@ struct PEListRow<Trailing: View>: View {
                 if let subtitle { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let icon {
+            if let look {
+                HStack(spacing: PESpace.s5) {
+                    PEGroupMark(look: look)
+                    words
+                }
+                .accessibilityElement(children: .combine)
+            } else if let icon {
                 // The tile and its words read as one element: alone, a tile such as Smallest text size's "AA" is text no
                 // element holds, which the accessibility audit reports.
                 HStack(spacing: PESpace.s5) {
@@ -95,9 +103,9 @@ struct PEListRow<Trailing: View>: View {
 }
 
 extension PEListRow where Trailing == EmptyView {
-    init(icon: String? = nil, iconBg: Color = PEColor.accent, title: String, subtitle: String? = nil, detail: String? = nil,
+    init(icon: String? = nil, iconBg: Color = PEColor.accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
          accessory: PERowAccessory = .none, destructive: Bool = false, action: (() -> Void)? = nil) {
-        self.init(icon: icon, iconBg: iconBg, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+        self.init(icon: icon, iconBg: iconBg, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
                   destructive: destructive, action: action, trailing: { EmptyView() })
     }
 }
@@ -121,6 +129,8 @@ struct PESongRow: View {
     var combined = false
     /// Whose song this is when the Library holds several groups': "Mine" or a group's name.
     var owner: String?
+    /// The owning group's look, when the owner is a group: its tag then shows the icon in the group's colour (PLS-89).
+    var ownerLook: GroupLook?
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
@@ -151,7 +161,9 @@ struct PESongRow: View {
                         PEWholeWords(title).peText(.headline)
                         if starter { PEBadge(text: "Starter", tone: .starter, compact: true) }
                         if combined { PEBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
-                        if let owner { PEBadge(text: owner, tone: .neutral, compact: true) }
+                        if let owner {
+                            if let ownerLook { PEGroupTag(look: ownerLook, name: owner) } else { PEBadge(text: owner, tone: .neutral, compact: true) }
+                        }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if !subtitle.isEmpty { PEWholeWords(subtitle).peText(.subhead, color: PEColor.textSecondary) }

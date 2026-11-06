@@ -4,7 +4,11 @@ import SwiftUI
 struct ScheduleScreen: View {
     var body: some View {
         ScrollView {
-            ScheduleList().padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
+            VStack(alignment: .leading, spacing: PESpace.s5) {
+                PEGroupTitleLine()
+                ScheduleList()
+            }
+            .padding(.horizontal, PELayout.screenMargin).padding(.bottom, PESpace.s9)
         }
         .peScreenBackground()
         .navigationTitle("Schedule")

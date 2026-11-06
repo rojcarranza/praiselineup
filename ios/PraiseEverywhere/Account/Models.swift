@@ -36,17 +36,23 @@ struct ChurchDTO: Codable, Hashable {
     var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole; var kind: GroupKind
     /// The parts a date can be filled with. A group saved before parts, or an older server, has the kind's own list.
     var parts: [String]
+    /// This person's own icon and colour for the group (PLS-89), by key (`GroupIcon`, `GroupColor`). nil from a server that does not send them yet.
+    var icon: String?
+    var color: String?
 
-    init(id: UUID, name: String, country: String, ccliLicenceNumber: String?, role: ServerRole, kind: GroupKind = .church, parts: [String]? = nil) {
+    init(id: UUID, name: String, country: String, ccliLicenceNumber: String?, role: ServerRole, kind: GroupKind = .church, parts: [String]? = nil,
+         icon: String? = nil, color: String? = nil) {
         self.id = id; self.name = name; self.country = country; self.ccliLicenceNumber = ccliLicenceNumber; self.role = role; self.kind = kind
         self.parts = parts ?? kind.defaultParts
+        self.icon = icon; self.color = color
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(UUID.self, forKey: .id), name: try c.decode(String.self, forKey: .name), country: try c.decode(String.self, forKey: .country),
                   ccliLicenceNumber: try c.decodeIfPresent(String.self, forKey: .ccliLicenceNumber), role: try c.decode(ServerRole.self, forKey: .role),
-                  kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church, parts: try c.decodeIfPresent([String].self, forKey: .parts))
+                  kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church, parts: try c.decodeIfPresent([String].self, forKey: .parts),
+                  icon: try c.decodeIfPresent(String.self, forKey: .icon), color: try c.decodeIfPresent(String.self, forKey: .color))
     }
 }
 struct PartsBody: Encodable { var parts: [String] }

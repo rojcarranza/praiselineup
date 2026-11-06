@@ -25,15 +25,19 @@ struct GroupsScreen: View {
     var onGroups: (FirstRunStep) -> Void
 
     @Environment(ChurchStore.self) private var store
+    /// The group whose Icon and color sheet is open (PLS-89), from holding its row.
+    @State private var changingLook: LookTarget?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: PESpace.s6) {
                 PEListGroup(inset: false) {
                     ForEach(store.groups) { group in
-                        PEListRow(icon: group.church.kind == .band ? "audio-lines" : "church", title: group.church.name, subtitle: group.summary,
+                        PEListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.summary,
                                   accessory: .chevron) { onOpen(group.id) }
+                            .contextMenu { Button("Icon and color", systemImage: "paintpalette") { changingLook = LookTarget(id: group.id) } }
                             .accessibilityIdentifier("group-\(group.id)")
+                            .accessibilityAction(named: "Icon and color") { changingLook = LookTarget(id: group.id) }
                     }
                 }
                 PECard(variant: .tint) {
@@ -52,8 +56,12 @@ struct GroupsScreen: View {
         }
         .peScreenBackground()
         .navigationTitle("Groups")
+        .peSheet(item: $changingLook, detent: .large) { target in GroupLookSheet(groupID: target.id) { changingLook = nil } }
     }
 }
+
+/// A group picked for its Icon and color sheet.
+struct LookTarget: Identifiable { var id: UUID }
 
 /// Leave a group (PRD screen 33): what stays and what goes. The only leader hands the group over first.
 struct LeaveGroupSheet: View {

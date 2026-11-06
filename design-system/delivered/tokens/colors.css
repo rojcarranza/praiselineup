@@ -23,6 +23,16 @@
 --group-band:var(--dawn-600);--group-band-line:var(--dawn-400);
 --group-mine:var(--linen-600);--group-mine-line:var(--linen-300);
 
+/* Group looks: the eight colours a person picks for a group. solid = tile, glyph = icon on the tile, soft = tag background, text = tag words. */
+--look-green-solid:#26713B;--look-green-glyph:#FFFFFF;--look-green-soft:#EEF6EF;--look-green-text:#1D5A30;
+--look-teal-solid:#0F766E;--look-teal-glyph:#FFFFFF;--look-teal-soft:#E6F4F1;--look-teal-text:#115E59;
+--look-sky-solid:#2F6E98;--look-sky-glyph:#FFFFFF;--look-sky-soft:#EAF3F8;--look-sky-text:#235A7D;
+--look-indigo-solid:#4F46E5;--look-indigo-glyph:#FFFFFF;--look-indigo-soft:#EEF0FF;--look-indigo-text:#3730A3;
+--look-violet-solid:#7C3AED;--look-violet-glyph:#FFFFFF;--look-violet-soft:#F3EEFF;--look-violet-text:#5B21B6;
+--look-berry-solid:#BE185D;--look-berry-glyph:#FFFFFF;--look-berry-soft:#FDEEF5;--look-berry-text:#9D174D;
+--look-gold-solid:#E3AE3F;--look-gold-glyph:#0B120E;--look-gold-soft:#FDF6E4;--look-gold-text:#7A5310;
+--look-earth-solid:#8A5A3C;--look-earth-glyph:#FFFFFF;--look-earth-soft:#F6EEE8;--look-earth-text:#6B4429;
+
 /* Semantic aliases — light (default) */
 --bg-app:var(--linen-50);
 --bg-grouped:var(--linen-50);
@@ -69,6 +79,14 @@
 }
 /* Dark — Appearance: Dark and stage mode */
 [data-theme="dark"]{
+--look-green-solid:#C8F542;--look-green-glyph:#0B120E;--look-green-soft:rgba(200,245,66,.16);--look-green-text:#E2FF8A;
+--look-teal-solid:#5EEAD4;--look-teal-glyph:#0B120E;--look-teal-soft:rgba(94,234,212,.16);--look-teal-text:#99F6E4;
+--look-sky-solid:#7DD3FC;--look-sky-glyph:#0B120E;--look-sky-soft:rgba(125,211,252,.16);--look-sky-text:#BAE6FD;
+--look-indigo-solid:#A5B4FC;--look-indigo-glyph:#0B120E;--look-indigo-soft:rgba(165,180,252,.16);--look-indigo-text:#C7D2FE;
+--look-violet-solid:#C4B5FD;--look-violet-glyph:#0B120E;--look-violet-soft:rgba(196,181,253,.16);--look-violet-text:#DDD6FE;
+--look-berry-solid:#F9A8D4;--look-berry-glyph:#0B120E;--look-berry-soft:rgba(249,168,212,.16);--look-berry-text:#FBCFE8;
+--look-gold-solid:#EDC46A;--look-gold-glyph:#0B120E;--look-gold-soft:rgba(237,196,106,.16);--look-gold-text:#F9EAC4;
+--look-earth-solid:#D9B48F;--look-earth-glyph:#0B120E;--look-earth-soft:rgba(217,180,143,.16);--look-earth-text:#EBD5BE;
 --group-church:var(--sprout-400);--group-church-line:rgba(200,245,66,.4);
 --group-band:var(--dawn-300);--group-band-line:rgba(237,196,106,.45);
 --group-mine:#A3ADA5;--group-mine-line:rgba(238,241,234,.22);
