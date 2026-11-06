@@ -30,3 +30,13 @@ Unit tests prove the model and the rules. They do not show a screen. Run the UI 
 - changes the accessibility of a page: run `AccessibilityAuditTests`.
 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16). A change that only touches the domain, sync or import logic needs unit tests alone.
+
+## Simulators per task
+
+Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel runs never share one. None stays booted on the Mac when idle. `ios/Tools/task_simulator.sh` does the work:
+
+1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Air 11-inch (M4)"`.
+2. When the run is done, run `sh ios/Tools/task_simulator.sh down`. The next `up` boots it again.
+3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
+
+The script refuses to shut down or delete a simulator while a build or test run is using it. `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
