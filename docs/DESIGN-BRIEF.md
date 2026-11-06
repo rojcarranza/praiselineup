@@ -101,7 +101,7 @@ Numbers match PRD section 7.3, which has every screen's contents and states. Num
 | 18 | Feed | Changed | Yes | Church and band feeds; empty |
 | 19 | New post | Changed | No | Church kinds and band kinds |
 | 20 | Schedule | Changed | Yes (band) | Church and band |
-| 21 | Members | Changed | Yes (band) | Leader editing parts |
+| 21 | Members | Changed | Yes (band) | Leader editing roles |
 | 22 | Settings | Changed | No | Just me not signed in; Plus bought |
 | 23 | Owner admin | Changed | No | |
 | 24 | Start your band | New | Yes | |

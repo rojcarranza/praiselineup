@@ -213,6 +213,7 @@ struct AssignSheet: View {
         PESheetContent(title: service.longDate, onClose: onClose) {
             VStack(spacing: PESpace.s4) {
                 PartsPicker(assignments: $assignments)
+                AddRoleRow()
                 if captionScrolls { caption }
             }
         } footer: {
@@ -226,6 +227,44 @@ struct AssignSheet: View {
     private var caption: some View {
         Text("Changes show in each member's calendar the next time their app syncs.").peText(.caption, color: PEColor.textTertiary)
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+    }
+}
+
+/// The last row of the assign sheet: a leader names a role the list lacks, such as Devotion, and it joins every date, unassigned until filled.
+struct AddRoleRow: View {
+    @Environment(ChurchStore.self) private var store
+    @State private var open = false
+    @State private var name = ""
+    @FocusState private var focused: Bool
+
+    private var full: Bool { store.parts.count >= ChurchStore.maxRoles }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PESpace.s3) {
+            Button {
+                withAnimation(PEMotion.easeOutFast) { open.toggle() }
+                focused = open
+            } label: {
+                HStack(spacing: PESpace.s4) {
+                    PEIcon(name: "plus", size: 16, color: PEColor.accentSoftText)
+                    Text("Add a role").peText(.body, color: PEColor.accentSoftText).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 12).frame(minHeight: PELayout.rowHeight).contentShape(Rectangle())
+            }
+            .buttonStyle(PEPressStyle(dims: false)).disabled(full)
+            .accessibilityIdentifier("add-role")
+            if open {
+                PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
+                    PETextField(placeholder: store.words.isBand ? "Such as Sax" : "Such as Devotion", text: $name).focused($focused)
+                    PEButton(title: "Add", variant: .tinted, size: .sm, icon: "plus") {
+                        if store.addRole(name) { name = ""; open = false }
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("add-role-confirm")
+                }
+                .padding(.horizontal, 12)
+                Text("Every date gets this role, unassigned until you fill it.").peText(.caption, color: PEColor.textTertiary).padding(.horizontal, 12)
+            }
+        }
     }
 }
 

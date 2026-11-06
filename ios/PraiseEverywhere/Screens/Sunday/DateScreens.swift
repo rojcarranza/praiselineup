@@ -215,7 +215,7 @@ struct DatePageScreen: View {
                 if store.isLeader {
                     HStack(spacing: PESpace.s3) {
                         PEButton(title: "Assign", variant: .secondary, size: .sm) { assigning = true }.accessibilityIdentifier("assign-parts")
-                        PEButton(title: "Parts list", variant: .plain, size: .sm) { editingParts = true }.accessibilityIdentifier("edit-parts")
+                        PEButton(title: "Roles", variant: .plain, size: .sm) { editingParts = true }.accessibilityIdentifier("edit-parts")
                     }
                 }
             }
@@ -245,40 +245,47 @@ struct DatePageScreen: View {
     }
 }
 
-/// The leader's list of parts for the whole group (PRD M: "each group has its own list of parts"): rename, remove, add, up to twelve.
+/// The leader's list of parts for the whole group (PRD M: "each group has its own list of parts"): rename, remove, add, up to twenty.
 struct PartsListSheet: View {
+    var readOnly = false
     var onClose: () -> Void
     @Environment(ChurchStore.self) private var store
     @State private var parts: [String] = []
     @State private var newPart = ""
 
     var body: some View {
-        PESheetContent(title: "Parts", onClose: onClose) {
+        PESheetContent(title: "Roles", onClose: onClose) {
             VStack(alignment: .leading, spacing: PESpace.s4) {
-                Text("These are the parts a date can be filled with. Dates keep a part's player when you remove it from the list.").peText(.subhead, color: PEColor.textSecondary)
+                Text(readOnly ? "These are the roles every date can be filled with." : "These roles show on every date. Dates keep a role's player when you remove it from the list.").peText(.subhead, color: PEColor.textSecondary)
                 PEListGroup(inset: false) {
                     ForEach(parts, id: \.self) { part in
                         HStack(spacing: PESpace.s4) {
                             PEIcon(name: ServiceRole.icon(forPart: part), size: 16, color: PEColor.textSecondary)
                             Text(part).peText(.body).frame(maxWidth: .infinity, alignment: .leading)
-                            PEIconButton(icon: "x", size: 36, label: "Remove \(part)") { parts.removeAll { $0 == part } }.disabled(parts.count <= 1)
+                            if !readOnly { PEIconButton(icon: "x", size: 36, label: "Remove \(part)") { parts.removeAll { $0 == part } }.disabled(parts.count <= 1) }
                         }
                         .padding(.horizontal, PESpace.s5).padding(.vertical, PESpace.s2).frame(minHeight: PELayout.rowHeight)
                     }
                 }
-                PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
-                    PETextField(placeholder: "Add a part, such as Sax", text: $newPart)
-                    PEButton(title: "Add", variant: .tinted, size: .sm, icon: "plus", action: add).disabled(!canAdd)
+                if !readOnly {
+                    PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
+                        PETextField(placeholder: store.words.isBand ? "Add a role, such as Sax" : "Add a role, such as Devotion", text: $newPart)
+                        PEButton(title: "Add", variant: .tinted, size: .sm, icon: "plus", action: add).disabled(!canAdd)
+                    }
                 }
             }
         } footer: {
-            PEButton(title: "Save parts", full: true) { store.setParts(parts); onClose() }.accessibilityIdentifier("save-parts")
+            if readOnly {
+                PEButton(title: "Done", variant: .secondary, full: true, action: onClose)
+            } else {
+                PEButton(title: "Save roles", full: true) { store.setParts(parts); onClose() }.accessibilityIdentifier("save-parts")
+            }
         }
         .onAppear { parts = store.parts }
     }
 
     private var trimmed: String { newPart.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var canAdd: Bool { !trimmed.isEmpty && trimmed.count <= 40 && parts.count < 12 && !parts.contains { $0.lowercased() == trimmed.lowercased() } }
+    private var canAdd: Bool { !trimmed.isEmpty && trimmed.count <= 40 && parts.count < ChurchStore.maxRoles && !parts.contains { $0.lowercased() == trimmed.lowercased() } }
     private func add() { parts.append(trimmed); newPart = "" }
 }
 

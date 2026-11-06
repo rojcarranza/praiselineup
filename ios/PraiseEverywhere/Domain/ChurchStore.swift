@@ -56,6 +56,8 @@ struct ChurchState: Codable {
     /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
     /// opening another parks them here and brings that group's back. Optional so a store saved earlier still reads.
     var parked: [String: ParkedGroup]?
+    /// The roles of a group with no signed-in church (the sample team, Just me), as a leader last changed them; nil is the kind's own list.
+    var localParts: [String]?
 }
 
 /// A Just me player's one setlist: a name and song ids in order.
@@ -204,7 +206,7 @@ final class ChurchStore {
     var thisSunday: Service { services[0] }
 
     /// The parts a date in this group can be filled with, in the group's order.
-    var parts: [String] { state.account?.church?.parts ?? kind.defaultParts }
+    var parts: [String] { state.account?.church?.parts ?? state.localParts ?? kind.defaultParts }
 
     func myRoles(in service: Service) -> [String] { service.roles(of: me.name, in: parts) }
 

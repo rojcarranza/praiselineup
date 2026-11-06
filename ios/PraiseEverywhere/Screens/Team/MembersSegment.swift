@@ -6,6 +6,7 @@ struct MembersSegment: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var leaving = false
+    @State private var showingRoles = false
 
     /// The code in the footer: the signed-in team's live code for a leader, nothing for a member, the sample's before sign-in.
     private var footer: String? {
@@ -28,6 +29,12 @@ struct MembersSegment: View {
                     }
                 }
             }
+            PEListGroup(inset: false) {
+                Button { showingRoles = true } label: {
+                    PEListRow(title: "Roles", subtitle: store.parts.joined(separator: ", "), accessory: .chevron)
+                }
+                .buttonStyle(PERowPressStyle()).accessibilityIdentifier("members-roles")
+            }
             if let link = account.inviteLink, store.isLeader {
                 PEListGroup(inset: false) {
                     ShareLink(item: link) { PEListRow(title: "Share invite link", accessory: .chevron) }.buttonStyle(PERowPressStyle())
@@ -49,6 +56,9 @@ struct MembersSegment: View {
                     }
                 }
             }
+        }
+        .peSheet(isPresented: $showingRoles, detent: .large, takesTyping: store.isLeader) {
+            PartsListSheet(readOnly: !store.isLeader, onClose: { showingRoles = false })
         }
         .peSheet(isPresented: $leaving) { LeaveGroupSheet { leaving = false } }
     }
