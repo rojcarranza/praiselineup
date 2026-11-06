@@ -251,7 +251,6 @@ extension ChurchState {
     }
 
     /// Takes a date off the schedule with its lineup and drops what was queued for it, except `keepingFirst` (a send already under way).
-    /// Answers the id the server knows it by, when it has one that is not yet deleted there.
     mutating func removeService(_ id: String, keepingFirst: Bool) {
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
