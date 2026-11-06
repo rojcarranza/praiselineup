@@ -308,7 +308,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 
 ---
 
-## 20. CLAUDE.md seed for this repository
+## 20. Project constraints
 
 - Read `docs/PRD.md` and `docs/TECH-SPEC.md` first. They are the source of truth for scope.
 - The backend lives in `play-skillfully-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
@@ -321,6 +321,8 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 - No personal data or content in analytics.
 - Never commit keys, song exports or CSV files.
 - Style for docs: no em dashes, short sections, plain language.
+
+For how to build and run tests, see `CLAUDE.md`.
 
 ---
 
