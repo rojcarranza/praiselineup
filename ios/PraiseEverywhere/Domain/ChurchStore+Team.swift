@@ -29,6 +29,8 @@ extension ChurchStore {
     var teamName: String { state.account?.church == nil ? SampleChurch.teamName : state.account?.teamName ?? SampleChurch.teamName }
 
     func setAccount(_ account: AccountSnapshot) {
+        var account = account
+        if let church = account.church { account.church = keepingLook(church) }
         mutate { state in
             // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
             if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup() }

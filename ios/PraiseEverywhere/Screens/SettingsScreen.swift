@@ -27,6 +27,7 @@ struct SettingsScreen: View {
     @State private var comingWithSignIn: String?
     @State private var handingOver = false
     @State private var renaming = false
+    @State private var changingLook = false
     @State private var removing = false
     @State private var confirmingDelete = false
     @State private var problem: String?
@@ -62,7 +63,9 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(spacing: 22) {
                 PEListGroup {
-                    PEListRow(title: store.me.name, subtitle: store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)")
+                    PEListRow(look: store.isJustMe ? nil : store.openLook, title: store.me.name,
+                              subtitle: store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)")
+                        .accessibilityIdentifier("settings-profile")
                 }
                 PEListGroup(header: "My part", footer: "Sets what song screens and stage mode show you. Drums: tempo first, lyrics only. Vocals: lyrics only, bigger text.") {
                     PESegmentedControl(options: PEPart.allCases.map { PEOption(value: $0, label: $0.rawValue) }, selection: $settings.myPart, compact: true)
@@ -121,6 +124,10 @@ struct SettingsScreen: View {
                     }
                 }
                 PEListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
+                    if let id = store.account?.church?.id {
+                        PEListRow(look: store.look(of: id), title: "Icon and color", subtitle: "How \(store.churchName) looks to you", accessory: .chevron, action: { changingLook = true })
+                            .accessibilityIdentifier("group-look")
+                    }
                     if store.account?.church?.role == .churchAdmin {
                         PEListRow(title: "Rename the \(store.words.noun)", accessory: .chevron, action: { renaming = true })
                             .accessibilityIdentifier("rename-group")
@@ -152,6 +159,9 @@ struct SettingsScreen: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .peSheet(isPresented: $handingOver) { HandOverSheet { handingOver = false } }
+        .peSheet(isPresented: $changingLook, detent: .large) {
+            if let id = store.account?.church?.id { GroupLookSheet(groupID: id) { changingLook = false } }
+        }
         .peSheet(isPresented: $renaming, takesTyping: true) { RenameGroupSheet { renaming = false } }
         .peSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }

@@ -83,9 +83,13 @@ struct LineupScreen: View {
         return PECard(padding: 18) {
             VStack(alignment: .leading, spacing: PESpace.s5) {
                 Text("\(service.longDate) · \(service.time) · \(next.group.church.kind == .band ? "Gig" : "Church")").peText(.overline, color: PEColor.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(next.group.church.name).peText(.headline)
-                    Text(next.date.myPart.map { "You're on \($0.lowercased())" } ?? "Not serving this time").peText(.subhead, color: PEColor.textSecondary)
+                HStack(spacing: PESpace.s4) {
+                    PEGroupMark(look: store.look(of: next.group.id), size: 34)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(next.group.church.name).peText(.headline)
+                        Text(next.date.myPart.map { "You're on \($0.lowercased())" } ?? "Not serving this time").peText(.subhead, color: PEColor.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 PEButton(title: "Start stage mode", size: .lg, icon: "play", full: true) {
                     store.open(group: next.group.id)
@@ -104,8 +108,10 @@ struct LineupDateRow: View {
     var action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(ChurchStore.self) private var store
 
     var body: some View {
+        let look = store.look(of: date.group.id)
         let service = Service(id: date.date.id, date: date.date.date)
         let weekday = date.date.date.formatted(.dateTime.weekday(.abbreviated)).uppercased()
         let day = date.date.date.formatted(.dateTime.day())
@@ -115,15 +121,15 @@ struct LineupDateRow: View {
                     Text(weekday).font(PEFont.sans(600, 11, relativeTo: .caption2))
                     Text(day).font(PEFont.sans(700, 20, relativeTo: .title3))
                 }
-                .foregroundStyle(highlight ? PEColor.textOnAccent : PEColor.accentSoftText)
+                .foregroundStyle(highlight ? look.color.glyph : look.color.text)
                 .frame(width: 48, height: 52)
-                .background(highlight ? PEColor.accent : PEColor.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(highlight ? look.color.solid : look.color.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: PESpace.s3))
                     titleLine {
                         Text(date.title).peText(.headline)
-                        PEBadge(text: date.kindTag, tone: date.group.church.kind == .band ? .accent : .neutral, compact: true)
+                        PEGroupTag(look: look, name: date.group.church.name)
                     }
                     Text("\(date.subtitle) · \(service.time)").peText(.subhead, color: PEColor.textSecondary)
                 }

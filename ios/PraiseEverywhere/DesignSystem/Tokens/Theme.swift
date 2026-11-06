@@ -89,6 +89,7 @@ enum PEColor {
          ("section-label", sectionLabel), ("success", success), ("warning", warning), ("danger", danger),
          ("info", info), ("ready", ready), ("overlay-scrim", overlayScrim), ("warning-soft", warningSoft),
          ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText), ("volt", volt), ("group-church", groupChurch), ("group-church-line", groupChurchLine), ("group-band", groupBand), ("group-band-line", groupBandLine), ("group-mine", groupMine), ("group-mine-line", groupMineLine), ("surface-brand", surfaceBrand), ("text-on-brand", textOnBrand), ("accent-bright", accentBright), ("live", live), ("live-soft", liveSoft), ("live-soft-text", liveSoftText)]
+            + GroupColor.allCases.flatMap { color in GroupColor.parts.map { part in ("look-\(color.rawValue)-\(part)", token("look-\(color.rawValue)-\(part)")) } }
     }
 }
 

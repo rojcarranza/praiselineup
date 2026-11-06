@@ -30,6 +30,7 @@ struct SundayScreen: View {
         let roles = store.myRoles(in: service)
         ScrollView {
             VStack(alignment: .leading, spacing: PESpace.s6) {
+                PEGroupTitleLine()
                 if store.words.isBand && !store.hasPlannedDate {
                     nothingPlanned
                 } else {

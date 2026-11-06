@@ -68,6 +68,37 @@ final class GroupsUITests: XCTestCase {
         shoot("leave")
     }
 
+    /// Intent (captain, PLS-89): "I want to be able to change icons of the churches and change colors so I don't confuse the churches."
+    /// Holding a group on Groups opens Icon and color; Save keeps the pick, which the sheet then shows as selected; Cancel changes nothing.
+    func testHoldingAGroupOpensIconAndColorAndASavedPickIsKept() {
+        let app = launch("team")
+        let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
+        XCTAssertTrue(band.waitForExistence(timeout: 8))
+        shoot("look-groups-before")
+        band.press(forDuration: 1.2)
+        app.buttons["Icon and color"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Icon and color"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["look-color-gold"].isSelected, true, "a first band starts gold")
+        XCTAssertEqual(app.buttons["look-icon-wave"].isSelected, true, "and with the wave")
+        app.buttons["look-color-berry"].tap()
+        app.buttons["look-icon-dove"].tap()
+        XCTAssertEqual(app.buttons["look-color-berry"].isSelected, true)
+        shoot("look-sheet")
+        app.buttons["look-cancel"].tap()
+        band.press(forDuration: 1.2)
+        app.buttons["Icon and color"].firstMatch.tap()
+        XCTAssertEqual(app.buttons["look-color-gold"].waitForExistence(timeout: 3) && app.buttons["look-color-gold"].isSelected, true, "Cancel changed nothing")
+        app.buttons["look-color-berry"].tap()
+        app.buttons["look-icon-cross"].tap()
+        app.buttons["look-save"].tap()
+        XCTAssertTrue(app.buttons["Start a band"].waitForExistence(timeout: 3), "Save closes the sheet")
+        shoot("look-groups-after")
+        band.press(forDuration: 1.2)
+        app.buttons["Icon and color"].firstMatch.tap()
+        XCTAssertEqual(app.buttons["look-color-berry"].waitForExistence(timeout: 3) && app.buttons["look-color-berry"].isSelected, true, "the saved colour is the one shown")
+        XCTAssertEqual(app.buttons["look-icon-cross"].isSelected, true, "and the saved icon")
+    }
+
     func testLibraryHasAChipForEachGroupAndAddSongAsksWhereItGoes() {
         let app = launch("library")
         for chip in ["All", "Mine", "Riverside Church", "The Wanderers", "Starter"] {

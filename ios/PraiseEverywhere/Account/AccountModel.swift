@@ -245,6 +245,28 @@ final class AccountModel {
         }
     }
 
+    /// Saves this person's icon and colour for a group (PLS-89). The server keeps the pick on this person's own membership, so their other devices follow
+    /// and other members keep their own. A server without the route yet leaves the pick on this phone; any other failure leaves the old look and says why.
+    @discardableResult
+    func setLook(_ look: GroupLook, for id: UUID) async -> Bool {
+        failure = nil
+        do {
+            // Not signed in (a test or screenshot run): there is no membership on a server to keep it, so it stays on this phone.
+            if isSignedIn { try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.rawValue)) }
+        } catch let error as APIError where error.isNotFound {
+            // An older server: the pick stays on this phone.
+        } catch let error as APIError {
+            if error.isUnauthorized, snapshot != nil { signOut() }
+            failure = error.message
+            return false
+        } catch {
+            failure = error.localizedDescription
+            return false
+        }
+        store.applyLook(look, to: id)
+        return true
+    }
+
     /// Takes a person out of the open group (PLS-47): the church admin may remove anyone else. They leave the member list here at once;
     /// their own phone drops the group at its next refresh, as when they leave it themselves.
     @discardableResult

@@ -58,13 +58,13 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
-                PESegmentedControl(chips, selection: $filter, compact: true)
+                PESegmentedControl(options: chips.map { PEOption(value: $0, label: $0, look: several ? store.look(named: $0) : nil) }, selection: $filter, compact: true)
                 let songs = rows.map(\.song)
                 PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
                     ForEach(rows) { entry in
                         let song = entry.song
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined, owner: several ? entry.owner.tag : nil,
+                                  starter: song.starter, combined: song.combined, owner: several ? entry.owner.tag : nil, ownerLook: several ? entry.owner.tag.flatMap(store.look(named:)) : nil,
                                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
                             .background(selection == song.id ? PEColor.surfaceTint : .clear)
@@ -209,7 +209,7 @@ struct AddSongSheet: View {
             PEListRow(title: "Mine", accessory: store.addTarget == .mine ? .check : .none) { store.addTarget = .mine }
                 .accessibilityIdentifier("add-to-mine")
             ForEach(store.groupsToAddTo) { group in
-                PEListRow(title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
+                PEListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
                           accessory: store.addTarget == .group(group.id) ? .check : .none) { store.addTarget = .group(group.id) }
                     .accessibilityIdentifier("add-to-\(group.id)")
             }

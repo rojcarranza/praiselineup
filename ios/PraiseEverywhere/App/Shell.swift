@@ -284,7 +284,7 @@ struct PadSidebar: View {
         Button { section = .settings } label: {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PESpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
-                PEAvatar(name: store.me.name, size: 34)
+                if !store.isJustMe, let look = store.openLook { PEGroupMark(look: look, size: 34) } else { PEAvatar(name: store.me.name, size: 34) }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(store.me.name).font(PEFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
                     Text(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)").peText(.caption, color: PEColor.textSecondary)

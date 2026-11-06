@@ -190,7 +190,7 @@ extension ChurchStore {
         mutate { state in
             if let open = state.account?.church, !ids.contains(open.id) { state.forgetOpenGroup() }
             for id in (state.parked ?? [:]).keys where UUID(uuidString: id).map({ !ids.contains($0) }) ?? true { state.parked?[id] = nil }
-            for church in churches {
+            for church in churches.map { state.keepingLook($0) } {
                 if state.account?.church?.id == church.id { continue }
                 if state.parked?[church.id.uuidString] != nil { state.parked?[church.id.uuidString]?.church = church; continue }
                 var all = state.parked ?? [:]

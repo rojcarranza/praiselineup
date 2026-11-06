@@ -31,6 +31,7 @@ struct TeamScreen: View {
     private var page: some View {
         ScrollView {
             VStack(spacing: PESpace.s5) {
+                PEGroupTitleLine().frame(maxWidth: .infinity, alignment: .leading)
                 PESegmentedControl(options: TeamSegment.allCases.map { PEOption(value: $0, label: $0.rawValue) }, selection: $segment)
                     .padding(.bottom, PESpace.s3)
                 switch segment {

@@ -38,6 +38,8 @@ struct PEToggleStyle: ToggleStyle {
 struct PEOption<Value: Hashable>: Identifiable {
     let value: Value
     let label: String
+    /// A group's icon, drawn in its colour before the label (Library's group chips, PLS-89).
+    var look: GroupLook?
     var id: Value { value }
 }
 
@@ -49,6 +51,17 @@ struct PESegmentedControl<Value: Hashable>: View {
 
     private func font(_ weight: Int) -> Font { PEFont.sans(weight, compact ? 13 : 14, relativeTo: .subheadline) }
 
+    @ViewBuilder private func optionLabel(_ o: PEOption<Value>, weight: Int) -> some View {
+        if let look = o.look {
+            HStack(spacing: PESpace.s2) {
+                PEGroupGlyph(icon: look.icon, size: 12, color: look.color.text)
+                Text(o.label).font(font(weight))
+            }
+        } else {
+            Text(o.label).font(font(weight))
+        }
+    }
+
     var body: some View {
         // The design sets one line of equal widths: at the default text size a long option ("Announcement" in a third of an
         // iPhone) shrinks a little instead of breaking. Larger text sizes give each option the room its label needs.
@@ -58,8 +71,8 @@ struct PESegmentedControl<Value: Hashable>: View {
                 Button { selection = o.value } label: {
                     // Every option holds the room of its selected weight, so picking one never changes how the row is laid out.
                     ZStack {
-                        Text(o.label).font(font(600)).hidden()
-                        Text(o.label).font(font(on ? 600 : 500))
+                        optionLabel(o, weight: 600).hidden()
+                        optionLabel(o, weight: on ? 600 : 500)
                     }
                     .lineLimit(typeSize <= .large ? 1 : nil).minimumScaleFactor(0.8)
                     .foregroundStyle(PEColor.textPrimary)
