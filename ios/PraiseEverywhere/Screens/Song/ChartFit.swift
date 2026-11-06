@@ -234,9 +234,11 @@ struct ChartFitter {
             let cells = BarRow.cells(of: bar)
             return cells.reduce(0) { $0 + cellWidth($1) } + CGFloat(cells.count - 1) * size * BarGrid.cellGap + 2 * size * BarGrid.padH
         }
+        // The printed count ("x2") is one more child of the same flow, and PEFlowLayout wraps past width + 0.5.
+        let extraWidth = row.extra.map { textWidth($0, "Figtree-Bold", size * 0.8, .body) }
         var rows = 1, x: CGFloat = 0
-        for w in widths {
-            if x > 0 && x + w > width { rows += 1; x = 0 }
+        for w in widths + (extraWidth.map { [$0] } ?? []) {
+            if x > 0 && x + w > width + 0.5 { rows += 1; x = 0 }
             x += w + size * BarGrid.gap
         }
         return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * 0.25
