@@ -60,4 +60,30 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(store.song("holy")?.bpm, 70)
         XCTAssertEqual(store.lineup.first { $0.id == "holy" }?.bpm, 70)
     }
+
+    /// Intent (PLS-61: drag songs to reorder, within a set and into another set): the drop rewrites the one saved list.
+    func testDroppingASongReordersItWithinAndAcrossSets() {
+        func make() -> Lineup {
+            Lineup(entries: [LineupEntry(songID: "a"), LineupEntry(songID: "b"), LineupEntry(songID: "c", set: 1), LineupEntry(songID: "d", set: 1)])
+        }
+        var l = make()
+        l.move("b", toSet: 0, of: 2, before: "a")
+        XCTAssertEqual(l.entries(inSet: 0, of: 2).map(\.songID), ["b", "a"])
+        l = make()
+        l.move("a", toSet: 1, of: 2, before: "d")
+        XCTAssertEqual(l.entries(inSet: 1, of: 2).map(\.songID), ["c", "a", "d"])
+        XCTAssertEqual(l.entries(inSet: 0, of: 2).map(\.songID), ["b"])
+        l = make()
+        l.move("a", toSet: 1, of: 2, before: nil)
+        XCTAssertEqual(l.entries(inSet: 1, of: 2).map(\.songID), ["c", "d", "a"])
+        XCTAssertEqual(l.entries.first { $0.songID == "a" }?.set, 1)
+        l = make()
+        l.move("c", toSet: 0, of: 2, before: nil)
+        XCTAssertEqual(l.entries(inSet: 0, of: 2).map(\.songID), ["a", "b", "c"])
+        XCTAssertNil(l.entries.first { $0.songID == "c" }?.set, "the first set is stored as nil")
+        l = make()
+        l.move("a", toSet: 0, of: 2, before: "a")
+        XCTAssertEqual(l, make(), "dropping a song on itself changes nothing")
+        XCTAssertEqual(make().place(of: "d", of: 2).map { [$0.index, $0.count] }, [1, 2])
+    }
 }

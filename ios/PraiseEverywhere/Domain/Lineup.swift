@@ -29,6 +29,30 @@ struct Lineup: Hashable, Codable {
         entries.filter { min($0.set ?? 0, max(count - 1, 0)) == index }
     }
 
+    /// Moves one song into a set, before another song of that set, or to the set's end when `before` is nil (a drag drop).
+    /// A song dropped on itself stays where it is. The first set is stored as nil.
+    mutating func move(_ songID: String, toSet set: Int, of count: Int, before target: String?) {
+        guard let from = entries.firstIndex(where: { $0.songID == songID }), target != songID else { return }
+        var moved = entries.remove(at: from)
+        moved.set = set == 0 ? nil : set
+        let last = max(count - 1, 0)
+        if let target, let at = entries.firstIndex(where: { $0.songID == target }) {
+            entries.insert(moved, at: at)
+        } else if let end = entries.lastIndex(where: { min($0.set ?? 0, last) == set }) {
+            entries.insert(moved, at: end + 1)
+        } else {
+            entries.append(moved)
+        }
+    }
+
+    /// Where a song sits in its set, 0-based, and how many songs the set has (for "1 of 4").
+    func place(of songID: String, of count: Int) -> (index: Int, count: Int)? {
+        guard let entry = entries.first(where: { $0.songID == songID }) else { return nil }
+        let inSet = entries(inSet: min(entry.set ?? 0, max(count - 1, 0)), of: count)
+        guard let index = inSet.firstIndex(where: { $0.songID == songID }) else { return nil }
+        return (index, inSet.count)
+    }
+
     /// The same entries set by set, so a song moved to another set takes its place there.
     func ordered(bySets count: Int) -> [LineupEntry] {
         (0..<max(count, 1)).flatMap { entries(inSet: $0, of: count) }

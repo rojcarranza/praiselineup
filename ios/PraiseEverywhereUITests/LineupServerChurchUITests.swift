@@ -232,8 +232,8 @@ final class LineupServerChurchUITests: XCTestCase {
         add("add-holy", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         waitForServer(session, "both songs") { $0.lineup.count == 2 }
-        wait(app.buttons["Move Holy, Holy, Holy up"], 10, "the second song's row is there")
-        app.buttons["Move Holy, Holy, Holy up"].tap()
+        wait(app.buttons["lineup-holy"], 10, "the second song's row is there")
+        app.buttons["lineup-holy"].press(forDuration: 1.0, thenDragTo: app.buttons["lineup-grace"], withVelocity: .slow, thenHoldForDuration: 0.5)
         waitForServer(session, "the new order") { $0.lineup.map(\.title) == ["Holy, Holy, Holy", "Amazing Grace"] }
         XCTAssertTrue(app.staticTexts["Holy, Holy, Holy"].frame.minY < app.staticTexts["Amazing Grace"].frame.minY, "the rows follow the server's order")
         shoot("5-two-songs-reordered")

@@ -209,7 +209,9 @@ final class EditorUITests: XCTestCase {
         grace.tap()
         XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 5))
         // Reorder: Come Thou Fount to the top.
-        app.buttons["Move Come Thou Fount up"].tap()
+        // Press and hold the song, then drag it above the first one (PLS-61: drag instead of the arrows).
+        let fountRow = element(app, "lineup-fount"), firstRow = element(app, "lineup-holy")
+        fountRow.press(forDuration: 1.0, thenDragTo: firstRow, withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssertTrue(element(app, "lineup-fount").frame.minY < element(app, "lineup-holy").frame.minY, "Come Thou Fount did not move above Holy, Holy, Holy")
         // This Sunday's tempo for Amazing Grace: 74, two steps up from its own 72.
         let graceRow = element(app, "lineup-grace")
