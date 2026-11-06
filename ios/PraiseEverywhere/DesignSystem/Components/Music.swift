@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: Chord chart
 
-/// Draws a parsed ChordPro chart (ChordKit) at one text size, in one or two columns, with every chord spelled by `display`.
+/// Draws a parsed ChordPro chart (ChordKit) at one text size, in one to three columns, with every chord spelled by `display`.
 /// A line too long for one row folds under itself between words, with every chord staying over its syllable (PEChartLineLayout).
 struct PEChordChart: View {
     var sections: [ChartSectionModel]
