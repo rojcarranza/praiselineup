@@ -14,6 +14,7 @@ struct StageView: View {
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(SpotifyPlayback.self) private var playback
+    @Environment(AppleMusicPlayback.self) private var appleMusic
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -93,7 +94,7 @@ struct StageView: View {
             .allowsHitTesting(false)
         }
         .onDisappear { if metronome.isPlaying { metronome.stop() } }
-        .onChange(of: session.index) { _, _ in restartClickIfPlaying(); playback.pause() }
+        .onChange(of: session.index) { _, _ in restartClickIfPlaying(); playback.pause(); appleMusic.pause() }
     }
 
     // MARK: Layout

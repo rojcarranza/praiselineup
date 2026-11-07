@@ -106,6 +106,7 @@ struct SettingsScreen: View {
                     .buttonStyle(PERowPressStyle())
                 }
                 SpotifySettingsGroup()
+                AppleMusicSettingsGroup()
                 if store.isSynced { syncGroup }
                 PEListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
                     if store.hasPlus {

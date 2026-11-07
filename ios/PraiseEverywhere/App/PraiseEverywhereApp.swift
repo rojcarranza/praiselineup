@@ -14,6 +14,8 @@ struct PraiseEverywhereApp: App {
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
     @State private var spotify: SpotifyAccount
     @State private var playback: SpotifyPlayback
+    /// Apple Music through MusicKit (PLS-64 piece three): the person's own Apple account, nothing of it stored or sent by this app.
+    @State private var appleMusic: AppleMusicPlayback
 
     init() {
         PENavigationAppearance.apply()
@@ -46,6 +48,13 @@ struct PraiseEverywhereApp: App {
             _spotify = State(initialValue: SpotifyAccount(storage: LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage()))
             _playback = State(initialValue: SpotifyPlayback())
         }
+        if LaunchState.current["appleMusic"] == "demo" {
+            let apple = AppleMusicPlayback(service: DemoAppleMusic())
+            if let id = LaunchRoute.current.songID { apple.showDemo(songID: id) }
+            _appleMusic = State(initialValue: apple)
+        } else {
+            _appleMusic = State(initialValue: AppleMusicPlayback())
+        }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
@@ -74,6 +83,7 @@ struct PraiseEverywhereApp: App {
                 .environment(calendar)
                 .environment(spotify)
                 .environment(playback)
+                .environment(appleMusic)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
         }

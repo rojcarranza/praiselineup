@@ -30,6 +30,7 @@ struct ListenSheet: View {
                 if spotify.isConnected {
                     connected
                 } else {
+                    AppleMusicListen(song: song, onClose: onClose)
                     anyone
                 }
             }
@@ -50,7 +51,7 @@ struct ListenSheet: View {
         } else {
             Text("Plays your saved recording of \(song.title) from your Spotify, with the chart still on screen.").peText(.callout, color: PEColor.textSecondary)
             if let track {
-                recordingRow(track)
+                RecordingRow(title: track.title, artist: track.artist)
             } else if let remembered {
                 Text(remembered.absoluteString).peText(.footnote, color: PEColor.textSecondary).lineLimit(1).truncationMode(.middle)
             }
@@ -70,7 +71,7 @@ struct ListenSheet: View {
         if let problem { Text(problem).peText(.footnote, color: PEColor.danger) }
         VStack(spacing: 0) {
             ForEach(results) { result in
-                Button { pick(result) } label: { recordingRow(result).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
+                Button { pick(result) } label: { RecordingRow(title: result.title, artist: result.artist).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
                     .buttonStyle(PERowPressStyle())
                     .accessibilityIdentifier("listen-result")
             }
@@ -78,14 +79,6 @@ struct ListenSheet: View {
         if !searching && results.isEmpty && problem == nil { Text("Nothing found for that title.").peText(.footnote, color: PEColor.textSecondary) }
         if choosing && playable { PEButton(title: "Keep the saved recording", variant: .plain, size: .sm) { choosing = false } }
         PEButton(title: "Open in Spotify", variant: .secondary, full: true) { openURL(openTarget) }.accessibilityIdentifier("listen-open")
-    }
-
-    private func recordingRow(_ t: SpotifyTrack) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t.title).peText(.body).lineLimit(1)
-            Text(t.artist).peText(.footnote, color: PEColor.textSecondary).lineLimit(1)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func startSearch() {
