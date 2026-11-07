@@ -16,4 +16,4 @@ gates:
   # the same for the unit tests).
   - name: pr-agent-review
     after: review
-    command: caffeinate -i -s python3 "$HOME/.no-mistakes/review-gate/review-gate.py"
+    command: sh -c 'caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 & python3 "$HOME/.no-mistakes/review-gate/review-gate.py"'
