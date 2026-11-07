@@ -494,7 +494,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 **Tools**
 
 15. **Own-audio player** (As today). Import a file; waveform with A and B loop handles; play and pause; key from -12 to +12 semitones; tempo from 50% to 150%; a note that the file stays on this device.
-16. **Tuner** (As today). Note name, a needle with cents sharp or flat, the guitar's six strings as a guide.
+16. **Tuner** (As today). Note name, a needle with cents sharp or flat, the word to Tighten or Loosen the peg, the guitar's six strings as a guide.
 17. **Metronome** (As today). Tempo with tap tempo, time signature, accent, count-in; this setlist's saved tempos.
 
 **Groups** (the fourth tab, named Groups, Band or Team, 7.2)

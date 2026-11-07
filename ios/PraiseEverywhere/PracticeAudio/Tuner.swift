@@ -1,8 +1,71 @@
 import AVFoundation
 import Observation
 
+/// What the tuner tells a person about the string they are tuning: which string, how many cents flat (negative) or
+/// sharp (positive) of that string's own pitch, and so which way to turn the peg. Cents are measured against the string,
+/// never the nearest semitone, so a low E 70 cents flat reads 70 flat (Tighten), not E♭ 30 sharp.
+struct StringReading: Equatable {
+    static let names = ["E", "A", "D", "G", "B", "E"]
+    static let octaves = [2, 2, 3, 3, 3, 4]
+    /// Standard tuning at A = 440 Hz, low E to high E.
+    static let frequencies = PitchReading.guitarStrings.map { 440 * pow(2, Double($0 - 69) / 12) }
+    /// Spoken names for the string buttons.
+    static let pegNames = ["low E", "A", "D", "G", "B", "high E"]
+
+    var string: Int
+    var cents: Double
+
+    init(string: Int, cents: Double) { self.string = string; self.cents = cents }
+
+    /// `lockedTo` is the string the person tapped; nil is Auto, which takes the string nearest in pitch.
+    init(frequency: Double, lockedTo: Int? = nil) {
+        let index = lockedTo ?? Self.nearestString(to: frequency)
+        self.init(string: index, cents: Self.cents(frequency, from: index))
+    }
+
+    static func cents(_ frequency: Double, from string: Int) -> Double { 1_200 * log2(frequency / frequencies[string]) }
+
+    static func nearestString(to frequency: Double) -> Int {
+        frequencies.indices.min { abs(cents(frequency, from: $0)) < abs(cents(frequency, from: $1)) } ?? 0
+    }
+
+    var name: String { Self.names[string] }
+    var octave: Int { Self.octaves[string] }
+    var isFlat: Bool { cents < 0 }
+    /// "Tighten" for a flat string, "Loosen" for a sharp one.
+    var instruction: String { isFlat ? "Tighten" : "Loosen" }
+    var centsText: String { "\(Int(abs(cents).rounded())) cents \(isFlat ? "flat" : "sharp")" }
+}
+
+/// In tune is not an instant: the reading has to stay inside the window for `hold` seconds, and once there it ends
+/// only past the window plus `margin` cents, so the words do not flicker at the edge.
+struct InTuneHold: Equatable {
+    var window = 4.0
+    var hold: TimeInterval = 0.5
+    var margin = 2.0
+    private(set) var isInTune = false
+    private var since: Date?
+
+    /// Feeds one reading (nil in silence) and returns whether the string is in tune now.
+    @discardableResult
+    mutating func update(cents: Double?, at now: Date) -> Bool {
+        guard let cents else { reset(); return false }
+        let off = abs(cents)
+        if isInTune {
+            if off > window + margin { reset() }
+        } else if off < window {
+            if let start = since { if now.timeIntervalSince(start) >= hold { isInTune = true } } else { since = now }
+        } else {
+            since = nil
+        }
+        return isInTune
+    }
+
+    mutating func reset() { isInTune = false; since = nil }
+}
+
 /// The guitar tuner (PRD 7.3 screen 16, tech spec 8): a microphone tap on an audio engine, YIN on every 2,048-sample
-/// window, the reading smoothed over the last three windows. It asks for the microphone only when `start()` runs,
+/// window, the reading steadied to the middle of the last five windows and measured against the string. It asks for the microphone only when `start()` runs,
 /// which the Tuner page calls when it opens, never at launch.
 @Observable @MainActor
 final class Tuner {
@@ -19,16 +82,31 @@ final class Tuner {
     private(set) var status: Status = .idle
     /// What is sounding now; nil in silence.
     private(set) var reading: PitchReading?
+    /// The string the person tapped to tune; nil is Auto.
+    private(set) var lockedString: Int?
+    /// What is sounding, against the string being tuned; nil in silence.
+    private(set) var target: StringReading?
+    /// Held inside the window for half a second (see `InTuneHold`).
+    private(set) var isInTune = false
+    /// Strings that reached in tune since the Tuner opened.
+    private(set) var tuned: Set<Int> = []
+    /// Counts each arrival in tune, for the haptic tap.
+    private(set) var inTuneCount = 0
+    /// The line VoiceOver reads, refreshed at most once a second.
+    private(set) var spoken = ""
 
     /// `-peState tuner=demo` shows the design's reading (A, 8 cents flat) without asking for the microphone: pictures and the audit.
-    static var demoReading: PitchReading? {
-        LaunchState.current["tuner"] == "demo" ? PitchReading(frequency: 110 * pow(2, -8.0 / 1_200)) : nil
+    static var demoTarget: StringReading? {
+        LaunchState.current["tuner"] == "demo" ? StringReading(string: 1, cents: -8) : nil
     }
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private let windows = WindowAccumulator()
-    @ObservationIgnored private var recent: [PitchReading] = []
+    @ObservationIgnored private var recent: [Double] = []
     @ObservationIgnored private var quietWindows = 0
+    @ObservationIgnored private var hold = InTuneHold()
+    @ObservationIgnored private var lastSpoken = Date.distantPast
+    @ObservationIgnored private var holdString: Int?
 
     init() {}
 
@@ -73,28 +151,75 @@ final class Tuner {
     }
 
     func stop() {
+        defer { clearSession() }
         guard status == .listening else { if status != .denied { status = .idle }; return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         status = .idle
-        reading = nil
-        recent = []
     }
 
-    /// Smooths the display: the newest three readings on the same note are averaged, three quiet windows clear it.
-    func ingest(_ new: PitchReading?) {
+    #if DEBUG
+    /// Lets unit tests feed readings without the microphone.
+    func markListeningForTests() { status = .listening }
+    #endif
+
+    /// Tapping a string locks the tuner to it until `useAuto()`.
+    func lock(to string: Int) {
+        guard lockedString != string else { return }
+        lockedString = string
+        recent = []
+        restart()
+    }
+
+    func useAuto() {
+        guard lockedString != nil else { return }
+        lockedString = nil
+        recent = []
+        restart()
+    }
+
+    /// Steadies the display: the middle of the last five readings, so one stray window does not move it. A reading far
+    /// from the middle (a different string plucked) starts afresh. Three quiet windows clear it. `now` is injectable for tests.
+    func ingest(_ new: PitchReading?, at now: Date = .now) {
         guard status == .listening else { return }
         guard let new else {
             quietWindows += 1
-            if quietWindows >= 3 { reading = nil; recent = [] }
+            if quietWindows >= 3 { restart() }
             return
         }
         quietWindows = 0
-        if let last = recent.last, last.midi != new.midi { recent = [] }
-        recent = Array((recent + [new]).suffix(3))
-        let mean = recent.map(\.frequency).reduce(0, +) / Double(recent.count)
-        reading = PitchReading(frequency: mean)
+        if let middle = Self.median(recent), abs(1_200 * log2(new.frequency / middle)) > 200 { recent = [] }
+        recent = Array((recent + [new.frequency]).suffix(5))
+        let frequency = Self.median(recent) ?? new.frequency
+        reading = PitchReading(frequency: frequency)
+        let target = StringReading(frequency: frequency, lockedTo: lockedString)
+        if holdString != target.string { hold.reset(); holdString = target.string }
+        let wasInTune = hold.isInTune
+        isInTune = hold.update(cents: target.cents, at: now)
+        self.target = target
+        if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
+        if now.timeIntervalSince(lastSpoken) >= 1 {
+            lastSpoken = now
+            spoken = isInTune ? "\(StringReading.pegNames[target.string]) string, in tune" : "\(StringReading.pegNames[target.string]) string, \(target.instruction.lowercased()), \(target.centsText)"
+        }
+    }
+
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        return values.sorted()[values.count / 2]
+    }
+
+    /// Back to listening for a string: no reading, no hold.
+    private func restart() {
+        reading = nil; target = nil; recent = []; quietWindows = 0
+        hold.reset(); holdString = nil; isInTune = false
+        lastSpoken = .distantPast; spoken = ""
+    }
+
+    /// Leaving the Tuner forgets the check marks and the lock.
+    private func clearSession() {
+        restart(); tuned = []; lockedString = nil
     }
 }
 

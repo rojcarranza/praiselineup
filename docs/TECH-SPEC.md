@@ -171,7 +171,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 **Tuner**
 
-- Microphone input tap at 44.1 or 48 kHz, YIN pitch detection on 2,048-sample windows, nearest note and cents.
+- Microphone input tap at 44.1 or 48 kHz, YIN pitch detection on 2,048-sample windows, measured against the string (Tighten or Loosen).
 - Asks for microphone permission only when the tuner first opens.
 
 **Own-audio player**

@@ -22,23 +22,29 @@ final class TunerUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Microphone is off"].waitForExistence(timeout: 3), "saying no leaves the page explaining itself")
             XCTAssertTrue(app.buttons["Open Settings"].exists)
         } else {
-            let status = app.staticTexts["tuner-status"]
+            let status = app.descendants(matching: .any)["tuner-status"]
             XCTAssertTrue(status.waitForExistence(timeout: 5))
-            XCTAssertTrue(app.staticTexts["Microphone is off"].exists || status.label == "Listening" || status.label.hasSuffix("tune") || status.label.hasSuffix("flat") || status.label.hasSuffix("sharp"), "the page shows where it stands: \(status.label)")
+            XCTAssertTrue(app.staticTexts["Microphone is off"].exists || status.label == "Play a string" || status.label.contains("string,"), "the page shows where it stands: \(status.label)")
         }
         app.buttons["Metronome"].tap()
         XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 3), "leaving the tuner returns to the metronome")
     }
 
-    /// The design's reading, shown without the microphone (`tuner=demo`): A, 8 cents flat, the A string lit.
-    func testDemoReadingDrawsTheNoteNeedleAndString() {
+    /// The plan's reading, shown without the microphone (`tuner=demo`): the A string 8 cents flat, so the words say Tighten.
+    func testDemoReadingSaysWhichWayToTurnAndLocksOnTap() {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", "tools-tuner", "-peResetStore", "-peState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["tuner-note"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["tuner-note"].label, "A2")
-        XCTAssertEqual(app.staticTexts["tuner-status"].label, "8 cents flat")
-        // The six string chips read as one element: "Nearest string A".
-        XCTAssertTrue(app.otherElements["Nearest string A"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any)["tuner-note"].label, "A2")
+        XCTAssertTrue(app.staticTexts["Tighten"].exists, "a flat string says Tighten")
+        XCTAssertTrue(app.staticTexts["8 cents flat"].exists)
+        XCTAssertEqual(app.descendants(matching: .any)["tuner-status"].label, "A string, tighten, 8 cents flat")
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On")
+        app.buttons["tuner-string-0"].tap()
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Off", "tapping a string locks it")
+        XCTAssertEqual(app.buttons["tuner-string-0"].value as? String, "Locked")
+        app.buttons["tuner-auto"].tap()
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On")
     }
 }
