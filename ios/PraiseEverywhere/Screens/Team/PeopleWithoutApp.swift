@@ -99,7 +99,7 @@ private struct EditPersonSheet: View {
                     PEButton(title: "Save name", variant: .secondary, size: .sm) {
                         Task { if await account.rename(person, to: trimmed) { done() } }
                     }
-                    .disabled(trimmed.isEmpty || trimmed == person.displayName || !store.canAddPerson(trimmed) || account.busy)
+                    .disabled(trimmed.isEmpty || trimmed == person.displayName || !store.canAddPerson(trimmed, excluding: person.displayName) || account.busy)
                 }
                 if !members.isEmpty {
                     VStack(alignment: .leading, spacing: PESpace.s4) {

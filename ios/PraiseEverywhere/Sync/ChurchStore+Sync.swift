@@ -93,9 +93,13 @@ extension ChurchStore {
     var peopleWithoutApp: [PersonDTO] { state.peopleWithoutApp }
 
     /// Whether this name can go to a new person: it is not empty and no member or other person has it.
-    func canAddPerson(_ name: String) -> Bool {
+    func canAddPerson(_ name: String, excluding: String? = nil) -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !name.isEmpty && name.count <= 80 && !assignablePeople.contains { $0.lowercased() == name.lowercased() }
+        let nameLower = name.lowercased()
+        let excludingLower = excluding?.lowercased()
+        return !name.isEmpty && name.count <= 80 && !assignablePeople.contains {
+            $0.lowercased() == nameLower && $0.lowercased() != excludingLower
+        }
     }
 
     func applyPerson(_ dto: PersonDTO, renamedFrom old: String? = nil) {
