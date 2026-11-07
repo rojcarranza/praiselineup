@@ -36,12 +36,19 @@ final class EditorUITests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) is not reachable")
     }
 
-    /// Swipes the page down until the whole element sits below the navigation bar. An element only partly scrolled into view under
+    /// Swipes the page until the whole element sits below the navigation bar. An element only partly scrolled into view under
     /// the bar already counts as hittable, and a tap at its visible centre lands on the bar, so the field never takes the keys (issue #51).
     private func revealBelowTheBar(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
         let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(bar.exists, "navigation bar does not exist")
         let clear = { element.isHittable && element.frame.minY >= bar.frame.maxY }
-        for _ in 0..<swipes where !clear() { app.swipeDown() }
+        for _ in 0..<swipes where !clear() {
+            if element.exists && !element.isHittable {
+                app.swipeUp()
+            } else {
+                app.swipeDown()
+            }
+        }
         XCTAssertTrue(clear(), "\(element) is still under the navigation bar")
     }
 
