@@ -170,8 +170,8 @@ final class ChartEditUITests: XCTestCase {
         XCTAssertTrue(slash.waitForNonExistence(timeout: 5), "the chord was not removed")
         XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change")
 
-        // Add a chord here: Dsus4 typed over "falls".
-        app.staticTexts["falls"].firstMatch.tap()
+        // Add a chord here: Dsus4 typed over "falls", which VoiceOver reads with the chord it is under.
+        app.staticTexts["falls, under G"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Add a chord here"].waitForExistence(timeout: 5), "the word's menu did not open")
         XCTAssertTrue(app.buttons["Edit the word"].exists)
         app.buttons["Add a chord here"].tap()
