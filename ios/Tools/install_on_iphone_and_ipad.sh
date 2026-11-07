@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Praise Everywhere from the latest main on GitHub once, then installs and opens it on your iPhone and your iPad at the same time:
+# Builds Play Skillfully from the latest main on GitHub once, then installs and opens it on your iPhone and your iPad at the same time:
 # ios/Tools/install_on_iphone_and_ipad.sh [--phone <name or id>] [--ipad <name or id>] [--this-copy]
 #
 # It finds the phone as install_on_iphone.sh does and the iPad as install_on_ipad.sh does, with the same choices: --phone and --ipad pick one by its name
@@ -40,6 +40,6 @@ ipad_job=$!
 not_done=
 wait "$phone_job" || not_done=$phone_name
 wait "$ipad_job" || not_done=${not_done:+$not_done and }$ipad_name
-[ -z "$not_done" ] || fail "Praise Everywhere did not finish on $not_done. What to do is above." \
-	"To try one again alone, run ios/Tools/install_on_iphone.sh or ios/Tools/install_on_ipad.sh."
-say "Praise Everywhere is open on $phone_name and $ipad_name."
+[ -z "$not_done" ] || fail "Play Skillfully did not finish on $not_done. What to do is above." \
+  "To try one again alone, run ios/Tools/install_on_iphone.sh or ios/Tools/install_on_ipad.sh."
+say "Play Skillfully is open on $phone_name and $ipad_name."
