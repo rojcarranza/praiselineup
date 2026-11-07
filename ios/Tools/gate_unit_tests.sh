@@ -4,7 +4,14 @@
 # The unit tests run inside the app. On a simulator another run uses at the same time, that run's own app can come to the front and leave
 # this one in the background, where ScreenAwakeTests rightly finds auto-lock back on. So each run copies `PE-gate iPhone 18 Pro`, which
 # make_gate_simulator.sh makes once with its test purchases readied, runs the tests on the copy and deletes the copy at the end.
+#
+# A run that starts while the Mac sleeps runs in a dark wake, the short wake the Mac takes for background work. The idle-sleep assertion
+# xcodebuild holds while it tests does not keep a dark wake going, so the Mac kept going back to sleep and the tests took over an hour.
+# So the run holds a system-sleep assertion (-s, which macOS honours only on power; -i keeps idle sleep away on battery) until it ends,
+# for two hours at most, so a run that hangs cannot keep the Mac awake all night.
 set -u
+
+caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 &
 
 cd "$(dirname "$0")/../.." || exit 1
 sh ios/Tools/make_gate_simulator.sh || exit 1

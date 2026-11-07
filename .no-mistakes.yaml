@@ -11,6 +11,9 @@ commands:
   # to the front: ScreenAwakeTests then finds this app in the background.
   test: sh ios/Tools/gate_unit_tests.sh
 gates:
+  # caffeinate keeps the Mac awake while the review runs, so a run that starts
+  # while the Mac sleeps does not wait out each sleep (gate_unit_tests.sh does
+  # the same for the unit tests).
   - name: pr-agent-review
     after: review
-    command: python3 "$HOME/.no-mistakes/review-gate/review-gate.py"
+    command: sh -c 'caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 & python3 "$HOME/.no-mistakes/review-gate/review-gate.py"'
