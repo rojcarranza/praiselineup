@@ -429,6 +429,9 @@ final class FirstRunUITests: XCTestCase {
             let card = app.descendants(matching: .any)["service-\(sundayID.uppercased())"].firstMatch
             XCTAssertTrue(card.waitForExistence(timeout: 10), "the Sunday is on the Schedule")
             let button = card.buttons["Can't make it? Tell \(who)"]
+            // Only the next date shows whole; a folded row opens on a tap.
+            if !button.exists { card.tap() }
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "the opened Sunday has no Can't make it button")
             XCTAssertTrue(button.exists, "the button names \(who)")
             button.tap()
             let alert = app.alerts["Can't make it?"]

@@ -57,6 +57,7 @@ final class SundayStageScreenshots: XCTestCase {
             app.launch()
             let landmark = shot.route == "stage" ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
             _ = landmark.waitForExistence(timeout: 10)
+            if shot.name == "schedule-assign" { app.buttons["service-n15"].tap() }
             if let tap = shot.tap { app.descendants(matching: .any)[tap].firstMatch.tap() }
             Thread.sleep(forTimeInterval: shot.delay)
             let png = XCUIScreen.main.screenshot().pngRepresentation
