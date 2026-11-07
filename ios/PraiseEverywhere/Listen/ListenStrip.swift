@@ -8,6 +8,7 @@ struct ListenStrip: View {
     @Environment(AppleMusicPlayback.self) private var apple
     @Environment(\.openURL) private var openURL
     @State private var scrubbing: Double?
+    private let store = RememberedRecordings()
 
     /// What plays for this song: the Spotify app's recording or Apple Music's, with the controls that reach it.
     private struct Now {
@@ -22,7 +23,7 @@ struct ListenStrip: View {
             return Now(state: state, toggle: playback.toggle, seek: { playback.seek(to: $0) }, openLink: SpotifyListen.parse(state.uri))
         }
         if let state = apple.state, apple.songID == song.id {
-            return Now(state: state, toggle: apple.toggle, seek: { apple.seek(to: $0) }, openLink: SpotifyListen.url(title: song.title, remembered: nil))
+            return Now(state: state, toggle: apple.toggle, seek: { apple.seek(to: $0) }, openLink: SpotifyListen.url(title: song.title, remembered: store.track(for: song.id)?.link ?? store.link(for: song.id)))
         }
         return nil
     }
