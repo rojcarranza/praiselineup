@@ -68,6 +68,8 @@
 	<string>Scan a chord sheet uses the camera to read a paper chord sheet into a song. The pictures are read on this phone and never kept or sent anywhere.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Play Skillfully adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Play Skillfully plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library.</string>
 	<key>PESpotifyClientID</key>
 	<string>$(PE_SPOTIFY_CLIENT_ID)</string>
 	<key>CFBundleURLTypes</key>

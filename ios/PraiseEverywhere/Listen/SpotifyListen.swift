@@ -66,6 +66,17 @@ struct RememberedRecordings {
         return "spotify:track:\(parts[2])"
     }
 
+    private func appleKey(_ songID: String) -> String { "appleMusicTrack.\(songID)" }
+
+    /// The Apple Music recording this device picked for the song, if any (one pick per service).
+    func appleTrack(for songID: String) -> AppleMusicTrack? {
+        defaults.data(forKey: appleKey(songID)).flatMap { try? JSONDecoder().decode(AppleMusicTrack.self, from: $0) }
+    }
+
+    func setAppleTrack(_ track: AppleMusicTrack?, for songID: String) {
+        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: appleKey(songID)) } else { defaults.removeObject(forKey: appleKey(songID)) }
+    }
+
     func set(_ url: URL?, for songID: String) {
         if let url { defaults.set(url.absoluteString, forKey: key(songID)) } else { defaults.removeObject(forKey: key(songID)) }
     }
