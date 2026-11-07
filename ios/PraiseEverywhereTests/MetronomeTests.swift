@@ -1,5 +1,6 @@
 import XCTest
 import AVFoundation
+import AudioToolbox
 @testable import PraiseEverywhere
 
 final class MetronomeTests: XCTestCase {
@@ -92,6 +93,20 @@ final class MetronomeTests: XCTestCase {
         XCTAssertEqual(changed.beat(atSampleTime: onsets[anchor + 1])?.beatInBar, (anchor + 1) % 4)
     }
 
+    // Intent: the bug behind the tempo-change test's rare failure on a busy machine, where one click came 1,085 samples
+    // late with only its tail heard: a player node takes each buffer in on a queue of its own, so the rig must not render
+    // a hit's block before the node has it. Beat 0 here is handed over just before the block it falls in.
+    func testAHitHandedOverJustBeforeItsBlockSoundsOnItsSample() throws {
+        let rig = try OfflineClick(sampleRate: sampleRate)
+        let schedule = ClickSchedule(bpm: 120, beatsPerBar: 4, countInBars: 0, sampleRate: sampleRate, startSampleTime: 1_000)
+        try rig.start(schedule)
+        try rig.render(seconds: 2)
+        XCTAssertEqual(rig.onsets.count, 4, "onsets \(rig.onsets)")
+        for (index, onset) in rig.onsets.enumerated() {
+            XCTAssertEqual(onset, schedule.sampleTime(ofBeat: index), accuracy: oneMillisecond, "beat \(index)")
+        }
+    }
+
     // Intent: tap tempo as in the design kit: taps within 2.5 s, the last five, bpm from their average interval,
     // clamped to 30...250; a single tap only starts the window.
     func testTapTempoAveragesRecentTaps() {
@@ -157,6 +172,12 @@ final class MetronomeTests: XCTestCase {
 
 /// Renders the click offline, block by block, scheduling one lookahead ahead before every block as the live engine
 /// does, and finds every click onset: the first sample over a small threshold after at least 10 ms under it.
+///
+/// A player node hands each buffer it is given to its audio unit on a queue of its own, in real time, and a unit that
+/// gets a buffer after its sample has rendered plays it from the next block, without its start. Live, the lookahead is
+/// 0.35 s of real time, far more than the queue needs. Offline, 0.35 s of audio renders in well under a millisecond, so
+/// on a busy machine a click could reach its unit late. Before every block the rig waits until the units have taken
+/// every hit the player has handed over.
 final class OfflineClick {
     let engine = AVAudioEngine()
     let player: ClickPlayer
@@ -171,6 +192,7 @@ final class OfflineClick {
     /// The left channel of everything rendered, when asked to keep it.
     private(set) var samples: [Float] = []
     private let keepsSamples: Bool
+    private let taken = TakenHits()
 
     init(sampleRate: Double, blockFrames: AVAudioFrameCount = 4_096, keepsSamples: Bool = false) throws {
         self.keepsSamples = keepsSamples
@@ -179,11 +201,14 @@ final class OfflineClick {
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: blockFrames)
         player = try ClickPlayer(engine: engine, sampleRate: sampleRate)
+        for node in player.nodes { try taken.listen(to: node) }
         block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: blockFrames))
         quietFrames = Int(sampleRate * 0.01)
         quietRun = quietFrames
         try engine.start()
     }
+
+    deinit { taken.stopListening() }
 
     func start(_ schedule: ClickSchedule) throws { try player.start(schedule: schedule) }
 
@@ -192,6 +217,7 @@ final class OfflineClick {
         let lookahead = Int64(ClickPlayer.lookahead * sampleRate)
         while renderedFrames < target {
             player.scheduleBeats(until: renderedFrames + lookahead)
+            try taken.wait(for: player.hitsHandedOver)
             let frames = min(blockFrames, AVAudioFrameCount(target - renderedFrames))
             let status = try engine.renderOffline(frames, to: block)
             guard status == .success else { throw RenderError.status(status) }
@@ -213,5 +239,47 @@ final class OfflineClick {
         }
     }
 
-    enum RenderError: Error { case status(AVAudioEngineManualRenderingStatus) }
+    enum RenderError: Error {
+        case status(AVAudioEngineManualRenderingStatus)
+        /// The player's audio units had not taken every hit handed over within 10 seconds.
+        case hitsNotTaken(handedOver: Int, taken: Int)
+    }
+}
+
+/// Counts the hits the player nodes' audio units have taken in. A unit says so for every slice it is given
+/// (`kAudioUnitProperty_ScheduleAudioSlice`), on its node's own queue, once the slice is in place for its render.
+final class TakenHits {
+    private let arrived = DispatchSemaphore(value: 0)
+    private var taken = 0
+    private var units: [AudioUnit] = []
+    private static let listener: AudioUnitPropertyListenerProc = { context, _, _, _, _ in
+        Unmanaged<TakenHits>.fromOpaque(context).takeUnretainedValue().arrived.signal()
+    }
+
+    func listen(to node: AVAudioPlayerNode) throws {
+        let bridge = try XCTUnwrap(node.auAudioUnit as? AUAudioUnitV2Bridge, "the player node's audio unit is not a version 2 unit")
+        let status = AudioUnitAddPropertyListener(bridge.audioUnit, kAudioUnitProperty_ScheduleAudioSlice, Self.listener,
+                                                  Unmanaged.passUnretained(self).toOpaque())
+        XCTAssertEqual(status, noErr, "listening for the slices a player node's unit takes")
+        units.append(bridge.audioUnit)
+    }
+
+    func stopListening() {
+        for unit in units {
+            AudioUnitRemovePropertyListenerWithUserData(unit, kAudioUnitProperty_ScheduleAudioSlice, Self.listener,
+                                                        Unmanaged.passUnretained(self).toOpaque())
+        }
+        units = []
+    }
+
+    /// Returns once the units have taken `handedOver` hits in all. The wait is on the system's uptime clock, which stops
+    /// while the computer sleeps, so a sleep cannot use up the 10 seconds.
+    func wait(for handedOver: Int) throws {
+        while taken < handedOver {
+            guard arrived.wait(timeout: .now() + 10) == .success else {
+                throw OfflineClick.RenderError.hitsNotTaken(handedOver: handedOver, taken: taken)
+            }
+            taken += 1
+        }
+    }
 }
