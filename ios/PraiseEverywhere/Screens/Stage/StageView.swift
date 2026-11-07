@@ -67,7 +67,7 @@ struct StageView: View {
 
     /// The smallest stage text is 14 pt for every part, so a song takes as few pages as possible; the fit grows it from there.
     private var stageSize: CGFloat { max(14, CGFloat(settings.smallestTextSize)) }
-    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.collapsingRepeats }
+    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.anchoredToChart }
     private var maxColumns: Int { drums ? 1 : wide ? 3 : 2 }
 
     var body: some View {
@@ -313,7 +313,9 @@ struct StageView: View {
     private func chartPage(_ song: Song) -> some View {
         let page = layout.pages.indices.contains(session.page) ? layout.pages[session.page] : [[]]
         return PEChordChart(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
-                            size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [], beatsPerBar: song.beatsPerBar)
+                            size: layout.size, columns: max(page.count, 1), columnsContent: page, credits: [], beatsPerBar: song.beatsPerBar, reportsInkFrames: true)
+            // Drawings show here but cannot be drawn: touches and pedals turn the page.
+            .inkLayer(songID: song.id, key: store.prefs(song.id).key ?? song.key, capo: store.prefs(song.id).capo, lyricsOnly: part != .chords, unit: layout.size, draws: false, editable: false)
     }
 
     private func chart(_ song: Song) -> some View {

@@ -174,7 +174,7 @@ struct ChartFitter {
                 var trial = head; trial.lines.append(line)
                 let th = sectionHeight(trial, size: size, width: width)
                 if th > room, !head.lines.isEmpty || !column.isEmpty { break }
-                head = trial; headHeight = th; tailPart.lines.removeFirst()
+                head = trial; headHeight = th; tailPart.lines.removeFirst(); tailPart.lineOffset += 1
                 if th > room { break }
             }
             if head.lines.isEmpty {

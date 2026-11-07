@@ -19,6 +19,8 @@ struct PEChordChart: View {
     var onChordTap: ((String) -> Void)?
     /// How many beats a bar row without bar lines is cut at: the song's time signature.
     var beatsPerBar = 4
+    /// Report where every chord-and-syllable piece stands (InkFramesKey), for the ink drawn on the chart to attach to.
+    var reportsInkFrames = false
 
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
@@ -61,7 +63,7 @@ struct PEChordChart: View {
                     Text(ChartSectionModel.againText(again, count: s.repeatCount)).font(PEFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PEColor.textSecondary)
                 }
             } else {
-                ForEach(Array(s.lines.enumerated()), id: \.offset) { _, line in lineView(line) }
+                ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0)) }
             }
         }
     }
@@ -71,12 +73,12 @@ struct PEChordChart: View {
             .padding(.horizontal, 8).padding(.vertical, 1).background(PEColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
-    @ViewBuilder private func lineView(_ line: ChartLineModel) -> some View {
+    @ViewBuilder private func lineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         if let row = BarRow(line, beatsPerBar: beatsPerBar) {
             // A bar row has no lyric to sit over: it is chords on their beats, and a lyrics-only chart leaves it out.
-            if !lyricsOnly { barRowView(row) }
+            if !lyricsOnly { barRowView(row).inkFrame(anchor, reports: reportsInkFrames) }
         } else {
-            textLineView(line)
+            textLineView(line, at: anchor)
         }
     }
 
@@ -98,12 +100,12 @@ struct PEChordChart: View {
         .padding(.bottom, size * ChartSpacing.underChord)
     }
 
-    private func textLineView(_ line: ChartLineModel) -> some View {
+    private func textLineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         let hasChords = !lyricsOnly && line.hasChords
         return ViewThatFits(in: .horizontal) {
             // On one row each segment stays whole under its chord.
             PEFlowLayout(alignment: .bottom, spacing: 0) {
-                ForEach(Array(line.segments.enumerated()), id: \.offset) { _, seg in
+                ForEach(Array(line.segments.enumerated()), id: \.offset) { index, seg in
                     readAsText(chord: seg.chord, text: seg.text, hasChords: hasChords) {
                         VStack(alignment: .leading, spacing: 0) {
                             if hasChords { chordView(seg.chord) }
@@ -111,23 +113,25 @@ struct PEChordChart: View {
                         }
                         .fixedSize()
                     }
+                    .inkFrame(anchor.segment(index), reports: reportsInkFrames)
                 }
                 if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
             }
             // Too long for one row: the same line word by word, which can break between words.
-            wrappedLine(line, hasChords: hasChords)
+            wrappedLine(line, hasChords: hasChords, at: anchor)
         }
         .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
     }
 
-    private func wrappedLine(_ line: ChartLineModel, hasChords: Bool) -> some View {
+    private func wrappedLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
         let pieces = line.pieces(showingChords: hasChords)
         return PEChartLineLayout(pieces: pieces) {
             ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
-                if piece.chord != nil { chordView(piece.chord).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true) }
+                if piece.chord != nil { chordView(piece.chord).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true).inkFrame(anchor.segment(piece.segment), reports: reportsInkFrames) }
                 readAsText(chord: piece.chord, text: piece.text, hasChords: hasChords) {
                     lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
                 }
+                .inkFrame(anchor.segment(piece.segment), reports: reportsInkFrames && piece.chord == nil)
             }
             if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
         }
@@ -832,5 +836,24 @@ struct PEReadyCheck: View {
         .peAnimation(PEMotion.spring, value: ready)
         .accessibilityLabel(showsLabel ? (ready ? "Ready" : "Mark ready") : "Ready for Sunday")
         .accessibilityAddTraits(ready ? .isSelected : [])
+    }
+}
+
+/// Where each chord-and-syllable piece of the chart stands, reported up to whoever draws ink over it. A segment cut over several rows keeps
+/// the first frame reported (its chord, then its first word).
+struct InkFramesKey: PreferenceKey {
+    static let defaultValue: [InkAnchor: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [InkAnchor: Anchor<CGRect>], nextValue: () -> [InkAnchor: Anchor<CGRect>]) {
+        value.merge(nextValue()) { first, _ in first }
+    }
+}
+
+extension InkAnchor {
+    func segment(_ index: Int) -> InkAnchor { InkAnchor(section: section, line: line, segment: index) }
+}
+
+extension View {
+    @ViewBuilder func inkFrame(_ anchor: InkAnchor, reports: Bool) -> some View {
+        if reports { anchorPreference(key: InkFramesKey.self, value: .bounds) { [anchor: $0] } } else { self }
     }
 }

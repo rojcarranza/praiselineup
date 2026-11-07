@@ -216,6 +216,13 @@ Song chart, practice song and stage mode share one toolbar.
   - Notes show beside their line in a different colour from chords and lyrics.
   - A **Notes** switch in the toolbar hides every note in one tap, and shows them again.
   - Who sees a note is open question Q17. The draft uses the recommended answer: notes are private, and a leader can share a note with the team on a setlist song.
+- **Drawn notes** (owner's request: mark chord changes on the chart by hand during practice, as on a printed sheet).
+  - Apple Pencil draws on the chart at once; a finger draws after tapping Draw in the song page's top bar, which also shows Apple's pen, marker, eraser, lasso, undo and colours. Draw again puts the tools away.
+  - Ink sticks to the chord or word it was drawn over, so it follows its word when the text size, columns, Fit or screen change the layout. Ink takes no room in the fit.
+  - A drawing belongs to the key, capo and view (chords or lyrics only) it was drawn in. In another key the chart shows a "Drawn in G · back to G" badge that returns in one tap.
+  - The Show notes switch hides drawings with the typed notes, and shows them again; Draw brings them up to draw on meanwhile.
+  - Stage mode shows drawings and never draws, so taps and pedals still turn pages.
+  - Drawings stay on the device for now. Following the person to their other devices, and a leader sharing one with the team on a setlist song (Q17's rule), comes with the sync piece.
 - **Diagram strip.** An optional strip above the chart shows every chord in the song.
 - **Nashville numbers and text size** stay in the toolbar.
 - **Who sees a change** (assumption 13):
