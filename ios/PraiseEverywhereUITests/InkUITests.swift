@@ -107,7 +107,11 @@ final class InkUITests: XCTestCase {
         app.buttons["Display"].firstMatch.tap()
         let share = app.switches["Share drawing with the team"]
         XCTAssertTrue(share.waitForExistence(timeout: 5), "the leader has no Share drawing switch on a lineup song")
-        app.staticTexts["Fit to screen"].swipeUp()  // the row is the sheet's last: bring it whole into view
+        // The row is the sheet's last and the sheet opens at its medium height: drag the sheet up to its full height so the row shows whole.
+        let close = app.buttons["Close"].firstMatch
+        close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+        let hint = app.staticTexts["Everyone playing this Sunday sees it"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 5) && hint.isHittable, "the sheet did not open to its full height")
         shot(app, "ink-share-switch")
         share.tap()
         app.buttons["Close"].tap()
