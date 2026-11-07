@@ -21,7 +21,7 @@ struct ListenSheet: View {
     @State private var searchTask: Task<Void, Never>?
     private let store = RememberedRecordings()
 
-    private var openTarget: URL { SpotifyListen.url(title: song.title, remembered: remembered ?? track?.link) }
+    private var openTarget: URL { SpotifyListen.url(title: song.title, remembered: track?.link ?? remembered) }
     private var playable: Bool { store.playableURI(for: song.id) != nil }
 
     var body: some View {

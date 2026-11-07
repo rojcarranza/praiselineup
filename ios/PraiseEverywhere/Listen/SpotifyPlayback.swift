@@ -160,6 +160,8 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
         guard url.scheme == SpotifyRequests.callbackScheme else { return false }
         guard let remote, let params = remote.authorizationParameters(from: url), let access = params[SPTAppRemoteAccessTokenKey] else { return false }
         remote.connectionParameters.accessToken = access
+        // The wake round trip is done: a second failure ends in an error instead of waking Spotify again.
+        pendingURI = nil
         remote.connect()
         return true
     }
