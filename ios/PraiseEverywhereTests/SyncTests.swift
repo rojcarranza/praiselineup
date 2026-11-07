@@ -823,6 +823,21 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(store.thisSunday.id, SampleChurch.schedule[0].id)
         XCTAssertEqual(store.lineup.count, 5)
     }
+
+    func testCaseOnlyRenameOfAPersonIsAllowedWhenExcludingTheirCurrentName() async {
+        let (store, account, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums"])
+        // Before the fix: canAddPerson("Maya Keys", excluding: "maya keys") would return false because
+        // both lowercase to "maya keys", and the duplicate check would reject it.
+        // After the fix: canAddPerson checks $0.lowercased() != excludingLower to exclude the old name.
+        // So renaming "maya keys" to "Maya Keys" (case-only) is allowed.
+        XCTAssertTrue(store.canAddPerson("Maya Keys", excluding: "maya keys"), "case-only rename to capitalized should be allowed when excluding the old lowercase version")
+        XCTAssertTrue(store.canAddPerson("MAYA KEYS", excluding: "maya keys"), "case-only rename to uppercase should be allowed when excluding the old lowercase version")
+        // Without the excluding parameter, the name is blocked because it matches an existing person.
+        XCTAssertFalse(store.canAddPerson("Maya Keys"), "name matching existing person should be blocked when not excluding")
+        XCTAssertFalse(store.canAddPerson("Sam Drums"), "name of existing person should be blocked")
+    }
 }
 
 /// The server's answer to a song's save, in the live server's shape: the body it was sent, stored under its own id.
