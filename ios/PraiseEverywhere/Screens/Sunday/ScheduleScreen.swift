@@ -24,6 +24,8 @@ struct ScheduleList: View {
     @State private var removing: Service?
     @State private var cantMakeIt: Service?
     @State private var planning = false
+    /// The dates shown whole. Until the leader or a member opens or folds one, only the next date is (PLS-82).
+    @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
     @State private var planned: Service?
 
@@ -34,7 +36,7 @@ struct ScheduleList: View {
             // Add service goes under the month where they do not fit on one line, since beside it a word broke to share the width (PREB-54).
             PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
                 Text(store.words.isBand ? "\(services.count) date\(services.count == 1 ? "" : "s") · you play on \(mineCount)"
-                     : "\(services.first?.monthName ?? "") · you serve \(mineCount) of \(services.count)")
+                     : "You serve \(mineCount) of \(services.count)")
                     .font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 if store.isLeader, store.words.isBand {
@@ -53,8 +55,19 @@ struct ScheduleList: View {
                     }
                 }
             } else {
-                ForEach(services) { service in
-                    ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service })
+                let openIDs = opened ?? Set(services.first.map { [$0.id] } ?? [])
+                ForEach(monthGroups(services), id: \.id) { group in
+                    VStack(alignment: .leading, spacing: PESpace.s3) {
+                        Text(group.title).peText(.overline, color: PEColor.textSecondary).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+                        ForEach(group.services) { service in
+                            let toggle = { withAnimation(PEMotion.easeOutFast) { var ids = openIDs; if !ids.insert(service.id).inserted { ids.remove(service.id) }; opened = ids } }
+                            if openIDs.contains(service.id) {
+                                ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service }, onFold: toggle)
+                            } else {
+                                ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -78,12 +91,73 @@ struct ScheduleList: View {
     }
 }
 
+/// The dates under one month heading, in order. The year joins the heading when it is not this year's.
+private struct MonthGroup { let id: String; let title: String; let services: [Service] }
+
+private func monthGroups(_ services: [Service]) -> [MonthGroup] {
+    let calendar = Calendar.current, thisYear = calendar.component(.year, from: Date())
+    var groups: [MonthGroup] = []
+    for service in services {
+        let parts = calendar.dateComponents([.year, .month], from: service.date)
+        let id = "\(parts.year ?? 0)-\(parts.month ?? 0)"
+        if let last = groups.last, last.id == id {
+            groups[groups.count - 1] = MonthGroup(id: id, title: last.title, services: last.services + [service])
+        } else {
+            groups.append(MonthGroup(id: id, title: parts.year == thisYear ? service.monthName : "\(service.monthName) \(parts.year ?? 0)", services: [service]))
+        }
+    }
+    return groups
+}
+
+/// A date folded to one line: the day, the time, what is open and whether this person plays. Tap opens it whole.
+private struct ServiceRow: View {
+    let service: Service
+    var onOpen: () -> Void
+    var onEdit: () -> Void
+    var onRemove: () -> Void
+    @Environment(ChurchStore.self) private var store
+
+    var body: some View {
+        let mine = !store.myRoles(in: service).isEmpty
+        let open = service.openRoles(in: store.parts)
+        Button(action: onOpen) {
+            PEBesideOrUnder(spacing: 10, underSpacing: PESpace.s2) {
+                PEFlowLayout(alignment: .center, spacing: 8) {
+                    Text(service.shortDate).font(PEFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PEColor.textPrimary)
+                    Text(service.time).peText(.subhead, color: PEColor.textSecondary)
+                }
+                PEFlowLayout(alignment: .center, spacing: 6) {
+                    if open > 0 { PEBadge(text: "\(open) open", tone: .warning, compact: true) }
+                    if mine { PEBadge(text: store.isLeader ? "You play" : "You're on", tone: .solid, compact: true) }
+                    PEIcon(name: "chevron-down", size: 16, color: PEColor.textTertiary)
+                }
+            }
+            .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: PELayout.hitMin, alignment: .leading).padding(.vertical, 4)
+            .background(PEColor.surfaceCard, in: RoundedRectangle(cornerRadius: PERadius.card, style: .continuous))
+            .overlay { if mine { RoundedRectangle(cornerRadius: PERadius.card, style: .continuous).strokeBorder(PEColor.accent, lineWidth: 1.5) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle(dims: false))
+        .contextMenu {
+            if store.isLeader {
+                Button(store.words.editMenuItem, systemImage: "pencil", action: onEdit)
+                Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive, action: onRemove)
+            }
+        }
+        .accessibilityLabel("\(service.longDate), \(service.time)\(open > 0 ? ", \(open) open" : "")\(mine ? ", you play" : "")")
+        .accessibilityHint("Shows who plays")
+        .accessibilityIdentifier("service-\(service.id)")
+    }
+}
+
 /// One Sunday on the schedule, outlined in the accent when this person plays.
 private struct ServiceCard: View {
     let service: Service
     var onEdit: () -> Void
     var onRemove: () -> Void
     var onCantMakeIt: () -> Void
+    /// Folds the date back to its one line.
+    var onFold: () -> Void
     @Environment(ChurchStore.self) private var store
 
     var body: some View {
@@ -95,7 +169,13 @@ private struct ServiceCard: View {
                 PEBesideOrUnder(spacing: 10, underSpacing: PESpace.s3, alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
                         if service.kind != .service { Text(service.place.isEmpty ? service.kind.title : "\(service.kind.title) · \(service.place)").peText(.overline, color: PEColor.accent) }
-                        Text(service.shortDate).peText(.displayS).accessibilityAddTraits(.isHeader)
+                        Button(action: onFold) {
+                            HStack(spacing: 8) {
+                                Text(service.shortDate).peText(.displayS)
+                                PEIcon(name: "chevron-up", size: 16, color: PEColor.textTertiary)
+                            }
+                        }
+                        .buttonStyle(PEPressStyle(dims: false)).accessibilityLabel("Fold \(service.longDate)")
                         PEFlowLayout(alignment: .center, spacing: 6) {
                             PEBadge(text: service.time, icon: "clock")
                             if let loadIn = service.loadInTime { PEBadge(text: "Load-in \(loadIn)", icon: "truck") }

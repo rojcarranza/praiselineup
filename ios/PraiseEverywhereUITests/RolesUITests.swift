@@ -26,6 +26,7 @@ final class RolesUITests: XCTestCase {
 
     func testLeaderAddsDevotionFromTheSheetAndSeesItUnderMembers() {
         let app = launch(route: "schedule")
+        app.buttons["service-n15"].tap()
         let edit = app.buttons["Edit Sunday 15 November"]
         XCTAssertTrue(edit.waitForExistence(timeout: 10))
         edit.tap()

@@ -90,11 +90,16 @@ final class SundayUITests: XCTestCase {
 
     func testLeaderFillsAnOpenRoleFromTheSchedule() {
         let app = launch(route: "schedule")
+        // Only the next date shows whole (PLS-82); the 15 November row opens it.
+        let row = app.buttons["service-n15"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Schedule did not show the 15 November row")
+        row.tap()
         let edit = app.buttons["Edit Sunday 15 November"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the Schedule did not show the leader's Edit")
-        // 15 November (bass) and 22 November (drums) each show one open role.
-        let open = app.descendants(matching: .any).matching(NSPredicate(format: "label == '1 open'"))
-        XCTAssertEqual(open.count, 2, "two Sundays did not show an open role")
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the opened date did not show the leader's Edit")
+        // 15 November (bass) and 22 November (drums) each show one open role; the 22 November row says so on its one line.
+        let open = app.descendants(matching: .any)["service-n15"].staticTexts["1 open"]
+        XCTAssertTrue(open.exists, "the opened 15 November did not show its open role")
+        XCTAssertTrue(app.buttons["service-n22"].label.contains("1 open"), "the 22 November row did not show its open role")
         XCTAssertFalse(element(app, "Bass, Sam Mulder").exists)
         edit.tap()
         let bass = element(app, "assign-Bass")
@@ -106,7 +111,8 @@ final class SundayUITests: XCTestCase {
         app.buttons["Save and notify team"].tap()
         XCTAssertTrue(app.buttons["Save and notify team"].waitForNonExistence(timeout: 5), "the sheet did not close")
         XCTAssertTrue(element(app, "Bass, Sam Mulder").waitForExistence(timeout: 5), "the card did not show Sam on bass")
-        XCTAssertEqual(open.count, 1, "15 November still shows an open role, or 22 November lost its own")
+        XCTAssertFalse(open.exists, "15 November still shows an open role")
+        XCTAssertTrue(app.buttons["service-n22"].label.contains("1 open"), "22 November lost its open role")
         app.terminate()
     }
 
@@ -114,8 +120,12 @@ final class SundayUITests: XCTestCase {
     /// Edit who plays and Remove service, and either way one confirmation stands before the date goes. Keeping it leaves it.
     func testLeaderRemovesAServiceFromTheEditSheetAndFromTheLongPressMenu() {
         let app = launch(route: "schedule")
+        // Only the next date shows whole (PLS-82); the 15 November row opens it.
+        let row = app.buttons["service-n15"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Schedule did not show the 15 November row")
+        row.tap()
         let edit = app.buttons["Edit Sunday 15 November"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the Schedule did not show the leader's Edit")
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the opened date did not show the leader's Edit")
         edit.tap()
         let remove = app.buttons["Remove this service"]
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "the Edit sheet did not end in Remove this service")
@@ -128,16 +138,16 @@ final class SundayUITests: XCTestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
 
-        // The long-press menu on the 22 November card.
-        let other = app.staticTexts["Sun 22 Nov"]
+        // The long-press menu on the 22 November row.
+        let other = app.buttons["service-n22"]
         XCTAssertTrue(other.waitForExistence(timeout: 5))
         other.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Edit who plays"].waitForExistence(timeout: 5), "the long press did not offer Edit who plays")
         app.buttons["Remove service"].tap()
         XCTAssertTrue(app.buttons["Remove for good"].waitForExistence(timeout: 5))
         app.buttons["Remove for good"].tap()
-        XCTAssertTrue(app.staticTexts["Sun 22 Nov"].waitForNonExistence(timeout: 5), "the removed service is still on the schedule")
-        XCTAssertTrue(app.staticTexts["Sun 15 Nov"].exists, "another service went with it")
+        XCTAssertTrue(app.buttons["service-n22"].waitForNonExistence(timeout: 5), "the removed service is still on the schedule")
+        XCTAssertTrue(app.descendants(matching: .any)["service-n15"].exists, "another service went with it")
         app.terminate()
     }
 
