@@ -41,4 +41,5 @@ final class AppleMusicStripUITests: XCTestCase {
         }
         app.terminate()
     }
+
 }
