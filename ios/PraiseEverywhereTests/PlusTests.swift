@@ -4,8 +4,8 @@ import XCTest
 @testable import PraiseEverywhere
 
 /// Intent (PRD 6.2 N, piece 6 acceptance): "StoreKit tests: a purchase, a restore and a refund each change Plus as expected" and
-/// "With Plus, a song added on iPhone appears on iPad". The App Store is StoreKit's own test store (Plus.storekit); the server is
-/// replaced by canned answers in the shapes `PlusTests` in the backend checks.
+/// "With Plus, a song added on iPhone appears on iPad". The App Store is StoreKit's own test store (Plus.storekit), bought from through
+/// `TestStoreStorefront`; the server is replaced by canned answers in the shapes `PlusTests` in the backend checks.
 @MainActor
 final class PlusTests: XCTestCase {
     private var dir: URL!
@@ -36,7 +36,7 @@ final class PlusTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
-        let model = PlusModel(store: store, account: account)
+        let model = PlusModel(store: store, account: account, storefront: TestStoreStorefront(session: session))
         models.append(model)
         return (model, account, store)
     }
@@ -167,6 +167,34 @@ final class PlusTests: XCTestCase {
         XCTAssertFalse(store.hasPlus)
         if case .failed(let words) = plus.status { XCTAssertTrue(words.contains("another account")) } else { XCTFail("expected a failure, got \(plus.status)") }
     }
+}
+
+/// The app's own StoreKit storefront, except that buying is the test session's `buyProduct`.
+///
+/// Intent: the unit suite finishes on a simulator that has never signed in to an Apple Account. On such a simulator,
+/// `Product.purchase()` in the app launch that first loads `Plus.storekit` goes to the sandbox App Store, not the test store:
+/// it shows "Sign in to Apple Account" and waits for an answer that never comes. Only a later launch buys from the test store.
+/// The unit tests load the configuration in the launch they run in, so they buy with `buyProduct`, which stays in the test store,
+/// and hand its transaction to the same `StoreKitStorefront.accept` a purchase in the app goes through.
+private struct TestStoreStorefront: PlusStorefront {
+    let session: SKTestSession
+    private let store = StoreKitStorefront()
+
+    func price() async throws -> String? { try await store.price() }
+    func purchase() async throws -> PlusPurchaseResult {
+        let bought = try await session.buyProduct(identifier: PlusProduct.id)
+        // `buyProduct` returns before the app's view of the store has the transaction: `Transaction.latest` was seen to answer
+        // nil straight after it. Syncing with the store, as Restore purchase does, brings that view up to date first.
+        try await AppStore.sync()
+        guard let verification = await Transaction.latest(for: PlusProduct.id), verification.unsafePayloadValue.id == bought.id,
+              let receipt = await StoreKitStorefront.accept(verification)
+        else { throw StoreProblem(message: "The test store did not return the transaction it just made.") }
+        return .bought(receipt)
+    }
+    func current() async -> PlusReceipt? { await store.current() }
+    func latest() async -> PlusReceipt? { await store.latest() }
+    func restore() async throws -> PlusReceipt? { try await store.restore() }
+    func updates() -> AsyncStream<PlusReceipt> { store.updates() }
 }
 
 private extension JSONDecoder {

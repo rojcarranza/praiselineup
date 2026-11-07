@@ -93,7 +93,8 @@ struct StoreKitStorefront: PlusStorefront {
     }
 
     /// Finishes a verified Plus transaction and returns what the server needs; nil for another product or one StoreKit could not verify.
-    private static func accept(_ verification: VerificationResult<Transaction>) async -> PlusReceipt? {
+    /// `PlusTests` hand it the purchases they make in StoreKit's test store.
+    static func accept(_ verification: VerificationResult<Transaction>) async -> PlusReceipt? {
         guard case .verified(let t) = verification, t.productID == PlusProduct.id else { return nil }
         await t.finish()
         return PlusReceipt(jws: verification.jwsRepresentation, revoked: t.revocationDate != nil)
