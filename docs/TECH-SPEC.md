@@ -180,6 +180,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Signal path: AVAudioPlayerNode, then AVAudioUnitTimePitch (pitch -1,200 to +1,200 cents; rate 0.5 to 1.5), then the main mixer (source 2).
 - A-B loop by sample frame.
 - Apple Music and Spotify tracks cannot be used (DRM; no audio access, sources 9 and 10).
+- Listen (Spotify): the song page's Listen sheet opens the song in the Spotify app. A Spotify account the person connects in Settings (PKCE, no client secret; tokens in the Keychain marked this device only; nothing reaches the server) plays a recording the person picked from a title search (up to 10 results, remembered per song on the device) through the Spotify iOS SDK's App Remote, with a strip above the dock and a play control in stage mode. The client id is `PE_SPOTIFY_CLIENT_ID` in Infisical (dev), written to the git-ignored `ios/Config/Spotify.local.xcconfig` by `ios/Tools/write_spotify_config.sh`; a build without it offers Open in Spotify only. Spotify's development mode allows five accounts and Premium; `-peState spotify=demo` shows the strip without Spotify.
 
 **v1.1 backing band (design ahead)**
 

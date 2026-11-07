@@ -4,3 +4,4 @@ DerivedData/
 build/
 .DS_Store
 .venv/
+Config/Spotify.local.xcconfig

@@ -13,6 +13,7 @@ struct StageView: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
+    @Environment(SpotifyPlayback.self) private var playback
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -92,7 +93,7 @@ struct StageView: View {
             .allowsHitTesting(false)
         }
         .onDisappear { if metronome.isPlaying { metronome.stop() } }
-        .onChange(of: session.index) { _, _ in restartClickIfPlaying() }
+        .onChange(of: session.index) { _, _ in restartClickIfPlaying(); playback.pause() }
     }
 
     // MARK: Layout
@@ -227,11 +228,14 @@ struct StageView: View {
     private var topBar: some View {
         PEBesideOrUnder(spacing: 10, underSpacing: PESpace.s2) {
             holdToExit.frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 6) {
+            HStack(spacing: 12) {
+                if let song { StagePlayControl(song: song) }
+                HStack(spacing: 6) {
                 PEIcon(name: "cloud-off", size: 14, color: PEColor.textSecondary)
                 Text("Offline ready").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
         }
         .padding(.horizontal, wide ? 28 : 16).padding(.top, 0).padding(.bottom, 2)
         .padding(.trailing, rail)

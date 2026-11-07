@@ -398,7 +398,7 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 
 | Idea.md wish | Why not | Built instead |
 |---|---|---|
-| Play along with Spotify in the app | Development mode allows 5 users; wider access needs an organisation with 250,000 monthly users (source 19) | Open-in links, own-audio player, backing band (v1.1) |
+| Play along with Spotify in the app (as a streamed source) | Development mode allows 5 users; wider access needs an organisation with 250,000 monthly users (source 19) | Open-in links; Spotify SDK remote playback for developer-mode accounts (search, pick, and stage control; 5-account limit); own-audio player; backing band (v1.1) |
 | Change key of streamed songs | No audio access to Spotify or Apple Music tracks (sources 22, 23) | Own-audio player |
 | YouTube audio without the video | YouTube API policies III.I.8 and III.I.9 (source 24) | YouTube opens with its video |
 | Shared library of current worship songs | Subscriptions cover one church; PraiseCharts terms say music "cannot be shared with other churches" (source 25) | Church-private libraries plus the starter library |

@@ -137,6 +137,7 @@ struct SongScreen: View {
         .background(PEColor.surfaceCard)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
+                ListenStrip(song: song) { sheet = .listen }
                 if part == .drums && floats {
                     // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                     drumStrip(song, prefs)
@@ -208,7 +209,7 @@ struct SongScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .listen || sheet == .sound ? .medium : .auto) { item in sheetView(item, song: song, prefs: prefs) }
+        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .sound ? .medium : sheet == .listen ? .large : .auto) { item in sheetView(item, song: song, prefs: prefs) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         .onAppear { applyLaunchState(song, prefs) }
