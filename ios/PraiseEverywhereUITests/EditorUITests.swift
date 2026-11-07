@@ -36,6 +36,15 @@ final class EditorUITests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) is not reachable")
     }
 
+    /// Swipes the page down until the whole element sits below the navigation bar. An element only partly scrolled into view under
+    /// the bar already counts as hittable, and a tap at its visible centre lands on the bar, so the field never takes the keys (issue #51).
+    private func revealBelowTheBar(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
+        let bar = app.navigationBars.firstMatch
+        let clear = { element.isHittable && element.frame.minY >= bar.frame.maxY }
+        for _ in 0..<swipes where !clear() { app.swipeDown() }
+        XCTAssertTrue(clear(), "\(element) is still under the navigation bar")
+    }
+
     private func back(_ app: XCUIApplication) {
         let back = app.buttons["BackButton"]
         if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
@@ -51,7 +60,7 @@ final class EditorUITests: XCTestCase {
         reveal(copyright, in: app)
         copyright.tap()
         copyright.typeText("Public domain")
-        for _ in 0..<6 where !editor.isHittable { app.swipeDown() }
+        revealBelowTheBar(editor, in: app)
         editor.tap()
         editor.typeText(Self.amazingGrace)
         // The typed directives filled the title and the writers; the live preview shows the song.
@@ -95,7 +104,7 @@ final class EditorUITests: XCTestCase {
         reveal(copyright, in: app)
         copyright.tap()
         copyright.typeText("Public domain")
-        for _ in 0..<6 where !editor.isHittable { app.swipeDown() }
+        revealBelowTheBar(editor, in: app)
         editor.tap()
         editor.typeText("{title: Amazing Grace}\n{lyricist: John Newton}\nVerse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG  C  D  repeat\n")
         XCTAssertTrue(element(app, "unreadable-lines").waitForExistence(timeout: 5), "the line the app could not read as chords was not listed")
