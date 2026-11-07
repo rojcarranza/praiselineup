@@ -28,6 +28,9 @@ final class ClickPlayer {
     private(set) var schedule: ClickSchedule?
     /// The first beat not yet handed to the player node.
     private(set) var nextBeatIndex = 0
+    /// How many hits have been handed to the player nodes since the player was made. A node takes each one in on a
+    /// queue of its own, in real time, so the offline timing tests wait until the nodes have them all before rendering on.
+    private(set) var hitsHandedOver = 0
     private var voices: [DrumKit.Voice: [Float]] = [:]
     private var buffers: [HitKey: AVAudioPCMBuffer] = [:]
     private let format: AVAudioFormat
@@ -87,6 +90,7 @@ final class ClickPlayer {
                 let lane = hit.voice.lane
                 turn[lane] ^= 1
                 nodes[2 * lane + turn[lane]].scheduleBuffer(buffer(for: hit), at: when, options: [], completionHandler: nil)
+                hitsHandedOver += 1
             }
             nextBeatIndex += 1
         }
