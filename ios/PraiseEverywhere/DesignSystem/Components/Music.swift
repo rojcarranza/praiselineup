@@ -218,11 +218,12 @@ struct PEChordChart: View {
     }
 
     /// A word in edit mode. Editing for everyone it is a button too, and while a chord is being moved it shows as a place to put it. To VoiceOver
-    /// it is the word's text, its chord read just before it, with its menu as an action; never a button, as a syllable is no target. A piece with
-    /// no words, the place a chord stands alone, is nothing to VoiceOver.
+    /// it is the word's text and the chord it is under ("Amazing, under G"), with its menu as an action; never a button, as a syllable is no
+    /// target. A piece with no words, the place a chord stands alone, is nothing to VoiceOver.
     private func editWord(_ piece: ChartLinePiece, at anchor: InkAnchor, hasChords: Bool, spoken: String, _ editing: ChartEditing) -> some View {
         let word = ChartWordTarget(anchor: anchor, offset: piece.offset, text: piece.text)
         let moving = editing.moving != nil
+        let label = piece.chord.map { "\(spoken), under \(display.name(for: $0))" } ?? spoken
         return Group {
             if editing.words {
                 Button { editing.onWord(word) } label: {
@@ -240,7 +241,7 @@ struct PEChordChart: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
+        .accessibilityLabel(label)
         .accessibilityHidden(word.word.isEmpty)
         .accessibilityAddTraits(.isStaticText).accessibilityRemoveTraits(.isButton)
         .accessibilityActions {
