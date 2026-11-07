@@ -14,7 +14,7 @@ extension ChurchState {
     func hasPendingSunday(_ id: String) -> Bool {
         queue.contains { op in
             switch op {
-            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _): s == id
+            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _), .removeService(let s): s == id
             default: false
             }
         }
@@ -233,6 +233,7 @@ extension ChurchState {
             case .publish(old): .publish(new)
             case .tempo(old, let s): .tempo(new, s)
             case .ready(old, let s): .ready(new, s)
+            case .removeService(old): .removeService(new)
             default: op
             }
         }
@@ -247,6 +248,20 @@ extension ChurchState {
         }
         lineups?[serviceID] = lineup
         if d.publishedAt != nil, let i = services?.firstIndex(where: { $0.id == serviceID }) { services?[i].lineup = .published }
+    }
+
+    /// Takes a date off the schedule with its lineup and drops what was queued for it, except `keepingFirst` (a send already under way).
+    mutating func removeService(_ id: String, keepingFirst: Bool) {
+        services?.removeAll { $0.id == id }
+        lineups?[id] = nil
+        let pending = queue
+        sync?.outbox = pending.enumerated().filter { i, op in
+            if keepingFirst && i == 0 { return true }
+            switch op {
+            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _): return false
+            default: return true
+            }
+        }.map(\.element)
     }
 
     // MARK: Pulling

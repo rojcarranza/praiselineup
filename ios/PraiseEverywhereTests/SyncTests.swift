@@ -192,6 +192,58 @@ final class SyncTests: XCTestCase {
                           calls.firstIndex(of: "GET churches/\(church)/changes")!, "the queue goes before the fetch")
     }
 
+    /// Intent (PLS-82, the captain: "no way to remove them"): a leader removes a date; it leaves the schedule at once, a pull that still
+    /// lists it on the server does not bring it back, and the delete is sent from the outbox, once, and then the queue is empty.
+    func testARemovedSundayStaysGoneThroughAPullAndTheDeleteIsSentFromTheOutbox() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        XCTAssertTrue((store.state.services ?? []).contains { $0.id == sunday })
+        store.setReady(true, for: song)
+
+        SyncStub.offline = true
+        store.removeService(sunday)
+        XCTAssertFalse((store.state.services ?? []).contains { $0.id == sunday }, "gone from the schedule at once")
+        XCTAssertEqual(store.outbox, [.removeService(sunday)], "the delete is queued and what was queued for the date is dropped")
+        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.removeService(sunday)], "a relaunch still holds it")
+        await engine.syncNow()
+        XCTAssertEqual(engine.status, .offline)
+
+        SyncStub.offline = false
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)"] = { _ in (204, "") }
+        // Once the delete is sent the server lists the date as deleted, as its changes feed does.
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.changesJSON().replacingOccurrences(of: #""id":"\#(self.sunday)","#, with: #""id":"\#(self.sunday)","deletedAt":"2026-10-30T11:00:00Z","#)) }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(church)/sundays/\(sunday)" }.count, 1)
+        XCTAssertFalse((store.state.services ?? []).contains { $0.id == sunday }, "the sync after the delete keeps it gone")
+    }
+
+    func testAPullWhileTheDeleteIsStillQueuedDoesNotBringTheSundayBack() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.removeService(sunday)
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)"] = { _ in (500, #"{"error":true,"reason":"Down"}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.removeService(sunday)], "a server fault keeps the delete")
+        XCTAssertFalse((store.state.services ?? []).contains { $0.id == sunday })
+    }
+
+    func testRemovingADateThatWasNeverSentQueuesNothingAndADeleteForADateAlreadyGoneIsDone() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        let local = store.addService()
+        XCTAssertEqual(store.outbox, [.sunday(local.id)])
+        store.removeService(local.id)
+        XCTAssertEqual(store.outbox, [], "the server never heard of it")
+        store.removeService(sunday)
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)"] = { _ in (404, #"{"error":true,"reason":"Not found"}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.lastRefusal)
+    }
+
     /// Intent (PREB-14, the two-simulator check): killed between sending a post and saving the server's answer, the app sends the
     /// queued post again on relaunch. The server answers a repeated `clientID` with the post it already has, so every send carries
     /// the post's id on this device, the same one after a relaunch.

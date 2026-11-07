@@ -139,6 +139,10 @@ final class SyncEngine {
         case .parts: try await api.run(.put, "\(churchPath)/parts", body: PartsBody(parts: store.parts))
         case .post(let id): try await sendPost(id)
         case .praying, .keep: return
+        case .removeService(let id):
+            let sid = store.state.currentServiceID(id)
+            guard ChurchState.isServerID(sid) else { return }
+            do { try await api.run(.delete, "\(churchPath)/sundays/\(sid)") } catch let error as APIError where error.status == 404 { return }
         case .removePost(let id):
             guard ChurchState.isServerID(id) else { return }
             try await api.run(.delete, "\(churchPath)/posts/\(id)")

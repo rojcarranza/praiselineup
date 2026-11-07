@@ -226,6 +226,8 @@ enum OutboxOp: Codable, Hashable {
     case praying(String)
     case keep(String)
     case removePost(String)
+    /// A date a leader removed: its server id, sent as a delete. Queued so a pull cannot bring the date back before it is sent.
+    case removeService(String)
     case report(String)
     /// A teammate blocked or unblocked, by name.
     case block(String)
