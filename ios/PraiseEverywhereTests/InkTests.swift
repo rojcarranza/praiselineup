@@ -49,10 +49,42 @@ final class InkTests: XCTestCase {
         XCTAssertEqual(middle(again).y, before.y, accuracy: 1)
     }
 
-    func testInkOfAPieceThatIsGoneMovesToTheStartOfItsSection() {
-        let lost = InkAnchor(section: 0, line: 5, segment: 0)
-        XCTAssertEqual(InkMath.frame(of: lost, in: frames), frames[first])
+    func testInkOfAPieceThatIsGoneMovesToTheStartOfItsLineAndOtherwiseStaysHidden() {
+        // The line was shortened: the ink moves to the first piece left on it.
+        XCTAssertEqual(InkMath.frame(of: InkAnchor(section: 0, line: 1, segment: 7), in: frames), frames[second])
+        // A line this page does not show is on another page, or gone: the ink is not drawn here and is not lost.
+        XCTAssertNil(InkMath.frame(of: InkAnchor(section: 0, line: 5, segment: 0), in: frames))
         XCTAssertNil(InkMath.frame(of: InkAnchor(section: 3, line: 0, segment: 0), in: frames))
+    }
+
+    /// Review finding on PLS-108: a section the fit splits over two pages must not draw the later part's ink at the start of the
+    /// earlier part, nor let a stroke on the earlier page rewrite it.
+    func testInkOnTheLaterPartOfASplitSectionStaysOffTheEarlierPage() throws {
+        let lines = (0..<6).map { ChartLineModel("[A]line \($0)") }
+        var section = ChartSectionModel(label: "Verse 1", lines: lines)
+        section.origin = 2
+        let pages = ChartFitter(sections: [section], display: .identity).pages(size: 20, count: 1, in: CGSize(width: 800, height: 150))
+        XCTAssertGreaterThan(pages.count, 1)
+        // Each page's frames are the pieces it shows, one piece a line, standing one under the other.
+        let frames: [InkFrames] = pages.map { page in
+            var f: InkFrames = [:]
+            for part in page.flatMap({ $0 }) {
+                for i in part.lines.indices { f[InkAnchor(section: part.origin, line: part.lineOffset + i, segment: 0)] = CGRect(x: 20, y: 40 + 30 * i, width: 200, height: 24) }
+            }
+            return f
+        }
+        let lastLine = InkAnchor(section: 2, line: 5, segment: 0)
+        let later = try XCTUnwrap(frames.firstIndex { $0[lastLine] != nil })
+        XCTAssertGreaterThan(later, 0)
+        let ink = InkGroup(anchor: lastLine, drawing: PKDrawing(strokes: [stroke(from: CGPoint(x: 2, y: 2), to: CGPoint(x: 4, y: 4))]).dataRepresentation())
+        for (index, page) in frames.enumerated() where index != later {
+            XCTAssertNil(InkMath.frame(of: lastLine, in: page), "page \(index + 1) drew the ink of a line it does not show")
+            XCTAssertTrue(InkMath.compose([ink], frames: page, unit: 20).strokes.isEmpty)
+            // A stroke drawn on this page leaves the later page's ink as it was.
+            let drawn = InkGroup(anchor: try XCTUnwrap(page.keys.min { $0.line < $1.line }), drawing: Data([3]))
+            XCTAssertEqual(InkMath.merge([ink], drawn: [drawn], frames: page), [ink, drawn])
+        }
+        XCTAssertEqual(InkMath.compose([ink], frames: frames[later], unit: 20).strokes.count, 1)
     }
 
     func testInkOnAnotherPageStaysWhileThisPageIsRedrawn() {

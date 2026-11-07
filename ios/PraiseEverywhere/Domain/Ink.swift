@@ -50,11 +50,17 @@ enum InkMath {
         hypot(max(r.minX - p.x, 0, p.x - r.maxX), max(r.minY - p.y, 0, p.y - r.maxY))
     }
 
-    /// Where an anchor stands on the page now. A piece that is gone (its line was removed or shortened) hands the ink to the first piece
-    /// of the same section; a section that is not on this page gives nil.
+    /// Where an anchor stands on this page now, or nil when its piece is not here. A piece that is gone because its line was shortened hands
+    /// the ink to the first piece left on that line, and a line that is gone to the first piece of its section on this page: but only
+    /// when the line falls among the lines this page shows of the section. The fit splits a tall section over columns and pages, so a
+    /// line before or after the ones shown here is not gone, it is on another page, and its ink stays there.
     static func frame(of anchor: InkAnchor, in frames: InkFrames) -> CGRect? {
         if let frame = frames[anchor] { return frame }
-        return frames.filter { $0.key.section == anchor.section }.min { ($0.key.line, $0.key.segment) < ($1.key.line, $1.key.segment) }?.value
+        let section = frames.filter { $0.key.section == anchor.section }
+        let lines = section.keys.map(\.line)
+        guard let lo = lines.min(), let hi = lines.max(), (lo...hi).contains(anchor.line) else { return nil }
+        let line = section.filter { $0.key.line == anchor.line }
+        return (line.isEmpty ? section : line).min { ($0.key.line, $0.key.segment) < ($1.key.line, $1.key.segment) }?.value
     }
 
     /// The drawing, in canvas points, of every group whose section is on this page.
