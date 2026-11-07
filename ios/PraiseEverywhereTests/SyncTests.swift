@@ -88,6 +88,51 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(store.since, ISO8601DateFormatter().date(from: "2026-10-30T10:55:54Z"))
     }
 
+    // Intent (PLS-85, piece three): someone with no app is named on the Schedule and This Sunday from the server's answer, is offered
+    // beside the members when a leader assigns, and goes back to the server as a person, never as a member. The answers are in the shapes
+    // the backend's `ChangesDTO` and `RoleAssignment` encode (piece two, merged).
+    private let maya = "5E1B7A3C-0000-4000-8000-0000000000A1"
+    private let sam = "5E1B7A3C-0000-4000-8000-0000000000A2"
+
+    private func changesWithPeople() -> String {
+        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"personID":"\#(maya)","personName":"Maya Keys","roleName":"Keys"},{"userID":"\#(other)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[]}"#
+        let people = #"[{"id":"\#(maya)","displayName":"Maya Keys","updatedAt":"2026-10-30T10:55:56Z"},{"id":"\#(sam)","displayName":"Sam Drums","updatedAt":"2026-10-30T10:55:56Z"}]"#
+        return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[],"people":\#(people)}"#
+    }
+
+    func testAPersonWithoutTheAppIsNamedOnTheSundayAndOfferedBesideTheMembersButIsNotATeammate() async {
+        let (store, _, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        XCTAssertEqual(store.thisSunday.assignments["Keys"], "Maya Keys")
+        XCTAssertEqual(store.thisSunday.assignments["Drums"], "Daniel Bakker")
+        XCTAssertEqual(store.assignablePeople, ["Anna Probe", "Daniel Bakker", "Maya Keys", "Sam Drums"])
+        XCTAssertEqual(store.people.map(\.name), ["Anna Probe", "Daniel Bakker"], "the teammates ready count never includes them")
+        XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums"])
+    }
+
+    func testAssigningAPersonWithoutTheAppSendsThemAsAPersonAndRemovingThemFreesComingDates() async {
+        let (store, account, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T11:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[],"people":[]}"#) }
+        var sent: [[String: String]] = []
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/roles"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            sent = json["roles"] as! [[String: String]]
+            return (200, "{}")
+        }
+        store.assign(["Keys": "Sam Drums", "Drums": "Daniel Bakker"], to: sunday)
+        await engine.syncNow()
+        XCTAssertEqual(Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
+                       ["Keys:\(sam):-", "Drums:-:\(other)"], "a person goes by personID, a member by userID")
+
+        SyncStub.routes["DELETE churches/\(church)/people/\(sam)"] = { _ in (204, "") }
+        let removed = await account.remove(store.peopleWithoutApp.first { $0.displayName == "Sam Drums" }!)
+        XCTAssertTrue(removed, account.failure ?? "")
+        XCTAssertNil(store.thisSunday.assignments["Keys"], "coming dates are free again")
+        XCTAssertEqual(store.thisSunday.assignments["Drums"], "Daniel Bakker")
+        XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys"])
+    }
+
     func testTheNextPullAsksOnlyForWhatChangedSinceTheLastServerTime() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()

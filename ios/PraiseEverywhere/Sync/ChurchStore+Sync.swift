@@ -82,7 +82,43 @@ extension ChurchStore {
     }
 
     /// Everyone the leader can put on a service: the church's members when there is a church, else the sample band.
-    var assignablePeople: [String] { isSynced ? people.map(\.name) : SampleChurch.people.map(\.name) + SampleChurch.extraPeople }
+    /// Members come first, then the people who serve without the app.
+    var assignablePeople: [String] {
+        guard isSynced else { return SampleChurch.people.map(\.name) + SampleChurch.extraPeople }
+        let members = people.map(\.name)
+        return members + peopleWithoutApp.map(\.displayName).filter { !members.contains($0) }
+    }
+
+    /// People who serve without the app and have no member linked yet.
+    var peopleWithoutApp: [PersonDTO] { state.peopleWithoutApp }
+
+    /// Whether this name can go to a new person: it is not empty and no member or other person has it.
+    func canAddPerson(_ name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !name.isEmpty && name.count <= 80 && !assignablePeople.contains { $0.lowercased() == name.lowercased() }
+    }
+
+    func applyPerson(_ dto: PersonDTO, renamedFrom old: String? = nil) {
+        mutate { state in
+            state.applyPeople([dto])
+            if let old, old != dto.displayName { state.renameAssignments(from: old, to: dto.displayName) }
+        }
+    }
+
+    func removePerson(_ person: PersonDTO) {
+        mutate { state in
+            state.sync?.people?.removeAll { $0.id == person.id }
+            state.clearAssignments(of: person.displayName)
+        }
+    }
+
+    /// A leader linked the person to a member: the member now holds every date the person did, and the person leaves the list.
+    func linked(_ dto: PersonDTO, toMember name: String, was old: String) {
+        mutate { state in
+            state.applyPeople([dto])
+            state.renameAssignments(from: old, to: name)
+        }
+    }
 
     /// A service's leader by first name; before there is a church a service with none set falls to the sample leader, and on the server it stays nil.
     func leaderFirstName(of service: Service) -> String? {

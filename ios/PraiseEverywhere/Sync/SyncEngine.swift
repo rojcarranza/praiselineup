@@ -118,7 +118,10 @@ final class SyncEngine {
         case .roles(let id):
             let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id)
             guard let service = store.state.services?.first(where: { $0.id == sid }) else { return }
-            let roles = service.assignments.compactMap { role, name in store.userID(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) } }
+            let roles = service.assignments.compactMap { role, name -> RoleAssignmentDTO? in
+                if let user = store.userID(of: name) { return RoleAssignmentDTO(userID: user, roleName: role) }
+                return store.state.personID(of: name).map { RoleAssignmentDTO(personID: $0, roleName: role) }
+            }
             try await api.run(.put, "\(churchPath)/sundays/\(sid)/roles", body: RolesBody(roles: roles))
         case .publish(let id):
             let sid = ChurchState.isServerID(id) ? id : try await sendLineup(id)

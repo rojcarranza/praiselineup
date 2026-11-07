@@ -29,6 +29,7 @@ struct MembersSegment: View {
                     }
                 }
             }
+            PeopleWithoutAppSection()
             PEListGroup(inset: false) {
                 Button { showingRoles = true } label: {
                     PEListRow(title: "Roles", subtitle: store.parts.joined(separator: ", "), accessory: .chevron)

@@ -132,10 +132,26 @@ struct LineupSongDTO: Codable, Hashable {
     }
 }
 
+/// One part on a date, held by a member (`userID`) or by a person without the app (`personID`); exactly one is sent.
+/// `personName` only comes back on a read, so a phone that has not yet synced the person still shows the name.
 struct RoleAssignmentDTO: Codable, Hashable {
-    var userID: UUID
+    var userID: UUID?
+    var personID: UUID?
+    var personName: String?
     var roleName: String
 }
+
+/// Someone who serves without the app (`GET churches/{id}/people`). `userID` is set once a leader has linked them to a member.
+struct PersonDTO: Codable, Hashable {
+    var id: UUID
+    var displayName: String
+    var userID: UUID?
+    var updatedAt: Date?
+    var deletedAt: Date?
+}
+
+struct PersonBody: Encodable { var displayName: String }
+struct LinkPersonBody: Encodable { var userID: UUID }
 
 struct RolesBody: Encodable { var roles: [RoleAssignmentDTO] }
 
@@ -183,6 +199,8 @@ struct ChangesDTO: Decodable {
     var prefs: [PrefDTO]
     var sundays: [SundayDTO]
     var readyMarks: [ReadyDTO]
+    /// A server from before people without the app sends none.
+    var people: [PersonDTO]?
 }
 
 /// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
@@ -270,4 +288,6 @@ struct SyncState: Codable, Equatable {
     /// The key each new Sunday's first save goes with, by local id, until the server answers. A local id comes from the date, so every
     /// phone in the church has the same one and it cannot be the key itself. Optional so a store saved earlier still reads.
     var sundayClientIDs: [String: String]?
+    /// The people without the app, as the server last said (linked ones stay, so their dates can still be named). Optional so a store saved earlier still reads.
+    var people: [PersonDTO]?
 }

@@ -81,4 +81,82 @@ final class SyncLiveTests: XCTestCase {
 
         _ = await member.account.deleteAccount()
     }
+
+    /// Intent (PLS-85, piece three): a leader puts someone with no app on a role and every phone shows the name; a leader links them to a
+    /// member who joined; a member who joins under the same name takes over their dates on their own; a removed person leaves coming dates.
+    func testPeopleWithoutTheAppAreAssignedLinkedAndRemovedAgainstTheServer() async throws {
+        var health = URLRequest(url: ServerConfig.testServer.appendingPathComponent("health"), timeoutInterval: 25)
+        health.httpMethod = "GET"
+        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw XCTSkip("The test server cannot be reached.")
+        }
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), dan = person("dan"), maya = person("maya")
+
+        await leader.account.signInForTest(id: "people-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "People check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+
+        // The leader adds three people with no app and puts them on roles with a member of the app.
+        for name in ["Maya Keys", "Sam Drums", "Tom Bass"] {
+            let added = await leader.account.addPerson(named: name)
+            XCTAssertTrue(added, leader.account.failure ?? "")
+        }
+        XCTAssertEqual(leader.store.assignablePeople, ["Lea Leader", "Maya Keys", "Sam Drums", "Tom Bass"])
+        XCTAssertEqual(leader.store.people.map(\.name), ["Lea Leader"], "people with no app are not teammates")
+        let sunday = leader.store.thisSunday.id
+        // Members see a date once its lineup is published.
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday, publish: true)
+        leader.store.assign(["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"], to: sunday)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+
+        // A member joins and reads the same names on the same date.
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await dan.account.signInForTest(id: "people-dan-\(run)", name: "Dan Member")
+        let danJoined = await dan.account.join(code: code)
+        XCTAssertTrue(danJoined, dan.account.failure ?? "")
+        await dan.engine.syncNow()
+        let danSunday = try XCTUnwrap(dan.store.service(dan.store.thisSunday.id))
+        XCTAssertEqual(danSunday.assignments, ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
+        XCTAssertEqual(dan.store.people.map(\.name).sorted(), ["Dan Member", "Lea Leader"])
+        XCTAssertEqual(dan.store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums", "Tom Bass"])
+
+        // The leader links Sam to Dan: Dan holds Sam's date, and Sam is no longer in the list.
+        await leader.account.refreshMembers()
+        let sam = try XCTUnwrap(leader.store.peopleWithoutApp.first { $0.displayName == "Sam Drums" })
+        let member = try XCTUnwrap(leader.store.account?.members.first { $0.displayName == "Dan Member" })
+        let linked = await leader.account.link(sam, to: member)
+        XCTAssertTrue(linked, leader.account.failure ?? "")
+        XCTAssertEqual(leader.store.service(sunday)?.assignments["Drums"], "Dan Member")
+        XCTAssertFalse(leader.store.assignablePeople.contains("Sam Drums"))
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.service(dan.store.thisSunday.id)?.assignments["Drums"], "Dan Member")
+        XCTAssertEqual(dan.store.myRoles(in: dan.store.thisSunday), ["Drums"])
+
+        // Maya joins under the same name: the server links her on its own, with nothing sent from the app.
+        await maya.account.signInForTest(id: "people-maya-\(run)", name: "Maya Keys")
+        let mayaJoined = await maya.account.join(code: code)
+        XCTAssertTrue(mayaJoined, maya.account.failure ?? "")
+        await maya.engine.syncNow()
+        XCTAssertEqual(maya.store.myRoles(in: maya.store.thisSunday), ["Keys"])
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.service(sunday)?.assignments["Keys"], "Maya Keys")
+        XCTAssertEqual(leader.store.peopleWithoutApp.map(\.displayName), ["Tom Bass"])
+
+        // Removing Tom frees his coming date, and every phone sees it after a sync.
+        let tom = try XCTUnwrap(leader.store.peopleWithoutApp.first)
+        let removed = await leader.account.remove(tom)
+        XCTAssertTrue(removed, leader.account.failure ?? "")
+        XCTAssertNil(leader.store.service(sunday)?.assignments["Bass"])
+        await dan.engine.syncNow()
+        XCTAssertNil(dan.store.service(dan.store.thisSunday.id)?.assignments["Bass"])
+        XCTAssertEqual(dan.store.peopleWithoutApp, [])
+
+        _ = await maya.account.deleteAccount()
+        _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
 }

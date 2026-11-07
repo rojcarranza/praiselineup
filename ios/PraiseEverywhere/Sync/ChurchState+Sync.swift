@@ -25,6 +25,44 @@ extension ChurchState {
     func userID(of name: String) -> UUID? { account?.members.first { $0.displayName == name }?.userID }
     func name(of userID: UUID) -> String? { account?.members.first { $0.userID == userID }?.displayName }
 
+    /// People who serve without the app and are not yet linked to a member: the ones a leader can put on a date, by name.
+    var peopleWithoutApp: [PersonDTO] {
+        (sync?.people ?? []).filter { $0.deletedAt == nil && $0.userID == nil }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+    }
+
+    /// The person without the app who goes by this name. A member's name always means the member.
+    func personID(of name: String) -> UUID? {
+        guard userID(of: name) == nil else { return nil }
+        return peopleWithoutApp.first { $0.displayName == name }?.id
+    }
+
+    /// Merges the server's people: a removed one leaves, the rest are kept by id.
+    mutating func applyPeople(_ dtos: [PersonDTO]) {
+        guard sync != nil, !dtos.isEmpty else { return }
+        var all = sync?.people ?? []
+        for dto in dtos {
+            all.removeAll { $0.id == dto.id }
+            if dto.deletedAt == nil { all.append(dto) }
+        }
+        sync?.people = all
+    }
+
+    /// A person was renamed or linked on this device: every date that named them by the old name now names them as the server will.
+    mutating func renameAssignments(from old: String, to new: String, onlyComing: Bool = false, now: Date = .now) {
+        let today = Calendar.current.startOfDay(for: now)
+        for i in (services ?? []).indices where !onlyComing || services![i].date >= today {
+            for (role, name) in services![i].assignments where name == old { services![i].assignments[role] = new }
+        }
+    }
+
+    /// A person was removed: their coming dates are free again; past dates keep the name.
+    mutating func clearAssignments(of name: String, now: Date = .now) {
+        let today = Calendar.current.startOfDay(for: now)
+        for i in (services ?? []).indices where services![i].date >= today {
+            services![i].assignments = services![i].assignments.filter { $0.value != name }
+        }
+    }
+
     // MARK: Songs
 
     /// The library: the server's starter songs (or the five bundled hymns until it has any), then the church's songs.
@@ -201,7 +239,8 @@ extension ChurchState {
     func apply(_ d: SundayDTO) -> (Service, Lineup) {
         var assignments: [String: String] = [:]
         for role in d.roles {
-            if let name = name(of: role.userID), assignments[role.roleName] == nil { assignments[role.roleName] = name }
+            let name = role.userID.flatMap { name(of: $0) } ?? role.personID.flatMap { id in role.personName ?? sync?.people?.first { $0.id == id }?.displayName }
+            if let name, assignments[role.roleName] == nil { assignments[role.roleName] = name }
         }
         let entries = d.songs.sorted { $0.position < $1.position }.map { s -> LineupEntry in
             let id = s.songID.uuidString
@@ -268,6 +307,7 @@ extension ChurchState {
 
     /// Merges one `/changes` answer. Anything this device still has queued wins over the server's copy of the same thing.
     mutating func applyChanges(_ c: ChangesDTO) {
+        applyPeople(c.people ?? [])
         for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) {
             let id = dto.id.uuidString
             if dto.deletedAt != nil || dto.archived {
