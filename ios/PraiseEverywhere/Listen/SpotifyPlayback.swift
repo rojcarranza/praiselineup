@@ -56,8 +56,11 @@ final class SpotifyPlayback {
         }
         self.remote.onConnection = { [weak self] ok in
             guard let self else { return }
-            if !ok && status != .ready { status = .failed("Could not reach the Spotify app.") }
-            if !ok { state = nil }
+            guard !ok else { return }
+            timeoutTask?.cancel()
+            // Only a connection the person is waiting for fails; a disconnect after stop() or while playing is not an error.
+            if status == .connecting { status = .failed("Could not reach the Spotify app.") }
+            state = nil
         }
     }
 
@@ -151,7 +154,7 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
     func pause() { remote?.playerAPI?.pause(nil) }
     func resume() { remote?.playerAPI?.resume(nil) }
     func seek(to seconds: TimeInterval) { remote?.playerAPI?.seek(toPosition: Int(seconds * 1000), callback: nil) }
-    func disconnect() { remote?.disconnect() }
+    func disconnect() { pendingURI = nil; remote?.disconnect() }
 
     func handle(url: URL) -> Bool {
         guard url.scheme == SpotifyRequests.callbackScheme else { return false }
@@ -176,7 +179,7 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
         MainActor.assumeIsolated {
             // The Spotify app is not running: this wakes it, plays the track, and Spotify opens this app again with a token.
             guard let uri = pendingURI else { onConnection?(false); return }
-            Task { @MainActor in if !(await appRemote.authorizeAndPlayURI(uri)) { self.onConnection?(false) } }
+            Task { @MainActor in if !(await appRemote.authorizeAndPlayURI(uri)) { self.pendingURI = nil; self.onConnection?(false) } }
         }
     }
 

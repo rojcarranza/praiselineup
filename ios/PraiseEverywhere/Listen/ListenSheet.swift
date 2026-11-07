@@ -100,7 +100,7 @@ struct ListenSheet: View {
         do {
             let token = try await spotify.validAccessToken()
             let (data, status) = try await SpotifyAccount.liveTransport(SpotifySearch.request(title: song.title, token: token))
-            guard status == 200 else { problem = "Spotify did not answer. Try again."; return }
+            guard status == 200 else { if Task.isCancelled { return }; problem = "Spotify did not answer. Try again."; return }
             if !Task.isCancelled { results = SpotifySearch.tracks(from: data) }
         } catch let failure as SpotifyFailure {
             if !Task.isCancelled { problem = failure.message }
