@@ -278,6 +278,47 @@ final class AccountModel {
         }
     }
 
+    // MARK: People without the app (PLS-85)
+
+    /// Adds someone who serves without the app. They show in the assign chips at once; nobody is told, since they have no app.
+    @discardableResult
+    func addPerson(named name: String) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            let dto: PersonDTO = try await self.client.value(.post, "churches/\(church.id.uuidString)/people", body: PersonBody(displayName: name))
+            self.store.applyPerson(dto)
+        }
+    }
+
+    @discardableResult
+    func rename(_ person: PersonDTO, to name: String) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            let dto: PersonDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)", body: PersonBody(displayName: name))
+            self.store.applyPerson(dto, renamedFrom: person.displayName)
+        }
+    }
+
+    /// Removes the person from coming dates; past dates keep the name.
+    @discardableResult
+    func remove(_ person: PersonDTO) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            try await self.client.run(.delete, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)")
+            self.store.removePerson(person)
+        }
+    }
+
+    /// Links the person to a member who has joined: every date the person had moves to the member.
+    @discardableResult
+    func link(_ person: PersonDTO, to member: MemberDTO) async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform {
+            let dto: PersonDTO = try await self.client.value(.put, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)/link", body: LinkPersonBody(userID: member.userID))
+            self.store.linked(dto, toMember: member.displayName, was: person.displayName)
+        }
+    }
+
     /// Leaves a group (the open one unless `id` names another). The only admin of a group with other people must hand it over first (the server says so); the last person may leave and the server then deletes the group.
     /// The group's songs, dates and feed leave this phone; this person's own songs stay.
     @discardableResult
