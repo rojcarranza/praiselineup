@@ -222,7 +222,7 @@ Song chart, practice song and stage mode share one toolbar.
   - A drawing belongs to the key, capo and view (chords or lyrics only) it was drawn in. In another key the chart shows a "Drawn in G · back to G" badge that returns in one tap.
   - The Show notes switch hides drawings with the typed notes, and shows them again; Draw brings them up to draw on meanwhile.
   - Stage mode shows drawings and never draws, so taps and pedals still turn pages.
-  - Drawings stay on the device for now. Following the person to their other devices, and a leader sharing one with the team on a setlist song (Q17's rule), comes with the sync piece.
+  - In a group, a drawing follows the person to their other devices: it goes to the server as a song note, private to them. A leader opening a song from This Sunday can turn on **Share drawing with the team** in the Display sheet (Q17's rule); everyone playing that Sunday then sees the drawing under their own ink, in the key it was drawn in, with the leader's name, in stage mode too, until the leader turns it off or the song leaves the lineup. Without a group, and on a Plus owner's own songs for now, drawings stay on the device.
 - **Diagram strip.** An optional strip above the chart shows every chord in the song.
 - **Nashville numbers and text size** stay in the toolbar.
 - **Who sees a change** (assumption 13):

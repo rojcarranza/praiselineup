@@ -249,7 +249,11 @@ struct SongScreen: View {
         let lyricsOnly = lyricsOnly(prefs)
         // Ink drawn in another key (or capo) is hidden here, so a badge takes the person back to it in one tap.
         let other = inkShown(prefs) ? store.otherInk(song.id, key: key, capo: prefs.capo, lyricsOnly: lyricsOnly) : nil
-        let hasBadges = prefs.capo > 0 || notTeam || lyricsOnly || other != nil
+        // A drawing the leader shared with the team says so; a teammate's shared drawing names who drew it (PLS-110).
+        let mine = store.ink(song.id, key: key, capo: prefs.capo, lyricsOnly: lyricsOnly)
+        let sharedMine = inkShown(prefs) && mine?.shared == true && mine?.groups.isEmpty == false
+        let theirs = inkShown(prefs) ? store.sharedInk(song.id, key: key, capo: prefs.capo, lyricsOnly: lyricsOnly) : []
+        let hasBadges = prefs.capo > 0 || notTeam || lyricsOnly || other != nil || sharedMine || !theirs.isEmpty
         @ViewBuilder func badges() -> some View {
             if notTeam {
                 Button { store.update(song.id) { $0.key = nil } } label: {
@@ -265,6 +269,10 @@ struct SongScreen: View {
                     PEBadge(text: "Drawn \(drawnIn) · back to \(back)", tone: .accent, icon: "pen-tool")
                 }
                 .buttonStyle(PEPressStyle()).accessibilityLabel("Drawn \(drawnIn). Back to \(back)").accessibilityIdentifier("song-ink-badge")
+            }
+            if sharedMine { PEBadge(text: "Shared with the \(store.words.group)", tone: .accent, icon: "users").accessibilityIdentifier("song-ink-shared-badge") }
+            ForEach(theirs, id: \.noteID) { layer in
+                PEBadge(text: "\(layer.authorFirstName)'s drawing", tone: .accent, icon: "pen-tool").accessibilityIdentifier("song-ink-teammate-badge")
             }
             if prefs.capo > 0 { PEBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
             if lyricsOnly { PEBadge(text: "Lyrics only") }
@@ -527,7 +535,9 @@ struct SongScreen: View {
         case .capo:
             CapoSheet(key: prefs.key ?? song.key, capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
         case .display:
-            DisplaySheet(songID: song.id, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs), onClose: close)
+            // A leader opening a song from This Sunday can share this view's drawing on its lineup song, once the lineup is on the server.
+            DisplaySheet(songID: song.id, key: prefs.key ?? song.key, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs),
+                         shareLineupSongID: inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil, onClose: close)
         case .listen:
             ListenSheet(song: song, onClose: close)
         case .sound:

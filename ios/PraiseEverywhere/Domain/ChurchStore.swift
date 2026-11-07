@@ -58,8 +58,11 @@ struct ChurchState: Codable {
     var parked: [String: ParkedGroup]?
     /// The roles of a group with no signed-in church (the sample team, Just me), as a leader last changed them; nil is the kind's own list.
     var localParts: [String]?
-    /// What this person drew on each song's chart, by song id; stays on this device (PLS-107). Optional so a store saved before still reads.
+    /// What this person drew on each song's chart, by song id (PLS-107); on a group's songs it goes to the server as song notes (PLS-110).
+    /// Optional so a store saved before still reads.
     var ink: [String: [InkLayer]]?
+    /// Teammates' drawings a leader shared with the team, by song id, as the server last sent them (PLS-110). Optional so a store saved before still reads.
+    var sharedInk: [String: [InkLayer]]?
 }
 
 /// A Just me player's one setlist: a name and song ids in order.

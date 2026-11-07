@@ -3,7 +3,8 @@ import PencilKit
 
 extension View {
     /// Ink over a chart that reports its pieces' frames (PEChordChart with reportsInkFrames): what this person drew in this key, capo and view,
-    /// drawn beside the words it was drawn by. `draws` is the Draw button: with it off only Apple Pencil draws, with it on a finger does too.
+    /// drawn beside the words it was drawn by, over any drawing a leader shared with the team in the same view, which only shows.
+    /// `draws` is the Draw button: with it off only Apple Pencil draws, with it on a finger does too.
     /// `editable` false only shows the ink (stage mode, where touches turn the page). `shown` false hides it (the Show notes switch is off).
     func inkLayer(songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true) -> some View {
         overlayPreferenceValue(InkFramesKey.self) { anchors in
@@ -26,10 +27,20 @@ private struct InkOverlay: View {
 
     var body: some View {
         let groups = store.ink(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)?.groups ?? []
-        InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws) { drawn in
-            let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
-            store.setInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
-            return merged
+        let shared = store.sharedInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+        ZStack {
+            if !shared.isEmpty {
+                // Teammates' drawings sit under this person's own, and nothing drawn here can change them.
+                let theirs = shared.flatMap(\.groups)
+                let names = shared.map(\.authorFirstName).joined(separator: " and ")
+                InkCanvas(groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
+                          identifier: "song-ink-shared", label: "\(names)'s drawing") { _ in theirs }
+            }
+            InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws) { drawn in
+                let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
+                store.setInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                return merged
+            }
         }
     }
 }
@@ -38,13 +49,16 @@ private struct InkOverlay: View {
 final class InkCanvasUIView: PKCanvasView {
     var fingerDraws = false
     var editable = true
+    /// How VoiceOver and tests name this canvas: `song-ink`, "Your drawing" for this person's own; `song-ink-shared` and the author for a teammate's.
+    var identifier = "song-ink"
+    var label = "Your drawing"
 
     /// VoiceOver and tests can tell there is a drawing on the chart.
     func describeInk() {
         let count = drawing.strokes.count
         isAccessibilityElement = count > 0
-        accessibilityIdentifier = count > 0 ? "song-ink" : nil
-        accessibilityLabel = count > 0 ? "Your drawing" : nil
+        accessibilityIdentifier = count > 0 ? identifier : nil
+        accessibilityLabel = count > 0 ? label : nil
         accessibilityValue = count == 0 ? nil : count == 1 ? "1 stroke" : "\(count) strokes"
     }
 
@@ -62,6 +76,8 @@ struct InkCanvas: UIViewRepresentable {
     var unit: CGFloat
     var editable: Bool
     var fingerDraws: Bool
+    var identifier = "song-ink"
+    var label = "Your drawing"
     /// Called with the groups the canvas drew; returns the groups the store now keeps.
     var onChange: ([InkGroup]) -> [InkGroup]
 
@@ -83,6 +99,8 @@ struct InkCanvas: UIViewRepresentable {
         c.parent = self
         canvas.editable = editable
         canvas.fingerDraws = fingerDraws
+        canvas.identifier = identifier
+        canvas.label = label
         canvas.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
         // The ink is drawn again when the chart is laid out differently or the ink changed somewhere else; ink this canvas drew itself is already on it.
         if c.shownFrames != frames || c.shownUnit != unit || c.emitted != groups {

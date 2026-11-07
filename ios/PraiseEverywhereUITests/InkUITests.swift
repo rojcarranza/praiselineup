@@ -91,4 +91,53 @@ final class InkUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 10), "stage mode did not show the drawing")
         app.terminate()
     }
+
+    /// Intent (PLS-107 piece 2): a leader shares this view's drawing from the Display sheet on a song opened from This Sunday and the page says so;
+    /// a teammate sees the drawing under their own ink with the leader's name, draws their own over it, and has no share switch. `sharedInk=1`
+    /// stands in for the server (a lineup song id, and Anna's drawing for the member).
+    func testALeaderSharesADrawingOnALineupSongAndATeammateSeesItUnderTheirOwn() {
+        var app = launch(route: "lineup-song-grace", state: "sharedInk=1", reset: true)
+        let draw = app.buttons["song-draw"]
+        XCTAssertTrue(draw.waitForExistence(timeout: 10), "the song page has no Draw button")
+        draw.tap()
+        scribble(app, from: CGVector(dx: 0.2, dy: 0.45), to: CGVector(dx: 0.5, dy: 0.5))
+        let ink = app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch
+        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the stroke did not draw")
+        draw.tap()
+        app.buttons["Display"].firstMatch.tap()
+        let share = app.switches["Share drawing with the team"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "the leader has no Share drawing switch on a lineup song")
+        app.staticTexts["Fit to screen"].swipeUp()  // the row is the sheet's last: bring it whole into view
+        shot(app, "ink-share-switch")
+        share.tap()
+        app.buttons["Close"].tap()
+        let sharedBadge = app.descendants(matching: .any).matching(identifier: "song-ink-shared-badge").firstMatch
+        XCTAssertTrue(sharedBadge.waitForExistence(timeout: 5), "the page does not say the drawing is shared")
+        shot(app, "ink-shared")
+        app.buttons["Display"].firstMatch.tap()
+        share.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(sharedBadge.waitForNonExistence(timeout: 5), "unsharing left the badge")
+        app.terminate()
+
+        // A teammate opens the same song from This Sunday: Anna's drawing shows with her name, their own goes over it, and the switch is not theirs.
+        app = launch(route: "lineup-song-grace", state: "me=member,sharedInk=1", reset: true)
+        let theirs = app.descendants(matching: .any).matching(identifier: "song-ink-shared").firstMatch
+        XCTAssertTrue(theirs.waitForExistence(timeout: 10), "the teammate does not see the shared drawing")
+        XCTAssertEqual(theirs.value as? String, "1 stroke")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink-teammate-badge").firstMatch.exists, "no badge names who drew it")
+        XCTAssertTrue(app.staticTexts["Anna's drawing"].exists)
+        shot(app, "ink-teammate")
+        app.buttons["song-draw"].tap()
+        scribble(app, from: CGVector(dx: 0.2, dy: 0.62), to: CGVector(dx: 0.5, dy: 0.64))
+        XCTAssertTrue(ink.waitForExistence(timeout: 5), "the teammate could not draw their own")
+        XCTAssertEqual(theirs.value as? String, "1 stroke", "the leader's drawing is left as it was")
+        app.buttons["song-draw"].tap()
+        shot(app, "ink-teammate-own")
+        app.buttons["Display"].firstMatch.tap()
+        XCTAssertTrue(app.switches["Show notes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["Share drawing with the team"].exists, "only a leader shares")
+        app.buttons["Close"].tap()
+        app.terminate()
+    }
 }

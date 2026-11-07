@@ -154,6 +154,9 @@ extension ChurchState {
             for i in lineup.entries.indices where lineup.entries[i].songID == old { lineup.entries[i].songID = new }
             lineups?[service] = lineup
         }
+        var drawn = false
+        if let layers = ink?.removeValue(forKey: old) { ink?[new] = layers; drawn = layers.contains { !$0.groups.isEmpty } }
+        if let layers = sharedInk?.removeValue(forKey: old) { sharedInk?[new] = layers }
         let pending = queue
         sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
             switch op {
@@ -161,9 +164,12 @@ extension ChurchState {
             case .prefs(old): .prefs(new)
             case .ready(let s, old): .ready(s, new)
             case .tempo(let s, old): .tempo(s, new)
+            case .ink(old): .ink(new)
             default: op
             }
         }
+        // Ink drawn on the song before the server had it could not be sent; now that it goes by the server's id, it can.
+        if drawn, !hasPending(.ink(new)) { sync?.outbox.append(.ink(new)) }
     }
 
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
@@ -334,7 +340,36 @@ extension ChurchState {
         services = all.sorted { $0.date < $1.date }
         lineups = lineupsNow
         for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }
+        for n in c.notes ?? [] { applyNote(n) }
         refreshMyReady()
+    }
+
+    // MARK: Drawings
+
+    /// One song note from the server: this person's own drawing (another device drew or erased it) replaces the layer in its view, unless a
+    /// send of this song's ink is still queued, which wins; a teammate's shared drawing goes beside the song, read-only; a tombstone takes the
+    /// note's layer away from wherever it was. A note that is not a drawing (a typed note from a later screen) is left alone.
+    mutating func applyNote(_ n: NoteDTO) {
+        let songID = n.songID.uuidString, noteID = n.id.uuidString
+        var mine = ink?[songID] ?? [], theirs = sharedInk?[songID] ?? []
+        let pendingMine = hasPending(.ink(songID))
+        theirs.removeAll { $0.noteID == noteID }
+        if n.isGone {
+            if !pendingMine { mine.removeAll { $0.noteID == noteID } }
+        } else if n.authorID == account?.user.id {
+            if !pendingMine, let layer = InkLayer(note: n, author: nil) {
+                mine.removeAll { $0.noteID == noteID || $0.matches(layer) }
+                mine.append(layer)
+            }
+        } else if let author = n.authorID, let layer = InkLayer(note: n, author: name(of: author) ?? "A teammate") {
+            theirs.append(layer)
+        }
+        var all = ink ?? [:]
+        all[songID] = mine.isEmpty ? nil : mine
+        ink = all.isEmpty ? nil : all
+        var shared = sharedInk ?? [:]
+        shared[songID] = theirs.isEmpty ? nil : theirs
+        sharedInk = shared.isEmpty ? nil : shared
     }
 
     /// This person's own ready marks for this Sunday, as the server last said; a mark still queued stands.

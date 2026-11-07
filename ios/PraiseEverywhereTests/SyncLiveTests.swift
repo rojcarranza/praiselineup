@@ -1,4 +1,5 @@
 import XCTest
+import PencilKit
 @testable import PraiseEverywhere
 
 /// Intent (captain's backend plan, piece 6): with two people online, a ready mark reaches the leader and a published lineup reaches the
@@ -157,6 +158,77 @@ final class SyncLiveTests: XCTestCase {
 
         _ = await maya.account.deleteAccount()
         _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PLS-107 piece 2, the captain: "draw notes ... during practice or rehearsal"): a drawing bigger than the 16 KB a note could hold before
+    /// PLS-109 reaches this person's other device through the live server, a leader's shared drawing reaches a member on a lineup song, and unsharing
+    /// takes it back.
+    func testADrawingFollowsTheLeaderToAnotherDeviceAndASharedOneReachesTheMemberUntilUnshared() async throws {
+        var health = URLRequest(url: ServerConfig.testServer.appendingPathComponent("health"), timeoutInterval: 25)
+        health.httpMethod = "GET"
+        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw XCTSkip("The test server cannot be reached.")
+        }
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), otherDevice = person("leader-2"), member = person("member")
+        await leader.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [])
+        let songID = try XCTUnwrap(leader.store.lineup.first?.id)
+        XCTAssertTrue(ChurchState.isServerID(songID), "the hymn became a church song")
+        let lineupSongID = try XCTUnwrap(leader.store.thisSundayLineupSongID(songID))
+
+        // Sixty strokes of twenty points, as a chart marked up through a rehearsal: more than the 16 KB a note could hold before.
+        let groups = (0..<60).map { i -> InkGroup in
+            let points = (0..<20).map { j in
+                PKStrokePoint(location: CGPoint(x: Double(j) / 4, y: Double(i % 7) / 3 + sin(Double(j)) / 5), timeOffset: Double(j) / 50,
+                              size: CGSize(width: 0.2, height: 0.2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            }
+            let drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))])
+            return InkGroup(anchor: InkAnchor(section: 0, line: i % 4, segment: 0), drawing: drawing.dataRepresentation())
+        }
+        leader.store.setInk(groups, for: songID, key: "G", capo: 0, lyricsOnly: false)
+        let body = try XCTUnwrap(leader.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.noteBody)
+        XCTAssertGreaterThan(body.utf8.count, 16_384)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [])
+        XCTAssertNil(leader.store.lastRefusal, "the server refused the drawing")
+        XCTAssertNotNil(leader.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.noteID)
+
+        // The same person on another device.
+        await otherDevice.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
+        await otherDevice.engine.syncNow()
+        XCTAssertEqual(otherDevice.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.groups, groups)
+        XCTAssertEqual(otherDevice.store.sharedInk(songID, key: "G", capo: 0, lyricsOnly: false), [])
+
+        // Shared with the team: a member who joins sees it under their own ink; unshared, it leaves.
+        leader.store.setInkShared(true, for: songID, key: "G", capo: 0, lyricsOnly: false, lineupSongID: lineupSongID)
+        await leader.engine.syncNow()
+        XCTAssertNil(leader.store.lastRefusal, "the server refused the share")
+        XCTAssertEqual(leader.store.outbox, [])
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "ink-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        await member.engine.syncNow()
+        let seen = try XCTUnwrap(member.store.sharedInk(songID, key: "G", capo: 0, lyricsOnly: false).first)
+        XCTAssertEqual(seen.groups, groups)
+        XCTAssertEqual(seen.author, "Lea Leader")
+        XCTAssertNil(member.store.ink(songID, key: "G", capo: 0, lyricsOnly: false), "the leader's drawing is not the member's own")
+
+        leader.store.setInkShared(false, for: songID, key: "G", capo: 0, lyricsOnly: false, lineupSongID: lineupSongID)
+        await leader.engine.syncNow()
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.sharedInk(songID, key: "G", capo: 0, lyricsOnly: false), [])
+        XCTAssertEqual(otherDevice.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.groups, groups, "the leader's own copy stays")
+
+        _ = await member.account.deleteAccount()
         _ = await leader.account.deleteAccount()
     }
 }

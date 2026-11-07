@@ -1,4 +1,5 @@
 import Foundation
+import PencilKit
 
 /// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, the song
 /// editor (nil for a new song, an id to edit that song) or Paste chords and lyrics.
@@ -10,7 +11,7 @@ enum LibraryRoute: Hashable {
     case pasteChords
 }
 
-/// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1`
+/// Launch argument `-peState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1`
 /// sets up the routed song for screenshots and tests, and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `editor=sample` pastes PRD 7.5's Amazing Grace
 /// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics). `-peResetStore` starts from an empty store first.
@@ -112,5 +113,36 @@ struct LaunchState {
             if let v = int("practice") { p.practiceBpm = v }
             if let v = flag("autoScroll") { p.autoScroll = v }
         }
+        // `sharedInk=1` stands in for a server on a lineup song: the sample lineup's entry for this song gets a lineup song id, so a leader can share
+        // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
+        if flag("sharedInk") == true { store.seedSharedInk(on: songID) }
+    }
+}
+
+extension ChurchStore {
+    /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
+    /// third chord, in the key the lineup shows, drawn the way a finger draws it.
+    func seedSharedInk(on songID: String) {
+        let sunday = thisSunday.id
+        var entries = lineup(for: sunday)
+        guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
+        let lineupSongID = "5A1B2C3D-0000-4000-8000-00000000A110"
+        entries.entries[i].lineupSongID = lineupSongID
+        mutate { state in
+            var all = state.lineups ?? [:]
+            all[sunday] = entries
+            state.lineups = all
+        }
+        guard !isLeader, let song = lineupSong(songID) else { return }
+        let ink = PKInk(.pen, color: .label)
+        let points = stride(from: 0.0, through: 2 * Double.pi, by: Double.pi / 12).map { angle -> PKStrokePoint in
+            PKStrokePoint(location: CGPoint(x: 11 + 13 * cos(angle), y: 9 + 11 * sin(angle)), timeOffset: angle, size: CGSize(width: 3, height: 3),
+                          opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+        }
+        let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))])
+        let anchor = InkAnchor(section: 0, line: 1, segment: 2)
+        let groups = InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
+        let layer = InkLayer(key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true, author: "Anna Visser")
+        setSharedInk([layer], for: songID)
     }
 }
