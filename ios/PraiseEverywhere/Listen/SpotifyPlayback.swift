@@ -44,11 +44,16 @@ final class SpotifyPlayback {
     private(set) var songID: String?
     private let remote: SpotifyRemote
     private let installed: () -> Bool
+    private var timeoutTask: Task<Void, Never>?
 
     init(remote: SpotifyRemote? = nil, installed: @escaping () -> Bool = SpotifyPlayback.spotifyInstalled) {
         self.remote = remote ?? AppRemoteSpotify()
         self.installed = installed
-        self.remote.onState = { [weak self] in self?.state = $0; self?.status = .ready }
+        self.remote.onState = { [weak self] in
+            self?.state = $0
+            self?.status = .ready
+            self?.timeoutTask?.cancel()
+        }
         self.remote.onConnection = { [weak self] ok in
             guard let self else { return }
             if !ok && status != .ready { status = .failed("Could not reach the Spotify app.") }
@@ -64,13 +69,14 @@ final class SpotifyPlayback {
 
     func play(uri: String, songID: String, account: SpotifyAccount) async {
         guard installed() else { status = .notInstalled; return }
+        timeoutTask?.cancel()
         status = .connecting
         do {
             let token = try await account.validAccessToken()
             self.songID = songID
             remote.play(uri: uri, token: token)
             // Waking the Spotify app can end with the person never coming back: say so instead of waiting for ever.
-            Task { [weak self] in
+            timeoutTask = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(20))
                 if let self, status == .connecting { status = .failed("Spotify did not answer. Open the Spotify app, then try Play again.") }
             }
@@ -86,6 +92,7 @@ final class SpotifyPlayback {
     func seek(to seconds: TimeInterval) { remote.seek(to: seconds) }
 
     func stop() {
+        timeoutTask?.cancel()
         remote.pause(); remote.disconnect(); state = nil; songID = nil; status = .idle
     }
 
