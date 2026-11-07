@@ -39,7 +39,7 @@ struct ToolsScreen: View {
             if now == .tuner {
                 MetronomeEngine.shared.stop()
                 player.pause()
-                if Tuner.demoReading == nil { Task { await tuner.start() } }
+                if Tuner.demoTarget == nil { Task { await tuner.start() } }
             } else {
                 tuner.stop()
             }
