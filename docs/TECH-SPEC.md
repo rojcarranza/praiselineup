@@ -139,7 +139,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
   - Offline or a 5xx keeps the queue; a 4xx drops that change and Settings shows the refusal; a 401 signs out.
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout. The server answers a repeated key with the song it stored. If that copy is older than the song on the phone, the phone's words go as an ordinary `PUT`.
   - A new Sunday's first save carries a `clientID` the same way. The server answers a repeated key with the Sunday it stored. If that copy's link or script note is older than the phone's, they go as an ordinary `PATCH`.
-  - Not synced: song notes (no app screen yet) and auto-scroll (device only). Past Sundays are not shown while synced.
+  - Not synced: song notes (no app screen yet), drawn notes (ink, section 9 item 11: device only until the sync piece) and auto-scroll (device only). Past Sundays are not shown while synced.
 - **Backend version:** the app reads the minimum app version from the server at launch and asks for an update when it is too old.
 - **Slow first request:** after idle time the server takes a few seconds to wake (backend spec section 3). The app shows its stored data at once and syncs in the background.
 
@@ -207,6 +207,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 8. **Appearance:** Automatic, Light or Dark through `preferredColorScheme`, stored on the device, with a separate choice for stage mode. Chords, lyrics and notes use colours checked for contrast in both.
 9. **Song notes:** stored apart from the ChordPro text, anchored by section index and line index, so editing the chart never edits a note. If a chart edit removes the line, the note moves to the start of its section. Private notes sync only to their author's devices.
 10. Fixtures live in `Packages/ChordKit/Tests/Fixtures/` as ChordPro input and expected output.
+11. **Drawn notes (ink, PRD "Drawn notes"):** a PencilKit canvas over the chart (`Screens/Song/InkCanvas.swift`), with Apple's tool picker while Draw is on. The chart is not a fixed page, so a stroke is kept at the chord-and-syllable piece nearest its middle (`Domain/Ink.swift`: section after repeats are folded, line in the song's section, segment of the line), with its path in text sizes from that piece's top left corner; `PEChordChart` reports every piece's frame through a preference and the canvas composes the ink at each fit, so a stroke follows its word through a new text size, columns, rotation or page. A section the fit splits over two columns keeps its line numbers (`ChartSectionModel.origin`, `lineOffset`). A piece that is gone sends its ink to the start of its section. Ink belongs to the key, capo and view (chords or lyrics only) it was drawn in and is hidden in any other, with a badge back; stage mode shows it and lets every touch through. Kept in `church.json` under `ink`, by song id, on this device only (the server's `song_notes` and its 16 KB body limit wait for the sync piece). Pencil draws with Draw off (`drawingPolicy` pencil only and a hit test that lets fingers through to the chart); a finger needs Draw on.
 
 ---
 

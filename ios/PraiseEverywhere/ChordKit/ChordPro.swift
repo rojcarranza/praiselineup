@@ -25,11 +25,11 @@ struct ChartLineModel: Hashable {
     /// D over the last. Without chords (lyrics only) a chord mark still cuts its word, but a piece with nothing to draw is left out.
     func pieces(showingChords: Bool) -> [ChartLinePiece] {
         var pieces: [ChartLinePiece] = []
-        for segment in segments {
+        for (index, segment) in segments.enumerated() {
             var chord = showingChords ? segment.chord : nil
             for word in Self.words(of: segment.text) where chord != nil || !word.isEmpty {
                 let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
-                pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true))
+                pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index))
                 chord = nil
             }
         }
@@ -56,6 +56,8 @@ struct ChartLinePiece: Hashable {
     var text: String
     /// False inside a word: the piece stays on the row of the piece before it while the word fits a row.
     var startsWord: Bool
+    /// The segment of the line this piece is cut from, which ink on the chart attaches to.
+    var segment = 0
 }
 
 struct ChartSectionModel: Hashable {
@@ -65,6 +67,10 @@ struct ChartSectionModel: Hashable {
     var lines: [ChartLineModel] = []
     /// Set for a `{chorus: Verse 1}` reference, shown as "Verse 1 again" instead of lines.
     var repeatOf: String?
+    /// Where this section stands in the song's chart, and how many of that section's lines come before the ones here (a section the fit
+    /// split over two columns): ink on the chart attaches to the line it was drawn by, whatever column or page the line is in.
+    var origin = 0
+    var lineOffset = 0
 
     /// A repeat's label without its count: "Chorus 1 (2x)" is a repeat of "Chorus 1".
     var repeatTarget: String? { repeatOf.map(Self.withoutCount) }

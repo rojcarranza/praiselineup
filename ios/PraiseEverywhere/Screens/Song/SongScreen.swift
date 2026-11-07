@@ -22,6 +22,8 @@ struct SongScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var currentID: String
     @State private var sheet: SongSheet?
+    /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
+    @State private var drawing = false
     @State private var chartArea: CGSize = .zero
     @State private var headerHeight: CGFloat = 0
     @State private var layout = ChartLayout(size: 18, pages: [[[]]])
@@ -188,6 +190,15 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            // Draw: ink on the chart, kept on this device. Apple Pencil draws at once; this button lets a finger draw too.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { drawing.toggle() } label: {
+                    PEIcon(name: drawing ? "check" : "pen-tool", size: 17, color: drawing ? PEColor.textOnAccent : PEColor.textPrimary).frame(width: 34, height: 34)
+                        .background(drawing ? PEColor.accent : PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                }
+                .accessibilityLabel(drawing ? "Done drawing" : "Draw").accessibilityIdentifier("song-draw")
+            }
+            .sharedBackgroundVisibility(.hidden)
             // Listen: the song in Spotify, for everyone (PLS-64).
             ToolbarItem(placement: .topBarTrailing) {
                 Button { sheet = .listen } label: {
@@ -213,7 +224,7 @@ struct SongScreen: View {
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         .onAppear { applyLaunchState(song, prefs) }
-        .onDisappear { if metronome.isPlaying { metronome.stop() } }
+        .onDisappear { drawing = false; if metronome.isPlaying { metronome.stop() } }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }
@@ -236,13 +247,24 @@ struct SongScreen: View {
         let key = prefs.key ?? song.key
         let notTeam = key != song.key
         let lyricsOnly = lyricsOnly(prefs)
-        let hasBadges = prefs.capo > 0 || notTeam || lyricsOnly
+        // Ink drawn in another key (or capo) is hidden here, so a badge takes the person back to it in one tap.
+        let other = inkShown(prefs) ? store.otherInk(song.id, key: key, capo: prefs.capo, lyricsOnly: lyricsOnly) : nil
+        let hasBadges = prefs.capo > 0 || notTeam || lyricsOnly || other != nil
         @ViewBuilder func badges() -> some View {
             if notTeam {
                 Button { store.update(song.id) { $0.key = nil } } label: {
                     PEBadge(text: "\(store.words.notGroupKey) · back to \(song.key)", tone: .warning, icon: "undo-2")
                 }
                 .buttonStyle(PEPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
+            }
+            if let other {
+                // The same key with another capo is the one other way a drawing can be out of view here.
+                let drawnIn = other.key != key ? "in \(other.key)" : other.capo > 0 ? "at capo \(other.capo)" : "without capo"
+                let back = other.key != key ? other.key : other.capo > 0 ? "capo \(other.capo)" : "no capo"
+                Button { store.update(song.id) { $0.key = other.key == song.key ? nil : other.key; $0.capo = other.capo } } label: {
+                    PEBadge(text: "Drawn \(drawnIn) · back to \(back)", tone: .accent, icon: "pen-tool")
+                }
+                .buttonStyle(PEPressStyle()).accessibilityLabel("Drawn \(drawnIn). Back to \(back)").accessibilityIdentifier("song-ink-badge")
             }
             if prefs.capo > 0 { PEBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
             if lyricsOnly { PEBadge(text: "Lyrics only") }
@@ -275,14 +297,17 @@ struct SongScreen: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
     }
 
+    /// The Show notes switch hides drawings with the typed notes; Draw brings them up to draw on.
+    private func inkShown(_ prefs: SongPrefs) -> Bool { prefs.showNotes || drawing }
+
     /// A later section that repeats an earlier one in full is drawn once and then reads "Chorus again", as in stage mode.
-    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.collapsingRepeats }
+    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.anchoredToChart }
 
     private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
         PEChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                      size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
                      footer: credits && inLineup ? AnyView(readyRow(song)) : nil,
-                     onChordTap: { sheet = .chord($0) }, beatsPerBar: song.beatsPerBar)
+                     onChordTap: { sheet = .chord($0) }, beatsPerBar: song.beatsPerBar, reportsInkFrames: true)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
@@ -303,6 +328,7 @@ struct SongScreen: View {
             }
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, shown: inkShown(prefs))
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
@@ -322,6 +348,7 @@ struct SongScreen: View {
                     }
                     .padding(.horizontal, margin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing && i == page, shown: inkShown(prefs))
                     .tag(i)
                 }
             }

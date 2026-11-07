@@ -195,7 +195,7 @@ final class ChartFitTests: XCTestCase {
         let line = ChartLineModel("Lord God Al[D]mighty!")
         let fitter = fitter([], lyricsOnly: false)
         let (pieces, items) = measured(line, fitter, size: 30)
-        XCTAssertEqual(pieces.last, ChartLinePiece(chord: "D", text: "mighty!", startsWord: false))
+        XCTAssertEqual(pieces.last, ChartLinePiece(chord: "D", text: "mighty!", startsWord: false, segment: 1))
         let almighty = items.suffix(2).reduce(0) { $0 + $1.width }
         XCTAssertFalse(ChartLineWrap.keepsWordsWhole(items, in: almighty - 1))
         XCTAssertEqual(wrappedRows(line, fitter, size: 30, width: almighty - 1), ["Lord ", "God ", "Al", "mighty!"])

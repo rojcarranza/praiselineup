@@ -23,7 +23,7 @@ struct PEIcon: View {
         "undo-2": "arrow.uturn.backward", "clipboard-paste": "doc.on.clipboard",
         // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
-        "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "lock": "lock", "lock-open": "lock.open",
+        "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "pen-tool": "pencil.tip", "lock": "lock", "lock-open": "lock.open",
         "scroll-text": "scroll", "church": "building.columns", "sticky-note": "note.text",
         "map-pin": "mappin.and.ellipse", "truck": "box.truck", "trash": "trash", "grip": "line.3.horizontal",
     ]
