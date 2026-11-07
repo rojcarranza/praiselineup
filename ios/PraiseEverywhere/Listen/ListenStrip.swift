@@ -89,6 +89,7 @@ struct StagePlayControl: View {
                         toggle: apple.toggle, start: { Task { await apple.play(track, songID: song.id) } })
             }
         }
+        .background(Color.clear)
         .task { if !spotify.isConnected { await apple.refreshAccess() } }
     }
 
