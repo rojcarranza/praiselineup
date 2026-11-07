@@ -20,7 +20,7 @@ struct PEIcon: View {
         "layers": "square.3.layers.3d", "photo-on-rectangle": "photo.on.rectangle", "scan-line": "doc.viewfinder", "file-down": "arrow.down.doc", "pencil-line": "pencil.line", "chevrons-up-down": "chevron.up.chevron.down",
         "chevron-up": "chevron.up", "chevron-down": "chevron.down", "maximize-2": "arrow.up.left.and.arrow.down.right",
         "minimize-2": "arrow.down.right.and.arrow.up.left", "a-arrow-down": "textformat.size.smaller", "a-arrow-up": "textformat.size.larger",
-        "undo-2": "arrow.uturn.backward", "clipboard-paste": "doc.on.clipboard",
+        "undo-2": "arrow.uturn.backward", "redo-2": "arrow.uturn.forward", "eye-off": "eye.slash", "strikethrough": "strikethrough", "swap": "arrow.left.arrow.right", "move": "arrow.right", "history": "clock.arrow.circlepath", "clipboard-paste": "doc.on.clipboard",
         // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
         "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "pen-tool": "pencil.tip", "lock": "lock", "lock-open": "lock.open",

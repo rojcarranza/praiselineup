@@ -67,7 +67,10 @@ struct StageView: View {
 
     /// The smallest stage text is 14 pt for every part, so a song takes as few pages as possible; the fit grows it from there.
     private var stageSize: CGFloat { max(14, CGFloat(settings.smallestTextSize)) }
-    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.anchoredToChart }
+    /// The chart with this person's marks on it (PLS-112): a hidden chord gone, a struck one crossed out, a swapped one in its place. No editing here.
+    private func sections(_ song: Song) -> [ChartSectionModel] {
+        ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false).anchoredToChart
+    }
     private var maxColumns: Int { drums ? 1 : wide ? 3 : 2 }
 
     var body: some View {
@@ -101,6 +104,7 @@ struct StageView: View {
 
     private struct FitInputs: Equatable {
         var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize
+        var marks: [ChordMark]
     }
 
     private func display(_ song: Song) -> ChordDisplay {
@@ -111,7 +115,7 @@ struct StageView: View {
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
         return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: fitArea,
-                         columns: maxColumns, lyricsOnly: part != .chords, typeSize: typeSize)
+                         columns: maxColumns, lyricsOnly: part != .chords, typeSize: typeSize, marks: store.shownMarks(for: song))
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen

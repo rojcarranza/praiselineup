@@ -17,6 +17,10 @@ struct SongPrefs: Codable, Hashable {
     /// A personal practice tempo; nil means the team tempo.
     var practiceBpm: Int?
     var autoScroll = false
+    /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none.
+    var marks: [ChordMark]?
+    /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
+    var markNotice: String?
 }
 
 /// Everything the church keeps on this device: songs added here, each person's song settings, ready marks, team tempo changes,

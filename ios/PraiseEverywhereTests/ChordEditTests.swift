@@ -1,0 +1,319 @@
+import XCTest
+@testable import PraiseEverywhere
+
+/// Intent (PLS-112, the captain's ask): "easily modify the song and chords, like adjust in an interactive way that I can remove the chords,
+/// strike through it, change the chords instead of editing the text ... like a word document ... save it or revert it", and "there's a chords
+/// that I don't need it but for keyboard, they need it". Done when a change made by tapping saves the same ChordPro typing it would; a person's
+/// marks hide, strike or swap a chord on their own chart alone and follow a key change and a capo; a mark finds its chord again after the team's
+/// change or goes with one notice; drawings follow their words through an edit; the editor undoes, redoes and reverts; and the marks travel with
+/// the song's personal settings, which the server keeps per person.
+@MainActor
+final class ChordEditTests: XCTestCase {
+    private func makeStore() -> (ChurchStore, URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-edit-\(UUID().uuidString)")
+        return (ChurchStore(directory: dir), dir)
+    }
+
+    private var grace: Song { ChurchStore(directory: nil).song("grace")! }
+
+    private func anchor(_ s: Int, _ l: Int, _ seg: Int) -> InkAnchor { InkAnchor(section: s, line: l, segment: seg) }
+
+    /// A church song in D with the slash chord of the captain's example.
+    private var hymn: Song {
+        Song(id: "hymn", title: "Evening Hymn", artist: "Traditional", key: "D", time: "3/4", bpm: 72, chordPro: """
+        {start_of_verse: Verse 1}
+        [D]Abide with [D/F#]me, fast [G]falls the [A]tide
+        [D]The darkness [Bm]deepens, [A]Lord a[D]bide
+        {end_of_verse}
+        """)
+    }
+
+    // MARK: For everyone: tapping saves what typing would
+
+    func testTapEditsSaveTheSameChordProAsTyping() {
+        let song = grace
+        var session = ChartEditSession(song: song, marks: [], scope: .all)
+        let first = "A[G]mazing [G7]grace, how [C]sweet the [G]sound"
+        func typed(_ line: String) -> String { song.chordPro.replacingOccurrences(of: first, with: line) }
+
+        // Remove chord: the G7 over "grace," goes and its words join the G before them.
+        session.removeChord(ChartChordTarget(anchor: anchor(0, 0, 2), chord: "G7", mark: nil, offset: 8))
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, how [C]sweet the [G]sound"))
+        // Add a chord here: D over "how".
+        session.addChord("D", at: ChartWordTarget(anchor: anchor(0, 0, 1), offset: 15, text: "how "))
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how [C]sweet the [G]sound"))
+        // Move to another word: the C from "sweet" to "the".
+        session.moveChord(ChartChordTarget(anchor: anchor(0, 0, 3), chord: "C", mark: nil, offset: 19), to: ChartWordTarget(anchor: anchor(0, 0, 3), offset: 25, text: "the "))
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how sweet [C]the [G]sound"))
+        XCTAssertNil(session.moving)
+        // Edit the word: the chords after it keep their words.
+        session.editWord(ChartWordTarget(anchor: anchor(0, 0, 2), offset: 19, text: "sweet "), to: "sweetly")
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how sweetly [C]the [G]sound"))
+        // Change chord: the G at the end becomes G/B.
+        session.changeChord(ChartChordTarget(anchor: anchor(0, 0, 4), chord: "G", mark: nil, offset: 31), to: "G/B")
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how sweetly [C]the [G/B]sound"))
+        XCTAssertEqual(session.changeCount, 5)
+        XCTAssertEqual(ChordPro.parse(session.song.chordPro).sections.count, 4, "the other sections, comments and the repeat are as they were")
+
+        // Undo steps back through the changes; Redo forward; Revert is one step back to the save, which Undo takes back too.
+        session.undo()
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how sweetly [C]the [G]sound"))
+        session.redo()
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how sweetly [C]the [G/B]sound"))
+        for _ in 0..<5 { session.undo() }
+        XCTAssertEqual(session.song.chordPro, song.chordPro)
+        XCTAssertFalse(session.canUndo); XCTAssertTrue(session.canRedo); XCTAssertFalse(session.hasChanges)
+        session.redo(); session.redo()
+        XCTAssertTrue(session.hasChanges)
+        session.revert()
+        XCTAssertFalse(session.hasChanges)
+        XCTAssertEqual(session.song.chordPro, song.chordPro)
+        session.undo()
+        XCTAssertEqual(session.song.chordPro, typed("A[G]mazing grace, [D]how [C]sweet the [G]sound"), "Undo takes Revert back")
+        session.markSaved()
+        XCTAssertFalse(session.hasChanges); XCTAssertFalse(session.canUndo); XCTAssertFalse(session.canRedo)
+    }
+
+    func testOneChartLineChangesAndTheRestOfTheFileStaysAsTyped() {
+        let text = """
+        {title: Holy}
+        {key: D}
+
+        {start_of_verse: Verse 1}
+          [D]Holy, holy, [Bm]holy!
+        {comment: keys only}
+        Early in the [A]morning
+        {end_of_verse}
+
+        {chorus: Verse 1}
+        """
+        let line = ChartLineModel("[D]Early in the [A]morning")
+        let edited = ChordPro.replacingLine(in: text, section: 0, line: 1, with: line)
+        XCTAssertEqual(edited, text.replacingOccurrences(of: "Early in the [A]morning", with: "[D]Early in the [A]morning"))
+        let indented = ChordPro.replacingLine(in: text, section: 0, line: 0, with: ChartLineModel("[D]Holy, holy, [G]holy!"))
+        XCTAssertEqual(indented, text.replacingOccurrences(of: "  [D]Holy, holy, [Bm]holy!", with: "  [D]Holy, holy, [G]holy!"), "the line keeps its indent")
+        XCTAssertEqual(ChordPro.replacingLine(in: text, section: 1, line: 0, with: line), text, "a repeat has no line of its own")
+        XCTAssertEqual(ChordPro.parse(edited).sections[0].lines[1], line)
+    }
+
+    func testASavedVersionComesBackIntoTheEditorUntilSave() {
+        let (store, _) = makeStore()
+        let first = hymn
+        store.saveEdited(first, at: Date(timeIntervalSince1970: 1_000))
+        var later = first
+        later.chordPro = first.chordPro.replacingOccurrences(of: "[D/F#]me", with: "[D]me")
+        store.saveEdited(later, at: Date(timeIntervalSince1970: 2_000))
+        let versions = store.revisions(of: "hymn")
+        XCTAssertEqual(versions.map(\.song.chordPro), [later.chordPro, first.chordPro], "newest first")
+
+        var session = ChartEditSession(song: later, marks: [], scope: .all)
+        session.restore(versions[1].song)
+        XCTAssertTrue(session.hasChanges)
+        XCTAssertEqual(session.song.chordPro, first.chordPro)
+        XCTAssertEqual(session.song.id, "hymn")
+        XCTAssertEqual(store.song("hymn")?.chordPro, later.chordPro, "nothing changes for the team until Save")
+    }
+
+    // MARK: Just for me: marks on my chart alone
+
+    func testMarksHideStrikeOrSwapAChordOnMyChartAlone() {
+        let song = grace
+        let g7 = ChordMark(anchor: anchor(0, 0, 2), chord: "G7", word: "grace, how", kind: .hide)
+        let d = ChordMark(anchor: anchor(0, 1, 3), chord: "D", word: "me!", kind: .strike)
+        let c = ChordMark(anchor: anchor(0, 0, 3), chord: "C", word: "sweet the", kind: .play("Cadd9"))
+        let stale = ChordMark(anchor: anchor(0, 0, 1), chord: "Em", word: "mazing", kind: .hide)
+        let read = ChordMarks.apply([g7, d, c, stale], to: song.chart.sections, editing: false)
+        XCTAssertNil(read[0].lines[0].segments[2].chord, "a hidden chord is gone")
+        XCTAssertEqual(read[0].lines[0].segments[2].text, "grace, how ", "and its words stay")
+        XCTAssertEqual(read[0].lines[1].segments[3].mark, .strike)
+        XCTAssertEqual(read[0].lines[1].segments[3].chord, "D")
+        XCTAssertEqual(read[0].lines[0].segments[3].chord, "Cadd9")
+        XCTAssertEqual(read[0].lines[0].segments[3].mark, .play("C"))
+        XCTAssertEqual(read[0].lines[0].segments[1].chord, "G")
+        XCTAssertNil(read[0].lines[0].segments[1].mark, "a mark whose chord is not there is left out")
+        let editing = ChordMarks.apply([g7], to: song.chart.sections, editing: true)
+        XCTAssertEqual(editing[0].lines[0].segments[2].chord, "G7", "editing, a hidden chord stands as a ghost")
+        XCTAssertEqual(editing[0].lines[0].segments[2].mark, .hide)
+
+        // The session records the team's chord and the word; Back to the team's chord takes the mark away.
+        var session = ChartEditSession(song: song, marks: [], scope: .me)
+        session.setMark(.strike, on: ChartChordTarget(anchor: anchor(0, 1, 3), chord: "D", mark: nil, offset: 24))
+        XCTAssertEqual(session.marks, [d])
+        session.setMark(.play("Cadd9"), on: ChartChordTarget(anchor: anchor(0, 0, 3), chord: "C", mark: nil, offset: 19))
+        XCTAssertEqual(session.marks, [d, c])
+        session.setMark(.hide, on: ChartChordTarget(anchor: anchor(0, 0, 3), chord: "Cadd9", mark: .play("C"), offset: 19))
+        XCTAssertEqual(session.marks.last, ChordMark(anchor: anchor(0, 0, 3), chord: "C", word: "sweet the", kind: .hide), "one mark per chord, on the team's chord")
+        session.setMark(nil, on: ChartChordTarget(anchor: anchor(0, 1, 3), chord: "D", mark: .strike, offset: 24))
+        XCTAssertEqual(session.marks.count, 1)
+        XCTAssertEqual(session.song.chordPro, song.chordPro, "marks never change the team's text")
+
+        // Saved with this person's song settings, on this device; the team's chart and another device's chart are as they were.
+        let (store, dir) = makeStore()
+        store.setMarks([d, c], for: "grace")
+        XCTAssertEqual(ChurchStore(directory: dir).marks("grace"), [d, c])
+        XCTAssertEqual(store.song("grace")?.chordPro, song.chordPro)
+        XCTAssertTrue(makeStore().0.marks("grace").isEmpty)
+        store.setMarks([], for: "grace")
+        XCTAssertNil(ChurchStore(directory: dir).prefs("grace").marks)
+    }
+
+    func testMarksFollowAKeyChangeAndACapo() {
+        let struck = ChordMark(anchor: anchor(0, 0, 1), chord: "D/F#", word: "me, fast", kind: .strike)
+        let swapped = ChordMark(anchor: anchor(0, 0, 2), chord: "G", word: "falls the", kind: .play("D"))
+        // The person plays in E: the chart is spelled in E and the struck D/F# is a struck E/G#.
+        let shownInE = ChordDisplay(writtenKey: "D", key: "E")
+        let sections = ChordMarks.apply([struck], to: hymn.chart.sections, editing: false)
+        XCTAssertEqual(sections[0].lines[0].segments[1].mark, .strike)
+        XCTAssertEqual(shownInE.name(for: sections[0].lines[0].segments[1].chord!), "E/G♯")
+        // With a capo on 2 in E the chart shows D shapes, and the mark is still on that chord.
+        XCTAssertEqual(ChordDisplay(writtenKey: "D", key: "E", capo: 2).name(for: sections[0].lines[0].segments[1].chord!), "D/F♯")
+        // A Sunday's lineup writes the song in E: the marks move with it, the swapped chord too.
+        XCTAssertEqual(ChordMarks.transposed([struck, swapped], from: "D", to: "E").map(\.chord), ["E/G#", "A"])
+        XCTAssertEqual(ChordMarks.transposed([swapped], from: "D", to: "E").first?.kind, .play("E"))
+        let (store, _) = makeStore()
+        store.add(hymn)
+        store.setMarks([struck, swapped], for: "hymn")
+        var lineup = store.lineup(for: store.thisSunday.id)
+        lineup.entries.append(LineupEntry(songID: "hymn", key: "E"))
+        store.saveLineup(lineup, for: store.thisSunday.id)
+        let sunday = store.lineupSong("hymn")!
+        XCTAssertEqual(sunday.key, "E")
+        let shown = ChordMarks.apply(store.shownMarks(for: sunday), to: sunday.chart.sections, editing: false)
+        XCTAssertEqual(shown[0].lines[0].segments[1].mark, .strike)
+        XCTAssertEqual(shown[0].lines[0].segments[1].chord, "E/G#")
+        XCTAssertEqual(shown[0].lines[0].segments[2].chord, "E")
+        XCTAssertEqual(shown[0].lines[0].segments[2].mark, .play("A"))
+    }
+
+    // MARK: The team changes the chart
+
+    func testAMarkFindsItsChordAgainOrGoesWithOneNotice() {
+        let struck = ChordMark(anchor: anchor(0, 0, 1), chord: "D/F#", word: "me, fast", kind: .strike)
+        let hidden = ChordMark(anchor: anchor(0, 0, 2), chord: "G", word: "falls the", kind: .hide)
+        func sections(_ line: String) -> [ChartSectionModel] { ChordPro.parse("{start_of_verse: Verse 1}\n\(line)\n{end_of_verse}").sections }
+
+        // Nothing changed, or only words elsewhere: the marks stay where they are.
+        var result = ChordMarks.reconcile([struck, hidden], with: sections("[D]Abide with [D/F#]me, fast [G]falls the [A]tide"))
+        XCTAssertEqual(result.kept, [struck, hidden]); XCTAssertTrue(result.dropped.isEmpty)
+        // A chord added before them: the same chords over the same words, further along the line, take their marks along.
+        result = ChordMarks.reconcile([struck, hidden], with: sections("[D]Abide [A]with [D/F#]me, fast [G]falls the [A]tide"))
+        XCTAssertEqual(result.kept.map(\.anchor.segment), [2, 3]); XCTAssertTrue(result.dropped.isEmpty)
+        // The marked chord changed: the mark goes, and the notice names what stands there now, spelled as the person's chart does.
+        result = ChordMarks.reconcile([struck, hidden], with: sections("[D]Abide with [D]me, fast [G]falls the [A]tide"))
+        XCTAssertEqual(result.kept, [hidden])
+        XCTAssertEqual(ChordMarks.notice(for: result.dropped, name: ChordDisplay.identity.name(for:)), "Your mark on D/F♯ was removed: the team changed it to D.")
+        // Taken out altogether.
+        result = ChordMarks.reconcile([struck], with: sections("[D]Abide with me, fast [G]falls the [A]tide"))
+        XCTAssertEqual(ChordMarks.notice(for: result.dropped), "Your mark on D/F# was removed: the team took that chord out.")
+        // Two at once.
+        result = ChordMarks.reconcile([struck, hidden], with: sections("[D]Abide with [D]me, fast [Em]falls the [A]tide"))
+        XCTAssertEqual(ChordMarks.notice(for: result.dropped), "Your marks on D/F# and G were removed: the team changed those chords.")
+        XCTAssertNil(ChordMarks.notice(for: []))
+
+        // On the device: the team's save reaches the store, the marks are settled and the notice waits to be read once.
+        let (store, dir) = makeStore()
+        store.add(hymn)
+        store.setMarks([struck, hidden], for: "hymn")
+        var changed = hymn
+        changed.chordPro = hymn.chordPro.replacingOccurrences(of: "[D/F#]me", with: "[D]me")
+        store.saveEdited(changed)
+        store.reconcileMarks("hymn", name: ChordDisplay.identity.name(for:))
+        XCTAssertEqual(store.marks("hymn"), [hidden])
+        XCTAssertEqual(store.prefs("hymn").markNotice, "Your mark on D/F♯ was removed: the team changed it to D.")
+        XCTAssertEqual(ChurchStore(directory: dir).prefs("hymn").markNotice, store.prefs("hymn").markNotice, "kept until read")
+        store.clearMarkNotice("hymn")
+        XCTAssertNil(store.prefs("hymn").markNotice)
+        store.reconcileMarks("hymn")
+        XCTAssertNil(store.prefs("hymn").markNotice, "nothing to say when every mark is in place")
+        XCTAssertEqual(store.marks("hymn"), [hidden])
+    }
+
+    func testDrawingsAndMarksFollowTheirWordsWhenAChordIsAddedOrRemovedInTheirLine() {
+        let old = ChartLineModel("[D]Abide with [G]me")
+        let added = old.settingChord(at: 6, to: "A")
+        XCTAssertEqual(added.chordPro, "[D]Abide [A]with [G]me")
+        XCTAssertEqual(added.segmentMap(from: old), [0: 0, 1: 2])
+        let removed = old.settingChord(at: 11, to: nil)
+        XCTAssertEqual(removed.chordPro, "[D]Abide with me")
+        XCTAssertEqual(removed.segmentMap(from: old), [0: 0, 1: 0])
+
+        // The ink on "me" is addressed by its segment; it follows the word on the editing device.
+        let (store, _) = makeStore()
+        let onMe = InkGroup(anchor: anchor(0, 0, 1), drawing: Data([1]))
+        let elsewhere = InkGroup(anchor: anchor(0, 1, 1), drawing: Data([2]))
+        store.setInk([onMe, elsewhere], for: "hymn", key: "D", capo: 0, lyricsOnly: false)
+        store.remapInk("hymn", section: 0, line: 0, by: added.segmentMap(from: old))
+        XCTAssertEqual(store.ink("hymn", key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor), [anchor(0, 0, 2), anchor(0, 1, 1)])
+
+        // The session says which lines' segments moved since the save, and its marks have already followed.
+        let struck = ChordMark(anchor: anchor(0, 0, 1), chord: "D/F#", word: "me, fast", kind: .strike)
+        var session = ChartEditSession(song: hymn, marks: [struck], scope: .all)
+        session.addChord("A", at: ChartWordTarget(anchor: anchor(0, 0, 0), offset: 6, text: "with "))
+        XCTAssertEqual(session.segmentMaps.map { [$0.section, $0.line] }, [[0, 0]])
+        XCTAssertEqual(session.segmentMaps.first?.map, [0: 0, 1: 2, 2: 3, 3: 4])
+        XCTAssertEqual(session.marks.map(\.anchor), [anchor(0, 0, 2)])
+        // A leader who changes the marked chord itself loses the mark at once, with no notice: the change was theirs.
+        session.changeChord(ChartChordTarget(anchor: anchor(0, 0, 2), chord: "D/F#", mark: .strike, offset: 11), to: "D")
+        XCTAssertTrue(session.marks.isEmpty)
+        XCTAssertTrue(session.marksChanged)
+    }
+
+    // MARK: Piece 2: marks travel with the song's personal settings
+
+    func testMarksTravelWithTheSongsPersonalSettings() throws {
+        let mark = ChordMark(anchor: anchor(1, 2, 3), chord: "D/F#", word: "me, fast", kind: .play("D"))
+        let (store, _) = makeStore()
+        XCTAssertEqual(store.state.prefBody(SongPrefs()).chordMarks, [], "no marks is sent as none, which clears the server's")
+        var prefs = SongPrefs(); prefs.marks = [mark]
+        XCTAssertEqual(store.state.prefBody(prefs).chordMarks, [mark])
+
+        // The wire form the server keeps: one address, the chord, its word, the action and the swap.
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(mark)) as? [String: Any]
+        XCTAssertEqual(json?["sectionIndex"] as? Int, 1); XCTAssertEqual(json?["lineIndex"] as? Int, 2); XCTAssertEqual(json?["segmentIndex"] as? Int, 3)
+        XCTAssertEqual(json?["chord"] as? String, "D/F#"); XCTAssertEqual(json?["word"] as? String, "me, fast")
+        XCTAssertEqual(json?["action"] as? String, "swap"); XCTAssertEqual(json?["swapTo"] as? String, "D")
+        XCTAssertEqual(try JSONDecoder().decode(ChordMark.self, from: JSONEncoder().encode(mark)), mark)
+        let hidden = try JSONDecoder().decode(ChordMark.self, from: Data(#"{"sectionIndex":0,"lineIndex":0,"segmentIndex":1,"chord":"G","word":"falls","action":"hide"}"#.utf8))
+        XCTAssertEqual(hidden.kind, .hide)
+        XCTAssertThrowsError(try JSONDecoder().decode(ChordMark.self, from: Data(#"{"sectionIndex":0,"lineIndex":0,"segmentIndex":1,"chord":"G","word":"falls","action":"tag"}"#.utf8)))
+
+        // Another device's answer sets the marks; a server that does not send them leaves the device's alone; an empty list clears them.
+        let id = UUID()
+        var state = store.state
+        func dto(_ marks: [ChordMark]?) -> PrefDTO {
+            PrefDTO(songID: id, viewKey: nil, capo: 0, lyricsOnly: false, textSize: nil, fitOn: true, columns: "auto", showNotes: true, practiceTempo: nil, chordMarks: marks)
+        }
+        state.applyPref(dto([mark]))
+        XCTAssertEqual(state.prefs[id.uuidString]?.marks, [mark])
+        state.applyPref(dto(nil))
+        XCTAssertEqual(state.prefs[id.uuidString]?.marks, [mark])
+        state.applyPref(dto([]))
+        XCTAssertNil(state.prefs[id.uuidString]?.marks)
+    }
+
+    // MARK: Picking a chord
+
+    func testTheChordPickerOffersTheLikelyChordsAndReadsWhatIsTyped() {
+        XCTAssertEqual(ChartEditSession.suggestions(for: "D/F♯", songChords: ["D", "D/F♯", "G", "A", "Bm"]), ["D", "G", "A", "Bm"])
+        XCTAssertEqual(ChartEditSession.suggestions(for: "Em7", songChords: ["G", "Em7", "C"]), ["Em", "G", "C"])
+        XCTAssertEqual(ChartEditSession.suggestions(for: nil, songChords: Array(repeating: "G", count: 3) + ["C"]), ["G", "C"])
+        XCTAssertEqual(ChartEditSession.suggestions(for: nil, songChords: (1...12).map { "C\($0)" }).count, 8)
+        XCTAssertEqual(ChartEditSession.typedChord("dsus4"), "Dsus4")
+        XCTAssertEqual(ChartEditSession.typedChord(" f#m/a "), "F♯m/A")
+        XCTAssertNil(ChartEditSession.typedChord("hello"))
+        XCTAssertNil(ChartEditSession.typedChord(""))
+        // Written back in the song's key from the key the person reads: a G picked in E is a F in D.
+        let spell = ChordDisplay(writtenKey: "D", key: "E")
+        XCTAssertEqual(ChordPro.transposed(chord: "G", by: spell.transposition.inverse), "F")
+        XCTAssertEqual(ChordPro.transposed(chord: "F♯m/A", by: spell.transposition.inverse), "Em/G")
+    }
+
+    /// Done when "the accessibility audit passes in edit mode" (PLS-112): the audit found a syllable a chord cuts off ("lieved.") read on its own,
+    /// which is not a word. In edit mode each piece reads as the word it is part of; a chord standing with no words is nothing to VoiceOver.
+    func testASyllableUnderAChordReadsAsPartOfItsWordToVoiceOver() {
+        let pieces = ChartLineModel("The hour I first be[G]lieved. Hal[D]le[G]lujah [C]").pieces(showingChords: true)
+        let spoken = pieces.indices.map { PEChordChart.spokenWord(pieces, at: $0) }
+        XCTAssertEqual(spoken, ["The", "hour", "I", "first", "be, start of believed.", "lieved., end of believed.",
+                                "Hal, start of Hallelujah", "le, in Hallelujah", "lujah, end of Hallelujah", ""])
+    }
+}

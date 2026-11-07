@@ -77,7 +77,7 @@ final class EditorUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 72 BPM"].exists)
 
         // The leader's Edit opens the same song with its revision; a tempo change saves and the chart keeps its chords.
-        app.buttons["Edit song"].tap()
+        app.openTextEditor()
         XCTAssertTrue(app.staticTexts["Revision history"].waitForExistence(timeout: 10) || revealed(app, "Revision history"), "the editor did not show the saved revision")
         let tempo = element(app, "editor-tempo")
         reveal(tempo, in: app)
@@ -128,9 +128,8 @@ final class EditorUITests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
         row.tap()
-        let edit = app.buttons["Edit song"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
-        edit.tap()
+        XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
+        app.openTextEditor()
 
         let title = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the editor did not open on the imported title")
@@ -178,7 +177,7 @@ final class EditorUITests: XCTestCase {
         shoot("library-no-writers", app)
         let rowLabel = row.label
         row.tap()
-        XCTAssertTrue(app.buttons["Edit song"].waitForExistence(timeout: 10), "the imported song's chart did not open")
+        XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the imported song's chart did not open")
         shoot("chart-no-writers", app)
         // The row's words are title, subtitle and key, in that order.
         XCTAssertTrue(rowLabel.contains(", 4/4 · 80 BPM, "), "the Library row reads: \(rowLabel)")
