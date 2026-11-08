@@ -57,8 +57,13 @@ final class MetronomeSoundUITests: UITestCase {
         XCTAssertTrue(selected(drums))
         XCTAssertTrue(app.sliders["Metronome volume"].exists)
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the metronome stopped when the sheet closed")
-        // Back to the default for other tests.
+        // The bar hides 3 seconds after its last touch, the time in the sheet included, and the click plays on behind the
+        // Click button, which then shows its tempo. Waiting for that state keeps the test the same however long the sheet
+        // took: on a busy Mac the bar could already be gone when the sheet closed.
+        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 6), "the bar did not hide after the sheet closed")
+        XCTAssertTrue(app.buttons["Click, 72"].exists, "the metronome stopped when the sheet closed")
+        // Back to the default for other tests: the Click button brings the bar back with its Sound button.
+        app.buttons["Click, 72"].tap()
         app.buttons["Sound"].tap()
         app.buttons["Click"].firstMatch.tap()
         app.buttons["Close"].tap()
