@@ -8,6 +8,8 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
     private let uploader: DiagnosticsUploader
     private let signedIn: @Sendable () -> Bool
     private let appVersion: String
+    private let flushLock = NSLock()
+    private var flushInFlight = false
 
     init(queue: DiagnosticsQueue = .standard, baseURL: @escaping @Sendable () -> URL, signedIn: @escaping @Sendable () -> Bool, bundle: Bundle = .main) {
         self.queue = queue
@@ -28,8 +30,22 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
     /// Sends waiting reports when a person is signed in; Just me keeps everything on the device.
     func flush() {
         guard signedIn() else { return }
+
+        flushLock.lock()
+        guard !flushInFlight else {
+            flushLock.unlock()
+            return
+        }
+        flushInFlight = true
+        flushLock.unlock()
+
         let uploader = uploader
-        Task.detached(priority: .background) { await uploader.flush() }
+        Task.detached(priority: .background) {
+            await uploader.flush()
+            self.flushLock.lock()
+            self.flushInFlight = false
+            self.flushLock.unlock()
+        }
     }
 
     func didReceive(_ payloads: [MXMetricPayload]) {

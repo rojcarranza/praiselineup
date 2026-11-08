@@ -69,10 +69,16 @@ struct DiagnosticsQueue: Sendable {
 }
 
 /// Sends waiting reports to the project's own server, in the background and never in the way of the person.
-struct DiagnosticsUploader: Sendable {
-    var queue: DiagnosticsQueue
-    var baseURL: @Sendable () -> URL
-    var session: URLSession = .shared
+actor DiagnosticsUploader {
+    private let queue: DiagnosticsQueue
+    private let baseURL: @Sendable () -> URL
+    private let session: URLSession
+
+    init(queue: DiagnosticsQueue, baseURL: @escaping @Sendable () -> URL, session: URLSession = .shared) {
+        self.queue = queue
+        self.baseURL = baseURL
+        self.session = session
+    }
 
     /// A report is done with when the server took it or will never take it (it said the report is bad, too big or unknown here);
     /// it waits for another try on any other answer or when the server cannot be reached.
