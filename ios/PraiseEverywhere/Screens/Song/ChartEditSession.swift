@@ -105,11 +105,11 @@ struct ChartEditSession: Equatable {
     }
 
     mutating func changeChord(_ target: ChartChordTarget, to chord: String) {
-        editLine(at: target.anchor) { $0.settingChord(at: target.offset, to: chord) }
+        editLine(at: target.anchor) { $0.settingChord(at: target.offset, segment: target.anchor.segment, to: chord) }
     }
 
     mutating func removeChord(_ target: ChartChordTarget) {
-        editLine(at: target.anchor) { $0.settingChord(at: target.offset, to: nil) }
+        editLine(at: target.anchor) { $0.settingChord(at: target.offset, segment: target.anchor.segment, to: nil) }
     }
 
     mutating func addChord(_ chord: String, at word: ChartWordTarget) {
@@ -119,10 +119,10 @@ struct ChartEditSession: Equatable {
     /// The chord goes to the start of `word`, on its own line or another; a chord already there gives way.
     mutating func moveChord(_ target: ChartChordTarget, to word: ChartWordTarget) {
         if target.anchor.section == word.anchor.section, target.anchor.line == word.anchor.line {
-            editLine(at: target.anchor) { $0.movingChord(from: target.offset, to: word.offset) }
+            editLine(at: target.anchor) { $0.movingChord(from: target.offset, segment: target.anchor.segment, to: word.offset) }
         } else {
             let before = draft
-            editLine(at: target.anchor) { $0.settingChord(at: target.offset, to: nil) }
+            editLine(at: target.anchor) { $0.settingChord(at: target.offset, segment: target.anchor.segment, to: nil) }
             editLine(at: word.anchor) { $0.settingChord(at: word.offset, to: target.teamChord) }
             // Two lines, one step.
             if past.count >= 2, past[past.count - 2] == before { past.removeLast() }

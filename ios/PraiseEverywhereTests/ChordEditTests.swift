@@ -258,6 +258,26 @@ final class ChordEditTests: XCTestCase {
         XCTAssertTrue(session.marksChanged)
     }
 
+    /// Intent (the gate's review of PLS-112's chord editor): editing one of two chords written at one place ("[G][C]word"), which the
+    /// parser allows, keeps the other where it is.
+    func testEditingOneOfTwoChordsAtOnePlaceKeepsTheOther() {
+        let line = ChartLineModel("[G][C]Lord of all")
+        XCTAssertEqual(line.settingChord(at: 0, segment: 0, to: nil).chordPro, "[C]Lord of all")
+        XCTAssertEqual(line.settingChord(at: 0, segment: 1, to: "D").chordPro, "[G][D]Lord of all")
+        XCTAssertEqual(line.settingChord(at: 0, to: "D").chordPro, "[D][C]Lord of all")
+        XCTAssertEqual(line.movingChord(from: 0, segment: 1, to: 5).chordPro, "[G]Lord [C]of all")
+        XCTAssertEqual(line.settingChord(at: 0, segment: 7, to: nil), line)
+
+        let song = Song(id: "test", title: "Test", artist: "Test", key: "D", time: "3/4", bpm: 72, chordPro: """
+        {start_of_verse: Verse 1}
+        [G][C]Lord of all
+        {end_of_verse}
+        """)
+        var session = ChartEditSession(song: song, marks: [], scope: .all)
+        session.removeChord(ChartChordTarget(anchor: anchor(0, 0, 0), chord: "G", mark: nil, offset: 0))
+        XCTAssertEqual(session.song.chart.sections[0].lines[0].chordPro, "[C]Lord of all")
+    }
+
     // MARK: Piece 2: marks travel with the song's personal settings
 
     func testMarksTravelWithTheSongsPersonalSettings() throws {

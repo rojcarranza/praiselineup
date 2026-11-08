@@ -76,16 +76,34 @@ struct ChartLineModel: Hashable {
     }
 
     /// The same line with the chord at `offset` replaced by `chord`; nil takes the chord away and its words join the chord before them.
-    func settingChord(at offset: Int, to chord: String?) -> ChartLineModel {
-        var places = chordPlaces.filter { $0.offset != offset }
-        if let chord { places.append((offset, chord)) }
-        return ChartLineModel(lyrics: lyrics, chords: places, note: note)
+    /// Two chords at one place ("[G][C]word") are told apart by the segment the tapped one is written on.
+    func settingChord(at offset: Int, segment: Int? = nil, to chord: String?) -> ChartLineModel {
+        var places: [(offset: Int, chord: String, segment: Int)] = []
+        var currentOffset = 0
+        for (index, segment_) in segments.enumerated() {
+            if let chord_ = segment_.chord { places.append((currentOffset, chord_, index)) }
+            currentOffset += segment_.text.count
+        }
+        if let hit = places.firstIndex(where: { $0.offset == offset && (segment == nil || $0.segment == segment) }) {
+            if let chord { places[hit].chord = chord } else { places.remove(at: hit) }
+        } else if let chord {
+            places.append((offset, chord, 0))
+        }
+        return ChartLineModel(lyrics: lyrics, chords: places.map { ($0.offset, $0.chord) }, note: note)
     }
 
     /// The chord at `from` moved to `to`, in place of any chord already there.
-    func movingChord(from: Int, to: Int) -> ChartLineModel {
-        guard let chord = chordPlaces.first(where: { $0.offset == from })?.chord else { return self }
-        return settingChord(at: from, to: nil).settingChord(at: to, to: chord)
+    /// Two chords at one place ("[G][C]word") are told apart by the segment the tapped one is written on.
+    func movingChord(from: Int, segment: Int? = nil, to: Int) -> ChartLineModel {
+        var places: [(offset: Int, chord: String, segment: Int)] = []
+        var currentOffset = 0
+        for (index, segment_) in segments.enumerated() {
+            if let chord_ = segment_.chord { places.append((currentOffset, chord_, index)) }
+            currentOffset += segment_.text.count
+        }
+        guard let hit = places.firstIndex(where: { $0.offset == from && (segment == nil || $0.segment == segment) }) else { return self }
+        let chord = places[hit].chord
+        return settingChord(at: from, segment: segment, to: nil).settingChord(at: to, to: chord)
     }
 
     /// The word at `offset` (up to its trailing spaces) replaced by `word`; chords after it keep their words.
