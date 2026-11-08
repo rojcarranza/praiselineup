@@ -691,8 +691,8 @@ struct SongScreen: View {
         if e.marksChanged { store.setMarks(e.marks, for: e.song.id) }
         if e.songChanged, canEditTeam(e.song) {
             for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
-            store.saveEdited(e.song)
-            savedNote = "Saved as version \(store.revisions(of: e.song.id).count)"
+            let number = store.saveEdited(e.song)
+            savedNote = "Saved as version \(number)"
         } else if e.marksChanged {
             savedNote = "Saved your marks"
         }

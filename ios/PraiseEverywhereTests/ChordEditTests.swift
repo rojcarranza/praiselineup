@@ -114,6 +114,25 @@ final class ChordEditTests: XCTestCase {
         XCTAssertEqual(store.song("hymn")?.chordPro, later.chordPro, "nothing changes for the team until Save")
     }
 
+    /// Intent (the gate's review of PLS-112's chord editor): a version's number does not shift when older versions drop off the device.
+    func testVersionNumberDoesNotShiftWhenOlderVersionsDropOff() {
+        let (store, _) = makeStore()
+        var song = hymn
+        var numbers: [Int] = []
+        for i in 1...12 {
+            let number = store.saveEdited(song, at: Date(timeIntervalSince1970: Double(i * 1_000)))
+            numbers.append(number)
+            song.chordPro = song.chordPro.replacingOccurrences(of: "[D]", with: "[D#]")
+        }
+
+        XCTAssertEqual(numbers, Array(1...12), "returned numbers should be 1 through 12")
+        let versions = store.revisions(of: "hymn")
+        XCTAssertEqual(versions.count, 10, "only the last ten versions are kept")
+        XCTAssertEqual(versions.map(\.number), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3], "newest first, with the correct numbers")
+        XCTAssertEqual(versions[0].number, 12, "newest revision's number is 12")
+        XCTAssertEqual(versions[9].number, 3, "oldest kept version's number is 3")
+    }
+
     // MARK: Just for me: marks on my chart alone
 
     func testMarksHideStrikeOrSwapAChordOnMyChartAlone() {

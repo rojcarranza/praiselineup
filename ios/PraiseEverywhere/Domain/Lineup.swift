@@ -63,6 +63,8 @@ struct Lineup: Hashable, Codable {
 struct SongRevision: Hashable, Codable, Identifiable {
     var date: Date
     var song: Song
+    /// The save's number, counted from the first save on this device; nil on a version kept for a sync conflict.
+    var number: Int?
     var id: Date { date }
 }
 

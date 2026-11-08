@@ -219,9 +219,10 @@ struct VersionsSheet: View {
                     Text("Restore puts a version in the editor. Nothing changes for the team until you save.").peText(.subhead, color: PEColor.textSecondary).padding(.horizontal, 4)
                     PEListGroup(inset: false) {
                         ForEach(Array(versions.enumerated()), id: \.element.id) { index, version in
-                            PEListRow(title: "Version \(versions.count - index)", subtitle: version.date.formatted(date: .abbreviated, time: .shortened)) {
+                            let versionNumber = version.number ?? (versions.count - index)
+                            PEListRow(title: "Version \(versionNumber)", subtitle: version.date.formatted(date: .abbreviated, time: .shortened)) {
                                 PEButton(title: "Restore", variant: .tinted, size: .sm) { onRestore(version) }
-                                    .accessibilityLabel("Restore version \(versions.count - index)")
+                                    .accessibilityLabel("Restore version \(versionNumber)")
                             }
                         }
                     }
