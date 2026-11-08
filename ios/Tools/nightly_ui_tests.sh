@@ -78,6 +78,22 @@ stop_server() {
 }
 sims="$run/simulators"     # ids of the clones this run made, one a line; clone_of runs in a subshell, so a file keeps them
 : > "$sims"
+# Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a night always leaves a result.
+finish() {
+  [ -e "$run/summary.md" ] && return 0
+  python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" > "$run/summary.md"
+  ln -sfn "$run" "$home_dir/latest"
+  overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
+  log "result: $overall (summary: $run/summary.md)"
+  if [ $post = 1 ]; then
+    title="Play Skillfully nightly: $overall"
+    osascript -e "display notification \"$(head -n 3 "$run/summary.md" | tail -n 1 | tr -d '"')\" with title \"$title\" subtitle \"$commit\"" 2> /dev/null || true
+    if [ -n "${PE_NIGHTLY_ISSUE:-}" ]; then
+      gh issue comment "$PE_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" --body-file "$run/summary.md" > /dev/null 2>&1 \
+        || log "could not comment on issue $PE_NIGHTLY_ISSUE"
+    fi
+  fi
+}
 cleanup() {
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
   finish
@@ -298,23 +314,6 @@ if wanted tsan; then
   fi
 fi
 
-# --- The result ---
-# Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a night always leaves a result.
-finish() {
-  [ -e "$run/summary.md" ] && return 0
-  python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" > "$run/summary.md"
-  ln -sfn "$run" "$home_dir/latest"
-  overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
-  log "result: $overall (summary: $run/summary.md)"
-  if [ $post = 1 ]; then
-    title="Play Skillfully nightly: $overall"
-    osascript -e "display notification \"$(head -n 3 "$run/summary.md" | tail -n 1 | tr -d '"')\" with title \"$title\" subtitle \"$commit\"" 2> /dev/null || true
-    if [ -n "${PE_NIGHTLY_ISSUE:-}" ]; then
-      gh issue comment "$PE_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" --body-file "$run/summary.md" > /dev/null 2>&1 \
-        || log "could not comment on issue $PE_NIGHTLY_ISSUE"
-    fi
-  fi
-}
 finish
 overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
 [ "$overall" = passed ]
