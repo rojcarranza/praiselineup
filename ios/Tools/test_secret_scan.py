@@ -157,6 +157,20 @@ class SecretScanTests(unittest.TestCase):
         self.assertFound(result, "github-token")
         self.assertIn("f.txt:1", result.stdout)
 
+    def test_lone_carriage_return_in_a_line_hides_nothing(self):
+        with open(os.path.join(self.repo, "f.txt"), "wb") as handle:
+            handle.write(b"x\rtoken: " + GITHUB.encode() + b"\n")
+        run("git", "add", "-A", cwd=self.repo)
+        run("git", "commit", "-q", "-m", "cr", cwd=self.repo)
+        self.assertFound(self.scan(), "github-token")
+
+    def test_file_git_treats_as_binary_is_still_scanned(self):
+        with open(os.path.join(self.repo, "blob.dat"), "wb") as handle:
+            handle.write(b"\x00\x01 token: " + GITHUB.encode() + b"\n")
+        run("git", "add", "-A", cwd=self.repo)
+        run("git", "commit", "-q", "-m", "nul", cwd=self.repo)
+        self.assertFound(self.scan(), "github-token")
+
     def test_user_git_config_cannot_hide_files(self):
         # diff.noprefix and diff.mnemonicPrefix change the header names; the scan must still read them.
         run("git", "config", "diff.noprefix", "true", cwd=self.repo)

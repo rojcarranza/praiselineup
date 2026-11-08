@@ -119,7 +119,11 @@ def scan_line(line):
 
 def git(*args):
     # quotepath=false keeps non-ASCII file names as they are; git still quotes names with quotes or control characters.
-    return subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True, text=True, errors="replace")
+    # Read bytes and decode here: text mode turns a lone carriage return into a newline and would cut a line in two.
+    done = subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True)
+    done.stdout = done.stdout.decode("utf-8", "replace")
+    done.stderr = done.stderr.decode("utf-8", "replace")
+    return done
 
 
 def find_base():
@@ -144,7 +148,7 @@ def load_allowlist(root):
 
 
 def commits_and_diff(rev_range):
-    log = git("log", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--no-merges", "--format=commit %H", "-p", "-U0", "--no-ext-diff", "--diff-filter=AMR", *rev_range)
+    log = git("log", "--no-color", "--text", "--src-prefix=a/", "--dst-prefix=b/", "--no-merges", "--format=commit %H", "-p", "-U0", "--no-ext-diff", "--diff-filter=AMR", *rev_range)
     if log.returncode != 0:
         sys.exit("secret-scan: git log failed: " + log.stderr.strip())
     return log.stdout
