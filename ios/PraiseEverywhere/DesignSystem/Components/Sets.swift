@@ -11,8 +11,8 @@ struct PESetHeader: View {
 
     private var detail: String {
         var parts = [String(localized: "\(count) songs")]
-        if let planned { parts.append("\(planned) min planned") }
-        if let estimate, estimate > 0 { parts.append("about \(estimate) min") }
+        if let planned { parts.append(String(localized: "\(planned) min planned")) }
+        if let estimate, estimate > 0 { parts.append(String(localized: "about \(estimate) min")) }
         return parts.joined(separator: " · ")
     }
 
