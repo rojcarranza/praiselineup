@@ -171,6 +171,24 @@ class SecretScanTests(unittest.TestCase):
         run("git", "commit", "-q", "-m", "nul", cwd=self.repo)
         self.assertFound(self.scan(), "github-token")
 
+    def test_dotted_random_value_is_not_taken_for_a_code_reference(self):
+        self.commit({"f.txt": 'password = "' + "aB3dE5gH7jK9.mN1pQ3sT5vW7" + '"\n'}, "dotted")
+        self.assertFound(self.scan(), "secret-assignment")
+
+    def test_quoted_name_with_wide_characters_does_not_crash(self):
+        self.commit({'q"\u6f22\u00e9.txt': "token: %s\n" % GITHUB}, "wide name")
+        result = self.scan()
+        self.assertFound(result, "github-token")
+        self.assertIn('q"\u6f22\u00e9.txt', result.stdout)
+
+    def test_key_file_can_be_accepted_by_fingerprint(self):
+        self.commit({"public.pem": "certificate\n"}, "cert")
+        found = self.scan()
+        self.assertFound(found, "forbidden-file")
+        fingerprint = found.stdout.split("fingerprint ")[1].split()[0]
+        self.commit({".secret-scan-allow": "forbidden-file %s  # public certificate\n" % fingerprint}, "allow")
+        self.assertEqual(self.scan().returncode, 0)
+
     def test_user_git_config_cannot_hide_files(self):
         # diff.noprefix and diff.mnemonicPrefix change the header names; the scan must still read them.
         run("git", "config", "diff.noprefix", "true", cwd=self.repo)

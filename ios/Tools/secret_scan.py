@@ -65,7 +65,7 @@ ASSIGNMENT = re.compile(
 # A value that names where the secret comes from, or is a placeholder, is not a secret.
 PLACEHOLDER = re.compile(
     r"(?i)^([$<{%\[(]|\*{3}|\.{3})|^(x{3,}|your[_\-]\w*|example|placeholder|changeme|dummy|fake|test|sample|todo|none|null|true|false)$"
-    r"|[$]\{|\bprocess\.env|ProcessInfo|Environment\.|\.get\(|getenv|\.self$|^[A-Za-z_]\w*[?!]?(\.[A-Za-z_]\w*[?!]?)+$"
+    r"|[$]\{|\bprocess\.env|ProcessInfo|Environment\.|\.get\(|getenv|\.self$|^[A-Za-z_]+[?!]?(\.[A-Za-z_]+[?!]?)+$"
 )
 
 # In a URL only a variable or a template slot is a placeholder; a word like "test" is a real password's start.
@@ -154,11 +154,29 @@ def commits_and_diff(rev_range):
     return log.stdout
 
 
+def unquote_c(text):
+    """Undo git's C-style quoting (\\", \\\\, \\t, \\n and \\NNN octal bytes) without losing non-ASCII characters."""
+    simple = {"t": 9, "n": 10, "r": 13, "a": 7, "b": 8, "f": 12, "v": 11, '"': 34, "\\": 92}
+    out, i = bytearray(), 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\" and i + 3 < len(text) + 0 and text[i + 1 : i + 4].isdigit():
+            out.append(int(text[i + 1 : i + 4], 8) & 0xFF)
+            i += 4
+        elif char == "\\" and i + 1 < len(text) and text[i + 1] in simple:
+            out.append(simple[text[i + 1]])
+            i += 2
+        else:
+            out.extend(char.encode("utf-8", "replace"))
+            i += 1
+    return out.decode("utf-8", "replace")
+
+
 def diff_path(header):
     """The file name in a `+++ ` header, or None for /dev/null. Git quotes names with special characters."""
     header = header.rstrip("\t")  # git adds a tab after names that contain spaces
     if header.startswith('"'):
-        header = header[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
+        header = unquote_c(header[1:-1])
     if header == "/dev/null":
         return None
     if not header.startswith("b/"):
@@ -167,7 +185,7 @@ def diff_path(header):
     return header[2:]
 
 
-def forbidden_files(rev_range):
+def forbidden_files(rev_range, allowed):
     """Added or changed file names that are a finding by name. Read from git's name list, because a binary
     file (a .p12) or an empty one has no `+++` header in the diff."""
     log = git("log", "-z", "--no-merges", "--no-renames", "--diff-filter=AM", "--name-only", "--format=%x01%H", *rev_range)
@@ -178,14 +196,14 @@ def forbidden_files(rev_range):
         commit, *names = record.split("\0")
         for name in names:
             name = name.strip("\n")
-            if name and FORBIDDEN_NAMES.search(name) and not NAME_EXEMPT.search(name):
+            if name and FORBIDDEN_NAMES.search(name) and not NAME_EXEMPT.search(name) and ("forbidden-file", fingerprint("forbidden-file", name)) not in allowed:
                 findings.append((commit[:12], name, 0, "forbidden-file", name))
     return findings
 
 
 def scan_history(rev_range, allowed):
     """Walk `git log -p` output and return findings as (commit, path, line_no, rule, secret)."""
-    findings = forbidden_files(rev_range)
+    findings = forbidden_files(rev_range, allowed)
     commit = path = None
     line_no = 0
     in_hunk = False
