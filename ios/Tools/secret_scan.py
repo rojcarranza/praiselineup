@@ -68,6 +68,10 @@ PLACEHOLDER = re.compile(
 )
 
 
+# In a URL only a variable or a template slot is a placeholder; a word like "test" is a real password's start.
+URL_PLACEHOLDER = re.compile(r"^[$<{%\[(]|\$\{|^\*{3}|^\.{3}")
+
+
 def entropy(text):
     counts = {c: text.count(c) for c in set(text)}
     return -sum(n / len(text) * math.log2(n / len(text)) for n in counts.values())
@@ -94,7 +98,7 @@ def scan_line(line):
     for rule, pattern in RULES:
         for match in pattern.finditer(line):
             secret = match.group(1) if match.groups() else match.group(0)
-            if rule == "url-password" and PLACEHOLDER.search(secret):
+            if rule == "url-password" and URL_PLACEHOLDER.search(secret):
                 continue
             found.append((rule, secret))
     for match in ASSIGNMENT.finditer(line):
@@ -134,7 +138,7 @@ def load_allowlist(root):
 
 
 def commits_and_diff(rev_range):
-    log = git("log", "--no-color", "--no-merges", "--format=commit %H", "-p", "-U0", "--no-ext-diff", "--diff-filter=AMR", *rev_range)
+    log = git("log", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--no-merges", "--format=commit %H", "-p", "-U0", "--no-ext-diff", "--diff-filter=AMR", *rev_range)
     if log.returncode != 0:
         sys.exit("secret-scan: git log failed: " + log.stderr.strip())
     return log.stdout
@@ -145,7 +149,12 @@ def diff_path(header):
     header = header.rstrip("\t")  # git adds a tab after names that contain spaces
     if header.startswith('"'):
         header = header[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
-    return header[2:] if header.startswith("b/") else None
+    if header == "/dev/null":
+        return None
+    if not header.startswith("b/"):
+        # Never skip a file silently: a scan that cannot read a header must fail, not report "no secrets".
+        sys.exit("secret-scan: cannot read the file name in diff header %r" % header)
+    return header[2:]
 
 
 def forbidden_files(rev_range):

@@ -137,6 +137,17 @@ class SecretScanTests(unittest.TestCase):
         run("git", "commit", "-q", "-m", "binary", cwd=self.repo)
         self.assertFound(self.scan(), "forbidden-file")
 
+    def test_password_that_starts_like_a_placeholder_word_is_found(self):
+        # The PLS-56 leak was a test server password.
+        self.commit({"f.txt": "url: postgres://app:" + "TestServer2024x" + "@host/db\n"}, "test server")
+        self.assertFound(self.scan(), "url-password")
+
+    def test_user_git_config_cannot_hide_files(self):
+        # diff.noprefix and diff.mnemonicPrefix change the header names; the scan must still read them.
+        run("git", "config", "diff.noprefix", "true", cwd=self.repo)
+        self.commit({"f.txt": "token: %s\n" % GITHUB}, "oops")
+        self.assertFound(self.scan(), "github-token")
+
     def test_lines_this_project_really_has_do_not_trip_it(self):
         lines = [
             "PE_SPOTIFY_CLIENT_ID = ",
