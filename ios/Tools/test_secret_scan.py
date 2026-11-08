@@ -142,6 +142,14 @@ class SecretScanTests(unittest.TestCase):
         self.commit({"f.txt": "url: postgres://app:" + "TestServer2024x" + "@host/db\n"}, "test server")
         self.assertFound(self.scan(), "url-password")
 
+    def test_assignment_value_that_starts_like_a_placeholder_word_is_found(self):
+        self.commit({"f.txt": 'password = "' + "TestServer2024x" + '"\n'}, "assignment")
+        self.assertFound(self.scan(), "secret-assignment")
+
+    def test_secret_far_into_a_very_long_line_is_found(self):
+        self.commit({"min.js": "var a=1;" * 600 + "token: %s\n" % GITHUB}, "minified")
+        self.assertFound(self.scan(), "github-token")
+
     def test_user_git_config_cannot_hide_files(self):
         # diff.noprefix and diff.mnemonicPrefix change the header names; the scan must still read them.
         run("git", "config", "diff.noprefix", "true", cwd=self.repo)

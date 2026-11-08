@@ -30,7 +30,8 @@ import sys
 BASE_CANDIDATES = ("origin/main", "origin/master", "main", "master")
 ALLOW_MARKER = "secret-scan:allow"
 ALLOWLIST_FILE = ".secret-scan-allow"
-MAX_LINE = 2000  # a longer line is minified code or data, and is cut before matching
+WINDOW = 2000  # a longer line (minified code, one-line data) is scanned in overlapping windows, never cut
+OVERLAP = 300  # longer than any secret shape above
 
 # Files whose presence in a push is a finding by name alone.
 FORBIDDEN_NAMES = re.compile(
@@ -63,10 +64,9 @@ ASSIGNMENT = re.compile(
 )
 # A value that names where the secret comes from, or is a placeholder, is not a secret.
 PLACEHOLDER = re.compile(
-    r"(?i)^(\$|<|\{|%|\[|\(|xxx|\*{3}|\.{3}|your[_\-]|example|placeholder|changeme|dummy|fake|test|sample|todo|none$|null$|true$|false$)"
-    r"|[$]\{|\bprocess\.env|ProcessInfo|Environment\.|\.get\(|getenv|infisical|keychain|secrets?\.|\.self$|^[A-Za-z_]\w*[?!]?(\.[A-Za-z_]\w*[?!]?)+$"
+    r"(?i)^([$<{%\[(]|\*{3}|\.{3})|^(x{3,}|your[_\-]\w*|example|placeholder|changeme|dummy|fake|test|sample|todo|none|null|true|false)$"
+    r"|[$]\{|\bprocess\.env|ProcessInfo|Environment\.|\.get\(|getenv|\.self$|^[A-Za-z_]\w*[?!]?(\.[A-Za-z_]\w*[?!]?)+$"
 )
-
 
 # In a URL only a variable or a template slot is a placeholder; a word like "test" is a real password's start.
 URL_PLACEHOLDER = re.compile(r"^[$<{%\[(]|\$\{|^\*{3}|^\.{3}")
@@ -93,7 +93,13 @@ def scan_line(line):
     """Return [(rule, secret)] for one added line."""
     if ALLOW_MARKER in line:
         return []
-    line = line[:MAX_LINE]
+    if len(line) > WINDOW:
+        found = []
+        for start in range(0, len(line), WINDOW - OVERLAP):
+            for hit in scan_line(line[start:start + WINDOW]):
+                if hit not in found:
+                    found.append(hit)
+        return found
     found = []
     for rule, pattern in RULES:
         for match in pattern.finditer(line):
