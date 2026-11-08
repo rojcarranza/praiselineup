@@ -190,9 +190,11 @@ final class SyncLiveTests: XCTestCase {
 
         // Sixty strokes of twenty points, as a chart marked up through a rehearsal: more than the 16 KB a note could hold before.
         let groups = (0..<60).map { i -> InkGroup in
-            let points = (0..<20).map { j in
-                PKStrokePoint(location: CGPoint(x: Double(j) / 4, y: Double(i % 7) / 3 + sin(Double(j)) / 5), timeOffset: Double(j) / 50,
-                              size: CGSize(width: 0.2, height: 0.2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            let points = (0..<20).map { j -> PKStrokePoint in
+                let x = CGFloat(j) / 4
+                let y = CGFloat(i % 7) / 3 + CGFloat(sin(Double(j))) / 5
+                return PKStrokePoint(location: CGPoint(x: x, y: y), timeOffset: Double(j) / 50,
+                                     size: CGSize(width: 0.2, height: 0.2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
             }
             let drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))])
             return InkGroup(anchor: InkAnchor(section: 0, line: i % 4, segment: 0), drawing: drawing.dataRepresentation())
