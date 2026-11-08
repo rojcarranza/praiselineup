@@ -4,13 +4,29 @@ import PencilKit
 
 /// Intent (captain's backend plan, piece 6): with two people online, a ready mark reaches the leader and a published lineup reaches the
 /// member. This runs the real app code (store, outbox, engine) for a leader and a member against the live test server; it is skipped
-/// when the server cannot be reached, and each run uses its own people and church.
+/// when no local server is named or it cannot be reached, and each run uses its own people and church.
 @MainActor
 final class SyncLiveTests: XCTestCase {
     private struct Person {
         var store: ChurchStore
         var account: AccountModel
         var engine: SyncEngine
+    }
+
+    /// The server these tests talk to: a local one on this Mac with a throwaway database of its own (`ios/Tools/with_local_server.sh`), named
+    /// by TEST_RUNNER_PE_SYNC_SERVER. They never fall back to the shared test server, which keeps the church's real songs.
+    private static var server: URL {
+        ProcessInfo.processInfo.environment["PE_SYNC_SERVER"].flatMap(URL.init(string:)) ?? URL(string: "http://127.0.0.1:1")!
+    }
+
+    private func requireLocalServer() async throws {
+        let address = ProcessInfo.processInfo.environment["PE_SYNC_SERVER"] ?? ""
+        try XCTSkipIf(address.isEmpty, "PE_SYNC_SERVER is not set; run these through ios/Tools/with_local_server.sh")
+        var health = URLRequest(url: Self.server.appendingPathComponent("health"), timeoutInterval: 25)
+        health.httpMethod = "GET"
+        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw XCTSkip("The local server at \(address) cannot be reached.")
+        }
     }
 
     private var dirs: [URL] = []
@@ -20,16 +36,12 @@ final class SyncLiveTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
         let store = ChurchStore(directory: dir)
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: ServerConfig.testServer)
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
         return Person(store: store, account: account, engine: SyncEngine(store: store, account: account))
     }
 
     func testALeadersPublishedLineupReachesAMemberAndTheirReadyMarksAndPostsComeBack() async throws {
-        var health = URLRequest(url: ServerConfig.testServer.appendingPathComponent("health"), timeoutInterval: 25)
-        health.httpMethod = "GET"
-        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw XCTSkip("The test server cannot be reached.")
-        }
+        try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
         let leader = person("leader"), member = person("member")
 
@@ -86,11 +98,7 @@ final class SyncLiveTests: XCTestCase {
     /// Intent (PLS-85, piece three): a leader puts someone with no app on a role and every phone shows the name; a leader links them to a
     /// member who joined; a member who joins under the same name takes over their dates on their own; a removed person leaves coming dates.
     func testPeopleWithoutTheAppAreAssignedLinkedAndRemovedAgainstTheServer() async throws {
-        var health = URLRequest(url: ServerConfig.testServer.appendingPathComponent("health"), timeoutInterval: 25)
-        health.httpMethod = "GET"
-        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw XCTSkip("The test server cannot be reached.")
-        }
+        try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
         let leader = person("leader"), dan = person("dan"), maya = person("maya")
 
@@ -165,11 +173,7 @@ final class SyncLiveTests: XCTestCase {
     /// PLS-109 reaches this person's other device through the live server, a leader's shared drawing reaches a member on a lineup song, and unsharing
     /// takes it back.
     func testADrawingFollowsTheLeaderToAnotherDeviceAndASharedOneReachesTheMemberUntilUnshared() async throws {
-        var health = URLRequest(url: ServerConfig.testServer.appendingPathComponent("health"), timeoutInterval: 25)
-        health.httpMethod = "GET"
-        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw XCTSkip("The test server cannot be reached.")
-        }
+        try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
         let leader = person("leader"), otherDevice = person("leader-2"), member = person("member")
         await leader.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
