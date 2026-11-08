@@ -5,7 +5,7 @@ import XCTest
 /// hides, strikes or swaps a chord on their own chart; Undo, Redo and Revert step through the changes; Done with unsaved changes asks; after Save
 /// the song page and stage mode show the marks and a relaunch keeps them; a leader's For everyone menus remove, add and change the team's chords,
 /// Save keeps a version listed under Versions, and Edit as text opens today's editor. Drives the real chart of Amazing Grace and an imported hymn.
-final class ChartEditUITests: XCTestCase {
+final class ChartEditUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "", reset: Bool, extra: [String] = []) -> XCUIApplication {

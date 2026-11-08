@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (captain's plan PRE-9, piece 3 done-when): "marking a song ready updates the ring on This Sunday", and the Schedule
 /// lets the leader assign people (design ScheduleView) while a member only sees who is on.
-final class SundayUITests: XCTestCase {
+final class SundayUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {

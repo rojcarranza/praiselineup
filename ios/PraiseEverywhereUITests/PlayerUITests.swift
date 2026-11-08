@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): "the player changes key and tempo without stopping playback".
 /// The offline test proves the sound; this shows the page: play stays on through both steppers and time keeps moving.
-final class PlayerUITests: XCTestCase {
+final class PlayerUITests: UITestCase {
     func testKeyAndTempoChangeWhilePlaying() {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", "tools-player", "-peResetStore", "-peState", "audio=demo", "-myPart", "Chords", "-smallestTextSize", "14"]

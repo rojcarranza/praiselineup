@@ -3,7 +3,7 @@ import XCTest
 /// PLS-67 (captain): "update or add a new tone for the metronome so that I have options like I'm playing with the drums ...
 /// also if you can increase the sound a bit". The sound choice and the volume slider in Tools, and the Sound button on the
 /// song screen's metronome bar.
-final class MetronomeSoundUITests: XCTestCase {
+final class MetronomeSoundUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func selected(_ element: XCUIElement) -> Bool { element.isSelected }

@@ -4,7 +4,7 @@ import XCTest
 /// 1 second", "a tap never leaves stage mode; holding Hold to exit for about a second does", "arrow and page keys, which
 /// Bluetooth pedals send, move through the lineup", and the drummer's tempo panel is locked on stage (design StageScreen).
 /// Drives the real stage mode of the sample lineup (Holy, Holy, Holy first, Amazing Grace last).
-final class StageModeUITests: XCTestCase {
+final class StageModeUITests: UITestCase {
     private static let titles = ["Holy, Holy, Holy", "Come Thou Fount", "Be Thou My Vision", "It Is Well with My Soul", "Amazing Grace"]
 
     override func setUp() { continueAfterFailure = false }

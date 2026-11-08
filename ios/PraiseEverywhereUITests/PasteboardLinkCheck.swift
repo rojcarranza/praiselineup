@@ -7,6 +7,7 @@ import notify
 /// when the link's daemon has run since. The test bundle's principal class, so it covers `-only-testing` runs and the picture harnesses too.
 final class PasteboardLinkCheck: NSObject, XCTestObservation {
     private let simulator = ProcessInfo.processInfo.environment["SIMULATOR_UDID"]
+    private let uiTestCaseCheck = UITestCaseCheck()
 
     private var daemonHasRun: Bool {
         var token: Int32 = 0
@@ -20,6 +21,8 @@ final class PasteboardLinkCheck: NSObject, XCTestObservation {
     override init() {
         super.init()
         XCTestObservationCenter.shared.addTestObserver(self)
+        // As the principal class it also adds the check that every UI test case is a UITestCase (UITestCase.swift).
+        XCTestObservationCenter.shared.addTestObserver(uiTestCaseCheck)
     }
 
     func testBundleWillStart(_ testBundle: Bundle) {

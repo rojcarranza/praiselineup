@@ -3,7 +3,7 @@ import XCTest
 /// Intent (PLS-85 piece 1, the captain's ask): "a way to add roles that's not yet in the default, for example for the church, who's sharing
 /// devotion": a leader adds Devotion from the Sunday sheet, it shows on every date and can be filled, and the Roles page under Members lists it.
 /// A member reads the list but cannot change it. With PE_SHOTS_DIR set the journey also photographs each step.
-final class RolesUITests: XCTestCase {
+final class RolesUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "") -> XCUIApplication {

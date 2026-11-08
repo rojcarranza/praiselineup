@@ -3,7 +3,7 @@ import XCTest
 /// Intent (captain's plan PRE-9, piece 6 done-when): "pasting the Amazing Grace text from PRD 7.5 and filling the credits saves a
 /// song that search finds" (typed here, as the editor's other way in), the leader's Edit on a church song keeps its chart, and
 /// "a lineup can be built, reordered and published, and a lineup tempo leaves the song's own tempo alone".
-final class EditorUITests: XCTestCase {
+final class EditorUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     /// PRD 7.5's sample song, typed as a person would.

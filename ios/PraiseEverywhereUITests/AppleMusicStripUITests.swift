@@ -2,7 +2,7 @@ import XCTest
 
 /// PLS-64 piece three: Apple Music plays the practised song with the chart still on screen. A launch with `-peState appleMusic=demo`
 /// has a recording playing (no Apple Music involved). The same strip as Spotify's must sit below the chart's last lines and pause.
-final class AppleMusicStripUITests: XCTestCase {
+final class AppleMusicStripUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     func testStripSitsAboveTheChartsLastLinesAndPauses() throws {

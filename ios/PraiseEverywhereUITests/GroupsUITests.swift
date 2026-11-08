@@ -5,7 +5,7 @@ import XCTest
 /// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." Ruth Jansen, a drummer
 /// in Riverside Church and The Wanderers, is seeded by `-peState groups=2`; no server stands behind her. With PE_SHOTS_DIR set the
 /// journey also photographs each step, for the pictures that go with the change.
-final class GroupsUITests: XCTestCase {
+final class GroupsUITests: UITestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", route, "-peResetStore", "-peState", "groups=2", "-smallestTextSize", "14", "-myPart", "Drums",

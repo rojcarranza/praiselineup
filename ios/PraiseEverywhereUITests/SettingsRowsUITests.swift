@@ -3,7 +3,7 @@ import XCTest
 /// Intent (task PREB-46's goal): "On an iPad, tapping Notifications in Settings opens the Notifications page, upright and on its side,
 /// and any other Settings row that links to a page does the same." Those rows are Notifications and Design system, and Design system's
 /// own rows link through the same route. The iPhone reaches them through its own stack, so it walks them too.
-final class SettingsRowsUITests: XCTestCase {
+final class SettingsRowsUITests: UITestCase {
     private var problems: [String] = []
 
     override func setUpWithError() throws {

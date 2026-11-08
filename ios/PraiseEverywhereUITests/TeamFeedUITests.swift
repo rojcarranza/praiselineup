@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (PLS-7, the captain's words): "for posting Feed, let's make it generic to Post or Announcement? to make it generic to everyone.
 /// Post can be devotion or prayer or anything and announcement", with "No Pray button and no expiry anywhere".
-final class TeamFeedUITests: XCTestCase {
+final class TeamFeedUITests: UITestCase {
     private func launch(_ route: String = "team", as identity: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + (identity.map { ["-peIdentity", $0] } ?? [])

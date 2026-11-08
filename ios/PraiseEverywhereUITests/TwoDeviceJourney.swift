@@ -12,7 +12,7 @@ import XCTest
 /// phase is skipped. `TEST_RUNNER_PE_JOURNEY_DIR` is a folder on the Mac the phases share for the invite and the hand-over
 /// markers, `TEST_RUNNER_PE_JOURNEY_RUN` tags this run's test accounts, `TEST_RUNNER_PE_SHOTS_DIR` keeps the pictures, and
 /// phase E deletes the two accounts.
-final class TwoDeviceJourney: XCTestCase {
+final class TwoDeviceJourney: UITestCase {
     private let env = ProcessInfo.processInfo.environment
     /// The local server this journey runs against (`ios/Tools/with_local_server.sh`), never the shared test server.
     private var server: URL { URL(string: env["PE_JOURNEY_SERVER"] ?? "http://127.0.0.1:1")! }

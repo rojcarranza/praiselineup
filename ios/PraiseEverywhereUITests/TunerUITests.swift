@@ -5,7 +5,7 @@ import XCTest
 /// the gate does first: the question appears only once Tuner is tapped. It answers Don't allow, so no sound is taken
 /// from the Mac, and checks the page says the microphone is off. With the permission already decided the question
 /// does not appear and the page is checked as it stands.
-final class TunerUITests: XCTestCase {
+final class TunerUITests: UITestCase {
     func testMicrophoneIsAskedForWhenTheTunerOpensNotAtLaunch() {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", "tools", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]

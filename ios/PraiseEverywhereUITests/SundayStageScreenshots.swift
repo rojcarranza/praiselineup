@@ -4,7 +4,7 @@ import XCTest
 /// stage mode on iPhone and iPad". A harness like ChartStateScreenshots: it photographs each state through `-peRoute` and
 /// `-peState` into the folder PE_SHOTS_DIR names (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one.
 /// PE_SHOTS_ONLY, a comma-separated list of names, retakes only those.
-final class SundayStageScreenshots: XCTestCase {
+final class SundayStageScreenshots: UITestCase {
     private struct Shot {
         var name: String
         var route = "sunday"

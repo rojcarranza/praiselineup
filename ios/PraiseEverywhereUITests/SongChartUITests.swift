@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (captain's plan PRE-9, piece 2 done-when): "key change in two taps" and "the click starts in one tap at the
 /// song's tempo". Drives the real song screen of Amazing Grace (team key G, 72 bpm) through the dock.
-final class SongChartUITests: XCTestCase {
+final class SongChartUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launchGrace(extra: [String] = []) -> XCUIApplication {

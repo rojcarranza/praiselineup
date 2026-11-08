@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (PLS-41, the captain's words: "i tried to login using my existing account but I can't see login yet"): Welcome on a fresh install
 /// offers a sign-in for an existing account next to Get started and the invite code. No server is needed to see it.
-final class WelcomeSignInUITests: XCTestCase {
+final class WelcomeSignInUITests: UITestCase {
     func testWelcomeOffersSignInForAnExistingAccount() {
         let app = XCUIApplication()
         app.launchArguments = ["-peResetStore", "-peRoute", "welcome", "-appearance", "Dark"]

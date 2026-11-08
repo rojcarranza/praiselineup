@@ -3,7 +3,7 @@ import XCTest
 
 /// Intent (captain, PRE-9 piece 1): "Text grows with the system text size, and an accessibility audit passes on each page."
 /// Opens every page of the shell and of the design system page through the app's `-peRoute` launch argument and runs Apple's audit.
-final class AccessibilityAuditTests: XCTestCase {
+final class AccessibilityAuditTests: UITestCase {
     // Piece 2 adds the song chart, the Library and Combine songs (routes song-<id> and combine); piece 3 This Sunday, the Schedule
     // and stage mode (sunday, schedule, stage; stage-drums is stage mode as a drummer); piece 4 the Team feed, schedule segment and
     // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join); piece 6 the song
