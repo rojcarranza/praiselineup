@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (PLS-21, the captain's words): "have a way to feature toggle the starter ... toggle off by default". A fresh app lists no
 /// starter song and offers no Starter filter; turning Starter songs on in Settings lists all of them, and off hides them again.
-final class StarterSongsUITests: XCTestCase {
+final class StarterSongsUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     func testTheSettingsSwitchShowsAndHidesTheStarterSongsInTheLibrary() throws {

@@ -9,7 +9,7 @@ import XCTest
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
 /// The last three own task PREB-35's goal: "A song a leader has just typed in a church on the server keeps showing its chart after the
 /// server answers its first save, instead of Song not found."
-final class LineupServerChurchUITests: XCTestCase {
+final class LineupServerChurchUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
 

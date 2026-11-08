@@ -3,7 +3,7 @@ import XCTest
 /// Intent (task PREB-37's goal): "On an iPad rotated partway through a session, the chart's Key sheet opens with its content showing, and
 /// after the song editor closes the dock returns to the bottom of the screen at full chart text size." Once an iPad has turned after
 /// launch and a keyboard has been up, UIKit goes on reporting a keyboard that is not there. The iPhone never showed this, so iPad only.
-final class RotatedPadUITests: XCTestCase {
+final class RotatedPadUITests: UITestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "this journey is the iPad's")

@@ -3,7 +3,7 @@ import XCTest
 /// PLS-64 piece two, the captain's ask: play the song they practise from their own Spotify with the chart still on screen. A launch with
 /// `-peState spotify=demo` has a connected account with a recording playing (no Spotify involved). The strip must reserve its own height,
 /// so it never covers the last lines of the chart, and its play/pause button must work.
-final class ListenStripUITests: XCTestCase {
+final class ListenStripUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     func testStripSitsAboveTheChartsLastLinesAndPauses() throws {

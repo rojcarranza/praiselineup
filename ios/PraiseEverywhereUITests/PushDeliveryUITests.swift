@@ -4,7 +4,7 @@ import XCTest
 /// A real send: the server named by PE_PUSH_SERVER (TEST_RUNNER_PE_PUSH_SERVER to xcodebuild) needs Apple's key, and a simulator
 /// on this Mac takes real pushes from Apple's sandbox. Skipped without it, so it runs on request and never on an ordinary test run.
 /// Makes two test accounts and deletes them again.
-final class PushDeliveryUITests: XCTestCase {
+final class PushDeliveryUITests: UITestCase {
     private var server: URL!
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 

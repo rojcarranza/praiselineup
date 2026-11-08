@@ -4,7 +4,7 @@ import XCTest
 /// church over and delete my account, against the server". These journeys run on the test server with its test-only
 /// sign-in (Apple's own sheet cannot be driven here) and clean up the accounts they make. They skip when the server
 /// cannot be reached.
-final class FirstRunUITests: XCTestCase {
+final class FirstRunUITests: UITestCase {
     private let server = URL(string: "https://pe-staging-787719535233.europe-west4.run.app")!
 
     override func setUpWithError() throws {

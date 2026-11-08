@@ -4,7 +4,7 @@ import XCTest
 /// wireframe in the design system's style". A harness like ChartStateScreenshots: it photographs each state through `-peRoute` and
 /// `-peState` into the folder PE_SHOTS_DIR names (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one.
 /// PE_SHOTS_ONLY, a comma-separated list of names, retakes only those.
-final class EditorScreenshots: XCTestCase {
+final class EditorScreenshots: UITestCase {
     private struct Shot {
         var name: String
         var route: String

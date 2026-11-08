@@ -3,7 +3,7 @@ import XCTest
 /// Intent (PLS-4 piece 9, PRD M): "a band leader plans a gig with a place, a load-in and two sets, builds the setlist, and stage mode
 /// shows Set 1 · Song 1 of 3 and then Set 2". The journey runs on `-peState band=1` (a band with a gig and a rehearsal). With
 /// PE_SHOTS_DIR set (TEST_RUNNER_PE_SHOTS_DIR) it also photographs each screen it passes.
-final class GigUITests: XCTestCase {
+final class GigUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private var shots: URL? { ProcessInfo.processInfo.environment["PE_SHOTS_DIR"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) } }

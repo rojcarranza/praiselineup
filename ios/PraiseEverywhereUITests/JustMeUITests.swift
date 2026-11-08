@@ -3,7 +3,7 @@ import XCTest
 /// Intent (PRD 6.2 I, piece 1 acceptance): "A first-run UI test for each start: Just me", "Just me reaches Practice with airplane mode on and
 /// no Apple Account signed in" (the server address below goes nowhere, so a call to it would show), and "Adding a 31st song of your own
 /// offers Plus instead of saving".
-final class JustMeUITests: XCTestCase {
+final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     private func launch(state: String? = nil, route: String? = nil, extra: [String] = []) -> XCUIApplication {

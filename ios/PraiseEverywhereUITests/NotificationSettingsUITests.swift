@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (captain's backend plan, piece 7): notification settings mute each kind on its own, and the choice is still there after the
 /// app is opened again.
-final class NotificationSettingsUITests: XCTestCase {
+final class NotificationSettingsUITests: UITestCase {
     private func launch(reset: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-peRoute", "notifications", "-myPart", "Chords", "-smallestTextSize", "14"] + (reset ? ["-peResetStore", "-mutedNotificationKinds", "()"] : [])

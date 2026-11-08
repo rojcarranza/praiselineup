@@ -6,7 +6,7 @@ import XCTest
 /// so the ordinary gate never runs it. Landscape and iPad-only states run on an iPad. PE_SHOTS_ONLY, a comma-separated
 /// list of shot names, retakes only those. PE_IMPORT_FILES, paths joined by `|`, feeds the import shots (PRE-9 piece 5):
 /// the review of those files and the charts of the songs they hold.
-final class ChartStateScreenshots: XCTestCase {
+final class ChartStateScreenshots: UITestCase {
     private struct Shot {
         var name: String
         var route = "song-grace"

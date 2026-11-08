@@ -4,7 +4,7 @@ import XCTest
 /// Done when: a finger draws after tapping Draw, with Apple's tools showing; the ink stays over its word at another text size; Show notes
 /// off hides it and on shows it again; it is kept on the device; it hides in another key with a badge that goes back in one tap; stage mode
 /// shows it but does not draw. Drives the real song chart of Amazing Grace (team key G) and stage mode.
-final class InkUITests: XCTestCase {
+final class InkUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func launch(route: String, state: String = "", reset: Bool) -> XCUIApplication {
