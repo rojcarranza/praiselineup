@@ -1,0 +1,44 @@
+{
+  "id" : "00000000-0000-4000-8000-000000000011",
+  "kind" : "service",
+  "notes" : "Bring capos",
+  "place" : "Hall",
+  "publishedAt" : "2026-01-01T00:00:00Z",
+  "roles" : [
+    {
+      "roleName" : "Keys",
+      "userID" : "00000000-0000-4000-8000-000000000008"
+    },
+    {
+      "roleName" : "Vocals",
+      "userID" : "00000000-0000-4000-8000-000000000007"
+    }
+  ],
+  "scriptNote" : "Pray first",
+  "serviceAt" : "2026-01-01T00:00:00Z",
+  "sets" : [
+
+  ],
+  "songs" : [
+    {
+      "arrangement" : [
+        "V1",
+        "C"
+      ],
+      "id" : "00000000-0000-4000-8000-000000000012",
+      "key" : "A",
+      "links" : [
+        "https://example.org/a"
+      ],
+      "notes" : "Slow start",
+      "position" : 0,
+      "setIndex" : 0,
+      "songID" : "00000000-0000-4000-8000-000000000010",
+      "tempo" : 80,
+      "timeSignature" : "4/4"
+    }
+  ],
+  "teamID" : "00000000-0000-4000-8000-000000000006",
+  "title" : "Sunday service",
+  "updatedAt" : "2026-01-01T00:00:00Z"
+}

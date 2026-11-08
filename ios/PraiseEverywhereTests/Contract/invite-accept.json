@@ -1,0 +1,17 @@
+{
+  "color" : "green",
+  "country" : "NL",
+  "icon" : "church",
+  "id" : "00000000-0000-4000-8000-000000000004",
+  "kind" : "church",
+  "name" : "Grace Church",
+  "parts" : [
+    "Leader",
+    "Acoustic guitar",
+    "Keys",
+    "Drums",
+    "Bass",
+    "Vocals"
+  ],
+  "role" : "member"
+}

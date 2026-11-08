@@ -1,0 +1,15 @@
+[
+  {
+    "authorID" : "00000000-0000-4000-8000-000000000007",
+    "authorName" : "lena",
+    "body" : "Practice is at 9",
+    "createdAt" : "2026-01-01T00:00:00Z",
+    "id" : "00000000-0000-4000-8000-000000000014",
+    "keep" : false,
+    "kind" : "post",
+    "pinned" : false,
+    "praying" : 0,
+    "prayingByMe" : false,
+    "teamID" : "00000000-0000-4000-8000-000000000006"
+  }
+]
