@@ -24,10 +24,13 @@ EOF
   exit 2
 }
 
-# Prints the id of the simulator named $1, or nothing when there is none.
+# Prints the id of the simulator named exactly $1, or nothing when there is none. A line reads
+# "    <name> (<id>) (<state>)", and one name can begin another ("PE-<id> iPad Pro 11-inch (M4)" and
+# "PE-<id> iPad Pro 11-inch (M4) (16GB)"), so the name before the id is compared whole.
 udid_named() {
-  xcrun simctl list devices | awk -v p="    $1 (" '
-    index($0, p) == 1 { rest = substr($0, length(p) + 1); print substr(rest, 1, index(rest, ")") - 1); exit }'
+  xcrun simctl list devices | awk -v n="    $1" '
+    match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) && substr($0, 1, RSTART - 1) == n {
+      print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
 # Prints Booted or Shutdown for the simulator with id $1.
@@ -52,10 +55,12 @@ shut_down() {
   fi
 }
 
-# Prints the device type identifier of the device type named $device.
+# Prints the identifier of the device type named exactly $device. A line reads "<name> (<identifier>)", and one
+# name can begin another ("iPad Pro 11-inch (M4) (16GB)" is listed before "iPad Pro 11-inch (M4)"), so the
+# identifier is read from the end of the line and the name before it is compared whole.
 device_type_id() {
-  xcrun simctl list devicetypes | awk -v p="$device (" '
-    index($0, p) == 1 { rest = substr($0, length(p) + 1); print substr(rest, 1, index(rest, ")") - 1); exit }'
+  xcrun simctl list devicetypes | awk -v n="$device" '
+    match($0, / \([^ ()]+\)$/) && substr($0, 1, RSTART - 1) == n { print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
 cmd_up() {

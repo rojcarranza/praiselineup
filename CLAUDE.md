@@ -38,7 +38,7 @@ Before each TestFlight build, run the stage mode test with networking off and th
 
 Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel runs never share one. None stays booted on the Mac when idle. `ios/Tools/task_simulator.sh` does the work:
 
-1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Air 11-inch (M4)"`.
+1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Pro 11-inch (M4)"`, the iPad Pro 11 the suites above name.
 2. When the run is done, run `sh ios/Tools/task_simulator.sh down`. The next `up` boots it again.
 3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
 
