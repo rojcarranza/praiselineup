@@ -153,7 +153,7 @@ final class SpotifyAccount {
         tokens = storage.tokens
     }
 
-    nonisolated static let liveTransport: Transport = { request in
+    nonisolated static func liveTransport(_ request: URLRequest) async throws -> (Data, Int) {
         let (data, response) = try await URLSession.shared.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }

@@ -148,7 +148,7 @@ struct StageView: View {
     /// A singer's song details can fill the screen there, and one wrapped line of the chart can be taller than the room left. That page
     /// scrolls too, so the chart keeps above the footer and every word of the details stays (PREB-59).
     private var singerPageScrolls: Bool { !drums && pageScrolls }
-    private static let pageSpace = "stage-page"
+    private nonisolated static let pageSpace = "stage-page"
 
     @ViewBuilder private func content(_ song: Song) -> some View {
         if drumsPageScrolls {

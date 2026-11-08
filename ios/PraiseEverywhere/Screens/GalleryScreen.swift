@@ -100,7 +100,7 @@ struct GalleryContent: View {
     }
 }
 
-private func label(_ text: String) -> some View { Text(text).peText(.overline, color: PEColor.textSecondary) }
+@MainActor private func label(_ text: String) -> some View { Text(text).peText(.overline, color: PEColor.textSecondary) }
 
 struct FoundationsGallery: View {
     private static let ramps = ["green", "sprout", "linen", "night", "dawn"]

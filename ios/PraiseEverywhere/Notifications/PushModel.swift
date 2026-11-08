@@ -88,14 +88,25 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     // MARK: Arrival
 
     /// A push while the app is open: shown as a banner unless its kind is muted, and the app fetches either way.
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        // A push's userInfo is a property list nobody changes after it arrives; the system does not mark it Sendable.
+        nonisolated(unsafe) let userInfo = notification.request.content.userInfo
+        return await present(userInfo: userInfo)
+    }
+
+    private func present(userInfo: [AnyHashable: Any]) -> UNNotificationPresentationOptions {
         Task { await onPush?() }
-        return settings.allows(userInfo: notification.request.content.userInfo) ? [.banner, .sound] : []
+        return settings.allows(userInfo: userInfo) ? [.banner, .sound] : []
     }
 
     /// A tap on a push opens the part of the app it is about.
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        opened = Self.section(for: response.notification.request.content.userInfo)
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        nonisolated(unsafe) let userInfo = response.notification.request.content.userInfo
+        await open(userInfo: userInfo)
+    }
+
+    private func open(userInfo: [AnyHashable: Any]) {
+        opened = Self.section(for: userInfo)
         Task { await onPush?() }
     }
 
