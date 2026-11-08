@@ -14,7 +14,8 @@ import XCTest
 /// phase E deletes the two accounts.
 final class TwoDeviceJourney: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
-    private let server = URL(string: "https://pe-staging-787719535233.europe-west4.run.app")!
+    /// The local server this journey runs against (`ios/Tools/with_local_server.sh`), never the shared test server.
+    private var server: URL { URL(string: env["PE_JOURNEY_SERVER"] ?? "http://127.0.0.1:1")! }
     private var dir: URL { URL(fileURLWithPath: env["PE_JOURNEY_DIR"] ?? "") }
     private var run: String { env["PE_JOURNEY_RUN"] ?? "run" }
     private var leaderID: String { "journey-leader-\(run)" }
@@ -29,6 +30,7 @@ final class TwoDeviceJourney: XCTestCase {
         continueAfterFailure = false
         try XCTSkipUnless(env["PE_JOURNEY_PHASE"] == letter, "phase \(letter) runs with TEST_RUNNER_PE_JOURNEY_PHASE=\(letter)")
         try XCTSkipIf(env["PE_JOURNEY_DIR"] == nil, "the phases share TEST_RUNNER_PE_JOURNEY_DIR")
+        try XCTSkipIf(env["PE_JOURNEY_SERVER"] == nil, "the phases run against the local server named by TEST_RUNNER_PE_JOURNEY_SERVER")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
@@ -200,7 +202,7 @@ final class TwoDeviceJourney: XCTestCase {
 
     private func launch(_ id: String, name: String, reset: Bool, route: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name, "-showStarterSongs", "1"]
+        app.launchArguments = ["-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name, "-showStarterSongs", "1", "-peServer", server.absoluteString]
             + (reset ? ["-peResetStore"] : []) + (route.map { ["-peRoute", $0] } ?? []) + extra
         app.launch()
         return app
