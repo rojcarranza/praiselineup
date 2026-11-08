@@ -1,6 +1,6 @@
 import XCTest
 
-/// Intent (issue #81's goal, PLS-125 item 13): the nightly run measures launch time, memory and stage opening and fails when one gets
+/// Intent (issue #124's goal, PLS-125 item 13): the nightly run measures launch time, memory and stage opening and fails when one gets
 /// slower than its saved baseline. These three tests only take the measurements, with XCTest's own metrics, five runs each; they fail
 /// only when the screen they drive is missing. `ios/Tools/perf_baseline.py` reads the numbers from the result bundle and compares them
 /// with `ios/Tools/perf_baseline.json`, which the nightly run (`nightly_ui_tests.sh`, stage "Speed") calls. They run in that stage, not
