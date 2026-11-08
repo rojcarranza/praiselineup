@@ -3,13 +3,16 @@ import XCTest
 /// Intent (issue #81's goal): a crash of the app on another simulator of the same Mac no longer fails a UI test, and a crash on the test's
 /// own simulator still does.
 ///
-/// XCTest fails a UI test with "Critical process PraiseEverywhere crashed in …" when Xcode hands it a crash report for the app's process
-/// name whose process this test is not tracking. Xcode finds those reports by process name alone, in the Mac's own crash report folder,
-/// where every simulator's crashes land, so the app aborting on another simulator (as it does when the Mac's audio output stalls, see
-/// ios/README.md) failed this simulator's test while its own app ran on. Every UI test case derives from `UITestCase`, which reads the
-/// reports written since the test started: when each of them came from another simulator, the crash is recorded as a warning naming that
-/// simulator. A report from this simulator, or none at all, leaves it a failure. A crash of the app this test launched is reported
-/// differently ("PraiseEverywhere crashed in …") and is never touched.
+/// XCTest fails a UI test with "Critical process PraiseEverywhere crashed in …" when the Mac's crash reporter tells it that a process of
+/// the app's name crashed and this test is not tracking that process. The crash reporter tells it of a crash on any simulator of the Mac,
+/// so the app aborting on another simulator (as it does when the Mac's audio output stalls, see ios/README.md) failed this simulator's
+/// test while its own app ran on. Every UI test case derives from `UITestCase`, which records such a crash as a warning when it was on
+/// another simulator, and leaves it a failure otherwise:
+/// - The Mac's crash reports since the test started name the simulator each crash was on: one from this simulator keeps the failure,
+///   and reports only from other simulators make it a warning naming them.
+/// - The Mac stops saving an app's crash reports once it holds its limit of them, so a crash can leave no report. Then a copy of the
+///   app still running on this simulator shows the crash was elsewhere, since a simulator runs one copy of an app.
+/// A crash of the app this test launched is reported differently ("com.rojcarranza.praiseeverywhere crashed") and is never touched.
 class UITestCase: XCTestCase {
     override func record(_ issue: XCTIssue) {
         super.record(CrashReports.onThisMac.issue(for: issue, since: testRun?.startDate))
@@ -57,24 +60,63 @@ struct CrashReports {
     }
 
     /// The issue to record for `issue`. A "Critical process <name> crashed" failure becomes a warning when every report of <name> since
-    /// `start` came from another simulator; it stays a failure, naming its report, when one came from this simulator or none was found.
-    /// Every other issue is returned as it is.
+    /// `start` came from another simulator, or when there is none and <name> still runs on this simulator. It stays a failure, naming
+    /// what was found, when a report came from this simulator or there is none and <name> is not running here. Every other issue is
+    /// returned as it is.
     func issue(for issue: XCTIssue, since start: Date?) -> XCTIssue {
         guard issue.isFailure, let start, let simulator, let process = Self.crashedProcess(issue.compactDescription) else { return issue }
         let found = reports(of: process, since: start.addingTimeInterval(-Self.margin))
         var recorded = issue
-        if found.isEmpty {
-            recorded.compactDescription += ". No crash report of \(process) since the test started is in \(folder.path)"
-        } else if let own = found.first(where: { $0.simulator == simulator }) {
+        if let own = found.first(where: { $0.simulator == simulator }) {
             recorded.compactDescription += ". Its crash report \(own.file) is from this simulator"
-        } else {
+        } else if !found.isEmpty {
             recorded.severity = .warning
             let elsewhere = found.map { "\($0.file) from \(name(of: $0.simulator))" }.joined(separator: ", ")
             let account = found.count == 1 ? "its crash report came from another simulator"
                 : "the \(found.count) crash reports since the test started came from other simulators"
             recorded.compactDescription += ". Not this test's failure: \(account) (\(elsewhere))"
+        } else if let pid = running(process) {
+            recorded.severity = .warning
+            recorded.compactDescription += ". Not this test's failure: \(process) still runs on this simulator (pid \(pid)), and a simulator "
+                + "runs one copy of an app, so it crashed on another simulator. The Mac saved no crash report of it since the test started"
+        } else {
+            recorded.compactDescription += ". No crash report of \(process) since the test started is in \(folder.path), and \(process) "
+                + "is not running on this simulator"
         }
         return recorded
+    }
+
+    /// The process id of `process` if it runs on this simulator: a process whose program is named `process` and lies in this simulator's
+    /// folder. A simulator's processes are the Mac's own, so the kernel lists every simulator's processes to each of them.
+    func running(_ process: String) -> pid_t? {
+        guard let simulator else { return nil }
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
+        var size = 0
+        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0 else { return nil }
+        // Room for processes started between the two calls.
+        var processes = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 64)
+        size = processes.count * MemoryLayout<kinfo_proc>.stride
+        guard sysctl(&mib, 3, &processes, &size, nil, 0) == 0 else { return nil }
+        // The kernel keeps a name's first 16 bytes, so "PraiseEverywhereUITests-Runner" is listed as "PraiseEverywhere" too: the
+        // program's path tells them apart.
+        let listedName = String(decoding: process.utf8.prefix(Int(MAXCOMLEN)), as: UTF8.self)
+        return processes.prefix(size / MemoryLayout<kinfo_proc>.stride)
+            .filter { withUnsafeBytes(of: $0.kp_proc.p_comm) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) } == listedName }
+            .map(\.kp_proc.p_pid)
+            .first { Self.program(of: $0).map { $0.hasSuffix("/" + process) && $0.contains("/Devices/\(simulator)/") } ?? false }
+    }
+
+    /// The path of the program process `pid` runs, read from the kernel's copy of its arguments: their count, then that path.
+    static func program(of pid: pid_t) -> String? {
+        var mib: [Int32] = [CTL_KERN, KERN_ARGMAX]
+        var argumentsMax: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        guard sysctl(&mib, 2, &argumentsMax, &size, nil, 0) == 0 else { return nil }
+        var arguments = [UInt8](repeating: 0, count: Int(argumentsMax))
+        mib = [CTL_KERN, KERN_PROCARGS2, pid]
+        size = arguments.count
+        guard sysctl(&mib, 3, &arguments, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
+        return String(decoding: arguments[MemoryLayout<Int32>.size..<size].prefix { $0 != 0 }, as: UTF8.self)
     }
 
     /// The process a "Critical process <name> crashed in <symbol>" failure names.
