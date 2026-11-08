@@ -59,6 +59,25 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(again.identity?.name, "Anna Visser", "the church shows offline after a relaunch")
     }
 
+    /// Intent (server PR #23): the app sends the nonce string and Apple's authorization code to POST /auth/apple, and the
+    /// request to Apple carries the string's SHA-256 hex, which is what the server hashes and compares.
+    func testAppleSignInSendsTheNonceAndAuthorizationCode() async throws {
+        let user = #"{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)"}"#
+        stubLeaderServer()
+        StubServer.routes["POST auth/apple"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        let (account, _, _) = model()
+        let nonce = AppleSignIn.makeNonce()
+        XCTAssertEqual(nonce.count, 64)
+        XCTAssertNotEqual(nonce, AppleSignIn.makeNonce())
+        XCTAssertEqual(AppleSignIn.hashedNonce("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        await account.signIn(identityToken: "jwt", displayName: "Anna", nonce: nonce, authorizationCode: "code1")
+        XCTAssertNil(account.failure)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(StubServer.bodies["POST auth/apple"])) as? [String: Any])
+        XCTAssertEqual(body["identityToken"] as? String, "jwt")
+        XCTAssertEqual(body["nonce"] as? String, nonce)
+        XCTAssertEqual(body["authorizationCode"] as? String, "code1")
+    }
+
     func testAChurchlessPersonStaysOnFirstRunAndCreatingAChurchConfirmsAgeFirst() async {
         let user = #"{"ageConfirmed16":false,"displayName":"New","id":"\#(userID)"}"#
         stubLeaderServer()

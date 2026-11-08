@@ -97,7 +97,7 @@ func signInIfNeeded(_ account: AccountModel, _ authorization: AuthorizationContr
     } else {
         do {
             guard let credential = try await AppleSignIn.request(using: authorization) else { return false }
-            await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName)
+            await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode)
         } catch {
             account.failure = error.localizedDescription
             return false

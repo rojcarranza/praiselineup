@@ -12,8 +12,9 @@ commands:
   # a simulator another run uses at the same time, that run's own app can come
   # to the front: ScreenAwakeTests then finds this app in the background.
   test: python3 scripts/test-gate-guard.py && sh ios/Tools/gate_unit_tests.sh
-  # The lint step fails any code file over 1000 lines (ios/Tools/lint_file_length.sh). Files it exempts are listed in that script.
-  lint: sh ios/Tools/lint_file_length.sh
+  # The lint step fails any code file over 1000 lines (ios/Tools/lint_file_length.sh; files it exempts are listed in that script),
+  # then fails a push that adds a key, token or password (ios/Tools/secret_scan.py).
+  lint: sh ios/Tools/lint_file_length.sh && python3 ios/Tools/secret_scan.py
 gates:
   # caffeinate keeps the Mac awake while the review runs, so a run that starts
   # while the Mac sleeps does not wait out each sleep (gate_unit_tests.sh does

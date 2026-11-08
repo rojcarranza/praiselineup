@@ -290,9 +290,9 @@ struct PartsListSheet: View {
 }
 
 /// Starts stage mode for a date, from wherever its page is open: nil is this Sunday's, a service id is that date's.
-struct StartStageAction {
-    var run: (String?) -> Void
-    func callAsFunction(_ serviceID: String?) { run(serviceID) }
+struct StartStageAction: Sendable {
+    var run: @MainActor @Sendable (String?) -> Void
+    @MainActor func callAsFunction(_ serviceID: String?) { run(serviceID) }
 }
 
 private struct StartStageKey: EnvironmentKey { static let defaultValue = StartStageAction { _ in } }

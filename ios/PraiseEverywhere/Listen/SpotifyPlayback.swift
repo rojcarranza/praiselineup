@@ -43,10 +43,10 @@ final class SpotifyPlayback {
     /// The song whose recording was started, so stage mode can tell a song change from the same song.
     private(set) var songID: String?
     private let remote: SpotifyRemote
-    private let installed: () -> Bool
+    private let installed: @MainActor () -> Bool
     private var timeoutTask: Task<Void, Never>?
 
-    init(remote: SpotifyRemote? = nil, installed: @escaping () -> Bool = SpotifyPlayback.spotifyInstalled) {
+    init(remote: SpotifyRemote? = nil, installed: @escaping @MainActor () -> Bool = SpotifyPlayback.spotifyInstalled) {
         self.remote = remote ?? AppRemoteSpotify()
         self.installed = installed
         self.remote.onState = { [weak self] in
@@ -169,6 +169,8 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
     // MARK: SPTAppRemoteDelegate
 
     nonisolated func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
+        // Spotify calls its delegate on the main thread; the connection object is only used there.
+        nonisolated(unsafe) let appRemote = appRemote
         MainActor.assumeIsolated {
             appRemote.playerAPI?.delegate = self
             appRemote.playerAPI?.subscribe(toPlayerState: nil)
@@ -178,6 +180,7 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
     }
 
     nonisolated func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
+        nonisolated(unsafe) let appRemote = appRemote
         MainActor.assumeIsolated {
             // The Spotify app is not running: this wakes it, plays the track, and Spotify opens this app again with a token.
             guard let uri = pendingURI else { onConnection?(false); return }
@@ -192,6 +195,7 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
     // MARK: SPTAppRemotePlayerStateDelegate
 
     nonisolated func playerStateDidChange(_ playerState: SPTAppRemotePlayerState) {
+        nonisolated(unsafe) let playerState = playerState
         MainActor.assumeIsolated {
             onState?(SpotifyPlayerState(uri: playerState.track.uri, title: playerState.track.name, artist: playerState.track.artist.name,
                                         position: TimeInterval(playerState.playbackPosition) / 1000, duration: TimeInterval(playerState.track.duration) / 1000,

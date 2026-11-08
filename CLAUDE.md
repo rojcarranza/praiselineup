@@ -20,7 +20,7 @@ UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or o
 - Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. For per-task simulator setup, see "Simulators per task" below; for manual runs, a new simulator needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first. `PlusTests` buy with the StoreKit test session's `buyProduct`, never `Product.purchase()`: on a new simulator, a purchase in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits, so the run never ends.
 - Several simulators share the name `iPhone 18 Pro`. For per-task development, the task simulator script picks one by id automatically. For manual runs, use `xcrun simctl list devices available` with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device. Never pick `PE-gate iPhone 18 Pro` or a `PE-gate run` copy: the gate copies the first and deletes the copies, and when another run brings its app to the front of the simulator the unit tests run on, `ScreenAwakeTests` finds this app in the background and fails.
 - `TunerUITests` expects the microphone permission undecided: run `xcrun simctl privacy <udid> reset microphone com.rojcarranza.praiseeverywhere` first.
-- Some suites skip unless set up: `LineupServerChurchUITests`, `SyncLiveTests` and `PushDeliveryUITests` need the test server or its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
+- Some suites skip unless set up: `SyncLiveTests`, `LineupServerChurchUITests` and `TwoDeviceJourney` need a local server: run the test command inside `sh ios/Tools/with_local_server.sh ...`, which starts the backend's server on a throwaway Postgres database and sets their environment variables. They never use the shared test server, which holds the church's songs. `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) skip unless `TEST_RUNNER_PE_SHOTS_DIR` names a folder. Point it at the task's evidence folder, never the repository.
 
 ## When UI tests are the evidence
@@ -38,7 +38,7 @@ Before each TestFlight build, run the stage mode test with networking off and th
 
 Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel runs never share one. None stays booted on the Mac when idle. `ios/Tools/task_simulator.sh` does the work:
 
-1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Air 11-inch (M4)"`.
+1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Pro 11-inch (M4)"`, the iPad Pro 11 the suites above name.
 2. When the run is done, run `sh ios/Tools/task_simulator.sh down`. The next `up` boots it again.
 3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
 

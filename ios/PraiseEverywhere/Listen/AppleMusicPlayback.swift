@@ -170,11 +170,17 @@ final class MusicKitService: AppleMusicService {
             // MusicKit tells before the change lands, so read the player on the next turn.
             observation = player.state.objectWillChange.sink { [weak self] _ in Task { @MainActor in self?.onChange?() } }
         }
+        try await startPlayer()
+    }
+
+    /// MusicKit's play() is not tied to the main actor; this player is only ever used from it.
+    private func startPlayer() async throws {
+        nonisolated(unsafe) let player = player
         try await player.play()
     }
 
     func pause() { player.pause() }
-    func resume() { Task { try? await player.play() } }
+    func resume() { Task { try? await startPlayer() } }
     func seek(to seconds: TimeInterval) { player.playbackTime = seconds }
     func stop() { player.stop() }
     var position: TimeInterval { player.playbackTime }

@@ -147,7 +147,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 ## 7. Sign-in and accounts
 
-- Sign in with Apple through AuthenticationServices. The app sends Apple's identity token to `POST /auth/apple`; the server verifies it and returns its own session token, kept in the Keychain.
+- Sign in with Apple through AuthenticationServices. The app sends Apple's identity token, a random nonce (Apple gets its SHA-256 hex) and the authorization code to `POST /auth/apple`; the server checks the nonce, keeps a token from the code to revoke on account deletion, verifies the token and returns its own session token, kept in the Keychain.
 - Email one-time codes come with Android (backend spec section 9). Sign in with Apple is enough for iPhone and iPad.
 - Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6). From piece 1, How will you play? offers Just me with no sign-in, a band, a church team, or join; only starting or joining a group (or buying Plus) signs in and asks the age (section 22).
 - Delete my account calls `DELETE /me`, then clears the local store and the Keychain (App Store rule 5.1.1(v), source 7).
@@ -254,6 +254,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 - TelemetryDeck signals: screen opened, practice started, stage mode used, lineup published.
 - Never song titles, post text, names or user ids.
+- **Crash, hang, launch and disk-write reports (PLS-125 item 4, as built).** `Diagnostics/` subscribes to Apple's MetricKit, with no third-party kit. `DiagnosticsReport` keeps only crash, hang and disk-write diagnostics and launch and disk-write metrics from the JSON MetricKit gives, drops the person's region at any depth, and wraps them as `{kind, appVersion, payload}`. A report waits as a file in Application Support and goes to `POST /diagnostics` on the project's own server with no `Authorization` header, so it is anonymous. It leaves the phone only while a person is signed in (Just me keeps everything on the device, PRD section 10), in the background, and never blocks stage mode. The server must answer 2xx to keep it, or 400, 404, 413 or 422 to drop it; any other answer keeps it for the next launch or sign-in. `PrivacyInfo.xcprivacy` names Crash Data and Performance Data as collected for App Functionality, not linked to the person and not used for tracking, declares required-reason APIs for user defaults, system boot time and file timestamps, and the App Store privacy label matches. The `/diagnostics` route is a backend task (`play-skillfully-backend`); until it exists the server answers 404 and the app drops the report.
 
 ---
 
@@ -280,6 +281,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 | PracticeAudio | Click timing drift under 1 ms over 10 minutes (offline render test); time-pitch settings; beat callbacks match the rendered clicks | Every change |
 | Import | The church's SongSelect folder read in place on the owner's Mac (193 files when the import was built; the church adds more): every file except five named ones a complete chart with every chord on its syllable, one song per CCLI number, importing again adds none, unreadable files named; a ChordPro file keeps its credits | Every change on that Mac; skipped elsewhere |
 | SyncStore | Outbox order, conflict prompt, offline reads, against the backend run locally with Postgres in Docker | Before each TestFlight |
+| Data races | The app target builds in Swift 6 language mode, so the compiler refuses a data race it can see. The unit-test and UI-test targets still build in Swift 5 mode and move one at a time (next: the unit tests, whose `SyncStub` route closures run off the main actor and trap under Swift 6). The nightly run adds `ios/Tools/tsan_unit_tests.sh`, the unit tests under the Thread Sanitizer, and the backend's `scripts/test-tsan.sh` | Every change (compiler); nightly (Thread Sanitizer) |
 | UI tests | Stage mode with networking off; onboarding with an invite code | Before each TestFlight |
 | Manual | Two accounts in one church; a Bluetooth pedal; a real Sunday at the owner's church | Each release |
 

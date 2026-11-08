@@ -22,7 +22,7 @@ struct ChordShape: Hashable, Decodable {
 }
 
 /// The bundled chord shapes, looked up by the chord a chart shows. Works with networking off (PRD 6.1 C).
-final class ChordShapes {
+final class ChordShapes: Sendable {
     static let shared = ChordShapes()
 
     private struct File: Decodable { var keys: [String: [String: [ChordShape]]] }

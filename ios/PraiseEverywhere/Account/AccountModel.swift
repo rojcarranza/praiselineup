@@ -40,10 +40,11 @@ final class AccountModel {
 
     // MARK: Sign in
 
-    /// Sends Apple's identity token to the server and keeps the session it returns.
-    func signIn(identityToken: String, displayName: String?) async {
+    /// Sends Apple's identity token, with the nonce and authorization code the server checks and keeps for deleting the account, and keeps the session it returns.
+    func signIn(identityToken: String, displayName: String?, nonce: String? = nil, authorizationCode: String? = nil) async {
         await perform {
-            let session: SessionDTO = try await self.client.value(.post, "auth/apple", body: AppleSignInBody(identityToken: identityToken, displayName: displayName))
+            let body = AppleSignInBody(identityToken: identityToken, displayName: displayName, nonce: nonce, authorizationCode: authorizationCode)
+            let session: SessionDTO = try await self.client.value(.post, "auth/apple", body: body)
             try await self.start(session)
         }
     }
