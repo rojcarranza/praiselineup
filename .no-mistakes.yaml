@@ -5,11 +5,13 @@
 no_ci: true
 allow_repo_commands: false
 commands:
-  # Each run tests on its own copy of a simulator kept for the gate
+  # The test step first runs the guard tests (scripts/test-gate-guard.py), which
+  # take seconds and check that gate agents cannot commit or push.
+  # Then each run tests on its own copy of a simulator kept for the gate
   # (ios/Tools/gate_unit_tests.sh). The unit tests run inside the app, and on
   # a simulator another run uses at the same time, that run's own app can come
   # to the front: ScreenAwakeTests then finds this app in the background.
-  test: sh ios/Tools/gate_unit_tests.sh
+  test: python3 scripts/test-gate-guard.py && sh ios/Tools/gate_unit_tests.sh
   # The lint step fails any code file over 1000 lines (ios/Tools/lint_file_length.sh; files it exempts are listed in that script),
   # then fails a push that adds a key, token or password (ios/Tools/secret_scan.py).
   lint: sh ios/Tools/lint_file_length.sh && python3 ios/Tools/secret_scan.py
@@ -20,3 +22,13 @@ gates:
   - name: pr-agent-review
     after: review
     command: sh -c 'caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 & python3 "$HOME/.no-mistakes/review-gate/review-gate.py"'
+test:
+  # The gate reads this only from main.
+  instructions: |
+    Never push and never write to GitHub. In the run worktree, never commit, rebase or merge, and never change git config or remotes.
+    Leave your file edits in the working tree: the gate commits them and pushes the branch itself after every step passes.
+    You may finish a merge or rebase the gate started and left for you to resolve.
+    A scratch repository of your own is fine for commits, never for pushes.
+    To check .githooks/pre-push, run it directly and read its exit code, for example
+    `.githooks/pre-push origin <url> </dev/null; echo $?`, or run `python3 scripts/test-gate-guard.py`.
+    Never push to see whether a hook stops the push.

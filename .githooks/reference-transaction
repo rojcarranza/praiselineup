@@ -1,0 +1,34 @@
+#!/bin/sh
+# Refuse a no-mistakes gate agent's git command that adds commits to HEAD or a
+# branch by any route: commit --no-verify, commit-tree with update-ref, reset
+# or branch -f onto a new commit, a fast-forward. The gate commits the agent's
+# file edits itself after every step passes. An agent only finishes a merge or
+# rebase that the gate started and left for it to resolve.
+# Moving the run worktree's HEAD forward onto an existing commit is refused
+# too: the gate pushes whatever its HEAD has moved forward to. Another
+# worktree's HEAD, such as one git worktree add makes, is not checked.
+# scripts/install-gate-guard.sh copies this file into the gate's hooks folder,
+# where the gate's run worktrees take their hooks from. Without the gate's
+# agent marker it allows every update.
+[ -n "${NO_MISTAKES_GATE:-}" ] && [ "${1:-}" = prepared ] || { cat >/dev/null; exit 0; }
+for name in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+  [ -e "$(git rev-parse --git-path "$name")" ] && { cat >/dev/null; exit 0; }
+done
+status=0
+while read -r old new ref; do
+  case "$ref" in HEAD | refs/heads/*) ;; *) continue ;; esac
+  case "$new" in ref:* | *[!0-9a-f]* | "") continue ;; esac
+  case "$new" in *[!0]*) ;; *) continue ;; esac
+  # git holds a lock on every ref it updates here, so an unlocked HEAD belongs to another worktree.
+  [ "$ref" = HEAD ] && [ ! -e "$(git rev-parse --git-path HEAD).lock" ] && continue
+  current=$(git rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || current=
+  [ "$current" = "$new" ] && continue
+  # A commit no ref holds yet is one the agent made; moving forward adds commits on top.
+  if [ -n "$(git rev-list -n 1 "$new" --not --all 2>/dev/null)" ] ||
+     { [ -n "$current" ] && git merge-base --is-ancestor "$current" "$new" 2>/dev/null; }; then
+    echo "reference-transaction: refusing to add commits to $ref from a no-mistakes gate agent. Leave your edits in the working tree; the gate commits them after every step passes." >&2
+    echo "To look at another commit, use git show <commit>:<path>, git diff HEAD <commit> or git worktree add --detach <folder> <commit>." >&2
+    status=1
+  fi
+done
+exit $status

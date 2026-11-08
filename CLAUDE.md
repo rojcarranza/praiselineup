@@ -43,3 +43,13 @@ Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel 
 3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
 
 The script refuses to shut down or delete a simulator while a build or test run is using it. `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
+
+## The no-mistakes gate
+
+Push a branch through the gate (`git push no-mistakes <branch>`), never straight to `origin`. The gate checks its own copy of the branch in a run worktree, commits what its agents fixed and pushes the branch to GitHub itself. Its run worktrees take their git hooks from the gate's own hooks folder, not from `.githooks`.
+
+- Run `scripts/install-gate-guard.sh` once per Mac, and again after `no-mistakes init` or a change to `.githooks`. It copies `.githooks/pre-push`, `pre-commit` and `reference-transaction` into the gate's hooks folder.
+- A gate agent (`NO_MISTAKES_GATE` is set) never pushes and never writes to GitHub. In its run worktree it does not commit, rebase or merge, except to finish a merge or rebase the gate started, and does not change git config or remotes. The gate commits its edits as `fix(<step>): <summary>`. `.claude/hooks/gate-agent-guard.py` and the three hooks refuse the rest.
+- When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.
+- When the gate's CI step finds that the pull request conflicts with `main`, its agent cannot rebase. Bring the branch up to date in your own clone and push it through the gate again.
+- To check the guards, run `python3 scripts/test-gate-guard.py`, or run a hook directly and read its exit code. Never push to see whether a hook stops you.

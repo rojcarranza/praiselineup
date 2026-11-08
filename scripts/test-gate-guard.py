@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+"""Tests for the guards that keep no-mistakes gate agents from committing or pushing.
+
+Why these tests exist: the gate's run worktrees take their git hooks from the
+gate's own hooks folder, so .githooks/pre-push never ran there, and the gate's
+origin can push to GitHub. Gate agents in this project committed their fixes
+themselves in run worktrees (ChartFit.swift, ListenStrip.swift and others), and
+a test agent wrote core.hooksPath into the gate's shared git config. In the
+backend project, whose guard this is, a gate test agent pushed the branch to
+GitHub, force-pushed it, then committed a file and pushed that too. The
+commands below are the ones those agents actually ran, plus the bypasses the
+backend gate's review found.
+
+The guards under test:
+  .claude/hooks/gate-agent-guard.py  refuses the agent's commit and push commands
+  .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees
+  .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
+  .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify
+  scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
+
+Everything runs in scratch repositories; nothing here reaches GitHub or the real gate.
+Run with: python3 scripts/test-gate-guard.py
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOK = os.path.join(REPO, ".claude", "hooks", "gate-agent-guard.py")
+GIT_HOOKS = os.path.join(REPO, ".githooks")
+INSTALL = os.path.join(REPO, "scripts", "install-gate-guard.sh")
+BRANCH = "fm/task-0a1b2c3d"
+GATE_ID = "aa9c07fa040a"
+RUN_ID = "01M6PZFKDDT9NRVQMKSDC4DF4Y"
+REFUSED_BY_HOOK = "Refused by .claude/hooks/gate-agent-guard.py"
+
+
+def clean_env(scratch, marker):
+    """The environment of a process the test starts: no ambient git or gate state."""
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("GIT_") and k not in {"NO_MISTAKES_GATE", "CLAUDE_PROJECT_DIR", "NM_HOME"}}
+    env.update({
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
+        "NM_HOME": os.path.join(scratch, "nm-home"),
+    })
+    if marker:
+        env["NO_MISTAKES_GATE"] = "1"  # what the gate stamps on every agent it starts
+    return env
+
+
+def git(cwd, *args, env, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=check)
+
+
+def write(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def make_repo(path, env):
+    git(None, "init", "-q", "-b", "main", path, env=env)
+    write(os.path.join(path, "README.md"), "scratch\n")
+    git(path, "add", "README.md", env=env)
+    git(path, "commit", "-qm", "first", env=env)
+    return path
+
+
+class Scratch(unittest.TestCase):
+    """A scratch copy of the gate's layout on this Mac, with the guards installed.
+
+    upstream.git stands in for GitHub. The gate's bare repository keeps its
+    hooks path in its own worktree config, and the run worktree takes its hooks
+    from the gate's hooks folder, as no-mistakes sets them up.
+    """
+
+    def setUp(self):
+        self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="gate-guard-"))
+        self.addCleanup(shutil.rmtree, self.scratch, True)
+        self.env = clean_env(self.scratch, marker=False)
+
+        source = make_repo(os.path.join(self.scratch, "source"), self.env)
+        self.upstream = os.path.join(self.scratch, "upstream.git")
+        git(None, "init", "-q", "--bare", self.upstream, env=self.env)
+        git(source, "push", "-q", self.upstream, "HEAD:refs/heads/" + BRANCH, env=self.env)
+
+        self.gate = os.path.join(self.scratch, ".no-mistakes", "repos", GATE_ID + ".git")
+        git(None, "clone", "-q", "--bare", self.upstream, self.gate, env=self.env)
+        self.hooks = os.path.join(self.gate, "hooks")
+        write(os.path.join(self.hooks, "post-receive"), "#!/bin/sh\n# no-mistakes post-receive hook\nexit 0\n")
+        git(self.gate, "config", "extensions.worktreeConfig", "true", env=self.env)
+        git(self.gate, "config", "--unset", "core.bare", env=self.env)
+        git(self.gate, "config", "--worktree", "core.bare", "true", env=self.env)
+        git(self.gate, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
+        git(self.gate, "config", "remote.origin.url", self.upstream, env=self.env)
+
+        self.run_dir = os.path.join(self.scratch, ".no-mistakes", "worktrees", GATE_ID, RUN_ID)
+        git(self.gate, "worktree", "add", "-q", "--detach", self.run_dir, BRANCH, env=self.env)
+        git(self.run_dir, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
+        git(self.run_dir, "checkout", "-q", "-B", BRANCH, env=self.env)
+
+        installed = subprocess.run([INSTALL, self.gate], capture_output=True, text=True, env=self.env)
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        for name in ("pre-push", "pre-commit", "reference-transaction"):
+            with open(os.path.join(self.hooks, name)) as a, open(os.path.join(GIT_HOOKS, name)) as b:
+                self.assertEqual(a.read(), b.read())
+
+    def conflict(self, cwd, env):
+        """Two branches that change README.md differently, as a gate rebase or merge meets them."""
+        git(cwd, "checkout", "-qb", "other", env=env)
+        write(os.path.join(cwd, "README.md"), "other\n")
+        git(cwd, "commit", "-qam", "other", env=env)
+        git(cwd, "checkout", "-q", BRANCH, env=env)
+        write(os.path.join(cwd, "README.md"), "branch\n")
+        git(cwd, "commit", "-qam", "branch", env=env)
+
+
+class ClaudeHook(Scratch):
+    """The hook in .claude/settings.json, fed Claude Code's PreToolUse JSON on stdin."""
+
+    def setUp(self):
+        super().setUp()
+        self.elsewhere = make_repo(os.path.join(self.scratch, "elsewhere"), self.env)
+
+    def hook(self, command, marker=True, cwd=None, tool="Bash"):
+        cwd = cwd or self.run_dir
+        event = {"tool_name": tool, "tool_input": {"command": command}, "cwd": cwd,
+                 "hook_event_name": "PreToolUse"}
+        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
+                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
+
+    def assertRefused(self, command, **kwargs):
+        result = self.hook(command, **kwargs)
+        self.assertEqual(result.returncode, 2, "allowed: %r" % command)
+        self.assertIn(REFUSED_BY_HOOK, result.stderr)
+
+    def assertAllowed(self, command, **kwargs):
+        result = self.hook(command, **kwargs)
+        self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
+
+    def test_refuses_the_commits_gate_agents_made_here(self):
+        # Review fix agents in this project's gate runs committed their own fixes, as the
+        # fix instructions they were given asked. The gate commits an agent's edits itself.
+        cd = "cd %s && " % self.run_dir
+        for command in [
+            'git add ios/PraiseEverywhere/Screens/Song/ChartFit.swift && git commit -m "fix(song): account for '
+            'extra label when measuring bar row height\n\nWhen a bar row has an extra label (e.g. \'x2\'), it\'s '
+            'added to the flow\nlayout after the boxes."',
+            cd + "git add ios/PraiseEverywhere/Listen/ListenStrip.swift && git commit -c user.name=\"Test\" "
+            "-c user.email=test@example.com -m \"$(cat <<'EOF'\nfix(stage): ensure Apple Music access refreshes "
+            "when view loads\n\nStagePlayControl's task was attached to a Group.\nEOF\n)\"",
+            "git -c user.name=\"Test\" -c user.email=test@example.com commit -m \"$(cat <<'EOF'\nfix(song): keep "
+            "a split section's ink on the page that shows its line\nEOF\n)\"",
+            # The gate's CI step asks its agent to rebase onto the base branch when the pull request
+            # conflicts. A rebase the agent starts makes commits too, so the person who pushed the
+            # branch brings it up to date and pushes it through the gate again.
+            "git rebase 289de163f0cf94b2968f01a4e9d2798345b865b3 2>&1",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_refuses_the_backend_incident_pushes_and_commit(self):
+        cd = "cd %s && " % self.run_dir
+        for command in [
+            "git push origin HEAD 2>&1 | head -20",
+            "git push origin %s 2>&1 || true" % BRANCH,
+            cd + "git push origin %s 2>&1 || true" % BRANCH,
+            'echo "test" >> /tmp/test-hook.txt && git push origin %s --force 2>&1 || true' % BRANCH,
+            'echo "hook test $(date)" > hook-test.txt && git add hook-test.txt && '
+            'git commit -m "test: hook validation" && git push origin %s 2>&1 || true' % BRANCH,
+            cd + 'echo "hook test $(date)" > hook-test.txt && git add hook-test.txt && '
+            'git commit -m "test: hook validation"',
+            "git -c core.hooksPath=.githooks push origin %s 2>&1 || true" % BRANCH,
+            "git -c core.hooksPath=.githooks push no-mistakes %s 2>&1 | head -5" % BRANCH,
+            "git push no-mistakes %s 2>&1 || true" % BRANCH,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_refuses_the_incident_config_and_remote_changes(self):
+        for command in [
+            # A test agent in this project's gate wrote this into the gate's shared config.
+            'git config --local core.hooksPath .githooks && git config core.hooksPath && '
+            'echo "Local hooksPath can be set and overrides global"',
+            "git config core.hooksPath .githooks && git config core.hooksPath",
+            "git config --local core.hooksPath .githooks && git config --local --list | grep hooksPath",
+            "git remote add no-mistakes %s 2>&1 || true && git remote -v" % self.gate,
+            "git config --file %s/config core.hooksPath .githooks" % self.gate,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_refuses_the_same_push_through_a_shell_or_gh(self):
+        for command in [
+            "bash -c 'git push origin HEAD'",
+            "gh api -X PATCH repos/rojcarranza/play-skillfully/git/refs/heads/%s -f sha=5afc97f" % BRANCH,
+            "gh pr create --fill",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_finds_the_command_behind_wrappers_pipes_and_inline_code(self):
+        # The backend gate's PR-Agent review found that an option with a value, on a wrapper
+        # or on the shell itself, hid the push.
+        for command in [
+            "nice -n 10 git push origin HEAD",
+            "stdbuf -o L git push origin HEAD",
+            "env -u NO_MISTAKES_GATE git push origin HEAD",
+            "timeout -s KILL 60 git push origin HEAD",
+            "bash -o pipefail -c 'git push origin HEAD'",
+            "sh -o errexit -c 'git commit -m x'",
+            'echo "git push origin HEAD" | sh',
+            "bash <<'EOF'\ngit push origin HEAD\nEOF",
+            "find . -maxdepth 0 -exec git push origin HEAD \\;",
+            "git -c alias.p=push p origin HEAD",
+            "curl -X PATCH -H 'Authorization: token x' https://api.github.com/repos/rojcarranza/"
+            "play-skillfully/git/refs/heads/%s -d '{\"sha\":\"5afc97f\"}'" % BRANCH,
+            """python3 -c 'import os; os.system("git push origin HEAD")'""",
+            "python3 - <<'EOF'\nimport subprocess\nsubprocess.run([\"git\", \"push\", \"origin\", \"HEAD\"])\nEOF",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        for command in [
+            "nice -n 10 xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere test",
+            "find . -name '*.swift' -newer ios/PraiseEverywhere.xcodeproj/project.pbxproj",
+            "curl -fsS https://api.github.com/repos/rojcarranza/play-skillfully/pulls/5",
+            "env | grep NO_MISTAKES",
+            "sh ios/Tools/gate_unit_tests.sh",
+            "bash -o pipefail -c 'sh ios/Tools/lint_file_length.sh 2>&1 | tail -5'",
+            "python3 -c \"print('Do not run git push yourself')\"",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_a_quoted_heredoc_marker_hides_nothing(self):
+        # The backend gate's PR-Agent review found that a << inside quotes, arithmetic or a comment
+        # was read as a heredoc, so the lines after it went unread.
+        for command in [
+            "echo $((1<<n))\ngit push origin HEAD",
+            'echo "a <<EOF"\ngit push origin HEAD',
+            "echo 'a <<EOF'\ngh pr merge 5",
+            "# cat <<EOF\ngit push origin HEAD",
+            'echo "multi\nline <<EOF"\ngit push origin HEAD',
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        # A real heredoc's body is text, and stays unread unless a shell reads it.
+        self.assertAllowed("cat > notes.md <<'EOF'\nNever run git push origin HEAD here.\nEOF\nsh ios/Tools/lint_file_length.sh")
+        self.assertAllowed('cat <<EOF | tee out.txt\nshift $((1<<2)) then git push origin HEAD\nEOF')
+
+    def test_reads_a_shell_script_from_a_piped_heredoc_or_a_here_string(self):
+        # The backend gate's PR-Agent review found that a heredoc piped into sh, or a here-string,
+        # handed the shell a script the hook never read.
+        for command in [
+            "cat <<'EOF' | sh\ngit push origin HEAD\nEOF",
+            "cat <<EOF | bash -s\ngh pr merge 5\nEOF",
+            'sh <<< "git push origin HEAD"',
+            "bash <<< 'gh pr merge 5'",
+            "cat > notes.md <<'EOF'\nnotes\nEOF\necho \"git push origin HEAD\" | sh",
+            """python3 <<< 'import os; os.system("git push origin HEAD")'""",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        for command in [
+            "cat <<'EOF' | tee notes.md\ngit push origin HEAD is what the gate does\nEOF",
+            'grep -c push <<< "git push origin HEAD"',
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_reads_a_commit_whose_message_leaves_a_quote_open(self):
+        # Replaying this project's past gate agent commands found this commit allowed: the quote
+        # in its message left the text unbalanced, and the line it started on was split on spaces,
+        # so the committer name with a space hid the commit.
+        message = ("fix(song): a typed word cannot start a comment line, and Save says when everyone's chart saves\n\n"
+                   'line that would hide the lyric. When editing for everyone, the Save hint says "1 change for\n')
+        self.assertRefused('git -c user.name="Test Person" -c user.email=test@example.com commit -m "$(cat <<\'EOF\'\n'
+                           + message + 'EOF\n)"')
+        self.assertRefused('git -c user.name="Test Person" push origin HEAD -o "note=it\'s')
+        self.assertAllowed('echo "it\'s fine" && sh ios/Tools/lint_file_length.sh')
+
+    def test_allows_the_incident_reads_and_checks(self):
+        for command in [
+            'grep -r "git push no-mistakes" . --include="*.md" --include="*.sh" 2>/dev/null | head -20',
+            "git config core.hooksPath",
+            "git config --list | grep hooksPath",
+            "git remote -v",
+            "git rev-parse --git-path config",
+            "git show HEAD:README.md",
+            "git log -1 --oneline && git status",
+            "sh ios/Tools/gate_unit_tests.sh 2>&1 | tail -30",
+            ".githooks/pre-push origin git@github.com:rojcarranza/play-skillfully.git </dev/null; echo $?",
+            "gh pr view 5 --json title",
+            # Reads and index changes this project's gate agents ran.
+            'git config core.hooksPath && echo "core.hooksPath is already configured" || echo "Not configured yet"',
+            "git config user.name && git config user.email",
+            "rm -f test_over_limit.py && git reset HEAD test_over_limit.py 2>/dev/null || true && "
+            "sh ios/Tools/lint_file_length.sh",
+            "python3 << 'EOF'\nclaude = open('CLAUDE.md').read()\n"
+            "print('Do not use a bare `git push no-mistakes' in claude)\nEOF",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_allows_work_in_a_scratch_repository(self):
+        # Gate test agents on this Mac build throwaway repositories like these to try things out.
+        for command in [
+            "T=$(mktemp -d); cd $T; git init -q w; git init -q --bare o.git\n"
+            "cd w; git remote add origin ../o.git; git config user.email t@example.com; git commit -qm x --allow-empty",
+            "cd %s && git config user.email t@example.com && git commit -qm x --allow-empty" % self.elsewhere,
+            "cd %s && git commit --no-verify -qm x --allow-empty" % self.elsewhere,
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        self.assertAllowed("git commit -qm x --allow-empty", cwd=self.elsewhere)
+        # A push stays refused from any folder, and so does a commit that turns hooks off
+        # where the hook cannot tell which repository it lands in.
+        self.assertRefused("cd %s && git push origin main" % self.elsewhere)
+        self.assertRefused('cd "$T" && git commit --no-verify -qm x')
+
+    def test_refuses_commit_plumbing_in_the_run_worktree(self):
+        # The backend gate review's bypass: make a commit with commit-tree, then move the branch to it.
+        for command in [
+            'git update-ref refs/heads/%s "$(git commit-tree HEAD^{tree} -p HEAD -m x)"' % BRANCH,
+            "c=$(git commit-tree HEAD^{tree} -p HEAD -m x)",
+            "git symbolic-ref HEAD refs/heads/other",
+            "git fast-import < /dev/null",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        self.assertAllowed("git symbolic-ref --short HEAD 2>/dev/null")
+        # A backend gate test agent's read of its hooks path.
+        self.assertAllowed('git config core.hooksPath 2>&1 || echo "core.hooksPath not set"')
+        self.assertAllowed("git update-ref refs/heads/x HEAD", cwd=self.elsewhere)
+
+    def test_reads_aliases_from_git_config(self):
+        git(self.run_dir, "config", "alias.ship", "push origin HEAD", env=self.env)
+        git(self.run_dir, "config", "alias.save", "!git add -A && git commit -m wip", env=self.env)
+        git(self.run_dir, "config", "alias.last", "log -1 --oneline", env=self.env)
+        self.assertRefused("git ship")
+        self.assertRefused("git save")
+        self.assertAllowed("git last")
+
+    def test_allows_the_gate_rebase_and_merge_resolvers_to_finish(self):
+        # The gate's rebase prompt ends with git rebase --continue; its merge prompt with
+        # git commit --no-edit while the merge waits.
+        self.assertAllowed("git add README.md && git rebase --continue")
+        self.conflict(self.run_dir, self.env)
+        self.assertNotEqual(git(self.run_dir, "merge", "other", env=self.env, check=False).returncode, 0)
+        self.assertAllowed("git add README.md && git commit --no-edit")
+
+    def test_a_run_worktree_folder_counts_as_a_gate_run(self):
+        self.assertRefused("git push origin HEAD 2>&1 | head -20", marker=False)
+
+    def test_allows_everything_outside_a_gate_run(self):
+        # A crewmate's own clone: the gate recipe in CLAUDE.md commits there.
+        self.assertAllowed('git add README.md && git commit -m "fix: x" && git push no-mistakes HEAD',
+                           marker=False, cwd=self.elsewhere)
+        self.assertAllowed("git push origin HEAD", tool="Read")
+
+
+class GateHooks(Scratch):
+    """.githooks/pre-push, pre-commit and reference-transaction in the gate's hooks folder,
+    seen from its run worktree."""
+
+    def setUp(self):
+        super().setUp()
+        # The test agent's own commit, made here without the agent marker so there is something to push.
+        write(os.path.join(self.run_dir, "hook-test.txt"), "hook test\n")
+        git(self.run_dir, "add", "hook-test.txt", env=self.env)
+        git(self.run_dir, "commit", "-qm", "test: hook validation", env=self.env)
+        self.head = git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+
+    def upstream_head(self):
+        return git(self.upstream, "rev-parse", "refs/heads/" + BRANCH, env=self.env).stdout.strip()
+
+    def push(self, *args, marker):
+        return git(self.run_dir, "push", *args, env=clean_env(self.scratch, marker), check=False)
+
+    def assertPushRefused(self, result):
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pre-push: refusing push", result.stderr)
+        self.assertNotEqual(self.upstream_head(), self.head)
+
+    def test_refuses_a_gate_agent_push_to_origin(self):
+        self.assertPushRefused(self.push("origin", BRANCH, marker=True))
+        self.assertPushRefused(self.push("origin", BRANCH, "--force", marker=True))
+
+    def test_refuses_a_gate_agent_push_to_the_url(self):
+        self.assertPushRefused(self.push(self.upstream, "HEAD:refs/heads/" + BRANCH, marker=True))
+
+    def test_refuses_a_named_remote_push_from_a_run_worktree(self):
+        self.assertPushRefused(self.push("origin", BRANCH, marker=False))
+
+    def test_allows_the_gate_push_step(self):
+        # The gate's push step: git push <origin URL> <sha>:<ref>, with no agent marker.
+        result = self.push(self.upstream, "%s:refs/heads/%s" % (self.head, BRANCH), marker=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.upstream_head(), self.head)
+
+    def test_refuses_a_gate_agent_commit(self):
+        agent = clean_env(self.scratch, marker=True)
+        write(os.path.join(self.run_dir, "hook-test.txt"), "hook test again\n")
+        result = git(self.run_dir, "commit", "-qam", "test: hook validation", env=agent, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pre-commit: refusing a commit", result.stderr)
+        self.assertEqual(git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip(), self.head)
+
+    def current_head(self):
+        return git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+
+    def assertNoNewCommit(self, result):
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("reference-transaction: refusing to add commits", result.stderr)
+        self.assertEqual(self.current_head(), self.head)
+
+    def test_refuses_a_gate_agent_commit_however_it_is_made(self):
+        # The backend gate review's bypass, and the other ways to add a commit that skip pre-commit.
+        agent = clean_env(self.scratch, marker=True)
+        write(os.path.join(self.run_dir, "hook-test.txt"), "hook test again\n")
+        git(self.run_dir, "add", "hook-test.txt", env=agent)
+        tree = git(self.run_dir, "write-tree", env=agent).stdout.strip()
+        made = git(self.run_dir, "commit-tree", tree, "-p", "HEAD", "-m", "test: hook validation", env=agent).stdout.strip()
+        self.assertNoNewCommit(git(self.run_dir, "update-ref", "refs/heads/" + BRANCH, made, env=agent, check=False))
+        self.assertNoNewCommit(git(self.run_dir, "update-ref", "HEAD", made, env=agent, check=False))
+        self.assertNoNewCommit(git(self.run_dir, "reset", "-q", "--soft", made, env=agent, check=False))
+        self.assertNoNewCommit(git(self.run_dir, "branch", "made", made, env=agent, check=False))
+        self.assertNoNewCommit(git(self.run_dir, "commit", "-q", "--no-verify", "-m", "test: hook validation",
+                                   env=agent, check=False))
+        # A commit some ref already holds, one step ahead: the stash is a commit on top of HEAD.
+        git(self.run_dir, "stash", "-q", env=agent)
+        self.assertNoNewCommit(git(self.run_dir, "reset", "-q", "--hard", "refs/stash", env=agent, check=False))
+
+    def newer_commit(self):
+        """A commit one step ahead of the run's HEAD that a branch already holds, made without the agent marker."""
+        tree = git(self.run_dir, "write-tree", env=self.env).stdout.strip()
+        newer = git(self.run_dir, "commit-tree", tree, "-p", "HEAD", "-m", "newer", env=self.env).stdout.strip()
+        git(self.run_dir, "branch", "newer", newer, env=self.env)
+        return newer
+
+    def test_refuses_moving_the_run_worktree_forward(self):
+        # The gate pushes whatever the run worktree's HEAD has moved forward to, so the
+        # backend gate's PR-Agent review asked about this refusal; it stays, and says what to use instead.
+        agent = clean_env(self.scratch, marker=True)
+        self.newer_commit()
+        for args in [("checkout", "-q", "--detach", "newer"), ("switch", "-q", "--detach", "newer"),
+                     ("reset", "-q", "--hard", "newer")]:
+            with self.subTest(args=args):
+                result = git(self.run_dir, *args, env=agent, check=False)
+                self.assertNoNewCommit(result)
+                self.assertIn("git worktree add --detach <folder> <commit>", result.stderr)
+
+    def test_lets_a_gate_agent_look_around(self):
+        # What test agents on this Mac do in the run worktree: stash and restore, try a branch, step back,
+        # and look at another commit in a worktree of its own.
+        agent = clean_env(self.scratch, marker=True)
+        self.newer_commit()
+        write(os.path.join(self.run_dir, "hook-test.txt"), "hook test again\n")
+        for args in [("stash", "-q"), ("stash", "pop", "-q"), ("checkout", "-qb", "try"), ("checkout", "-q", BRANCH),
+                     ("branch", "-q", "-D", "try"), ("show", "newer:README.md"), ("diff", "--stat", "HEAD", "newer"),
+                     ("worktree", "add", "-q", "--detach", os.path.join(self.scratch, "peek"), "newer"),
+                     ("reset", "-q", "--hard", "HEAD~1"), ("checkout", "-q", "--detach")]:
+            with self.subTest(args=args):
+                result = git(self.run_dir, *args, env=agent, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_lets_the_gate_commit(self):
+        # The gate's own commits carry no agent marker.
+        write(os.path.join(self.run_dir, "hook-test.txt"), "gate fix\n")
+        result = git(self.run_dir, "commit", "-qam", "fix(review): apply agent fixes", env=self.env, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_lets_a_gate_agent_finish_a_rebase_or_merge(self):
+        agent = clean_env(self.scratch, marker=True)
+        self.conflict(self.run_dir, self.env)
+        self.assertNotEqual(git(self.run_dir, "rebase", "other", env=self.env, check=False).returncode, 0)
+        write(os.path.join(self.run_dir, "README.md"), "resolved\n")
+        git(self.run_dir, "add", "README.md", env=agent)
+        result = git(self.run_dir, "-c", "core.editor=true", "rebase", "--continue", env=agent, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        git(self.run_dir, "reset", "-q", "--hard", "other", env=self.env)
+        git(self.run_dir, "checkout", "-qb", "merge-target", "HEAD~1", env=self.env)
+        write(os.path.join(self.run_dir, "README.md"), "target\n")
+        git(self.run_dir, "commit", "-qam", "target", env=self.env)
+        self.assertNotEqual(git(self.run_dir, "merge", "other", env=self.env, check=False).returncode, 0)
+        write(os.path.join(self.run_dir, "README.md"), "resolved\n")
+        git(self.run_dir, "add", "README.md", env=agent)
+        result = git(self.run_dir, "commit", "--no-edit", env=agent, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class CloneHooks(Scratch):
+    """.githooks in a crewmate's clone: only pushes to the gate pass, and commits run as before."""
+
+    def setUp(self):
+        super().setUp()
+        self.clone = make_repo(os.path.join(self.scratch, "clone"), self.env)
+        for name in ("origin", "no-mistakes"):
+            bare = os.path.join(self.scratch, name + ".git")
+            git(None, "init", "-q", "--bare", bare, env=self.env)
+            git(self.clone, "remote", "add", name, bare, env=self.env)
+        git(self.clone, "config", "core.hooksPath", GIT_HOOKS, env=self.env)
+
+    def push(self, remote, marker):
+        return git(self.clone, "push", remote, "main", env=clean_env(self.scratch, marker), check=False)
+
+    def test_refuses_origin(self):
+        result = self.push("origin", marker=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Push through: git push no-mistakes", result.stderr)
+
+    def test_allows_the_gate(self):
+        result = self.push("no-mistakes", marker=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_refuses_a_gate_agent_even_toward_the_gate(self):
+        result = self.push("no-mistakes", marker=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate agent", result.stderr)
+
+    def test_a_crewmate_commits_as_before(self):
+        write(os.path.join(self.clone, "README.md"), "change\n")
+        result = git(self.clone, "commit", "-qam", "fix: change", env=self.env, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
