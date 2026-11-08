@@ -128,19 +128,26 @@ final class MetronomeSoundTests: XCTestCase {
 
     // Intent: PLS-67 question 4, "the drummer's stage panel: the louder click, never a drum beat": a sound asked for by the
     // screen plays instead of the chosen one for that run only.
+    // The metronome plays on an offline engine, without the audio session: the Mac's audio output takes in nothing while
+    // the Mac is in a dark wake, and a simulator app that starts it then is aborted 9 seconds later (ios/README.md).
     @MainActor func testAScreenCanAskForTheClickWhateverIsChosen() throws {
         let suite = "metronome-sound-tests-stage"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
-        let engine = MetronomeEngine(defaults: defaults)
+        let offline = AVAudioEngine()
+        try offline.enableManualRenderingMode(.offline, format: XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)),
+                                              maximumFrameCount: 4_096)
+        let engine = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
         engine.sound = .drums
         XCTAssertEqual(engine.playingSound, .drums)
         engine.start(bpm: 90, time: "4/4", countInBars: 0, sound: .click)
+        XCTAssertTrue(engine.isPlaying, "the click started")
         XCTAssertEqual(engine.playingSound, .click)
         XCTAssertEqual(engine.sound, .drums, "the chosen sound is untouched")
         engine.stop()
         engine.start(bpm: 90, time: "4/4", countInBars: 0)
+        XCTAssertTrue(engine.isPlaying, "the chosen sound started")
         XCTAssertEqual(engine.playingSound, .drums)
         engine.stop()
     }

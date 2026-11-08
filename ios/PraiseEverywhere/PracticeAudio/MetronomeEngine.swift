@@ -100,14 +100,19 @@ final class MetronomeEngine {
     private var ticksPerBeat: Int { storedMeter.ticksPerBeat(for: playingSound) }
     private(set) var isPlaying = false
 
-    @ObservationIgnored private let engine = AVAudioEngine()
+    @ObservationIgnored private let engine: AVAudioEngine
+    @ObservationIgnored private let managesSession: Bool
     @ObservationIgnored private var player: ClickPlayer?
     @ObservationIgnored private var scheduler: Timer?
     @ObservationIgnored private var tapTempo = TapTempo()
     @ObservationIgnored private var configurationObserver: NSObjectProtocol?
 
-    init(defaults: UserDefaults = .standard) {
+    /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, so a test never starts the
+    /// Mac's audio output, which takes in nothing while the Mac is in a dark wake (see ios/README.md).
+    init(defaults: UserDefaults = .standard, engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true) {
         self.defaults = defaults
+        self.engine = engine
+        self.managesSession = managesSession
         storedSound = defaults.string(forKey: Self.soundKey).flatMap(MetronomeSound.init(rawValue:)) ?? .click
         if let saved = defaults.object(forKey: Self.volumeKey) as? Double { storedVolume = min(max(saved, Self.volumeRange.lowerBound), Self.volumeRange.upperBound) }
         configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
@@ -123,16 +128,21 @@ final class MetronomeEngine {
         if let bpm { self.bpm = bpm }
         if let time { self.time = time }
         if let countInBars { self.countInBars = countInBars }
-        let session = AVAudioSession.sharedInstance()
-        // Errors are ignored: the simulator has no real session and the click still renders.
-        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        try? session.setActive(true)
-        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: session.sampleRate > 0 ? session.sampleRate : 48_000) else { return }
+        var sampleRate = 48_000.0, outputLatency: TimeInterval = 0
+        if managesSession {
+            let session = AVAudioSession.sharedInstance()
+            // Errors are ignored: the simulator has no real session and the click still renders.
+            try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try? session.setActive(true)
+            if session.sampleRate > 0 { sampleRate = session.sampleRate }
+            outputLatency = session.outputLatency
+        }
+        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { return }
         self.player = player
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.gain = Self.gain(volume: storedVolume)
         player.prepare()
-        player.outputLatency = session.outputLatency
+        player.outputLatency = outputLatency
         engine.prepare()
         do {
             try engine.start()
@@ -155,7 +165,7 @@ final class MetronomeEngine {
         player?.stop()
         engine.stop()
         isPlaying = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        if managesSession { try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation]) }
     }
 
     func toggle(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
