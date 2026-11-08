@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse hook: a no-mistakes gate agent may not commit or push.
+"""Claude Code PreToolUse hook: a no-mistakes gate agent may not commit or push,
+or stop processes it did not start.
 
 The no-mistakes gate runs its review, test and fix agents in a run worktree of
 its own. The gate commits their file edits and pushes the branch itself once
@@ -15,7 +16,18 @@ In a gate run this hook refuses a Bash command that would:
   - in the gate's own repository, commit, merge, rebase, cherry-pick, revert
     or pull, make or move commits with plumbing (commit-tree, update-ref,
     fast-import), or change git config or remotes;
-  - commit with git hooks turned off, unless it runs in another repository.
+  - commit with git hooks turned off, unless it runs in another repository;
+  - stop a process the agent did not start: killall, pkill by name or
+    pattern, or kill with a process id that is not the agent's own, or that
+    comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill.
+Several gate runs and tasks build and test on this Mac at the same time. A
+test agent here ran ps aux | grep xcodebuild | ... | xargs kill and then
+pkill -f xcodebuild to clean up, and the unit tests of three other runs ended
+with exit 143. A process is the agent's own when it descends from the agent
+(the program that runs this hook) or works in the agent's run worktree, as a
+build started in the background does after its shell has gone. kill $!, kill
+%1, a variable set from $! in the same command, signal 0, and pkill -P with
+the agent's own parent stay allowed.
 It lets the gate's conflict resolver finish a merge or rebase, and work in a
 scratch repository of the agent's own (git init, commit, config) runs as
 before. A rebase the agent would start itself is refused, including the one
@@ -52,15 +64,30 @@ REFUSAL = (
     "example `.githooks/pre-push origin <url> </dev/null; echo $?`, and read its exit code."
 )
 
+STOP_REFUSAL = (
+    "Refused by .claude/hooks/gate-agent-guard.py: no-mistakes gate agents may stop only "
+    "processes they started ({what}). Other gate runs and tasks build and test on this Mac "
+    "at the same time, and stopping their xcodebuild, simulator or test script fails their "
+    "run with exit 143. Stop a background command of yours with your tool for stopping "
+    "background tasks, with `kill $!` in the command that started it, or with `kill <pid>` "
+    "for a process you started. Never stop processes by name, or with process ids from ps or pgrep."
+)
+
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 INTERPRETERS = {"python", "node", "ruby", "perl", "osascript", "swift"}
 HTTP_CLIENTS = {"curl", "wget", "http", "https", "xh"}
+# Commands that stop processes.
+STOPPERS = {"kill", "pkill", "killall"}
 # Wrappers whose remaining arguments are another command.
 WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate", "stdbuf", "env",
             "sudo", "doas", "xargs", "timeout", "gtimeout", "ionice", "taskpolicy", "arch", "chronic",
             "find", "watch", "parallel", "flock", "unbuffer", "script"}
 # The commands this hook reads; a wrapper runs the first of them among its arguments.
-CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS
+CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS
+# pkill options that take a value, as in pkill -P 123 or pkill -P123.
+PKILL_OPTIONS_WITH_VALUE = set("FGPUgtuj")
+# A process id the shell running the command knows is its own: $!, $$ or a job such as %1.
+OWN_PID_WORDS = {"$!", "${!}", "$$", "${$}", "$BASHPID", "${BASHPID}"}
 SHELL_OPTIONS_WITH_VALUE = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
 HTTP_BODY_OPTIONS = ("-d", "--data", "--json", "-F", "--form", "-T", "--upload-file", "--post-data",
                      "--post-file", "--body-data", "--body-file")
@@ -319,15 +346,33 @@ def strip_wrappers(argv):
     A wrapper's own options can take values (nice -n 10, stdbuf -o L), so the
     command it runs is taken to be the first later word that names a command
     this hook reads. A wrapper that runs none of them leaves nothing to read.
+    kill, pkill and killall also turn up as words a command reads, as in
+    xargs grep -l pkill, so they count only where the wrapper runs them.
     """
     while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
         argv = argv[1:]
     if argv and os.path.basename(argv[0]) in WRAPPERS:
         for i, word in enumerate(argv[1:], 1):
-            if command_name(word) in CHECKED:
+            name = command_name(word)
+            if name in CHECKED and (name not in STOPPERS or wrapper_runs(argv, i)):
                 return argv[i:]
         return []
     return argv
+
+
+def wrapper_runs(argv, i):
+    """True when argv[i] is the command the wrapper argv[0] runs, not a word another command reads."""
+    if os.path.basename(argv[0]) == "find":
+        return argv[i - 1] in {"-exec", "-execdir", "-ok", "-okdir"}
+    after_option = False
+    for word in argv[1:i]:
+        if word.startswith("-"):
+            after_option = "=" not in word
+        elif after_option or "=" in word or word.isdigit() or word == "{}" or os.path.basename(word) in WRAPPERS:
+            after_option = False  # an option's value, a setting, or another wrapper
+        else:
+            return False  # a command such as grep, which reads the word
+    return True
 
 
 def changed_dir(here, args):
@@ -508,6 +553,176 @@ def inline_push(code, name):
     return "git push from %s" % name if match else None
 
 
+class Stop(str):
+    """What a command would stop that the agent did not start; refused with STOP_REFUSAL."""
+
+
+# Set by main for the call being checked: its working folder and the variables
+# it sets only from $! or $$, as in SERVER_PID=$! ... kill $SERVER_PID.
+CALL = {"cwd": None, "own_vars": set(), "processes": None}
+
+
+def own_variables(text):
+    values = {}
+    for name, value in re.findall(r"(?<![\w$])([A-Za-z_][A-Za-z0-9_]*)=([^\s;&|)]*)", text):
+        values.setdefault(name, set()).add(value.strip("\"'"))
+    return {name for name, seen in values.items() if seen <= OWN_PID_WORDS}
+
+
+def run_root(path):
+    """The gate run worktree a folder is in, <gate home>/worktrees/<repository id>/<run id>, or None."""
+    if not path:
+        return None
+    path = os.path.realpath(path)
+    home = os.path.realpath(os.environ.get("NM_HOME") or os.path.join(os.path.expanduser("~"), ".no-mistakes"))
+    for pattern in (r"^(.*/\.no-mistakes/worktrees/[^/]+/[^/]+)(?:/|$)",
+                    "^(" + re.escape(home + "/worktrees/") + r"[^/]+/[^/]+)(?:/|$)"):
+        match = re.match(pattern, path)
+        if match:
+            return match.group(1)
+    return None
+
+
+def read(args):
+    """A command's output, or "" when it fails. ps can take seconds on a busy Mac."""
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+class Processes:
+    """This Mac's processes, read when a command would stop one, and which of them are the agent's own."""
+
+    def __init__(self, cwd):
+        self.parent, self.group = {}, {}
+        for line in read(["ps", "-axo", "pid=,ppid=,pgid="]).splitlines():
+            fields = line.split()
+            if len(fields) == 3 and all(f.isdigit() for f in fields):
+                pid = int(fields[0])
+                self.parent[pid], self.group[pid] = int(fields[1]), int(fields[2])
+        # The agent is the program that runs this hook: Claude Code, which starts it directly.
+        self.agent = os.getppid()
+        while self.agent > 1 and command_name(read(["ps", "-o", "comm=", "-p", str(self.agent)]).strip()).lstrip("-") in SHELLS:
+            self.agent = self.parent.get(self.agent, 0)
+        self.run = run_root(cwd) or run_root(os.environ.get("CLAUDE_PROJECT_DIR"))
+
+    def own(self, pid):
+        if not self.parent:
+            return False  # the process table could not be read
+        if pid not in self.parent:
+            return True  # no such process, so nothing to stop
+        seen, ancestor = set(), pid
+        while ancestor > 1 and ancestor not in seen:
+            if ancestor == self.agent:
+                return True
+            seen.add(ancestor)
+            ancestor = self.parent.get(ancestor, 0)
+        return self.works_in_run(pid)
+
+    def own_group(self, pgid):
+        return bool(self.parent) and all(self.own(pid) for pid, group in self.group.items() if group == pgid)
+
+    def works_in_run(self, pid):
+        """True when the process's working folder is in the agent's run worktree, as a background build's is."""
+        if not self.run:
+            return False
+        for line in read(["lsof", "-b", "-w", "-a", "-p", str(pid), "-d", "cwd", "-Fn"]).splitlines():
+            if line.startswith("n"):
+                folder = os.path.realpath(line[1:])
+                return folder == self.run or folder.startswith(self.run + os.sep)
+        return False
+
+
+def processes():
+    if CALL["processes"] is None:
+        CALL["processes"] = Processes(CALL["cwd"])
+    return CALL["processes"]
+
+
+def own_target(word, group=False):
+    """True when a kill or pkill target names the agent's own process, or its own process group."""
+    if word in OWN_PID_WORDS or (word.startswith("%") and not group):
+        return True
+    variable = re.fullmatch(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?", word)
+    if variable:
+        return variable.group(1) in CALL["own_vars"]
+    if re.fullmatch(r"\d+", word):
+        number = int(word)
+        if group:
+            return number == 0 or processes().own_group(number)  # 0 is the command's own group
+        return number > 0 and processes().own(number)
+    return False
+
+
+def kill_refusal(args):
+    signal, targets, options, i = None, [], True, 0
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if options and word == "--":
+            options = False
+        elif options and signal is None and word.startswith("-") and len(word) > 1:
+            if word in {"-l", "-L"}:
+                return None  # lists signal names
+            if word in {"-s", "-n"}:
+                signal = args[i] if i < len(args) else ""
+                i += 1
+            else:
+                signal = word[1:]
+        else:
+            options = False
+            targets.append(word)
+    if signal in {"0", "SIG0"}:
+        return None  # signal 0 only checks that the process exists
+    if not targets:
+        return Stop("kill with process ids from elsewhere, as from ps through xargs")
+    for target in targets:
+        if target == "-1":
+            return Stop("kill -1, which signals every process of this account")
+        group = target == "0" or (target.startswith("-") and len(target) > 1)  # kill 0 or kill -- -<group>
+        if own_target(target.lstrip("-") if group else target, group=group):
+            continue
+        if group:
+            return Stop("kill %s, a process group the agent did not start" % target)
+        if re.fullmatch(r"\d+", target) and not processes().parent:
+            return Stop("kill %s: this Mac's process list could not be read, so whose process it is is unknown" % target)
+        if re.fullmatch(r"\d+", target):
+            return Stop("kill %s, a process the agent did not start" % target)
+        shown = "$(...)" if target == "$" else target  # kill $(pgrep x) reaches here as kill $
+        return Stop("kill %s, a process id the hook cannot tell is the agent's own" % shown)
+    return None
+
+
+def pkill_refusal(args):
+    selections, i = [], 0
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if word == "--":
+            break
+        flags = word[1:] if word.startswith("-") else ""
+        if not flags or (i == 1 and (flags.isdigit() or (flags.isalpha() and flags.isupper() and len(flags) > 1))):
+            continue  # the pattern, or the signal as in -9 or -KILL
+        for j, flag in enumerate(flags):
+            if flag == "v":
+                return Stop("pkill -v, which stops the processes that do not match")
+            if flag in PKILL_OPTIONS_WITH_VALUE:
+                value = flags[j + 1:]
+                if not value:
+                    value = args[i] if i < len(args) else ""
+                    i += 1
+                selections.append((flag, value))
+                break
+    by_parent = [(flag, value) for flag, value in selections if flag in "Pg"]
+    if not by_parent or any(flag == "F" for flag, _ in selections):
+        return Stop("pkill, which stops processes by name or pattern")
+    for flag, value in by_parent:
+        if not all(own_target(word, group=flag == "g") for word in value.split(",")):
+            return Stop("pkill -%s %s, which stops processes the agent did not start" % (flag, value))
+    return None
+
+
 def refusal(text, cwd, depth=0):
     """Return what the shell text would do that a gate agent may not, or None."""
     if depth > 4:
@@ -547,6 +762,12 @@ def refusal(text, cwd, depth=0):
             found = http_refusal(argv[1:])
         elif name in INTERPRETERS:
             found = inline_push(" ".join(argv[1:] + argv.herestrings), name)
+        elif name == "kill":
+            found = kill_refusal(argv[1:])
+        elif name == "pkill":
+            found = pkill_refusal(argv[1:])
+        elif name == "killall":
+            found = Stop("killall, which stops every process with that name")
         if found:
             return found
     # Heredoc bodies: a shell runs its body as a script, an interpreter as code. The body
@@ -575,9 +796,10 @@ def main():
     if event.get("tool_name") != "Bash" or not in_gate_run(event):
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
+    CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command))
     found = refusal(command, event.get("cwd"))
     if found:
-        print(REFUSAL.format(what=found), file=sys.stderr)
+        print((STOP_REFUSAL if isinstance(found, Stop) else REFUSAL).format(what=found), file=sys.stderr)
         return 2
     return 0
 
