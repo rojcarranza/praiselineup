@@ -290,6 +290,33 @@ final class ChordEditTests: XCTestCase {
         XCTAssertEqual(plainEdited, plain.replacingOccurrences(of: "[D/F#]me", with: "[D]me"), "plain files are unchanged by the fix")
     }
 
+    /// Intent (the gate's review of PLS-112's chord editor): a word a leader types cannot turn into a chord or a directive.
+    func testATypedWordCannotBecomeAChordOrADirective() {
+        let song = grace
+        var session = ChartEditSession(song: song, marks: [], scope: .all)
+
+        // typedWord helper cleans the string: removes brackets, braces, and newlines, keeps inner whitespace.
+        XCTAssertEqual(ChartEditSession.typedWord(" [x]{y}\nz "), "xyz")
+        XCTAssertEqual(ChartEditSession.typedWord("[]"), "")
+        XCTAssertEqual(ChartEditSession.typedWord("{[sweet]}"), "sweet")
+
+        // When editWord is called with a word containing brackets, the cleaned version is used and nothing is injected.
+        // A word that becomes empty after cleaning leaves the line unchanged.
+        let before = session.song.chordPro
+        // Get the first word target from the first line for testing.
+        let firstLine = session.song.chart.sections[0].lines[0]
+        let firstSegmentText = firstLine.segments[0].text
+        let wordTarget = ChartWordTarget(anchor: anchor(0, 0, 0), offset: 0, text: firstSegmentText)
+
+        session.editWord(wordTarget, to: "[]")
+        XCTAssertEqual(session.song.chordPro, before, "editing with only brackets leaves the line unchanged")
+
+        session.editWord(wordTarget, to: "{[test]}")
+        XCTAssertNotEqual(session.song.chordPro, before, "editing with a non-empty cleaned value changes the line")
+        XCTAssertFalse(session.song.chordPro.contains("{[test]}"), "the injected chord notation is not in the result")
+        XCTAssertTrue(session.song.chordPro.contains("test"), "the cleaned word is present")
+    }
+
     // MARK: Piece 2: marks travel with the song's personal settings
 
     func testMarksTravelWithTheSongsPersonalSettings() throws {

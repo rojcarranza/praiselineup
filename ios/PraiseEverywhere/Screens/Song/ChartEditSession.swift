@@ -133,7 +133,9 @@ struct ChartEditSession: Equatable {
     mutating func editWord(_ word: ChartWordTarget, to text: String) {
         // The spaces after the word stay, so the next word keeps its distance.
         let trailing = String(word.text.reversed().prefix { $0.isWhitespace }.reversed())
-        editLine(at: word.anchor) { $0.replacingWord(at: word.offset, length: word.text.count, with: text.trimmingCharacters(in: .whitespaces) + trailing) }
+        let cleaned = Self.typedWord(text)
+        guard !cleaned.isEmpty else { return }
+        editLine(at: word.anchor) { $0.replacingWord(at: word.offset, length: word.text.count, with: cleaned + trailing) }
     }
 
     /// A saved version back in the editor, until Save; the person's marks find their chords in it where they can.
@@ -189,4 +191,10 @@ struct ChartEditSession: Equatable {
 
     /// Whether what the person typed is a chord the chart can show.
     static func isChord(_ text: String) -> Bool { typedChord(text) != nil }
+
+    /// A typed word with surrounding whitespace trimmed and every bracket and newline that ChordPro reads as a chord or directive removed (the gate's review of PLS-112's chord editor).
+    static func typedWord(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        return trimmed.filter { !("[]{}\n".contains($0)) }
+    }
 }

@@ -184,7 +184,7 @@ struct WordEditSheet: View {
         _text = State(initialValue: word.word)
     }
 
-    private var canSave: Bool { !text.trimmingCharacters(in: .whitespaces).isEmpty && text.trimmingCharacters(in: .whitespaces) != word.word }
+    private var canSave: Bool { let cleaned = ChartEditSession.typedWord(text); return !cleaned.isEmpty && cleaned != word.word }
 
     var body: some View {
         PESheetContent(title: "Edit the word", onClose: onClose) {
