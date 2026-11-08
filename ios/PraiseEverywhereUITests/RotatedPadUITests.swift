@@ -12,9 +12,10 @@ final class RotatedPadUITests: XCTestCase {
     }
 
     /// Launched upright and turned on its side, then a leader types in PRD 7.5's Amazing Grace and saves: the new song's chart, keyboard gone.
+    /// `-peDesignSystem 1` lists Settings' Design system row, a page only test runs reach, which the name card test opens.
     private func chartOfASongTypedAfterRotating() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "library", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-peState", "editor=sample"]
+        app.launchArguments = ["-peRoute", "library", "-peDesignSystem", "1", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-peState", "editor=sample"]
         app.launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
@@ -215,7 +216,10 @@ final class RotatedPadUITests: XCTestCase {
         text.tap()
         text.typeText("Please pray for my exam on Thursday.")
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
-        XCTAssertTrue(keyboard.exists && keyboard.frame.minY < app.frame.maxY, "no on-screen keyboard came up for New post")
+        // The harness types through a hardware keyboard it attaches for the typing, and the iOS 27.0 simulator holds the keys below the screen until it
+        // detaches (AccessibilityAuditTests' `type`), so a reading as the typing ends finds none. The keys are read once they stand on the screen again.
+        let keysUp = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in keyboard.exists && keyboard.frame.minY < app.frame.maxY }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [keysUp], timeout: 15), .completed, "no on-screen keyboard came up for New post")
         let post = app.buttons["Post to Sunday band"]
         XCTAssertTrue(post.isHittable, "Post is out of reach at y \(post.frame.minY), with the keyboard at y \(keyboard.frame.minY)")
         post.tap()
