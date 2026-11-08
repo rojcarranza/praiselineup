@@ -115,6 +115,13 @@ class SecretScanTests(unittest.TestCase):
         self.assertIn("server/.env", result.stdout)
         self.assertNotIn(".env.example", result.stdout)
 
+    def test_files_with_unusual_names_are_still_scanned(self):
+        # Git quotes some names in diff headers; a scan that loses the name would skip the file.
+        self.commit({"caf\u00e9.txt": "token: %s\n" % GITHUB, "a b.txt": "token: %s\n" % GITHUB, 'q"uote.txt': "token: %s\n" % GITHUB}, "names")
+        result = self.scan()
+        self.assertFound(result, "github-token")
+        self.assertEqual(result.stdout.count("[github-token]"), 3, result.stdout)
+
     def test_lines_this_project_really_has_do_not_trip_it(self):
         lines = [
             "PE_SPOTIFY_CLIENT_ID = ",

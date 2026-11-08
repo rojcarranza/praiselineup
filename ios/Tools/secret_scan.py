@@ -108,7 +108,8 @@ def scan_line(line):
 
 
 def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, errors="replace")
+    # quotepath=false keeps non-ASCII file names as they are; git still quotes names with quotes or control characters.
+    return subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True, text=True, errors="replace")
 
 
 def find_base():
@@ -139,6 +140,14 @@ def commits_and_diff(rev_range):
     return log.stdout
 
 
+def diff_path(header):
+    """The file name in a `+++ ` header, or None for /dev/null. Git quotes names with special characters."""
+    header = header.rstrip("\t")  # git adds a tab after names that contain spaces
+    if header.startswith('"'):
+        header = header[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
+    return header[2:] if header.startswith("b/") else None
+
+
 def scan_history(rev_range, allowed):
     """Walk `git log -p` output and return findings as (commit, path, line_no, rule, secret)."""
     findings = []
@@ -151,7 +160,7 @@ def scan_history(rev_range, allowed):
         elif raw.startswith("diff --git "):
             in_hunk = False
         elif raw.startswith("+++ "):
-            path = raw[6:] if raw.startswith("+++ b/") else None
+            path = diff_path(raw[4:])
             if path and FORBIDDEN_NAMES.search(path) and not NAME_EXEMPT.search(path):
                 findings.append((commit, path, 0, "forbidden-file", path))
         elif raw.startswith("@@"):
