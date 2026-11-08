@@ -26,6 +26,11 @@ set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
+# A gate agent's trial of this script never writes into the nightly folder the captain reads: under the gate it needs a folder of its own.
+if [ -n "${NO_MISTAKES_GATE:-}" ] && [ -z "${PE_NIGHTLY_HOME:-}" ]; then
+  echo "under the gate, set PE_NIGHTLY_HOME to a scratch folder; the nightly folder is the scheduled run's" >&2
+  exit 2
+fi
 home_dir=${PE_NIGHTLY_HOME:-$HOME/Library/Application Support/PlaySkillfully/nightly}
 limit=${PE_NIGHTLY_STAGE_LIMIT:-5400}
 ui_selection=${PE_NIGHTLY_UI_SELECTION:-PraiseEverywhereUITests}   # a narrower selection is for trying the script itself
@@ -82,7 +87,8 @@ sims="$run/simulators"     # ids of the clones this run made, one a line; clone_
 finish() {
   [ -e "$run/summary.md" ] && return 0
   python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" > "$run/summary.md"
-  ln -sfn "$run" "$home_dir/latest"
+  # latest is the last full run of origin/main; a --here, --ref or --only trial leaves it where it was.
+  [ $mode = main ] && [ -z "$only" ] && ln -sfn "$run" "$home_dir/latest"
   overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
@@ -109,7 +115,22 @@ trap cleanup EXIT
 # The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs.
 ( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}"; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
-trap 'exit 1' HUP INT TERM
+# A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
+# the signal, and that stage's xcodebuild is stopped with it, so the summary says what happened and nothing runs on after the night.
+running=""
+xpid=""
+stopped() { # $1 the signal's name
+  if [ -n "$running" ]; then
+    [ -n "$xpid" ] && killtree "$xpid"
+    printf '%s\tfailed\t0\t0\t0\tstopped by SIG%s while it ran; see %s\n' "$(basename "$running" .log)" "$1" "$(basename "$running")" >> "$rows"
+  else
+    printf 'the run\tfailed\t0\t0\t0\tstopped by SIG%s between stages\n' "$1" >> "$rows"
+  fi
+  exit 1
+}
+trap 'stopped HUP' HUP
+trap 'stopped INT' INT
+trap 'stopped TERM' TERM
 
 # --- The source to test ---
 if [ $mode = here ]; then
@@ -175,10 +196,12 @@ bounded() {
   shift
   "$@" > "$logfile" 2>&1 &
   xpid=$!
+  running=$logfile
   ( sleep "$limit"; echo "stopped after $limit seconds" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
   wd=$!
   wait "$xpid"
   status_of_last=$?
+  running="" xpid=""
   killtree "$wd"
   wait "$wd" 2> /dev/null
   return 0
