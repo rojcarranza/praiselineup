@@ -75,10 +75,17 @@ def overall(rows):
     return "passed" if rows and all(r[1] == "passed" for r in rows) else "failed"
 
 
+def verdict(rows, bad):
+    """No row means no stage finished (a run stopped by a signal, or one that ran nothing): that is a failure, never a pass."""
+    if not rows:
+        return "No stage finished: the run stopped before it recorded any result; see run.log."
+    return "All stages passed." if not bad else f"{len(bad)} of {len(rows)} stages failed."
+
+
 def report(rows, commit, stamp, run):
     bad = [r for r in rows if r[1] != "passed"]
     lines = [f"Nightly {overall(rows)}: {commit}, {stamp}",
-             "", ("All stages passed." if not bad else f"{len(bad)} of {len(rows)} stages failed."), "",
+             "", verdict(rows, bad), "",
              "| Stage | Result | Passed | Failed | Skipped |", "| --- | --- | --- | --- | --- |"]
     lines += [f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} |" for r in rows]
     for r in bad:
