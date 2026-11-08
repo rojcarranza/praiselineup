@@ -473,6 +473,9 @@ class StopProcesses(HookCalls):
             "kill -9 `pgrep xcodebuild`",
             "kill -9 -- -%d" % self.other_group,
             "kill -9 -1",
+            "xargs -0 pkill -f xcodebuild",
+            "xargs -r -n 1 kill",
+            "sudo -n pkill -f xcodebuild",
         ]:
             with self.subTest(command=command):
                 self.assertStopRefused(command)
@@ -483,6 +486,8 @@ class StopProcesses(HookCalls):
             "git ls-files | xargs grep -n killall",
             'until ! pgrep -f "xcodebuild.*test" > /dev/null 2>&1; do sleep 3; done; echo "Tests complete"',
             "kill -l",
+            "xargs -0 grep -l pkill",
+            "xargs -r grep -n killall",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
