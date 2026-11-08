@@ -88,6 +88,7 @@ cleanup() {
   rm -rf "$lock"
 }
 limit_pid=
+commit=unknown
 trap cleanup EXIT
 # The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs.
 ( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}"; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
