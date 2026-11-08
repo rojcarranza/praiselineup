@@ -140,7 +140,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout. The server answers a repeated key with the song it stored. If that copy is older than the song on the phone, the phone's words go as an ordinary `PUT`.
   - A new Sunday's first save carries a `clientID` the same way. The server answers a repeated key with the Sunday it stored. If that copy's link or script note is older than the phone's, they go as an ordinary `PATCH`.
   - Drawn notes (ink) go as song notes, one note a layer (section 9 item 11). Not synced: typed song notes (no app screen yet) and auto-scroll (device only). A person's chord marks (section 9 item 12) travel with their song preferences, as `chordMarks` on the prefs body, so they follow them to their other devices and never to anyone else's. Past Sundays are not shown while synced.
-- **Backend version:** the app reads the minimum app version from the server at launch and asks for an update when it is too old.
+- **Backend version:** the app sends its version (`CFBundleShortVersionString`) in `X-App-Version` on every request. When the server's `MIN_APP_VERSION` is newer, it answers `426` with `{reason, minimumAppVersion}`. The sync status then reads "Update the app" (Settings) with a banner on the Sunday screen, not "offline". Queued changes stay in the outbox and go up once the app is updated.
 - **Slow first request:** after idle time the server takes a few seconds to wake (backend spec section 3). The app shows its stored data at once and syncs in the background.
 
 ---

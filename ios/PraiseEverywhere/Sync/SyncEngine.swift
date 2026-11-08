@@ -10,7 +10,8 @@ import Observation
 @Observable
 @MainActor
 final class SyncEngine {
-    enum Status: Equatable { case idle, syncing, offline, failed(String) }
+    /// `updateRequired` carries the oldest app version the server still serves, when it named one.
+    enum Status: Equatable { case idle, syncing, offline, updateRequired(String?), failed(String) }
 
     private let store: ChurchStore
     private let account: AccountModel
@@ -85,7 +86,9 @@ final class SyncEngine {
             if full { lastFull = clock.now }
             status = .idle
         } catch let error as APIError {
-            if error.isUnauthorized { account.signOut(); status = .idle } else { status = error.isOffline ? .offline : .failed(error.message) }
+            if error.isUnauthorized { account.signOut(); status = .idle }
+            else if error.isUpdateRequired { status = .updateRequired(error.minimumAppVersion) }
+            else { status = error.isOffline ? .offline : .failed(error.message) }
         } catch {
             status = .failed(error.localizedDescription)
         }
@@ -93,7 +96,7 @@ final class SyncEngine {
 
     // MARK: Sending
 
-    /// Sends the queue in order. Offline or a server fault stops it with the rest kept; a refusal drops just that change.
+    /// Sends the queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change.
     private func flush() async throws {
         var attempts = 0
         while let op = store.outbox.first, attempts < 500 {
@@ -103,7 +106,7 @@ final class SyncEngine {
             do {
                 try await send(op)
                 store.finishFirst()
-            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && (400..<500).contains(error.status ?? 0) {
+            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
                 store.refuseFirst(because: error.message)
             }
         }

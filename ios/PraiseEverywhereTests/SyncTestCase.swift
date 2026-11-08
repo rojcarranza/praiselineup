@@ -156,7 +156,7 @@ func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String 
 
 /// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
 final class SyncStub: URLProtocol, @unchecked Sendable {
-    struct Call { var key: String; var query: String?; var body: Data }
+    struct Call { var key: String; var query: String?; var body: Data; var appVersion: String? = nil }
     nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
     nonisolated(unsafe) static var log: [Call] = []
     nonisolated(unsafe) static var offline = false
@@ -179,7 +179,7 @@ final class SyncStub: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        Self.log.append(Call(key: key, query: request.url!.query, body: body))
+        Self.log.append(Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version")))
         let (status, text) = Self.routes[key]?(body) ?? (404, #"{"error":true,"reason":"Not found"}"#)
         if Self.lostAnswers.remove(key) != nil {
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
