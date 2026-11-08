@@ -49,7 +49,7 @@ RULES = [
     ("ai-provider-key", re.compile(r"\b(sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{32,})\b")),
     ("infisical-token", re.compile(r"\b(st\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-f]{16,}\.[0-9a-f]{16,}|(?:st|sa)\.[0-9a-f]{32,})\b")),
     ("jwt", re.compile(r"\b(eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,})\b")),
-    # scheme://user:password@host with a real-looking password; the throwaway test database `pe:pe` is too short to match.
+    # A URL with a user name and a real-looking password in front of the host; the throwaway test database `pe:pe` is too short to match.
     ("url-password", re.compile(r"\b[a-z][a-z0-9+.\-]*://[^\s:/@'\"]+:([^\s:/@'\"$<>{}()\[\]]{8,})@[^\s/'\"]+")),
 ]
 
@@ -148,30 +148,46 @@ def diff_path(header):
     return header[2:] if header.startswith("b/") else None
 
 
+def forbidden_files(rev_range):
+    """Added or changed file names that are a finding by name. Read from git's name list, because a binary
+    file (a .p12) or an empty one has no `+++` header in the diff."""
+    log = git("log", "-z", "--no-merges", "--no-renames", "--diff-filter=AM", "--name-only", "--format=%x01%H", *rev_range)
+    if log.returncode != 0:
+        sys.exit("secret-scan: git log failed: " + log.stderr.strip())
+    findings = []
+    for record in log.stdout.split("\x01")[1:]:
+        commit, *names = record.split("\0")
+        for name in names:
+            name = name.strip("\n")
+            if name and FORBIDDEN_NAMES.search(name) and not NAME_EXEMPT.search(name):
+                findings.append((commit[:12], name, 0, "forbidden-file", name))
+    return findings
+
+
 def scan_history(rev_range, allowed):
     """Walk `git log -p` output and return findings as (commit, path, line_no, rule, secret)."""
-    findings = []
+    findings = forbidden_files(rev_range)
     commit = path = None
     line_no = 0
     in_hunk = False
     for raw in commits_and_diff(rev_range).splitlines():
-        if raw.startswith("commit "):
+        if in_hunk and raw[:1] in ("+", "-", " ", "\\"):
+            # A line inside a hunk, even one that reads `+++ x` or `--- x`: it is content, never a file header.
+            if raw.startswith("+") and path:
+                line_no += 1
+                for rule, secret in scan_line(raw[1:]):
+                    if (rule, fingerprint(rule, secret)) not in allowed:
+                        findings.append((commit, path, line_no, rule, secret))
+        elif raw.startswith("commit "):
             commit, path, in_hunk = raw[7:19], None, False
         elif raw.startswith("diff --git "):
-            in_hunk = False
+            path, in_hunk = None, False
         elif raw.startswith("+++ "):
             path = diff_path(raw[4:])
-            if path and FORBIDDEN_NAMES.search(path) and not NAME_EXEMPT.search(path):
-                findings.append((commit, path, 0, "forbidden-file", path))
         elif raw.startswith("@@"):
             match = re.match(r"@@ -\S+ \+(\d+)", raw)
             line_no = int(match.group(1)) - 1 if match else 0
             in_hunk = True
-        elif in_hunk and raw.startswith("+") and path:
-            line_no += 1
-            for rule, secret in scan_line(raw[1:]):
-                if (rule, fingerprint(rule, secret)) not in allowed:
-                    findings.append((commit, path, line_no, rule, secret))
     return findings
 
 

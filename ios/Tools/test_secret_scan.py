@@ -122,6 +122,21 @@ class SecretScanTests(unittest.TestCase):
         self.assertFound(result, "github-token")
         self.assertEqual(result.stdout.count("[github-token]"), 3, result.stdout)
 
+    def test_added_line_that_looks_like_a_file_header_hides_nothing(self):
+        # A line `++ x` is shown as `+++ x` in the diff; the secret after it must still be found.
+        self.commit({"f.txt": "++ x\ntoken: %s\n" % GITHUB}, "tricky")
+        result = self.scan()
+        self.assertFound(result, "github-token")
+        self.assertIn("f.txt:2", result.stdout)
+
+    def test_binary_key_file_is_found_by_name(self):
+        path = os.path.join(self.repo, "cert.p12")
+        with open(path, "wb") as handle:
+            handle.write(bytes(range(256)))
+        run("git", "add", "-A", cwd=self.repo)
+        run("git", "commit", "-q", "-m", "binary", cwd=self.repo)
+        self.assertFound(self.scan(), "forbidden-file")
+
     def test_lines_this_project_really_has_do_not_trip_it(self):
         lines = [
             "PE_SPOTIFY_CLIENT_ID = ",
