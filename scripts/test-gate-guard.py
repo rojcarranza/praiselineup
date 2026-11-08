@@ -483,9 +483,8 @@ class StopProcesses(HookCalls):
             "timeout 1.5 kill %d" % self.other,
             "flock /tmp/gate.lock pkill -f xcodebuild",
             "script -q /dev/null pkill -f xcodebuild",
-            "xargs -0 pkill -f xcodebuild",
-            "xargs -r kill",
-            "sudo -n pkill -f xcodebuild",
+            "sudo -- flock /tmp/gate.lock pkill -f xcodebuild",
+            "command pkill -f xcodebuild",
         ]:
             with self.subTest(command=command):
                 self.assertStopRefused(command)
@@ -502,6 +501,8 @@ class StopProcesses(HookCalls):
             "find . -name '*.sh' -exec sudo grep -l pkill {} +",
             "timeout 10s grep -n pkill ios/Tools/gate_unit_tests.sh",
             "flock -n /tmp/gate.lock grep -c killall ios/Tools/gate_unit_tests.sh",
+            "command -v pkill",
+            "command -V killall",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)

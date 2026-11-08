@@ -96,7 +96,7 @@ WRAPPER_FLAGS = {
     "command": {"-p", "-v", "-V"},
     "exec": {"-c", "-l"},
     "flock": {"-s", "-x", "-e", "-u", "-n", "-o", "-F", "--shared", "--exclusive", "--unlock", "--nonblock",
-    "--close", "--no-fork", "--verbose"},
+              "--close", "--no-fork", "--verbose"},
     "script": {"-a", "-d", "-e", "-k", "-p", "-q", "-r"},
     "nohup": set(),
 }
@@ -385,8 +385,9 @@ def wrapper_runs(argv, i):
     """True when argv[i] is the command the wrapper argv[0] runs, not a word another command reads.
 
     Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is
-    read with the table of the wrapper it belongs to. find runs the command after
-    its -exec, which can be a wrapper too. timeout, flock and script read an argument of their own before the command.
+    read with the table of the wrapper it belongs to. timeout, flock and script
+    read an argument of their own before the command, and -- ends a wrapper's
+    options. find runs the command after its -exec, which can be a wrapper too.
     """
     wrapper, after_option = os.path.basename(argv[0]), False
     arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
@@ -396,16 +397,20 @@ def wrapper_runs(argv, i):
             if word in FIND_RUNS and os.path.basename(argv[j + 1]) in WRAPPERS and wrapper_runs(argv[j + 1:], i - j - 1):
                 return True
         elif word.startswith("-"):
-            after_option = "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
-        elif after_option:
-            after_option = False  # an option's value
-        elif arguments:
-            arguments -= 1  # an argument of the wrapper's own, as in timeout 5s
-        elif "=" in word or word.isdigit() or word == "{}":
-            pass  # a setting, a number or xargs' {}
+            if wrapper == "command" and word in ("-v", "-V"):
+                return False # command -v and -V only say what a name is
+            after_option = word != "--" and "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
         elif os.path.basename(word) in WRAPPERS:
-            wrapper = os.path.basename(word)  # another wrapper, with options and arguments of its own
+            # Another wrapper, with options and arguments of its own, even where an option's
+            # value could stand, so a flag missing from WRAPPER_FLAGS never hides it.
+            wrapper, after_option = os.path.basename(word), False
             arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
+        elif after_option:
+            after_option = False # an option's value
+        elif arguments:
+            arguments -= 1 # an argument of the wrapper's own, as in timeout 5s
+        elif "=" in word or word.isdigit() or word == "{}":
+            pass # a setting, a number or xargs' {}
         else:
             return False
     return wrapper != "find" or argv[i - 1] in FIND_RUNS
