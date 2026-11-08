@@ -3,7 +3,8 @@ import XCTest
 /// Intent (captain's plan PRE-9, piece 3 done-when): "screenshots show This Sunday as leader and member, each banner, and
 /// stage mode on iPhone and iPad". A harness like ChartStateScreenshots: it photographs each state through `-peRoute` and
 /// `-peState` into the folder PE_SHOTS_DIR names (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one.
-/// PE_SHOTS_ONLY, a comma-separated list of names, retakes only those.
+/// PE_SHOTS_ONLY, a comma-separated list of names, retakes only those. TEST_RUNNER_PE_SHOTS_BASELINES=check compares them with
+/// the approved pictures instead (see ShotRun).
 final class SundayStageScreenshots: UITestCase {
     private struct Shot {
         var name: String
@@ -16,6 +17,8 @@ final class SundayStageScreenshots: UITestCase {
         var padOnly = false
         var tap: String?
         var delay: TimeInterval = 1.5
+        /// False for a state that moves, so an approved picture would not hold still.
+        var steady = true
     }
 
     private static let shots: [Shot] = [
@@ -40,29 +43,25 @@ final class SundayStageScreenshots: UITestCase {
     ]
 
     func testPhotographThisSundayTheScheduleAndStageMode() throws {
-        guard let folder = ProcessInfo.processInfo.environment["PE_SHOTS_DIR"], !folder.isEmpty else {
-            throw XCTSkip("PE_SHOTS_DIR is not set; this harness only runs on request")
-        }
+        let run = try ShotRun.start()
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let dir = URL(fileURLWithPath: folder, isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let only = (ProcessInfo.processInfo.environment["PE_SHOTS_ONLY"] ?? "").split(separator: ",").map(String.init)
-        for shot in Self.shots where (isPad || !shot.padOnly) && (only.isEmpty || only.contains(shot.name)) {
-            XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
-            let app = XCUIApplication()
-            var args = ["-peRoute", shot.route, "-peResetStore", "-smallestTextSize", "14", "-myPart", shot.part,
-                        "-appearance", shot.dark ? "Dark" : "Light"] + shot.extra
-            if !shot.state.isEmpty { args += ["-peState", shot.state] }
-            app.launchArguments = args
-            app.launch()
-            let landmark = shot.route == "stage" ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
-            _ = landmark.waitForExistence(timeout: 10)
-            if shot.name == "schedule-assign" { app.buttons["service-n15"].tap() }
-            if let tap = shot.tap { app.descendants(matching: .any)[tap].firstMatch.tap() }
-            Thread.sleep(forTimeInterval: shot.delay)
-            let png = XCUIScreen.main.screenshot().pngRepresentation
-            try png.write(to: dir.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(shot.name).png"))
-            app.terminate()
+        for shot in Self.shots where (isPad || !shot.padOnly) && run.wants(shot.name) {
+            for variant in run.variants(dark: shot.dark, steady: shot.steady) {
+                XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
+                let app = XCUIApplication()
+                var args = ["-peRoute", shot.route, "-peResetStore", "-smallestTextSize", "14", "-myPart", shot.part]
+                    + run.arguments(dark: shot.dark, variant: variant) + shot.extra
+                if !shot.state.isEmpty { args += ["-peState", shot.state] }
+                app.launchArguments = args
+                app.launch()
+                let landmark = shot.route == "stage" ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
+                _ = landmark.waitForExistence(timeout: 10)
+                if shot.name == "schedule-assign" { app.buttons["service-n15"].tap() }
+                if let tap = shot.tap { app.descendants(matching: .any)[tap].firstMatch.tap() }
+                Thread.sleep(forTimeInterval: shot.delay)
+                try run.take(self, name: shot.name, harness: "sunday", legacyName: "\(isPad ? "ipad" : "iphone")-\(shot.name)", variant: variant)
+                app.terminate()
+            }
         }
     }
 

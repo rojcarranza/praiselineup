@@ -1,0 +1,70 @@
+import UIKit
+import XCTest
+
+/// Intent (captain's plan, item 12): "compare [the harness pictures] with approved ones ... so a layout change shows as a failed
+/// test". These tests need no app: they draw a chart-like page, the way the song page lays out a hymn's lines, and check that the
+/// comparison passes the same layout (even with a different clock in the status bar) and fails one a line wraps or grows in.
+final class ShotComparisonTests: UITestCase {
+    private let size = CGSize(width: 402, height: 874)
+
+    /// A page of hymn lines at the given text size under a status bar showing `clock`, drawn at 3x like an iPhone 18 Pro.
+    private func page(textSize: CGFloat, clock: String = "9:41") -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            clock.draw(at: CGPoint(x: 30, y: 20), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 17)])
+            let style = NSMutableParagraphStyle()
+            style.lineBreakMode = .byWordWrapping
+            let text = "Amazing grace, how sweet the sound,\nThat saved a wretch like me.\nI once was lost, but now am found,\nWas blind, but now I see."
+            text.draw(in: CGRect(x: 20, y: 90, width: size.width - 40, height: size.height - 120),
+                      withAttributes: [.font: UIFont.systemFont(ofSize: textSize), .paragraphStyle: style])
+        }
+    }
+
+    private func grey(_ png: Data) throws -> ShotGrey { try XCTUnwrap(ShotGrey.reduce(png: png, statusBarPoints: 64, scale: 3)) }
+
+    func testTheSameLayoutPassesEvenWithAnotherClock() throws {
+        let verdict = ShotComparison.compare(approved: try grey(page(textSize: 22)), new: try grey(page(textSize: 22, clock: "10:07")))
+        XCTAssertTrue(verdict.passes, verdict.summary)
+        XCTAssertEqual(verdict.changed, 0)
+    }
+
+    func testALargerTextSizeThatWrapsALineFails() throws {
+        let verdict = ShotComparison.compare(approved: try grey(page(textSize: 22)), new: try grey(page(textSize: 30)))
+        XCTAssertFalse(verdict.passes, verdict.summary)
+        XCTAssertNotNil(verdict.box)
+    }
+
+    func testALineMovedByTenPointsFails() throws {
+        let moved = page(textSize: 22).withTextShifted(by: 10, size: size)
+        let verdict = ShotComparison.compare(approved: try grey(page(textSize: 22)), new: try grey(moved))
+        XCTAssertFalse(verdict.passes, verdict.summary)
+    }
+
+    func testAnApprovedPictureSurvivesBeingWrittenAndRead() throws {
+        let original = try grey(page(textSize: 22))
+        let read = try XCTUnwrap(ShotGrey.read(png: try XCTUnwrap(original.png())))
+        XCTAssertEqual(read.pixels, original.pixels)
+    }
+
+    func testAPictureOfAnotherSizeFails() throws {
+        let small = ShotGrey(width: 10, height: 10, pixels: [UInt8](repeating: 255, count: 100))
+        XCTAssertFalse(ShotComparison.compare(approved: small, new: try grey(page(textSize: 22))).passes)
+    }
+}
+
+private extension Data {
+    /// The same page drawn lower: the layout change a taller row above it would make.
+    func withTextShifted(by points: CGFloat, size: CGSize) -> Data {
+        let image = UIImage(data: self)!
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            image.draw(in: CGRect(x: 0, y: points, width: size.width, height: size.height), blendMode: .normal, alpha: 1)
+        }
+    }
+}
