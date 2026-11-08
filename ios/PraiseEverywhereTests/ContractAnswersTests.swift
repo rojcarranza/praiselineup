@@ -2,7 +2,7 @@ import XCTest
 @testable import PraiseEverywhere
 
 /// Intent (PLS-125 item 7): the server's tests save one real answer per route the app calls (`Contract/*.json`, recorded by the
-/// backend's `ContractTests`, copied here by `ios/Tools/sync_contract.sh`), and these tests decode those same files with the app's own
+/// backend's `SavedAnswersTests`, copied here by `ios/Tools/sync_contract.sh`), and these tests decode those same files with the app's own
 /// types. A field the server renames or retypes fails here, not on a phone. Two checks per file: it decodes, and every field the app
 /// keeps from it is still in the file, so a renamed field the app only reads when present (`kind`, `icon`, `setIndex`) cannot pass
 /// by falling back to its default.
