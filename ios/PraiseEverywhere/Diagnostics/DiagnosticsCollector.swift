@@ -1,5 +1,6 @@
 import Foundation
 import MetricKit
+import os.lock
 
 /// Apple's MetricKit delivers crash, hang, launch and disk-write reports about once a day, for the last run of the app.
 /// This collects them for the project's own server. No third-party kit, no account, no song or group data.
@@ -8,9 +9,7 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
     private let uploader: DiagnosticsUploader
     private let signedIn: @Sendable () -> Bool
     private let appVersion: String
-    private let flushLock = NSLock()
-    private var flushInFlight = false
-    private var flushRequested = false
+    private let flushLock = OSAllocatedUnfairLock(initialState: FlushStateValue())
 
     init(queue: DiagnosticsQueue = .standard, baseURL: @escaping @Sendable () -> URL, signedIn: @escaping @Sendable () -> Bool, bundle: Bundle = .main) {
         self.queue = queue
@@ -32,24 +31,27 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
     func flush() {
         guard signedIn() else { return }
 
-        flushLock.lock()
-        if flushInFlight {
-            flushRequested = true
-            flushLock.unlock()
-            return
+        let shouldFlush = flushLock.withLock { state in
+            if state.flushInFlight {
+                state.flushRequested = true
+                return false
+            }
+            state.flushInFlight = true
+            state.flushRequested = false
+            return true
         }
-        flushInFlight = true
-        flushRequested = false
-        flushLock.unlock()
+
+        guard shouldFlush else { return }
 
         let uploader = uploader
         Task.detached(priority: .background) {
             await uploader.flush()
-            self.flushLock.lock()
-            let needsAnother = self.flushRequested
-            self.flushInFlight = false
-            self.flushLock.unlock()
-            if needsAnother {
+            let shouldFlushAgain = self.flushLock.withLock { state in
+                let needsAnother = state.flushRequested
+                state.flushInFlight = false
+                return needsAnother
+            }
+            if shouldFlushAgain {
                 self.flush()
             }
         }
@@ -68,4 +70,9 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
         }
         flush()
     }
+}
+
+private struct FlushStateValue {
+    var flushInFlight = false
+    var flushRequested = false
 }
