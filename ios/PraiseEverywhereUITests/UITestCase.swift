@@ -70,7 +70,9 @@ struct CrashReports {
         } else {
             recorded.severity = .warning
             let elsewhere = found.map { "\($0.file) from \(name(of: $0.simulator))" }.joined(separator: ", ")
-            recorded.compactDescription += ". Not this test's failure: its crash report came from another simulator (\(elsewhere))"
+            let account = found.count == 1 ? "its crash report came from another simulator"
+                : "the \(found.count) crash reports since the test started came from other simulators"
+            recorded.compactDescription += ". Not this test's failure: \(account) (\(elsewhere))"
         }
         return recorded
     }
