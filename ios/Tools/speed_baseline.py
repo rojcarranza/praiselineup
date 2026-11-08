@@ -17,7 +17,7 @@ import sys
 TRACKED = [
     ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25),
     ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15),
-    ("PerformanceUITests/testStageOpening()", "Clock.monotonic", "Stage opening", 30),
+    ("PerformanceUITests/testStageOpening()", "Clock.time.monotonic", "Stage opening", 30),
 ]
 
 
