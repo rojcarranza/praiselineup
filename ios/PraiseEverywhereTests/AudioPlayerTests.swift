@@ -150,6 +150,21 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertEqual(player.waveform.max() ?? 0, 1, accuracy: 0.001)
     }
 
+    /// Bug: a UI test that plays the demo recording into memory (`-peSilentAudio`) crashed as soon as it pressed Play. That
+    /// engine renders only when the in-memory output pulls, so from its start until the first pull the node's render time
+    /// has no valid sample time, and the page reads the position in between. Here the engine is started and never pulled.
+    func testThePositionReadsBeforeTheFirstRenderIntoMemory() throws {
+        let engine = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: SilentAudioEngine.sampleRate, channels: 2))
+        try engine.enableManualRenderingMode(.realtime, format: format, maximumFrameCount: 4_096)
+        let player = AudioPlayer(engine: engine, managesSession: false)
+        try player.load(try XCTUnwrap(AudioLibrary.makeDemoFile(in: folder.appendingPathComponent("Audio", isDirectory: true))))
+        player.play()
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(player.position, 0, "nothing has rendered yet, so the position is where playback starts")
+        AudioLibrary.setCurrentFile(nil)
+    }
+
     func testImportCopiesTheFileIntoTheAppAndKeepsItOutOfBackups() throws {
         let source = try toneFile(hz: 110, seconds: 1)
         let library = folder.appendingPathComponent("Audio", isDirectory: true)
