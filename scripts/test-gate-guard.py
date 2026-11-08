@@ -476,6 +476,9 @@ class StopProcesses(HookCalls):
             "xargs -0 pkill -f xcodebuild",
             "xargs -r -n 1 kill",
             "sudo -n pkill -f xcodebuild",
+            "sudo timeout -s KILL 5 pkill -f xcodebuild",
+            "sudo find /tmp -maxdepth 0 -exec kill %d \\;" % self.other,
+            "find /tmp -maxdepth 0 -exec sudo -n kill %d \\;" % self.other,
         ]:
             with self.subTest(command=command):
                 self.assertStopRefused(command)
@@ -488,6 +491,8 @@ class StopProcesses(HookCalls):
             "kill -l",
             "xargs -0 grep -l pkill",
             "xargs -r grep -n killall",
+            "sudo xargs -0 grep -l pkill",
+            "find . -name '*.sh' -exec sudo grep -l pkill {} +",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)

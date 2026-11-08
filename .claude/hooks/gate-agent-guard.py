@@ -84,7 +84,8 @@ WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate",
             "find", "watch", "parallel", "flock", "unbuffer", "script"}
 # The commands this hook reads; a wrapper runs the first of them among its arguments.
 CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS
-# Wrapper options that take NO value: used by wrapper_runs to avoid treating the next word as an option value.
+# Wrapper options that take no value, as in xargs -0 grep. Any other option of a wrapper is taken
+# to have a value, so a missing flag here can only refuse a harmless command, never let a stop through.
 WRAPPER_FLAGS = {
     "xargs": {"-0", "-o", "-p", "-r", "-t", "-x", "--null", "--no-run-if-empty", "--verbose", "--interactive", "--open-tty", "--exit"},
     "sudo": {"-A", "-B", "-b", "-E", "-e", "-H", "-i", "-K", "-k", "-l", "-N", "-n", "-P", "-S", "-s", "-V", "-v"},
@@ -96,6 +97,8 @@ WRAPPER_FLAGS = {
     "exec": {"-c", "-l"},
     "nohup": set(),
 }
+# find options that run the command after them.
+FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
 # pkill options that take a value, as in pkill -P 123 or pkill -P123.
 PKILL_OPTIONS_WITH_VALUE = set("FGPUgtuj")
 # A process id the shell running the command knows is its own: $!, $$ or a job such as %1.
@@ -373,19 +376,27 @@ def strip_wrappers(argv):
 
 
 def wrapper_runs(argv, i):
-    """True when argv[i] is the command the wrapper argv[0] runs, not a word another command reads."""
-    if os.path.basename(argv[0]) == "find":
-        return argv[i - 1] in {"-exec", "-execdir", "-ok", "-okdir"}
-    wrapper = os.path.basename(argv[0])
-    after_option = False
-    for word in argv[1:i]:
-        if word.startswith("-"):
-            after_option = "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, set())
-        elif after_option or "=" in word or word.isdigit() or word == "{}" or os.path.basename(word) in WRAPPERS:
-            after_option = False  # an option's value, a setting, or another wrapper
+    """True when argv[i] is the command the wrapper argv[0] runs, not a word another command reads.
+
+    Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is
+    read with the table of the wrapper it belongs to. find runs the command after
+    its -exec, which can be a wrapper too.
+    """
+    wrapper, after_option = os.path.basename(argv[0]), False
+    for j in range(1, i):
+        word = argv[j]
+        if wrapper == "find":
+            if word in FIND_RUNS and os.path.basename(argv[j + 1]) in WRAPPERS and wrapper_runs(argv[j + 1:], i - j - 1):
+                return True
+        elif word.startswith("-"):
+            after_option = "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
+        elif after_option or "=" in word or word.isdigit() or word == "{}":
+            after_option = False  # an option's value or a setting
+        elif os.path.basename(word) in WRAPPERS:
+            wrapper = os.path.basename(word)  # another wrapper, with options of its own
         else:
-            return False  # a command such as grep, which reads the word
-    return True
+            return False
+    return wrapper != "find" or argv[i - 1] in FIND_RUNS
 
 
 def changed_dir(here, args):
