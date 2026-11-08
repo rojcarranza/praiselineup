@@ -85,7 +85,7 @@ WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate",
 # The commands this hook reads; a wrapper runs the first of them among its arguments.
 CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS
 # Wrapper options that take no value, as in xargs -0 grep. Any other option of a wrapper is taken
-# to have a value, so a missing flag here can only refuse a harmless command, never let a stop through.
+# to have a value, so a flag missing here can only refuse a harmless command, never let a stop through.
 WRAPPER_FLAGS = {
     "xargs": {"-0", "-o", "-p", "-r", "-t", "-x", "--null", "--no-run-if-empty", "--verbose", "--interactive", "--open-tty", "--exit"},
     "sudo": {"-A", "-B", "-b", "-E", "-e", "-H", "-i", "-K", "-k", "-l", "-N", "-n", "-P", "-S", "-s", "-V", "-v"},
@@ -95,8 +95,14 @@ WRAPPER_FLAGS = {
     "caffeinate": {"-d", "-i", "-m", "-s", "-u"},
     "command": {"-p", "-v", "-V"},
     "exec": {"-c", "-l"},
+    "flock": {"-s", "-x", "-e", "-u", "-n", "-o", "-F", "--shared", "--exclusive", "--unlock", "--nonblock",
+    "--close", "--no-fork", "--verbose"},
+    "script": {"-a", "-d", "-e", "-k", "-p", "-q", "-r"},
     "nohup": set(),
 }
+# Arguments a wrapper reads before the command it runs: timeout's duration, flock's lock file, script's
+# output file. A count one too high can only refuse a harmless command; one too low lets a stop through.
+WRAPPER_ARGUMENTS = {"timeout": 1, "gtimeout": 1, "flock": 1, "script": 1}
 # find options that run the command after them.
 FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
 # pkill options that take a value, as in pkill -P 123 or pkill -P123.
@@ -380,9 +386,10 @@ def wrapper_runs(argv, i):
 
     Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is
     read with the table of the wrapper it belongs to. find runs the command after
-    its -exec, which can be a wrapper too.
+    its -exec, which can be a wrapper too. timeout, flock and script read an argument of their own before the command.
     """
     wrapper, after_option = os.path.basename(argv[0]), False
+    arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
     for j in range(1, i):
         word = argv[j]
         if wrapper == "find":
@@ -390,10 +397,15 @@ def wrapper_runs(argv, i):
                 return True
         elif word.startswith("-"):
             after_option = "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
-        elif after_option or "=" in word or word.isdigit() or word == "{}":
-            after_option = False  # an option's value or a setting
+        elif after_option:
+            after_option = False  # an option's value
+        elif arguments:
+            arguments -= 1  # an argument of the wrapper's own, as in timeout 5s
+        elif "=" in word or word.isdigit() or word == "{}":
+            pass  # a setting, a number or xargs' {}
         elif os.path.basename(word) in WRAPPERS:
-            wrapper = os.path.basename(word)  # another wrapper, with options of its own
+            wrapper = os.path.basename(word)  # another wrapper, with options and arguments of its own
+            arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
         else:
             return False
     return wrapper != "find" or argv[i - 1] in FIND_RUNS
