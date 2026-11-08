@@ -10,6 +10,7 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
     private let appVersion: String
     private let flushLock = NSLock()
     private var flushInFlight = false
+    private var flushRequested = false
 
     init(queue: DiagnosticsQueue = .standard, baseURL: @escaping @Sendable () -> URL, signedIn: @escaping @Sendable () -> Bool, bundle: Bundle = .main) {
         self.queue = queue
@@ -32,19 +33,25 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
         guard signedIn() else { return }
 
         flushLock.lock()
-        guard !flushInFlight else {
+        if flushInFlight {
+            flushRequested = true
             flushLock.unlock()
             return
         }
         flushInFlight = true
+        flushRequested = false
         flushLock.unlock()
 
         let uploader = uploader
         Task.detached(priority: .background) {
             await uploader.flush()
             self.flushLock.lock()
+            let needsAnother = self.flushRequested
             self.flushInFlight = false
             self.flushLock.unlock()
+            if needsAnother {
+                self.flush()
+            }
         }
     }
 
