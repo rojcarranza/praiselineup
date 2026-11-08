@@ -47,7 +47,7 @@ struct SettingsScreen: View {
         case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
         }
         var lines: [String] = []
-        if waiting > 0 { lines.append("\(waiting) change\(waiting == 1 ? "" : "s") on this device, sent when you are online") }
+        if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
         if let at = store.lastSyncedAt { lines.append("Last synced \(at.formatted(date: .omitted, time: .shortened))") }
         if case .failed(let message) = sync.status { lines.append(message) }
         if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }

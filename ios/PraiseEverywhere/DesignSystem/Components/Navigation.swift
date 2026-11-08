@@ -32,7 +32,7 @@ struct PENavBar<Leading: View, Trailing: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !large {
-                    Text(title).peText(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    peLocalized(title).peText(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
                 }
                 HStack(spacing: PESpace.s4) { trailing() }.frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -41,7 +41,7 @@ struct PENavBar<Leading: View, Trailing: View>: View {
             if large {
                 VStack(alignment: .leading, spacing: 2) {
                     if let eyebrow { Text(eyebrow).peText(.overline, color: PEColor.accent) }
-                    Text(title).peText(.displayL).accessibilityAddTraits(.isHeader)
+                    peLocalized(title).peText(.displayL).accessibilityAddTraits(.isHeader)
                 }
                 .padding(.horizontal, PELayout.screenMargin).padding(.top, 2).padding(.bottom, 10)
             }
@@ -124,7 +124,7 @@ struct PESheetContent<Content: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: PESpace.s4) {
-                if !title.isEmpty { Text(title).peText(.title3).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
+                if !title.isEmpty { peLocalized(title).peText(.title3).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
                 if footerInTitleRow { footer() }
                 if let onClose { PEIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }

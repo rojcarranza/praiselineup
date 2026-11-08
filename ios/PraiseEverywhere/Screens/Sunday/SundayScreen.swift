@@ -117,7 +117,7 @@ struct SundayScreen: View {
                 ringAndWords {
                     PEProgressRing(value: mine, total: songs.count, size: 56, label: "\(mine) of \(songs.count) songs ready")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(left == 0 ? "You're ready for \(store.words.isBand ? "the gig" : "Sunday")" : "\(left) song\(left == 1 ? "" : "s") left to practise").peText(.headline)
+                        Text(left == 0 ? String(localized: "You're ready for \(store.words.isBand ? String(localized: "the gig") : String(localized: "Sunday"))") : String(localized: "\(left) songs left to practise")).peText(.headline)
                         Text(roles.isEmpty ? "\(store.teamName) · not playing \(store.words.isBand ? "this gig" : "this week")"
                              : "\(store.teamName) · you're \(playing.isEmpty ? "leading" : "on " + playing.joined(separator: ", "))")
                             .peText(.subhead, color: PEColor.textSecondary)
@@ -156,7 +156,7 @@ struct SundayScreen: View {
         let heading = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: PESpace.s4))
         return VStack(alignment: .leading, spacing: 6) {
             heading {
-                Text("Setlist · \(songs.count) song\(songs.count == 1 ? "" : "s")").font(PEFont.sans(600, 13, relativeTo: .footnote))
+                Text("Setlist · \(songs.count) songs").font(PEFont.sans(600, 13, relativeTo: .footnote))
                     .foregroundStyle(PEColor.textSecondary).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isLeader && !songs.isEmpty {
                     Button { onOpen(.lineupEditor) } label: {

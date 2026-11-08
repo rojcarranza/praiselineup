@@ -76,6 +76,6 @@ extension ChurchStore {
 
     /// "5 songs · about 20 minutes", at four minutes a song.
     static func setlistSummary(count: Int) -> String {
-        "\(count) song\(count == 1 ? "" : "s") · about \(count * 4) minutes"
+        String(localized: "\(count) songs · about \(count * 4) minutes")
     }
 }

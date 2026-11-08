@@ -70,7 +70,7 @@ struct PictureCheckScreen: View {
                 Text("\(item.song.title) · Key \(item.song.key)").peText(.headline).lineLimit(2)
                 Spacer(minLength: 0)
             }
-            Text(unsure.isEmpty ? "The app was sure of every chord." : "\(unsure.count) \(unsure.count == 1 ? "chord" : "chords") marked in orange to check.")
+            Text(unsure.isEmpty ? "The app was sure of every chord." : String(localized: "\(unsure.count) chords marked in orange to check."))
                 .peText(.footnote, color: unsure.isEmpty ? PEColor.textSecondary : PEColor.warningSoftText)
                 .accessibilityIdentifier("check-unsure-count")
             ScrollView(.horizontal, showsIndicators: false) { VStack(alignment: .leading, spacing: 0) {

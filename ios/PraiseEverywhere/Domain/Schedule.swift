@@ -8,7 +8,7 @@ struct Member: Hashable, Codable, Identifiable {
     var firstName: String { String(name.split(separator: " ").first ?? Substring(name)) }
     var isLeader: Bool { role.hasPrefix("Leader") }
     /// "Leader" or "Member", as Settings and the iPad sidebar show it under the name (design SettingsScreen, IPadApp).
-    var roleLabel: String { isLeader ? "Leader" : "Member" }
+    var roleLabel: String { isLeader ? String(localized: "Leader") : String(localized: "Member") }
 }
 
 /// The parts a service needs filled, in the design's order, with their icons.
@@ -29,7 +29,9 @@ enum LineupState: String, Codable {
 /// What a date is (PRD M): a church's service, or a band's gig or rehearsal.
 enum DateKind: String, Codable, CaseIterable {
     case service, gig, rehearsal
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self { case .service: String(localized: "Service"); case .gig: String(localized: "Gig"); case .rehearsal: String(localized: "Rehearsal") }
+    }
 }
 
 /// One set of a gig: its name and how many minutes the leader plans it for ("Set 1, 45 minutes").
@@ -52,9 +54,14 @@ struct Service: Identifiable, Hashable, Codable {
     /// A gig's sets in order. Empty means one set with no name: a service, or a rehearsal that plays straight through.
     var sets: [GigSet] = []
 
+    /// English dates read the British way (24-hour clock, Sunday 1 November); any other language reads in the phone's own language.
+    static var displayLocale: Locale {
+        Locale.current.language.languageCode?.identifier == "en" ? Locale(identifier: "en_GB") : Locale.current
+    }
+
     private static func formatter(_ format: String) -> DateFormatter {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_GB")
+        f.locale = displayLocale
         f.dateFormat = format
         return f
     }

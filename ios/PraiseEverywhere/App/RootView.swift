@@ -4,11 +4,14 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case sunday, library, tools, team, settings
     var id: String { rawValue }
     var title: String {
-        switch self { case .sunday: "Sunday"; case .library: "Library"; case .tools: "Tools"; case .team: "Team"; case .settings: "Settings" }
+        switch self {
+        case .sunday: String(localized: "Sunday"); case .library: String(localized: "Library"); case .tools: String(localized: "Tools")
+        case .team: String(localized: "Team"); case .settings: String(localized: "Settings")
+        }
     }
     /// The first and fourth tab follow who is using the app (PRD 7.2): a Just me player sees Practice and Groups.
     func title(justMe: Bool) -> String {
-        switch self { case .sunday where justMe: "Practice"; case .team where justMe: "Groups"; default: title }
+        switch self { case .sunday where justMe: String(localized: "Practice"); case .team where justMe: String(localized: "Groups"); default: title }
     }
     var icon: String {
         switch self { case .sunday: "sun"; case .library: "library-big"; case .tools: "audio-lines"; case .team: "users"; case .settings: "settings" }
@@ -66,7 +69,16 @@ struct RootView: View {
         // A tapped invite link while already in a group joins a second one.
         .onChange(of: account.pendingInviteCode) { _, code in if code != nil, account.hasChurch, groupStep == nil { groupStep = .join } }
         .onChange(of: account.invitingAfterCreate) { _, inviting in if !inviting { groupStep = nil } }
-        .onOpenURL { if !account.open($0) { playback.handle(url: $0) } }
+        .onOpenURL {
+            if StageRequest.matches($0) { StageRequest.shared.request() } else if !account.open($0) { playback.handle(url: $0) }
+        }
+        // A Shortcut, Siri or a tapped widget asks for stage mode. A person still on first run has no songs to play, so the request ends there.
+        .onChange(of: StageRequest.shared.pending, initial: true) { _, pending in
+            guard pending else { return }
+            StageRequest.shared.pending = false
+            if store.identity != nil, !stage { startStage() }
+        }
+        .keepsWidgetCurrent()
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {
