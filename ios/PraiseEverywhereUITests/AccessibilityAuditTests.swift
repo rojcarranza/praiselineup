@@ -722,8 +722,9 @@ final class AccessibilityAuditTests: XCTestCase {
                 try assertShowsWhole(["SONG", "OF"], in: stage.staticTexts["SONG 4 OF 5"], of: app)
                 try assertShowsWhole(["It", "Is", "Well", "with", "My", "Soul"], in: stage.staticTexts["It Is Well with My Soul"], of: app)
                 try assertShowsWhole(["Last", "chorus", "cappella", "Watch", "Anna", "for", "the", "cut-off"], in: stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Stage note'")).firstMatch, of: app)
-                // A name cut short loses its last word; on the iPhone Duo recognition reads the whole first word as "Amazina".
-                try assertShowsWhole(["Grace"], in: stage.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Next,'")).firstMatch, of: app)
+                // A name cut short loses its last word; on the iPhone Duo recognition reads the whole first word as "Amazina". The Next label is a button that
+                // opens the next song, labelled "Next, Amazing Grace · G ›"; its two lines stay static texts of their own, so the footer above still has them.
+                try assertShowsWhole(["Grace"], in: stage.buttons["stage-next-song"], of: app)
                 app.terminate()
             }
         }
@@ -801,9 +802,12 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Fails for each word a picture of the element does not show whole. The element is first dragged just clear of the floating tab bar,
     /// which recognition cannot read through, from the element itself: the tempo panel above a metronome row would take the drag.
+    /// Stage mode covers the tab bar, which stays in the app's tree under it, so there the screen's bottom is the edge: the stage footer's Next
+    /// label is a button, and a drag from it on a page that does not scroll opens the next song.
     /// Case is not compared: recognition reads "Come" as "come" now and then, and a broken word still comes back in pieces.
     private func assertShowsWhole(_ words: [String], in element: XCUIElement, of app: XCUIApplication, line: UInt = #line) throws {
-        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        let tabBar = app.tabBars.firstMatch
+        let bottom = tabBar.exists && tabBar.isHittable ? tabBar.frame.minY : app.frame.maxY
         for _ in 0..<6 where element.frame.maxY > bottom {
             let y = min(element.frame.minY + 10, bottom - 20)
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: element.frame.midX, dy: y))
@@ -948,10 +952,11 @@ final class AccessibilityAuditTests: XCTestCase {
                 bring(note, into: list)
                 note.tap()
                 XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
-                app.typeText(typed)
+                let typedNote = list.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch
+                type(typed, into: typedNote, of: app)
                 let cutWithKeysUp = try wordsCut(from: save, of: app)
                 XCTAssertTrue(cutWithKeysUp.isEmpty, "at \(size) with the keys up the button did not show these words whole: \(cutWithKeysUp)")
-                let inNote = try linesShown(in: list.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch, of: app)
+                let inNote = try linesShown(in: typedNote, of: app)
                 XCTAssertTrue(inNote.joined(separator: " ").contains("three"), "at \(size) with the keys up the note did not show its last word: \(inNote)")
 
                 guard size == "XXXL" else { continue }
@@ -992,7 +997,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
             let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Start soft'")).firstMatch
             for (typed, last) in [("Start soft, build on verse three", "three"), (", then all in on the last chorus, and hold the final chord until the pastor stands", "stands")] {
-                app.typeText(typed)
+                type(typed, into: note, of: app)
                 let lines = try linesShown(in: note, of: app)
                 XCTAssertTrue(lines.joined(separator: " ").contains(last), "at \(size) with the keys up the note did not show \(last): \(lines)")
                 let cut = try wordsCut(from: save, of: app)
@@ -1090,6 +1095,20 @@ final class AccessibilityAuditTests: XCTestCase {
     private func wordsCut(from element: XCUIElement, of app: XCUIApplication) throws -> Set<String> {
         let shown = Self.words(in: try linesShown(in: element, of: app).joined(separator: " "))
         return Self.words(in: element.label).filter { word in !shown.contains { Self.reads($0, as: word) } }
+    }
+
+    /// Types into the field in use, then waits for the on-screen keys to stand on the screen again with the field's end above them, as a person typing on the keys
+    /// has them all along. The harness types through a hardware keyboard it attaches for the typing, and on the iOS 27.0 simulator the system takes the keys below
+    /// the screen until it detaches, so a picture taken as the typing ends showed the sheet laid out with the keys down, its Save or caption where the note was;
+    /// one taken as the keys rose again showed the keys over the note, before the page brought it above them. The simulator logs "Hardware keyboard attached",
+    /// then "setMinimized:1", and "setMinimized:0" as it detaches, though keep_keys_on_screen.sh has turned automatic minimizing off. A field that never comes
+    /// above the keys fails here, as it fails the picture.
+    private func type(_ text: String, into field: XCUIElement, of app: XCUIApplication, line: UInt = #line) {
+        app.typeText(text)
+        let keys = app.otherElements.matching(identifier: "inputView").firstMatch
+        let shown = NSPredicate { _, _ in keys.exists && keys.frame.minY < app.frame.maxY && field.exists && field.frame.maxY <= keys.frame.minY + 0.5 }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10), .completed,
+                       "after typing, the keys did not stand on the screen with the field's end above them", line: line)
     }
 
     /// Drags a list by that distance in the margin beside its rows, as a person would, so no row takes the touch: up for a positive
