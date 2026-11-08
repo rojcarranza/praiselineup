@@ -2,6 +2,8 @@
 
 The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target names stay `PraiseEverywhere`. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
 
+Before you judge or build a change, read `VISION.md`: it says what Play Skillfully accepts and resists.
+
 ## Build and test
 
 Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
