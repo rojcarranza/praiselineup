@@ -16,6 +16,8 @@ struct PraiseEverywhereApp: App {
     @State private var playback: SpotifyPlayback
     /// Apple Music through MusicKit (PLS-64 piece three): the person's own Apple account, nothing of it stored or sent by this app.
     @State private var appleMusic: AppleMusicPlayback
+    /// Crash, hang, launch and disk-write reports from MetricKit for our own server (PLS-125): anonymous, and only while signed in.
+    private let diagnostics: DiagnosticsCollector?
 
     init() {
         PENavigationAppearance.apply()
@@ -69,6 +71,13 @@ struct PraiseEverywhereApp: App {
         account.onSignOut = { [weak push] api in push?.unregister(using: api) }
         PushAppDelegate.push = push
         _push = State(initialValue: push)
+        // Not in tests or routed launches (pictures): they have no real session and must send nothing.
+        if LaunchState.resetsStore || LaunchRoute.isRouted || NSClassFromString("XCTestCase") != nil {
+            diagnostics = nil
+        } else {
+            diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { KeychainSessionStorage().token != nil })
+            diagnostics?.start()
+        }
     }
 
     var body: some Scene {
@@ -86,6 +95,7 @@ struct PraiseEverywhereApp: App {
                 .environment(appleMusic)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PEColor.accent)
+                .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }
         }
     }
 }
