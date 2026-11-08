@@ -154,14 +154,14 @@ final class SongChartUITests: UITestCase {
         XCTAssertEqual(firstChord.frame, fit.line, "the chart moved when the bar hid")
 
         // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again:
-        // three touches about 2 seconds apart keep it up longer than 3 seconds.
+        // three touches about 2 seconds apart keep it up longer than 3 seconds. The first touch comes as soon as the bar is
+        // back: with a second's wait before it, the test's own steps took it about 3 seconds past the tap and it raced the hiding.
         app.buttons["Click, 72"].tap()
         XCTAssertTrue(stop.waitForExistence(timeout: 5), "a tap on the Click button did not bring the bar back")
         for _ in 0..<3 {
-            XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
             app.buttons["Faster"].tap()
+            XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
         }
-        XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
         // It hides again, and the Click button shows the tempo you now hear.
         XCTAssertTrue(stop.waitForNonExistence(timeout: 6), "the bar did not hide after the last touch")
         XCTAssertTrue(app.buttons["Click, 75"].exists, "the Click button did not show the new tempo")
@@ -196,9 +196,11 @@ final class SongChartUITests: UITestCase {
         XCTAssertLessThanOrEqual(app.otherElements["drum-strip"].frame.height, 64, "the strip is taller than the plan's 64 points")
 
         // A tap on the strip opens the full panel over the chart, whose buttons work, and it folds again 3 seconds later.
+        // Faster is pressed as soon as it shows, which proves the panel opened: a separate wait for the panel first took
+        // the test's own steps past the 3 seconds, and the tap landed on a folding panel.
         strip.tap()
-        XCTAssertTrue(tap.waitForExistence(timeout: 5), "a tap on the strip did not open the full panel")
         app.buttons["Faster"].tap()
+        XCTAssertTrue(tap.exists, "a tap on the strip did not open the full panel")
         XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
         XCTAssertEqual(strip.label, "Tempo panel, 73 beats per minute", "the full panel's Faster did not change the tempo")
 
