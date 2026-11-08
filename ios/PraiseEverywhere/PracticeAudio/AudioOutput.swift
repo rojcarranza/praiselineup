@@ -18,7 +18,8 @@ enum AudioOutput {
 
 /// An engine in real-time manual rendering mode whose output is pulled at the audio clock's own pace, as the device's
 /// output would pull it, into a buffer nobody hears. It never opens the device's audio output, not even to read its format.
-final class SilentAudioEngine: AVAudioEngine {
+/// Its pull timer is made, read and cancelled on its own queue only, as the engine it inherits from is safe across threads.
+final class SilentAudioEngine: AVAudioEngine, @unchecked Sendable {
     static let sampleRate = 48_000.0
     /// How often the output is pulled: a live output asks for about this much at a time.
     static let interval: TimeInterval = 0.01
