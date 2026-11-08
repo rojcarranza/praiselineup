@@ -15,6 +15,7 @@ final class PlusTests: XCTestCase {
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-plus-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
+        SyncStub.reset()
         let url = try XCTUnwrap(Bundle(for: PlusTests.self).url(forResource: "Plus", withExtension: "storekit"))
         session = try SKTestSession(contentsOf: url)
         session.resetToDefaultState()
@@ -30,11 +31,12 @@ final class PlusTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    private func device(_ name: String = "iphone") -> (PlusModel, AccountModel, ChurchStore) {
+    /// A device of Sam's. `server` answers its requests: `StubServer`'s canned answers, or `SyncStub` where a test serves songs.
+    private func device(_ name: String = "iphone", server: URLProtocol.Type = StubServer.self) -> (PlusModel, AccountModel, ChurchStore) {
         let store = ChurchStore(directory: dir.appendingPathComponent(name))
         store.startJustMe()
         let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [StubServer.self]
+        config.protocolClasses = [server]
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         let model = PlusModel(store: store, account: account, storefront: TestStoreStorefront(session: session))
         models.append(model)
@@ -158,6 +160,65 @@ final class PlusTests: XCTestCase {
         XCTAssertEqual(store.song("mine-1")?.title, "New words")
     }
 
+    // MARK: However many songs (PLS-126)
+
+    /// Intent (PLS-126's goal): "A Plus member's own songs reach the server and their other devices however many songs they have."
+    /// The iPhone holds 600 songs of its own, charted like the starter hymns: more than the server takes in one request.
+    func testEveryOwnSongReachesTheServerAndTheIPadHoweverManyThereAre() async throws {
+        let server = OwnSongServer()
+        server.serve()
+        let (phone, phoneAccount, phoneStore) = device("iphone", server: SyncStub.self)
+        await phoneAccount.signInForTest(id: "sam", name: "Sam")
+        phoneStore.grantPlus()
+        let mine = (1...600).map { n in
+            var song = SampleChurch.songs[n % SampleChurch.songs.count]
+            song.id = "mine-\(n)"
+            song.title += " \(n)"
+            song.starter = false
+            song.own = true
+            song.changedAt = Date(timeIntervalSince1970: 1_800_000_000 + Double(n))
+            return song
+        }
+        phoneStore.mutate { $0.customSongs = mine }
+        await phone.syncSongs()
+        XCTAssertNil(phone.syncProblem)
+        XCTAssertGreaterThan(server.requests, 1, "600 songs go in more than one request")
+        XCTAssertEqual(Set(server.songs.keys), Set(mine.map(\.id)), "every song is on the server")
+
+        let (pad, padAccount, padStore) = device("ipad", server: SyncStub.self)
+        await padAccount.signInForTest(id: "sam", name: "Sam")
+        padStore.grantPlus()
+        await pad.syncSongs()
+        XCTAssertEqual(padStore.ownSongCount, 600, "the iPad has every song")
+        XCTAssertEqual(padStore.song("mine-600")?.chordPro, mine.last?.chordPro)
+    }
+
+    /// Intent (PLS-126's goal): "a refused sync shows the person a message instead of failing silently." The refusals are the answers
+    /// a local server from play-skillfully-backend gave on 8 November 2026. No network is not a refusal; the next round that goes through
+    /// clears the message.
+    func testARefusedSyncSaysWhyAndTheNextGoodRoundClearsIt() async {
+        let server = OwnSongServer()
+        server.serve()
+        let (plus, account, store) = device(server: SyncStub.self)
+        await account.signInForTest(id: "sam", name: "Sam")
+        store.grantPlus()
+        store.add(song(1))
+        SyncStub.routes["PUT plus/songs"] = { _ in (402, #"{"error":true,"reason":"Plus is needed to sync your songs"}"#) }
+        await plus.syncSongs()
+        XCTAssertEqual(plus.syncProblem?.contains("Restore purchase"), true, "the server has no purchase: \(plus.syncProblem ?? "no message")")
+        SyncStub.routes["PUT plus/songs"] = { _ in (413, #"{"error":true,"reason":"Payload Too Large"}"#) }
+        await plus.syncSongs()
+        XCTAssertEqual(plus.syncProblem?.contains("too large"), true, "the server refused the size: \(plus.syncProblem ?? "no message")")
+        SyncStub.offline = true
+        await plus.syncSongs()
+        XCTAssertEqual(plus.syncProblem?.contains("too large"), true, "no network leaves the last refusal as it was")
+        SyncStub.offline = false
+        server.serve()
+        await plus.syncSongs()
+        XCTAssertNil(plus.syncProblem)
+        XCTAssertEqual(Array(server.songs.keys), ["mine-1"])
+    }
+
     func testAPurchaseAnotherAccountOwnsTurnsPlusBackOffWithAnExplanation() async {
         let (plus, account, store) = device()
         stubSignedInServer()
@@ -195,6 +256,29 @@ private struct TestStoreStorefront: PlusStorefront {
     func latest() async -> PlusReceipt? { await store.latest() }
     func restore() async throws -> PlusReceipt? { try await store.restore() }
     func updates() -> AsyncStream<PlusReceipt> { store.updates() }
+}
+
+/// Stands in for play-skillfully-backend's own-song routes on `SyncStub`, as built: the test server's sign-in, and `PUT plus/songs`
+/// keeping the newest copy of each song and answering every song it holds. Like the server it answers 413 to a request over 1 MB
+/// (its `ownSongsRequestLimit`) or over 500 songs (`putOwnSongs`).
+private final class OwnSongServer: @unchecked Sendable {
+    private(set) var songs: [String: OwnSongDTO] = [:]
+    private(set) var requests = 0
+
+    func serve() {
+        let user = #"{"ageConfirmed16":true,"displayName":"Sam","id":"3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"}"#
+        SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(user),"token":"tok"}"#) }
+        SyncStub.routes["GET churches"] = { _ in (200, "[]") }
+        SyncStub.routes["PUT plus/songs"] = { [self] body in
+            requests += 1
+            guard body.count <= 1_048_576, let sent = try? JSONDecoder.iso.decode([OwnSongDTO].self, from: body), sent.count <= 500 else {
+                return (413, #"{"error":true,"reason":"Payload Too Large"}"#)
+            }
+            for song in sent where song.updatedAt > songs[song.id]?.updatedAt ?? .distantPast { songs[song.id] = song }
+            let held = songs.values.sorted { $0.updatedAt < $1.updatedAt }
+            return (200, String(decoding: (try? JSONEncoder.iso.encode(held)) ?? Data(), as: UTF8.self))
+        }
+    }
 }
 
 private extension JSONDecoder {

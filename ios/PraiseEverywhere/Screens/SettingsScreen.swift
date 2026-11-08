@@ -110,7 +110,8 @@ struct SettingsScreen: View {
                 if store.isSynced { syncGroup }
                 PEListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
                     if store.hasPlus {
-                        PEListRow(icon: "check", iconBg: PEColor.palette("sky-500"), title: "Plus bought", subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : nil)
+                        PEListRow(icon: "check", iconBg: PEColor.palette("sky-500"), title: "Plus bought",
+                                  subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
                             .accessibilityIdentifier("plus-row")
                         PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
                             Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }) }

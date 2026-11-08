@@ -24,7 +24,14 @@ final class PlusModel {
     private(set) var price = "$14.99"
     /// Plus is on here but the server has not been told, or the songs are not synced yet.
     private(set) var needsSignIn = false
+    /// Why the server refused the last round of own songs, in words for Settings; nil once a round goes through.
+    private(set) var syncProblem: String?
     private var listener: Task<Void, Never>?
+
+    /// What one `PUT plus/songs` may carry. The server takes up to 1 MB and 500 songs in a request (the backend's TECH-SPEC 3e);
+    /// a round sends at most half that size, so a long song still fits beside others.
+    static let requestBytes = 512 * 1024
+    static let requestSongs = 500
 
     init(store: ChurchStore, account: AccountModel, storefront: PlusStorefront = StoreKitStorefront(), reportsToServer: Bool = true) {
         self.store = store
@@ -100,15 +107,36 @@ final class PlusModel {
 
     // MARK: Own songs
 
-    /// Sends the own songs changed here and takes the newer ones from the server. Needs Plus and an account.
+    /// Sends the own songs here and takes the newer ones from the server. Needs Plus and an account. A library bigger than one
+    /// request goes in several; each answer holds every song the server has, so the last one that came back is merged.
+    /// A refusal is kept for Settings and the other requests still go; no network says nothing, and the next round tries again.
     func syncSongs() async {
         guard reportsToServer, store.hasPlus, account.isSignedIn else { return }
-        let sent = store.ownSongsForSync()
-        do {
-            let remote: [OwnSongDTO] = try await account.api.value(.put, "plus/songs", body: sent)
-            store.mergeOwnSongs(remote)
-        } catch {
-            // 402 means the server has not seen the receipt yet; offline means later. Either way the next round tries again.
+        var remote: [OwnSongDTO]?
+        var refusal: String?
+        var offline = false
+        for part in OwnSongDTO.requests(store.ownSongsForSync(), maxBytes: Self.requestBytes, maxSongs: Self.requestSongs) {
+            do {
+                remote = try await account.api.value(.put, "plus/songs", body: part)
+            } catch let error as APIError where error.isOffline {
+                offline = true
+                break
+            } catch {
+                refusal = refusal ?? Self.refusal(error)
+            }
+        }
+        if let remote { store.mergeOwnSongs(remote) }
+        if refusal != nil || !offline { syncProblem = refusal }
+    }
+
+    /// The server's refusal in words a person can act on. 402: the server has no purchase for this account yet. 413: a song is
+    /// larger than the server takes (or the server still has its old 16 KB limit).
+    private static func refusal(_ error: Error) -> String {
+        guard let api = error as? APIError else { return "Something went wrong on the server. Try again." }
+        switch api.status {
+        case 402: return "The server has not confirmed your Plus purchase yet. Tap Restore purchase to send it again."
+        case 413: return "A song is too large for the server. Shorten your longest song and the next sync tries again."
+        default: return api.message
         }
     }
 
@@ -128,4 +156,21 @@ struct OwnSongDTO: Codable, Equatable {
     var body: String
     var updatedAt: Date
     var deleted: Bool
+
+    /// The songs split into requests of at most `maxBytes` of JSON and `maxSongs` songs, in order. A song bigger than `maxBytes`
+    /// goes alone, for the server to take or refuse. No songs is one empty request, which still brings the server's songs.
+    static func requests(_ songs: [OwnSongDTO], maxBytes: Int, maxSongs: Int) -> [[OwnSongDTO]] {
+        var parts: [[OwnSongDTO]] = [[]]
+        var bytes = 2 // the list's brackets
+        for song in songs {
+            let size = ((try? APIClient.encode(song))?.count ?? song.body.utf8.count) + 1 // and its comma
+            if !parts[parts.count - 1].isEmpty, bytes + size > maxBytes || parts[parts.count - 1].count == maxSongs {
+                parts.append([])
+                bytes = 2
+            }
+            parts[parts.count - 1].append(song)
+            bytes += size
+        }
+        return parts
+    }
 }
