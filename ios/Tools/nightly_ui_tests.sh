@@ -1,15 +1,22 @@
 #!/bin/sh
-# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|journey]... [--no-post]
+# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan]... [--no-post]
 #
 # Builds the app and its UI tests once, then runs, one after the other and each on its own clone of a simulator:
 #   1. every UI suite on an iPhone 18 Pro,
 #   2. every UI suite on an iPad Pro 11-inch,
-#   3. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's, against the test server.
+#   3. the live sync tests (SyncLiveTests) on an iPhone clone,
+#   4. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's,
+#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), and
+#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh).
+# Stages 2 to 4 and the UI suites run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
+# port, a throwaway database), never the shared test server. FirstRunUITests, which has the shared test server's address built in,
+# is left out of the UI suites until it takes the local server's.
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
-# captain's work in progress is never in the run. The result goes to the run's folder (summary.md, the logs and the .xcresult
+# captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PE_BACKEND_DIR is
+# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/play-skillfully-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PE_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
 # on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
 #
@@ -32,7 +39,7 @@ while [ $# -gt 0 ]; do
     --ref) mode=ref; ref=$2; shift 2 ;;
     --only) only="$only $2"; shift 2 ;;
     --no-post) post=0; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|journey]... [--no-post]" >&2; exit 2 ;;
+    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan]... [--no-post]" >&2; exit 2 ;;
   esac
 done
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
@@ -57,14 +64,27 @@ echo $$ > "$lock/pid"
 # Keep the Mac awake for the run, six hours at most (see gate_unit_tests.sh for why -s and -i).
 ( caffeinate -i -s -t 21600 -w $$ < /dev/null > /dev/null 2>&1 & )
 
+work=""
+backend_work=""
+backend_repo=${PE_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/play-skillfully-backend}
+spid=""
+server_url=""
+# Stops the local server, which drops its database as it goes.
+stop_server() {
+  [ -n "$spid" ] || return 0
+  touch "$run/server.stop"
+  wait "$spid" 2> /dev/null
+  spid=""
+}
 sims="$run/simulators"     # ids of the clones this run made, one a line; clone_of runs in a subshell, so a file keeps them
 : > "$sims"
-work=""     # the checkout it made
 cleanup() {
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
   finish
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
+  stop_server
   [ -n "$work" ] && git -C "$repo" worktree remove --force "$work" 2> /dev/null
+  [ -n "$backend_work" ] && git -C "$backend_repo" worktree remove --force "$backend_work" 2> /dev/null
   rm -rf "$lock"
 }
 limit_pid=
@@ -83,6 +103,17 @@ else
   git -C "$repo" worktree add --detach --quiet "$work" "$ref" || { log "no checkout of $ref"; exit 1; }
   src=$work
 fi
+if [ $mode = here ]; then
+  backend_src=$backend_repo
+elif [ -f "$backend_repo/Package.swift" ]; then
+  backend_work="$home_dir/backend-$stamp"
+  git -C "$backend_repo" fetch --quiet origin main || log "could not fetch the backend's origin"
+  git -C "$backend_repo" worktree add --detach --quiet "$backend_work" origin/main || { log "no checkout of the backend's origin/main"; backend_work=""; }
+  backend_src=${backend_work:-$backend_repo}
+else
+  backend_src=$backend_repo
+fi
+export PE_BACKEND_DIR=$backend_src
 commit=$(git -C "$src" rev-parse --short HEAD)
 log "testing $commit ($mode)"
 dd="$run/DerivedData"
@@ -116,25 +147,62 @@ ipad_type='iPad Pro 11-inch (M5)'
 # --- Running one xcodebuild, stopped after $limit seconds; no retries ---
 # stage <name> <xcresult name> <log name> <udid> <env assignments, space separated, or -> <xcodebuild test selection>...
 status_of_last=0
+# Stops a process and everything it started, children first so the shell above them can still run its own exit trap.
+killtree() {
+  for c in $(pgrep -P "$1" 2> /dev/null); do killtree "$c"; done
+  kill "$1" 2> /dev/null
+}
+# bounded <log> <command...>: runs it with its output in the log, stopped after $limit seconds; its status is in status_of_last.
+bounded() {
+  logfile=$1
+  shift
+  "$@" > "$logfile" 2>&1 &
+  xpid=$!
+  ( sleep "$limit"; echo "stopped after $limit seconds" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
+  wd=$!
+  wait "$xpid"
+  status_of_last=$?
+  killtree "$wd"
+  wait "$wd" 2> /dev/null
+  return 0
+}
 xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_RUNNER_* come from the environment
   result=$1 logfile=$2 udid=$3
   shift 3
   rm -rf "$result"
-  xcodebuild -project "$proj" -scheme PraiseEverywhere -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
-    -resultBundlePath "$result" "$@" > "$logfile" 2>&1 &
-  xpid=$!
-  ( sleep "$limit"; echo "stopped after $limit seconds" >> "$logfile"; kill "$xpid" 2> /dev/null ) &
-  wd=$!
-  wait "$xpid"
-  status_of_last=$?
-  kill "$wd" 2> /dev/null
-  wait "$wd" 2> /dev/null
-  return 0
+  bounded "$logfile" xcodebuild -project "$proj" -scheme PraiseEverywhere -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
+    -resultBundlePath "$result" "$@"
 }
 record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
   python3 -I "$here/nightly_summary.py" row "$1" "$2" "$3" "$status_of_last" "$4" >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
+
+record_script() { # $1 name, $2 log: for a script that runs the tests itself and leaves no result bundle
+  python3 -I "$here/nightly_summary.py" script "$1" "$2" "$status_of_last" >> "$rows"
+  tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
+}
+
+# --- A server of this run's own: with_local_server.sh holds it up until server.stop appears ---
+need_server=""
+for st in phones ipad live journey; do wanted $st && need_server=1; done
+if [ -n "$need_server" ]; then
+  log "starting the local server"
+  sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PE_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/server.url" "$run/server.stop" \
+    > "$run/server.log" 2>&1 &
+  spid=$!
+  n=0
+  while [ ! -s "$run/server.url" ] && [ $n -lt 450 ] && kill -0 "$spid" 2> /dev/null; do sleep 2; n=$((n + 1)); done
+  if [ -s "$run/server.url" ]; then
+    server_url=$(cat "$run/server.url")
+    export TEST_RUNNER_PE_SYNC_SERVER="$server_url" TEST_RUNNER_PE_LINEUP_SERVER="$server_url" TEST_RUNNER_PE_JOURNEY_SERVER="$server_url"
+    log "local server $server_url"
+  else
+    server_url=""
+    printf 'Local server\tfailed\t0\t0\t0\tit did not start, so the live sync, lineup-server and two-person tests did not run; see server.log\n' >> "$rows"
+    stop_server
+  fi
+fi
 
 # --- Build once ---
 log "building"
@@ -145,17 +213,30 @@ else
   # --- The UI suites on an iPhone and an iPad ---
   if wanted phones; then
     log "UI suites on an iPhone 18 Pro"
-    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection"
+    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests"
     record "UI suites, iPhone 18 Pro" "$run/ui-iphone.xcresult" "$run/ui-iphone.log" 0
   fi
   if wanted ipad; then
     log "UI suites on an iPad Pro 11-inch"
-    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection"
+    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests"
     record "UI suites, iPad Pro 11-inch" "$run/ui-ipad.xcresult" "$run/ui-ipad.log" 0
   fi
 
+  # --- The live sync tests: a leader and a member through the real sync engine against the local server ---
+  if wanted live; then
+    if [ -n "$server_url" ]; then
+      log "live sync tests on an iPhone 18 Pro"
+      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$(new_sim live "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseEverywhereTests/SyncLiveTests
+      record "Live sync tests, iPhone 18 Pro" "$run/live-sync.xcresult" "$run/live-sync.log" -1
+    else
+      printf 'Live sync tests, iPhone 18 Pro\tnot run\t0\t0\t0\tno local server\n' >> "$rows"
+    fi
+  fi
+
   # --- The two-person journey: A leader, B member, D member (started first, waits), C leader, E cleanup ---
-  if wanted journey; then
+  if wanted journey && [ -z "$server_url" ]; then
+    printf 'Two-person phases A to E\tnot run\t0\t0\t0\tno local server\n' >> "$rows"
+  elif wanted journey; then
     jfile="$src/ios/PraiseEverywhereUITests/TwoDeviceJourney.swift"
     jdir="$run/journey"
     mkdir -p "$jdir/shots"
@@ -198,6 +279,21 @@ else
     fi
     # E deletes the two test accounts even when an earlier phase failed.
     phase E "$leader" "the two test accounts are deleted"
+  fi
+fi
+stop_server
+
+# --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---
+if wanted tsan; then
+  log "app unit tests under the Thread Sanitizer"
+  bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh"
+  record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log"
+  if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
+    log "server tests under the Thread Sanitizer"
+    bounded "$run/tsan-server.log" sh "$backend_src/scripts/test-tsan.sh"
+    record_script "Server tests, Thread Sanitizer" "$run/tsan-server.log"
+  else
+    printf 'Server tests, Thread Sanitizer\tfailed\t0\t0\t0\tno scripts/test-tsan.sh in %s\n' "$backend_src" >> "$rows"
   fi
 fi
 

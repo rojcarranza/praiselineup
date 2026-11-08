@@ -1,6 +1,7 @@
 """Reads xcodebuild's .xcresult bundles for the nightly run (nightly_ui_tests.sh) and writes its result.
 
   nightly_summary.py row <name> <xcresult> <log> <xcodebuild exit status> <expected passed or 0>   prints one tab-separated row
+  nightly_summary.py script <name> <log> <exit status>                                              prints one row, from a script's own log
   nightly_summary.py report <rows file> <commit> <stamp> <run folder>                              prints summary.md
   nightly_summary.py overall <rows file>                                                           prints passed or failed
 
@@ -33,12 +34,36 @@ def row(name, path, log, status, expected):
     passed, failed, skipped = s.get("passedTests", 0), s.get("failedTests", 0), s.get("skippedTests", 0)
     failures = [f"{f.get('testName', '?')}: {f.get('failureText', '')}".replace("\t", " ").replace("\n", " ")
                 for f in s.get("testFailures", [])]
-    ok = status == 0 and failed == 0 and passed > 0 and (expected == 0 or (passed == expected and skipped == 0))
+    # expected: 0 any number passed, -1 all that ran must run (none skipped), N exactly N passed and none skipped
+    ok = status == 0 and failed == 0 and passed > 0 and (expected == 0 or skipped == 0 and (expected == -1 or passed == expected))
     detail = " | ".join(failures[:8])
     if len(failures) > 8:
         detail += f" | and {len(failures) - 8} more"
     if not ok and not detail:
         detail = f"xcodebuild exit {status}, {passed} passed of {expected or 'any'} expected"
+    return [name, "passed" if ok else "failed", passed, failed, skipped, detail]
+
+
+def script_row(name, log, status):
+    """A script that runs the tests itself (the Thread Sanitizer runs): read its log. A race report fails the stage even at exit 0."""
+    import re
+    text = open(log, errors="replace").read() if log else ""
+    passed = 0
+    xc = re.findall(r"Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?(\d+) failures?", text)
+    skipped = int(xc[-1][1] or 0) if xc else 0
+    failed = int(xc[-1][2]) if xc else 0
+    if xc:
+        passed += int(xc[-1][0]) - skipped - failed
+    for n, outcome in re.findall(r"Test run with (\d+) tests?.*?\b(passed|failed)\b", text):
+        passed, failed = (passed + int(n), failed) if outcome == "passed" else (passed, failed + int(n))
+    races = [l.strip() for l in text.splitlines() if "ThreadSanitizer" in l]
+    ok = int(status) == 0 and not races and failed == 0 and passed > 0
+    detail = ""
+    if not ok:
+        bad = races[:4] + [l.strip() for l in text.splitlines() if "error:" in l][:4]
+        if "stopped after" in text:
+            bad.insert(0, "the stage hit its time limit and was stopped")
+        detail = (" | ".join(bad) or f"exit {status}, {passed} passed")[:500]
     return [name, "passed" if ok else "failed", passed, failed, skipped, detail]
 
 
@@ -67,6 +92,8 @@ if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "row":
         print("\t".join(str(c) for c in row(*args)))
+    elif cmd == "script":
+        print("\t".join(str(c) for c in script_row(*args)))
     elif cmd == "report":
         print(report(read_rows(args[0]), *args[1:]))
     elif cmd == "overall":
