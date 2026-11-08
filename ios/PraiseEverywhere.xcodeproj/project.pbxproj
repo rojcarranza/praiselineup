@@ -318,6 +318,7 @@
 			baseConfigurationReference = AA0000000000000000000103 /* Spotify.xcconfig */;
 			buildSettings = {
 				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere;
+				SWIFT_VERSION = 6.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Info.plist;
 				CODE_SIGN_ENTITLEMENTS = PraiseEverywhere.entitlements;
@@ -341,6 +342,7 @@
 			baseConfigurationReference = AA0000000000000000000103 /* Spotify.xcconfig */;
 			buildSettings = {
 				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere;
+				SWIFT_VERSION = 6.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Info.plist;
 				CODE_SIGN_ENTITLEMENTS = PraiseEverywhere.entitlements;

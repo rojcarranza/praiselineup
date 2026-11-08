@@ -3,7 +3,7 @@ import SwiftUI
 enum SettingsRoute: Hashable {
     case root, notifications, gallery, group(GalleryGroup)
 
-    @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
+    @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
         case .root: SettingsScreen()
         case .notifications: NotificationsScreen()

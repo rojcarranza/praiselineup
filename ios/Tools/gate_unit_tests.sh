@@ -9,6 +9,8 @@
 # xcodebuild holds while it tests does not keep a dark wake going, so the Mac kept going back to sleep and the tests took over an hour.
 # So the run holds a system-sleep assertion (-s, which macOS honours only on power; -i keeps idle sleep away on battery) until it ends,
 # for two hours at most, so a run that hangs cannot keep the Mac awake all night.
+#
+# Extra arguments go to xcodebuild: tsan_unit_tests.sh passes -enableThreadSanitizer YES for the nightly run.
 set -u
 
 caffeinate -i -s -t 7200 -w $$ < /dev/null > /dev/null 2>&1 &
@@ -29,6 +31,6 @@ trap 'xcrun simctl shutdown "$udid" 2> /dev/null; xcrun simctl delete "$udid"' E
 trap 'exit 1' HUP INT TERM
 
 xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -destination "platform=iOS Simulator,id=$udid" \
-  -only-testing:PraiseEverywhereTests test
+  -only-testing:PraiseEverywhereTests "$@" test
 status=$?
 exit $status
