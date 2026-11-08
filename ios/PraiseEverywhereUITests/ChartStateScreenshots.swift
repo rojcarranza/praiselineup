@@ -82,7 +82,7 @@ final class ChartStateScreenshots: UITestCase {
         for shot in Self.shots where (isPad || !shot.padOnly) && (only.isEmpty || only.contains(shot.name)) && (!shot.imports || !importFiles.isEmpty) {
             XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
             let app = XCUIApplication()
-            var args = ["-peRoute", shot.route, "-peResetStore", "-smallestTextSize", "14", "-myPart", "Chords",
+            var args = ["-peRoute", shot.route, "-peResetStore", "-peSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords",
                         "-appearance", shot.dark ? "Dark" : "Light"] + shot.extra
             if !shot.state.isEmpty { args += ["-peState", shot.state] }
             if shot.imports { args += ["-peImport", importFiles] + (shot.save ? ["-peImportSave"] : []) }

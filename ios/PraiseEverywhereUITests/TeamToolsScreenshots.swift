@@ -50,7 +50,7 @@ final class TeamToolsScreenshots: UITestCase {
         for shot in Self.shots where only.isEmpty || only.contains(shot.name) {
             XCUIDevice.shared.orientation = .portrait
             let app = XCUIApplication()
-            var args = ["-peRoute", shot.route, "-peResetStore", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", shot.dark ? "Dark" : "Light"] + shot.extra
+            var args = ["-peRoute", shot.route, "-peResetStore", "-peSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", shot.dark ? "Dark" : "Light"] + shot.extra
             if !shot.state.isEmpty { args += ["-peState", shot.state] }
             app.launchArguments = args
             app.launch()

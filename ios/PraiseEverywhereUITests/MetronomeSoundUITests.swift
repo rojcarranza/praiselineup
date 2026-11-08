@@ -10,7 +10,7 @@ final class MetronomeSoundUITests: UITestCase {
 
     func testToolsMetronomeOffersThreeSoundsAndAVolumeSlider() {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "tools", "-peResetStore"]
+        app.launchArguments = ["-peRoute", "tools", "-peResetStore", "-peSilentAudio"]
         app.launch()
         let click = app.buttons["Click"], drums = app.buttons["Drum beat"], soft = app.buttons["Soft drum beat"]
         XCTAssertTrue(click.waitForExistence(timeout: 10), "the metronome did not offer the Click sound")
@@ -43,7 +43,7 @@ final class MetronomeSoundUITests: UITestCase {
 
     func testSongMetronomeBarOpensTheSoundSheet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-peSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
         app.launch()
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10))
         app.buttons["Click"].tap()

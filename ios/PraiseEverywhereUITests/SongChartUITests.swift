@@ -7,7 +7,7 @@ final class SongChartUITests: UITestCase {
 
     private func launchGrace(extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
+        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-peSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the dock did not show the song's key")
         return app
@@ -180,7 +180,7 @@ final class SongChartUITests: UITestCase {
     /// panel shows when the click is stopped.
     func testDrummerPanelFoldsIntoAStripWhileTheClickPlays() {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-myPart", "Drums", "-smallestTextSize", "14"]
+        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-peSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14"]
         app.launch()
         let start = app.buttons["Start click"], stop = app.buttons["Stop click"], tap = app.buttons["Tap tempo"]
         XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
