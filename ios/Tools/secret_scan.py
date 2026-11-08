@@ -64,12 +64,12 @@ ASSIGNMENT = re.compile(
 )
 # A value that names where the secret comes from, or is a placeholder, is not a secret.
 PLACEHOLDER = re.compile(
-    r"(?i)^([$<{%\[(]|\*{3}|\.{3})|^(x{3,}|your[_\-]\w*|example|placeholder|changeme|dummy|fake|test|sample|todo|none|null|true|false)$"
+    r"(?i)^(\$\{|\$[A-Za-z_]+$|<[^<>\s]*>$|\{\{|%\(?\w+\)?[sd@]$|%[A-Z_]+%$|\*{3,}$|\.{3}$)|^(x{3,}|your[_\-]\w*|example|placeholder|changeme|dummy|fake|test|sample|todo|none|null|true|false)$"
     r"|[$]\{|\bprocess\.env|ProcessInfo|Environment\.|\.get\(|getenv|\.self$|^[A-Za-z_]+[?!]?(\.[A-Za-z_]+[?!]?)+$"
 )
 
 # In a URL only a variable or a template slot is a placeholder; a word like "test" is a real password's start.
-URL_PLACEHOLDER = re.compile(r"^[$<{%\[(]|\$\{|^\*{3}|^\.{3}")
+URL_PLACEHOLDER = re.compile(r"^(\$\{|\$[A-Za-z_]+$|<[^<>\s]*>$|\{\{|%\(?\w+\)?[sd@]$|%[A-Z_]+%$|\*{3,}$|\.{3}$)|\$\{")
 
 
 def entropy(text):

@@ -189,6 +189,12 @@ class SecretScanTests(unittest.TestCase):
         self.commit({".secret-scan-allow": "forbidden-file %s  # public certificate\n" % fingerprint}, "allow")
         self.assertEqual(self.scan().returncode, 0)
 
+    def test_real_secret_that_starts_with_a_template_character_is_found(self):
+        self.commit({"f.txt": 'password = "$' + "Xk29fQ7vLm4Rt8Zp" + '"\nsecret = "%' + "aB3dE5gH7jK9mN1" + '"\n'}, "dollar")
+        result = self.scan()
+        self.assertFound(result, "secret-assignment")
+        self.assertEqual(result.stdout.count("[secret-assignment]"), 2, result.stdout)
+
     def test_user_git_config_cannot_hide_files(self):
         # diff.noprefix and diff.mnemonicPrefix change the header names; the scan must still read them.
         run("git", "config", "diff.noprefix", "true", cwd=self.repo)
@@ -204,6 +210,8 @@ class SecretScanTests(unittest.TestCase):
             "func revokeToken(appleRefreshToken: String)",
             "var password: String = \"\"",
             "let apiKey = Secrets.apiKey",
+            'password = "${DB_PASSWORD_FROM_ENV_FILE}"',
+            "token = <your-long-api-token-here>",
             "guard let token = req.headers.bearerAuthorization?.token,",
             "infisical run --projectId 4629619f-7f76-42b5-b5e7-b1d139449c3d --env staging -- deploy",
             "sha256: 3b7e72b1c2d4f5a60718293a4b5c6d7e8f9a0b1c2d3e4f5061728394a5b6c7d8",
