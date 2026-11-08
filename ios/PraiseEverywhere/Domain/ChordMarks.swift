@@ -10,6 +10,8 @@ enum ChordMarkKind: Hashable, Codable {
     case strike
     /// The chord played instead, written in the song's key.
     case play(String)
+    /// A chord this person added over a word (PLS-171). Only the chart's drawing carries it, a ChordMark never does.
+    case added
 }
 
 struct ChordMark: Hashable, Codable {
@@ -51,6 +53,7 @@ struct ChordMark: Hashable, Codable {
         case .hide: try c.encode("hide", forKey: .action)
         case .strike: try c.encode("strike", forKey: .action)
         case .play(let to): try c.encode("swap", forKey: .action); try c.encode(to, forKey: .swapTo)
+        case .added: throw EncodingError.invalidValue(kind, EncodingError.Context(codingPath: encoder.codingPath, debugDescription: "an added chord is not a mark"))
         }
     }
 }
@@ -96,6 +99,7 @@ enum ChordMarks {
             case .hide: seg.mark = .hide; if !editing { seg.chord = nil }
             case .strike: seg.mark = .strike
             case .play(let to): seg.chord = to; seg.mark = .play(chord)
+            case .added: continue
             }
             out[a.section].lines[a.line].segments[a.segment] = seg
         }
