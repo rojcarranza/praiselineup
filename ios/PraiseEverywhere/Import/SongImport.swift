@@ -77,9 +77,16 @@ enum SongImport {
             + ["org.openxmlformats.wordprocessingml.document"].compactMap { UTType($0) }
     }
 
+    /// How many files are read at once: one per processor core, and at most eight, since a picture-only PDF holds a whole page
+    /// drawn at three times its size while it is read.
+    static let readers = min(8, max(1, ProcessInfo.processInfo.activeProcessorCount))
+
     /// Reads what the person picked: a folder gives its PDFs and ChordPro files by name. Files are read where they are,
     /// inside the folder's security scope, and nothing is copied or saved here; the review does the saving.
-    static func read(_ picked: [URL], progress: ((Int, Int) -> Void)? = nil) -> [ImportCandidate] {
+    /// `readers` files are read at once, each as `candidate(for:)` reads it alone, and they come back in the order listed.
+    /// `progress` hears how many files are read so far, 1 to the total, each count once and in order, on the thread that
+    /// finished that file; the next count waits for it, so it only passes the count on.
+    static func read(_ picked: [URL], readers: Int = SongImport.readers, progress: (@Sendable (Int, Int) -> Void)? = nil) -> [ImportCandidate] {
         let groups = picked.map { root -> (root: URL, files: [URL]) in
             let scoped = root.startAccessingSecurityScopedResource()
             defer { if scoped { root.stopAccessingSecurityScopedResource() } }
@@ -88,19 +95,18 @@ enum SongImport {
             let inside = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
             return (root, inside.filter { kind(of: $0) != .unknown }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending })
         }
-        let total = groups.reduce(0) { $0 + $1.files.count }
-        var done = 0
-        var candidates: [ImportCandidate] = []
-        for group in groups {
-            let scoped = group.root.startAccessingSecurityScopedResource()
-            defer { if scoped { group.root.stopAccessingSecurityScopedResource() } }
-            for file in group.files {
-                autoreleasepool { candidates.append(candidate(for: file)) }
-                done += 1
-                progress?(done, total)
+        let files = groups.flatMap(\.files)
+        // Every picked file and folder stays open for reading until the last file is read.
+        let scoped = groups.map(\.root).filter { $0.startAccessingSecurityScopedResource() }
+        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
+        let reading = FolderReading(count: files.count, progress: progress)
+        // Each reader takes the next file no one has taken, so a slow picture holds up one reader, not the files after it.
+        DispatchQueue.concurrentPerform(iterations: max(1, min(readers, files.count))) { _ in
+            while let index = reading.next() {
+                reading.finish(index, autoreleasepool { candidate(for: files[index]) })
             }
         }
-        return candidates
+        return reading.candidates
     }
 
     static func kind(of url: URL) -> ImportFileKind {
@@ -356,4 +362,38 @@ enum SongImport {
         }
         return review
     }
+}
+
+/// The files of one import while several readers read them: which file is next, what each file gave and how many are read.
+private final class FolderReading: @unchecked Sendable {
+    private let lock = NSLock()
+    private let progress: (@Sendable (Int, Int) -> Void)?
+    private var read: [ImportCandidate?]
+    private var taken = 0
+    private var done = 0
+
+    init(count: Int, progress: (@Sendable (Int, Int) -> Void)?) {
+        read = Array(repeating: nil, count: count)
+        self.progress = progress
+    }
+
+    /// The index of the next file to read, or nil when every file is taken.
+    func next() -> Int? {
+        lock.withLock {
+            guard taken < read.count else { return nil }
+            taken += 1
+            return taken - 1
+        }
+    }
+
+    /// Keeps a file's reading and counts it. The count is passed on inside the lock, so the counts arrive in order.
+    func finish(_ index: Int, _ candidate: ImportCandidate) {
+        lock.withLock {
+            read[index] = candidate
+            done += 1
+            progress?(done, read.count)
+        }
+    }
+
+    var candidates: [ImportCandidate] { lock.withLock { read.compactMap { $0 } } }
 }

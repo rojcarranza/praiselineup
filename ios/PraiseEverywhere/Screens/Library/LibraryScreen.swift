@@ -124,7 +124,11 @@ struct LibraryScreen: View {
         let existing = store.songs
         Task.detached(priority: .userInitiated) {
             let candidates = SongImport.read(urls) { done, total in
-                Task { @MainActor in reading = ImportProgress(done: done, total: total, pictures: reading?.pictures ?? false) }
+                // The count only goes up, and stays gone once the review opens, whatever order the updates reach the screen in.
+                Task { @MainActor in
+                    guard let shown = reading, done > shown.done else { return }
+                    reading = ImportProgress(done: done, total: total, pictures: shown.pictures)
+                }
             }
             let review = SongImport.review(candidates, existing: existing)
             await MainActor.run {
