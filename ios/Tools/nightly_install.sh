@@ -7,6 +7,10 @@
 # Set PE_NIGHTLY_ISSUE=<GitHub issue number> in the environment of `install` to also comment the result on that issue.
 set -eu
 
+escape_xml() {
+  printf '%s\n' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+}
+
 here=$(cd "$(dirname "$0")" && pwd)
 label=com.playskillfully.nightly
 plist="$HOME/Library/LaunchAgents/$label.plist"
@@ -25,11 +29,11 @@ case ${1:-} in
   <key>ProgramArguments</key><array><string>/bin/sh</string><string>$here/nightly_ui_tests.sh</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    <key>PE_NIGHTLY_ISSUE</key><string>${PE_NIGHTLY_ISSUE:-}</string>
+    <key>PE_NIGHTLY_ISSUE</key><string>$(escape_xml "${PE_NIGHTLY_ISSUE:-}")</string>
   </dict>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>$((10#$hour))</integer><key>Minute</key><integer>$((10#$minute))</integer></dict>
-  <key>StandardOutPath</key><string>$logs/nightly.out.log</string>
-  <key>StandardErrorPath</key><string>$logs/nightly.err.log</string>
+  <key>StandardOutPath</key><string>$(escape_xml "$logs/nightly.out.log")</string>
+  <key>StandardErrorPath</key><string>$(escape_xml "$logs/nightly.err.log")</string>
 </dict></plist>
 PLIST
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
