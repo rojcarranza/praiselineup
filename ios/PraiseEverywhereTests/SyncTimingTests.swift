@@ -33,6 +33,7 @@ final class SyncTimingTests {
             "GET churches/\(church)/members": { [team, me] _ in (200, #"[{"teamIDs":["\#(team)"],"role":"church_admin","displayName":"Anna Probe","userID":"\#(me)"}]"#) },
             "GET churches/\(church)/teams": { [team, me] _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(me)"],"id":"\#(team)"}]"#) },
             "GET churches/\(church)/invites": { _ in (200, "[]") },
+            "POST churches/\(church)/invites": { [team] _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(team)"}"#) },
             "GET me": { _ in (200, user) },
             "GET starter-songs": { _ in (200, "[]") },
             "GET churches/\(church)/changes": { _ in
