@@ -52,7 +52,8 @@ def check(result, baseline, status):
     name = "Speed: launch, memory, stage opening"
     found = measurements(result)
     try:
-        saved = json.load(open(baseline))
+        with open(baseline) as f:
+            saved = json.load(f)
     except (OSError, ValueError):
         saved = {}
     if not saved:
