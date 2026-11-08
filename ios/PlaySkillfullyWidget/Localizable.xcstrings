@@ -1,0 +1,76 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Open Play Skillfully to see what you play next.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Play Skillfully om te zien wat je als volgende speelt."
+          }
+        }
+      }
+    },
+    "Add songs to your setlist.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg nummers toe aan je setlist."
+          }
+        }
+      }
+    },
+    "No songs yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers."
+          }
+        }
+      }
+    },
+    "This Sunday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze zondag"
+          }
+        }
+      }
+    },
+    "Practice": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oefenen"
+          }
+        }
+      }
+    },
+    "+%lld more": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld meer"
+          }
+        }
+      }
+    },
+    "The songs you play next. Tap to open stage mode.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De nummers die je als volgende speelt. Tik om podiummodus te openen."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

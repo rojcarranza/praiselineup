@@ -63,7 +63,7 @@ struct LibraryScreen: View {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
                 PESegmentedControl(options: chips.map { PEOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil) }, selection: $filter, compact: true)
                 let songs = rows.map(\.song)
-                PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
+                PEListGroup(header: String(localized: "\(songs.count) songs"), inset: false) {
                     ForEach(rows) { entry in
                         let song = entry.song
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,

@@ -55,10 +55,10 @@ struct PESegmentedControl<Value: Hashable>: View {
         if let look = o.look {
             HStack(spacing: PESpace.s2) {
                 PEGroupGlyph(icon: look.icon, size: 12, color: look.color.text)
-                Text(o.label).font(font(weight))
+                peLocalized(o.label).font(font(weight))
             }
         } else {
-            Text(o.label).font(font(weight))
+            peLocalized(o.label).font(font(weight))
         }
     }
 
@@ -237,18 +237,18 @@ struct PETextField: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: PESpace.s3) {
-            if let label { Text(label).peText(.footnote, color: PEColor.textSecondary) }
+            if let label { peLocalized(label).peText(.footnote, color: PEColor.textSecondary) }
             Group {
                 if multiline {
                     // The system's field keeps the height it measured at a larger text size until it is made anew or the keyboard
                     // leaves it, so a new text size gets a new field at the height its text needs. A field in use is left alone: made
                     // anew under the keyboard it loses the keyboard in a sheet, and asking for it back moves the caret to the end.
-                    TextField(placeholder, text: $text, axis: .vertical).lineLimit(rows...(rows + 8)).id(multilineField)
+                    TextField(peLocalizedString(placeholder), text: $text, axis: .vertical).lineLimit(rows...(rows + 8)).id(multilineField)
                         .onChange(of: typeSize) { if !focused { multilineField += 1 } }
                 } else {
                     // The field itself fills the box's height, so the whole 44 pt box is the field's own target (the
                     // accessibility audit measures the field, not the box around it).
-                    TextField(placeholder, text: $text).frame(minHeight: PELayout.hitMin)
+                    TextField(peLocalizedString(placeholder), text: $text).frame(minHeight: PELayout.hitMin)
                 }
             }
             .font(mono ? PEText.mono.font : PEText.body.font)
@@ -256,7 +256,7 @@ struct PETextField: View {
             .focused($focused)
             .modifier(PEFieldBox(focused: focused, error: error != nil, multiline: multiline) { focused = true })
             if let message = error ?? helper {
-                Text(message).peText(.caption, color: error != nil ? PEColor.danger : PEColor.textSecondary)
+                peLocalized(message).peText(.caption, color: error != nil ? PEColor.danger : PEColor.textSecondary)
             }
         }
     }
@@ -316,7 +316,7 @@ struct PESearchField: View {
     var body: some View {
         HStack(spacing: PESpace.s3) {
             PEIcon(name: "search", size: 17, color: PEColor.textSecondary)
-            TextField(placeholder, text: $text).font(PEText.body.font).foregroundStyle(PEColor.textPrimary)
+            TextField(peLocalizedString(placeholder), text: $text).font(PEText.body.font).foregroundStyle(PEColor.textPrimary)
             if !text.isEmpty {
                 Button { text = "" } label: { PEIcon(name: "circle-x", size: 17, color: PEColor.textSecondary).frame(width: PELayout.hitMin, height: PELayout.hitMin).contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel("Clear")
@@ -345,9 +345,9 @@ struct PEStepper: View {
             VStack(spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(signed && value > 0 ? "+\(value)" : "\(value)").font(PEFont.sans(600, 22, relativeTo: .title2)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
-                    if let unit { Text(unit).font(PEFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary) }
+                    if let unit { peLocalized(unit).font(PEFont.sans(500, 12, relativeTo: .caption)).foregroundStyle(PEColor.textSecondary) }
                 }
-                if let caption { Text(caption).peText(.caption2, color: PEColor.textSecondary) }
+                if let caption { peLocalized(caption).peText(.caption2, color: PEColor.textSecondary) }
             }
             .frame(minWidth: 56)
             .accessibilityElement(children: .combine)
