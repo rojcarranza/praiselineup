@@ -4,12 +4,11 @@ import UIKit
 enum SongSheet: Identifiable, Hashable {
     case key, capo, display, listen, sound, chord(String)
     /// Edit chart (PLS-112): a chord's menu, a word's menu, the chord picker, the word editor and the saved versions.
-    case chordMenu(ChartChordTarget), wordMenu(ChartWordTarget), pickChord(ChartChordPick), editWord(ChartWordTarget), versions
+    case chordMenu(ChartChordTarget), pickChord(ChartChordPick), editWord(ChartWordTarget), versions
     var id: String {
         switch self {
         case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .chord(let c): "chord-\(c)"
         case .chordMenu(let t): "chord-menu-\(t.anchor.id)"
-        case .wordMenu(let w): "word-menu-\(w.anchor.id)-\(w.offset)"
         case .pickChord(let p): "pick-\(p.id)"
         case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
         case .versions: "versions"
@@ -94,7 +93,7 @@ struct SongScreen: View {
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
-        var marks: [ChordMark], editing: Bool
+        var marks: [ChordMark], added: [AddedChord], editing: Bool
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -103,7 +102,8 @@ struct SongScreen: View {
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
         FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
-                  smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song), editing: edit != nil)
+                  smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
+                  added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil)
     }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
@@ -356,7 +356,11 @@ struct SongScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if canEditTeam(edit.song) {
                         PESegmentedControl(ChartEditSession.Scope.allCases.map(\.rawValue),
-                                           selection: Binding(get: { edit.scope.rawValue }, set: { v in withEdit { $0.scope = ChartEditSession.Scope(rawValue: v) ?? .me } }))
+                                           selection: Binding(get: { edit.scope.rawValue }, set: { v in
+                                               let scope = ChartEditSession.Scope(rawValue: v) ?? .me
+                                               withEdit { $0.scope = scope }
+                                               settings.lastEditScope = scope
+                                           }))
                             .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).peText(.footnote, color: PEColor.textSecondary).accessibilityIdentifier("edit-hint")
@@ -385,13 +389,13 @@ struct SongScreen: View {
     /// drawn once and then reading "Chorus again", as in stage mode. Editing, the draft of the team's song with the draft marks, a hidden
     /// chord standing as a ghost, and every repeat written out so each chord is in reach.
     private func sections(_ song: Song) -> [ChartSectionModel] {
-        if let edit { return ChordMarks.apply(edit.marks, to: edit.sections, editing: true).anchoredToChart(collapsing: false) }
-        return ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false).anchoredToChart
+        if let edit { return AddedChords.apply(edit.added, to: ChordMarks.apply(edit.marks, to: edit.sections, editing: true)).anchoredToChart(collapsing: false) }
+        return AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart
     }
 
     private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
         let editing = edit.map { e in
-            ChartEditing(words: e.scope == .all, selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
+            ChartEditing(selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
         }
         return PEChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
@@ -634,17 +638,17 @@ struct SongScreen: View {
                            onStrike: { withEdit { $0.setMark(.strike, on: target) }; close() },
                            onPlayAnother: { switchSheet(to: .pickChord(.playAnother(target))) },
                            onBack: { withEdit { $0.setMark(nil, on: target) }; close() },
-                           onChange: { switchSheet(to: .pickChord(.change(target))) },
+                           onChange: { switchSheet(to: .pickChord(target.mark == .added ? .changeAdded(target) : .change(target))) },
                            onMove: { withEdit { $0.moving = target }; close() },
                            onRemove: { withEdit { $0.removeChord(target) }; close() },
+                           onRemoveAdded: { withEdit { $0.removePersonalChord(target) }; close() },
                            onClose: close)
-        case .wordMenu(let word):
-            WordMenuSheet(word: word, onAddChord: { switchSheet(to: .pickChord(.add(word))) }, onEditWord: { switchSheet(to: .editWord(word)) }, onClose: close)
         case .pickChord(let pick):
             let spell = display(song, prefs)
             let shown = pick.current.map(spell.name(for:))
             ChordPickerSheet(pick: pick, shown: shown, suggestions: ChartEditSession.suggestions(for: shown, songChords: (edit?.song ?? song).chart.chords.map(spell.name(for:))),
-                             onPick: { picked($0, for: pick, spell: spell); close() }, onClose: close)
+                             scope: edit?.scope ?? .me, onPick: { picked($0, for: pick, spell: spell); close() },
+                             onEditWord: pick.word.map { word in { switchSheet(to: .editWord(word)) } }, onClose: close)
         case .editWord(let word):
             WordEditSheet(word: word, onSave: { text in withEdit { $0.editWord(word, to: text) }; close() }, onClose: close)
         case .versions:
@@ -657,12 +661,14 @@ struct SongScreen: View {
     /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
     private func canEditTeam(_ song: Song) -> Bool { (store.isLeader || song.own == true) && !song.starter }
 
-    private func startEditing(_ song: Song, scope: ChartEditSession.Scope = .me) {
+    private func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }
         drawing = false
         if metronome.isPlaying { metronome.stop(); barShown = false }
         savedNote = nil
-        edit = ChartEditSession(song: master, marks: store.marks(master.id), scope: canEditTeam(master) ? scope : .me)
+        // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
+        edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
+                                scope: canEditTeam(master) ? scope ?? settings.lastEditScope : .me)
     }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
@@ -688,7 +694,7 @@ struct SongScreen: View {
     /// version, and the drawings on an edited line follow their words.
     private func save(_ song: Song) {
         guard var e = edit else { return }
-        if e.marksChanged { store.setMarks(e.marks, for: e.song.id) }
+        if e.marksChanged { store.setMarks(e.marks, for: e.song.id); store.setAddedChords(e.added, for: e.song.id) }
         if e.songChanged, canEditTeam(e.song) {
             for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
             let number = store.saveEdited(e.song)
@@ -703,8 +709,8 @@ struct SongScreen: View {
     private func editHint(_ edit: ChartEditSession) -> String {
         if edit.moving != nil { return "Tap the word to move the chord to." }
         switch edit.scope {
-        case .me: return "Tap a chord to hide it, strike it or play another one. Only your chart changes."
-        case .all: return "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it."
+        case .me: return "Tap a word to add a chord, or a chord to hide it, strike it or play another one. Only your chart changes."
+        case .all: return "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it. Everyone sees it."
         }
     }
 
@@ -727,14 +733,15 @@ struct SongScreen: View {
         sheet = .chordMenu(target)
     }
 
-    /// Tapped a word, editing for everyone: a chord on the move goes here; otherwise the word's menu opens.
+    /// Tapped a word: a chord on the move goes here; otherwise the chord picker opens at once, with Edit the word inside it.
     private func wordTapped(_ word: ChartWordTarget) {
-        guard let e = edit, e.scope == .all else { return }
+        guard let e = edit else { return }
         if let moving = e.moving {
+            guard e.scope == .all else { return }
             withEdit { $0.moveChord(moving, to: word) }
             return
         }
-        sheet = .wordMenu(word)
+        sheet = .pickChord(.add(word))
     }
 
     /// A chord picked as the chart spells it, written back in the song's own key.
@@ -744,7 +751,16 @@ struct SongScreen: View {
             switch pick {
             case .playAnother(let target): e.setMark(.play(written), on: target)
             case .change(let target): e.changeChord(target, to: written)
-            case .add(let word): e.addChord(written, at: word)
+            case .add(let word):
+                if e.scope == .all {
+                    e.addChord(written, at: word)
+                } else if let team = word.chord, word.mark != .added {
+                    // A word under the team's chord: on their own chart they play another chord there.
+                    e.setMark(.play(written), on: ChartChordTarget(anchor: word.anchor, chord: team, mark: word.mark, offset: word.offset))
+                } else {
+                    e.addPersonalChord(written, at: word)
+                }
+            case .changeAdded(let target): e.addPersonalChord(written, at: ChartWordTarget(anchor: target.anchor, offset: target.offset, text: ""))
             }
         }
     }

@@ -134,6 +134,52 @@ final class ChartEditUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-171, the captain's ask): "i want to add chords but i cant" - tap a word in Edit chart, pick a chord, and it stands over the
+    /// word on their own chart, which stays after Save, a relaunch and in stage mode, while the team's chart is untouched.
+    func testAMemberAddsAChordOverAWordOnTheirOwnChart() {
+        var app = launch(route: "song-grace", state: "me=member", reset: true)
+        let edit = app.buttons["song-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the song page has no Edit chart button")
+        edit.tap()
+        XCTAssertTrue(app.buttons["edit-done"].waitForExistence(timeout: 5), "Edit chart did not open")
+        // "how" has no chord over it in Amazing Grace: one tap on the word opens the picker, with Edit the word inside it.
+        let word = app.staticTexts["how"].firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 5), "no word without a chord on the chart")
+        word.tap()
+        XCTAssertTrue(app.textFields["Any chord, like Dsus4"].waitForExistence(timeout: 5), "tapping the word did not open the chord picker")
+        XCTAssertTrue(app.buttons["Edit the word"].exists, "the picker does not offer Edit the word")
+        shot(app, "add-picker")
+        app.buttons["Chord Em"].tap()
+        let added = piece(app, startingWith: "chord Em, added by you")
+        XCTAssertTrue(added.waitForExistence(timeout: 5), "the chord was not added over the word")
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change")
+        shot(app, "add-added")
+
+        // Tapping the added chord offers Change and Remove; Remove takes it away, Undo brings it back.
+        added.tap()
+        XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the added chord has no menu")
+        XCTAssertFalse(app.buttons["Hide for me"].exists, "an added chord was offered Hide")
+        app.buttons["Remove chord"].tap()
+        XCTAssertTrue(added.waitForNonExistence(timeout: 5), "Remove chord left the chord")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(added.waitForExistence(timeout: 5), "Undo did not bring the chord back")
+
+        app.buttons["edit-done"].tap()
+        XCTAssertTrue(app.alerts.buttons["Save"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 5), "the song page did not come back")
+        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").waitForExistence(timeout: 5), "the song page does not show the added chord")
+        shot(app, "add-song")
+        app.terminate()
+
+        app = launch(route: "song-grace", state: "me=member", reset: false)
+        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").waitForExistence(timeout: 10), "the added chord was not kept")
+        app.terminate()
+        app = launch(route: "stage", state: "me=member,stageSong=5", reset: false)
+        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").waitForExistence(timeout: 10), "stage mode does not show the added chord")
+        app.terminate()
+    }
+
     /// A hymn in D with the slash chord of the captain's picture.
     private static let hymn = """
     {title: Evening Hymn}
@@ -172,11 +218,10 @@ final class ChartEditUITests: UITestCase {
 
         // Add a chord here: Dsus4 typed over "falls", which VoiceOver reads with the chord it is under.
         app.staticTexts["falls, under G"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Add a chord here"].waitForExistence(timeout: 5), "the word's menu did not open")
-        XCTAssertTrue(app.buttons["Edit the word"].exists)
-        app.buttons["Add a chord here"].tap()
+        // A word tap opens the chord picker at once (PLS-171), with Edit the word inside it.
         let field = app.textFields["Any chord, like Dsus4"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "the chord picker did not open")
+        XCTAssertTrue(app.buttons["Edit the word"].exists, "the picker did not offer Edit the word")
         type("Dsus4", into: field, in: app)
         app.buttons["Use"].tap()
         XCTAssertTrue(app.staticTexts["chord Dsus4"].firstMatch.waitForExistence(timeout: 5), "the chord was not added")

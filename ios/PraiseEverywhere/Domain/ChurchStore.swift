@@ -19,6 +19,8 @@ struct SongPrefs: Codable, Hashable {
     var autoScroll = false
     /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none.
     var marks: [ChordMark]?
+    /// Chords this person added over words of the team's chart (PLS-171); nil is none.
+    var addedChords: [AddedChord]?
     /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
     var markNotice: String?
 }

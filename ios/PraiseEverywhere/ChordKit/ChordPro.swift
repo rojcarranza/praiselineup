@@ -16,8 +16,11 @@ struct ChartLineModel: Hashable {
     var segments: [ChartSegmentModel]
     /// A `{comment}` after the line: "softly here".
     var note: String?
+    /// This person's own added chords, by where they stand in the line's words (PLS-171). Set when the chart is drawn for them, like a segment's
+    /// mark; never written back to ChordPro. They sit inside a segment, so no segment is added and none is renumbered.
+    var added: [Int: String] = [:]
 
-    var hasChords: Bool { segments.contains { $0.chord != nil } }
+    var hasChords: Bool { !added.isEmpty || segments.contains { $0.chord != nil } }
     var lyrics: String { segments.map(\.text).joined() }
     /// Back to ChordPro text: "A[G]mazing [G7]grace".
     var chordPro: String { segments.map { ($0.chord.map { "[\($0)]" } ?? "") + $0.text }.joined() }
@@ -34,6 +37,7 @@ struct ChartLineModel: Hashable {
             var chord = showingChords ? segment.chord : nil
             var mark = showingChords ? segment.mark : nil
             for word in Self.words(of: segment.text) {
+                if chord == nil, showingChords, let own = added[offset] { chord = own; mark = .added }
                 if chord != nil || !word.isEmpty {
                     let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
                     pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index, offset: offset, mark: mark))

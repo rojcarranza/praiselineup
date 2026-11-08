@@ -65,6 +65,8 @@ struct PrefBody: Encodable {
     var practiceTempo: Int?
     /// This person's chord marks (PLS-112); the server keeps the saved ones when it is left out, so an empty list is sent to clear them.
     var chordMarks: [ChordMark]?
+    /// This person's added chords (PLS-171); a server that does not know the field ignores it.
+    var addedChords: [AddedChord]?
 }
 
 struct PrefDTO: Codable, Hashable {
@@ -79,6 +81,8 @@ struct PrefDTO: Codable, Hashable {
     var practiceTempo: Int?
     /// Missing from a server that does not keep marks yet; the device's marks then stay as they are.
     var chordMarks: [ChordMark]?
+    /// Missing from a server that does not keep added chords yet; the device's then stay as they are.
+    var addedChords: [AddedChord]?
 }
 
 struct SundayBody: Encodable {
