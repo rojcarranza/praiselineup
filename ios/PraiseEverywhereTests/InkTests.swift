@@ -3,6 +3,7 @@ import PencilKit
 @testable import PraiseEverywhere
 
 /// PLS-107: ink drawn on a chart stays beside the word it was drawn by, whatever the layout does, and belongs to the key it was drawn in.
+/// How it reaches the server and the team is `SyncTests` (drawings) and `SyncLiveTests`.
 @MainActor
 final class InkTests: XCTestCase {
     private func stroke(from a: CGPoint, to b: CGPoint) -> PKStroke {
@@ -109,13 +110,14 @@ final class InkTests: XCTestCase {
         XCTAssertNil(store.otherInk("song", key: "B", capo: 0, lyricsOnly: false))
     }
 
-    func testInkStaysOnThisDeviceAndSurvivesRestart() throws {
+    /// Without a group nothing is queued for the server: the drawing is kept here across a relaunch alone (with a group it goes as a song note, `SyncTests`).
+    func testInkSurvivesARestartAndWithoutAGroupNothingIsQueued() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ink-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let group = InkGroup(anchor: second, drawing: PKDrawing(strokes: [stroke(from: .zero, to: CGPoint(x: 5, y: 5))]).dataRepresentation())
         ChurchStore(directory: dir).setInk([group], for: "song", key: "G", capo: 1, lyricsOnly: false)
         XCTAssertEqual(ChurchStore(directory: dir).ink("song", key: "G", capo: 1, lyricsOnly: false)?.groups, [group])
-        // Nothing about ink is queued for the server.
+        // Nothing about ink is queued for the server without a group.
         let store = ChurchStore(directory: dir)
         var queued = false
         store.onOutboxChange = { queued = true }

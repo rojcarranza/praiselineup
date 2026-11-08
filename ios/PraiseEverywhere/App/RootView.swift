@@ -105,7 +105,8 @@ private struct PushKey: Equatable { var token: String?; var muted: Set<Notificat
 private struct CalendarKey: Equatable { var services: [Service]; var synced: Bool; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
 
 /// Launch argument `-peRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
-/// settings|notifications|gallery|gallery-<group>|song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
+/// settings|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
+/// `lineup-song-<id>` opens the song from This Sunday, as the lineup plays it, with Mark ready and the leader's Share drawing switch.
 struct LaunchRoute {
     /// The review of the files `-peImport` named, read by the app at launch before the route is built.
     nonisolated(unsafe) static var importReview: ImportReview?
@@ -120,7 +121,11 @@ struct LaunchRoute {
     /// `welcome` or `join` opens first run even when the store already knows who this person is.
     var firstRun: FirstRunStep?
 
-    var songID: String? { if case .song(let id)? = libraryPath.first { id } else { nil } }
+    var songID: String? {
+        if case .song(let id)? = libraryPath.first { return id }
+        if case .song(let id)? = sundayPath.first { return id }
+        return nil
+    }
     static var isRouted: Bool { UserDefaults.standard.string(forKey: "peRoute") != nil }
 
     static let current: LaunchRoute = {
@@ -140,6 +145,7 @@ struct LaunchRoute {
         if raw == "paste-chords" { return LaunchRoute(section: .library, libraryPath: [.pasteChords]) }
         if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
+        if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .sunday, sundayPath: [.song(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
         if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review)]) }

@@ -155,6 +155,57 @@ final class SyncEngine {
         case .block(let name):
             guard let uid = store.userID(of: name) else { return }
             try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
+        case .ink(let id): try await sendInk(id)
+        }
+    }
+
+    /// Sends a song's drawings as song notes, one note a layer: a new layer is created, a changed one patched, one erased to nothing deleted.
+    /// A layer whose note the server no longer has is created again; a layer a leader shared first deletes the note that named no lineup song.
+    /// Before creating a note, the song's notes are read once: a first send the phone gave up on may have made it, and then it is taken over
+    /// rather than made twice.
+    private func sendInk(_ songID: String) async throws {
+        guard ChurchState.isServerID(songID) else { return }
+        let notesPath = "\(churchPath)/songs/\(songID)/notes"
+        func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
+        var existing: [NoteDTO]?
+        for layer in store.inkLayers(songID) {
+            let (key, capo, lyricsOnly) = (layer.key, layer.capo, layer.lyricsOnly)
+            if let old = layer.replacesNoteID {
+                do { try await api.run(.delete, "\(churchPath)/notes/\(old)") } catch where gone(error) {}
+                store.clearInkReplacement(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+            }
+            if layer.groups.isEmpty {
+                if let noteID = layer.noteID {
+                    do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
+                }
+                store.forgetInkNote(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                continue
+            }
+            guard let body = layer.noteBody else { continue }
+            var noteID = layer.noteID
+            var bound = layer.lineupSongID
+            if noteID == nil {
+                if existing == nil { existing = try await api.value(.get, notesPath) }
+                let me = store.myUserID
+                if let mine = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body).map { $0.key == key && $0.capo == capo && $0.lyricsOnly == lyricsOnly } == true }) {
+                    noteID = mine.id.uuidString
+                    bound = mine.lineupSongID?.uuidString
+                }
+            }
+            let lineupSongID = bound ?? store.thisSundayLineupSongID(songID)
+            let shared = layer.shared == true && lineupSongID != nil
+            if let id = noteID, !(shared && bound != lineupSongID) {
+                do {
+                    let dto: NoteDTO = try await api.value(.patch, "\(churchPath)/notes/\(id)", body: NoteBody(body: body, shared: shared))
+                    store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                    continue
+                } catch where gone(error) {}
+            } else if let id = noteID {
+                // Found a note of this view that names no lineup song while the layer is shared: only a new note can name one.
+                do { try await api.run(.delete, "\(churchPath)/notes/\(id)") } catch where gone(error) {}
+            }
+            let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) }, body: body, shared: shared))
+            store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
         }
     }
 

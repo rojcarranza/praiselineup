@@ -25,6 +25,7 @@ extension ChurchStore {
             state.lineups = nil
             state.ready = []
             state.team = TeamState()
+            state.sharedInk = nil
             state.sync = SyncState(churchID: churchID)
         }
         // Songs typed on this device before there was a church go to it, when this person may add songs.
@@ -40,6 +41,7 @@ extension ChurchStore {
             state.lineups = nil
             state.ready = []
             state.team = TeamState(posts: SampleTeam.posts(now: .now))
+            state.sharedInk = nil
             state.sync = nil
         }
     }

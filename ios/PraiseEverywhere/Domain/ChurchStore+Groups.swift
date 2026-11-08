@@ -17,6 +17,8 @@ struct ParkedGroup: Codable {
     var team: TeamState?
     var sync: SyncState?
     var dates: [GroupDate] = []
+    /// Teammates' shared drawings in this group. Optional so a store saved before still reads.
+    var sharedInk: [String: [InkLayer]]?
 }
 
 /// One coming date of one group, as Lineup lists it.
@@ -68,6 +70,7 @@ extension ChurchState {
         group.dismissedAnnouncement = dismissedAnnouncement; dismissedAnnouncement = nil
         group.team = team; team = TeamState()
         group.sync = sync; sync = nil
+        group.sharedInk = sharedInk; sharedInk = nil
         group.dates = parked?[church.id.uuidString]?.dates ?? []
         var all = parked ?? [:]
         all[church.id.uuidString] = group
@@ -86,6 +89,7 @@ extension ChurchState {
         dismissedAnnouncement = group.dismissedAnnouncement
         team = group.team ?? TeamState()
         sync = group.sync
+        sharedInk = group.sharedInk
         parked?[id.uuidString] = nil
     }
 }

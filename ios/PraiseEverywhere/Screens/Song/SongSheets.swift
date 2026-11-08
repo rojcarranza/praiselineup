@@ -38,11 +38,15 @@ struct CapoSheet: View {
 /// Display: A−/A+ (which turns Fit to screen off for this song), columns, Fit to screen, Lyrics only and Show notes.
 struct DisplaySheet: View {
     let songID: String
+    /// The key the chart shows, which with the capo and Lyrics only names the view a drawing belongs to.
+    let key: String
     /// The size the chart draws at, which stops short of the one set here when a word would not fit its column.
     let size: Int
     /// The largest size that keeps every word narrower than its column here.
     let largest: Int
     let lyricsOnly: Bool
+    /// The lineup song a leader may share this view's drawing on (PLS-110); nil for everyone else, and before the lineup is on the server.
+    var shareLineupSongID: String?
     var onClose: () -> Void
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
@@ -67,6 +71,15 @@ struct DisplaySheet: View {
                     PEListRow(title: "Fit to screen") { PESwitch(isOn: Binding(get: { prefs.fit }, set: { v in store.update(songID) { $0.fit = v } }), label: "Fit to screen") }
                     PEListRow(title: "Lyrics only") { PESwitch(isOn: Binding(get: { lyricsOnlyNow }, set: { v in store.update(songID) { $0.lyricsOnly = v } }), label: "Lyrics only") }
                     PEListRow(title: "Show notes") { PESwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes") }
+                    // The leader's drawing in this view goes to everyone on this Sunday's team, who see it under their own ink (PLS-110).
+                    if let shareLineupSongID, let drawn = store.ink(songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow), !drawn.groups.isEmpty {
+                        let title = "Share drawing with the \(store.words.group)"
+                        PEListRow(title: title, subtitle: "Everyone playing \(store.words.thisDate) sees it") {
+                            PESwitch(isOn: Binding(get: { drawn.shared == true },
+                                                   set: { v in store.setInkShared(v, for: songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow, lineupSongID: shareLineupSongID) }),
+                                     label: title)
+                        }
+                    }
                 }
             }
         }

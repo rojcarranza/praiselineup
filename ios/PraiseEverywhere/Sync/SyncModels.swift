@@ -186,6 +186,31 @@ struct SundayDTO: Codable, Hashable {
 
 struct TempoBody: Encodable { var tempo: Int }
 
+/// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): the app's notes are drawings, their body
+/// an `InkLayer` as JSON (`InkLayer.noteBody`). The server keeps a note private to its author; a leader may share one that names a lineup song.
+struct NoteBody: Encodable {
+    var lineupSongID: UUID?
+    var body: String?
+    var shared: Bool?
+}
+
+struct NoteDTO: Codable, Hashable {
+    var id: UUID
+    var songID: UUID
+    var lineupSongID: UUID?
+    /// nil on a tombstone: a note unshared, deleted or moved out of reach, sent with no body so a copy held here leaves.
+    var authorID: UUID?
+    var sectionIndex: Int?
+    var lineIndex: Int?
+    var body: String
+    var shared: Bool
+    var updatedAt: Date?
+    var deletedAt: Date?
+
+    /// Whether this is the server saying the note is gone for the reader.
+    var isGone: Bool { deletedAt != nil || authorID == nil }
+}
+
 struct ReadyDTO: Codable, Hashable {
     var lineupSongID: UUID
     var userID: UUID
@@ -199,6 +224,8 @@ struct ChangesDTO: Decodable {
     var prefs: [PrefDTO]
     var sundays: [SundayDTO]
     var readyMarks: [ReadyDTO]
+    /// Own notes and the ones shared with this person's teams, drawings among them; tombstones for the ones gone.
+    var notes: [NoteDTO]?
     /// A server from before people without the app sends none.
     var people: [PersonDTO]?
 }
@@ -249,6 +276,8 @@ enum OutboxOp: Codable, Hashable {
     case report(String)
     /// A teammate blocked or unblocked, by name.
     case block(String)
+    /// The drawings on a song, sent as song notes, one a layer (PLS-110).
+    case ink(String)
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
