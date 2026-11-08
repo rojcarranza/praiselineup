@@ -147,7 +147,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 
 ## 7. Sign-in and accounts
 
-- Sign in with Apple through AuthenticationServices. The app sends Apple's identity token to `POST /auth/apple`; the server verifies it and returns its own session token, kept in the Keychain.
+- Sign in with Apple through AuthenticationServices. The app sends Apple's identity token, a random nonce (Apple gets its SHA-256 hex) and the authorization code to `POST /auth/apple`; the server checks the nonce, keeps a token from the code to revoke on account deletion, verifies the token and returns its own session token, kept in the Keychain.
 - Email one-time codes come with Android (backend spec section 9). Sign in with Apple is enough for iPhone and iPad.
 - Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6). From piece 1, How will you play? offers Just me with no sign-in, a band, a church team, or join; only starting or joining a group (or buying Plus) signs in and asks the age (section 22).
 - Delete my account calls `DELETE /me`, then clears the local store and the Keychain (App Store rule 5.1.1(v), source 7).

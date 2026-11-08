@@ -25,7 +25,7 @@ enum GroupKind: String, Codable, Hashable {
     }
 }
 
-struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String? }
+struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String?; var nonce: String?; var authorizationCode: String? }
 struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String? }
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
 /// `showStarterSongs` is the Starter songs switch kept with the sign-in; nil from a server that does not send it yet.
