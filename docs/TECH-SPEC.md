@@ -290,6 +290,7 @@ English and Dutch. `ios/PraiseEverywhere/Localizable.xcstrings` holds the app's 
 | SyncStore | Outbox order, conflict prompt, offline reads, against the backend run locally with Postgres in Docker | Before each TestFlight |
 | Data races | The app target builds in Swift 6 language mode, so the compiler refuses a data race it can see. The unit-test and UI-test targets still build in Swift 5 mode and move one at a time (next: the unit tests, whose `SyncStub` route closures run off the main actor and trap under Swift 6). The nightly run adds `ios/Tools/tsan_unit_tests.sh`, the unit tests under the Thread Sanitizer, and the backend's `scripts/test-tsan.sh` | Every change (compiler); nightly (Thread Sanitizer) |
 | UI tests | Stage mode with networking off; onboarding with an invite code | Before each TestFlight |
+| Speed baselines | Launch time, peak memory in stage mode, and stage opening time (`PerformanceUITests`, five runs each) against `ios/Tools/speed_baseline.json` (allowed slowdowns: launch +25%, memory +15%, stage opening +30%); re-save the baseline after intentional performance changes | Nightly |
 | Manual | Two accounts in one church; a Bluetooth pedal; a real Sunday at the owner's church | Each release |
 
 ---

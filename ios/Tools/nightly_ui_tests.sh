@@ -1,5 +1,5 @@
 #!/bin/sh
-# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan]... [--no-post]
+# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post]
 #
 # Builds the app and its UI tests once, then runs, one after the other and each on its own clone of a simulator:
 #   1. every UI suite on an iPhone 18 Pro,
@@ -7,7 +7,11 @@
 #   3. the live sync tests (SyncLiveTests) on an iPhone clone,
 #   4. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's,
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), and
-#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh).
+#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
+#   7. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
+#      iPhone clone, and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
+#      --save-speed-baseline runs only this stage and writes that file from the result (commit it); do it on a quiet Mac, after a change
+#      that moves a speed on purpose.
 # Stages 2 to 4 and the UI suites run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
 # port, a throwaway database), never the shared test server. FirstRunUITests, which has the shared test server's address built in,
 # is left out of the UI suites until it takes the local server's.
@@ -38,13 +42,15 @@ mode=main
 ref=origin/main
 only=""
 post=1
+save_baseline=
 while [ $# -gt 0 ]; do
   case $1 in
     --here) mode=here; shift ;;
     --ref) mode=ref; ref=$2; shift 2 ;;
     --only) only="$only $2"; shift 2 ;;
+    --save-speed-baseline) save_baseline=1; only=" speed"; shift ;;
     --no-post) post=0; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan]... [--no-post]" >&2; exit 2 ;;
+    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post]" >&2; exit 2 ;;
   esac
 done
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
@@ -253,13 +259,30 @@ else
   # --- The UI suites on an iPhone and an iPad ---
   if wanted phones; then
     log "UI suites on an iPhone 18 Pro"
-    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests"
+    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
     record "UI suites, iPhone 18 Pro" "$run/ui-iphone.xcresult" "$run/ui-iphone.log" 0
   fi
   if wanted ipad; then
     log "UI suites on an iPad Pro 11-inch"
-    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests"
+    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
     record "UI suites, iPad Pro 11-inch" "$run/ui-ipad.xcresult" "$run/ui-ipad.log" 0
+  fi
+
+  # --- Speed: launch, memory and stage opening against the saved baseline, on an iPhone clone of its own ---
+  if wanted speed; then
+    log "speed on an iPhone 18 Pro"
+    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseEverywhereUITests/PerformanceUITests
+    if [ -n "$save_baseline" ]; then
+      if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$run/speed.xcresult" "$repo/ios/Tools/speed_baseline.json"; then
+        log "saved ios/Tools/speed_baseline.json in $repo; commit it"
+        printf 'Speed baseline saved\tpassed\t1\t0\t0\t\n' >> "$rows"
+      else
+        printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log\n' >> "$rows"
+      fi
+    else
+      python3 -I "$here/speed_baseline.py" check "$run/speed.xcresult" "$src/ios/Tools/speed_baseline.json" "$status_of_last" >> "$rows"
+      tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
+    fi
   fi
 
   # --- The live sync tests: a leader and a member through the real sync engine against the local server ---

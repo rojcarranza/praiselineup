@@ -1,0 +1,17 @@
+{
+  "Launch time": {
+    "median": 3.9344,
+    "unit": "s",
+    "allowedSlowdownPercent": 25
+  },
+  "Peak memory in stage mode": {
+    "median": 70109.728,
+    "unit": "kB",
+    "allowedSlowdownPercent": 15
+  },
+  "Stage opening": {
+    "median": 1.8694,
+    "unit": "s",
+    "allowedSlowdownPercent": 30
+  }
+}
