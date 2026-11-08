@@ -1,0 +1,70 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tuner listens to your instrument to show the note it hears. Nothing is recorded or sent anywhere."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stemfunctie luistert naar je instrument om de noot te tonen die ze hoort. Er wordt niets opgenomen of verstuurd."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan a chord sheet uses the camera to read a paper chord sheet into a song. The pictures are read on this phone and never kept or sent anywhere."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoordenblad scannen gebruikt de camera om een papieren akkoordenblad in een nummer om te zetten. De foto's worden op deze telefoon gelezen en nooit bewaard of verstuurd."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Skillfully adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Skillfully zet de zondagen waarop je speelt in je agenda en houdt ze bij als het rooster verandert. Je andere afspraken worden nooit gelezen."
+          }
+        }
+      }
+    },
+    "NSAppleMusicUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Skillfully plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Skillfully speelt de opname van het nummer dat je oefent af vanuit je eigen Apple Music, zodat je kunt nadoen hoe het wordt gespeeld of gezongen. Je bibliotheek wordt nooit gelezen of gewijzigd."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

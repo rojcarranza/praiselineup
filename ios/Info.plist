@@ -84,6 +84,14 @@
 				<string>praiseeverywhere-spotify</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.rojcarranza.praiseeverywhere.stage</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>playskillfully</string>
+			</array>
+		</dict>
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

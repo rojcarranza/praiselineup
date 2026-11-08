@@ -35,10 +35,10 @@ struct PEBanner<Action: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let title {
                     // The announcement title reads in the text colour: warning-soft-text on warning-soft is 4.2:1, under WCAG AA.
-                    Text(title).font(PEFont.sans(600, 15, relativeTo: .subheadline))
+                    peLocalized(title).font(PEFont.sans(600, 15, relativeTo: .subheadline))
                         .foregroundStyle(tone == .offline || tone == .unscheduled || tone == .announcement ? PEColor.textPrimary : t.fg)
                 }
-                if let message { Text(message).peText(.subhead) }
+                if let message { peLocalized(message).peText(.subhead) }
                 action()
             }
             .frame(maxWidth: .infinity, alignment: .leading)

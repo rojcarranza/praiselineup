@@ -136,7 +136,7 @@ struct SongEditorScreen: View {
                 if !unreadable.isEmpty {
                     PECard {
                         VStack(alignment: .leading, spacing: PESpace.s2) {
-                            Text("\(unreadable.count) line\(unreadable.count == 1 ? "" : "s") the app could not read as chords").peText(.footnote, color: PEColor.warning)
+                            Text("\(unreadable.count) lines the app could not read as chords").peText(.footnote, color: PEColor.warning)
                             ForEach(Array(unreadable.enumerated()), id: \.offset) { _, line in Text(line).font(PEText.mono.font).foregroundStyle(PEColor.textPrimary) }
                         }
                     }
@@ -246,7 +246,7 @@ struct SongEditorScreen: View {
                         HStack(spacing: PESpace.s4) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(revision.date.formatted(date: .abbreviated, time: .shortened)).peText(.body)
-                                Text("\(revision.song.chart.sections.count) section\(revision.song.chart.sections.count == 1 ? "" : "s") · key of \(revision.song.key) · \(revision.song.bpm) BPM")
+                                Text("\(revision.song.chart.sections.count) sections · key of \(revision.song.key) · \(revision.song.bpm) BPM")
                                     .peText(.footnote, color: PEColor.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

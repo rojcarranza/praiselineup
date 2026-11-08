@@ -14,7 +14,7 @@ struct PEListGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let header {
-                Text(header).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
+                peLocalized(header).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                     .padding(.horizontal, PESpace.s6).accessibilityAddTraits(.isHeader)
             }
             VStack(spacing: 0) {
@@ -34,7 +34,7 @@ struct PEListGroup<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: PERadius.lg, style: .continuous))
             .peShadow(.xs)
             if let footer {
-                Text(footer).peText(.footnote, color: PEColor.textSecondary).padding(.horizontal, PESpace.s6)
+                peLocalized(footer).peText(.footnote, color: PEColor.textSecondary).padding(.horizontal, PESpace.s6)
             }
         }
         .padding(.horizontal, inset ? PELayout.screenMargin : 0)
@@ -64,8 +64,8 @@ struct PEListRow<Trailing: View>: View {
     var body: some View {
         let row = HStack(spacing: PESpace.s5) {
             let words = VStack(alignment: .leading, spacing: 2) {
-                Text(title).peText(.body, color: destructive ? PEColor.danger : PEColor.textPrimary)
-                if let subtitle { Text(subtitle).peText(.subhead, color: PEColor.textSecondary) }
+                peLocalized(title).peText(.body, color: destructive ? PEColor.danger : PEColor.textPrimary)
+                if let subtitle { peLocalized(subtitle).peText(.subhead, color: PEColor.textSecondary) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let look {
@@ -86,7 +86,7 @@ struct PEListRow<Trailing: View>: View {
             } else {
                 words
             }
-            if let detail { Text(detail).peText(.body, color: PEColor.textSecondary) }
+            if let detail { peLocalized(detail).peText(.body, color: PEColor.textSecondary) }
             trailing()
             switch accessory {
             case .chevron: PEIcon(name: "chevron-right", size: 18, color: PEColor.textTertiary)

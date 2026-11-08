@@ -160,7 +160,7 @@ struct CombineScreen: View {
     }
 
     @ViewBuilder private var orderList: some View {
-        PEListGroup(header: "Order · \(picks.count) section\(picks.count == 1 ? "" : "s")", inset: false) {
+        PEListGroup(header: String(localized: "Order · \(picks.count) sections"), inset: false) {
             ForEach(pickRows) { item in
                 let i = item.id
                 let pick = item.pick

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA0000000000000000000201 /* PlaySkillfullyWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000204 /* PlaySkillfullyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000101 /* SpotifyiOS in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000102 /* SpotifyiOS */; };
 /* End PBXBuildFile section */
 
@@ -25,7 +26,28 @@
 			remoteGlobalIDString = AA0000000000000000000010;
 			remoteInfo = PraiseEverywhere;
 		};
+		AA0000000000000000000202 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000210;
+			remoteInfo = PlaySkillfullyWidget;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000203 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA0000000000000000000201 /* PlaySkillfullyWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		AA0000000000000000000002 /* PraiseEverywhere.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PraiseEverywhere.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -33,12 +55,17 @@
 		AA0000000000000000000004 /* PraiseEverywhereUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PraiseEverywhereUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000000000000000000103 /* Spotify.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Spotify.xcconfig; sourceTree = "<group>"; };
+		AA0000000000000000000204 /* PlaySkillfullyWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlaySkillfullyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000205 /* WidgetInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WidgetInfo.plist; sourceTree = "<group>"; };
+		AA0000000000000000000206 /* PlaySkillfullyWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PlaySkillfullyWidget.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AA0000000000000000000006 /* PraiseEverywhere */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseEverywhere; sourceTree = "<group>"; };
 		AA0000000000000000000007 /* PraiseEverywhereTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseEverywhereTests; sourceTree = "<group>"; };
 		AA0000000000000000000008 /* PraiseEverywhereUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseEverywhereUITests; sourceTree = "<group>"; };
+		AA0000000000000000000207 /* PlaySkillfullyWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PlaySkillfullyWidget; sourceTree = "<group>"; };
+		AA0000000000000000000208 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -64,6 +91,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000212 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -79,8 +113,12 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000005 /* Info.plist */,
+				AA0000000000000000000205 /* WidgetInfo.plist */,
+				AA0000000000000000000206 /* PlaySkillfullyWidget.entitlements */,
 				AA0000000000000000000104 /* Config */,
 				AA0000000000000000000006 /* PraiseEverywhere */,
+				AA0000000000000000000207 /* PlaySkillfullyWidget */,
+				AA0000000000000000000208 /* Shared */,
 				AA0000000000000000000007 /* PraiseEverywhereTests */,
 				AA0000000000000000000008 /* PraiseEverywhereUITests */,
 				AA000000000000000000000A /* Products */,
@@ -93,6 +131,7 @@
 				AA0000000000000000000002 /* PraiseEverywhere.app */,
 				AA0000000000000000000003 /* PraiseEverywhereTests.xctest */,
 				AA0000000000000000000004 /* PraiseEverywhereUITests.xctest */,
+				AA0000000000000000000204 /* PlaySkillfullyWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -107,13 +146,16 @@
 				AA0000000000000000000012 /* Sources */,
 				AA0000000000000000000011 /* Frameworks */,
 				AA0000000000000000000013 /* Resources */,
+				AA0000000000000000000203 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AA0000000000000000000217 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000006 /* PraiseEverywhere */,
+				AA0000000000000000000208 /* Shared */,
 			);
 			name = PraiseEverywhere;
 			packageProductDependencies = (
@@ -165,6 +207,27 @@
 			productReference = AA0000000000000000000004;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		AA0000000000000000000210 /* PlaySkillfullyWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000214;
+			buildPhases = (
+				AA0000000000000000000211 /* Sources */,
+				AA0000000000000000000212 /* Frameworks */,
+				AA0000000000000000000213 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000207 /* PlaySkillfullyWidget */,
+				AA0000000000000000000208 /* Shared */,
+			);
+			name = PlaySkillfullyWidget;
+			productName = PlaySkillfullyWidget;
+			productReference = AA0000000000000000000204;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -176,6 +239,9 @@
 				LastUpgradeCheck = 2710;
 				TargetAttributes = {
 					AA0000000000000000000010 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					AA0000000000000000000210 = {
 						CreatedOnToolsVersion = 27.1;
 					};
 					AA0000000000000000000020 = {
@@ -194,6 +260,7 @@
 			knownRegions = (
 				en,
 				Base,
+				nl,
 			);
 			mainGroup = AA0000000000000000000009;
 			packageReferences = (
@@ -206,6 +273,7 @@
 				AA0000000000000000000010 /* PraiseEverywhere */,
 				AA0000000000000000000020 /* PraiseEverywhereTests */,
 				AA0000000000000000000030 /* PraiseEverywhereUITests */,
+				AA0000000000000000000210 /* PlaySkillfullyWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -226,6 +294,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA0000000000000000000033 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000213 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -256,6 +331,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000211 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -268,6 +350,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000000000000000000010 /* PraiseEverywhere */;
 			targetProxy = AA0000000000000000000042 /* PBXContainerItemProxy */;
+		};
+		AA0000000000000000000217 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000210 /* PlaySkillfullyWidget */;
+			targetProxy = AA0000000000000000000202 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -413,6 +500,44 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000215 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = WidgetInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "This Sunday";
+				CODE_SIGN_ENTITLEMENTS = PlaySkillfullyWidget.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000216 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiseeverywhere.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = WidgetInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "This Sunday";
+				CODE_SIGN_ENTITLEMENTS = PlaySkillfullyWidget.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -448,6 +573,15 @@
 			buildConfigurations = (
 				AA0000000000000000000077 /* Debug */,
 				AA0000000000000000000078 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000214 /* Build configuration list for PBXNativeTarget "PlaySkillfullyWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000215 /* Debug */,
+				AA0000000000000000000216 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

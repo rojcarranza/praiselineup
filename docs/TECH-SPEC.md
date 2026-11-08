@@ -219,8 +219,14 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Leaving stage mode takes a deliberate gesture, so a bumped screen never exits (PRD section 7.3).
 - **Focus filter:** a `SetFocusFilterIntent` named "Stage" (named "Worship" until PRD round 10). When the person's Stage Focus is on, the app opens to stage mode and hides feed badges. Apps cannot turn a Focus on (source 4).
 - **One-time guided setup:** a screen walks the person through a Shortcuts personal automation, "When Play Skillfully is opened, set the Stage Focus on" (Inference: uses the standard Shortcuts app trigger and Set Focus action).
+- **Shortcut:** an App Intent, `OpenStageIntent` ("Open stage mode"), is also an App Shortcut, so it shows in Shortcuts, Spotlight, Siri and the Action button with no setup. It opens the app and asks for stage mode; stage mode plays the same songs as the Stage button on This Sunday (the church's lineup, or a Just me player's setlist) and needs no network. A person still on first run has no songs, so the request ends there.
+- **This Sunday widget:** the `PlaySkillfullyWidget` extension (small and medium) shows the date and the lineup's songs with their keys. It reads one file, `this-sunday.json`, in the app group `group.com.rojcarranza.praiseeverywhere`, which the app rewrites whenever This Sunday changes (`ThisSundaySnapshot`, shared by both targets) and then asks WidgetKit to reload. The widget has no sign-in and no network. A tap opens `playskillfully://stage`, which asks for stage mode like the Shortcut. A member sees the songs only once the leader has published the lineup.
 
 ---
+
+## 10a. Languages
+
+English and Dutch. `ios/PraiseEverywhere/Localizable.xcstrings` holds the app's words and `InfoPlist.xcstrings` the permission texts; the widget has its own pair. SwiftUI looks up literal text in the catalog by itself. Words the app passes around as a `String` are either made with `String(localized:)` or handed to a design-system component, which looks the text up with `peLocalizedString`; a name or song title has no entry and shows as it is. Counts use the catalog's plural variations ("%lld songs"), never an "s" glued on in code. English dates keep the British form (`Service.displayLocale`); another language reads dates in the phone's own language. Songs, chord names, section labels and what people typed are never translated. To add a language, add it in the catalog and to `knownRegions`.
 
 ## 11. Notifications and calendar
 
