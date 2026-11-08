@@ -270,7 +270,8 @@ struct SongScreen: View {
             Button("Discard changes", role: .destructive) { finishLeaving() }
             Button("Keep editing", role: .cancel) { leaving = nil }
         } message: {
-            Text("You changed the chart and have not saved.")
+            let msg = edit?.songChanged == true ? "You changed everyone's chart and have not saved." : "You changed the chart and have not saved."
+            Text(msg)
         }
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
@@ -708,7 +709,10 @@ struct SongScreen: View {
     }
 
     private func editStatus(_ edit: ChartEditSession) -> String {
-        if edit.hasChanges { return edit.changeCount == 1 ? "1 change" : "\(edit.changeCount) changes" }
+        if edit.hasChanges {
+            let suffix = edit.songChanged ? " for everyone" : ""
+            return edit.changeCount == 1 ? "1 change\(suffix)" : "\(edit.changeCount) changes\(suffix)"
+        }
         return savedNote ?? "No changes"
     }
 

@@ -168,7 +168,7 @@ final class ChartEditUITests: XCTestCase {
         shot(app, "edit-team-menu")
         app.buttons["Remove chord"].tap()
         XCTAssertTrue(slash.waitForNonExistence(timeout: 5), "the chord was not removed")
-        XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change")
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change for everyone")
 
         // Add a chord here: Dsus4 typed over "falls", which VoiceOver reads with the chord it is under.
         app.staticTexts["falls, under G"].firstMatch.tap()

@@ -299,6 +299,8 @@ final class ChordEditTests: XCTestCase {
         XCTAssertEqual(ChartEditSession.typedWord(" [x]{y}\nz "), "xyz")
         XCTAssertEqual(ChartEditSession.typedWord("[]"), "")
         XCTAssertEqual(ChartEditSession.typedWord("{[sweet]}"), "sweet")
+        XCTAssertEqual(ChartEditSession.typedWord("#x"), "x")
+        XCTAssertEqual(ChartEditSession.typedWord("no#1"), "no#1")
 
         // When editWord is called with a word containing brackets, the cleaned version is used and nothing is injected.
         // A word that becomes empty after cleaning leaves the line unchanged.
@@ -315,6 +317,19 @@ final class ChordEditTests: XCTestCase {
         XCTAssertNotEqual(session.song.chordPro, before, "editing with a non-empty cleaned value changes the line")
         XCTAssertFalse(session.song.chordPro.contains("{[test]}"), "the injected chord notation is not in the result")
         XCTAssertTrue(session.song.chordPro.contains("test"), "the cleaned word is present")
+
+        // Editing the first word of a line that has no chord before it to "#A" leaves the song unchanged and ChordPro still parses it.
+        let amazingSong = Song(id: "test", title: "Test", artist: "Test", key: "D", time: "3/4", bpm: 72, chordPro: """
+        {start_of_verse: Verse 1}
+        A[G]mazing grace, [D]how sweet [C]the [G]sound
+        {end_of_verse}
+        """)
+        var amazingSession = ChartEditSession(song: amazingSong, marks: [], scope: .all)
+        let amazingBefore = amazingSession.song.chordPro
+        amazingSession.editWord(ChartWordTarget(anchor: anchor(0, 0, 0), offset: 0, text: "A"), to: "#A")
+        XCTAssertEqual(amazingSession.song.chordPro, amazingBefore, "editing first word with # leaves the line unchanged")
+        XCTAssertFalse(amazingSession.song.chordPro.contains("#A"), "no comment marker in the result")
+        XCTAssertEqual(ChordPro.parse(amazingSession.song.chordPro).sections.count, ChordPro.parse(amazingBefore).sections.count, "the file still parses with the same sections")
     }
 
     // MARK: Piece 2: marks travel with the song's personal settings

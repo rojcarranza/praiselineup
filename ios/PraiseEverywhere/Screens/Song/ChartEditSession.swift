@@ -192,9 +192,10 @@ struct ChartEditSession: Equatable {
     /// Whether what the person typed is a chord the chart can show.
     static func isChord(_ text: String) -> Bool { typedChord(text) != nil }
 
-    /// A typed word with surrounding whitespace trimmed and every bracket and newline that ChordPro reads as a chord or directive removed (the gate's review of PLS-112's chord editor).
+    /// A typed word with surrounding whitespace trimmed and every bracket and newline that ChordPro reads as a chord or directive removed, and a leading # that would make the line a comment (the gate's review of PLS-112's chord editor).
     static func typedWord(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
-        return trimmed.filter { !("[]{}\n".contains($0)) }
+        let cleaned = trimmed.filter { !("[]{}\n".contains($0)) }
+        return String(cleaned.drop { $0 == "#" })
     }
 }
