@@ -1,0 +1,9 @@
+{
+  "token" : "session-token",
+  "user" : {
+    "ageConfirmed16" : false,
+    "displayName" : "Anna Probe",
+    "id" : "00000000-0000-4000-8000-000000000001",
+    "showStarterSongs" : false
+  }
+}

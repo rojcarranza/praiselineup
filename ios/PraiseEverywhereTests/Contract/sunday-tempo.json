@@ -1,0 +1,17 @@
+{
+  "arrangement" : [
+    "V1",
+    "C"
+  ],
+  "id" : "00000000-0000-4000-8000-000000000012",
+  "key" : "A",
+  "links" : [
+    "https://example.org/a"
+  ],
+  "notes" : "Slow start",
+  "position" : 0,
+  "setIndex" : 0,
+  "songID" : "00000000-0000-4000-8000-000000000010",
+  "tempo" : 90,
+  "timeSignature" : "4/4"
+}
