@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuse a commit from a no-mistakes gate agent. The gate commits the agent's
+# file edits itself after every step passes. An agent only finishes a merge or
+# rebase that the gate started and left for it to resolve.
+# scripts/install-gate-guard.sh copies this file into the gate's hooks folder,
+# where the gate's run worktrees take their hooks from. In a clone with
+# core.hooksPath set to .githooks it allows every commit.
+[ -n "${NO_MISTAKES_GATE:-}" ] || exit 0
+for name in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+  [ -e "$(git rev-parse --git-path "$name")" ] && exit 0
+done
+echo "pre-commit: refusing a commit from a no-mistakes gate agent. Leave your edits in the working tree; the gate commits them after every step passes." >&2
+exit 1

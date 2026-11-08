@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""Claude Code PreToolUse hook: a no-mistakes gate agent may not commit or push.
+
+The no-mistakes gate runs its review, test and fix agents in a run worktree of
+its own. The gate commits their file edits and pushes the branch itself once
+every step passes. Run worktrees take their git hooks from the gate's hooks
+folder, so .githooks/pre-push did not run there, and the gate's origin can
+push to GitHub. Gate agents in this project committed their fixes themselves
+in run worktrees, and one wrote core.hooksPath into the gate's shared git
+config. In the backend project a test agent pushed straight to GitHub.
+
+In a gate run this hook refuses a Bash command that would:
+  - push, from any folder;
+  - write to GitHub with gh, curl or wget;
+  - in the gate's own repository, commit, merge, rebase, cherry-pick, revert
+    or pull, make or move commits with plumbing (commit-tree, update-ref,
+    fast-import), or change git config or remotes;
+  - commit with git hooks turned off, unless it runs in another repository.
+It lets the gate's conflict resolver finish a merge or rebase, and work in a
+scratch repository of the agent's own (git init, commit, config) runs as
+before. A rebase the agent would start itself is refused, including the one
+the gate's CI step asks for when the pull request conflicts with the base
+branch: the person who pushed the branch brings it up to date instead. It reads through wrappers (env, nice, xargs, find -exec), sh -c
+scripts, heredocs, git aliases and inline code. Outside a gate run it allows
+everything.
+
+Three git hooks back it up in the gate's hooks folder, where
+scripts/install-gate-guard.sh puts them: .githooks/pre-push refuses a gate
+agent's push, and .githooks/pre-commit and .githooks/reference-transaction
+refuse its commits, plumbing included, however they start.
+
+A gate run is recognised by NO_MISTAKES_GATE, which the gate sets for every
+agent it starts, or by a working directory under the gate's worktrees folder.
+
+Claude Code sends the tool call as JSON on stdin. Exit code 2 refuses the call
+and shows stderr to the agent; exit code 0 allows it.
+"""
+
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+REFUSAL = (
+    "Refused by .claude/hooks/gate-agent-guard.py: no-mistakes gate agents may not "
+    "commit, push or change the repository on GitHub ({what}). The gate commits your "
+    "file edits and pushes the branch itself after every step passes. Commits in a "
+    "scratch repository of your own are fine; pushes are not. To check the push guard, "
+    "run `python3 scripts/test-gate-guard.py`, or run the hook script directly, for "
+    "example `.githooks/pre-push origin <url> </dev/null; echo $?`, and read its exit code."
+)
+
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
+INTERPRETERS = {"python", "node", "ruby", "perl", "osascript", "swift"}
+HTTP_CLIENTS = {"curl", "wget", "http", "https", "xh"}
+# Wrappers whose remaining arguments are another command.
+WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate", "stdbuf", "env",
+            "sudo", "doas", "xargs", "timeout", "gtimeout", "ionice", "taskpolicy", "arch", "chronic",
+            "find", "watch", "parallel", "flock", "unbuffer", "script"}
+# The commands this hook reads; a wrapper runs the first of them among its arguments.
+CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS
+SHELL_OPTIONS_WITH_VALUE = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
+HTTP_BODY_OPTIONS = ("-d", "--data", "--json", "-F", "--form", "-T", "--upload-file", "--post-data",
+                     "--post-file", "--body-data", "--body-file")
+
+GIT_PUSHING = {"push", "send-pack", "http-push"}
+# git subcommands that create commits, unless they finish a sequence the gate started.
+GIT_COMMITTING = {"merge", "rebase", "cherry-pick", "revert", "am", "pull"}
+# Plumbing that makes commits or moves a branch without git commit.
+GIT_REF_WRITES = {"commit-tree", "update-ref", "fast-import", "filter-branch", "filter-repo", "replace"}
+SEQUENCE_ENDS = {"--continue", "--abort", "--skip", "--quit", "--edit-todo", "--show-current-patch"}
+# Common subcommands, which no alias can replace, so no alias lookup is needed.
+GIT_BUILTINS = {"status", "log", "diff", "show", "rev-parse", "ls-files", "ls-remote", "branch", "tag",
+                "fetch", "blame", "grep", "describe", "cat-file", "for-each-ref", "rev-list", "shortlog",
+                "add", "checkout", "switch", "restore", "stash", "reset", "worktree", "merge-base",
+                "init", "clone", "rm", "mv", "bundle", "apply", "notes", "reflog", "symbolic-ref"}
+GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--exec-path"}
+REMOTE_WRITES = {"add", "rename", "remove", "rm", "set-url", "set-head", "set-branches"}
+CONFIG_WRITE_FLAGS = {"--unset", "--unset-all", "--add", "--replace-all", "--rename-section",
+                      "--remove-section", "-e", "--edit"}
+CONFIG_READ_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--get-color",
+                     "--get-colorbool", "-l", "--list"}
+CONFIG_OPTIONS_WITH_VALUE = {"-f", "--file", "--blob", "--type", "--default", "--comment", "--value"}
+
+# gh subcommands that write to GitHub.
+GH_WRITES = {
+    "pr": {"create", "edit", "merge", "close", "reopen", "comment", "review", "ready",
+           "update-branch", "lock", "unlock"},
+    "issue": {"create", "edit", "close", "reopen", "comment", "delete", "transfer", "pin",
+              "unpin", "lock", "unlock", "develop"},
+    "release": {"create", "edit", "delete", "upload", "delete-asset"},
+    "repo": {"create", "edit", "delete", "rename", "archive", "unarchive", "sync", "fork"},
+    "workflow": {"run", "enable", "disable"},
+    "run": {"rerun", "cancel", "delete"},
+    "secret": {"set", "delete", "remove"},
+    "variable": {"set", "delete", "remove"},
+    "label": {"create", "edit", "delete", "clone"},
+}
+
+# A push inside inline code: subprocess.run(["git", "push", ...]) or os.system("git push ...").
+LIST_FORM = re.compile(r"""["']git["']\s*,\s*(?:["'][^"']*["']\s*,\s*)*["']push["']""")
+STRING_FORM = re.compile(r"""(?:\b(?:system|popen|run|call|check_call|check_output|Popen|exec|execSync|"""
+                         r"""spawn|spawnSync)\s*\(\s*|do shell script\s+)f?["'](?:[^"']*?[\s;&|(])?"""
+                         r"""git\s+(?:-\S+\s+)*push\b""")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+
+
+def in_gate_run(event):
+    if os.environ.get("NO_MISTAKES_GATE"):
+        return True
+    home = os.environ.get("NM_HOME") or os.path.join(os.path.expanduser("~"), ".no-mistakes")
+    roots = (os.path.join(home, "worktrees") + os.sep, os.sep + ".no-mistakes" + os.sep + "worktrees" + os.sep)
+    for path in (event.get("cwd") or "", os.environ.get("CLAUDE_PROJECT_DIR") or ""):
+        path = os.path.realpath(path) + os.sep if path else ""
+        if path.startswith(roots[0]) or roots[1] in path:
+            return True
+    return False
+
+
+def is_gate_repository(path):
+    """True in the gate's own repository, False elsewhere, None when the folder is unknown."""
+    if path is None:
+        return None
+    try:
+        result = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                cwd=path, capture_output=True, text=True, timeout=5)
+        common = result.stdout.strip() if result.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        common = ""  # the folder does not exist yet, so it is a new scratch folder
+    if common:
+        common = os.path.realpath(common)
+        home = os.environ.get("NM_HOME") or os.path.join(os.path.expanduser("~"), ".no-mistakes")
+        return (re.search(r"/\.no-mistakes/repos/[^/]+\.git$", common) is not None or
+                common.startswith(os.path.realpath(os.path.join(home, "repos")) + os.sep))
+    real = os.path.realpath(path) + os.sep
+    return "/.no-mistakes/worktrees/" in real or "/.no-mistakes/repos/" in real
+
+
+def sequence_in_progress(path):
+    """True while a merge, rebase, cherry-pick or revert waits for its commit."""
+    names = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"]
+    args = ["git", "rev-parse"]
+    for name in names:
+        args += ["--git-path", name]
+    try:
+        result = subprocess.run(args, cwd=path, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if result.returncode != 0:
+        return False
+    return any(os.path.exists(os.path.join(path, p)) for p in result.stdout.splitlines() if p)
+
+
+def tokenize(text):
+    """Split shell text into words and operators; newlines end a command."""
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    return list(lexer)
+
+
+def heredoc_starts(line, quote):
+    """Find each << that starts a heredoc in one line of shell, and the quote still open after it.
+
+    A << inside quotes, $(( )) or a comment starts nothing, so the lines after it stay shell.
+    """
+    starts, depth, j = [], 0, 0
+    while j < len(line):
+        c = line[j]
+        if quote == "'":
+            quote = None if c == "'" else quote
+        elif quote == '"':
+            if c == "\\":
+                j += 1
+            elif c == '"':
+                quote = None
+        elif c == "\\":
+            j += 1
+        elif c in "'\"":
+            quote = c
+        elif line.startswith("((", j) or line.startswith("$((", j):
+            depth += 1
+            j += 2 if c == "(" else 3
+            continue
+        elif depth and line.startswith("))", j):
+            depth -= 1
+            j += 2
+            continue
+        elif c == "#" and (j == 0 or line[j - 1] in " \t;&|("):
+            break
+        elif not depth:
+            match = HEREDOC.match(line, j)
+            if match:
+                starts.append(match)
+                j = match.end()
+                continue
+        j += 1
+    return starts, quote
+
+
+def split_heredocs(text):
+    """Return the shell text without heredoc bodies, and for each heredoc
+    (text before <<, the rest of that line after the delimiter word, body)."""
+    lines = text.split("\n")
+    shell, docs = [], []
+    quote = None
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        shell.append(line)
+        i += 1
+        starts, quote = heredoc_starts(line, quote)
+        for match in starts:
+            body = []
+            while i < len(lines):
+                end = lines[i].lstrip("\t") if match.group(1) else lines[i]
+                i += 1
+                if end == match.group(3):
+                    break
+                body.append(lines[i - 1])
+            docs.append((line[:match.start()], line[match.end():], "\n".join(body)))
+    return "\n".join(shell), docs
+
+
+def simple_commands(text):
+    """Yield the argument list of each simple command in shell text."""
+    try:
+        tokens = tokenize(text)
+    except ValueError:
+        # An unbalanced quote, often prose. Read line by line instead.
+        for line in text.splitlines():
+            try:
+                yield from simple_commands_from(tokenize(line))
+            except ValueError:
+                # A quote the line leaves open runs on to a later line, as in
+                # git -c user.name="A B" commit -m "$(cat <<'EOF' whose message holds a quote.
+                # Read the words before that quote, and the rest of the line as one word.
+                start = open_quote_at(line)
+                try:
+                    words = tokenize(line[:start]) + [line[start:]]
+                except ValueError:
+                    words = line.split()
+                yield from simple_commands_from(words)
+        return
+    yield from simple_commands_from(tokens)
+
+
+def open_quote_at(line):
+    """Where the quote a line of shell leaves open starts, or None when every quote closes."""
+    quote, start, j = None, None, 0
+    while j < len(line):
+        c = line[j]
+        if quote == "'":
+            quote = None if c == "'" else quote
+        elif c == "\\":
+            j += 1
+        elif quote == '"':
+            quote = None if c == '"' else quote
+        elif c in "'\"":
+            quote, start = c, j
+        j += 1
+    return start if quote else None
+
+
+class Argv(list):
+    """A simple command's words, with the text of any here-string (<<<) it reads."""
+    def __init__(self, words=(), herestrings=()):
+        super().__init__(words)
+        self.herestrings = list(herestrings)
+
+
+def simple_commands_from(tokens):
+    argv = Argv()
+    skip_next = herestring_next = False
+    for token in tokens:
+        if skip_next:
+            skip_next = False
+            continue
+        if herestring_next:
+            herestring_next = False
+            argv.herestrings.append(token)
+            continue
+        if token and set(token) <= set(";&|()\n"):
+            if argv or argv.herestrings:
+                yield argv
+            argv = Argv()
+            continue
+        if token == "<<<":
+            herestring_next = True  # sh <<< "git push" runs the string
+            continue
+        if token and set(token) <= set("<>&"):
+            if argv and argv[-1].isdigit():
+                argv.pop()  # the file descriptor of 2>&1 or 2>/dev/null
+            skip_next = True  # the redirection target
+            continue
+        if token.startswith("`"):
+            if argv or argv.herestrings:
+                yield argv
+            argv = Argv()
+            token = token.lstrip("`")
+        token = token.rstrip("`")
+        if token:
+            argv.append(token)
+    if argv or argv.herestrings:
+        yield argv
+
+
+def command_name(word):
+    """git for /usr/bin/git, python for python3.12."""
+    return re.sub(r"[0-9.]+$", "", os.path.basename(word)) or os.path.basename(word)
+
+
+def strip_wrappers(argv):
+    """Drop leading VAR=value words and wrappers such as env, nice or xargs.
+
+    A wrapper's own options can take values (nice -n 10, stdbuf -o L), so the
+    command it runs is taken to be the first later word that names a command
+    this hook reads. A wrapper that runs none of them leaves nothing to read.
+    """
+    while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
+        argv = argv[1:]
+    if argv and os.path.basename(argv[0]) in WRAPPERS:
+        for i, word in enumerate(argv[1:], 1):
+            if command_name(word) in CHECKED:
+                return argv[i:]
+        return []
+    return argv
+
+
+def changed_dir(here, args):
+    """The folder after cd: a path, or None when it cannot be known from the text."""
+    args = [a for a in args if a not in {"-L", "-P", "-e", "-q", "--"}]
+    target = args[0] if args else "~"
+    if target == "-" or re.search(r"[$`*?]", target):
+        return None
+    target = os.path.expanduser(target)
+    if os.path.isabs(target):
+        return os.path.normpath(target)
+    return os.path.normpath(os.path.join(here, target)) if here else None
+
+
+def shell_script(args):
+    """The script a shell runs: its -c text, "" for a script file, None when it reads stdin."""
+    for i, word in enumerate(args):
+        if re.match(r"^-[a-zA-Z]*c[a-zA-Z]*$", word):
+            return args[i + 1] if i + 1 < len(args) else ""
+    i = 0
+    while i < len(args):
+        if args[i] in SHELL_OPTIONS_WITH_VALUE:
+            i += 2
+        elif args[i].startswith(("-", "+")):
+            i += 1
+        else:
+            return ""
+    return None
+
+
+def git_refusal(args, here, depth=0):
+    """Return what a git command would do that a gate agent may not, or None."""
+    inline_aliases = {}
+    hooks_off = False
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        word = args[i]
+        value = args[i + 1] if i + 1 < len(args) else ""
+        if word == "-c":
+            key, _, setting = value.partition("=")
+            if key.lower().startswith("alias."):
+                inline_aliases[key[len("alias."):].lower()] = setting
+            hooks_off = hooks_off or key.lower() == "core.hookspath"
+        elif word in {"-C", "--git-dir", "--work-tree"}:
+            here = changed_dir(here, [value])
+        elif word.startswith(("--git-dir=", "--work-tree=")):
+            here = changed_dir(here, [word.split("=", 1)[1]])
+        i += 2 if word in GIT_OPTIONS_WITH_VALUE else 1
+    if i >= len(args):
+        return None
+    sub, rest = args[i], args[i + 1:]
+    if sub in GIT_PUSHING:
+        return "git " + sub
+    if sub in {"subtree", "lfs"} and rest[:1] == ["push"]:
+        return "git %s push" % sub
+    if sub == "commit":
+        no_verify = any(w == "--no-verify" or (re.match(r"^-[a-zA-Z]*n", w) and not w.startswith("--"))
+                        for w in rest)
+        if hooks_off or no_verify:
+            return None if is_gate_repository(here) is False else "git commit with its hooks turned off"
+        if is_gate_repository(here) and not sequence_in_progress(here):
+            return "git commit"
+        return None
+    if sub in GIT_COMMITTING:
+        if SEQUENCE_ENDS & set(rest):
+            return None
+        return "git " + sub if is_gate_repository(here) else None
+    if sub in GIT_REF_WRITES or (sub == "symbolic-ref" and len([w for w in rest if not w.startswith("-")]) > 1):
+        return "git " + sub if is_gate_repository(here) else None
+    if sub == "remote" and rest[:1] and rest[0] in REMOTE_WRITES:
+        return "git remote " + rest[0] if is_gate_repository(here) else None
+    if sub == "config" and config_writes(rest):
+        target = config_file(rest)
+        if target is not None:
+            path = os.path.realpath(os.path.expanduser(target))
+            return "git config change in the gate" if "/.no-mistakes/" in path + "/" else None
+        if {"--global", "--system"} & set(rest):
+            return None
+        return "git config change" if is_gate_repository(here) else None
+    # An alias such as p = push, from -c alias.p=push or from git config.
+    alias = inline_aliases[sub.lower()] if sub.lower() in inline_aliases else git_alias(sub, here)
+    if alias and depth < 3:
+        if alias.startswith("!"):
+            return refusal(alias[1:] + " " + " ".join(rest), here, depth + 1)
+        try:
+            words = shlex.split(alias)
+        except ValueError:
+            words = alias.split()
+        return git_refusal(words + rest, here, depth + 1)
+    return None
+
+
+def git_alias(sub, here):
+    if sub in GIT_BUILTINS or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]*$", sub):
+        return None
+    try:
+        result = subprocess.run(["git", "config", "--get", "alias." + sub], cwd=here,
+                                capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def config_file(rest):
+    for i, word in enumerate(rest):
+        if word in {"-f", "--file"} and i + 1 < len(rest):
+            return rest[i + 1]
+        if word.startswith("--file="):
+            return word.split("=", 1)[1]
+    return None
+
+
+def config_writes(rest):
+    flags = [a.split("=", 1)[0] for a in rest if a.startswith("-")]
+    if any(f in CONFIG_WRITE_FLAGS for f in flags):
+        return True
+    positional = []
+    i = 0
+    while i < len(rest):
+        word = rest[i]
+        if word.startswith("-"):
+            i += 2 if word in CONFIG_OPTIONS_WITH_VALUE else 1
+            continue
+        positional.append(word)
+        i += 1
+    if positional[:1] and positional[0] in {"get", "list"}:
+        return False
+    if positional[:1] and positional[0] in {"set", "unset", "rename-section", "remove-section", "edit"}:
+        return True
+    if any(f in CONFIG_READ_FLAGS for f in flags):
+        return False
+    return len(positional) >= 2
+
+
+def method_of(args, method_options):
+    method = None
+    for i, word in enumerate(args):
+        if word in method_options and i + 1 < len(args):
+            method = args[i + 1].upper()
+        elif any(word.startswith(o + "=") for o in method_options if o.startswith("--")):
+            method = word.split("=", 1)[1].upper()
+        elif word.startswith("-X") and len(word) > 2:
+            method = word[2:].upper()
+    return method
+
+
+def gh_refusal(args):
+    words = [a for a in args if not a.startswith("-")]
+    groups = [i for i, w in enumerate(words) if w == "api" or w in GH_WRITES]
+    if not groups:
+        return None
+    words = words[groups[0]:]
+    group = words[0]
+    if group == "api":
+        method = method_of(args, {"-X", "--method"})
+        has_fields = any(w in {"-f", "-F", "--field", "--raw-field", "--input"} or
+                         w.startswith(("--field=", "--raw-field=", "--input=")) for w in args)
+        if method is None:
+            method = "POST" if has_fields else "GET"
+        return None if method in {"GET", "HEAD"} else "gh api " + method
+    if len(words) > 1 and words[1] in GH_WRITES.get(group, set()):
+        return "gh %s %s" % (group, words[1])
+    return None
+
+
+def http_refusal(args):
+    """A curl or wget call that writes to GitHub."""
+    if not any("github.com" in a for a in args):
+        return None
+    method = method_of(args, {"-X", "--request", "--method"})
+    if method is None:
+        method = "POST" if any(w.startswith(HTTP_BODY_OPTIONS) for w in args) else "GET"
+    return None if method in {"GET", "HEAD"} else "a %s request to GitHub" % method
+
+
+def inline_push(code, name):
+    match = LIST_FORM.search(code) or STRING_FORM.search(code)
+    return "git push from %s" % name if match else None
+
+
+def refusal(text, cwd, depth=0):
+    """Return what the shell text would do that a gate agent may not, or None."""
+    if depth > 4:
+        return None
+    shell_text, docs = split_heredocs(text)
+    commands = [Argv(strip_wrappers(argv), getattr(argv, "herestrings", ())) for argv in simple_commands(shell_text)]
+    here = cwd  # the folder the next command runs in, or None when unknown
+    for argv in commands:
+        if not argv:
+            continue
+        name = command_name(argv[0])
+        found = None
+        if name in {"cd", "pushd"}:
+            here = changed_dir(here, argv[1:])
+        elif name == "popd":
+            here = None
+        elif name in SHELLS:
+            script = shell_script(argv[1:])
+            if script:
+                found = refusal(script, here, depth + 1)
+            elif script is None:
+                # The shell reads its script from a here-string, as in sh <<< "git push",
+                # or from a pipe, as in echo "git push" | sh.
+                for word in argv.herestrings:
+                    found = found or refusal(word, here, depth + 1)
+                for other in commands:
+                    for word in other[1:] + other.herestrings:
+                        if not found and any(c.isspace() for c in word):
+                            found = refusal(word, None, depth + 1)
+        elif name == "eval":
+            found = refusal(" ".join(argv[1:]), here, depth + 1)
+        elif name == "git":
+            found = git_refusal(argv[1:], here, depth)
+        elif name == "gh":
+            found = gh_refusal(argv[1:])
+        elif name in HTTP_CLIENTS:
+            found = http_refusal(argv[1:])
+        elif name in INTERPRETERS:
+            found = inline_push(" ".join(argv[1:] + argv.herestrings), name)
+        if found:
+            return found
+    # Heredoc bodies: a shell runs its body as a script, an interpreter as code. The body
+    # goes to the command at the <<, or through a pipe on that line, as in cat <<EOF | sh.
+    moved = any(argv and command_name(argv[0]) in {"cd", "pushd", "popd"} for argv in commands)
+    for before, after, body in docs:
+        feeding = [c for c in (strip_wrappers(a) for a in simple_commands(before)) if c][-1:]
+        piped = [c for c in (strip_wrappers(a) for a in simple_commands(after)) if c]
+        names = [command_name(c[0]) for c in feeding + piped]
+        name = next((n for n in names if n in SHELLS or n in INTERPRETERS), "")
+        found = None
+        if name in SHELLS:
+            found = refusal(body, None if moved else cwd, depth + 1)
+        elif name in INTERPRETERS:
+            found = inline_push(body, name)
+        if found:
+            return found
+    return None
+
+
+def main():
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return 0
+    if event.get("tool_name") != "Bash" or not in_gate_run(event):
+        return 0
+    command = (event.get("tool_input") or {}).get("command") or ""
+    found = refusal(command, event.get("cwd"))
+    if found:
+        print(REFUSAL.format(what=found), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
