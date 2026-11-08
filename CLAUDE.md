@@ -26,6 +26,7 @@ UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or o
 Unit tests prove the model and the rules. They do not show a screen. Run the UI suite that covers the screen you changed, and take the pictures from it, when a change:
 
 - alters a page's layout, text size behaviour, navigation or the stage view: run its suite, and `StageModeUITests` for stage mode, on the iPhone 18 Pro. Add the iPad Pro 11 for the suites `ios/README.md` lists for it, and the iPhone Duo too when stage mode's layout changes;
+- changes Edit chart, its menus or a person's chord marks: run `ChartEditUITests`;
 - changes a sign-in, invite or onboarding flow: run `FirstRunUITests` or `WelcomeSignInUITests`;
 - changes the accessibility of a page: run `AccessibilityAuditTests`.
 

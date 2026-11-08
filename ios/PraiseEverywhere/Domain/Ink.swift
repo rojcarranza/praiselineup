@@ -149,6 +149,20 @@ extension ChurchStore {
         (state.sharedInk?[songID] ?? []).filter { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
     }
 
+    /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
+    /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
+    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int]) {
+        guard var layers = state.ink?[songID], !map.isEmpty else { return }
+        for l in layers.indices {
+            layers[l].groups = layers[l].groups.map { group in
+                guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
+                var g = group; g.anchor.segment = to; return g
+            }
+        }
+        mutate { $0.ink?[songID] = layers }
+        queueInk(songID)
+    }
+
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
     func otherInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
         ((state.ink?[songID] ?? []) + (state.sharedInk?[songID] ?? []))
@@ -236,7 +250,49 @@ extension ChurchStore {
 
 extension Array where Element == ChartSectionModel {
     /// The chart's sections with repeats folded away, each remembering its place in the song for the ink on it.
-    var anchoredToChart: [ChartSectionModel] {
-        collapsingRepeats.enumerated().map { index, section in var s = section; s.origin = index; return s }
+    var anchoredToChart: [ChartSectionModel] { anchoredToChart(collapsing: true) }
+
+    /// With `collapsing` false every section keeps its lines, for the chart editor, where each chord has to be in reach; the places stay the same.
+    func anchoredToChart(collapsing: Bool) -> [ChartSectionModel] {
+        (collapsing ? collapsingRepeats : self).enumerated().map { index, section in var s = section; s.origin = index; return s }
+    }
+}
+
+// MARK: Chord marks (PLS-112)
+
+extension ChurchStore {
+    /// This person's marks on a song, in the song's own key.
+    func marks(_ songID: String) -> [ChordMark] { prefs(songID).marks ?? [] }
+
+    /// Saves the marks; they go with the song's prefs to this person's other devices.
+    func setMarks(_ marks: [ChordMark], for songID: String) {
+        update(songID) { $0.marks = marks.isEmpty ? nil : marks }
+    }
+
+    /// The marks for a chart of the song as `song` shows it: a Sunday's lineup key moves them as it moved the chart.
+    func shownMarks(for song: Song) -> [ChordMark] {
+        let marks = marks(song.id)
+        guard !marks.isEmpty, let master = self.song(song.id) else { return marks }
+        return ChordMarks.transposed(marks, from: master.key, to: song.key)
+    }
+
+    /// Finds the marks' chords again after the team changed the chart, and keeps one line about any the change took away. `name` spells a
+    /// chord as this person's chart does.
+    func reconcileMarks(_ songID: String, name: (String) -> String = { $0 }) {
+        let marks = marks(songID)
+        guard !marks.isEmpty, let song = song(songID) else { return }
+        let (kept, dropped) = ChordMarks.reconcile(marks, with: song.chart.sections)
+        guard kept != marks || !dropped.isEmpty else { return }
+        let notice = ChordMarks.notice(for: dropped, name: name)
+        update(songID) { p in
+            p.marks = kept.isEmpty ? nil : kept
+            if let notice { p.markNotice = notice }
+        }
+    }
+
+    /// The notice was read.
+    func clearMarkNotice(_ songID: String) {
+        guard state.prefs[songID]?.markNotice != nil else { return }
+        mutate { $0.prefs[songID]?.markNotice = nil }
     }
 }

@@ -71,15 +71,18 @@ extension ChurchStore {
     func revisions(of songID: String) -> [SongRevision] { (state.revisions?[songID] ?? []).sorted { $0.date > $1.date } }
 
     /// Saves a song from the editor and keeps the version saved as a revision (the last ten).
-    func saveEdited(_ song: Song, at date: Date = .now) {
+    @discardableResult func saveEdited(_ song: Song, at date: Date = .now) -> Int {
+        var number = 0
         mutate { state in
             var all = state.revisions ?? [:]
             var mine = all[song.id] ?? []
-            mine.append(SongRevision(date: date, song: song))
+            number = (mine.compactMap(\.number).max() ?? mine.count) + 1
+            mine.append(SongRevision(date: date, song: song, number: number))
             all[song.id] = Array(mine.suffix(10))
             state.revisions = all
         }
         add(song)
+        return number
     }
 
     /// An id for a new typed song: the CCLI number when there is one, else the title, made unique against the library.

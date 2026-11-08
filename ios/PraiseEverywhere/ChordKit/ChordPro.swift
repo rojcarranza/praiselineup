@@ -6,6 +6,10 @@ struct ChartSegmentModel: Hashable {
     /// The chord as written in the file ("G7"), nil for text before the first chord.
     var chord: String?
     var text: String
+    /// This person's own mark on the chord (PLS-112), set when the chart is drawn for them; never written back to ChordPro.
+    var mark: ChordMarkKind?
+
+    init(chord: String?, text: String, mark: ChordMarkKind? = nil) { self.chord = chord; self.text = text; self.mark = mark }
 }
 
 struct ChartLineModel: Hashable {
@@ -25,15 +29,107 @@ struct ChartLineModel: Hashable {
     /// D over the last. Without chords (lyrics only) a chord mark still cuts its word, but a piece with nothing to draw is left out.
     func pieces(showingChords: Bool) -> [ChartLinePiece] {
         var pieces: [ChartLinePiece] = []
+        var offset = 0
         for (index, segment) in segments.enumerated() {
             var chord = showingChords ? segment.chord : nil
-            for word in Self.words(of: segment.text) where chord != nil || !word.isEmpty {
-                let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
-                pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index))
-                chord = nil
+            var mark = showingChords ? segment.mark : nil
+            for word in Self.words(of: segment.text) {
+                if chord != nil || !word.isEmpty {
+                    let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
+                    pieces.append(ChartLinePiece(chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index, offset: offset, mark: mark))
+                }
+                chord = nil; mark = nil
+                offset += word.count
             }
         }
         return pieces
+    }
+
+    // MARK: Editing (PLS-112)
+
+    /// The line as words and the chords at their places: the chord over "mazing" in "A[G]mazing" sits at offset 1.
+    var chordPlaces: [(offset: Int, chord: String)] {
+        var places: [(Int, String)] = []
+        var offset = 0
+        for segment in segments {
+            if let chord = segment.chord { places.append((offset, chord)) }
+            offset += segment.text.count
+        }
+        return places
+    }
+
+    /// A line from its words and the chords at their places, the same way the parser reads "A[G]mazing [G7]grace".
+    init(lyrics: String, chords: [(offset: Int, chord: String)], note: String? = nil) {
+        // Two chords at one place ("[G][C]word") keep their order.
+        let sorted = chords.enumerated().sorted { ($0.element.offset, $0.offset) < ($1.element.offset, $1.offset) }.map(\.element)
+        var segments: [ChartSegmentModel] = []
+        let chars = Array(lyrics)
+        var start = 0
+        var chord: String?
+        for place in sorted {
+            let at = min(max(place.offset, 0), chars.count)
+            if chord != nil || at > start || (segments.isEmpty && at > 0) { segments.append(ChartSegmentModel(chord: chord, text: String(chars[start..<at]))) }
+            chord = place.chord; start = at
+        }
+        if chord != nil || start < chars.count || segments.isEmpty { segments.append(ChartSegmentModel(chord: chord, text: String(chars[start...]))) }
+        self.init(segments: segments, note: note)
+    }
+
+    /// The same line with the chord at `offset` replaced by `chord`; nil takes the chord away and its words join the chord before them.
+    /// Two chords at one place ("[G][C]word") are told apart by the segment the tapped one is written on.
+    func settingChord(at offset: Int, segment: Int? = nil, to chord: String?) -> ChartLineModel {
+        var places: [(offset: Int, chord: String, segment: Int)] = []
+        var currentOffset = 0
+        for (index, segment_) in segments.enumerated() {
+            if let chord_ = segment_.chord { places.append((currentOffset, chord_, index)) }
+            currentOffset += segment_.text.count
+        }
+        if let hit = places.firstIndex(where: { $0.offset == offset && (segment == nil || $0.segment == segment) }) {
+            if let chord { places[hit].chord = chord } else { places.remove(at: hit) }
+        } else if let chord {
+            places.append((offset, chord, 0))
+        }
+        return ChartLineModel(lyrics: lyrics, chords: places.map { ($0.offset, $0.chord) }, note: note)
+    }
+
+    /// The chord at `from` moved to `to`, in place of any chord already there.
+    /// Two chords at one place ("[G][C]word") are told apart by the segment the tapped one is written on.
+    func movingChord(from: Int, segment: Int? = nil, to: Int) -> ChartLineModel {
+        var places: [(offset: Int, chord: String, segment: Int)] = []
+        var currentOffset = 0
+        for (index, segment_) in segments.enumerated() {
+            if let chord_ = segment_.chord { places.append((currentOffset, chord_, index)) }
+            currentOffset += segment_.text.count
+        }
+        guard let hit = places.firstIndex(where: { $0.offset == from && (segment == nil || $0.segment == segment) }) else { return self }
+        let chord = places[hit].chord
+        return settingChord(at: from, segment: segment, to: nil).settingChord(at: to, to: chord)
+    }
+
+    /// The word at `offset` (up to its trailing spaces) replaced by `word`; chords after it keep their words.
+    func replacingWord(at offset: Int, length: Int, with word: String) -> ChartLineModel {
+        let chars = Array(lyrics)
+        guard offset >= 0, offset + length <= chars.count else { return self }
+        let new = String(chars[..<offset]) + word + String(chars[(offset + length)...])
+        let shift = word.count - length
+        let places = chordPlaces.map { ($0.offset > offset ? $0.offset + shift : $0.offset, $0.chord) }
+        return ChartLineModel(lyrics: new, chords: places, note: note)
+    }
+
+    /// Where each segment of `old` is in this line: the segment whose words start at the same place, else the one those words now fall in.
+    /// Ink and marks addressed by segment follow their words through a chord added, moved or taken away (PLS-112).
+    func segmentMap(from old: ChartLineModel) -> [Int: Int] {
+        func starts(_ line: ChartLineModel) -> [Int] {
+            var starts: [Int] = [], offset = 0
+            for segment in line.segments { starts.append(offset); offset += segment.text.count }
+            return starts
+        }
+        let mine = starts(self), theirs = starts(old)
+        var map: [Int: Int] = [:]
+        for (index, start) in theirs.enumerated() {
+            map[index] = mine.lastIndex { $0 <= start } ?? 0
+        }
+        return map
     }
 
     /// "Lord God Al" as "Lord ", "God " and "Al": spaces stay with the word before them. An empty text is one empty word, for a chord to sit over.
@@ -58,6 +154,10 @@ struct ChartLinePiece: Hashable {
     var startsWord: Bool
     /// The segment of the line this piece is cut from, which ink on the chart attaches to.
     var segment = 0
+    /// Where the piece starts in the line's words, counted in characters.
+    var offset = 0
+    /// This person's mark on the piece's chord, if any.
+    var mark: ChordMarkKind?
 }
 
 struct ChartSectionModel: Hashable {
@@ -149,14 +249,20 @@ enum ChordPro {
         return segments
     }
 
-    static func parse(_ text: String) -> ChordProSong {
+    static func parse(_ text: String) -> ChordProSong { parseWithSources(text).song }
+
+    /// The song, and for each chart line the line of `text` it was read from (`sources[section][line]`), so an edit made on the
+    /// chart can change that one line of the file and leave every other line as it was typed (PLS-112).
+    static func parseWithSources(_ text: String) -> (song: ChordProSong, sources: [[Int]]) {
         var song = ChordProSong()
+        var sources: [[Int]] = []
         var current: ChartSectionModel?
+        var currentSources: [Int] = []
         var explicit = false
 
         func close() {
-            if let s = current, !s.lines.isEmpty || s.repeatOf != nil || s.label != nil { song.sections.append(s) }
-            current = nil; explicit = false
+            if let s = current, !s.lines.isEmpty || s.repeatOf != nil || s.label != nil { song.sections.append(s); sources.append(currentSources) }
+            current = nil; currentSources = []; explicit = false
         }
         func open(_ label: String?) { close(); current = ChartSectionModel(label: label); explicit = true }
         func attachNote(_ note: String) {
@@ -164,7 +270,7 @@ enum ChordPro {
             if current!.lines.isEmpty { current!.note = note } else { current!.lines[current!.lines.count - 1].note = note }
         }
 
-        for raw in text.components(separatedBy: .newlines) {
+        for (index, raw) in text.components(separatedBy: .newlines).enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty { if !explicit { close() }; continue }
             if line.hasPrefix("#") { continue }
@@ -177,7 +283,7 @@ enum ChordPro {
                 if name == "comment" || name == "c" || name == "ci" || name == "cb" || name == "comment_italic" || name == "comment_box" {
                     if let arg { attachNote(arg) }; continue
                 }
-                if name == "chorus" { close(); song.sections.append(ChartSectionModel(repeatOf: arg ?? "Chorus")); continue }
+                if name == "chorus" { close(); song.sections.append(ChartSectionModel(repeatOf: arg ?? "Chorus")); sources.append([]); continue }
                 if let kind = sectionShortNames[name] { open(arg ?? kind.capitalized); continue }
                 if name.hasPrefix("start_of_") { open(arg ?? String(name.dropFirst(9)).capitalized); continue }
                 if sectionEnds.contains(name) || name.hasPrefix("end_of_") { close(); continue }
@@ -185,9 +291,26 @@ enum ChordPro {
             }
             if current == nil { current = ChartSectionModel() }
             current!.lines.append(ChartLineModel(line))
+            currentSources.append(index)
         }
         close()
-        return song
+        return (song, sources)
+    }
+
+    /// `text` with the chart line at `section`, `line` written as `newLine` and nothing else changed: the directives, comments, blank lines
+    /// and the other lines stay as typed, keeping their line endings as they were.
+    static func replacingLine(in text: String, section: Int, line: Int, with newLine: ChartLineModel) -> String {
+        let (_, sources) = parseWithSources(text)
+        guard sources.indices.contains(section), sources[section].indices.contains(line) else { return text }
+        var raws = text.components(separatedBy: .newlines)
+        let index = sources[section][line]
+        guard raws.indices.contains(index) else { return text }
+        let indent = raws[index].prefix { $0.isWhitespace }
+        raws[index] = indent + newLine.chordPro
+        let separators = text.unicodeScalars.filter { CharacterSet.newlines.contains($0) }.map { String($0) }
+        var out = ""
+        for (i, raw) in raws.enumerated() { out += raw; if i < separators.count { out += separators[i] } }
+        return out
     }
 
     /// Writes a song back out as ChordPro, with notes as comments.
@@ -227,13 +350,19 @@ enum ChordPro {
             var l = line
             l.segments = line.segments.map { seg in
                 var s = seg
-                if let c = seg.chord, let bass = Chord.bassOnly(c) { s.chord = "/" + t.apply(bass).name(ascii: true) }
-                else if let c = seg.chord, let chord = Chord.parse(c) { s.chord = chord.transposed(t).name(ascii: true) }
+                if let c = seg.chord { s.chord = transposed(chord: c, by: t) }
                 return s
             }
             return l
         }
         return copy
+    }
+
+    /// One written chord moved, in ASCII ChordPro spelling; text that is not a chord ("N.C.") stays as it is.
+    static func transposed(chord: String, by t: Transposition) -> String {
+        if let bass = Chord.bassOnly(chord) { return "/" + t.apply(bass).name(ascii: true) }
+        if let parsed = Chord.parse(chord) { return parsed.transposed(t).name(ascii: true) }
+        return chord
     }
 }
 

@@ -414,7 +414,7 @@ final class LineupServerChurchUITests: XCTestCase {
         XCTAssertEqual(remote(session).tempos.values.first, 72, "the first save has the tempo as first typed")
 
         // The phone has given up on that save. The leader edits the song, then the next try is answered at once.
-        app.buttons["Edit song"].tap()
+        app.openTextEditor()
         raiseTheTempoAndSave(app)
         wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
         shoot("edit-1-edited-after-phone-gave-up")
@@ -552,7 +552,7 @@ final class LineupServerChurchUITests: XCTestCase {
             (api("GET", "churches/\(server.church)/songs/\(server.songs.keys.first ?? "")/prefs", token: session).1 as? [String: Any])?["lyricsOnly"] as? Bool == true
         }
 
-        app.buttons["Edit song"].tap()
+        app.openTextEditor()
         raiseTheTempoAndSave(app)
         wait(app.staticTexts["John Newton · 3/4 · 73 BPM"], 15, "the edit shows on the chart")
         shoot("chart-2-edited")
@@ -578,7 +578,7 @@ final class LineupServerChurchUITests: XCTestCase {
         try hold(Self.longEnoughToOpenAScreen)
         app.buttons["Save"].tap()
         wait(app.buttons["Key, G"], 15, "the new song's chart opens")
-        app.buttons["Edit song"].tap()
+        app.openTextEditor()
         wait(app.textViews["chart-editor"], 15, "the song editor opens")
         XCTAssertTrue(remote(session).songs.isEmpty, "the editor opened after the first save reached the server")
 

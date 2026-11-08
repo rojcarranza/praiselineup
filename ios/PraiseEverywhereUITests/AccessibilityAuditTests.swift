@@ -8,7 +8,7 @@ final class AccessibilityAuditTests: XCTestCase {
     // and stage mode (sunday, schedule, stage; stage-drums is stage mode as a drummer); piece 4 the Team feed, schedule segment and
     // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join); piece 6 the song
     // editor and the lineup editor (song-editor, lineup-editor).
-    private static let routes = ["sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "combine", "song-editor", "tools",
+    private static let routes = ["sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "song-edit", "combine", "song-editor", "tools",
                                  "tools-tuner", "tools-player", "team", "team-schedule", "team-members", "settings", "notifications", "welcome", "join", "gallery",
                                  "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
                                  "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed"]
@@ -81,7 +81,8 @@ final class AccessibilityAuditTests: XCTestCase {
     private func launch(route: String, extra: [String] = [], reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         let part = route == "stage-drums" ? "Drums" : "Chords"
-        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route] + (reset ? ["-peResetStore"] : []) + ["-myPart", part, "-smallestTextSize", "14", "-showStarterSongs", "1"] + extra
+        // `song-edit` is Amazing Grace's chart open for editing (PLS-112, done when: "the accessibility audit passes in edit mode").
+        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route == "song-edit" ? "song-grace" : route] + (reset ? ["-peResetStore"] : []) + ["-myPart", part, "-smallestTextSize", "14", "-showStarterSongs", "1"] + extra
         app.launch()
         return app
     }
@@ -91,10 +92,12 @@ final class AccessibilityAuditTests: XCTestCase {
         continueAfterFailure = true
         for route in Self.routes {
             // The player shows the demo recording; the tuner shows the design's reading instead of asking for the microphone.
-            let state = ["tools-player": "audio=demo", "tools-tuner": "tuner=demo"][route]
+            let state = ["tools-player": "audio=demo", "tools-tuner": "tuner=demo", "song-edit": "edit=me"][route]
             let app = launch(route: route, extra: state.map { ["-peState", $0] } ?? [])
             // A song chart fits itself after its first layout; audit the settled page, not the one before the fit.
-            if route.hasPrefix("song-") {
+            if route == "song-edit" {
+                XCTAssertTrue(app.staticTexts["chord G7"].firstMatch.waitForExistence(timeout: 10), "\(route) did not open the chart for editing")
+            } else if route.hasPrefix("song-") {
                 XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Key, '")).firstMatch.waitForExistence(timeout: 10), "\(route) did not show its dock")
             }
             if route == "combine" { XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "combine did not show its Save button") }

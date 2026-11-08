@@ -59,7 +59,7 @@ final class RotatedPadUITests: XCTestCase {
         XCTAssertTrue(segment.waitForExistence(timeout: 5), "the chart shows no G7")
         let segmentHeight = segment.frame.height
 
-        app.buttons["Edit song"].tap()
+        app.openTextEditor()
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 15), "the song editor did not open")
         app.buttons["Save"].tap()

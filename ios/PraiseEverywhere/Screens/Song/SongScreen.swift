@@ -3,9 +3,20 @@ import UIKit
 
 enum SongSheet: Identifiable, Hashable {
     case key, capo, display, listen, sound, chord(String)
+    /// Edit chart (PLS-112): a chord's menu, a word's menu, the chord picker, the word editor and the saved versions.
+    case chordMenu(ChartChordTarget), wordMenu(ChartWordTarget), pickChord(ChartChordPick), editWord(ChartWordTarget), versions
     var id: String {
-        switch self { case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .chord(let c): "chord-\(c)" }
+        switch self {
+        case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .chord(let c): "chord-\(c)"
+        case .chordMenu(let t): "chord-menu-\(t.anchor.id)"
+        case .wordMenu(let w): "word-menu-\(w.anchor.id)-\(w.offset)"
+        case .pickChord(let p): "pick-\(p.id)"
+        case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
+        case .versions: "versions"
+        }
     }
+    /// The sheets with a text field leave room for the keyboard.
+    var takesTyping: Bool { if case .pickChord = self { true } else if case .editWord = self { true } else { false } }
 }
 
 /// The song chart (PRD 7.3): title, badges, the fitted chart, Mark ready (opened from This Sunday only), and the five-button dock with its sheets.
@@ -24,6 +35,13 @@ struct SongScreen: View {
     @State private var sheet: SongSheet?
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State private var drawing = false
+    /// Edit chart (PLS-112): the draft while the chart is edited by tapping, nil while it is read.
+    @State private var edit: ChartEditSession?
+    /// Done, or Edit as text, with unsaved changes: Save, Discard changes or Keep editing.
+    @State private var leaving: EditLeave?
+    @State private var textEditorShown = false
+    /// What the last Save kept, read beside Save until the next change.
+    @State private var savedNote: String?
     @State private var chartArea: CGSize = .zero
     @State private var headerHeight: CGFloat = 0
     @State private var layout = ChartLayout(size: 18, pages: [[[]]])
@@ -42,6 +60,8 @@ struct SongScreen: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let metronome = MetronomeEngine.shared
+
+    private enum EditLeave { case done, text }
 
     /// Height of the Mark ready row under the chart, kept out of the fitted area.
     private static let readyBlock: CGFloat = 76
@@ -74,21 +94,25 @@ struct SongScreen: View {
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
+        var marks: [ChordMark], editing: Bool
     }
 
     private var wide: Bool { sizeClass == .regular }
     private var margin: CGFloat { wide ? 32 : 20 }
 
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
-        FitInputs(songID: song.id, chordPro: song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
-                  smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide)
+                  smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song), editing: edit != nil)
     }
 
-    private func lyricsOnly(_ prefs: SongPrefs) -> Bool { prefs.lyricsOnly ?? (settings.myPart != .chords) }
+    /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
+    private func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
 
+    /// Spells the chords for the key this person plays in. Editing, the chart drawn is the team's song in its own key, whatever Sunday's lineup
+    /// transposes it to, and the display still moves it to the person's key.
     private func display(_ song: Song, _ prefs: SongPrefs) -> ChordDisplay {
-        ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo)
+        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo)
     }
 
     private func refit(_ song: Song, _ prefs: SongPrefs) {
@@ -101,11 +125,13 @@ struct SongScreen: View {
         let height = chartArea.height - headerHeight - 12
         let smallest = CGFloat(settings.smallestTextSize)
         // Too little room to fit anything (the drummer's panel on an iPhone): scroll at the smallest size instead of paging.
-        let fit = prefs.fit && height >= Self.minimumFitHeight
-        let fixed = prefs.fit ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
+        // Editing, the chart scrolls in one column at the person's size, like a document, so every chord stays in reach.
+        let editing = edit != nil
+        let fit = prefs.fit && height >= Self.minimumFitHeight && !editing
+        let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup ? Self.readyBlock : 0, pageInset: Self.pageDots,
-                               maxColumns: 3, linesStayWhole: true)
+        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup && !editing ? Self.readyBlock : 0,
+                               pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
         largestSize = fitter.largestWholeSize(from: ChartFitter.largestSize, smallest: smallest, columns: prefs.columns, in: area)
     }
@@ -118,6 +144,8 @@ struct SongScreen: View {
         let playing = metronome.isPlaying
         let floats = playing && !voiceOver
         let bpm = Binding<Int>(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) })
+        // The team's song as saved: a change to it finds this person's marks their chords again (PLS-112).
+        let master = store.song(song.id) ?? song
         // A GeometryReader's size is the room inside the safe area, whether the chart scrolls under the dock or is paged above it.
         GeometryReader { geo in
             VStack(spacing: 0) {
@@ -139,6 +167,9 @@ struct SongScreen: View {
         .background(PEColor.surfaceCard)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
+                if let edit {
+                    editBar(song, edit)
+                } else {
                 ListenStrip(song: song) { sheet = .listen }
                 if part == .drums && floats {
                     // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
@@ -158,6 +189,7 @@ struct SongScreen: View {
                     if playing && !floats { metronomeBar(song, prefs, bpm: bpm) }
                     dock(song, prefs)
                 }
+                }
             }
             .frame(maxWidth: wide ? 500 : .infinity)
             .padding(.horizontal, wide ? 0 : 12)
@@ -167,8 +199,11 @@ struct SongScreen: View {
         // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
         .ignoresSafeArea(.keyboard)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(edit == nil ? "" : "Edit chart")
+        // Editing, the way out is Done, which asks about unsaved changes.
+        .navigationBarBackButtonHidden(edit != nil)
         .toolbar {
-            if let focus {
+            if let focus, edit == nil {
                 ToolbarItem(placement: .topBarLeading) {
                     PEIconButton(icon: focus.wrappedValue ? "minimize-2" : "maximize-2", variant: .secondary, size: 34,
                                  label: focus.wrappedValue ? "Show setlist" : "Full screen chart") { withAnimation(PEMotion.easeOut) { focus.wrappedValue.toggle() } }
@@ -176,7 +211,7 @@ struct SongScreen: View {
                 .sharedBackgroundVisibility(.hidden) // the design's plain circle, not a circle inside the bar's glass
             }
             // A song of my own can be given to a group I lead: the group gets its own copy (PRD L).
-            if song.own == true, !store.groupsToAddTo.isEmpty {
+            if song.own == true, !store.groupsToAddTo.isEmpty, edit == nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         ForEach(store.groupsToAddTo) { group in
@@ -190,41 +225,64 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            // Draw: ink on the chart, kept on this device. Apple Pencil draws at once; this button lets a finger draw too.
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { drawing.toggle() } label: {
-                    PEIcon(name: drawing ? "check" : "pen-tool", size: 17, color: drawing ? PEColor.textOnAccent : PEColor.textPrimary).frame(width: 34, height: 34)
-                        .background(drawing ? PEColor.accent : PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
-                }
-                .accessibilityLabel(drawing ? "Done drawing" : "Draw").accessibilityIdentifier("song-draw")
-            }
-            .sharedBackgroundVisibility(.hidden)
-            // Listen: the song in Spotify, for everyone (PLS-64).
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { sheet = .listen } label: {
-                    PEIcon(name: "headphones", size: 17, color: PEColor.textPrimary).frame(width: 34, height: 34)
-                        .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
-                }
-                .accessibilityLabel("Listen").accessibilityIdentifier("song-listen")
-            }
-            .sharedBackgroundVisibility(.hidden)
-            // The leader edits a church song in the song editor (piece 6); the starter hymns stay as charted.
-            if store.isLeader && !song.starter {
+            if edit == nil {
+                // Draw: ink on the chart, kept on this device. Apple Pencil draws at once; this button lets a finger draw too.
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: LibraryRoute.songEditor(song.id)) {
+                    Button { drawing.toggle() } label: {
+                        PEIcon(name: drawing ? "check" : "pen-tool", size: 17, color: drawing ? PEColor.textOnAccent : PEColor.textPrimary).frame(width: 34, height: 34)
+                            .background(drawing ? PEColor.accent : PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                    }
+                    .accessibilityLabel(drawing ? "Done drawing" : "Draw").accessibilityIdentifier("song-draw")
+                }
+                .sharedBackgroundVisibility(.hidden)
+                // Listen: the song in Spotify, for everyone (PLS-64).
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { sheet = .listen } label: {
+                        PEIcon(name: "headphones", size: 17, color: PEColor.textPrimary).frame(width: 34, height: 34)
+                            .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
+                    }
+                    .accessibilityLabel("Listen").accessibilityIdentifier("song-listen")
+                }
+                .sharedBackgroundVisibility(.hidden)
+                // Edit chart (PLS-112): everyone marks chords on their own chart by tapping; a leader also changes the team's chart here, or
+                // in the text editor one tap further.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { startEditing(song) } label: {
                         PEIcon(name: "pencil", size: 17, color: PEColor.textPrimary).frame(width: 34, height: 34)
                             .background(PEColor.surfaceSunken, in: Circle()).frame(minWidth: PELayout.hitMin, minHeight: PELayout.hitMin)
                     }
-                    .accessibilityLabel("Edit song")
+                    .accessibilityLabel("Edit chart").accessibilityIdentifier("song-edit")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PEButton(title: "Done", size: .sm) { leave(.done) }.fixedSize().accessibilityIdentifier("edit-done")
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .sound ? .medium : sheet == .listen ? .large : .auto) { item in sheetView(item, song: song, prefs: prefs) }
+        // A sheet that takes typing is full height, so it stands still when the keyboard comes up under its field.
+        .peSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .sound ? .medium : sheet == .listen || sheet == .versions || sheet?.takesTyping == true ? .large : .auto,
+                 takesTyping: sheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
+        // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
+        .alert("Save your changes?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } })) {
+            Button("Save") { save(song); finishLeaving() }
+            Button("Discard changes", role: .destructive) { finishLeaving() }
+            Button("Keep editing", role: .cancel) { leaving = nil }
+        } message: {
+            let msg = edit?.songChanged == true ? "You changed everyone's chart and have not saved." : "You changed the chart and have not saved."
+            Text(msg)
+        }
+        // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
+        .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
+        // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
+        .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
+        // A closed menu leaves its chord unlit.
+        .onChange(of: sheet) { _, new in if new == nil, edit?.selected != nil { withEdit { $0.selected = nil } } }
         .onAppear { applyLaunchState(song, prefs) }
-        .onDisappear { drawing = false; if metronome.isPlaying { metronome.stop() } }
+        .onDisappear { drawing = false; if metronome.isPlaying { metronome.stop() }; store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }
@@ -294,6 +352,21 @@ struct SongScreen: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let edit {
+                VStack(alignment: .leading, spacing: 8) {
+                    if canEditTeam(edit.song) {
+                        PESegmentedControl(ChartEditSession.Scope.allCases.map(\.rawValue),
+                                           selection: Binding(get: { edit.scope.rawValue }, set: { v in withEdit { $0.scope = ChartEditSession.Scope(rawValue: v) ?? .me } }))
+                            .accessibilityIdentifier("edit-scope")
+                    }
+                    Text(editHint(edit)).peText(.footnote, color: PEColor.textSecondary).accessibilityIdentifier("edit-hint")
+                }
+                .padding(.top, 6).padding(.bottom, 4)
+            } else if let notice = prefs.markNotice {
+                // The team changed a chord this person had marked: said once, here, until dismissed or the page is left.
+                PEBanner(tone: .info, icon: "info", message: notice, onClose: { store.clearMarkNotice(song.id) })
+                    .padding(.vertical, 6).accessibilityIdentifier("mark-notice")
+            }
             if settings.myPart == .drums, let note = song.stageNote {
                 Text(note).font(PEFont.sans(500, 14, relativeTo: .subheadline)).foregroundStyle(PEColor.note)
                     .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
@@ -308,14 +381,22 @@ struct SongScreen: View {
     /// The Show notes switch hides drawings with the typed notes; Draw brings them up to draw on.
     private func inkShown(_ prefs: SongPrefs) -> Bool { prefs.showNotes || drawing }
 
-    /// A later section that repeats an earlier one in full is drawn once and then reads "Chorus again", as in stage mode.
-    private func sections(_ song: Song) -> [ChartSectionModel] { song.chart.sections.anchoredToChart }
+    /// The chart as this person sees it: the song with their marks on it (PLS-112), and a later section that repeats an earlier one in full
+    /// drawn once and then reading "Chorus again", as in stage mode. Editing, the draft of the team's song with the draft marks, a hidden
+    /// chord standing as a ghost, and every repeat written out so each chord is in reach.
+    private func sections(_ song: Song) -> [ChartSectionModel] {
+        if let edit { return ChordMarks.apply(edit.marks, to: edit.sections, editing: true).anchoredToChart(collapsing: false) }
+        return ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false).anchoredToChart
+    }
 
     private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
-        PEChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
-                     size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
-                     footer: credits && inLineup ? AnyView(readyRow(song)) : nil,
-                     onChordTap: { sheet = .chord($0) }, beatsPerBar: song.beatsPerBar, reportsInkFrames: true)
+        let editing = edit.map { e in
+            ChartEditing(words: e.scope == .all, selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
+        }
+        return PEChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+                            size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
+                            footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
+                            onChordTap: edit == nil ? { sheet = .chord($0) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
@@ -336,7 +417,7 @@ struct SongScreen: View {
             }
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, shown: inkShown(prefs))
+            .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil, shown: inkShown(prefs))
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
@@ -511,6 +592,8 @@ struct SongScreen: View {
         if state.flag("playing") == true { toggleClick(song, prefs) }
         if state.flag("focus") == true { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focus?.wrappedValue = true } }
         if let p = state.int("page") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { page = p } }
+        // `edit=me` or `edit=all` opens Edit chart in that scope, for tests and pictures.
+        if let scope = state["edit"] { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { startEditing(song, scope: scope == "all" ? .all : .me) } }
         if let s = state["sheet"] {
             let parts = s.split(separator: ":", maxSplits: 1).map(String.init)
             let item: SongSheet? = switch parts[0] {
@@ -544,7 +627,187 @@ struct SongScreen: View {
             MetronomeSoundSheet(onClose: { close(); barTouch += 1 })
         case .chord(let name):
             ChordSheet(name: name, capo: prefs.capo, onClose: close)
+        case .chordMenu(let target):
+            let spell = display(song, prefs)
+            ChordMenuSheet(target: target, shown: spell.name(for: target.chord), teamShown: spell.name(for: target.teamChord), word: wordUnder(target, song), scope: edit?.scope ?? .me,
+                           onHide: { withEdit { $0.setMark(.hide, on: target) }; close() },
+                           onStrike: { withEdit { $0.setMark(.strike, on: target) }; close() },
+                           onPlayAnother: { switchSheet(to: .pickChord(.playAnother(target))) },
+                           onBack: { withEdit { $0.setMark(nil, on: target) }; close() },
+                           onChange: { switchSheet(to: .pickChord(.change(target))) },
+                           onMove: { withEdit { $0.moving = target }; close() },
+                           onRemove: { withEdit { $0.removeChord(target) }; close() },
+                           onClose: close)
+        case .wordMenu(let word):
+            WordMenuSheet(word: word, onAddChord: { switchSheet(to: .pickChord(.add(word))) }, onEditWord: { switchSheet(to: .editWord(word)) }, onClose: close)
+        case .pickChord(let pick):
+            let spell = display(song, prefs)
+            let shown = pick.current.map(spell.name(for:))
+            ChordPickerSheet(pick: pick, shown: shown, suggestions: ChartEditSession.suggestions(for: shown, songChords: (edit?.song ?? song).chart.chords.map(spell.name(for:))),
+                             onPick: { picked($0, for: pick, spell: spell); close() }, onClose: close)
+        case .editWord(let word):
+            WordEditSheet(word: word, onSave: { text in withEdit { $0.editWord(word, to: text) }; close() }, onClose: close)
+        case .versions:
+            VersionsSheet(versions: store.revisions(of: song.id), onRestore: { version in withEdit { $0.restore(version.song) }; close() }, onClose: close)
         }
+    }
+
+    // MARK: Edit chart (PLS-112)
+
+    /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
+    private func canEditTeam(_ song: Song) -> Bool { (store.isLeader || song.own == true) && !song.starter }
+
+    private func startEditing(_ song: Song, scope: ChartEditSession.Scope = .me) {
+        guard let master = store.song(song.id) else { return }
+        drawing = false
+        if metronome.isPlaying { metronome.stop(); barShown = false }
+        savedNote = nil
+        edit = ChartEditSession(song: master, marks: store.marks(master.id), scope: canEditTeam(master) ? scope : .me)
+    }
+
+    /// Changes the draft; a change after a save takes the save's note off the bar.
+    private func withEdit(_ body: (inout ChartEditSession) -> Void) {
+        guard var e = edit else { return }
+        body(&e)
+        if e.hasChanges { savedNote = nil }
+        edit = e
+    }
+
+    private func leave(_ how: EditLeave) {
+        guard let edit else { return }
+        if edit.hasChanges { leaving = how } else { leaving = how; finishLeaving() }
+    }
+
+    private func finishLeaving() {
+        let how = leaving
+        edit = nil; leaving = nil
+        if how == .text { textEditorShown = true }
+    }
+
+    /// Just for me keeps the marks with this person's song settings; For everyone saves the team's song as the text editor does, as a new
+    /// version, and the drawings on an edited line follow their words.
+    private func save(_ song: Song) {
+        guard var e = edit else { return }
+        if e.marksChanged { store.setMarks(e.marks, for: e.song.id) }
+        if e.songChanged, canEditTeam(e.song) {
+            for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
+            let number = store.saveEdited(e.song)
+            savedNote = "Saved as version \(number)"
+        } else if e.marksChanged {
+            savedNote = "Saved your marks"
+        }
+        e.markSaved()
+        edit = e
+    }
+
+    private func editHint(_ edit: ChartEditSession) -> String {
+        if edit.moving != nil { return "Tap the word to move the chord to." }
+        switch edit.scope {
+        case .me: return "Tap a chord to hide it, strike it or play another one. Only your chart changes."
+        case .all: return "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it."
+        }
+    }
+
+    private func editStatus(_ edit: ChartEditSession) -> String {
+        if edit.hasChanges {
+            let suffix = edit.songChanged ? " for everyone" : ""
+            return edit.changeCount == 1 ? "1 change\(suffix)" : "\(edit.changeCount) changes\(suffix)"
+        }
+        return savedNote ?? "No changes"
+    }
+
+    /// Tapped a chord: while one is on the move it goes here; otherwise the chord's menu opens.
+    private func chordTapped(_ target: ChartChordTarget) {
+        guard let e = edit else { return }
+        if let moving = e.moving {
+            withEdit { $0.moveChord(moving, to: ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")) }
+            return
+        }
+        withEdit { $0.selected = target.anchor }
+        sheet = .chordMenu(target)
+    }
+
+    /// Tapped a word, editing for everyone: a chord on the move goes here; otherwise the word's menu opens.
+    private func wordTapped(_ word: ChartWordTarget) {
+        guard let e = edit, e.scope == .all else { return }
+        if let moving = e.moving {
+            withEdit { $0.moveChord(moving, to: word) }
+            return
+        }
+        sheet = .wordMenu(word)
+    }
+
+    /// A chord picked as the chart spells it, written back in the song's own key.
+    private func picked(_ shown: String, for pick: ChartChordPick, spell: ChordDisplay) {
+        let written = ChordPro.transposed(chord: shown, by: spell.transposition.inverse)
+        withEdit { e in
+            switch pick {
+            case .playAnother(let target): e.setMark(.play(written), on: target)
+            case .change(let target): e.changeChord(target, to: written)
+            case .add(let word): e.addChord(written, at: word)
+            }
+        }
+    }
+
+    /// The first word under a chord, for its menu's title.
+    private func wordUnder(_ target: ChartChordTarget, _ song: Song) -> String {
+        let words = ChordMarks.segment(at: target.anchor, in: edit?.sections ?? song.chart.sections).map(ChordMarks.word(of:)) ?? ""
+        return words.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? words
+    }
+
+    /// One sheet closes before the next opens, so the second is not drawn into the first.
+    private func switchSheet(to item: SongSheet) {
+        sheet = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { sheet = item }
+    }
+
+    /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save; editing for everyone, Versions and Edit as text above them.
+    private func editBar(_ song: Song, _ edit: ChartEditSession) -> some View {
+        VStack(spacing: 8) {
+            if edit.scope == .all {
+                HStack(spacing: 8) {
+                    PEButton(title: "Versions", variant: .secondary, icon: "history") { sheet = .versions }
+                    PEButton(title: "Edit as text", variant: .secondary, icon: "type") { leave(.text) }
+                    Spacer()
+                }
+            }
+            HStack(spacing: 2) {
+                EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
+                EditTool(icon: "redo-2", label: "Redo", enabled: edit.canRedo) { withEdit { $0.redo() } }
+                EditTool(icon: "rotate-ccw", label: "Revert", enabled: edit.hasChanges) { withEdit { $0.revert() } }
+                Spacer(minLength: 4)
+                if edit.moving != nil {
+                    PEButton(title: "Cancel move", variant: .plain) { withEdit { $0.moving = nil } }.fixedSize()
+                } else {
+                    Text(editStatus(edit)).peText(.footnote, color: PEColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("edit-status")
+                }
+                PEButton(title: "Save") { save(song) }.disabled(!edit.hasChanges).fixedSize().padding(.leading, 6)
+            }
+            .padding(.horizontal, 6).padding(.vertical, 5)
+            .peGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+}
+
+/// One of the edit bar's tools: an icon over a small label, dimmed while there is nothing for it to do.
+private struct EditTool: View {
+    let icon: String
+    let label: String
+    var enabled = true
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 1) {
+                PEIcon(name: icon, size: 18, color: PEColor.textPrimary)
+                Text(label).font(PEFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(PEColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .frame(minWidth: 50, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(PEPressStyle(dims: false))
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityLabel(label)
     }
 }
 

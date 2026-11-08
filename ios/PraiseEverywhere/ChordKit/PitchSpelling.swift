@@ -76,6 +76,9 @@ struct Transposition: Hashable {
 
     var isIdentity: Bool { letterSteps == 0 && semitones == 0 }
 
+    /// The way back: what this moved up, the inverse moves down again.
+    var inverse: Transposition { Transposition(letterSteps: -letterSteps, semitones: -semitones) }
+
     func apply(_ note: Note) -> Note {
         let letter = note.letter.advanced(by: letterSteps)
         let pitchClass = (note.pitchClass + semitones) % 12
