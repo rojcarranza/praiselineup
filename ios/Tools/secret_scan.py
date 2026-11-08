@@ -185,7 +185,7 @@ def scan_history(rev_range, allowed):
     commit = path = None
     line_no = 0
     in_hunk = False
-    for raw in commits_and_diff(rev_range).splitlines():
+    for raw in commits_and_diff(rev_range).split("\n"):
         if in_hunk and raw[:1] in ("+", "-", " ", "\\"):
             # A line inside a hunk, even one that reads `+++ x` or `--- x`: it is content, never a file header.
             if raw.startswith("+") and path:

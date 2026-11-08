@@ -150,6 +150,13 @@ class SecretScanTests(unittest.TestCase):
         self.commit({"min.js": "var a=1;" * 600 + "token: %s\n" % GITHUB}, "minified")
         self.assertFound(self.scan(), "github-token")
 
+    def test_unicode_line_separator_in_a_line_hides_nothing(self):
+        # str.splitlines would cut the line at U+2028 and form feed and lose the text after it.
+        self.commit({"f.txt": "x\u2028y\x0c token: %s\n" % GITHUB}, "separators")
+        result = self.scan()
+        self.assertFound(result, "github-token")
+        self.assertIn("f.txt:1", result.stdout)
+
     def test_user_git_config_cannot_hide_files(self):
         # diff.noprefix and diff.mnemonicPrefix change the header names; the scan must still read them.
         run("git", "config", "diff.noprefix", "true", cwd=self.repo)
