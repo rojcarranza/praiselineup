@@ -6,11 +6,13 @@ enum ChartChordPick: Hashable {
     case playAnother(ChartChordTarget)
     case change(ChartChordTarget)
     case add(ChartWordTarget)
+    /// A chord this person added, changed to another (PLS-171).
+    case changeAdded(ChartChordTarget)
 
     var title: String {
         switch self {
         case .playAnother: "Play another chord"
-        case .change: "Change chord"
+        case .change, .changeAdded: "Change chord"
         case .add: "Add a chord here"
         }
     }
@@ -18,15 +20,19 @@ enum ChartChordPick: Hashable {
     /// The chord the pick replaces, as written, if any.
     var current: String? {
         switch self {
-        case .playAnother(let t), .change(let t): t.chord
+        case .playAnother(let t), .change(let t), .changeAdded(let t): t.chord
         case .add: nil
         }
     }
+
+    /// The word a chord is added over: the picker offers to fix it.
+    var word: ChartWordTarget? { if case .add(let w) = self { w } else { nil } }
 
     var id: String {
         switch self {
         case .playAnother(let t): "play-\(t.anchor.id)"
         case .change(let t): "change-\(t.anchor.id)"
+        case .changeAdded(let t): "change-added-\(t.anchor.id)-\(t.offset)"
         case .add(let w): "add-\(w.anchor.id)-\(w.offset)"
         }
     }
@@ -53,6 +59,7 @@ struct ChordMenuSheet: View {
     var onChange: () -> Void
     var onMove: () -> Void
     var onRemove: () -> Void
+    var onRemoveAdded: () -> Void
     var onClose: () -> Void
 
     var body: some View {
@@ -60,6 +67,11 @@ struct ChordMenuSheet: View {
             VStack(alignment: .leading, spacing: PESpace.s4) {
                 Text(hint).peText(.subhead, color: PEColor.textSecondary).padding(.horizontal, 4)
                 PEListGroup(inset: false, separatorInset: 58) {
+                    if target.mark == .added {
+                        // A chord this person added is theirs alone, on either side.
+                        PEListRow(icon: "swap", title: "Change chord", action: onChange)
+                        PEListRow(icon: "trash", iconBg: PEColor.danger, title: "Remove chord", destructive: true, action: onRemoveAdded)
+                    } else {
                     switch scope {
                     case .me:
                         if target.mark != .hide { PEListRow(icon: "eye-off", title: "Hide for me", action: onHide) }
@@ -71,6 +83,7 @@ struct ChordMenuSheet: View {
                         PEListRow(icon: "move", title: "Move to another word", action: onMove)
                         PEListRow(icon: "trash", iconBg: PEColor.danger, title: "Remove chord", destructive: true, action: onRemove)
                     }
+                    }
                 }
             }
             .padding(.top, 2)
@@ -78,36 +91,17 @@ struct ChordMenuSheet: View {
     }
 
     private var hint: String {
+        if target.mark == .added { return "Added on your chart. The rest of the team does not see it." }
         switch scope {
         case .me:
             switch target.mark {
-            case .hide: "Hidden on your chart. The rest of the team still sees \(teamShown)."
-            case .strike: "Struck through on your chart. The rest of the team still sees \(teamShown)."
-            case .play: "You play \(shown) here. The rest of the team still sees \(teamShown)."
-            case nil: "Only your chart changes. The rest of the team still sees \(shown)."
+            case .hide: return "Hidden on your chart. The rest of the team still sees \(teamShown)."
+            case .strike: return "Struck through on your chart. The rest of the team still sees \(teamShown)."
+            case .added: return ""
+            case .play: return "You play \(shown) here. The rest of the team still sees \(teamShown)."
+            case nil: return "Only your chart changes. The rest of the team still sees \(shown)."
             }
-        case .all: "Changes everyone's chart when you save."
-        }
-    }
-}
-
-/// The menu of a word tapped while editing for everyone: Add a chord here, or Edit the word.
-struct WordMenuSheet: View {
-    let word: ChartWordTarget
-    var onAddChord: () -> Void
-    var onEditWord: () -> Void
-    var onClose: () -> Void
-
-    var body: some View {
-        PESheetContent(title: "“\(word.word)”", onClose: onClose) {
-            VStack(alignment: .leading, spacing: PESpace.s4) {
-                Text("Add a chord over this word, or fix the word. Saves for everyone.").peText(.subhead, color: PEColor.textSecondary).padding(.horizontal, 4)
-                PEListGroup(inset: false, separatorInset: 58) {
-                    PEListRow(icon: "plus", title: "Add a chord here", action: onAddChord)
-                    PEListRow(icon: "pencil", title: "Edit the word", action: onEditWord)
-                }
-            }
-            .padding(.top, 2)
+        case .all: return "Changes everyone's chart when you save."
         }
     }
 }
@@ -119,7 +113,10 @@ struct ChordPickerSheet: View {
     /// The chord the pick stands in for, as the chart spells it.
     let shown: String?
     let suggestions: [String]
+    let scope: ChartEditSession.Scope
     var onPick: (String) -> Void
+    /// Adding a chord over a word: fix the word instead.
+    var onEditWord: (() -> Void)?
     var onClose: () -> Void
     @State private var typed = ""
     @FocusState private var typing: Bool
@@ -132,6 +129,8 @@ struct ChordPickerSheet: View {
             VStack(alignment: .leading, spacing: PESpace.s5) {
                 if let shown {
                     Text(hint(for: shown)).peText(.subhead, color: PEColor.textSecondary).padding(.horizontal, 4)
+                } else if case .add(let word) = pick {
+                    Text(addHint(for: word)).peText(.subhead, color: PEColor.textSecondary).padding(.horizontal, 4)
                 }
                 if !suggestions.isEmpty {
                     PEFlowLayout(alignment: .center, spacing: 8, lineSpacing: 8) {
@@ -156,16 +155,28 @@ struct ChordPickerSheet: View {
                         .disabled(!typedIsChord)
                         .fixedSize()
                 }
+                if let onEditWord {
+                    PEButton(title: "Edit the word", variant: .secondary, icon: "pencil", action: onEditWord)
+                }
             }
             .padding(.top, 2)
         }
         .onAppear { typing = true }
     }
 
+    private func addHint(for word: ChartWordTarget) -> String {
+        let over = "Over “\(word.word)”"
+        switch scope {
+        case .all: return word.chord == nil ? "\(over). Everyone sees it once you save." : "\(over), in place of its chord. Everyone sees it once you save."
+        case .me: return word.chord == nil || word.mark == .added ? "\(over). Only your chart changes." : "\(over), in place of the team's chord. Only your chart changes."
+        }
+    }
+
     private func hint(for shown: String) -> String {
         switch pick {
         case .playAnother: "On your chart, in the team's \(shown). The rest of the team still sees \(shown)."
         case .change: "In the team's chart, in place of \(shown). Saves for everyone."
+        case .changeAdded: "On your chart, in place of \(shown). The rest of the team does not see it."
         case .add: ""
         }
     }

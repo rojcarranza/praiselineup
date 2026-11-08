@@ -13,6 +13,8 @@ struct ChartEditSession: Equatable {
     struct Snapshot: Equatable {
         var song: Song
         var marks: [ChordMark]
+        /// Chords this person added over words of their own chart (PLS-171).
+        var added: [AddedChord] = []
     }
 
     var scope: Scope
@@ -25,14 +27,15 @@ struct ChartEditSession: Equatable {
     /// A chord on its way to another word.
     var moving: ChartChordTarget?
 
-    init(song: Song, marks: [ChordMark], scope: Scope) {
+    init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope) {
         self.scope = scope
-        saved = Snapshot(song: song, marks: marks)
+        saved = Snapshot(song: song, marks: marks, added: added)
         draft = saved
     }
 
     var song: Song { draft.song }
     var marks: [ChordMark] { draft.marks }
+    var added: [AddedChord] { draft.added }
     var sections: [ChartSectionModel] { song.chart.sections }
     var hasChanges: Bool { draft != saved }
     var canUndo: Bool { !past.isEmpty }
@@ -40,7 +43,7 @@ struct ChartEditSession: Equatable {
     /// How many changes stand since the last save, for the status beside Save.
     var changeCount: Int { past.count }
     var songChanged: Bool { draft.song != saved.song }
-    var marksChanged: Bool { draft.marks != saved.marks }
+    var marksChanged: Bool { draft.marks != saved.marks || draft.added != saved.added }
 
     // MARK: Steps
 
@@ -88,6 +91,24 @@ struct ChartEditSession: Equatable {
         }
     }
 
+    /// Adds, or changes, this person's own chord over a word. It is theirs alone: the team's chart stays as it is.
+    mutating func addPersonalChord(_ chord: String, at word: ChartWordTarget) {
+        change { snap in
+            let a = word.anchor
+            guard snap.song.chart.sections.indices.contains(a.section), snap.song.chart.sections[a.section].lines.indices.contains(a.line),
+                  let text = AddedChords.word(at: word.offset, in: snap.song.chart.sections[a.section].lines[a.line]) else { return }
+            snap.added.removeAll { $0.sectionIndex == a.section && $0.lineIndex == a.line && $0.offset == word.offset }
+            snap.added.append(AddedChord(sectionIndex: a.section, lineIndex: a.line, offset: word.offset, chord: chord, word: text))
+        }
+    }
+
+    mutating func removePersonalChord(_ target: ChartChordTarget) {
+        change { snap in
+            let a = target.anchor
+            snap.added.removeAll { $0.sectionIndex == a.section && $0.lineIndex == a.line && $0.offset == target.offset }
+        }
+    }
+
     // MARK: For everyone
 
     /// One chart line rewritten, in the ChordPro's own line; marks on it follow their words, and lose their chord when it is gone.
@@ -101,6 +122,7 @@ struct ChartEditSession: Equatable {
             snap.song.chordPro = ChordPro.replacingLine(in: snap.song.chordPro, section: anchor.section, line: anchor.line, with: new)
             let moved = ChordMarks.remapped(snap.marks, section: anchor.section, line: anchor.line, by: new.segmentMap(from: old))
             snap.marks = ChordMarks.settle(moved, with: snap.song.chart.sections)
+            snap.added = AddedChords.reconcile(snap.added, with: snap.song.chart.sections)
         }
     }
 
@@ -145,6 +167,7 @@ struct ChartEditSession: Equatable {
             song.id = snap.song.id
             snap.song = song
             snap.marks = ChordMarks.settle(snap.marks, with: song.chart.sections)
+            snap.added = AddedChords.reconcile(snap.added, with: song.chart.sections)
         }
     }
 

@@ -21,8 +21,8 @@ struct TapTempo: Equatable {
 /// Views read `beatPosition(at:)` from a `TimelineView(.animation)` so the beat lights follow the sound, not a timer.
 @Observable @MainActor
 final class MetronomeEngine {
-    /// The app plays one click at a time.
-    static let shared = MetronomeEngine()
+    /// The app plays one click at a time. A launch with `-peSilentAudio` plays it into memory (`AudioOutput`).
+    static let shared = MetronomeEngine(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
     nonisolated static let bpmRange = 30...250
     nonisolated static let countInRange = 0...2
     /// How often the lookahead is topped up.

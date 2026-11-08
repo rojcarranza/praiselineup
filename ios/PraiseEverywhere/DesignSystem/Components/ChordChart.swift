@@ -104,8 +104,9 @@ struct PEChordChart: View {
 
     @ViewBuilder private func textLineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         let hasChords = !lyricsOnly && line.hasChords
-        if editing != nil {
-            // Editing, the line is always word by word, so every word is a place a chord can go.
+        if editing != nil || !line.added.isEmpty {
+            // Editing, the line is always word by word, so every word is a place a chord can go. A chord this person added stands inside a
+            // segment, which only the word by word drawing can place (PLS-171).
             wrappedLine(line, hasChords: hasChords, at: anchor)
                 .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
         } else {
@@ -221,31 +222,27 @@ struct PEChordChart: View {
     /// it is the word's text and the chord it is under ("Amazing, under G"), with its menu as an action; never a button, as a syllable is no
     /// target. A piece with no words, the place a chord stands alone, is nothing to VoiceOver.
     private func editWord(_ piece: ChartLinePiece, at anchor: InkAnchor, hasChords: Bool, spoken: String, _ editing: ChartEditing) -> some View {
-        let word = ChartWordTarget(anchor: anchor, offset: piece.offset, text: piece.text)
+        let word = ChartWordTarget(anchor: anchor, offset: piece.offset, text: piece.text, chord: piece.chord, mark: piece.mark)
         let moving = editing.moving != nil
         let label = piece.chord.map { "\(spoken), under \(display.name(for: $0))" } ?? spoken
-        return Group {
-            if editing.words {
-                Button { editing.onWord(word) } label: {
-                    lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
-                        .overlay(alignment: .bottom) {
-                            if moving, !piece.text.trimmingCharacters(in: .whitespaces).isEmpty {
-                                Rectangle().fill(PEColor.accent).frame(height: 2).padding(.trailing, piece.text.last?.isWhitespace == true ? size * 0.3 : 0)
-                            }
-                        }
-                        .contentShape(Rectangle())
+        // The empty chord row above a word without a chord is part of its target, so a chord is added by tapping where it will stand.
+        let reach = hasChords && piece.chord == nil ? size * 0.8 : 0
+        return Button { editing.onWord(word) } label: {
+            lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
+                .overlay(alignment: .bottom) {
+                    if moving, !piece.text.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Rectangle().fill(PEColor.accent).frame(height: 2).padding(.trailing, piece.text.last?.isWhitespace == true ? size * 0.3 : 0)
+                    }
                 }
-                .buttonStyle(.plain)
-            } else {
-                lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
-            }
+                .contentShape(ReachUp(by: reach))
         }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityHidden(word.word.isEmpty)
         .accessibilityAddTraits(.isStaticText).accessibilityRemoveTraits(.isButton)
         .accessibilityActions {
-            if editing.words { Button(moving ? "Move the chord here" : "Edit word") { editing.onWord(word) } }
+            Button(moving ? "Move the chord here" : "Add a chord") { editing.onWord(word) }
         }
     }
 
@@ -270,7 +267,7 @@ struct PEChordChart: View {
     /// chord, shown only while editing, is faded.
     private func chordText(_ name: String, mark: ChordMarkKind? = nil) -> some View {
         let struck = mark == .strike
-        var swapped = false
+        var swapped = mark == .added
         if case .play = mark { swapped = true }
         return Text(name).font(PEFont.sans(Int(DesignTokens.chart["chord-weight"]!), size * DesignTokens.chart["chord-scale"]!, relativeTo: .body))
             .strikethrough(struck, color: PEColor.textTertiary)
@@ -289,6 +286,7 @@ struct PEChordChart: View {
             case .strike: chordPart = part + ", struck through for you"
             case .hide: chordPart = part + ", hidden for you"
             case .play(let team): chordPart = part + " for you, the team plays \(display.name(for: team))"
+            case .added: chordPart = part + ", added by you"
             case nil: break
             }
         }
@@ -314,19 +312,26 @@ struct ChartWordTarget: Hashable {
     var offset: Int
     /// The word with the spaces after it, as the line holds it.
     var text: String
+    /// The chord over the word, as the chart shows it, and this person's mark on it.
+    var chord: String?
+    var mark: ChordMarkKind?
     var word: String { text.trimmingCharacters(in: .whitespaces) }
 }
 
 /// What the chart does in edit mode: who hears of a tapped chord or word, which chord is lit, and whether words are targets too.
 struct ChartEditing {
-    /// Editing for everyone: words open their menu, and take a chord on the move.
-    var words = false
     /// The chord whose menu is open.
     var selected: InkAnchor?
     /// A chord on its way to another word.
     var moving: InkAnchor?
     var onChord: (ChartChordTarget) -> Void
     var onWord: (ChartWordTarget) -> Void
+}
+
+/// A tap area that reaches `height` above a view, over the chord row.
+struct ReachUp: Shape {
+    var by: CGFloat
+    func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.minY - by, width: rect.width, height: rect.height + by)) }
 }
 
 /// The vertical spacing of a chart, in text sizes. ChartFitter measures the same gaps, and stage mode draws them too.

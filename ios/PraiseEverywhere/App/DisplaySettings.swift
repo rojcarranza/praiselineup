@@ -32,6 +32,8 @@ final class DisplaySettings {
     var stageAppearance: PEStageAppearance { didSet { defaults.set(stageAppearance.rawValue, forKey: "stageAppearance") } }
     var smallestTextSize: Int { didSet { defaults.set(smallestTextSize, forKey: "smallestTextSize") } }
     var myPart: PEPart { didSet { defaults.set(myPart.rawValue, forKey: "myPart") } }
+    /// The side Edit chart opened on last on this device (PLS-171).
+    var lastEditScope: ChartEditSession.Scope { didSet { defaults.set(lastEditScope.rawValue, forKey: "lastEditScope") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -40,5 +42,6 @@ final class DisplaySettings {
         let size = defaults.integer(forKey: "smallestTextSize")
         smallestTextSize = size == 0 ? Self.defaultTextSize : min(max(size, Self.minTextSize), Self.maxTextSize)
         myPart = defaults.string(forKey: "myPart").flatMap(PEPart.init) ?? .chords
+        lastEditScope = defaults.string(forKey: "lastEditScope").flatMap(ChartEditSession.Scope.init) ?? .me
     }
 }

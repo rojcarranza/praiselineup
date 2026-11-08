@@ -11,7 +11,7 @@ final class StageModeUITests: UITestCase {
 
     private func launch(route: String, state: String = "", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", route, "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+        app.launchArguments = ["-peRoute", route, "-peResetStore", "-peSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
         if !state.isEmpty { app.launchArguments += ["-peState", state] }
         app.launch()
         return app

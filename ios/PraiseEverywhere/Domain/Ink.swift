@@ -276,16 +276,34 @@ extension ChurchStore {
         return ChordMarks.transposed(marks, from: master.key, to: song.key)
     }
 
+    /// This person's added chords on a song, in the song's own key.
+    func addedChords(_ songID: String) -> [AddedChord] { prefs(songID).addedChords ?? [] }
+
+    func setAddedChords(_ added: [AddedChord], for songID: String) {
+        update(songID) { $0.addedChords = added.isEmpty ? nil : added }
+    }
+
+    /// The added chords for a chart of the song as `song` shows it: a Sunday's lineup key moves them as it moved the chart.
+    func shownAddedChords(for song: Song) -> [AddedChord] {
+        let added = addedChords(song.id)
+        guard !added.isEmpty, let master = self.song(song.id) else { return added }
+        return AddedChords.transposed(added, from: master.key, to: song.key)
+    }
+
     /// Finds the marks' chords again after the team changed the chart, and keeps one line about any the change took away. `name` spells a
     /// chord as this person's chart does.
     func reconcileMarks(_ songID: String, name: (String) -> String = { $0 }) {
+        guard let song = song(songID) else { return }
+        let added = addedChords(songID)
+        let keptAdded = AddedChords.reconcile(added, with: song.chart.sections)
         let marks = marks(songID)
-        guard !marks.isEmpty, let song = song(songID) else { return }
-        let (kept, dropped) = ChordMarks.reconcile(marks, with: song.chart.sections)
-        guard kept != marks || !dropped.isEmpty else { return }
+        var kept: [ChordMark] = [], dropped: [ChordMarks.Dropped] = []
+        if !marks.isEmpty { (kept, dropped) = ChordMarks.reconcile(marks, with: song.chart.sections) }
+        guard kept != marks || !dropped.isEmpty || keptAdded != added else { return }
         let notice = ChordMarks.notice(for: dropped, name: name)
         update(songID) { p in
             p.marks = kept.isEmpty ? nil : kept
+            p.addedChords = keptAdded.isEmpty ? nil : keptAdded
             if let notice { p.markNotice = notice }
         }
     }
