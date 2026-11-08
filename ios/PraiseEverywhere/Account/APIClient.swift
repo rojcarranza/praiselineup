@@ -62,6 +62,9 @@ struct APIClient: Sendable {
     /// A JSON value the way `value` reads one, for an error body.
     static func decode<R: Decodable>(_ type: R.Type, from data: Data) -> R? { try? decoder.decode(R.self, from: data) }
 
+    /// A value as a request body sends it, to measure what a request will carry.
+    static func encode(_ value: some Encodable) throws -> Data { try encoder.encode(value) }
+
     private struct Failure: Decodable { var reason: String? }
 
     enum Method: String, Sendable { case get = "GET", post = "POST", put = "PUT", patch = "PATCH", delete = "DELETE" }
