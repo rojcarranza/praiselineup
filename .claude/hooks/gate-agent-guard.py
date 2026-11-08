@@ -398,7 +398,7 @@ def wrapper_runs(argv, i):
                 return True
         elif word.startswith("-"):
             if wrapper == "command" and word in ("-v", "-V"):
-                return False # command -v and -V only say what a name is
+                return False  # command -v and -V only say what a name is
             after_option = word != "--" and "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
         elif os.path.basename(word) in WRAPPERS:
             # Another wrapper, with options and arguments of its own, even where an option's
@@ -406,11 +406,11 @@ def wrapper_runs(argv, i):
             wrapper, after_option = os.path.basename(word), False
             arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
         elif after_option:
-            after_option = False # an option's value
+            after_option = False  # an option's value
         elif arguments:
-            arguments -= 1 # an argument of the wrapper's own, as in timeout 5s
+            arguments -= 1  # an argument of the wrapper's own, as in timeout 5s
         elif "=" in word or word.isdigit() or word == "{}":
-            pass # a setting, a number or xargs' {}
+            pass  # a setting, a number or xargs' {}
         else:
             return False
     return wrapper != "find" or argv[i - 1] in FIND_RUNS
@@ -625,10 +625,15 @@ def run_root(path):
 
 
 def read(args):
-    """A command's output, or "" when it fails. ps can take seconds on a busy Mac."""
+    """A command's output, or "" when it cannot start.
+
+    ps and lsof -b always finish, only slower on a busy Mac, so there is no time limit here:
+    whose process it is must not depend on how busy the Mac is. .claude/settings.json gives
+    this hook ten minutes.
+    """
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=30).stdout
-    except (OSError, subprocess.SubprocessError):
+        return subprocess.run(args, capture_output=True, text=True).stdout
+    except OSError:
         return ""
 
 
