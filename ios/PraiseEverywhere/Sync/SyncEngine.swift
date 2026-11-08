@@ -19,13 +19,17 @@ final class SyncEngine {
     var interval: Duration = .seconds(30)
     /// How long a light round may stand in for a full refresh while the app is open.
     var fullInterval: Duration = .seconds(300)
-    private var lastFull: ContinuousClock.Instant?
+    /// How long a change waits for more changes before it is sent.
+    static let editPause: Duration = .seconds(1.5)
+    private let clock: any AppClock
+    private var lastFull: Duration?
     private var current: Task<Void, Never>?
     private var scheduled: Task<Void, Never>?
 
-    init(store: ChurchStore, account: AccountModel) {
+    init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
         self.store = store
         self.account = account
+        self.clock = clock
         store.onOutboxChange = { [weak self] in self?.flushSoon() }
     }
 
@@ -37,7 +41,7 @@ final class SyncEngine {
         while !Task.isCancelled {
             await sync(full: full || isFullDue)
             full = false
-            try? await Task.sleep(for: interval)
+            try? await clock.sleep(for: interval)
         }
     }
 
@@ -45,12 +49,12 @@ final class SyncEngine {
     private func flushSoon() {
         scheduled?.cancel()
         scheduled = Task {
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await clock.sleep(for: Self.editPause)
             if !Task.isCancelled { await sync(full: isFullDue) }
         }
     }
 
-    private var isFullDue: Bool { lastFull.map { .now - $0 >= fullInterval } ?? true }
+    private var isFullDue: Bool { lastFull.map { clock.now - $0 >= fullInterval } ?? true }
 
     /// One round: send what is queued, then fetch. Asked while a round runs, it waits for that one and then runs its own, so
     /// a caller that returns can count on everything queued before the call having been sent.
@@ -78,7 +82,7 @@ final class SyncEngine {
                 await account.refreshGroups()
             }
             try await pull(full: full)
-            if full { lastFull = .now }
+            if full { lastFull = clock.now }
             status = .idle
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status = .idle } else { status = error.isOffline ? .offline : .failed(error.message) }
