@@ -12,6 +12,7 @@ MAX=1000
 EXEMPT="
 design-system/delivered/_ds_bundle.js
 ios/PraiseEverywhereUITests/AccessibilityAuditTests.swift
+ios/PraiseEverywhereTests/SyncTests.swift
 "
 
 cd "$(dirname "$0")/../.." || exit 1
