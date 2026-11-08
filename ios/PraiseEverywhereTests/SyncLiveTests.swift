@@ -115,7 +115,9 @@ final class SyncLiveTests: XCTestCase {
         }
         XCTAssertEqual(leader.store.assignablePeople, ["Lea Leader", "Maya Keys", "Sam Drums", "Tom Bass"])
         XCTAssertEqual(leader.store.people.map(\.name), ["Lea Leader"], "people with no app are not teammates")
-        let sunday = leader.store.thisSunday.id
+        // A date a week ahead is still coming when Tom is removed, at any hour. This Sunday's own date would not do: on a Sunday after
+        // ten it is today at ten, already past for the server, and a past date keeps the name.
+        let sunday = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", loadIn: nil, sets: [], assignments: [:]).id
         // Members see a date once its lineup is published.
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday, publish: true)
         leader.store.assign(["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"], to: sunday)
