@@ -160,9 +160,9 @@ final class PlusTests: XCTestCase {
         XCTAssertEqual(store.song("mine-1")?.title, "New words")
     }
 
-    // MARK: However many songs (PLS-126)
+    // MARK: However many songs (issue #78)
 
-    /// Intent (PLS-126's goal): "A Plus member's own songs reach the server and their other devices however many songs they have."
+    /// Intent (issue #78): "A Plus member's own songs reach the server and their other devices however many songs they have."
     /// The iPhone holds 600 songs of its own, charted like the starter hymns: more than the server takes in one request.
     func testEveryOwnSongReachesTheServerAndTheIPadHoweverManyThereAre() async throws {
         let server = OwnSongServer()
@@ -193,7 +193,7 @@ final class PlusTests: XCTestCase {
         XCTAssertEqual(padStore.song("mine-600")?.chordPro, mine.last?.chordPro)
     }
 
-    /// Intent (PLS-126's goal): "a refused sync shows the person a message instead of failing silently." The refusals are the answers
+    /// Intent (issue #78): "a refused sync shows the person a message instead of failing silently." The refusals are the answers
     /// a local server from play-skillfully-backend gave on 8 November 2026. No network is not a refusal; the next round that goes through
     /// clears the message.
     func testARefusedSyncSaysWhyAndTheNextGoodRoundClearsIt() async {
