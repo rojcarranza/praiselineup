@@ -91,9 +91,9 @@ final class AccessibilityAuditTests: UITestCase {
         // Every page is audited even after one fails, so one run reports every page's findings.
         continueAfterFailure = true
         for route in Self.routes {
-            // The player shows the demo recording; the tuner shows the design's reading instead of asking for the microphone.
+            // The player shows the demo recording, played into memory; the tuner shows the design's reading instead of asking for the microphone.
             let state = ["tools-player": "audio=demo", "tools-tuner": "tuner=demo", "song-edit": "edit=me"][route]
-            let app = launch(route: route, extra: state.map { ["-peState", $0] } ?? [])
+            let app = launch(route: route, extra: (state.map { ["-peState", $0] } ?? []) + (route == "tools-player" ? ["-peSilentAudio"] : []))
             // A song chart fits itself after its first layout; audit the settled page, not the one before the fit.
             if route == "song-edit" {
                 XCTAssertTrue(app.staticTexts["chord G7"].firstMatch.waitForExistence(timeout: 10), "\(route) did not open the chart for editing")

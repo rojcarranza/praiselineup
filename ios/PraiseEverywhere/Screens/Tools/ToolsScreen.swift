@@ -13,7 +13,7 @@ enum ToolSegment: String, CaseIterable, Hashable {
 struct ToolsScreen: View {
     @State var segment: ToolSegment = .metronome
     @State private var tuner = Tuner()
-    @State private var player = AudioPlayer()
+    @State private var player = AudioPlayer(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
 
     var body: some View {
         ScrollView {

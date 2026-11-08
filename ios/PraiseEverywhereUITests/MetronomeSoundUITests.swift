@@ -10,7 +10,7 @@ final class MetronomeSoundUITests: UITestCase {
 
     func testToolsMetronomeOffersThreeSoundsAndAVolumeSlider() {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "tools", "-peResetStore"]
+        app.launchArguments = ["-peRoute", "tools", "-peResetStore", "-peSilentAudio"]
         app.launch()
         let click = app.buttons["Click"], drums = app.buttons["Drum beat"], soft = app.buttons["Soft drum beat"]
         XCTAssertTrue(click.waitForExistence(timeout: 10), "the metronome did not offer the Click sound")
@@ -43,7 +43,7 @@ final class MetronomeSoundUITests: UITestCase {
 
     func testSongMetronomeBarOpensTheSoundSheet() {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments = ["-peRoute", "song-grace", "-peResetStore", "-peSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
         app.launch()
         XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10))
         app.buttons["Click"].tap()
@@ -57,8 +57,13 @@ final class MetronomeSoundUITests: UITestCase {
         XCTAssertTrue(selected(drums))
         XCTAssertTrue(app.sliders["Metronome volume"].exists)
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the metronome stopped when the sheet closed")
-        // Back to the default for other tests.
+        // The bar hides 3 seconds after its last touch, the time in the sheet included, and the click plays on behind the
+        // Click button, which then shows its tempo. Waiting for that state keeps the test the same however long the sheet
+        // took: on a busy Mac the bar could already be gone when the sheet closed.
+        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 6), "the bar did not hide after the sheet closed")
+        XCTAssertTrue(app.buttons["Click, 72"].exists, "the metronome stopped when the sheet closed")
+        // Back to the default for other tests: the Click button brings the bar back with its Sound button.
+        app.buttons["Click, 72"].tap()
         app.buttons["Sound"].tap()
         app.buttons["Click"].firstMatch.tap()
         app.buttons["Close"].tap()

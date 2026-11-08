@@ -183,7 +183,9 @@ final class AudioPlayer {
 
     private func currentPosition() -> Double {
         guard isPlaying, let file else { return pausedAt }
-        guard let nodeTime = node.lastRenderTime, let playerTime = node.playerTime(forNodeTime: nodeTime) else { return pausedAt }
+        // An engine that renders into memory (`AudioOutput`) gives a render time with no valid sample time from its start
+        // until its first render, and asking the node for its player time then throws.
+        guard let nodeTime = node.lastRenderTime, nodeTime.isSampleTimeValid, let playerTime = node.playerTime(forNodeTime: nodeTime) else { return pausedAt }
         let played = playerTime.sampleTime
         guard let segment = segments.last(where: { $0.timeline <= played }) else { return pausedAt }
         let frame = segment.file + min(played - segment.timeline, AVAudioFramePosition(segment.length))

@@ -5,7 +5,7 @@ import XCTest
 final class PlayerUITests: UITestCase {
     func testKeyAndTempoChangeWhilePlaying() {
         let app = XCUIApplication()
-        app.launchArguments = ["-peRoute", "tools-player", "-peResetStore", "-peState", "audio=demo", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launchArguments = ["-peRoute", "tools-player", "-peResetStore", "-peState", "audio=demo", "-peSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
         app.launch()
         let file = app.staticTexts["player-file"]
         XCTAssertTrue(file.waitForExistence(timeout: 5), "the demo recording is loaded")
