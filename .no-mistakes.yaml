@@ -6,7 +6,8 @@ no_ci: true
 allow_repo_commands: false
 commands:
   # The test step first runs the guard tests (scripts/test-gate-guard.py), which
-  # take seconds and check that gate agents cannot commit or push.
+  # take about a minute and check that gate agents cannot commit, push or stop
+  # processes another run started.
   # Then each run tests on its own copy of a simulator kept for the gate
   # (ios/Tools/gate_unit_tests.sh). The unit tests run inside the app, and on
   # a simulator another run uses at the same time, that run's own app can come
@@ -32,3 +33,6 @@ test:
     To check .githooks/pre-push, run it directly and read its exit code, for example
     `.githooks/pre-push origin <url> </dev/null; echo $?`, or run `python3 scripts/test-gate-guard.py`.
     Never push to see whether a hook stops the push.
+    Never stop a process you did not start: no pkill, no killall, and no kill with process ids from ps or pgrep.
+    Other gate runs and tasks build and test on this Mac at the same time, and their xcodebuild, simulators and test scripts are theirs.
+    Stop only what you started, with `kill $!` in the command that started it or with your tool for stopping background tasks.

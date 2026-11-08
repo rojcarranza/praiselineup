@@ -95,6 +95,29 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(store.songs.count, before + songCount)
     }
 
+    /// Intent (issue #90): "importing a folder reads several files at once ... every file is read exactly as it is today and listed in
+    /// the same order, and the overlay's Reading N of M count still goes up one file at a time, in order." One reader is today's
+    /// reading, one file after another.
+    func testReadingAFolderSeveralFilesAtOnceGivesEachFileAsReadingThemOneAtATimeAndCountsThemInOrder() throws {
+        let files = try worshipChordsFiles()
+        XCTAssertGreaterThan(SongImport.readers, 1, "a folder is read several files at once")
+        let counts = Counts()
+        let together = SongImport.read([Self.folder]) { done, total in counts.hear(done, total) }
+        let oneAtATime = SongImport.read([Self.folder], readers: 1)
+        XCTAssertEqual(together.count, files.count)
+        XCTAssertEqual(together.map(\.fileName), oneAtATime.map(\.fileName), "the files are listed in the same order")
+        for (read, alone) in zip(together, oneAtATime) {
+            // A picture's check page has an id of its own on every reading; what it shows is its pages and the unsure chords.
+            XCTAssertEqual(read.picture?.pages.count, alone.picture?.pages.count, read.fileName)
+            XCTAssertEqual(read.picture?.unsureChords, alone.picture?.unsureChords, read.fileName)
+            var (read, alone) = (read, alone)
+            (read.picture, alone.picture) = (nil, nil)
+            XCTAssertEqual(read, alone, "\(read.fileName) reads as it does on its own")
+        }
+        XCTAssertEqual(counts.heard.map(\.done), Array(1...files.count), "each file counted once, in order")
+        XCTAssertEqual(Set(counts.heard.map(\.total)), [files.count])
+    }
+
     // PREB-69: importing again after sync must not save a second copy; a synced song has a UUID id, so its CCLI number is what matches.
     private func syncedDTO(id: UUID, title: String, ccli: String) -> SongDTO {
         SongDTO(id: id, starter: false, title: title, artist: "", writers: "Test Writer", copyright: "© Test", publisher: "", ccliSongNumber: ccli,
@@ -328,4 +351,12 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(display.name(for: "(D/F#)"), "(E/G♯)", "an optional chord in brackets moves with the key")
         XCTAssertEqual(display.name(for: "(To Chorus)"), "(To Chorus)", "a direction stays as written")
     }
+}
+
+/// The counts a folder reading passes on, kept in the order they arrive from the readers' threads.
+private final class Counts: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [(done: Int, total: Int)] = []
+    func hear(_ done: Int, _ total: Int) { lock.withLock { kept.append((done, total)) } }
+    var heard: [(done: Int, total: Int)] { lock.withLock { kept } }
 }

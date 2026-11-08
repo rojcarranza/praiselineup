@@ -35,8 +35,8 @@ struct ScheduleList: View {
         VStack(spacing: PESpace.s5) {
             // Add service goes under the month where they do not fit on one line, since beside it a word broke to share the width (PREB-54).
             PEBesideOrUnder(spacing: PESpace.s4, underSpacing: PESpace.s3) {
-                Text(store.words.isBand ? "\(services.count) date\(services.count == 1 ? "" : "s") · you play on \(mineCount)"
-                     : "You serve \(mineCount) of \(services.count)")
+                Text(store.words.isBand ? String(localized: "\(services.count) dates · you play on \(mineCount)")
+                     : String(localized: "You serve \(mineCount) of \(services.count)"))
                     .font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 if store.isLeader, store.words.isBand {
@@ -179,7 +179,7 @@ private struct ServiceCard: View {
                         PEFlowLayout(alignment: .center, spacing: 6) {
                             PEBadge(text: service.time, icon: "clock")
                             if let loadIn = service.loadInTime { PEBadge(text: "Load-in \(loadIn)", icon: "truck") }
-                            if service.sets.count > 0 { PEBadge(text: "\(service.sets.count) set\(service.sets.count == 1 ? "" : "s")", icon: "list-music") }
+                            if service.sets.count > 0 { PEBadge(text: String(localized: "\(service.sets.count) sets"), icon: "list-music") }
                             switch service.lineup {
                             case .published: PEBadge(text: "Setlist published", tone: .accent, icon: "list-music")
                             case .draft: PEBadge(text: "Setlist draft", tone: .warning)

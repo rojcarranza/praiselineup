@@ -63,7 +63,7 @@ struct LibraryScreen: View {
                 PESearchField(text: $query, placeholder: "Title, artist or key")
                 PESegmentedControl(options: chips.map { PEOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil) }, selection: $filter, compact: true)
                 let songs = rows.map(\.song)
-                PEListGroup(header: "\(songs.count) song\(songs.count == 1 ? "" : "s")", inset: false) {
+                PEListGroup(header: String(localized: "\(songs.count) songs"), inset: false) {
                     ForEach(rows) { entry in
                         let song = entry.song
                         PESongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
@@ -124,7 +124,11 @@ struct LibraryScreen: View {
         let existing = store.songs
         Task.detached(priority: .userInitiated) {
             let candidates = SongImport.read(urls) { done, total in
-                Task { @MainActor in reading = ImportProgress(done: done, total: total, pictures: reading?.pictures ?? false) }
+                // The count only goes up, and stays gone once the review opens, whatever order the updates reach the screen in.
+                Task { @MainActor in
+                    guard let shown = reading, done > shown.done else { return }
+                    reading = ImportProgress(done: done, total: total, pictures: shown.pictures)
+                }
             }
             let review = SongImport.review(candidates, existing: existing)
             await MainActor.run {

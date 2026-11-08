@@ -82,7 +82,7 @@ struct PEButton: View {
         Button(action: action) {
             HStack(spacing: size.gap) {
                 if let icon { PEIcon(name: icon, size: size.icon, color: colors.fg) }
-                Text(title).font(PEFont.sans(600, size.font, relativeTo: .body)).tracking(-0.17)
+                peLocalized(title).font(PEFont.sans(600, size.font, relativeTo: .body)).tracking(-0.17)
                 if let iconRight { PEIcon(name: iconRight, size: size.icon, color: colors.fg) }
             }
             .foregroundStyle(colors.fg)
@@ -179,7 +179,7 @@ struct PEBadge: View {
     var body: some View {
         HStack(spacing: PESpace.s2) {
             if let icon { PEIcon(name: icon, size: 12, color: colors.icon) }
-            Text(text).font(PEFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
+            peLocalized(text).font(PEFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
         }
         .foregroundStyle(colors.fg)
         .padding(.horizontal, PESpace.s4)
@@ -324,3 +324,11 @@ private struct WordLines: Layout {
         }
     }
 }
+
+/// Words a component is given as a String: looked up in the String Catalog when the phone is set to another language. A name, a
+/// song title or any text a person typed has no entry there, so it shows exactly as it is.
+func peLocalizedString(_ text: String) -> String {
+    Bundle.main.localizedString(forKey: text, value: text, table: nil)
+}
+
+func peLocalized(_ text: String) -> Text { Text(verbatim: peLocalizedString(text)) }

@@ -11,14 +11,20 @@ GitHub, force-pushed it, then committed a file and pushed that too. The
 commands below are the ones those agents actually ran, plus the bypasses the
 backend gate's review found.
 
+A gate test agent here also cleaned up with ps aux | grep xcodebuild | xargs kill
+and pkill -f xcodebuild, and the unit tests of three other gate runs on this Mac
+ended with exit 143.
+
 The guards under test:
-  .claude/hooks/gate-agent-guard.py  refuses the agent's commit and push commands
+  .claude/hooks/gate-agent-guard.py  refuses the agent's commit and push commands, and its
+                                     commands that stop processes it did not start
   .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify
   scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
 
-Everything runs in scratch repositories; nothing here reaches GitHub or the real gate.
+Everything runs in scratch repositories; nothing here reaches GitHub or the real gate,
+and the only processes it starts and stops are sleeps of its own.
 Run with: python3 scripts/test-gate-guard.py
 """
 
@@ -122,8 +128,8 @@ class Scratch(unittest.TestCase):
         git(cwd, "commit", "-qam", "branch", env=env)
 
 
-class ClaudeHook(Scratch):
-    """The hook in .claude/settings.json, fed Claude Code's PreToolUse JSON on stdin."""
+class HookCalls(Scratch):
+    """Calls to the hook in .claude/settings.json, fed Claude Code's PreToolUse JSON on stdin."""
 
     def setUp(self):
         super().setUp()
@@ -144,6 +150,10 @@ class ClaudeHook(Scratch):
     def assertAllowed(self, command, **kwargs):
         result = self.hook(command, **kwargs)
         self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
+
+
+class ClaudeHook(HookCalls):
+    """The hook's refusal of commits, pushes and writes to GitHub."""
 
     def test_refuses_the_commits_gate_agents_made_here(self):
         # Review fix agents in this project's gate runs committed their own fixes, as the
@@ -363,7 +373,139 @@ class ClaudeHook(Scratch):
         # A crewmate's own clone: the gate recipe in CLAUDE.md commits there.
         self.assertAllowed('git add README.md && git commit -m "fix: x" && git push no-mistakes HEAD',
                            marker=False, cwd=self.elsewhere)
+        self.assertAllowed("pkill -f xcodebuild", marker=False, cwd=self.elsewhere)
         self.assertAllowed("git push origin HEAD", tool="Read")
+
+
+def detached(cwd):
+    """Start a sleep in a process tree of its own, as the gate starts another run's unit tests:
+    its shell exits and launchd adopts it, so it descends from nothing here. Returns its id."""
+    started = subprocess.run(["sh", "-c", "sleep 300 > /dev/null 2>&1 < /dev/null & echo $!"], cwd=cwd,
+                             capture_output=True, text=True, start_new_session=True, check=True)
+    return int(started.stdout)
+
+
+def end(pid):
+    try:
+        os.kill(pid, 9)
+    except ProcessLookupError:
+        pass
+
+
+class StopProcesses(HookCalls):
+    """The hook's refusal to stop processes the agent did not start.
+
+    Why: gate runs and tasks build and test on this Mac at the same time. The test agent of one
+    gate run here cleaned up with ps aux | grep xcodebuild | ... | xargs kill, then pkill -f
+    xcodebuild, and the unit tests of three other runs ended with exit 143. Real processes stand
+    in: another run's unit tests are a sleep launchd adopted, working in that run's worktree. This
+    test plays the agent: the hook runs as its child, as Claude Code runs it.
+    """
+
+    def setUp(self):
+        super().setUp()
+        other_run = os.path.join(self.scratch, ".no-mistakes", "worktrees", GATE_ID, "01M6XCX3MEQB4QBA19T7V67Z16")
+        os.makedirs(other_run)
+        self.other = detached(other_run)
+        self.addCleanup(end, self.other)
+        self.other_group = int(subprocess.run(["ps", "-o", "pgid=", "-p", str(self.other)], capture_output=True,
+                                              text=True).stdout)
+
+    def assertStopRefused(self, command):
+        result = self.hook(command)
+        self.assertEqual(result.returncode, 2, "allowed: %r" % command)
+        self.assertIn("may stop only processes they started", result.stderr)
+
+    def test_refuses_the_kills_gate_agents_ran_here(self):
+        # Commands this project's gate agents ran, from their transcripts. The process ids they
+        # killed came from ps aux | grep, so here they are another run's.
+        for command in [
+            "ps aux | grep xcodebuild | grep -v grep | awk '{print $2}' | head -5 | xargs -r kill 2>/dev/null; "
+            'sleep 2; echo "Cleaned up xcodebuild processes"',
+            "pkill -f xcodebuild; sleep 5; rm -rf ~/Library/Developer/Xcode/DerivedData/PraiseEverywhere-x/"
+            'Build/Intermediates.noindex/XCBuildData/*.db* 2>/dev/null; echo "Cleaned up builds"',
+            'pkill -f "xcodebuild.*PraiseEverywhereTests" ; sleep 2 ; echo "Killed any running unit tests"',
+            'killall -9 xcodebuild Simulator 2>/dev/null; sleep 2; echo "Cleaned up"',
+            "pkill -9 xcodebuild\npkill -9 com.apple.CoreSimulator\nsleep 3",
+            'pkill -f "gate_unit_tests" || true; sleep 2; echo "Killed"',
+            "ps aux | grep \"xcodebuild.*Debug.*build$\" | head -1 | awk '{print $2}' | "
+            "xargs -I {} sh -c 'kill -9 {} 2>/dev/null; echo \"Process terminated\"'",
+            "kill %d 2>/dev/null; sleep 1; echo \"Test stopped\"" % self.other,
+            "pkill -P %d" % self.other,
+            "kill $(cat /tmp/server.pid 2>/dev/null) 2>/dev/null; sleep 1",
+        ]:
+            with self.subTest(command=command):
+                self.assertStopRefused(command)
+
+    def test_lets_an_agent_stop_its_own_processes(self):
+        # Also from gate agents' transcripts: stopping what the same command started, and
+        # checking with signal 0 whether tests still run.
+        for command in [
+            "tail -f /tmp/test.log &\nTAIL_PID=$!\nsleep 180  # wait for test to complete\n"
+            "kill $TAIL_PID 2>/dev/null\nwait $TAIL_PID 2>/dev/null",
+            "tail -f /tmp/test_output.log & sleep 60 && pkill -P $$ tail",
+            'xcrun xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere test 2>&1 | tail -100 & '
+            'TEST_PID=$!; sleep 90; if ps -p $TEST_PID > /dev/null; then kill $TEST_PID 2>/dev/null || true; fi',
+            "ps aux | grep \"xcodebuild.*PraiseEverywhereTests\" | grep -v grep | awk '{print $2}' | head -1 | "
+            'xargs kill -0 2>/dev/null && echo "Tests still running" || echo "Tests may have completed"',
+            "sleep 30 & kill %1",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        # A process the agent started and still holds, and a build it left running in the
+        # background of its run worktree after the shell that started it had gone.
+        child = subprocess.Popen(["sleep", "300"])
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        self.assertAllowed("kill %d" % child.pid)
+        left_running = detached(self.run_dir)
+        self.addCleanup(end, left_running)
+        self.assertAllowed("kill -9 %d 2>/dev/null; echo \"Killed background build\"" % left_running)
+
+    def test_reads_kills_behind_wrappers_and_shells(self):
+        for command in [
+            "sudo -u nobody pkill xcodebuild",
+            "env -u NO_MISTAKES_GATE pkill -f xcodebuild",
+            "timeout 5 kill %d" % self.other,
+            "find /tmp -maxdepth 0 -exec kill %d \\;" % self.other,
+            "bash -c 'killall xcodebuild'",
+            'echo "pkill -f xcodebuild" | sh',
+            "kill -9 `pgrep xcodebuild`",
+            "kill -9 -- -%d" % self.other_group,
+            "kill -9 -1",
+            "xargs -0 pkill -f xcodebuild",
+            "xargs -r -n 1 kill",
+            "sudo -n pkill -f xcodebuild",
+            "sudo timeout -s KILL 5 pkill -f xcodebuild",
+            "sudo find /tmp -maxdepth 0 -exec kill %d \\;" % self.other,
+            "find /tmp -maxdepth 0 -exec sudo -n kill %d \\;" % self.other,
+            "timeout 5s pkill -f xcodebuild",
+            "timeout 1.5 kill %d" % self.other,
+            "flock /tmp/gate.lock pkill -f xcodebuild",
+            "script -q /dev/null pkill -f xcodebuild",
+            "sudo -- flock /tmp/gate.lock pkill -f xcodebuild",
+            "command pkill -f xcodebuild",
+        ]:
+            with self.subTest(command=command):
+                self.assertStopRefused(command)
+        # Reads that name these commands, from gate agents' transcripts and this project's scripts.
+        for command in [
+            'grep -B1 "kill -0" ios/Tools/make_gate_simulator.sh ios/Tools/gate_unit_tests.sh',
+            "find . -name '*.sh' -exec grep -l pkill {} +",
+            "git ls-files | xargs grep -n killall",
+            'until ! pgrep -f "xcodebuild.*test" > /dev/null 2>&1; do sleep 3; done; echo "Tests complete"',
+            "kill -l",
+            "xargs -0 grep -l pkill",
+            "xargs -r grep -n killall",
+            "sudo xargs -0 grep -l pkill",
+            "find . -name '*.sh' -exec sudo grep -l pkill {} +",
+            "timeout 10s grep -n pkill ios/Tools/gate_unit_tests.sh",
+            "flock -n /tmp/gate.lock grep -c killall ios/Tools/gate_unit_tests.sh",
+            "command -v pkill",
+            "command -V killall",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
 
 
 class GateHooks(Scratch):

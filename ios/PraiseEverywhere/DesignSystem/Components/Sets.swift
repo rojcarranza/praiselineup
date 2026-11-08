@@ -10,9 +10,9 @@ struct PESetHeader: View {
     var estimate: Int?
 
     private var detail: String {
-        var parts = ["\(count) song\(count == 1 ? "" : "s")"]
-        if let planned { parts.append("\(planned) min planned") }
-        if let estimate, estimate > 0 { parts.append("about \(estimate) min") }
+        var parts = [String(localized: "\(count) songs")]
+        if let planned { parts.append(String(localized: "\(planned) min planned")) }
+        if let estimate, estimate > 0 { parts.append(String(localized: "about \(estimate) min")) }
         return parts.joined(separator: " · ")
     }
 
@@ -20,7 +20,7 @@ struct PESetHeader: View {
         PEBesideOrUnder(spacing: PESpace.s3, underSpacing: 2) {
             Text(name ?? (set.map { "Set \($0)" } ?? "Setlist")).font(PEFont.display(17, relativeTo: .headline)).foregroundStyle(PEColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text(detail).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
+            peLocalized(detail).font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textSecondary)
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)

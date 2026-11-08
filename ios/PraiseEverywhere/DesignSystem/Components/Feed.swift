@@ -42,7 +42,7 @@ struct PEPostCard: View {
                 PEWholeWords(pinned ? "Pinned · \((kindLabel ?? kind.label))" : (kindLabel ?? kind.label)).peText(.overline, color: kind.color)
             }
             .accessibilityElement(children: .combine)
-            if let title { Text(title).peText(.displayS).accessibilityAddTraits(.isHeader) }
+            if let title { peLocalized(title).peText(.displayS).accessibilityAddTraits(.isHeader) }
             if let verse { Text(verse).font(PEFont.display(18, italic: true, relativeTo: .body)).foregroundStyle(PEColor.textPrimary) }
             if let body_ { Text(body_).peText(.body) }
         }

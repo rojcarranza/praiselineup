@@ -47,7 +47,7 @@ struct SettingsScreen: View {
         case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
         }
         var lines: [String] = []
-        if waiting > 0 { lines.append("\(waiting) change\(waiting == 1 ? "" : "s") on this device, sent when you are online") }
+        if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
         if let at = store.lastSyncedAt { lines.append("Last synced \(at.formatted(date: .omitted, time: .shortened))") }
         if case .failed(let message) = sync.status { lines.append(message) }
         if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }
@@ -110,7 +110,8 @@ struct SettingsScreen: View {
                 if store.isSynced { syncGroup }
                 PEListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
                     if store.hasPlus {
-                        PEListRow(icon: "check", iconBg: PEColor.palette("sky-500"), title: "Plus bought", subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : nil)
+                        PEListRow(icon: "check", iconBg: PEColor.palette("sky-500"), title: "Plus bought",
+                                  subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
                             .accessibilityIdentifier("plus-row")
                         PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
                             Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }) }

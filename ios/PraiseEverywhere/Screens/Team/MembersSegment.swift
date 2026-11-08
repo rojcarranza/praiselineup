@@ -17,7 +17,7 @@ struct MembersSegment: View {
     var body: some View {
         let people = store.people
         VStack(spacing: PESpace.s7) {
-            PEListGroup(header: "\(people.count) member\(people.count == 1 ? "" : "s")", footer: footer, inset: false) {
+            PEListGroup(header: String(localized: "\(people.count) members"), footer: footer, inset: false) {
                 ForEach(Array(people.enumerated()), id: \.offset) { _, person in
                     let subtitle = person.name == store.me.name ? "\(person.role) · You" : person.role
                     PEListRow(title: person.name, subtitle: subtitle) {
