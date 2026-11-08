@@ -214,7 +214,7 @@ Push notifications need no change in the project. The project's push setting say
 3. **Choose Product > Archive.** Xcode builds the release version of the app. When it finishes, the **Organizer** window opens with the new archive selected. You can open it any time with **Window > Organizer**.
 4. **Click Distribute App**, choose **TestFlight & App Store**, and click **Distribute**. Xcode signs the build for distribution, gives it a new build number and uploads it. Choose **TestFlight Internal Only** instead for a build that must never go beyond your internal testers.
 5. **Wait for Apple's email** saying the build has finished processing. Only then does it appear in App Store Connect.
-6. **Answer the encryption questions.** In App Store Connect, open the app's **TestFlight** tab. If the build says **Missing Compliance**, click it and answer the export compliance questions. App Store Connect asks for every upload, because the project does not answer them in advance; Apple's page explains which answer fits.
+6. **Check the compliance status.** In App Store Connect, open the app's **TestFlight** tab. The build should show a green checkmark next to Compliance; the app declares non-exempt encryption and its privacy manifest in advance (in `ios/Info.plist` and `ios/PraiseEverywhere/PrivacyInfo.xcprivacy`), so App Store Connect should not ask for compliance details. If the build says **Missing Compliance**, click it and check the answers.
 
 Every upload needs a build number that has not been used before, and **TestFlight & App Store** raises it for you. To give testers a new version number (now 0.1.0), change **Version** in the target's **General** tab; that is a change to the project, made like any other.
 
@@ -279,6 +279,8 @@ TestFlight:
 - [Invite external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/): groups, public links, TestFlight App Review.
 - [Distributing your app for beta testing and releases](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases): Archive, Organizer, Distribute App and the build number.
 - [Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
-- [Provide export compliance information for beta builds](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds/) and [ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption): why App Store Connect asks about encryption for every upload.
+- [Provide export compliance information for beta builds](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds/): reference for compliance questions if App Store Connect asks.
+- [ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption): the encryption declaration added to `ios/Info.plist` to answer this in advance.
+- [App privacy and data use](https://developer.apple.com/app-store/app-privacy-and-data-use/): context for the privacy manifest in `ios/PraiseEverywhere/PrivacyInfo.xcprivacy`.
 - [aps-environment](https://developer.apple.com/documentation/bundleresources/entitlements/aps-environment): how Xcode sets the push setting.
 - [Testing apps with TestFlight](https://testflight.apple.com/): the tester's side, iOS 16 or later for TestFlight itself, 30 devices, automatic updates.
