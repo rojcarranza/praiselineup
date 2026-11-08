@@ -161,6 +161,56 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (PLS-91, from a picture of Groups in dark mode in PLS-88): "In dark mode every list row icon tile that uses the default accent
+    /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." Every
+    /// page that shows that tile, in dark mode: Settings, Add song, the Leave sheet and a chord's menu in Edit chart. Apple's contrast
+    /// check runs on each, and since it does not read an icon against its tile, each accent tile is read from a picture of the page.
+    func testEveryAccentRowTileReadsInDarkMode() throws {
+        continueAfterFailure = true
+        let pages: [(name: String, route: String, state: String?, open: (XCUIApplication) -> XCUIElement)] = [
+            ("settings", "settings", nil, { $0.descendants(matching: .any)["Smallest text size"].firstMatch }),
+            ("add song", "library", nil, { app in
+                XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
+                app.buttons["Add song"].tap()
+                return app.descendants(matching: .any)["Type ChordPro"].firstMatch
+            }),
+            // Ruth Jansen in a church and a band (`groups=2`), leaving the band.
+            ("leave", "team", "groups=2", { app in
+                let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
+                XCTAssertTrue(band.waitForExistence(timeout: 10), "Groups did not open")
+                band.tap()
+                XCTAssertTrue(app.buttons["Members"].waitForExistence(timeout: 5), "the band did not open")
+                app.buttons["Members"].tap()
+                let leave = app.buttons["Leave The Wanderers"]
+                for _ in 0..<4 where !leave.isHittable { app.swipeUp() }
+                leave.tap()
+                return app.descendants(matching: .any)["Your own songs stay yours"].firstMatch
+            }),
+            ("chord menu", "song-grace", "edit=me", { app in
+                let chord = app.staticTexts["chord G7"].firstMatch
+                XCTAssertTrue(chord.waitForExistence(timeout: 10), "Edit chart did not open")
+                chord.tap()
+                return app.buttons["Hide for me"]
+            }),
+        ]
+        for page in pages {
+            let app = launch(route: page.route, extra: ["-appearance", "Dark"] + (page.state.map { ["-peState", $0] } ?? []))
+            XCTAssertTrue(page.open(app).waitForExistence(timeout: 10), "\(page.name) did not open")
+            // A sheet's rows are read once it has risen.
+            Thread.sleep(forTimeInterval: 1)
+            try XCTContext.runActivity(named: "Audit \(page.name) in dark mode") { _ in
+                let tiles = try RowTileReading.tiles(on: XCUIScreen.main.screenshot(), of: app, dark: true)
+                XCTAssertFalse(tiles.isEmpty, "\(page.name) in dark mode: no accent row tile found")
+                for tile in tiles {
+                    XCTAssertGreaterThanOrEqual(tile.ratio, 4.5, "\(page.name) in dark mode: the glyph on the accent tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1")
+                }
+                let findings = try audit(app, route: "\(page.name) in dark mode", types: .contrast)
+                XCTAssertTrue(findings.isEmpty, "\(page.name) in dark mode: \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// PREB-39: "At the largest system text size the iPad sidebar shows Sunday, Library, Tools, Team and Settings without breaking
     /// a word across lines." A sidebar row reports its own frame for its text. At these three sizes, where words broke, a row holds
     /// its icon above its name, so a row as tall as the icon and two lines of the page's body text has broken its word.

@@ -47,7 +47,10 @@ enum PERowAccessory { case none, chevron, check }
 
 struct PEListRow<Trailing: View>: View {
     var icon: String?
-    var iconBg: Color = PEColor.accent
+    /// The tile's colour. Left out, the tile is the accent with its glyph in text-on-accent, the pair the design made to read in light
+    /// and dark: white on green, and night on dark mode's lime, where a white glyph read at 1.3:1 (PLS-91). A colour of the caller's
+    /// keeps a white glyph.
+    var iconBg: Color?
     /// A group's own mark instead of an icon on `iconBg` (PLS-89).
     var look: GroupLook?
     let title: String
@@ -75,8 +78,8 @@ struct PEListRow<Trailing: View>: View {
                 // The tile and its words read as one element: alone, a tile such as Smallest text size's "AA" is text no
                 // element holds, which the accessibility audit reports.
                 HStack(spacing: PESpace.s5) {
-                    PEIcon(name: icon, size: 17, color: .white).frame(width: 30, height: 30)
-                        .background(iconBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    PEIcon(name: icon, size: 17, color: iconBg == nil ? PEColor.textOnAccent : .white).frame(width: 30, height: 30)
+                        .background(iconBg ?? PEColor.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     words
                 }
                 .accessibilityElement(children: .combine)
@@ -103,7 +106,7 @@ struct PEListRow<Trailing: View>: View {
 }
 
 extension PEListRow where Trailing == EmptyView {
-    init(icon: String? = nil, iconBg: Color = PEColor.accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
+    init(icon: String? = nil, iconBg: Color? = nil, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
          accessory: PERowAccessory = .none, destructive: Bool = false, action: (() -> Void)? = nil) {
         self.init(icon: icon, iconBg: iconBg, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
                   destructive: destructive, action: action, trailing: { EmptyView() })
