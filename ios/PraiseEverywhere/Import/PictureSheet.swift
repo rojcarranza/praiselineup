@@ -134,21 +134,29 @@ enum PictureSheet {
 
     /// The lines of one page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
     static func readLines(_ image: CGImage) -> [Line] {
-        var lines = recognise(image)
-        guard !lines.isEmpty else { return [] }
-        lines += tiledLines(image, known: lines)
+        blocking { await lines(of: image) }
+    }
+
+    /// The looks that need nothing from each other run at the same time: the whole page, its six tiles and the search for ink, then
+    /// every unread cluster. What each look adds is still decided in the order they ran one after another, so the page reads the same.
+    private static func lines(of image: CGImage) async -> [Line] {
+        let tiles = tileRects(of: image)
+        async let whole = recognise(image)
+        async let tileReads = recognise(tiles.map { image.cropping(to: $0) })
         let ink = Ink(image)
+        var lines = await whole
+        guard !lines.isEmpty else { return [] }
+        lines += kept(await tileReads, from: tiles, known: lines)
         let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
-        for cluster in unread {
-            let pad = Int(cluster.height)
-            guard let piece = crop(image, cluster, pad: pad) else { continue }
-            let got = recognise(piece)
+        let rereads = await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
+        for (cluster, got) in zip(unread, rereads) {
+            let pad = CGFloat(Int(cluster.height))
             for var line in got {
                 // Back to page pixels: the crop is the cluster with a margin of `pad` all round.
-                line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + cluster.minX - CGFloat(pad), maxX: $0.maxX + cluster.minX - CGFloat(pad)) }
-                line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: cluster.minX - CGFloat(pad), dy: cluster.minY - CGFloat(pad))) }
-                line.minX += cluster.minX - CGFloat(pad); line.maxX += cluster.minX - CGFloat(pad)
-                line.minY += cluster.minY - CGFloat(pad); line.maxY += cluster.minY - CGFloat(pad)
+                line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + cluster.minX - pad, maxX: $0.maxX + cluster.minX - pad) }
+                line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: cluster.minX - pad, dy: cluster.minY - pad)) }
+                line.minX += cluster.minX - pad; line.maxX += cluster.minX - pad
+                line.minY += cluster.minY - pad; line.maxY += cluster.minY - pad
                 line.reread = true
                 lines.append(line)
             }
@@ -172,19 +180,27 @@ enum PictureSheet {
         }.map(\.element)
     }
 
-    /// The page read again in six overlapping tiles, each blown up to the reader's full size, so small and handwritten marks it passed
-    /// over on the whole page are found; only what overlaps nothing already read is kept.
-    private static func tiledLines(_ image: CGImage, known: [Line]) -> [Line] {
+    /// The page cut into six overlapping tiles, two across and three down, left to right and top to bottom. Each is read on its own,
+    /// blown up to the reader's full size, so small and handwritten marks it passed over on the whole page are found.
+    private static func tileRects(of image: CGImage) -> [CGRect] {
         let width = CGFloat(image.width), height = CGFloat(image.height)
-        var kept: [Line] = []
-        var covered = known.flatMap(\.covered)
         let columns = 2, rows = 3, overlap: CGFloat = 0.12
+        var tiles: [CGRect] = []
         for row in 0..<rows { for column in 0..<columns {
             let x0 = max(0, width * (CGFloat(column) / CGFloat(columns) - overlap / 2)), x1 = min(width, width * (CGFloat(column + 1) / CGFloat(columns) + overlap / 2))
             let y0 = max(0, height * (CGFloat(row) / CGFloat(rows) - overlap / 2)), y1 = min(height, height * (CGFloat(row + 1) / CGFloat(rows) + overlap / 2))
-            let tile = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).integral
-            guard let piece = image.cropping(to: tile) else { continue }
-            for var line in recognise(piece) {
+            tiles.append(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).integral)
+        } }
+        return tiles
+    }
+
+    /// What the tiles read that overlaps nothing already read, in page pixels. Tiles are taken in order and each kept line counts as
+    /// read for the tiles after it, so where two tiles overlap the first one's reading is kept.
+    private static func kept(_ reads: [[Line]], from tiles: [CGRect], known: [Line]) -> [Line] {
+        var kept: [Line] = []
+        var covered = known.flatMap(\.covered)
+        for (tile, read) in zip(tiles, reads) {
+            for var line in read {
                 line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + tile.minX, maxX: $0.maxX + tile.minX) }
                 line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: tile.minX, dy: tile.minY)) }
                 line.minX += tile.minX; line.maxX += tile.minX; line.minY += tile.minY; line.maxY += tile.minY
@@ -195,22 +211,40 @@ enum PictureSheet {
                 kept.append(line)
                 covered += mine
             }
-        } }
+        }
         return kept
+    }
+
+    /// How many pictures are read at once: enough to keep the phone's text reader busy, few enough that the pictures waiting their
+    /// turn do not all sit in memory together.
+    private static let readsAtOnce = 4
+
+    /// Each picture read, in the order given, at most `readsAtOnce` at a time; a missing picture reads as nothing.
+    private static func recognise(_ images: [CGImage?]) async -> [[Line]] {
+        await withTaskGroup(of: (Int, [Line]).self) { group in
+            var results = [[Line]](repeating: [], count: images.count)
+            for (index, image) in images.enumerated() {
+                if index >= readsAtOnce, let finished = await group.next() { results[finished.0] = finished.1 }
+                group.addTask {
+                    guard let image else { return (index, []) }
+                    return (index, await recognise(image))
+                }
+            }
+            for await finished in group { results[finished.0] = finished.1 }
+            return results
+        }
     }
 
     /// Lines with the box of each word. The text is read with the minimum text height lowered to nothing, so the small chords above the
     /// words are read too; the older request class reads fewer of them.
-    private static func recognise(_ image: CGImage) -> [Line] {
-        let observations = blocking { () async -> [RecognizedTextObservation] in
-            var request = RecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false // chord names and lyrics' own spellings are not words to correct
-            request.automaticallyDetectsLanguage = false
-            request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
-            request.minimumTextHeightFraction = 0
-            return (try? await request.perform(on: image)) ?? []
-        }
+    private static func recognise(_ image: CGImage) async -> [Line] {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false // chord names and lyrics' own spellings are not words to correct
+        request.automaticallyDetectsLanguage = false
+        request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
+        request.minimumTextHeightFraction = 0
+        let observations = (try? await request.perform(on: image)) ?? []
         let width = CGFloat(image.width), height = CGFloat(image.height)
         return observations.compactMap { observation -> Line? in
             guard let candidate = observation.topCandidates(1).first else { return nil }
