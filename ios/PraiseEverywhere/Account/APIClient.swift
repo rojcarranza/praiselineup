@@ -31,11 +31,27 @@ struct APIError: Error, Equatable, LocalizedError {
     /// The answer's body on a failure, for the few that carry data (a 409 on a song holds the server's copy).
     var body: Data?
 
+    /// The HTTP status of a server that no longer serves this version of the app.
+    static let updateRequiredStatus = 426
+
     var errorDescription: String? { message }
     var isOffline: Bool { status == nil }
     var isUnauthorized: Bool { status == 401 }
     var isNotFound: Bool { status == 404 }
     var isConflict: Bool { status == 409 }
+    /// The server's minimum app version is newer than this app (`426 Upgrade Required`).
+    var isUpdateRequired: Bool { status == Self.updateRequiredStatus }
+    /// The oldest version the server still serves, when it named one with the 426.
+    var minimumAppVersion: String? {
+        guard isUpdateRequired, let body else { return nil }
+        return APIClient.decode(UpdateRequired.self, from: body)?.minimumAppVersion
+    }
+}
+
+/// The body of a 426: the server's reason and the oldest app version it still serves.
+struct UpdateRequired: Decodable, Equatable {
+    var reason: String?
+    var minimumAppVersion: String?
 }
 
 /// A thin JSON client for the Play Skillfully API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
@@ -43,6 +59,8 @@ struct APIClient: Sendable {
     var baseURL: URL
     var session: URLSession = .shared
     var token: @Sendable () -> String? = { nil }
+    /// Sent as `X-App-Version` so the server can tell an app it no longer serves to update.
+    var appVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 
     private static let decoder: JSONDecoder = {
         let d = JSONDecoder()
@@ -81,6 +99,7 @@ struct APIClient: Sendable {
     private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?) async throws -> Data {
         var request = URLRequest(url: URL(string: path, relativeTo: baseURL)!.absoluteURL, timeoutInterval: 20)
         request.httpMethod = method.rawValue
+        if let appVersion { request.setValue(appVersion, forHTTPHeaderField: "X-App-Version") }
         if let token = token() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -103,6 +122,7 @@ struct APIClient: Sendable {
         switch status {
         case 401: return "Your sign-in has ended. Sign in again."
         case 404: return "That was not found."
+        case APIError.updateRequiredStatus: return "This version of Play Skillfully is too old to sync. Update the app."
         default: return "Something went wrong on the server. Try again."
         }
     }
