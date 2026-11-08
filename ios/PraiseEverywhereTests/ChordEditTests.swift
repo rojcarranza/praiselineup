@@ -278,6 +278,18 @@ final class ChordEditTests: XCTestCase {
         XCTAssertEqual(session.song.chart.sections[0].lines[0].chordPro, "[C]Lord of all")
     }
 
+    /// Intent (the gate's review of PLS-112's chord editor): a tap edit in a song whose text has Windows line endings changes its one
+    /// line and leaves every line ending as it was, so no blank line is doubled.
+    func testATapEditKeepsWindowsLineEndings() {
+        let text = "{start_of_verse: Verse 1}\r\n[D]Abide with [D/F#]me, fast [G]falls the [A]tide\r\n[D]The darkness [Bm]deepens, [A]Lord a[D]bide\r\n{end_of_verse}\r\n"
+        let edited = ChordPro.replacingLine(in: text, section: 0, line: 0, with: ChartLineModel("[D]Abide with [D]me, fast [G]falls the [A]tide"))
+        XCTAssertEqual(edited, text.replacingOccurrences(of: "[D/F#]me", with: "[D]me"), "every \\r\\n is still there and nothing else moved")
+        XCTAssertFalse(edited.contains("\n\n"), "no blank line is doubled")
+        let plain = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let plainEdited = ChordPro.replacingLine(in: plain, section: 0, line: 0, with: ChartLineModel("[D]Abide with [D]me, fast [G]falls the [A]tide"))
+        XCTAssertEqual(plainEdited, plain.replacingOccurrences(of: "[D/F#]me", with: "[D]me"), "plain files are unchanged by the fix")
+    }
+
     // MARK: Piece 2: marks travel with the song's personal settings
 
     func testMarksTravelWithTheSongsPersonalSettings() throws {

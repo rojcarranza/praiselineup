@@ -298,7 +298,7 @@ enum ChordPro {
     }
 
     /// `text` with the chart line at `section`, `line` written as `newLine` and nothing else changed: the directives, comments, blank lines
-    /// and the other lines stay as typed, so a change made on the chart saves the same file as typing it would.
+    /// and the other lines stay as typed, keeping their line endings as they were.
     static func replacingLine(in text: String, section: Int, line: Int, with newLine: ChartLineModel) -> String {
         let (_, sources) = parseWithSources(text)
         guard sources.indices.contains(section), sources[section].indices.contains(line) else { return text }
@@ -307,7 +307,10 @@ enum ChordPro {
         guard raws.indices.contains(index) else { return text }
         let indent = raws[index].prefix { $0.isWhitespace }
         raws[index] = indent + newLine.chordPro
-        return raws.joined(separator: "\n")
+        let separators = text.unicodeScalars.filter { CharacterSet.newlines.contains($0) }.map { String($0) }
+        var out = ""
+        for (i, raw) in raws.enumerated() { out += raw; if i < separators.count { out += separators[i] } }
+        return out
     }
 
     /// Writes a song back out as ChordPro, with notes as comments.
