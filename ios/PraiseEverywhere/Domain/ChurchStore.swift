@@ -45,7 +45,7 @@ struct ChurchState: Codable {
     var lineups: [String: Lineup]?
     /// The versions of each song saved from the song editor, by song id.
     var revisions: [String: [SongRevision]]?
-    /// The signed-in person and their church as the server last said (piece 5); nil until Sign in with Apple.
+    /// The signed-in person and their church as the server last said (piece 5); nil until signing in with Apple or Google.
     var account: AccountSnapshot?
     /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
     var sync: SyncState?
