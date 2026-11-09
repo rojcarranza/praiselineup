@@ -80,7 +80,12 @@ struct PEProgressRing: View {
             Circle().stroke(PEColor.borderStrong, lineWidth: stroke)
             Circle().trim(from: 0, to: p).stroke(PEColor.ready, style: StrokeStyle(lineWidth: stroke, lineCap: .round)).rotationEffect(.degrees(-90))
                 .peAnimation(PEMotion.easeOutSlow, value: p)
+            // The count keeps one line inside the circle: a long one, such as 122/198 while a folder of 198 files is read, shrinks
+            // rather than breaking onto a second line or reaching the stroke. Four fifths of the inside's width keeps its line clear of
+            // the stroke at every text size, where the circle and the count grow at different rates (issue #154).
             Text("\(value)/\(total)").font(PEFont.sans(700, (self.size * 0.27).rounded(), relativeTo: .subheadline)).monospacedDigit().foregroundStyle(PEColor.textPrimary)
+                .lineLimit(1).minimumScaleFactor(0.4)
+                .frame(maxWidth: (size - stroke) * 0.8)
         }
         .frame(width: size, height: size).padding(stroke / 2)
         .accessibilityElement(children: .ignore)
