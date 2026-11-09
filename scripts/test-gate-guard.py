@@ -9,7 +9,7 @@ a test agent wrote core.hooksPath into the gate's shared git config. In the
 backend project, whose guard this is, a gate test agent pushed the branch to
 GitHub, force-pushed it, then committed a file and pushed that too. The
 commands below are the ones those agents actually ran, plus the bypasses the
-backend gate's review found.
+backend gate's review found and a push after find's second -exec.
 
 A gate test agent here also cleaned up with ps aux | grep xcodebuild | xargs kill
 and pkill -f xcodebuild, and the unit tests of three other gate runs on this Mac
@@ -252,6 +252,31 @@ class ClaudeHook(HookCalls):
             with self.subTest(command=command):
                 self.assertAllowed(command)
 
+    def test_reads_every_command_a_find_runs(self):
+        # Work on this project's stop guard found that the hook read find's first -exec only:
+        # it took the \; that ends it for the end of the shell command, so a push after a second
+        # -exec got through. find runs every -exec, -execdir, -ok and -okdir, each up to its ; or {} +.
+        for command in [
+            "find . -maxdepth 0 -exec true \\; -exec git push origin HEAD \\;",
+            "find . -maxdepth 0 -exec git status \\; -exec git push origin HEAD \\;",
+            "find . -maxdepth 0 -exec true ';' -exec git push origin HEAD ';'",
+            "find . -maxdepth 0 -exec git status {} + -execdir git push origin HEAD \\;",
+            "sudo find . -maxdepth 0 -exec true \\; -exec git push origin HEAD \\;",
+            "find . -maxdepth 0 \\\n  -exec git push origin HEAD \\;",
+            # After an even run of backslashes the ; is a real one and ends the command.
+            "echo \\\\; git push origin HEAD",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        # From gate agents' transcripts: finds whose commands only read.
+        for command in [
+            'find . -name "*.md" -type f ! -path "./.git/*" -exec grep -l "process\\|kill\\|pkill" {} \\; 2>/dev/null',
+            'find ios/PraiseEverywhereTests/Contract -name "*.json" -exec python3 -m json.tool {} > /dev/null \\; '
+            "-print | head -5",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
     def test_a_quoted_heredoc_marker_hides_nothing(self):
         # The backend gate's PR-Agent review found that a << inside quotes, arithmetic or a comment
         # was read as a heredoc, so the lines after it went unread.
@@ -488,6 +513,9 @@ class StopProcesses(HookCalls):
             "script -q /dev/null pkill -f xcodebuild",
             "sudo -- flock /tmp/gate.lock pkill -f xcodebuild",
             "command pkill -f xcodebuild",
+            # find runs the command after each -exec, not just the first.
+            "find /tmp -maxdepth 0 -exec true \\; -exec kill %d \\;" % self.other,
+            "find . -name '*.sh' -exec grep -l pkill {} \\; -exec pkill -f xcodebuild \\;",
         ]:
             with self.subTest(command=command):
                 self.assertStopRefused(command)
