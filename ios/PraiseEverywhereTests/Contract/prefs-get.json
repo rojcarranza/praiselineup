@@ -1,4 +1,13 @@
 {
+  "addedChords" : [
+    {
+      "chord" : "D",
+      "lineIndex" : 0,
+      "offset" : 8,
+      "sectionIndex" : 0,
+      "word" : "grace"
+    }
+  ],
   "capo" : 2,
   "chordMarks" : [
     {
