@@ -29,6 +29,11 @@ final class FirstRunUITests: UITestCase {
         app.launchArguments = ["-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name,
                                "-peServer", server.absoluteString] + extra
         app.launch()
+        // Every journey here starts on Welcome. The first launch after an install can still be zooming in from the Home Screen when
+        // launch() returns; a tap then finds no point to land on ({-1, -1}) and Welcome stays as it was (seen once in eighty runs).
+        let welcome = app.buttons["I have an invite code"]
+        let takesTaps = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: welcome)
+        XCTAssertEqual(XCTWaiter().wait(for: [takesTaps], timeout: 15), .completed, "Welcome has opened and takes taps")
         return app
     }
 
