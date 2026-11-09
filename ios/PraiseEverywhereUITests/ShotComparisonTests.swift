@@ -38,7 +38,7 @@ final class ShotComparisonTests: UITestCase {
     }
 
     func testALineMovedByTenPointsFails() throws {
-        let moved = page(textSize: 22).withTextShifted(by: 10, size: size)
+        let moved = try page(textSize: 22).withTextShifted(by: 10, size: size)
         let verdict = ShotComparison.compare(approved: try grey(page(textSize: 22)), new: try grey(moved))
         XCTAssertFalse(verdict.passes, verdict.summary)
     }
@@ -57,8 +57,8 @@ final class ShotComparisonTests: UITestCase {
 
 private extension Data {
     /// The same page drawn lower: the layout change a taller row above it would make.
-    func withTextShifted(by points: CGFloat, size: CGSize) -> Data {
-        let image = UIImage(data: self)!
+    func withTextShifted(by points: CGFloat, size: CGSize) throws -> Data {
+        let image = try XCTUnwrap(UIImage(data: self))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
         return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
