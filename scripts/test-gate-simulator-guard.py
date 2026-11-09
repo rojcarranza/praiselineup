@@ -59,28 +59,32 @@ class GateSimulators(unittest.TestCase):
         self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="gate-simulators-"))
         self.addCleanup(shutil.rmtree, self.scratch, True)
         self.home = os.path.join(self.scratch, "home")
-        devices = os.path.join(self.home, "Library", "Developer", "CoreSimulator", "Devices")
         for udid, name in SIMULATORS.items():
-            os.makedirs(os.path.join(devices, udid))
-            with open(os.path.join(devices, udid, "device.plist"), "wb") as f:
-                plistlib.dump({"UDID": udid, "deviceType": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
-                               "isDeleted": False, "isEphemeral": False,
-                               "lastUsedAt": datetime(2026, 11, 9, 21, 17, 7, tzinfo=timezone.utc), "name": name,
-                               "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0", "runtimePolicy": "System",
-                               "state": 3}, f)
+            self.record(udid, name)
         self.run_dir = os.path.join(self.scratch, ".no-mistakes", "worktrees", GATE_ID, RUN_ID)
         self.task_dir = os.path.join(self.scratch, "worktrees", "1be30764")
         for folder in (self.run_dir, self.task_dir):
             os.makedirs(folder)
 
-    def hook(self, command, marker=True, cwd=None):
+    def record(self, udid, name):
+        """Writes the simulator's device.plist as CoreSimulator does, booted (state 3)."""
+        folder = os.path.join(self.home, "Library", "Developer", "CoreSimulator", "Devices", udid)
+        os.makedirs(folder)
+        with open(os.path.join(folder, "device.plist"), "wb") as f:
+            plistlib.dump({"UDID": udid, "deviceType": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+                           "isDeleted": False, "isEphemeral": False,
+                           "lastUsedAt": datetime(2026, 11, 9, 21, 17, 7, tzinfo=timezone.utc), "name": name,
+                           "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0", "runtimePolicy": "System",
+                           "state": 3}, f)
+
+    def hook(self, command, marker=True, cwd=None, hook=HOOK):
         cwd = cwd or self.run_dir
         env = {k: v for k, v in os.environ.items() if k not in {"NO_MISTAKES_GATE", "CLAUDE_PROJECT_DIR", "NM_HOME"}}
         env["HOME"] = self.home
         if marker:
             env["NO_MISTAKES_GATE"] = "1"  # what the gate stamps on every agent it starts
         event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd, "hook_event_name": "PreToolUse"}
-        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True, text=True,
+        return subprocess.run([sys.executable, hook], input=json.dumps(event), capture_output=True, text=True,
                               env=env, cwd=cwd)
 
     def assertRefused(self, command, **kwargs):
@@ -209,55 +213,25 @@ class GateSimulators(unittest.TestCase):
                 self.assertAllowed(command, marker=False, cwd=self.task_dir)
 
     def test_without_a_gate_path_takes_the_run_id_from_the_hooks_own_working_copy(self):
-        # Copy the hooks into a scratch clone not under .no-mistakes, set NO_MISTAKES_GATE=1,
-        # and run from a subdirectory. The run id should come from the hook's own location,
-        # not from cwd, so the hook detects the run correctly and allows its own simulator.
-        clone_dir = os.path.join(self.scratch, "clone")
-        ios_tools = os.path.join(clone_dir, "ios", "Tools")
-        os.makedirs(ios_tools)
-
-        # Copy the hooks
-        hooks_dst = os.path.join(clone_dir, ".claude", "hooks")
-        os.makedirs(hooks_dst)
-        for hook_name in ("gate-agent-guard.py", "gate_simulators.py"):
-            hook_src = os.path.join(REPO, ".claude", "hooks", hook_name)
-            shutil.copy(hook_src, os.path.join(hooks_dst, hook_name))
-
-        # Add the run's own simulator to the device set: PE-run clone iPhone 18 Pro
-        clone_run_udid = "7F8A9B1C-2D3E-4F5A-6B7C-8D9E0F1A2B3C"
-        devices = os.path.join(self.home, "Library", "Developer", "CoreSimulator", "Devices")
-        os.makedirs(os.path.join(devices, clone_run_udid))
-        with open(os.path.join(devices, clone_run_udid, "device.plist"), "wb") as f:
-            plistlib.dump({"UDID": clone_run_udid,
-                           "deviceType": "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
-                           "isDeleted": False, "isEphemeral": False,
-                           "lastUsedAt": datetime(2026, 11, 9, 21, 17, 7, tzinfo=timezone.utc),
-                           "name": "PE-run clone iPhone 18 Pro",
-                           "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
-                           "runtimePolicy": "System", "state": 3}, f)
-
-        # Run from ios/Tools with NO_MISTAKES_GATE=1; the run id should be "clone"
-        hook_script = os.path.join(hooks_dst, "gate-agent-guard.py")
-        env = {k: v for k, v in os.environ.items()
-               if k not in {"NO_MISTAKES_GATE", "CLAUDE_PROJECT_DIR", "NM_HOME"}}
-        env["HOME"] = self.home
-        env["NO_MISTAKES_GATE"] = "1"
-
-        # Allow: xcodebuild with the run's own simulator
-        command = DEVELOPER_DIR + "%s -destination 'platform=iOS Simulator,id=%s' test" % (XCODEBUILD, clone_run_udid)
-        event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ios_tools, "hook_event_name": "PreToolUse"}
-        result = subprocess.run([sys.executable, hook_script], input=json.dumps(event),
-                                capture_output=True, text=True, env=env, cwd=ios_tools)
-        self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
-
-        # Refuse: xcodebuild with the task's simulator
-        command = DEVELOPER_DIR + "%s -destination 'platform=iOS Simulator,id=%s' test" % (XCODEBUILD, TASK_UDID)
-        event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ios_tools, "hook_event_name": "PreToolUse"}
-        result = subprocess.run([sys.executable, hook_script], input=json.dumps(event),
-                                capture_output=True, text=True, env=env, cwd=ios_tools)
-        self.assertEqual(result.returncode, 2, "allowed: %r" % command)
+        # The gate's review of this change: with only the agent marker set, the hook must read the run id
+        # where task_simulator.sh does, from the working copy it sits in, not from the folder a command runs in.
+        clone = os.path.join(self.scratch, "clone")
+        tools = os.path.join(clone, "ios", "Tools")
+        hooks = os.path.join(clone, ".claude", "hooks")
+        os.makedirs(tools)
+        os.makedirs(hooks)
+        for name in ("gate-agent-guard.py", "gate_simulators.py"):
+            shutil.copy(os.path.join(REPO, ".claude", "hooks", name), hooks)
+        clone_udid = "7F8A9B1C-2D3E-4F5A-6B7C-8D9E0F1A2B3C"
+        self.record(clone_udid, "PE-run clone iPhone 18 Pro")
+        hook = os.path.join(hooks, "gate-agent-guard.py")
+        own = "%s -destination 'platform=iOS Simulator,id=%s' test" % (XCODEBUILD, clone_udid)
+        self.assertAllowed(DEVELOPER_DIR + own, cwd=tools, hook=hook)
+        task = "%s -destination 'platform=iOS Simulator,id=%s' test" % (XCODEBUILD, TASK_UDID)
+        result = self.hook(DEVELOPER_DIR + task, cwd=tools, hook=hook)
+        self.assertEqual(result.returncode, 2, "allowed: %r" % task)
         self.assertIn(REFUSED, result.stderr)
-
+        self.assertIn("PE-run clone <device>", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
