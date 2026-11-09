@@ -189,7 +189,7 @@ final class AccessibilityAuditTests: UITestCase {
                 XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
                 app.buttons["Add song"].tap()
                 return row(app, "Type ChordPro")
-            }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"]),
+            }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"], scrolls: true),
             // Ruth Jansen in a church and a band (`groups=2`), leaving the band.
             Page(name: "leave", route: "team", extra: ["-peState", "groups=2"], open: { app in
                 let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
@@ -253,7 +253,7 @@ final class AccessibilityAuditTests: UITestCase {
     }
 
     /// Drags the page up until the element sits clear of the floating tab bar, holding at the end so no momentum carries it on; says whether
-    /// the page moved.
+    /// the page moved. On a sheet that opens part way, such as Add song, the drag raises the sheet first.
     private func scrollAboveTabBar(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         let bar = app.tabBars.firstMatch
         let bottom = bar.exists ? bar.frame.minY : app.frame.maxY

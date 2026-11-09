@@ -57,8 +57,9 @@ struct RowTileReading {
                 if y > 0 { join(i - columns) }
             }
             let (w, h) = (maxX - minX + 1, maxY - minY + 1)
-            // A row tile is 30 points square (Lists.swift); a filled button or switch is wider, a check mark smaller.
-            guard (26...34).contains(w), (26...34).contains(h), count * 10 >= w * h * 4 else { continue }
+            // A row tile is 30 points square (Lists.swift), drawn a little smaller on a sheet; a filled button or switch is wider, a check
+            // mark smaller, and a song's key badge, which a sheet's dimmed page behind it shows, wider than it is tall.
+            guard (26...34).contains(w), (26...34).contains(h), abs(w - h) <= 2, count * 10 >= w * h * 4 else { continue }
             // Its corners are rounded and its sides straight: the tile fills most of the band three points in from its edges, where a round
             // button such as the stepper's minus fills under half.
             let band = (minY...maxY).flatMap { y in (minX...maxX).map { x in (x, y) } }
