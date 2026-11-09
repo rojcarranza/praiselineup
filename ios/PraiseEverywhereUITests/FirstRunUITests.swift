@@ -20,9 +20,8 @@ final class FirstRunUITests: UITestCase {
         var reachable = false
         URLSession.shared.dataTask(with: request) { _, response, _ in reachable = (response as? HTTPURLResponse)?.statusCode == 200; ok.signal() }.resume()
         ok.wait()
-        guard reachable else {
-            throw NSError(domain: "FirstRunUITests", code: 1, userInfo: [NSLocalizedDescriptionKey: "the server at \(address) does not answer /health"])
-        }
+        // A failure here stops the test (continueAfterFailure is false), so the journey never runs against no server.
+        XCTAssertTrue(reachable, "the server at \(address) does not answer /health")
     }
 
     private func launch(_ id: String, name: String, extra: [String] = []) -> XCUIApplication {
