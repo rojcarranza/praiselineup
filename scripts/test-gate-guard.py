@@ -20,7 +20,8 @@ The guards under test:
                                      commands that stop processes it did not start
   .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
-  .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify
+  .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
+                                     and lets HEAD go back to a commit it has held
   scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
 
 Everything runs in scratch repositories; nothing here reaches GitHub or the real gate,
@@ -637,6 +638,93 @@ class GateHooks(Scratch):
         git(self.run_dir, "add", "README.md", env=agent)
         result = git(self.run_dir, "commit", "--no-edit", env=agent, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class RebasedRunWorktree(Scratch):
+    """The run worktree as the gate leaves it after its rebase step: detached at the
+    rebased change, a commit no branch holds, on top of main's newer commit.
+
+    Why: three gate runs on this Mac, one here and two in the backend, stopped this way. Each
+    test agent checked out the change's parent to compare (git checkout <parent>), and
+    the hook refused git checkout <change> back. The next step found HEAD at the parent
+    and stopped the run, and after the rebased run the gate's sync could not hand the
+    branch back. The agents' commands are the first routes below.
+    """
+
+    def setUp(self):
+        super().setUp()
+        # As the gate does it, with no agent marker: main moves on after the change is
+        # submitted, and the rebase step replays the change onto main with HEAD detached.
+        run = self.run_dir
+        git(run, "checkout", "-q", "-b", "main-tip", env=self.env)
+        write(os.path.join(run, "other.txt"), "main moves on\n")
+        git(run, "add", "other.txt", env=self.env)
+        git(run, "commit", "-qm", "main moves on", env=self.env)
+        git(run, "checkout", "-q", BRANCH, env=self.env)
+        write(os.path.join(run, "limit.txt"), "1 MB\n")
+        git(run, "add", "limit.txt", env=self.env)
+        git(run, "commit", "-qm", "fix(plus): take own-song syncs up to 1 MB", env=self.env)
+        git(run, "checkout", "-q", "--detach", env=self.env)
+        git(run, "rebase", "-q", "main-tip", env=self.env)
+        self.reviewed = self.current_head()
+        self.parent = git(run, "rev-parse", "HEAD~1", env=self.env).stdout.strip()
+        self.assertEqual(git(self.gate, "for-each-ref", "--points-at", self.reviewed, env=self.env).stdout, "")
+        self.agent = clean_env(self.scratch, marker=True)
+
+    def current_head(self):
+        return git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+
+    def as_agent(self, *args):
+        return git(self.run_dir, *args, env=self.agent, check=False)
+
+    def test_lets_a_gate_agent_go_back_to_the_reviewed_change(self):
+        routes = [
+            # The backend gate test agents' commands, with the short ids they used.
+            [("checkout", self.parent[:7]), ("checkout", self.reviewed[:7])],
+            # The app gate test agent's, which stashed its edit first.
+            [("stash", "push", "-u", "-m", "temp-validation-save"), ("checkout", self.parent[:7]),
+             ("checkout", self.reviewed[:7]), ("stash", "pop", "-q")],
+            [("checkout", "-q", "--detach", "HEAD~1"), ("checkout", "-q", "-")],
+            [("reset", "-q", "--hard", "HEAD~1"), ("reset", "-q", "--hard", self.reviewed)],
+            [("switch", "-q", "--detach", self.parent), ("switch", "-q", "--detach", self.reviewed)],
+        ]
+        limit = os.path.join(self.run_dir, "limit.txt")
+        for route in routes:
+            stashes = route[0][0] == "stash"
+            with self.subTest(route=route):
+                if stashes:
+                    write(limit, "1 MB, edited\n")
+                for args in route:
+                    result = self.as_agent(*args)
+                    self.assertEqual(result.returncode, 0, "%r: %s" % (args, result.stderr))
+                self.assertEqual(self.current_head(), self.reviewed)
+                with open(limit) as f:
+                    self.assertEqual(f.read(), "1 MB, edited\n" if stashes else "1 MB\n")
+                git(self.run_dir, "checkout", "-q", "--", "limit.txt", env=self.env)
+                self.assertEqual(git(self.run_dir, "status", "--porcelain", env=self.env).stdout, "")
+
+    def assertRefusedForward(self, result, start):
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("reference-transaction: refusing to add commits to HEAD", result.stderr)
+        self.assertIn("HEAD may go back to a commit it has held", result.stderr)
+        self.assertEqual(self.current_head(), start)
+        git(self.run_dir, "reset", "-q", "--hard", start, env=self.env)
+
+    def test_still_refuses_moving_past_the_reviewed_change(self):
+        # Going back opens no way forward: HEAD never held a later commit, from the reviewed
+        # change or from its parent, whether a branch holds it or the agent just made it.
+        tree = git(self.run_dir, "write-tree", env=self.env).stdout.strip()
+        newer = git(self.run_dir, "commit-tree", tree, "-p", "HEAD", "-m", "newer", env=self.env).stdout.strip()
+        git(self.run_dir, "branch", "newer", newer, env=self.env)
+        made = git(self.run_dir, "commit-tree", tree, "-p", "HEAD", "-m", "made", env=self.agent).stdout.strip()
+        for later in (newer, made):
+            with self.subTest(later=later):
+                self.assertRefusedForward(self.as_agent("checkout", "-q", "--detach", later), self.reviewed)
+                self.assertEqual(self.as_agent("checkout", "-q", "--detach", "HEAD~1").returncode, 0)
+                self.assertRefusedForward(self.as_agent("checkout", "-q", "--detach", later), self.parent)
+                self.assertRefusedForward(self.as_agent("reset", "-q", "--hard", later), self.parent)
+                self.assertEqual(self.as_agent("checkout", "-q", "--detach", self.reviewed).returncode, 0)
+                self.assertEqual(self.current_head(), self.reviewed)
 
 
 class CloneHooks(Scratch):
