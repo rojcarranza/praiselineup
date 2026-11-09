@@ -920,8 +920,7 @@ def main():
     if event.get("tool_name") != "Bash" or not in_gate_run(event):
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
-    run = gate_simulators.run_id(run_root(event.get("cwd")) or run_root(os.environ.get("CLAUDE_PROJECT_DIR")),
-                                 os.environ.get("CLAUDE_PROJECT_DIR"))
+    run = gate_simulators.run_id(run_root(event.get("cwd")) or run_root(os.environ.get("CLAUDE_PROJECT_DIR")))
     CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command),
                 simulators=gate_simulators.Context(command, run))
     found = refusal(command, event.get("cwd"))

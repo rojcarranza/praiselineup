@@ -62,9 +62,14 @@ class Refusal(str):
     """What a command would do to a simulator that is not the run's own; refused with REFUSAL."""
 
 
-def run_id(run_root, project_dir):
-    """This gate run's id: the name of its run worktree, as task_simulator.sh reads it."""
-    folder = run_root or (os.path.realpath(project_dir) if project_dir else None)
+def run_id(run_root):
+    """This gate run's id: the name of its run worktree, as task_simulator.sh reads it.
+
+    Mirrors task_simulator.sh, which reads the run id from its own location: when run_root
+    is None, uses the working copy the hook file itself sits in (three levels up from
+    .claude/hooks/gate_simulators.py) and returns its basename.
+    """
+    folder = run_root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
     return os.path.basename(folder.rstrip(os.sep)) if folder else None
 
 
