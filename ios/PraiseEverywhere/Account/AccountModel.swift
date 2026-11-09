@@ -300,7 +300,7 @@ final class AccountModel {
         }
     }
 
-    /// Removes the person from coming dates; past dates keep the name.
+    /// Removes the person from the dates still to start; past dates, and one that has started, keep the name.
     @discardableResult
     func remove(_ person: PersonDTO) async -> Bool {
         guard let church = snapshot?.church else { return false }
