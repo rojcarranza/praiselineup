@@ -8,12 +8,17 @@ commands:
   # The test step first runs the guard tests (scripts/test-gate-guard.py), which
   # take about a minute and check that gate agents cannot commit, push or stop
   # processes another run started, and that the gate's commits leave out the
-  # build and test output an agent leaves in the run worktree.
+  # build and test output an agent leaves in the run worktree. Then
+  # scripts/test-gate-simulator-guard.py and ios/Tools/test_task_simulator.py,
+  # a few seconds each, check that a gate agent builds, installs and tests only
+  # on its own run's simulator, never on a task's or another run's.
   # Then each run tests on its own copy of a simulator kept for the gate
   # (ios/Tools/gate_unit_tests.sh). The unit tests run inside the app, and on
   # a simulator another run uses at the same time, that run's own app can come
   # to the front: ScreenAwakeTests then finds this app in the background.
-  test: python3 scripts/test-gate-guard.py && sh ios/Tools/gate_unit_tests.sh
+  test: >-
+    python3 scripts/test-gate-guard.py && python3 scripts/test-gate-simulator-guard.py &&
+    python3 ios/Tools/test_task_simulator.py && sh ios/Tools/gate_unit_tests.sh
   # The lint step fails any code file over 1000 lines (ios/Tools/lint_file_length.sh; files it exempts are listed in that script),
   # then fails a push that adds a key, token or password (ios/Tools/secret_scan.py).
   lint: sh ios/Tools/lint_file_length.sh && python3 ios/Tools/secret_scan.py
@@ -44,3 +49,7 @@ test:
     Never stop a process you did not start: no pkill, no killall, and no kill with process ids from ps or pgrep.
     Other gate runs and tasks build and test on this Mac at the same time, and their xcodebuild, simulators and test scripts are theirs.
     Stop only what you started, with `kill $!` in the command that started it or with your tool for stopping background tasks.
+    Build, install and test only on this run's own simulator: `sh ios/Tools/task_simulator.sh up` makes and boots it and prints
+    its id (add --device "<type>" for another device, never --task), and `sh ios/Tools/task_simulator.sh delete` removes it before
+    you finish. Pass that id as -destination 'platform=iOS Simulator,id=<id>' and to simctl. Never pick a simulator by name, by
+    booted, or from simctl list: PE-<task id> simulators belong to crewmates' tasks, and an install there ends their app mid-test.
