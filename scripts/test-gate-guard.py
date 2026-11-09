@@ -756,7 +756,7 @@ class StackedOnTheChange(Scratch):
         self.beside = self.commit(pushes, "lineup.txt", "3 songs\n", "fix(lineup): keep three songs a service")
         git(pushes, "checkout", "-q", "--detach", env=self.env)
         # The gate's run worktree for this change, as it makes one: git worktree add --detach <folder> <head>.
-        self.run_dir = os.path.join(self.scratch, ".no-mistakes", "worktrees", GATE_ID, "01M6Q4V9X2N7J3KD8HRTBWQ5ZE")
+        self.run_dir = os.path.join(os.path.dirname(self.run_dir), "01M6Q4V9X2N7J3KD8HRTBWQ5ZE")
         git(self.gate, "worktree", "add", "-q", "--detach", self.run_dir, self.reviewed, env=self.env)
         git(self.run_dir, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
         self.agent = clean_env(self.scratch, marker=True)
