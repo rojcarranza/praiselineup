@@ -162,20 +162,36 @@ final class AccessibilityAuditTests: UITestCase {
     }
 
     /// Intent (PLS-91, from a picture of Groups in dark mode in PLS-88): "In dark mode every list row icon tile that uses the default accent
-    /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." Every
-    /// page that shows that tile, in dark mode: Settings, Add song, the Leave sheet and a chord's menu in Edit chart. Apple's contrast
-    /// check runs on each, and since it does not read an icon against its tile, each accent tile is read from a picture of the page.
-    func testEveryAccentRowTileReadsInDarkMode() throws {
+    /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." And PLS-147:
+    /// "Every list row icon tile that passes its own colour (dawn, shout, warning, green-500, sky-500, text-secondary) draws its glyph at
+    /// 4.5:1 or better in light and dark, and the dark-mode tile reading in the accessibility audit covers them." The pages that show those
+    /// tiles, in light and dark mode: Settings, Add song, the Leave sheet, a hidden chord's menu in Edit chart and the import review with a
+    /// file it could not read. Apple's contrast check does not read an icon against its tile, so every row tile on each page is read from a
+    /// picture of it, and each row named here must show one; the check itself runs on each page in dark mode. With PE_SHOTS_DIR set
+    /// (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild), the pictures read are kept there.
+    func testEveryRowTileReadsInLightAndDarkMode() throws {
         continueAfterFailure = true
-        let pages: [(name: String, route: String, state: String?, open: (XCUIApplication) -> XCUIElement)] = [
-            ("settings", "settings", nil, { $0.descendants(matching: .any)["Smallest text size"].firstMatch }),
-            ("add song", "library", nil, { app in
+        // A hymn's words saved without its chords, as a lyrics-only copy is: the import review lists the file as one it could not read.
+        let wordsOnly = FileManager.default.temporaryDirectory.appendingPathComponent("Abide with Me.cho")
+        try "{title: Abide with Me}\n{start_of_verse}\nAbide with me, fast falls the eventide\nThe darkness deepens, Lord with me abide\n{end_of_verse}\n"
+            .write(to: wordsOnly, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: wordsOnly) }
+        func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+        struct Page { let name, route: String; let extra: [String]; let open: (XCUIApplication) -> XCUIElement; let rows: [String]; var scrolls = false }
+        let pages = [
+            // `-peDesignSystem 1` lists the Design system row, at the foot of the page.
+            Page(name: "settings", route: "settings", extra: ["-peDesignSystem", "1"], open: { row($0, "Smallest text size") },
+                 rows: ["Smallest text size", "Starter songs", "Stage Focus setup", "Add my services to Calendar", "Notifications", "Play Skillfully Plus",
+                        "Design system"], scrolls: true),
+            Page(name: "add song", route: "library", extra: [], open: { app in
                 XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
                 app.buttons["Add song"].tap()
-                return app.descendants(matching: .any)["Type ChordPro"].firstMatch
-            }),
+                return row(app, "Type ChordPro")
+            }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"], scrolls: true),
             // Ruth Jansen in a church and a band (`groups=2`), leaving the band.
-            ("leave", "team", "groups=2", { app in
+            Page(name: "leave", route: "team", extra: ["-peState", "groups=2"], open: { app in
                 let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
                 XCTAssertTrue(band.waitForExistence(timeout: 10), "Groups did not open")
                 band.tap()
@@ -184,31 +200,81 @@ final class AccessibilityAuditTests: UITestCase {
                 let leave = app.buttons["Leave The Wanderers"]
                 for _ in 0..<4 where !leave.isHittable { app.swipeUp() }
                 leave.tap()
-                return app.descendants(matching: .any)["Your own songs stay yours"].firstMatch
-            }),
-            ("chord menu", "song-grace", "edit=me", { app in
+                return row(app, "Your own songs stay yours")
+            }, rows: ["Your own songs stay yours", "Its songs, dates and feed"]),
+            // A chord hidden for me offers the way back to the team's chord.
+            Page(name: "chord menu", route: "song-grace", extra: ["-peState", "edit=me"], open: { app in
                 let chord = app.staticTexts["chord G7"].firstMatch
                 XCTAssertTrue(chord.waitForExistence(timeout: 10), "Edit chart did not open")
                 chord.tap()
-                return app.buttons["Hide for me"]
-            }),
+                XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+                app.buttons["Hide for me"].tap()
+                let hidden = app.staticTexts["chord G7, hidden for you"].firstMatch
+                XCTAssertTrue(hidden.waitForExistence(timeout: 5), "the chord was not hidden")
+                hidden.tap()
+                return row(app, "Back to the team's chord")
+            }, rows: ["Strike through for me", "Back to the team's chord"]),
+            Page(name: "import review", route: "import", extra: ["-peImport", wordsOnly.path], open: { row($0, "Abide with Me.cho") },
+                 rows: ["Abide with Me.cho"]),
         ]
-        for page in pages {
-            let app = launch(route: page.route, extra: ["-appearance", "Dark"] + (page.state.map { ["-peState", $0] } ?? []))
-            XCTAssertTrue(page.open(app).waitForExistence(timeout: 10), "\(page.name) did not open")
-            // A sheet's rows are read once it has risen.
-            Thread.sleep(forTimeInterval: 1)
-            try XCTContext.runActivity(named: "Audit \(page.name) in dark mode") { _ in
-                let tiles = try RowTileReading.tiles(on: XCUIScreen.main.screenshot(), of: app, dark: true)
-                XCTAssertFalse(tiles.isEmpty, "\(page.name) in dark mode: no accent row tile found")
-                for tile in tiles {
-                    XCTAssertGreaterThanOrEqual(tile.ratio, 4.5, "\(page.name) in dark mode: the glyph on the accent tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1")
+        let shots = ProcessInfo.processInfo.environment["PE_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        for dark in [false, true] {
+            let mode = dark ? "dark" : "light"
+            for page in pages {
+                let app = launch(route: page.route, extra: ["-appearance", dark ? "Dark" : "Light"] + page.extra)
+                XCTAssertTrue(page.open(app).waitForExistence(timeout: 10), "\(page.name) did not open")
+                // A sheet's rows are read once it has risen.
+                Thread.sleep(forTimeInterval: 1)
+                try XCTContext.runActivity(named: "Read the row tiles on \(page.name) in \(mode) mode") { _ in
+                    if dark {
+                        let findings = try audit(app, route: "\(page.name) in dark mode", types: .contrast)
+                        XCTAssertTrue(findings.isEmpty, "\(page.name) in dark mode: \(findings.joined(separator: "; "))")
+                    }
+                    var tiles: [RowTileReading] = [], pictures = 0
+                    for title in page.rows {
+                        let element = row(app, title)
+                        // The page is read again only when the row needed it moved.
+                        let moved = page.scrolls && scrollAboveTabBar(element, in: app)
+                        if moved || pictures == 0 {
+                            let picture = XCUIScreen.main.screenshot()
+                            pictures += 1
+                            if let shots { try picture.pngRepresentation.write(to: shots.appendingPathComponent("tiles-\(page.name)-\(mode)-\(pictures).png")) }
+                            // A tile under a bar is blurred by the bar's glass, and one outside the page's column of tiles, as on a page dimmed
+                            // behind a sheet or in the iPad's sidebar, is not this page's: the page's tiles stand in line with the one beside this row.
+                            let clear = clearOfBars(in: app)
+                            let read = try RowTileReading.tiles(on: picture, of: app).filter { clear.contains($0.frame.minY) && clear.contains($0.frame.maxY) }
+                            let column = read.first { abs($0.frame.midY - element.frame.midY) <= 8 }?.frame.minX
+                            tiles = read.filter { tile in column.map { abs(tile.frame.minX - $0) <= 4 } ?? false }
+                            for tile in tiles {
+                                XCTAssertGreaterThanOrEqual(tile.ratio, 4.5, "\(page.name) in \(mode) mode: the glyph on the \(tile.hex) tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1")
+                            }
+                        }
+                        XCTAssertTrue(tiles.contains { abs($0.frame.midY - element.frame.midY) <= 8 }, "\(page.name) in \(mode) mode: no tile beside \(title)")
+                    }
                 }
-                let findings = try audit(app, route: "\(page.name) in dark mode", types: .contrast)
-                XCTAssertTrue(findings.isEmpty, "\(page.name) in dark mode: \(findings.joined(separator: "; "))")
+                app.terminate()
             }
-            app.terminate()
         }
+    }
+
+    /// Drags the page up until the element sits clear of the floating tab bar, holding at the end so no momentum carries it on; says whether
+    /// the page moved. On a sheet that opens part way, such as Add song, the drag raises the sheet first.
+    private func scrollAboveTabBar(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        let bottom = clearOfBars(in: app).upperBound
+        var moved = false
+        for _ in 0..<10 where element.frame.maxY > bottom - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), withVelocity: .default, thenHoldForDuration: 0.3)
+            moved = true
+        }
+        return moved
+    }
+
+    /// The part of the screen, top to bottom in points, between the navigation bar and the tab bar, where neither bar's glass blurs the page.
+    private func clearOfBars(in app: XCUIApplication) -> ClosedRange<CGFloat> {
+        let (top, bottom) = (app.navigationBars.firstMatch, app.tabBars.firstMatch)
+        let middle = app.frame.midY
+        return (top.exists && top.frame.maxY < middle ? top.frame.maxY : 0)...(bottom.exists && bottom.frame.minY > middle ? bottom.frame.minY : app.frame.maxY)
     }
 
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.

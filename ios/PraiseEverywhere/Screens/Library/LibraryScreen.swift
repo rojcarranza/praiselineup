@@ -227,22 +227,22 @@ struct AddSongSheet: View {
         PESheetContent(title: "Add song", onClose: onClose) {
             if store.hasSeveralGroups { addTo.padding(.bottom, PESpace.s5) }
             PEListGroup(inset: false, separatorInset: 58) {
-                PEListRow(icon: "clipboard-paste", iconBg: PEColor.palette("green-500"), title: "Paste chords and lyrics",
+                PEListRow(icon: "clipboard-paste", tile: .green, title: "Paste chords and lyrics",
                           subtitle: "Chords above the words, as copied from any chord sheet", accessory: .chevron, action: onPaste)
                 PEListRow(icon: "pencil-line", title: "Type ChordPro", subtitle: "Chords in square brackets, with a live preview and the credits", accessory: .chevron, action: onType)
-                PEListRow(icon: "file-down", iconBg: PEColor.palette("sky-500"), title: "Import song files",
+                PEListRow(icon: "file-down", tile: .sky, title: "Import song files",
                           subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron) { showImporter = true }
-                PEListRow(icon: "photo-on-rectangle", iconBg: PEColor.palette("shout-500"), title: "Choose from Photos",
+                PEListRow(icon: "photo-on-rectangle", tile: .shout, title: "Choose from Photos",
                           subtitle: "A picture of a chord sheet, read on this phone", accessory: .chevron) { showPhotos = true }
                     .accessibilityIdentifier("add-song-photos")
                 if DocumentScanner.isAvailable {
-                    PEListRow(icon: "scan-line", iconBg: PEColor.palette("night-500"), title: "Scan a chord sheet",
+                    PEListRow(icon: "scan-line", tile: .night, title: "Scan a chord sheet",
                               subtitle: "Paper, with the camera; pages scanned together are one song", accessory: .chevron) {
                         if let standIn = DocumentScanner.standInPages { onScan(DocumentScanner.standInScan(standIn)) } else { showScanner = true }
                     }
                     .accessibilityIdentifier("add-song-scan")
                 }
-                PEListRow(icon: "layers", iconBg: PEColor.palette("dawn-500"), title: "Combine songs",
+                PEListRow(icon: "layers", tile: .dawn, title: "Combine songs",
                           subtitle: "Take sections from two songs, like one's chorus and another's verses", accessory: .chevron, action: onCombine)
             }
             if let freeSongs {

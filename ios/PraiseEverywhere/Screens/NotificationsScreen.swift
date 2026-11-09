@@ -9,12 +9,12 @@ struct NotificationsScreen: View {
     private var accessRow: some View {
         switch push.access {
         case .allowed:
-            PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications are on", subtitle: "Allowed for this phone in the Settings app")
+            PEListRow(icon: "bell", tile: .red, title: "Notifications are on", subtitle: "Allowed for this phone in the Settings app")
         case .denied:
-            PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications are off", subtitle: "Allow them in the Settings app", accessory: .chevron,
+            PEListRow(icon: "bell", tile: .red, title: "Notifications are off", subtitle: "Allow them in the Settings app", accessory: .chevron,
                       action: { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } })
         case .notDetermined, .unknown:
-            PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Turn on notifications", subtitle: "You choose which kinds below", accessory: .chevron,
+            PEListRow(icon: "bell", tile: .red, title: "Turn on notifications", subtitle: "You choose which kinds below", accessory: .chevron,
                       action: { Task { await push.turnOn() } })
         }
     }
@@ -28,7 +28,7 @@ struct NotificationsScreen: View {
                 }
                 PEListGroup(header: "Tell me when", footer: "A muted kind still shows in the app. Only the notification is skipped.") {
                     ForEach(NotificationKind.allCases) { kind in
-                        PEListRow(icon: kind.icon, iconBg: PEColor.palette("sky-500"), title: kind.title, subtitle: kind.detail) {
+                        PEListRow(icon: kind.icon, tile: .sky, title: kind.title, subtitle: kind.detail) {
                             PESwitch(isOn: Binding(get: { !settings.isMuted(kind) }, set: { settings.setMuted(kind, !$0) }), label: kind.title)
                         }
                     }

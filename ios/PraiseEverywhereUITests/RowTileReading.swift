@@ -1,18 +1,22 @@
 import XCTest
 
-/// The list row icon tiles filled with the design's accent on a picture of the screen, each with how its glyph reads against it.
+/// The list row icon tiles on a picture of the screen, in whatever colour, each with how its glyph reads against it.
 ///
-/// Apple's accessibility audit does not read an icon against its tile: it passed dark mode's white glyph on lime at 1.3:1 (PLS-91).
-/// So the audit reads them here. A tile is a run of the accent about 30 points square, found on a one-point grid; its glyph is the
-/// pixel inside it, read at full resolution, that differs most from the accent, so the edge pixels the glyph's smoothing blends with
-/// the tile never decide the reading.
+/// Apple's accessibility audit does not read an icon against its tile: it passed dark mode's white glyph on lime at 1.3:1 (PLS-91) and white
+/// on dawn gold at 2.9:1 (PLS-147). So the audit reads them here. A tile is a run of one colour about 30 points square with rounded corners,
+/// found on a one-point grid; its glyph is the pixel inside it, read at full resolution, that differs most from the tile's colour, so the
+/// edge pixels the glyph's smoothing blends with the tile never decide the reading.
 struct RowTileReading {
+    /// Where the tile sits, in points.
     let frame: CGRect
+    /// The tile's colour, as sRGB values from 0 to 255.
+    let color: [Int]
     let ratio: Double
 
-    /// `dark` reads the accent the app draws in dark mode, otherwise the light one.
-    static func tiles(on picture: XCUIScreenshot, of app: XCUIApplication, dark: Bool) throws -> [RowTileReading] {
-        let accent = try designAccent(dark: dark)
+    /// The colour as the design's CSS writes it, for a failure message.
+    var hex: String { "#" + color.map { String(format: "%02X", $0) }.joined() }
+
+    static func tiles(on picture: XCUIScreenshot, of app: XCUIApplication) throws -> [RowTileReading] {
         let image = try XCTUnwrap(picture.image.cgImage)
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
@@ -20,37 +24,59 @@ struct RowTileReading {
                                               space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         func rgb(_ x: Int, _ y: Int) -> [Int] { let i = (y * width + x) * 4; return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])] }
-        func isAccent(_ c: [Int]) -> Bool { zip(c, accent).allSatisfy { abs($0 - $1) <= 8 } }
 
-        // The accent on a one-point grid, then each run of it as one region.
+        // Each point's colour, read at the pixel in its middle, packed as 0xRRGGBB.
         let scale = CGFloat(width) / app.frame.width
         let (columns, rows) = (Int(CGFloat(width) / scale), Int(CGFloat(height) / scale))
-        // The pixel at the middle of a point, across and down.
         func across(_ point: Int) -> Int { min(Int((CGFloat(point) + 0.5) * scale), width - 1) }
         func down(_ point: Int) -> Int { min(Int((CGFloat(point) + 0.5) * scale), height - 1) }
-        var marked = (0..<rows).map { y in (0..<columns).map { x in isAccent(rgb(across(x), down(y))) } }
+        var grid = [Int](repeating: 0, count: columns * rows)
+        for y in 0..<rows { for x in 0..<columns { let c = rgb(across(x), down(y)); grid[y * columns + x] = c[0] << 16 | c[1] << 8 | c[2] } }
+        func near(_ a: Int, _ b: Int) -> Bool {
+            abs((a >> 16) - (b >> 16)) <= 8 && abs((a >> 8 & 255) - (b >> 8 & 255)) <= 8 && abs((a & 255) - (b & 255)) <= 8
+        }
+
+        // Each run of one colour as a region: the points joined to its first point that stay within 8 of that point's colour.
+        var region = [Int](repeating: -1, count: columns * rows)
         var found: [RowTileReading] = []
-        for y0 in 0..<rows { for x0 in 0..<columns where marked[y0][x0] {
-            var stack = [(x0, y0)], count = 0, box = (minX: x0, minY: y0, maxX: x0, maxY: y0)
-            marked[y0][x0] = false
-            while let (x, y) = stack.popLast() {
+        var id = 0
+        for start in grid.indices where region[start] < 0 {
+            defer { id += 1 }
+            let seed = grid[start]
+            region[start] = id
+            var stack = [start], count = 0
+            var (minX, minY, maxX, maxY) = (start % columns, start / columns, start % columns, start / columns)
+            while let i = stack.popLast() {
                 count += 1
-                box = (min(box.minX, x), min(box.minY, y), max(box.maxX, x), max(box.maxY, y))
-                for (nx, ny) in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] where nx >= 0 && ny >= 0 && nx < columns && ny < rows && marked[ny][nx] {
-                    marked[ny][nx] = false
-                    stack.append((nx, ny))
-                }
+                let (x, y) = (i % columns, i / columns)
+                (minX, minY, maxX, maxY) = (min(minX, x), min(minY, y), max(maxX, x), max(maxY, y))
+                func join(_ n: Int) { if region[n] < 0, near(grid[n], seed) { region[n] = id; stack.append(n) } }
+                if x + 1 < columns { join(i + 1) }
+                if x > 0 { join(i - 1) }
+                if y + 1 < rows { join(i + columns) }
+                if y > 0 { join(i - columns) }
             }
-            let (w, h) = (box.maxX - box.minX + 1, box.maxY - box.minY + 1)
-            // A row tile is 30 points square (Lists.swift); a filled button or switch in the accent is wider, a check mark smaller.
-            guard (26...34).contains(w), (26...34).contains(h), count * 10 >= w * h * 4 else { continue }
+            let (w, h) = (maxX - minX + 1, maxY - minY + 1)
+            // A row tile is 30 points square (Lists.swift), drawn a little smaller on a sheet; a filled button or switch is wider, a check
+            // mark smaller, and a song's key badge, which a sheet's dimmed page behind it shows, wider than it is tall.
+            guard (26...34).contains(w), (26...34).contains(h), abs(w - h) <= 2, count * 10 >= w * h * 4 else { continue }
+            // Its corners are rounded and its sides straight: the tile fills most of the band three points in from its edges, where a round
+            // button such as the stepper's minus fills under half.
+            let band = (minY...maxY).flatMap { y in (minX...maxX).map { x in (x, y) } }
+                .filter { x, y in min(x - minX, maxX - x, y - minY, maxY - y) < 3 }
+            guard band.filter({ x, y in region[y * columns + x] == id }).count * 100 >= band.count * 65 else { continue }
+            // The tile's colour is the one most of its points show, so a point on its smoothed edge that started the run does not decide it.
+            var counts: [Int: Int] = [:]
+            for y in minY...maxY { for x in minX...maxX where region[y * columns + x] == id { counts[grid[y * columns + x], default: 0] += 1 } }
+            let packed = counts.max { $0.value < $1.value }?.key ?? seed
+            let color = [packed >> 16, packed >> 8 & 255, packed & 255]
             // The glyph sits in the tile's middle, clear of its rounded corners.
-            var worst = 1.0
-            for py in down(box.minY + h / 4)...down(box.maxY - h / 4) { for px in across(box.minX + w / 4)...across(box.maxX - w / 4) {
-                worst = max(worst, contrast(rgb(px, py), accent))
+            var strongest = 1.0
+            for py in down(minY + h / 4)...down(maxY - h / 4) { for px in across(minX + w / 4)...across(maxX - w / 4) {
+                strongest = max(strongest, contrast(rgb(px, py), color))
             } }
-            found.append(RowTileReading(frame: CGRect(x: box.minX, y: box.minY, width: w, height: h), ratio: worst))
-        } }
+            found.append(RowTileReading(frame: CGRect(x: minX, y: minY, width: w, height: h), color: color, ratio: strongest))
+        }
         return found
     }
 
@@ -62,18 +88,5 @@ struct RowTileReading {
         }
         let (l1, l2) = (luminance(a), luminance(b))
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
-    }
-
-    /// The accent as the app draws it, read from the app's generated tokens (`--accent` in the delivered CSS), so a new accent needs no
-    /// change here.
-    private static func designAccent(dark: Bool) throws -> [Int] {
-        let tokens = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("PraiseEverywhere/DesignSystem/Tokens/DesignTokens.generated.swift")
-        let lines = try String(contentsOf: tokens, encoding: .utf8).components(separatedBy: "\n")
-        let theme = try XCTUnwrap(lines.firstIndex { $0.contains("static let \(dark ? "dark" : "light"):") }, "no \(dark ? "dark" : "light") theme in \(tokens.path)")
-        let line = try XCTUnwrap(lines[theme...].first { $0.contains("\"accent\": PEColorValue(") }, "no accent in \(tokens.path)")
-        let numbers = line.split { !$0.isNumber }.compactMap { Int($0) }
-        XCTAssertGreaterThanOrEqual(numbers.count, 3, "accent line unreadable: \(line)")
-        return Array(numbers.prefix(3))
     }
 }
