@@ -11,6 +11,8 @@
 # `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PE_SIM_RUNTIME overrides the runtime (default iOS 27.0).
 # Only PE-<8 hex digits> simulators are touched, so PE-gate, the stock simulators and other names stay as they are.
 # A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
+# A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
+# simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator".
 set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -24,19 +26,70 @@ EOF
   exit 2
 }
 
-# Prints the id of the simulator named exactly $1, or nothing when there is none. A line reads
+# Reads `xcrun simctl list devices` into $list, once per command, and stops the script when simctl fails or prints
+# no device list. Call it directly, never inside $( ), so that its exit ends the script and not only a subshell.
+read_list() {
+  status=0
+  list=$(xcrun simctl list devices) || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "could not read the simulator list: xcrun simctl list devices failed (exit $status); nothing was changed, try again" >&2
+    exit 1
+  fi
+  case $list in
+    "== Devices =="*) ;;
+    *)
+      echo "could not read the simulator list: xcrun simctl list devices printed no device list; nothing was changed, try again" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Prints the id of the simulator named exactly $1 in $list, or nothing when there is none. A line reads
 # "    <name> (<id>) (<state>)", and one name can begin another ("PE-<id> iPad Pro 11-inch (M4)" and
 # "PE-<id> iPad Pro 11-inch (M4) (16GB)"), so the name before the id is compared whole.
 udid_named() {
-  xcrun simctl list devices | awk -v n="    $1" '
+  printf '%s\n' "$list" | awk -v n="    $1" '
     match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) && substr($0, 1, RSTART - 1) == n {
       print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
-# Prints Booted or Shutdown for the simulator with id $1.
+# Prints Booted or Shutdown for the simulator with id $1 in $list.
 state_of() {
-  xcrun simctl list devices | awk -v u="($1)" '
+  printf '%s\n' "$list" | awk -v u="($1)" '
     index($0, u) { print (index($0, "(Booted)") ? "Booted" : "Shutdown"); exit }'
+}
+
+# Prints "<id>, <state>" for the record of a simulator named exactly $1 in the default device set on disk, or nothing
+# when there is none. simctl builds its list from these records, so a record the list left out means the list was
+# not read in full. A record marked deleted is one simctl is removing, and does not count.
+record_named() {
+  for plist in "$HOME"/Library/Developer/CoreSimulator/Devices/*/device.plist; do
+    [ -f "$plist" ] || continue
+    [ "$(plutil -extract name raw -o - "$plist" 2> /dev/null)" = "$1" ] || continue
+    [ "$(plutil -extract isDeleted raw -o - "$plist" 2> /dev/null)" != true ] || continue
+    state=$(plutil -extract state raw -o - "$plist" 2> /dev/null || true)
+    case $state in
+      3) state=booted ;;
+      1) state="shut down" ;;
+      *) state="state $state" ;;
+    esac
+    echo "$(basename "$(dirname "$plist")"), $state"
+    return 0
+  done
+}
+
+# Reads the list and sets $udid to the id of the simulator named $name, or to nothing when there is none. Stops the
+# script when the list left out a simulator of that name that the device set holds: then the list was not read in
+# full, and acting on it would leave that simulator booted, or make a second one with the same name.
+find_named() {
+  read_list
+  udid=$(udid_named "$name")
+  [ -z "$udid" ] || return 0
+  record=$(record_named "$name")
+  if [ -n "$record" ]; then
+    echo "could not read the simulator list in full: it left out $name, which the device set holds ($record); nothing was changed, try again" >&2
+    exit 1
+  fi
 }
 
 # Succeeds when a build or test run is using the simulator with id $1.
@@ -64,8 +117,7 @@ device_type_id() {
 }
 
 cmd_up() {
-  name="PE-$task $device"
-  udid=$(udid_named "$name")
+  find_named
   new=""
   if [ -z "$udid" ]; then
     type_id=$(device_type_id)
@@ -77,7 +129,7 @@ cmd_up() {
     new=1
     echo "created $name" >&2
   fi
-  if [ "$(state_of "$udid")" != Booted ]; then
+  if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     xcrun simctl boot "$udid"
   fi
   xcrun simctl bootstatus "$udid" -b > /dev/null
@@ -90,7 +142,7 @@ cmd_up() {
 }
 
 cmd_down() {
-  udid=$(udid_named "$name")
+  find_named
   if [ -z "$udid" ]; then
     echo "no simulator named $name" >&2
     return 0
@@ -100,7 +152,7 @@ cmd_down() {
 }
 
 cmd_delete() {
-  udid=$(udid_named "$name")
+  find_named
   if [ -z "$udid" ]; then
     echo "no simulator named $name" >&2
     return 0
@@ -111,14 +163,16 @@ cmd_delete() {
 }
 
 cmd_sweep() {
-  xcrun simctl list devices | grep -E '^    PE-[0-9a-f]{8} .*\(Booted\)' | while read -r line; do
+  read_list
+  printf '%s\n' "$list" | grep -E '^    PE-[0-9a-f]{8} .*\(Booted\)' | while read -r line; do
     udid=$(printf '%s\n' "$line" | sed 's/.*(\([0-9A-F-]*\)) (Booted).*/\1/')
     shut_down "$udid" && echo "shut down $udid" >&2 || true
   done
 }
 
 cmd_list() {
-  xcrun simctl list devices | grep -E '^    PE-' || true
+  read_list
+  printf '%s\n' "$list" | grep -E '^    PE-' || true
 }
 
 [ $# -gt 0 ] || usage
