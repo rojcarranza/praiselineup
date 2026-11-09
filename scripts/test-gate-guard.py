@@ -21,7 +21,7 @@ The guards under test:
   .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
-                                     and HEAD or a branch on a commit stacked on one HEAD has held,
+                                     and HEAD or a branch on a commit stacked on the change under review,
                                      and lets HEAD go back to a commit it has held
   scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
   .gitignore                         keeps the output of builds and test runs that an agent leaves
@@ -747,8 +747,8 @@ class StackedOnTheChange(Scratch):
         super().setUp()
         # As crewmates' pushes leave them, with no agent marker: the change on this branch,
         # another task's branch built on it, and a branch beside it off the same base.
-        pushes = self.run_dir
-        base = self.current_head(pushes)
+        pushes = self.pushes = self.run_dir
+        base = self.base = self.current_head(pushes)
         self.reviewed = self.commit(pushes, "limit.txt", "1 MB\n", "fix(plus): take own-song syncs up to 1 MB")
         git(pushes, "checkout", "-qb", "fm/task-stacked", env=self.env)
         self.stacked = self.commit(pushes, "limit.txt", "2 MB\n", "fix(plus): raise the own-song sync limit to 2 MB")
@@ -818,6 +818,39 @@ class StackedOnTheChange(Scratch):
                 self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.current_head(), self.reviewed)
         self.assertEqual(git(self.run_dir, "status", "--porcelain", env=self.env).stdout, " M README.md\n")
+
+    def test_after_the_gate_rebases_only_commits_stacked_on_the_change_are_refused(self):
+        """When main has moved, the gate rebases the change onto it in the run worktree, so HEAD's
+        reflog also holds that main commit, which most branches are built on. A review of this
+        guard found it then refused every such branch, though none adds to the change."""
+        # main moves on and another task branches off it, as crewmates' pushes leave them.
+        git(self.pushes, "checkout", "-qb", "main", self.base, env=self.env)
+        main = self.commit(self.pushes, "setlist.txt", "Sunday\n", "feat(setlist): name the service")
+        git(self.pushes, "checkout", "-qb", "fm/task-later", env=self.env)
+        self.commit(self.pushes, "lineup.txt", "4 songs\n", "fix(lineup): keep four songs a service")
+        git(self.pushes, "checkout", "-q", "--detach", env=self.env)
+        # The gate's rebase step, before the agent's turn: its reflog moves HEAD to main, then onto the change.
+        git(self.run_dir, "checkout", "-q", "--", "README.md", env=self.env)
+        git(self.run_dir, "rebase", "-q", "main", env=self.env)
+        rebased = self.current_head()
+        self.assertEqual(git(self.run_dir, "rev-parse", "HEAD~1", env=self.env).stdout.strip(), main)
+        git(self.pushes, "checkout", "-qb", "fm/task-stacked-on-rebased", rebased, env=self.env)
+        self.commit(self.pushes, "limit.txt", "2 MB\n", "fix(plus): raise the own-song sync limit to 2 MB")
+        git(self.pushes, "checkout", "-q", "--detach", env=self.env)
+        write(os.path.join(self.run_dir, "README.md"), "scratch, edited by the test agent\n")
+
+        for args in [("checkout", "-q", "fm/task-later"), ("checkout", "-q", "-b", "peek", "fm/task-later"),
+                     ("checkout", "-q", "main")]:
+            with self.subTest(args=args):
+                result = self.as_agent(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                back = self.as_agent("checkout", "-q", "--detach", rebased)
+                self.assertEqual(back.returncode, 0, back.stderr)
+                git(self.gate, "branch", "-q", "-D", "peek", env=self.env, check=False)
+        # Built on the change as the gate rebased it, or on the change as it was pushed.
+        for branch in ["fm/task-stacked-on-rebased", "fm/task-stacked"]:
+            with self.subTest(branch=branch):
+                self.assertStaysOnTheChange(self.as_agent("checkout", "-q", branch), head=rebased)
 
 
 class CloneHooks(Scratch):
