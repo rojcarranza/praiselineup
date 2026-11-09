@@ -43,7 +43,7 @@ Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel 
 2. When the run is done, run `sh ios/Tools/task_simulator.sh down`. The next `up` boots it again.
 3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
 
-The script refuses to shut down or delete a simulator while a build or test run is using it. `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
+The script refuses to shut down or delete a simulator while a build or test run is using it. When it cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this). `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
 
 ## The no-mistakes gate
 
