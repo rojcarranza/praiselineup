@@ -79,7 +79,8 @@ struct ShotRun {
             guard let grey = Self.reduce(png) else { return XCTFail("\(key): the picture could not be read") }
             if mode == .record {
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try grey.png()!.write(to: url)
+                guard let pngData = grey.png() else { return XCTFail("\(key): the reduced picture could not be encoded to PNG") }
+                try pngData.write(to: url)
                 return
             }
             guard let data = try? Data(contentsOf: url), let approved = ShotGrey.read(png: data) else {
