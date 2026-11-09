@@ -24,7 +24,7 @@ final class JustMeUITests: UITestCase {
     func testJustMeStartsWithNoSignInAndReachesPractice() {
         let app = launch()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "a fresh app opens on Welcome")
-        XCTAssertFalse(app.buttons["Sign in with Apple"].exists, "Welcome asks for no sign-in")
+        XCTAssertFalse(app.buttons["sign-in-apple"].exists || app.buttons["sign-in-google"].exists, "Welcome asks for no sign-in")
         shoot(app, "1-welcome")
         app.buttons["Get started"].tap()
         XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5))

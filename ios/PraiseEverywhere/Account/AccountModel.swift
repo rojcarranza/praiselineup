@@ -45,21 +45,31 @@ final class AccountModel {
         await perform {
             let body = AppleSignInBody(identityToken: identityToken, displayName: displayName, nonce: nonce, authorizationCode: authorizationCode)
             let session: SessionDTO = try await self.client.value(.post, "auth/apple", body: body)
-            try await self.start(session)
+            try await self.start(session, with: .apple)
         }
     }
 
-    /// The test server's sign-in, for tests and local runs; the server refuses it in production.
-    func signInForTest(id: String, name: String?) async {
+    /// Sends Google's ID token and the nonce it was made with (PLS-172). A Google sign-in is its own account, apart from an Apple one.
+    func signIn(google credential: GoogleSignIn.Credential) async {
+        await perform {
+            let body = GoogleSignInBody(identityToken: credential.idToken, nonce: credential.nonce)
+            let session: SessionDTO = try await self.client.value(.post, "auth/google", body: body)
+            try await self.start(session, with: .google)
+        }
+    }
+
+    /// The test server's sign-in, for tests and local runs; the server refuses it in production. `provider` is the button the
+    /// test tapped: the test server knows one kind of account, and this device records the button so Settings can be checked.
+    func signInForTest(id: String, name: String?, provider: SignInProvider = .apple) async {
         await perform {
             let session: SessionDTO = try await self.client.value(.post, "auth/test", body: TestSignInBody(appleUserID: id, displayName: name))
-            try await self.start(session)
+            try await self.start(session, with: provider)
         }
     }
 
-    private func start(_ session: SessionDTO) async throws {
+    private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
         storage.token = session.token
-        store.setAccount(AccountSnapshot(user: session.user))
+        store.setAccount(AccountSnapshot(user: session.user, signedInWith: provider))
         await followStarterSongs(session.user)
         let churches: [ChurchDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)

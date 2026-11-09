@@ -161,6 +161,29 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (PLS-172): the sign-in sheet, Sign in with Apple first and Sign in with Google under it in each company's own colours,
+    /// passes the audit in light and dark, and at accessibility XL. A test run (`-peTestSignIn`) offers both buttons, so the sheet
+    /// opens from Join with no Google client id and no server; nothing is tapped in it. The text-clipped check reads the sheet's title,
+    /// its words and both buttons as cut although they draw whole, as it reads Join's under it; the sheet skips that check and keeps
+    /// the contrast, hit-area, label, trait and Dynamic Type checks, and testTheSignInSheetShowsEveryWordWhole reads its words from a picture.
+    func testTheSignInSheetPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "join", extra: ["-peTestSignIn", "ui-audit", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            let open = app.buttons["Sign in"]
+            XCTAssertTrue(open.waitForExistence(timeout: 10), "Join did not offer Sign in")
+            open.tap()
+            XCTAssertTrue(app.buttons["sign-in-google"].waitForExistence(timeout: 5), "the sign-in sheet did not open")
+            let name = "sign-in sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                let findings = try audit(app, route: name, types: .all.subtracting(.textClipped))
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-91, from a picture of Groups in dark mode in PLS-88): "In dark mode every list row icon tile that uses the default accent
     /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." And PLS-147:
     /// "Every list row icon tile that passes its own colour (dawn, shout, warning, green-500, sky-500, text-secondary) draws its glyph at

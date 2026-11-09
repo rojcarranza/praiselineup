@@ -88,7 +88,8 @@ final class PushDeliveryUITests: UITestCase {
         field.tap()
         field.typeText(code.lowercased())
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Sign in with Apple and join"].tap()
+        app.buttons["Sign in and join"].tap()
+        app.chooseSignIn()
         let access = app.descendants(matching: .any)["notifications-access"]
         XCTAssertTrue(access.waitForExistence(timeout: 30), "joining opens the notification settings this launch names")
         let on = app.staticTexts["Notifications are on"]

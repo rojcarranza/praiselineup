@@ -156,7 +156,7 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 
 **A. Accounts, church and teams**
 
-- Sign in with Apple, asked only when a person starts or joins a group or buys Plus. Just me needs no account (I). Email one-time codes come with Android, because they need an email-sending service (assumption 11).
+- Sign in with Apple or with Google, asked only when a person starts or joins a group or buys Plus. One sign-in sheet offers Apple first and Google under it; the two are separate accounts, and Settings says which one is in use. Just me needs no account (I). Email one-time codes come with Android, because they need an email-sending service (assumption 11).
 - A leader creates a church, enters its CCLI licence number (optional), and creates one or more teams, for example "Sunday band" and "Youth band" (owner's answer, Q2).
 - Invite by link or code, sent through Messages, email or any app. Roles inside the church: church admin, leader, member.
 - Minimum age 16; the person confirms their age when they start or join any group (owner's answer, Q6; I).
@@ -302,7 +302,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 **I. Start as Just me (piece 1)**
 
 - The name Play Skillfully shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is a later task.
-- Welcome offers Get started, I have an invite code and I already have an account (screen 1); the last signs in with Apple and brings the person's groups back, creating nothing. Creating a church or band right after a sign-in that found groups opens them instead of making a new one. Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
+- Welcome offers Get started, I have an invite code and I already have an account (screen 1); the last signs in with Apple or Google and brings the person's groups back, creating nothing. Creating a church or band right after a sign-in that found groups opens them instead of making a new one. Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
 - Just me opens Practice (screen 25) with no sign-in, no age question and no network. Its songs stay on the device.
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
 - Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
@@ -328,7 +328,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too. The server's group list is `GET /churches`, which now carries each group's kind. The tables keep their church names. The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
 
 - A group is a church or a band. Every existing church stays a church; the server renames run as migrations that keep the rows.
-- Start your band (screen 24): band name, your part, "I am 16 or older", then Sign in with Apple. No country and no CCLI licence.
+- Start your band (screen 24): band name, your part, "I am 16 or older", then the sign-in sheet (Apple or Google). No country and no CCLI licence.
 - Words follow the group's kind everywhere a person reads them: tab names, titles, feed kinds, invites and push notifications (7.7).
 - A band's feed holds announcements and notes. Bands see no devotions, prayer requests, CCLI or SongSelect.
 - The server's `/me` lists every group a person is in.
@@ -373,7 +373,7 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 **N. Plus, bought once (piece 6, needs I)**
 
 - Plus is one non-consumable in-app purchase of $14.99. No subscription, no renewals and no trial (section 9).
-- Plus gives unlimited songs of your own, and sync and backup of them across iPhone and iPad. Buying Plus asks for Sign in with Apple, so the songs have an account to sync to.
+- Plus gives unlimited songs of your own, and sync and backup of them across iPhone and iPad. Buying Plus asks the person to sign in (Apple or Google), so the songs have an account to sync to.
 - The Plus sheet (screen 34) shows what Plus gives, the price, Buy Plus and Restore purchase, and says that churches stay free and joining is free.
 - Restore purchase brings Plus back on a new or reset device (App Store guideline 3.1.1, source 13).
 - The server checks Apple's signed purchase before it syncs a person's songs.
@@ -461,7 +461,7 @@ A person in one church only sees exactly today's four tabs.
 - The tab name is short; the screen title can be longer. The Gigs tab is titled "Next gig" or "Next rehearsal", and the Sunday tab "This Sunday".
 - When a Just me player starts or joins their first group, tabs 1 and 4 take that group's words. At a second group they become Lineup and Groups. Leaving a group reverses it.
 - **iPad:** the sidebar lists Lineup (or the first tab's name), Library, Tools and each group by name; Settings sits behind the avatar. The iPhone wireframes stand for iPad too (assumption 21).
-- **First run** comes before the tabs: Welcome, How will you play?, then Just me straight to Practice, or start a band, create a church, or join with a code. Sign in with Apple appears only on a step that starts or joins a group, or buys Plus.
+- **First run** comes before the tabs: Welcome, How will you play?, then Just me straight to Practice, or start a band, create a church, or join with a code. The sign-in sheet (Apple or Google) appears only on a step that starts or joins a group, or buys Plus.
 
 ### 7.3 Screens
 
@@ -469,12 +469,12 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **First run**
 
-1. **Welcome** (Changed) †. The name Play Skillfully, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code; I already have an account (Sign in with Apple, for a returning person on a new phone). No other sign-in here. State: no network (Just me still starts).
+1. **Welcome** (Changed) †. The name Play Skillfully, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code; I already have an account (the sign-in sheet, Apple or Google, for a returning person on a new phone). No other sign-in here. State: no network (Just me still starts).
 2. **How will you play?** (Changed; was Create or join) †. Four choices: **Just me** ("Your own songs, practice and stage mode. No account needed."); **With my band** ("Shared songs, setlists, gigs and rehearsals."); **With my church team** ("Sunday setlists, the rota and the team feed."); **Join with a code or link**. A line under the title: "You can add a band or a church team later."
-3. **Create a church** (Changed) †. Church name, country, CCLI licence number (optional), first team name, "I am 16 or older". Action: Sign in with Apple and create, moved here from Welcome. Next: invite.
-4. **Join a group** (Changed; was Join a church) †. A code field, or opened from a link; the group's name and kind and who invited you ("The Wanderers, Band. Sam Mulder invited you."); display name; "I am 16 or older". Action: Sign in with Apple and join, or Join for a person already signed in. Joining is free. States: invite expired; already a member; joining a second group (opened from Groups).
+3. **Create a church** (Changed) †. Church name, country, CCLI licence number (optional), first team name, "I am 16 or older". Action: Sign in and create (the sign-in sheet, Apple or Google), moved here from Welcome. Next: invite.
+4. **Join a group** (Changed; was Join a church) †. A code field, or opened from a link; the group's name and kind and who invited you ("The Wanderers, Band. Sam Mulder invited you."); display name; "I am 16 or older". Action: Sign in and join (the sign-in sheet, Apple or Google), or Join for a person already signed in. Joining is free. States: invite expired; already a member; joining a second group (opened from Groups).
 5. **Invite** (Changed) †. The title follows the group ("Invite your band", "Invite your team"). A 6-character code valid for a week, a Share invite link button, and the invited and joined people with their parts.
-24. **Start your band** (New) †. Band name, your part, "I am 16 or older", and "Your bandmates join free." Action: Sign in with Apple and start. No country and no CCLI licence. Next: invite.
+24. **Start your band** (New) †. Band name, your part, "I am 16 or older", and "Your bandmates join free." Action: Sign in and start (the sign-in sheet, Apple or Google). No country and no CCLI licence. Next: invite.
 
 **First tab** (named Practice, Gigs, Sunday or Lineup, 7.2)
 
@@ -515,7 +515,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **Settings** (behind the avatar)
 
-22. **Settings** (Changed). Account: for Just me, "Not signed in" with Sign in with Apple to join or sync; display name; Plus (Buy, or "Plus bought" with Restore purchase); notifications by kind; "Add my dates to Calendar"; Stage Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand a group to another member, for each group I lead; delete my account; contact and privacy.
+22. **Settings** (Changed). Account: for Just me, "Not signed in" with a sign-in (Apple or Google) to join or sync; signed in, Sign out says "Signed in with Apple" or "Signed in with Google"; display name; Plus (Buy, or "Plus bought" with Restore purchase); notifications by kind; "Add my dates to Calendar"; Stage Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand a group to another member, for each group I lead; delete my account; contact and privacy.
 23. **Owner admin** (Changed; owner only). Announcements, maintenance message, minimum app version, feature switches, blocked groups, usage counts (groups by kind, Just me players, Plus purchases).
 34. **Plus** (New sheet) †. "Play Skillfully Plus": Unlimited songs of your own; Sync and backup on iPhone and iPad; Group songs never count toward the 30. The price, "$14.99 once", with "Yours to keep, no renewals". Buy Plus opens Apple's purchase sheet; Restore purchase; "Churches stay free. Anyone joins any group free." States: buying; bought; restore found nothing; no network.
 
@@ -807,7 +807,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | Question | Owner's answer |
 |---|---|
 | How does a person in several groups find their next date? | Direction B, one agenda: your own songs, any number of groups, and one Lineup listing every group's dates |
-| Does Just me need an account? | No. Sign in with Apple only to start or join a group, or to buy Plus |
+| Does Just me need an account? | No. Sign in (Apple or Google) only to start or join a group, or to buy Plus |
 | What happens to your song in a group? | The group gets its own copy |
 | What goes in a band's feed? | Announcements and notes, with no prayer or devotions |
 | What comes first in a band's schedule? | Gigs and rehearsals, with a place and several sets, and each group's own parts |
@@ -843,7 +843,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 8. Chord code is written from scratch. The old web app's chord tests may be read as a checklist; no code is copied.
 9. Effort figures rebuild the technical research's 20 to 30 focused weeks for a fresh app and backend.
 10. The design follows the design team's system in `design-system/` (delivered 28 October 2026). The Play Skillfully redesign builds on it (DESIGN-BRIEF.md).
-11. Sign in with Apple alone is enough for v1, because every iPhone and iPad user has an Apple Account. Email codes need an email-sending service, so they come with Android.
+11. Sign in with Apple is enough for every iPhone and iPad user, who has an Apple Account; Sign in with Google is offered beside it for people who would rather use their Google account. The two are separate accounts for now. Email codes need an email-sending service, so they come with Android.
 12. The free hosts are Google Cloud Run (server, Netherlands) and Neon (database, Frankfurt). A card on file with Google is acceptable. Another free Swift host would change only the backend plan.
 13. A key change in the library is personal. In a setlist the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
 14. Column choice, fit, text size and notes visibility are personal and remembered per song. Light or dark is chosen per device, so a phone can be light while the stage iPad is dark.

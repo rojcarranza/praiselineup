@@ -100,7 +100,7 @@ final class FirstRunUITests: UITestCase {
         app.buttons["choice-church"].tap()
         XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20), "signing in leads to Create a church")
         shoot(app, "create-church")
-        let create = app.buttons["Sign in with Apple and create"]
+        let create = app.buttons["Sign in and create"]
         XCTAssertFalse(create.isEnabled, "nothing is created before the form is filled in")
         for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[field]
@@ -112,6 +112,7 @@ final class FirstRunUITests: UITestCase {
         app.buttons["I am 16 or older"].tap()
         XCTAssertTrue(create.isEnabled)
         create.tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.staticTexts["Invite your team"].waitForExistence(timeout: 20), "a new church shows its invite")
         shoot(app, "invite")
         let code = app.staticTexts["invite-code-value"].label
@@ -140,7 +141,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
         shoot(app, "start-band")
         XCTAssertFalse(app.textFields["church-country"].exists || app.textFields["church-ccli"].exists, "a band has no country and no CCLI licence")
-        let start = app.buttons["Sign in with Apple and start"]
+        let start = app.buttons["Sign in and start"]
         XCTAssertFalse(start.isEnabled, "nothing starts before the form is filled in")
         for (field, text) in [("band-name", "The Wanderers"), ("band-part", "Drums")] {
             let f = app.textFields[field]
@@ -151,6 +152,7 @@ final class FirstRunUITests: UITestCase {
         app.buttons["I am 16 or older"].tap()
         XCTAssertTrue(start.isEnabled)
         start.tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.staticTexts["Invite your band"].waitForExistence(timeout: 20), "a new band shows its invite")
         shoot(app, "band-invite")
         let code = String(app.staticTexts["invite-code-value"].label.dropFirst("Invite code ".count)).filter { !$0.isWhitespace }
@@ -205,7 +207,7 @@ final class FirstRunUITests: UITestCase {
         let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        let join = app.buttons["Sign in with Apple and join"]
+        let join = app.buttons["Sign in and join"]
         XCTAssertFalse(join.isEnabled, "Join waits for a whole code")
         let field = app.textFields["invite-code"]
         field.tap()
@@ -217,6 +219,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertFalse(join.isEnabled, "the age line comes first")
         app.buttons["I am 16 or older"].tap()
         join.tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
         app.buttons["Settings, Daniel Bakker"].tap()
         XCTAssertTrue(app.staticTexts["Riverside Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
@@ -226,14 +229,16 @@ final class FirstRunUITests: UITestCase {
         // The leader's phone: Members lists both people, and the church goes to the member.
         let lead = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "team-members"])
         lead.buttons["I have an invite code"].tap()
-        lead.buttons["Sign in with Apple"].tap()
+        lead.buttons["Sign in"].tap()
+        lead.chooseSignIn()
         XCTAssertTrue(lead.staticTexts["2 members"].waitForExistence(timeout: 20), "the leader sees both people from the server")
         XCTAssertTrue(lead.staticTexts["Daniel Bakker"].exists)
         shoot(lead, "members")
         lead.terminate()
         let again = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "settings"])
         again.buttons["I have an invite code"].tap()
-        again.buttons["Sign in with Apple"].tap()
+        again.buttons["Sign in"].tap()
+        again.chooseSignIn()
         XCTAssertTrue(again.buttons["hand-over"].waitForExistence(timeout: 20), "the church admin can hand the church over")
         again.buttons["hand-over"].tap()
         again.buttons["Daniel Bakker, Member"].tap()
@@ -264,7 +269,8 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "settings"])
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in with Apple"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "the church admin can rename the church")
         XCTAssertTrue(app.staticTexts["Praise Church · Leader"].exists)
         app.swipeUp(); app.swipeUp(); app.swipeUp()
@@ -309,6 +315,33 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "members-after")
     }
 
+    /// Intent (PLS-172: sign in with a Google account beside Sign in with Apple, in one sign-in sheet with Apple first and Google
+    /// under it, and Settings names the sign-in used, because the two are separate accounts). A returning leader picks Google.
+    /// The local server has one test-only sign-in, which both buttons reach in a test run; Google's own page is checked by hand.
+    func testSigningInWithGoogleFromTheSheetAndSettingsSaysGoogle() {
+        let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(leaderID, name: "Anna Visser")
+        _ = makeChurch(for: leader)
+        defer { _ = api("DELETE", "me", token: leader.token) }
+
+        let app = launch(leaderID, name: "Anna Visser", extra: ["-peRoute", "settings"])
+        app.buttons["I have an invite code"].tap()
+        app.buttons["Sign in"].tap()
+        let apple = app.buttons["sign-in-apple"], google = app.buttons["sign-in-google"]
+        XCTAssertTrue(google.waitForExistence(timeout: 10), "the sign-in sheet offers Google")
+        XCTAssertEqual(apple.label, "Sign in with Apple")
+        XCTAssertEqual(google.label, "Sign in with Google")
+        XCTAssertLessThan(apple.frame.maxY, google.frame.minY, "Apple comes first and Google under it")
+        shoot(app, "sign-in-sheet")
+        google.tap()
+        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
+        XCTAssertFalse(google.exists, "the sheet goes once the person is signed in")
+        let signOut = app.buttons["sign-out"]
+        for _ in 0..<6 where !signOut.isHittable { app.swipeUp() }
+        XCTAssertTrue(signOut.label.contains("Signed in with Google"), "Settings says which sign-in was used: \(signOut.label)")
+        shoot(app, "settings-signed-in-with-google")
+    }
+
     /// Intent (PREB-23): "In a church on the server with no leader set for this Sunday, the empty lineup card reads 'The leader
     /// hasn't published this Sunday's songs yet.'" It read "The hasn't published"; the script note's title read "The's script note".
     /// Once a leader is set, both name them by first name.
@@ -326,7 +359,8 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in with Apple"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         func scriptNote(_ title: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
@@ -373,7 +407,8 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in with Apple"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         shoot(app, "session-signed-in")
         pull(app)
@@ -426,7 +461,8 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in with Apple"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         pull(app)
         XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's Sundays arrive from the server")

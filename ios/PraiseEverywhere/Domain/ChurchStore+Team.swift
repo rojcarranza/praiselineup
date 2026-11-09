@@ -31,6 +31,8 @@ extension ChurchStore {
     func setAccount(_ account: AccountSnapshot) {
         var account = account
         if let church = account.church { account.church = keepingLook(church) }
+        // Only a sign-in says which kind it was; every later refresh of the same person keeps it.
+        if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
             // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
             if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup() }

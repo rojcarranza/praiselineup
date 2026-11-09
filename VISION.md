@@ -9,7 +9,7 @@ It owns exactly one thing: the path from "what do I play next" to a chart ready 
 Just me, a band and a church team are one app, never three products.
 A person is in any number of groups, and one Lineup lists every group's dates, soonest first.
 Words follow the group: faith words appear only inside a church group.
-Just me needs no account; sign-in with Apple is for starting or joining a group.
+Just me needs no account; signing in, with Apple or Google, is for starting or joining a group.
 Leaders and members see the same screens, and leaders get edit controls on them.
 Churches are always free, and joining any group is free.
 

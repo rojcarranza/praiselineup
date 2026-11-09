@@ -3,3 +3,6 @@
 // Listen offers Open in Spotify only.
 PE_SPOTIFY_CLIENT_ID =
 #include? "Spotify.local.xcconfig"
+
+// The app target has one base configuration file, this one; the Google sign-in settings ride along with it.
+#include "Google.xcconfig"

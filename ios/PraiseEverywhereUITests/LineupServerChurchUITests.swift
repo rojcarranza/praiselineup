@@ -125,7 +125,8 @@ final class LineupServerChurchUITests: UITestCase {
         }
         app.staticTexts["Create a church"].tap()
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Sign in with Apple and create"].tap()
+        app.buttons["Sign in and create"].tap()
+        app.chooseSignIn()
         wait(app.staticTexts["Invite your team"], 30, "a new church shows its invite")
         app.buttons["Done"].tap()
         wait(app.buttons["Build setlist"], 30, "a new church has no lineup yet")
@@ -283,8 +284,8 @@ final class LineupServerChurchUITests: UITestCase {
 
         // Closed and opened again without the reset: the saved copy still has the rows.
         let again = launch(id, reset: false)
-        let signIn = again.buttons["Sign in with Apple"]
-        if again.buttons["I have an invite code"].waitForExistence(timeout: 6) { again.buttons["I have an invite code"].tap(); signIn.tap() }
+        let signIn = again.buttons["Sign in"]
+        if again.buttons["I have an invite code"].waitForExistence(timeout: 6) { again.buttons["I have an invite code"].tap(); signIn.tap(); again.chooseSignIn() }
         wait(again.navigationBars["This Sunday"], 30, "the kept session opens on This Sunday")
         again.terminate()
         let editor = launch(id, reset: false, route: "lineup-editor")

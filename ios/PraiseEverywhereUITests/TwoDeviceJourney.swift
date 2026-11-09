@@ -56,7 +56,8 @@ final class TwoDeviceJourney: UITestCase {
         }
         app.staticTexts["Create a church"].tap()
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Sign in with Apple and create"].tap()
+        app.buttons["Sign in and create"].tap()
+        app.chooseSignIn()
         wait(app.staticTexts["Invite your team"], 20, "a new church shows its invite")
         // The label spells the code out for VoiceOver ("W T W 4 4 N"); the field shows it as WTW-44N.
         let label = app.staticTexts["invite-code-value"].label
@@ -104,7 +105,8 @@ final class TwoDeviceJourney: UITestCase {
         XCTAssertEqual(app.textFields["invite-code"].value as? String, shared.code, "the link's code is in the field")
         shoot("b1-member-join-by-link")
         app.buttons["I am 16 or older"].tap()
-        app.buttons["Sign in with Apple and join"].tap()
+        app.buttons["Sign in and join"].tap()
+        app.chooseSignIn()
         wait(app.navigationBars["This Sunday"], 20, "joining lands on This Sunday")
         let lineup = app.staticTexts["Setlist · 2 songs"]
         wait(lineup, 45, "the leader's published lineup arrives from the server")
@@ -140,7 +142,7 @@ final class TwoDeviceJourney: UITestCase {
         team.terminate()
 
         let settings = launch(memberID, name: memberName, reset: false, route: "notifications")
-        XCTAssertFalse(settings.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        XCTAssertFalse(settings.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the member's session")
         allowNotifications(settings, picture: "b6-member-notifications-on")
     }
 
@@ -149,7 +151,7 @@ final class TwoDeviceJourney: UITestCase {
     func testPhaseCLeaderSeesTheReadyMarkAndThePostAndPostsAnAnnouncement() throws {
         try phase("C")
         let app = launch(leaderID, name: leaderName, reset: false)
-        XCTAssertFalse(app.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the leader's session")
+        XCTAssertFalse(app.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the leader's session")
         wait(app.staticTexts["1 of 2 teammates ready"], 60, "the member's ready marks reach the leader")
         shoot("c1-leader-teammate-ready")
         app.terminate()
@@ -176,7 +178,7 @@ final class TwoDeviceJourney: UITestCase {
     func testPhaseDMemberSeesTheAnnouncementAndThePushBanner() throws {
         try phase("D")
         let app = launch(memberID, name: memberName, reset: false, route: "team")
-        XCTAssertFalse(app.buttons["Sign in with Apple"].waitForExistence(timeout: 3), "the app remembers the member's session")
+        XCTAssertFalse(app.buttons["Sign in"].waitForExistence(timeout: 3), "the app remembers the member's session")
         wait(app.staticTexts[request], 20, "the member's own post is in the feed")
         mark("member-waiting")
         let banner = springboard.descendants(matching: .any)
@@ -217,11 +219,11 @@ final class TwoDeviceJourney: UITestCase {
     /// Opened once without the reset, the test sign-in from Welcome puts the session in the Keychain, so later launches
     /// follow their route; a sign-in from Welcome lands on This Sunday whatever the route says. It signs in with Welcome's
     /// "I already have an account", which opens no keyboard: Join focuses its code field, and a tap made while the keyboard
-    /// slides in goes to the keyboard's window, so Join's Sign in with Apple sometimes never ran (issue #145).
+    /// slides in goes to the keyboard's window, so Join's sign-in button sometimes never ran (issue #145).
     private func keepSignedIn(_ id: String, name: String) {
         let app = launch(id, name: name, reset: false)
         let returning = app.buttons["welcome-sign-in"]
-        if returning.waitForExistence(timeout: 4) { returning.tap() }
+        if returning.waitForExistence(timeout: 4) { returning.tap(); app.chooseSignIn() }
         wait(app.navigationBars["This Sunday"], 20, "the kept session opens on This Sunday")
         app.terminate()
     }

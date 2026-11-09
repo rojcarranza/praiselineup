@@ -74,6 +74,8 @@
 	<string>Play Skillfully plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library.</string>
 	<key>PESpotifyClientID</key>
 	<string>$(PE_SPOTIFY_CLIENT_ID)</string>
+	<key>PEGoogleClientID</key>
+	<string>$(PE_GOOGLE_CLIENT_ID)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
