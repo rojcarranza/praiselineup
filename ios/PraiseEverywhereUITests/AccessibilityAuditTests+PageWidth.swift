@@ -73,7 +73,8 @@ extension AccessibilityAuditTests {
         XCTAssertTrue(app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 10), "the song did not open in another key")
         let shown = try wordsOnScreen()
         XCTAssertTrue(shown.contains("Grace"), "the song's title was cut; the screen showed: \(shown)")
-        XCTAssertTrue(shown.contains("back to G"), "the badge was cut; the screen showed: \(shown)")
+        // The picture can join the badge's last words ("backto G" on an iPad Pro 11), so the spaces between them are not compared; a cut badge still lacks the key.
+        XCTAssertTrue(shown.filter { !$0.isWhitespace }.contains("backtoG"), "the badge was cut; the screen showed: \(shown)")
     }
 
     /// The words a picture of an element shows, in capitals and without their punctuation. A word broken across lines reads as two,
@@ -100,9 +101,10 @@ extension AccessibilityAuditTests {
             let start = app.buttons["Start stage mode"]
             XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not open")
             let (left, right) = sundayColumn(in: app)
+            let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
             let date = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sunday '")).firstMatch
             let ring = app.descendants(matching: .any)["0 of 5 songs ready"].firstMatch
-            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND NOT identifier == 'song-dock'")).allElementsBoundByIndex
+            let rows = songRows(on: page)
             XCTAssertEqual(rows.count, 5, "the lineup did not show every song")
             for element in [date, ring, start] + rows {
                 XCTAssertGreaterThanOrEqual(element.frame.minX, left, "\(element.label) starts past the column's edge")
@@ -114,7 +116,6 @@ extension AccessibilityAuditTests {
             let shown = rows.map { $0.label.components(separatedBy: ", Key ")[0] } + [date.label, "5 songs left to practise"]
             var missing = Self.words(in: shown.joined(separator: " "))
             // Most of a screen at a time, in the margin beside the rows, until every word has been in the open.
-            let page = app.scrollViews.containing(.button, identifier: "Start stage mode").firstMatch
             let top = app.coordinate(withNormalizedOffset: .zero)
             let from = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.8)), to = top.withOffset(CGVector(dx: left + 6, dy: page.frame.height * 0.2))
             for _ in 0..<12 where !missing.isEmpty {
@@ -124,6 +125,12 @@ extension AccessibilityAuditTests {
             }
             XCTAssertTrue(missing.isEmpty, "the column never showed these words whole: \(missing)")
         }
+    }
+
+    /// This Sunday's song rows, read inside its page: on an iPad the song open beside it has its own "song-" buttons (its dock, and
+    /// Draw, Listen and Edit chart in its bar), which a count across the whole screen took for rows.
+    private func songRows(on page: XCUIElement) -> [XCUIElement] {
+        page.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).allElementsBoundByIndex
     }
 
     /// This Sunday's column as the page lays it out. Its bar runs under the sidebar where the sidebar shows, so the sidebar gives the left edge there.
@@ -150,7 +157,7 @@ extension AccessibilityAuditTests {
             let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'teammates ready'")).firstMatch
             let edit = app.buttons["Edit team"]
             XCTAssertEqual(edit.exists, !state.hasSuffix("me=member"), "Edit team is for the leader, with \(state)")
-            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND NOT identifier == 'song-dock'")).allElementsBoundByIndex
+            let rows = songRows(on: page)
             XCTAssertEqual(rows.count, 5, "the lineup did not show every song with \(state)")
             // The page runs under the sidebar with its bar where the sidebar shows, so the bar gives its edges.
             let bar = app.navigationBars["This Sunday"].frame
