@@ -171,7 +171,7 @@ def whose(word, context, set_path=None):
             return None
         return "a simulator in $%s, which this command does not set from task_simulator.sh up" % variable.group(1)
     if word in {"booted", "all", "unavailable"}:
-        return "simctl %s, which can be any task's simulator" % word
+        return "%s, which can be any task's or run's simulator" % word
     if UDID.match(word):
         name = recorded_name(word, set_path)
         if name is None:
