@@ -23,6 +23,8 @@ The guards under test:
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
                                      and lets HEAD go back to a commit it has held
   scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
+  .gitignore                         keeps the output of builds and test runs that an agent leaves
+                                     in the run worktree out of the gate's commits
 
 Everything runs in scratch repositories; nothing here reaches GitHub or the real gate,
 and the only processes it starts and stops are sleeps of its own.
@@ -760,6 +762,67 @@ class CloneHooks(Scratch):
         write(os.path.join(self.clone, "README.md"), "change\n")
         result = git(self.clone, "commit", "-qam", "fix: change", env=self.env, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class StrayOutput(Scratch):
+    """The project's .gitignore in a run worktree: output an agent leaves there stays off the branch.
+
+    After each agent turn the gate looks at git status --porcelain and, when it lists anything,
+    stages with git add -A and commits with hooks turned off (no-mistakes 1.111,
+    commitAgentFixesWithResult and stagePipelineChanges). In one run here the test step's
+    evidence agent ran xcodebuild ... test 2>&1 | tee test_output.log in the run worktree, and
+    the document step, which changed nothing, then committed that log alone as its fix, local
+    paths and all. Only .gitignore, which every run worktree checks out with the branch, keeps
+    such files out of git status and git add -A.
+    """
+
+    def setUp(self):
+        super().setUp()
+        shutil.copy(os.path.join(REPO, ".gitignore"), os.path.join(self.run_dir, ".gitignore"))
+        git(self.run_dir, "add", ".gitignore", env=self.env)
+        git(self.run_dir, "commit", "-qm", "chore: the project's ignore rules", env=self.env)
+        self.start = self.head()
+
+    def head(self):
+        return git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+
+    def leave_xcodebuild_output(self):
+        """The evidence agent's log, written as it wrote it, and what xcodebuild writes into the
+        worktree when an agent points -resultBundlePath or -derivedDataPath there."""
+        log = ("Command line invocation:\n"
+               "    xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere"
+               " -only-testing:PraiseEverywhereTests/ProgressRingTests test\n\n** TEST SUCCEEDED **\n")
+        subprocess.run(["sh", "-c", "tee test_output.log >/dev/null"], input=log, text=True,
+                       cwd=self.run_dir, check=True)
+        for path in ("ProgressRing.xcresult/Info.plist",
+                     "build/Logs/Test/Test-PraiseEverywhere-2026.11.09_8-24-48-+0100.xcresult/Info.plist",
+                     "build/Build/Products/Debug-iphonesimulator/PraiseEverywhere.app/Info.plist",
+                     "DerivedData/PraiseEverywhere-fsduhvzwplvdxhdlfrlpciokijqr/Logs/Build/LogStoreManifest.plist"):
+            os.makedirs(os.path.dirname(os.path.join(self.run_dir, path)), exist_ok=True)
+            write(os.path.join(self.run_dir, path), "<plist/>\n")
+
+    def gate_commit(self, message):
+        """The gate's commit after an agent turn. Returns the committed paths, or None when the
+        gate finds nothing to commit."""
+        if not git(self.run_dir, "status", "--porcelain", env=self.env).stdout.strip():
+            return None
+        git(self.run_dir, "add", "-A", env=self.env)
+        no_hooks = tempfile.mkdtemp(dir=self.scratch)
+        git(self.run_dir, "-c", "core.hooksPath=" + no_hooks, "commit", "--no-verify", "-qm", message, env=self.env)
+        return sorted(git(self.run_dir, "show", "--name-only", "--format=", "HEAD", env=self.env).stdout.split())
+
+    def test_a_step_that_changed_nothing_commits_nothing(self):
+        self.leave_xcodebuild_output()
+        self.assertIsNone(self.gate_commit("fix(document): Progress ring count documented in README"))
+        self.assertEqual(self.head(), self.start)
+
+    def test_an_agent_fix_is_committed_without_the_output_beside_it(self):
+        self.leave_xcodebuild_output()
+        os.makedirs(os.path.join(self.run_dir, "ios", "PraiseEverywhereTests"))
+        write(os.path.join(self.run_dir, "ios", "PraiseEverywhereTests", "ProgressRingTests.swift"), "import Testing\n")
+        write(os.path.join(self.run_dir, "README.md"), "scratch, fixed\n")
+        self.assertEqual(self.gate_commit("fix(test): add the progress ring test"),
+                         ["README.md", "ios/PraiseEverywhereTests/ProgressRingTests.swift"])
 
 
 if __name__ == "__main__":

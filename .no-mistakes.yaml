@@ -7,7 +7,8 @@ allow_repo_commands: false
 commands:
   # The test step first runs the guard tests (scripts/test-gate-guard.py), which
   # take about a minute and check that gate agents cannot commit, push or stop
-  # processes another run started.
+  # processes another run started, and that the gate's commits leave out the
+  # build and test output an agent leaves in the run worktree.
   # Then each run tests on its own copy of a simulator kept for the gate
   # (ios/Tools/gate_unit_tests.sh). The unit tests run inside the app, and on
   # a simulator another run uses at the same time, that run's own app can come
@@ -28,6 +29,9 @@ test:
   instructions: |
     Never push and never write to GitHub. In the run worktree, never commit, rebase or merge, and never change git config or remotes.
     Leave your file edits in the working tree: the gate commits them and pushes the branch itself after every step passes.
+    The gate commits every file in the run worktree that git status shows, so write the output of your commands, such as
+    an xcodebuild log, a result bundle or derived data, outside the run worktree, for example in /tmp or your evidence
+    folder, and delete any probe test or script you added to the run worktree before you finish.
     You may finish a merge or rebase the gate started and left for you to resolve.
     A scratch repository of your own is fine for commits, never for pushes.
     Test the commit the gate left HEAD on: it is the change under review. To look at another commit, such as the
