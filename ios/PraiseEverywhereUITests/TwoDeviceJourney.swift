@@ -209,14 +209,22 @@ final class TwoDeviceJourney: UITestCase {
     }
 
     /// Opened once without the reset, the test sign-in from Welcome puts the session in the Keychain, so later launches
-    /// follow their route; a sign-in from Welcome lands on This Sunday whatever the route says.
+    /// follow their route; a sign-in from Welcome lands on This Sunday whatever the route says. It signs in with Welcome's
+    /// "I already have an account", which opens no keyboard: Join focuses its code field, and a tap made while the keyboard
+    /// slides in goes to the keyboard's window, so Join's Sign in with Apple sometimes never ran (issue #145).
     private func keepSignedIn(_ id: String, name: String) {
         let app = launch(id, name: name, reset: false)
-        let button = app.buttons["Sign in with Apple"]
-        if app.buttons["I have an invite code"].waitForExistence(timeout: 4) { app.buttons["I have an invite code"].tap(); button.tap() }
+        let returning = app.buttons["welcome-sign-in"]
+        if returning.waitForExistence(timeout: 4) { returning.tap() }
         wait(app.navigationBars["This Sunday"], 20, "the kept session opens on This Sunday")
         app.terminate()
     }
+
+    /// How long the system may take to ask about notifications. On a simulator just booted from a clone, SpringBoard
+    /// starts its notification service late and asks only then, later the busier the Mac: issue #145 measured it 26
+    /// seconds after boot on a quiet Mac and up to 276 on a busy one, and in ten runs of phase A on a busy Mac the
+    /// question came more than 10 seconds after the tap four times, at most 239.
+    private let systemQuestionWait: TimeInterval = 600
 
     /// Turns notifications on from the Notifications screen and answers the system's question with Allow.
     private func allowNotifications(_ app: XCUIApplication, picture: String) {
@@ -225,7 +233,7 @@ final class TwoDeviceJourney: UITestCase {
         if app.staticTexts["Turn on notifications"].exists {
             access.tap()
             let allow = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow'")).firstMatch
-            wait(allow, 10, "the system asks about notifications")
+            wait(allow, systemQuestionWait, "the system asks about notifications")
             allow.tap()
         }
         wait(app.staticTexts["Notifications are on"], 10, "notifications are on for this device")
