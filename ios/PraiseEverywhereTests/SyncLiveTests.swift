@@ -96,7 +96,7 @@ final class SyncLiveTests: XCTestCase {
     }
 
     /// Intent (PLS-85, piece three): a leader puts someone with no app on a role and every phone shows the name; a leader links them to a
-    /// member who joined; a member who joins under the same name takes over their dates on their own; a removed person leaves coming dates.
+    /// member who joined; a member who joins under the same name takes over their dates on their own; a removed person leaves dates still to start, but services that have already started keep their name.
     func testPeopleWithoutTheAppAreAssignedLinkedAndRemovedAgainstTheServer() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)

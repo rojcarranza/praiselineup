@@ -74,7 +74,7 @@ private struct AddPersonSheet: View {
     }
 }
 
-/// Rename a person, link them to a member who has joined, or remove them from the coming dates.
+/// Rename a person, link them to a member who has joined, or remove them from dates still to start (past and started dates keep their name).
 private struct EditPersonSheet: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
