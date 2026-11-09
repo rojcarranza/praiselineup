@@ -222,7 +222,8 @@ final class TwoDeviceJourney: UITestCase {
 
     /// How long the system may take to ask about notifications. On a simulator just booted from a clone, SpringBoard
     /// starts its notification service late and asks only then, later the busier the Mac: issue #145 measured it 26
-    /// seconds after boot on a quiet Mac and up to 276 on a busy one, the question showing up to 183 seconds after the tap.
+    /// seconds after boot on a quiet Mac and up to 276 on a busy one, and in ten runs of phase A on a busy Mac the
+    /// question came more than 10 seconds after the tap four times, at most 239.
     private let systemQuestionWait: TimeInterval = 600
 
     /// Turns notifications on from the Notifications screen and answers the system's question with Allow.
