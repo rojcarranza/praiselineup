@@ -1,0 +1,24 @@
+{
+  "message" : "The song changed on the server",
+  "server" : {
+    "archived" : false,
+    "artist" : "Newton",
+    "ccliSongNumber" : "22025",
+    "chordpro" : "[A]New",
+    "copyright" : "Public domain",
+    "countIn" : true,
+    "feel" : "Waltz",
+    "id" : "00000000-0000-4000-8000-000000000010",
+    "key" : "G",
+    "publisher" : "None",
+    "source" : "public_domain",
+    "stageNote" : "Soft",
+    "starter" : false,
+    "tempo" : 72,
+    "timeSignature" : "3/4",
+    "title" : "Amazing Grace",
+    "updatedAt" : "2026-01-01T00:00:00Z",
+    "version" : 2,
+    "writers" : "John Newton"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "capo" : 2,
+  "chordMarks" : [
+    {
+      "action" : "swap",
+      "chord" : "G",
+      "lineIndex" : 0,
+      "sectionIndex" : 0,
+      "segmentIndex" : 0,
+      "swapTo" : "D",
+      "word" : "Amazing"
+    }
+  ],
+  "columns" : "auto",
+  "fitOn" : true,
+  "lyricsOnly" : false,
+  "practiceTempo" : 60,
+  "scrollSpeed" : 2,
+  "showDiagrams" : true,
+  "showNotes" : true,
+  "songID" : "00000000-0000-4000-8000-000000000010",
+  "textSize" : 3,
+  "updatedAt" : "2026-01-01T00:00:00Z",
+  "viewKey" : "G"
+}
