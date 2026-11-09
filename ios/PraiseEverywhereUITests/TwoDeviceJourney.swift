@@ -95,8 +95,8 @@ final class TwoDeviceJourney: UITestCase {
         try phase("B")
         let shared = try loadShared()
         let app = launch(memberID, name: memberName, reset: true, extra: ["-peOpenLink", shared.link])
-        wait(app.staticTexts["Your songs, in your key, ready to play."], 10, "a fresh app opens on Welcome")
-        wait(app.staticTexts["Join with a code"], 20, "the invite link opens Join")
+        // The app reads the link before its first frame and first run opens on Join, so Welcome never shows (issue #157).
+        wait(app.staticTexts["Join with a code"], 20, "a fresh app given the invite link opens on Join")
         XCTAssertEqual(app.textFields["invite-code"].value as? String, shared.code, "the link's code is in the field")
         shoot("b1-member-join-by-link")
         app.buttons["I am 16 or older"].tap()
