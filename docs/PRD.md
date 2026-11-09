@@ -675,7 +675,7 @@ Rules the app enforces:
 - **App Store rules that shape v1** (source 13):
   - 1.2: user posts need filtering, reporting, blocking and a contact.
   - 3.1.1: Plus is an in-app purchase, with a way to restore it.
-  - 4.8: Sign in is offered (Apple or Google).
+  - 4.8: an app that offers Google's sign-in also offers a private sign-in such as Sign in with Apple; the sign-in sheet shows Apple's first.
   - 5.1.1(v): account deletion in the app.
   - 5.2.1: proof of rights for third-party content.
 - **Analytics:** anonymous signals only (TelemetryDeck, which says it processes no personal data, source 29), plus counts from the backend.
