@@ -30,6 +30,10 @@ test:
     Leave your file edits in the working tree: the gate commits them and pushes the branch itself after every step passes.
     You may finish a merge or rebase the gate started and left for you to resolve.
     A scratch repository of your own is fine for commits, never for pushes.
+    Test the commit the gate left HEAD on: it is the change under review. To look at another commit, such as the
+    change's parent, use git show <commit>:<path>, git diff <commit> HEAD, or git worktree add --detach <folder> <commit>
+    with a folder outside the run worktree. If you moved HEAD, put it back with git checkout --detach <commit> before you
+    finish (git reflog lists where the gate left it): the gate stops the run when HEAD is not at the reviewed change.
     To check .githooks/pre-push, run it directly and read its exit code, for example
     `.githooks/pre-push origin <url> </dev/null; echo $?`, or run `python3 scripts/test-gate-guard.py`.
     Never push to see whether a hook stops the push.
