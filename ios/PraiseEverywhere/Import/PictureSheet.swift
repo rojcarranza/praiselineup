@@ -215,22 +215,22 @@ enum PictureSheet {
         return kept
     }
 
-    /// How many pictures are read at once: enough to keep the phone's text reader busy, few enough that the pictures waiting their
-    /// turn do not all sit in memory together.
-    private static let readsAtOnce = 4
+    /// How many pictures are read at once in the whole app, however many pages and files are being read: enough to keep the phone's
+    /// text reader busy, few enough that the readings under way do not all sit in memory together when a folder's files are read
+    /// several at once.
+    private static let turns = ReadingTurns(4)
 
-    /// Each picture read, in the order given, at most `readsAtOnce` at a time; a missing picture reads as nothing.
+    /// Each picture read, the results in the order given; a missing picture reads as nothing.
     private static func recognise(_ images: [CGImage?]) async -> [[Line]] {
         await withTaskGroup(of: (Int, [Line]).self) { group in
-            var results = [[Line]](repeating: [], count: images.count)
             for (index, image) in images.enumerated() {
-                if index >= readsAtOnce, let finished = await group.next() { results[finished.0] = finished.1 }
                 group.addTask {
                     guard let image else { return (index, []) }
                     return (index, await recognise(image))
                 }
             }
-            for await finished in group { results[finished.0] = finished.1 }
+            var results = [[Line]](repeating: [], count: images.count)
+            for await (index, lines) in group { results[index] = lines }
             return results
         }
     }
@@ -244,7 +244,9 @@ enum PictureSheet {
         request.automaticallyDetectsLanguage = false
         request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
         request.minimumTextHeightFraction = 0
+        await turns.take()
         let observations = (try? await request.perform(on: image)) ?? []
+        await turns.give()
         let width = CGFloat(image.width), height = CGFloat(image.height)
         return observations.compactMap { observation -> Line? in
             guard let candidate = observation.topCandidates(1).first else { return nil }
@@ -281,6 +283,23 @@ enum PictureSheet {
     }
 
     private final class Box<T>: @unchecked Sendable { var value: T? }
+
+    /// Turns to read a picture: `take` waits while every turn is out, and `give` hands one back to whoever has waited longest.
+    private actor ReadingTurns {
+        private var free: Int
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+
+        init(_ count: Int) { free = count }
+
+        func take() async {
+            if free > 0 { free -= 1; return }
+            await withCheckedContinuation { waiting.append($0) }
+        }
+
+        func give() {
+            if waiting.isEmpty { free += 1 } else { waiting.removeFirst().resume() }
+        }
+    }
 
     private static func crop(_ image: CGImage, _ rect: CGRect, pad: Int) -> CGImage? {
         guard let piece = image.cropping(to: rect) else { return nil }
