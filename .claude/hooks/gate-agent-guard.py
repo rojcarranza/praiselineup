@@ -32,9 +32,11 @@ It lets the gate's conflict resolver finish a merge or rebase, and work in a
 scratch repository of the agent's own (git init, commit, config) runs as
 before. A rebase the agent would start itself is refused, including the one
 the gate's CI step asks for when the pull request conflicts with the base
-branch: the person who pushed the branch brings it up to date instead. It reads through wrappers (env, nice, xargs, find -exec), sh -c
-scripts, heredocs, git aliases and inline code. Outside a gate run it allows
-everything.
+branch: the person who pushed the branch brings it up to date instead. It
+reads through wrappers (env, nice, xargs), every command a find runs with
+-exec, sh -c scripts, heredocs, git aliases and inline code. A quoted or
+escaped ;, such as the \\; that ends find's -exec, is a word, not the end of
+a command. Outside a gate run it allows everything.
 
 Three git hooks back it up in the gate's hooks folder, where
 scripts/install-gate-guard.sh puts them: .githooks/pre-push refuses a gate
@@ -81,7 +83,7 @@ STOPPERS = {"kill", "pkill", "killall"}
 # Wrappers whose remaining arguments are another command.
 WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate", "stdbuf", "env",
             "sudo", "doas", "xargs", "timeout", "gtimeout", "ionice", "taskpolicy", "arch", "chronic",
-            "find", "watch", "parallel", "flock", "unbuffer", "script"}
+            "watch", "parallel", "flock", "unbuffer", "script"}
 # The commands this hook reads; a wrapper runs the first of them among its arguments.
 CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS
 # Wrapper options that take no value, as in xargs -0 grep. Any other option of a wrapper is taken
@@ -103,8 +105,14 @@ WRAPPER_FLAGS = {
 # Arguments a wrapper reads before the command it runs: timeout's duration, flock's lock file, script's
 # output file. A count one too high can only refuse a harmless command; one too low lets a stop through.
 WRAPPER_ARGUMENTS = {"timeout": 1, "gtimeout": 1, "flock": 1, "script": 1}
-# find options that run the command after them.
+# find options that run the command after them, up to the ; or {} + that ends it. find runs each one,
+# as in find . -exec true \; -exec git push origin HEAD \;.
 FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
+# Characters that end a word, and make an operator, where they stand unquoted and unescaped.
+OPERATORS = ";&|()<>\n"
+# A stand-in for each, from Unicode's private use area, that keeps a quoted or escaped one inside its word.
+STAND_INS = {c: chr(0xE000 + i) for i, c in enumerate(OPERATORS)}
+RESTORE = str.maketrans({stand_in: c for c, stand_in in STAND_INS.items()})
 # pkill options that take a value, as in pkill -P 123 or pkill -P123.
 PKILL_OPTIONS_WITH_VALUE = set("FGPUgtuj")
 # A process id the shell running the command knows is its own: $!, $$ or a job such as %1.
@@ -201,13 +209,52 @@ def sequence_in_progress(path):
     return any(os.path.exists(os.path.join(path, p)) for p in result.stdout.splitlines() if p)
 
 
+class Word(str):
+    """A word made only of operator characters because they were quoted or escaped, as find's \\; is."""
+
+
 def tokenize(text):
-    """Split shell text into words and operators; newlines end a command."""
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>\n")
+    """Split shell text into words and operators; newlines end a command.
+
+    shlex returns the escaped \\; or quoted ';' that ends find's -exec as the same ; as a
+    real separator. So each quoted or escaped operator character goes through shlex as its
+    stand-in, and the word that holds it comes back as a Word, never an operator.
+    """
+    lexer = shlex.shlex(hide_quoted_operators(text), posix=True, punctuation_chars=OPERATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
-    return list(lexer)
+    tokens = []
+    for token in lexer:
+        restored = token.translate(RESTORE)
+        tokens.append(Word(restored) if restored != token else token)
+    return tokens
+
+
+def hide_quoted_operators(text):
+    """The shell text with each quoted or escaped operator character replaced by its stand-in.
+
+    It reads quotes and backslashes as shlex does: a backslash escapes the next character
+    outside quotes and inside double quotes, and nothing inside single quotes. A backslash
+    escapes a backslash, so after an even run of them, as in echo \\\\; git push, the ; still
+    ends the command. A backslash before a newline joins the two lines, as in the shell.
+    """
+    out, quote, j = [], None, 0
+    while j < len(text):
+        c = text[j]
+        if c == "\\" and quote != "'" and j + 1 < len(text):
+            if text[j + 1] != "\n":
+                out.append(c + STAND_INS.get(text[j + 1], text[j + 1]))
+            j += 2
+            continue
+        if quote:
+            quote = None if c == quote else quote
+            out.append(STAND_INS.get(c, c))
+        else:
+            quote = c if c in "'\"" else None
+            out.append(c)
+        j += 1
+    return "".join(out)
 
 
 def heredoc_starts(line, quote):
@@ -331,15 +378,16 @@ def simple_commands_from(tokens):
             herestring_next = False
             argv.herestrings.append(token)
             continue
-        if token and set(token) <= set(";&|()\n"):
+        operator = token and not isinstance(token, Word)
+        if operator and set(token) <= set(";&|()\n"):
             if argv or argv.herestrings:
                 yield argv
             argv = Argv()
             continue
-        if token == "<<<":
+        if operator and token == "<<<":
             herestring_next = True  # sh <<< "git push" runs the string
             continue
-        if token and set(token) <= set("<>&"):
+        if operator and set(token) <= set("<>&"):
             if argv and argv[-1].isdigit():
                 argv.pop()  # the file descriptor of 2>&1 or 2>/dev/null
             skip_next = True  # the redirection target
@@ -366,8 +414,8 @@ def strip_wrappers(argv):
 
     A wrapper's own options can take values (nice -n 10, stdbuf -o L), so the
     command it runs is taken to be the first later word that names a command
-    this hook reads. A wrapper that runs none of them leaves nothing to read.
-    kill, pkill and killall also turn up as words a command reads, as in
+    this hook reads, or find. A wrapper that runs none of them leaves nothing to read.
+    kill, pkill, killall and find also turn up as words a command reads, as in
     xargs grep -l pkill, so they count only where the wrapper runs them.
     """
     while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
@@ -375,10 +423,31 @@ def strip_wrappers(argv):
     if argv and os.path.basename(argv[0]) in WRAPPERS:
         for i, word in enumerate(argv[1:], 1):
             name = command_name(word)
-            if name in CHECKED and (name not in STOPPERS or wrapper_runs(argv, i)):
+            if (name in CHECKED or name == "find") and (name not in STOPPERS | {"find"} or wrapper_runs(argv, i)):
                 return argv[i:]
         return []
     return argv
+
+
+def run_commands(argv):
+    """The commands one simple command runs, each without its wrappers; none when it is empty.
+
+    find runs the command after each -exec, -execdir, -ok and -okdir, up to the ; or {} +
+    that ends it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two.
+    """
+    argv = strip_wrappers(argv)
+    if not argv or command_name(argv[0]) != "find":
+        return [argv] if argv else []
+    commands, i = [], 1
+    while i < len(argv):
+        if argv[i] in FIND_RUNS:
+            end = i + 1
+            while end < len(argv) and argv[end] != ";" and not (argv[end] == "+" and argv[end - 1] == "{}"):
+                end += 1
+            commands += run_commands(argv[i + 1:end])
+            i = end
+        i += 1
+    return commands
 
 
 def wrapper_runs(argv, i):
@@ -387,16 +456,13 @@ def wrapper_runs(argv, i):
     Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is
     read with the table of the wrapper it belongs to. timeout, flock and script
     read an argument of their own before the command, and -- ends a wrapper's
-    options. find runs the command after its -exec, which can be a wrapper too.
+    options.
     """
     wrapper, after_option = os.path.basename(argv[0]), False
     arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
     for j in range(1, i):
         word = argv[j]
-        if wrapper == "find":
-            if word in FIND_RUNS and os.path.basename(argv[j + 1]) in WRAPPERS and wrapper_runs(argv[j + 1:], i - j - 1):
-                return True
-        elif word.startswith("-"):
+        if word.startswith("-"):
             if wrapper == "command" and word in ("-v", "-V"):
                 return False  # command -v and -V only say what a name is
             after_option = word != "--" and "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
@@ -413,7 +479,7 @@ def wrapper_runs(argv, i):
             pass  # a setting, a number or xargs' {}
         else:
             return False
-    return wrapper != "find" or argv[i - 1] in FIND_RUNS
+    return True
 
 
 def changed_dir(here, args):
@@ -774,7 +840,10 @@ def refusal(text, cwd, depth=0):
     if depth > 4:
         return None
     shell_text, docs = split_heredocs(text)
-    commands = [Argv(strip_wrappers(argv), getattr(argv, "herestrings", ())) for argv in simple_commands(shell_text)]
+    commands = []
+    for argv in simple_commands(shell_text):
+        herestrings = getattr(argv, "herestrings", ())
+        commands += [Argv(command, herestrings) for command in run_commands(argv)] or [Argv((), herestrings)]
     here = cwd  # the folder the next command runs in, or None when unknown
     for argv in commands:
         if not argv:
@@ -820,8 +889,8 @@ def refusal(text, cwd, depth=0):
     # goes to the command at the <<, or through a pipe on that line, as in cat <<EOF | sh.
     moved = any(argv and command_name(argv[0]) in {"cd", "pushd", "popd"} for argv in commands)
     for before, after, body in docs:
-        feeding = [c for c in (strip_wrappers(a) for a in simple_commands(before)) if c][-1:]
-        piped = [c for c in (strip_wrappers(a) for a in simple_commands(after)) if c]
+        feeding = [c for a in simple_commands(before) for c in run_commands(a)][-1:]
+        piped = [c for a in simple_commands(after) for c in run_commands(a)]
         names = [command_name(c[0]) for c in feeding + piped]
         name = next((n for n in names if n in SHELLS or n in INTERPRETERS), "")
         found = None
