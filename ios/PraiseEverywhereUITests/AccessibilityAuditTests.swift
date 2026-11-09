@@ -239,7 +239,12 @@ final class AccessibilityAuditTests: UITestCase {
                             let picture = XCUIScreen.main.screenshot()
                             pictures += 1
                             if let shots { try picture.pngRepresentation.write(to: shots.appendingPathComponent("tiles-\(page.name)-\(mode)-\(pictures).png")) }
-                            tiles = try RowTileReading.tiles(on: picture, of: app)
+                            // A tile under a bar is blurred by the bar's glass, and one outside the page's column of tiles, as on a page dimmed
+                            // behind a sheet or in the iPad's sidebar, is not this page's: the page's tiles stand in line with the one beside this row.
+                            let clear = clearOfBars(in: app)
+                            let read = try RowTileReading.tiles(on: picture, of: app).filter { clear.contains($0.frame.minY) && clear.contains($0.frame.maxY) }
+                            let column = read.first { abs($0.frame.midY - element.frame.midY) <= 8 }?.frame.minX
+                            tiles = read.filter { tile in column.map { abs(tile.frame.minX - $0) <= 4 } ?? false }
                             for tile in tiles {
                                 XCTAssertGreaterThanOrEqual(tile.ratio, 4.5, "\(page.name) in \(mode) mode: the glyph on the \(tile.hex) tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1")
                             }
@@ -255,8 +260,7 @@ final class AccessibilityAuditTests: UITestCase {
     /// Drags the page up until the element sits clear of the floating tab bar, holding at the end so no momentum carries it on; says whether
     /// the page moved. On a sheet that opens part way, such as Add song, the drag raises the sheet first.
     private func scrollAboveTabBar(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-        let bar = app.tabBars.firstMatch
-        let bottom = bar.exists ? bar.frame.minY : app.frame.maxY
+        let bottom = clearOfBars(in: app).upperBound
         var moved = false
         for _ in 0..<10 where element.frame.maxY > bottom - 8 {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
@@ -264,6 +268,13 @@ final class AccessibilityAuditTests: UITestCase {
             moved = true
         }
         return moved
+    }
+
+    /// The part of the screen, top to bottom in points, between the navigation bar and the tab bar, where neither bar's glass blurs the page.
+    private func clearOfBars(in app: XCUIApplication) -> ClosedRange<CGFloat> {
+        let (top, bottom) = (app.navigationBars.firstMatch, app.tabBars.firstMatch)
+        let middle = app.frame.midY
+        return (top.exists && top.frame.maxY < middle ? top.frame.maxY : 0)...(bottom.exists && bottom.frame.minY > middle ? bottom.frame.minY : app.frame.maxY)
     }
 
     /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
