@@ -922,7 +922,7 @@ def main():
     command = (event.get("tool_input") or {}).get("command") or ""
     run = gate_simulators.run_id(run_root(event.get("cwd")) or run_root(os.environ.get("CLAUDE_PROJECT_DIR")))
     CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command),
-                simulators=gate_simulators.Context(command, run))
+                simulators=gate_simulators.Context(command, run, WRAPPERS))
     found = refusal(command, event.get("cwd"))
     if isinstance(found, gate_simulators.Refusal):
         print(gate_simulators.REFUSAL.format(what=found, name=gate_simulators.own_name(run)), file=sys.stderr)

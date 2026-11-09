@@ -140,6 +140,8 @@ class GateSimulators(unittest.TestCase):
             "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
             "xcrun simctl io %s screenshot /tmp/other-run.png" % OTHER_RUN_UDID,
             "sh ios/Tools/close_pasteboard_link.sh %s" % TASK_UDID,
+            "ios/Tools/keep_keys_on_screen.sh %s" % TASK_UDID,
+            "timeout 60 ios/Tools/close_pasteboard_link.sh %s" % STOCK_UDID,
             "sh ios/Tools/compare_screenshots.sh check %s ChartStateScreenshots" % GATE_UDID,
             "sh ios/Tools/task_simulator.sh sweep",
             "sh ios/Tools/task_simulator.sh delete --task 1be30764",
@@ -173,6 +175,23 @@ class GateSimulators(unittest.TestCase):
             "grep -n 'xcodebuild' CLAUDE.md ios/README.md",
             "man xcrun 2>/dev/null | grep -A5 \"simctl privacy\"",
             "ps aux | grep xcodebuild | grep -v grep",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_lets_a_gate_agent_read_and_copy_the_simulator_scripts(self):
+        # The gate run of this change: its test agent copied the scripts to try them outside a run
+        # worktree, and the hook took cp and cat of close_pasteboard_link.sh for a run of it.
+        run = self.run_dir
+        for command in [
+            "mkdir -p /tmp/elsewhere/clone/ios/Tools && cd %s && cp ios/Tools/task_simulator.sh "
+            "/tmp/elsewhere/clone/ios/Tools/ && cp ios/Tools/close_pasteboard_link.sh /tmp/elsewhere/clone/ios/Tools/ "
+            "&& cp ios/Tools/keep_keys_on_screen.sh /tmp/elsewhere/clone/ios/Tools/ && echo \"Scripts copied\"" % run,
+            "mkdir -p /tmp/elsewhere/clone/ios/Tools && cat %s/ios/Tools/close_pasteboard_link.sh > "
+            "/tmp/elsewhere/clone/ios/Tools/close_pasteboard_link.sh" % run,
+            "sed -n 1,40p ios/Tools/keep_keys_on_screen.sh",
+            "grep -n 'simctl' ios/Tools/close_pasteboard_link.sh ios/Tools/compare_screenshots.sh",
+            "git diff HEAD~1 -- ios/Tools/task_simulator.sh ios/Tools/close_pasteboard_link.sh",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)

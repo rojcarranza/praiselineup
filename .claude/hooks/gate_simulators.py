@@ -18,8 +18,10 @@ boots one and prints its id. In a gate run the hook refuses a command that would
   - pass another simulator to close_pasteboard_link.sh, keep_keys_on_screen.sh or
     compare_screenshots.sh;
   - pass --task to task_simulator.sh, or sweep with it.
-It reads these words wherever they stand in a command, so a wrapper such as timeout or
-with_local_server.sh hides none of them. A simulator given as a variable counts as the run's own
+It reads xcodebuild and simctl wherever they stand in a command, so a wrapper such as timeout or
+with_local_server.sh hides neither. It reads the project's scripts where the command runs them:
+as its first word, after a wrapper, or after sh or with_local_server.sh, so cat, cp or sed on a
+script's file is not refused. A simulator given as a variable counts as the run's own
 only when the same command sets it from $(sh ios/Tools/task_simulator.sh up ...) or to the id of
 the run's own simulator: the agent's shell starts afresh for every command. The hook reads the
 simulator's name from its record in the device set, ~/Library/Developer/CoreSimulator/Devices.
@@ -44,6 +46,12 @@ NAMES_AFTER_DEVICE = {"clone", "rename"}
 SIMCTL_OPTIONS_WITH_VALUE = {"--set", "--profiles"}
 # This project's scripts that act on the simulator they are given, and where its id stands among their arguments.
 SCRIPTS = {"close_pasteboard_link.sh": 0, "keep_keys_on_screen.sh": 0, "compare_screenshots.sh": 1}
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
+# This project's script that runs the command after it, as a wrapper does.
+PROJECT_WRAPPERS = {"with_local_server.sh"}
+ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+# A wrapper's own argument, as in timeout 600 or timeout 10m.
+DURATION = re.compile(r"^\d+(\.\d+)?[smhd]?$")
 
 REFUSAL = (
     "Refused by .claude/hooks/gate-agent-guard.py: a no-mistakes gate agent builds, installs and "
@@ -158,11 +166,13 @@ def variables(text, run):
 
 
 class Context:
-    """What the hook knows of the call: this run's id and the variables its command sets."""
+    """What the hook knows of the call: this run's id, the variables its command sets, and the
+    wrappers the hook knows, such as timeout or env, which run the command after them."""
 
-    def __init__(self, text, run):
+    def __init__(self, text, run, wrappers=()):
         self.run = run
         self.variables = variables(text, run)
+        self.wrappers = set(wrappers)
 
 
 def whose(word, context, set_path=None):
@@ -241,6 +251,19 @@ def simctl_refusal(args, context):
     return None
 
 
+def runs_script(argv, i, names, context):
+    """True when the command runs the script argv[i]: as its first word, after VAR=value words and
+    wrappers such as timeout 600, or as the script a shell or with_local_server.sh runs. A command
+    that only reads or copies the file, such as cat, cp, sed or git diff, does not run it."""
+    j = i - 1
+    while j >= 0 and argv[j].startswith(("-", "+")):  # a shell's own options, as in sh -x
+        j -= 1
+    if j >= 0 and (names[j] in SHELLS or os.path.basename(argv[j]) in PROJECT_WRAPPERS):
+        return True
+    return all(ASSIGNMENT.match(word) or os.path.basename(word) in context.wrappers or word.startswith("-")
+               or DURATION.match(word) for word in argv[:i])
+
+
 def refusal(argv, context, command_name):
     """What one simple command would do to a simulator that is not the run's own, or None.
 
@@ -253,10 +276,10 @@ def refusal(argv, context, command_name):
             found = xcodebuild_refusal(argv[i + 1:], context)
         elif name == "simctl" and ("/" in argv[i] or "xcrun" in names[:i]):
             found = simctl_refusal(argv[i + 1:], context)
-        elif os.path.basename(argv[i]) == "task_simulator.sh":
+        elif os.path.basename(argv[i]) == "task_simulator.sh" and runs_script(argv, i, names, context):
             rest = argv[i + 1:]
             found = "task_simulator.sh %s" % " ".join(rest) if "--task" in rest or rest[:1] == ["sweep"] else None
-        elif os.path.basename(argv[i]) in SCRIPTS:
+        elif os.path.basename(argv[i]) in SCRIPTS and runs_script(argv, i, names, context):
             at = i + 1 + SCRIPTS[os.path.basename(argv[i])]
             device = whose(argv[at], context) if at < len(argv) else "no simulator"
             found = "%s %s" % (os.path.basename(argv[i]), device) if device else None
