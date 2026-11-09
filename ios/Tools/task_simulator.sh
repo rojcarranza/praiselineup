@@ -12,8 +12,9 @@
 # Only PE-<8 hex digits> simulators are touched, so PE-gate, the stock simulators and other names stay as they are.
 #
 # In a no-mistakes gate run, whose agents work in a run worktree on no branch, up, down and delete act on the run's own
-# simulator, PE-run <run id> <type>, and up first deletes the PE-run simulators of runs that have finished. There --task and
-# sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test.
+# simulator, PE-run <run id> <type>, and in a run worktree up first deletes the PE-run simulators of runs that have finished.
+# There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
+# task's app mid-test.
 # A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
 # simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator".
@@ -26,11 +27,14 @@ runtime=${PE_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
 # The run id when this working copy is a gate run's worktree, <gate home>/worktrees/<repository id>/<run id>, or when the gate's
 # agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
 gate_run=""
+run_dir=""
 case "$root/" in
-  */.no-mistakes/worktrees/*/*/ | "${NM_HOME:-$HOME/.no-mistakes}"/worktrees/*/*/) gate_run=$(basename "$root") ;;
+  */.no-mistakes/worktrees/*/*/ | "${NM_HOME:-$HOME/.no-mistakes}"/worktrees/*/*/) gate_run=$(basename "$root"); run_dir=1 ;;
 esac
 if [ -z "$gate_run" ] && [ -n "${NO_MISTAKES_GATE:-}" ]; then
   gate_run=$(basename "$root")
+  # The marker-only case does not prune, because the folder beside the working copy then holds no run worktrees
+  # and every other run's simulator would look finished.
 fi
 
 usage() {
@@ -146,7 +150,7 @@ prune_finished_runs() {
 
 cmd_up() {
   find_named
-  if [ -n "$gate_run" ]; then
+  if [ -n "$run_dir" ]; then
     prune_finished_runs
   fi
   new=""

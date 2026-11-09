@@ -305,6 +305,18 @@ class GateRunSimulator(ScratchSimulators):
         self.assertEqual(self.run_gate("delete").returncode, 0)
         self.assertEqual(self.changes(), f"simctl shutdown {RUN_UDID}\nsimctl delete {RUN_UDID}\n")
 
+    def test_marker_outside_a_run_worktree_deletes_no_other_runs_simulator(self):
+        # A review found that the marker-only case took every other run's simulator for a finished run's.
+        clone_dir = os.path.join(self.tmp.name, "elsewhere", "clone")
+        ios_tools = os.path.join(clone_dir, "ios", "Tools")
+        script = self.copy_scripts(ios_tools)
+        self.reads(LIST_GATE)
+        result = subprocess.run(["sh", script, "up"], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, f"{NEW_UDID}\n")
+        for untouched in (FINISHED_UDID, LIVE_UDID, TASK_UDID):
+            self.assertNotIn(untouched, self.changes())
+
 
 if __name__ == "__main__":
     unittest.main()

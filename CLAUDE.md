@@ -45,7 +45,7 @@ Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel 
 
 The script refuses to shut down or delete a simulator while a build or test run is using it. When it cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this). `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
 
-In a no-mistakes gate run the same three steps give the run its own simulator, `PE-run <run id> <device>`, which every agent of that run shares: a run worktree is on no branch, so the script takes the run id from the worktree's folder. There it refuses `--task` and `sweep`, because a gate agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test. `up` also deletes the `PE-run` simulators of runs whose worktree the gate has removed.
+In a no-mistakes gate run the same three steps give the run its own simulator, `PE-run <run id> <device>`, which every agent of that run shares: a run worktree is on no branch, so the script takes the run id from the worktree's folder. There it refuses `--task` and `sweep`, because a gate agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test. In a run worktree `up` also deletes the `PE-run` simulators of runs whose worktree the gate has removed.
 
 ## The no-mistakes gate
 
