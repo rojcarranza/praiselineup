@@ -70,6 +70,20 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys"])
     }
 
+    // Intent (PLS-165, issue #156): the server frees a removed person's dates only until they start (`serviceAt >= now`), and a date
+    // that has started keeps the name like a past one. The leader's phone draws the same line, so a removal after this morning's
+    // service started leaves the name on it, as every other phone shows it.
+    func testRemovingAPersonFreesADateUntilItStartsAndAStartedServiceKeepsTheName() async throws {
+        let (store, _, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        let start = try XCTUnwrap(store.service(sunday)?.date)
+        var beforeStart = store.state, afterStart = store.state
+        beforeStart.clearAssignments(of: "Maya Keys", now: start.addingTimeInterval(-60))
+        afterStart.clearAssignments(of: "Maya Keys", now: start.addingTimeInterval(60))
+        XCTAssertNil(beforeStart.services?.first { $0.id == sunday }?.assignments["Keys"], "a minute before it starts, the date is still coming")
+        XCTAssertEqual(afterStart.services?.first { $0.id == sunday }?.assignments["Keys"], "Maya Keys", "a minute after it starts, it keeps the name")
+    }
+
     func testTheNextPullAsksOnlyForWhatChangedSinceTheLastServerTime() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()

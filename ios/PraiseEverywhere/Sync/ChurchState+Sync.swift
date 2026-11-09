@@ -55,10 +55,10 @@ extension ChurchState {
         }
     }
 
-    /// A person was removed: their coming dates are free again; past dates keep the name.
+    /// A person was removed: the dates still to start are free again. A date that has started keeps the name, as a past one does, since
+    /// the server frees only dates whose start is still ahead; so after this morning's service a removal leaves it as every phone shows it.
     mutating func clearAssignments(of name: String, now: Date = .now) {
-        let today = Calendar.current.startOfDay(for: now)
-        for i in (services ?? []).indices where services![i].date >= today {
+        for i in (services ?? []).indices where services![i].date >= now {
             services![i].assignments = services![i].assignments.filter { $0.value != name }
         }
     }

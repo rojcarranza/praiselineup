@@ -171,6 +171,62 @@ final class SyncLiveTests: XCTestCase {
         _ = await leader.account.deleteAccount()
     }
 
+    /// Intent (PLS-165, issue #156): on the day of a service, after it has started, removing a person without the app gives the same
+    /// result on the leader's phone, on the server and on every member's phone. The server counts a service that has started as past,
+    /// and a past date keeps the name, so all three keep the person on it.
+    func testRemovingAPersonAfterTodaysServiceStartedKeepsThemOnItOnEveryPhone() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan")
+
+        await leader.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Started check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+        let added = await leader.account.addPerson(named: "Tom Bass")
+        XCTAssertTrue(added, leader.account.failure ?? "")
+
+        // Today's service started a minute ago (at midnight when run in a day's first minute), with Tom on Bass and its lineup published.
+        let now = Date.now
+        let startedAt = max(Calendar.current.startOfDay(for: now), now.addingTimeInterval(-60))
+        let local = leader.store.planDate(kind: .service, date: startedAt, place: "", loadIn: nil, sets: [], assignments: [:]).id
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: local, publish: true)
+        leader.store.assign(["Leader": "Lea Leader", "Bass": "Tom Bass"], to: local)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        let started = try XCTUnwrap(leader.store.service(local)?.id)
+        XCTAssertTrue(ChurchState.isServerID(started))
+
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await dan.account.signInForTest(id: "started-dan-\(run)", name: "Dan Member")
+        let joined = await dan.account.join(code: code)
+        XCTAssertTrue(joined, dan.account.failure ?? "")
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.service(started)?.assignments["Bass"], "Tom Bass")
+
+        // The leader removes Tom after the service started.
+        let tom = try XCTUnwrap(leader.store.peopleWithoutApp.first { $0.displayName == "Tom Bass" })
+        let removed = await leader.account.remove(tom)
+        XCTAssertTrue(removed, leader.account.failure ?? "")
+        XCTAssertEqual(leader.store.service(started)?.assignments["Bass"], "Tom Bass", "the leader's phone, right after removing him")
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.service(started)?.assignments["Bass"], "Tom Bass", "the leader's phone, after its next sync")
+
+        // The server's record, read from nothing by the leader's other phone.
+        await leaderAgain.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
+        await leaderAgain.engine.syncNow()
+        XCTAssertEqual(leaderAgain.store.peopleWithoutApp, [], "the server removed him")
+        XCTAssertEqual(leaderAgain.store.service(started)?.assignments["Bass"], "Tom Bass", "the server")
+
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.peopleWithoutApp, [], "the member's phone heard of the removal")
+        XCTAssertEqual(dan.store.service(started)?.assignments["Bass"], "Tom Bass", "the member's phone")
+
+        _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
     /// Intent (PLS-107 piece 2, the captain: "draw notes ... during practice or rehearsal"): a drawing bigger than the 16 KB a note could hold before
     /// PLS-109 reaches this person's other device through the live server, a leader's shared drawing reaches a member on a lineup song, and unsharing
     /// takes it back.
