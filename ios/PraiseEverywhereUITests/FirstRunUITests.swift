@@ -1,26 +1,34 @@
 import XCTest
 
 /// Intent (captain's backend plan, piece 5 done-when): "sign in, create a church, join by code, see the members, hand the
-/// church over and delete my account, against the server". These journeys run on the test server with its test-only
-/// sign-in (Apple's own sheet cannot be driven here) and clean up the accounts they make. They skip when the server
-/// cannot be reached.
+/// church over and delete my account, against the server". These journeys run against a local server named by PE_FIRSTRUN_SERVER
+/// (TEST_RUNNER_PE_FIRSTRUN_SERVER to xcodebuild, which ios/Tools/with_local_server.sh sets), never the shared test server, which holds
+/// the church's songs. They sign in with that server's test-only sign-in (Apple's own sheet cannot be driven here), the app reaches
+/// it through -peServer, and they clean up the accounts they make. Without the variable they skip; a server it names that does not
+/// answer fails them.
 final class FirstRunUITests: UITestCase {
-    private let server = URL(string: "https://pe-staging-787719535233.europe-west4.run.app")!
+    private var server: URL!
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        let address = ProcessInfo.processInfo.environment["PE_FIRSTRUN_SERVER"] ?? ""
+        try XCTSkipIf(address.isEmpty, "PE_FIRSTRUN_SERVER is not set; run these through ios/Tools/with_local_server.sh")
+        server = try XCTUnwrap(URL(string: address), "PE_FIRSTRUN_SERVER is not an address: \(address)")
         var request = URLRequest(url: server.appendingPathComponent("health"), timeoutInterval: 15)
         request.httpMethod = "GET"
         let ok = DispatchSemaphore(value: 0)
         var reachable = false
         URLSession.shared.dataTask(with: request) { _, response, _ in reachable = (response as? HTTPURLResponse)?.statusCode == 200; ok.signal() }.resume()
         ok.wait()
-        try XCTSkipUnless(reachable, "the test server is not reachable")
+        guard reachable else {
+            throw NSError(domain: "FirstRunUITests", code: 1, userInfo: [NSLocalizedDescriptionKey: "the server at \(address) does not answer /health"])
+        }
     }
 
     private func launch(_ id: String, name: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name] + extra
+        app.launchArguments = ["-peResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-peTestSignIn", id, "-peTestName", name,
+                               "-peServer", server.absoluteString] + extra
         app.launch()
         return app
     }

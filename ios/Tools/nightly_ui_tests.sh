@@ -13,8 +13,7 @@
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it); do it on a quiet Mac, after a change
 #      that moves a speed on purpose.
 # Stages 2 to 4 and the UI suites run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
-# port, a throwaway database), never the shared test server. FirstRunUITests, which has the shared test server's address built in,
-# is left out of the UI suites until it takes the local server's.
+# port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests and LineupServerChurchUITests take its address.
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
@@ -241,11 +240,12 @@ if [ -n "$need_server" ]; then
   while [ ! -s "$run/server.url" ] && [ $n -lt 450 ] && kill -0 "$spid" 2> /dev/null; do sleep 2; n=$((n + 1)); done
   if [ -s "$run/server.url" ]; then
     server_url=$(cat "$run/server.url")
-    export TEST_RUNNER_PE_SYNC_SERVER="$server_url" TEST_RUNNER_PE_LINEUP_SERVER="$server_url" TEST_RUNNER_PE_JOURNEY_SERVER="$server_url"
+    export TEST_RUNNER_PE_SYNC_SERVER="$server_url" TEST_RUNNER_PE_FIRSTRUN_SERVER="$server_url" TEST_RUNNER_PE_LINEUP_SERVER="$server_url" \
+      TEST_RUNNER_PE_JOURNEY_SERVER="$server_url"
     log "local server $server_url"
   else
     server_url=""
-    printf 'Local server\tfailed\t0\t0\t0\tit did not start, so the live sync, lineup-server and two-person tests did not run; see server.log\n' >> "$rows"
+    printf 'Local server\tfailed\t0\t0\t0\tit did not start, so the live sync, first-run, lineup-server and two-person tests did not run; see server.log\n' >> "$rows"
     stop_server
   fi
 fi
@@ -259,12 +259,12 @@ else
   # --- The UI suites on an iPhone and an iPad ---
   if wanted phones; then
     log "UI suites on an iPhone 18 Pro"
-    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
+    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
     record "UI suites, iPhone 18 Pro" "$run/ui-iphone.xcresult" "$run/ui-iphone.log" 0
   fi
   if wanted ipad; then
     log "UI suites on an iPad Pro 11-inch"
-    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/FirstRunUITests" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
+    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
     record "UI suites, iPad Pro 11-inch" "$run/ui-ipad.xcresult" "$run/ui-ipad.log" 0
   fi
 
