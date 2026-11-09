@@ -1,13 +1,13 @@
 #!/bin/sh
 # Runs a command with a server of its own: with_local_server.sh <command> [arguments]
 #
-# The live sync tests (SyncLiveTests), the lineup-server UI tests (LineupServerChurchUITests) and the two-device journey
-# (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
+# The live sync tests (SyncLiveTests), the first-run UI tests (FirstRunUITests), the lineup-server UI tests (LineupServerChurchUITests)
+# and the two-device journey (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
 # runs must never meet. So this script starts the backend's server (its checkout is PE_BACKEND_DIR, default
 # ~/Dev/github.com/rojcarranza/play-skillfully-backend) on a free port of 127.0.0.1, against a database made for this run alone in the
 # backend's test Postgres (docker container pe-test-pg, started if it is not running). It runs the command with the server's
-# address in TEST_RUNNER_PE_SYNC_SERVER, TEST_RUNNER_PE_LINEUP_SERVER and TEST_RUNNER_PE_JOURNEY_SERVER, then stops the server and
-# drops the database, whatever the command did, and exits with the command's status.
+# address in TEST_RUNNER_PE_SYNC_SERVER, TEST_RUNNER_PE_FIRSTRUN_SERVER, TEST_RUNNER_PE_LINEUP_SERVER and TEST_RUNNER_PE_JOURNEY_SERVER,
+# then stops the server and drops the database, whatever the command did, and exits with the command's status.
 #
 #   sh ios/Tools/with_local_server.sh xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere \
 #     -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseEverywhereTests/SyncLiveTests test
@@ -57,4 +57,4 @@ until curl -fsS --max-time 2 "$url/health" > /dev/null 2>&1; do
 done
 echo "Local server $url on database $db"
 
-TEST_RUNNER_PE_SYNC_SERVER="$url" TEST_RUNNER_PE_LINEUP_SERVER="$url" TEST_RUNNER_PE_JOURNEY_SERVER="$url" "$@"
+TEST_RUNNER_PE_SYNC_SERVER="$url" TEST_RUNNER_PE_FIRSTRUN_SERVER="$url" TEST_RUNNER_PE_LINEUP_SERVER="$url" TEST_RUNNER_PE_JOURNEY_SERVER="$url" "$@"
