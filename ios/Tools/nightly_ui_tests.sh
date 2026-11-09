@@ -5,7 +5,8 @@
 #   1. every UI suite on an iPhone 18 Pro,
 #   2. every UI suite on an iPad Pro 11-inch,
 #   3. the live sync tests (SyncLiveTests) on an iPhone clone,
-#   4. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's,
+#   4. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
+#      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), and
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
 #   7. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
@@ -334,6 +335,14 @@ else
       n=0
       while [ ! -e "$jdir/member-waiting" ] && [ $n -lt 300 ] && kill -0 $dpid 2> /dev/null; do sleep 2; n=$((n + 1)); done
       phase C "$leader" "the leader sees the ready mark and posts"
+      # The local server has no APNs key and sends no push. C saved the push the server would send the member for the
+      # announcement; delivered to the member's clone, the open app shows its banner and fetches the feed, as D expects.
+      if [ -e "$jdir/leader-posted" ]; then
+        app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dd/Build/Products/Debug-iphonesimulator/PraiseEverywhere.app/Info.plist")
+        log "journey push of the announcement to the member"
+        xcrun simctl push "$member" "$app_id" "$jdir/announcement-push.json" > "$jdir/push.log" 2>&1 \
+          || log "the announcement's push did not reach the member's simulator; see journey/push.log"
+      fi
       wait $dpid
       status_of_last=$(cat "$jdir/D.status" 2> /dev/null || echo 1)
       record "Two-person phase D, the member sees the push banner" "$jdir/D.xcresult" "$jdir/D.log" 1
