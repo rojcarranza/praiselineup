@@ -43,6 +43,7 @@ struct SettingsScreen: View {
         let title: String = switch sync.status {
         case .syncing: "Syncing"
         case .offline: "Offline"
+        case .updateRequired: "Update the app"
         case .failed: "Could not sync"
         case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
         }
@@ -50,6 +51,9 @@ struct SettingsScreen: View {
         if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
         if let at = store.lastSyncedAt { lines.append("Last synced \(at.formatted(date: .omitted, time: .shortened))") }
         if case .failed(let message) = sync.status { lines.append(message) }
+        if case .updateRequired(let minimum) = sync.status {
+            lines.append(minimum.map { "This version is too old to sync. Update Play Skillfully to \($0) or later." } ?? "This version is too old to sync. Update Play Skillfully.")
+        }
         if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }
         return PEListGroup(header: "Sync", footer: "Everything you change is saved on this device first, so the app works with no signal.") {
             PEListRow(icon: "refresh-cw", iconBg: PEColor.palette("sky-500"), title: title, subtitle: lines.isEmpty ? nil : lines.joined(separator: " · "))
