@@ -56,7 +56,7 @@ struct SettingsScreen: View {
         }
         if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }
         return PEListGroup(header: "Sync", footer: "Everything you change is saved on this device first, so the app works with no signal.") {
-            PEListRow(icon: "refresh-cw", iconBg: PEColor.palette("sky-500"), title: title, subtitle: lines.isEmpty ? nil : lines.joined(separator: " · "))
+            PEListRow(icon: "refresh-cw", tile: .sky, title: title, subtitle: lines.isEmpty ? nil : lines.joined(separator: " · "))
                 .accessibilityIdentifier("sync-status")
             PEListRow(title: "Sync now", action: { Task { await sync.syncNow() } })
         }
@@ -92,20 +92,20 @@ struct SettingsScreen: View {
                     }
                 }
                 PEListGroup(header: "Library", footer: "Ten songs that come with the app. They stay hidden until you turn this on, and they follow your sign-in. A Sunday or setlist that already uses one still plays it.") {
-                    PEListRow(icon: "music-2", iconBg: PEColor.palette("dawn-500"), title: "Starter songs") {
+                    PEListRow(icon: "music-2", tile: .dawn, title: "Starter songs") {
                         PESwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
                     }
                     .accessibilityIdentifier("starter-songs")
                 }
                 PEListGroup(header: "Sunday", footer: "Stage Focus comes in a later update.") {
-                    PEListRow(icon: "moon-star", iconBg: PEColor.palette("sky-500"), title: "Stage Focus setup", accessory: .chevron, action: { comingWithSignIn = "Stage Focus" })
-                    PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Add my services to Calendar", subtitle: calendar.problem) {
+                    PEListRow(icon: "moon-star", tile: .sky, title: "Stage Focus setup", accessory: .chevron, action: { comingWithSignIn = "Stage Focus" })
+                    PEListRow(icon: "calendar", tile: .dawn, title: "Add my services to Calendar", subtitle: calendar.problem) {
                         PESwitch(isOn: Binding(get: { calendar.isOn }, set: { on in
                             if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
                         }), label: "Add my services to Calendar")
                     }
                     NavigationLink(value: SettingsRoute.notifications) {
-                        PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications", detail: push.access == .allowed ? nil : "Off", accessory: .chevron)
+                        PEListRow(icon: "bell", tile: .red, title: "Notifications", detail: push.access == .allowed ? nil : "Off", accessory: .chevron)
                     }
                     .buttonStyle(PERowPressStyle())
                 }
@@ -114,7 +114,7 @@ struct SettingsScreen: View {
                 if store.isSynced { syncGroup }
                 PEListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
                     if store.hasPlus {
-                        PEListRow(icon: "check", iconBg: PEColor.palette("sky-500"), title: "Plus bought",
+                        PEListRow(icon: "check", tile: .sky, title: "Plus bought",
                                   subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
                             .accessibilityIdentifier("plus-row")
                         PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
@@ -122,7 +122,7 @@ struct SettingsScreen: View {
                         })
                         .accessibilityIdentifier("restore-plus-settings")
                     } else {
-                        PEListRow(icon: "sparkles", iconBg: PEColor.palette("dawn-500"), title: "Play Skillfully Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
+                        PEListRow(icon: "sparkles", tile: .dawn, title: "Play Skillfully Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
                             .accessibilityIdentifier("plus-row")
                         PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
                             Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }); if store.hasPlus == false { showPlus = true } }
@@ -154,7 +154,7 @@ struct SettingsScreen: View {
                 if UserDefaults.standard.bool(forKey: "peDesignSystem") {
                     PEListGroup(header: "Test builds") {
                         NavigationLink(value: SettingsRoute.gallery) {
-                            PEListRow(icon: "music-2", iconBg: PEColor.palette("dawn-500"), title: "Design system", subtitle: "Every component, light and dark", accessory: .chevron)
+                            PEListRow(icon: "music-2", tile: .dawn, title: "Design system", subtitle: "Every component, light and dark", accessory: .chevron)
                         }
                         .buttonStyle(PERowPressStyle())
                     }

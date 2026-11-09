@@ -202,8 +202,8 @@ struct ListsGallery: View {
         VStack(alignment: .leading, spacing: PESpace.s6) {
             label("ListGroup and ListRow")
             PEListGroup(header: "Sunday", footer: "Shown in your calendar.", inset: false, separatorInset: 58) {
-                PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Add my services", detail: "On", accessory: .chevron)
-                PEListRow(icon: "bell", iconBg: PEColor.palette("red-500"), title: "Notifications", accessory: .chevron)
+                PEListRow(icon: "calendar", tile: .dawn, title: "Add my services", detail: "On", accessory: .chevron)
+                PEListRow(icon: "bell", tile: .red, title: "Notifications", accessory: .chevron)
                 PEListRow(title: "Pick a key", subtitle: "Used on every song", accessory: .check)
                 PEListRow(title: "Delete my account", destructive: true)
             }

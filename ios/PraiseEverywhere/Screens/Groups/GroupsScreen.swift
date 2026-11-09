@@ -80,10 +80,10 @@ struct LeaveGroupSheet: View {
                 PEListGroup(inset: false) {
                     PEListRow(icon: "music-2", title: "Your own songs stay yours")
                     if isLast {
-                        PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Its songs, dates and feed are deleted")
+                        PEListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed are deleted")
                     } else {
                         PEListRow(icon: "users", title: "Songs you added stay with the \(store.words.noun)", subtitle: "They remain its copies.")
-                        PEListRow(icon: "calendar", iconBg: PEColor.palette("dawn-500"), title: "Its songs, dates and feed leave this phone")
+                        PEListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed leave this phone")
                     }
                 }
                 if isLast {

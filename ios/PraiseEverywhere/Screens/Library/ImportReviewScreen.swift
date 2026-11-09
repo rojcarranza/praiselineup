@@ -52,7 +52,7 @@ struct ImportReviewScreen: View {
                                 footer: "These files are left out so no song is saved with its chords missing. Open them in the app that made them and save the chord sheet again, or type the song.",
                                 inset: false, separatorInset: 58) {
                         ForEach(review.unreadable) { file in
-                            PEListRow(icon: "circle-alert", iconBg: PEColor.warning, title: file.fileName,
+                            PEListRow(icon: "circle-alert", tile: .warning, title: file.fileName,
                                       subtitle: file.problems.joined(separator: " · "))
                                 .accessibilityElement(children: .combine)
                         }

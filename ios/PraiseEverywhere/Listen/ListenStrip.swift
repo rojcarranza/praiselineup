@@ -119,19 +119,19 @@ struct AppleMusicSettingsGroup: View {
         PEListGroup(header: "Apple Music", footer: "Plays the recording of the song you practise from your own Apple Music subscription, with the chart on screen. Apple keeps your account; nothing about it is sent to Play Skillfully.") {
             switch apple.access {
             case .unknown:
-                PEListRow(icon: "music-2", iconBg: PEColor.palette("red-500"), title: "Apple Music")
+                PEListRow(icon: "music-2", tile: .red, title: "Apple Music")
             case .notAsked:
-                PEListRow(icon: "music-2", iconBg: PEColor.palette("red-500"), title: "Allow Apple Music", accessory: .chevron, action: { Task { await apple.requestAccess() } })
+                PEListRow(icon: "music-2", tile: .red, title: "Allow Apple Music", accessory: .chevron, action: { Task { await apple.requestAccess() } })
                     .accessibilityIdentifier("apple-allow")
             case .denied:
-                PEListRow(icon: "music-2", iconBg: PEColor.palette("red-500"), title: "Apple Music is off", subtitle: "Turn it on in the Settings app.", accessory: .chevron,
+                PEListRow(icon: "music-2", tile: .red, title: "Apple Music is off", subtitle: "Turn it on in the Settings app.", accessory: .chevron,
                           action: { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } })
                     .accessibilityIdentifier("apple-denied")
             case .noSubscription:
-                PEListRow(icon: "music-2", iconBg: PEColor.palette("red-500"), title: "Apple Music is allowed", subtitle: "Playing full songs needs an Apple Music subscription.")
+                PEListRow(icon: "music-2", tile: .red, title: "Apple Music is allowed", subtitle: "Playing full songs needs an Apple Music subscription.")
                     .accessibilityIdentifier("apple-no-subscription")
             case .ready:
-                PEListRow(icon: "music-2", iconBg: PEColor.palette("red-500"), title: "Apple Music is ready", subtitle: "Listen plays from your subscription.")
+                PEListRow(icon: "music-2", tile: .red, title: "Apple Music is ready", subtitle: "Listen plays from your subscription.")
                     .accessibilityIdentifier("apple-ready")
             }
         }
@@ -149,13 +149,13 @@ struct SpotifySettingsGroup: View {
         if spotify.isAvailable {
             PEListGroup(header: "Spotify", footer: "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to Play Skillfully.") {
                 if let tokens = spotify.tokens {
-                    PEListRow(icon: "music-2", iconBg: PEColor.palette("sky-500"), title: "Connected as \(tokens.displayName)",
+                    PEListRow(icon: "music-2", tile: .sky, title: "Connected as \(tokens.displayName)",
                               subtitle: "Sign in again by \(tokens.signInAgainBy.formatted(.dateTime.month(.wide).year()))")
                         .accessibilityIdentifier("spotify-connected")
                     PEListRow(title: "Disconnect Spotify", destructive: true, action: { playback.stop(); spotify.disconnect() })
                         .accessibilityIdentifier("spotify-disconnect")
                 } else {
-                    PEListRow(icon: "music-2", iconBg: PEColor.palette("sky-500"), title: spotify.isConnecting ? "Connecting…" : "Connect Spotify",
+                    PEListRow(icon: "music-2", tile: .sky, title: spotify.isConnecting ? "Connecting…" : "Connect Spotify",
                               subtitle: spotify.problem?.message, accessory: .chevron, action: connect)
                         .accessibilityIdentifier("spotify-connect")
                 }

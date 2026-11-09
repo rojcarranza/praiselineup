@@ -70,18 +70,18 @@ struct ChordMenuSheet: View {
                     if target.mark == .added {
                         // A chord this person added is theirs alone, on either side.
                         PEListRow(icon: "swap", title: "Change chord", action: onChange)
-                        PEListRow(icon: "trash", iconBg: PEColor.danger, title: "Remove chord", destructive: true, action: onRemoveAdded)
+                        PEListRow(icon: "trash", tile: .danger, title: "Remove chord", destructive: true, action: onRemoveAdded)
                     } else {
                     switch scope {
                     case .me:
                         if target.mark != .hide { PEListRow(icon: "eye-off", title: "Hide for me", action: onHide) }
                         if target.mark != .strike { PEListRow(icon: "strikethrough", title: "Strike through for me", action: onStrike) }
                         PEListRow(icon: "swap", title: "Play another chord", action: onPlayAnother)
-                        if target.mark != nil { PEListRow(icon: "undo-2", iconBg: PEColor.textSecondary, title: "Back to the team's chord", detail: teamShown, action: onBack) }
+                        if target.mark != nil { PEListRow(icon: "undo-2", tile: .secondary, title: "Back to the team's chord", detail: teamShown, action: onBack) }
                     case .all:
                         PEListRow(icon: "swap", title: "Change chord", action: onChange)
                         PEListRow(icon: "move", title: "Move to another word", action: onMove)
-                        PEListRow(icon: "trash", iconBg: PEColor.danger, title: "Remove chord", destructive: true, action: onRemove)
+                        PEListRow(icon: "trash", tile: .danger, title: "Remove chord", destructive: true, action: onRemove)
                     }
                     }
                 }

@@ -45,13 +45,78 @@ struct PEListGroup<Content: View>: View {
 
 enum PERowAccessory { case none, chevron, check }
 
+/// A row icon's tile: its colour and the colour of the glyph on it. Every pair reads at 4.5:1 or better in light and dark (PLS-91,
+/// PLS-147), which the accessibility audit reads from pictures of the pages that show them. A tile keeps the design's colour wherever
+/// a glyph can read on it, with the glyph in night where white cannot, as on the design's gold group tile. On green-500 and sky-500
+/// neither white nor night reaches 4.5:1, so those tiles move a step darker, where white does.
+enum PERowTile {
+    /// App features: the accent, its glyph in text-on-accent (white on green, night on dark mode's lime, where white read at 1.3:1).
+    case accent
+    /// Dawn gold (dawn-500), with a night glyph: white read at 2.9:1.
+    case dawn
+    /// The warning colour, dawn gold, with a night glyph.
+    case warning
+    /// Shout orange (shout-500), with a night glyph: white read at 2.9:1.
+    case shout
+    /// Green-700, with a white glyph: on green-500 white read at 4.3:1 and night at 4.4:1. Green-600 is light mode's accent, which
+    /// Paste chords and lyrics would then share with Type ChordPro beside it.
+    case green
+    /// Light mode's sky group tile, with a white glyph, in both modes: on sky-500 white read at 4.497:1 and night at 4.2:1.
+    case sky
+    /// Red-500, with a white glyph.
+    case red
+    /// The danger colour, with a white glyph.
+    case danger
+    /// Night-500, with a white glyph.
+    case night
+    /// The secondary text colour, with a white glyph in light mode and night in dark, where it is pale and white read at 2.2:1.
+    case secondary
+
+    /// The tile's colour in light or dark, from the design's tokens.
+    func tile(dark: Bool) -> PEColorValue {
+        let theme = dark ? DesignTokens.dark : DesignTokens.light
+        let value: PEColorValue? = switch self {
+        case .accent: theme["accent"]
+        case .dawn: DesignTokens.palette["dawn-500"]
+        case .warning: theme["warning"]
+        case .shout: DesignTokens.palette["shout-500"]
+        case .green: DesignTokens.palette["green-700"]
+        // In dark mode the sky group tile turns pale, for a night glyph; a row keeps the light one in both, as its other tiles keep theirs.
+        case .sky: DesignTokens.light["look-sky-solid"]
+        case .red: DesignTokens.palette["red-500"]
+        case .danger: theme["danger"]
+        case .night: DesignTokens.palette["night-500"]
+        case .secondary: theme["text-secondary"]
+        }
+        guard let value else { preconditionFailure("No colour token for the \(self) row tile") }
+        return value
+    }
+
+    /// The glyph's colour on the tile in light or dark.
+    func glyph(dark: Bool) -> PEColorValue {
+        let value: PEColorValue? = switch self {
+        case .accent: (dark ? DesignTokens.dark : DesignTokens.light)["text-on-accent"]
+        case .dawn, .warning, .shout: DesignTokens.palette["night-900"]
+        case .secondary: DesignTokens.palette[dark ? "night-900" : "linen-0"]
+        case .green, .sky, .red, .danger, .night: DesignTokens.palette["linen-0"]
+        }
+        guard let value else { preconditionFailure("No colour token for the glyph on the \(self) row tile") }
+        return value
+    }
+
+    var color: Color { Self.following(light: tile(dark: false), dark: tile(dark: true)) }
+    var glyphColor: Color { Self.following(light: glyph(dark: false), dark: glyph(dark: true)) }
+
+    private static func following(light: PEColorValue, dark: PEColorValue) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark.uiColor : light.uiColor })
+    }
+}
+
 struct PEListRow<Trailing: View>: View {
     var icon: String?
-    /// The tile's colour. Left out, the tile is the accent with its glyph in text-on-accent, the pair the design made to read in light
-    /// and dark: white on green, and night on dark mode's lime, where a white glyph read at 1.3:1 (PLS-91). A colour of the caller's
-    /// keeps a white glyph.
-    var iconBg: Color?
-    /// A group's own mark instead of an icon on `iconBg` (PLS-89).
+    /// The icon's tile and its glyph's colour; app features keep the accent.
+    var tile: PERowTile = .accent
+    /// A group's own mark instead of an icon on a tile (PLS-89).
     var look: GroupLook?
     let title: String
     var subtitle: String?
@@ -78,8 +143,8 @@ struct PEListRow<Trailing: View>: View {
                 // The tile and its words read as one element: alone, a tile such as Smallest text size's "AA" is text no
                 // element holds, which the accessibility audit reports.
                 HStack(spacing: PESpace.s5) {
-                    PEIcon(name: icon, size: 17, color: iconBg == nil ? PEColor.textOnAccent : .white).frame(width: 30, height: 30)
-                        .background(iconBg ?? PEColor.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    PEIcon(name: icon, size: 17, color: tile.glyphColor).frame(width: 30, height: 30)
+                        .background(tile.color, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     words
                 }
                 .accessibilityElement(children: .combine)
@@ -106,9 +171,9 @@ struct PEListRow<Trailing: View>: View {
 }
 
 extension PEListRow where Trailing == EmptyView {
-    init(icon: String? = nil, iconBg: Color? = nil, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
+    init(icon: String? = nil, tile: PERowTile = .accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
          accessory: PERowAccessory = .none, destructive: Bool = false, action: (() -> Void)? = nil) {
-        self.init(icon: icon, iconBg: iconBg, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+        self.init(icon: icon, tile: tile, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
                   destructive: destructive, action: action, trailing: { EmptyView() })
     }
 }
