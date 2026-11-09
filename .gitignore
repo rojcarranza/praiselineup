@@ -1,1 +1,8 @@
 __pycache__/
+# Output of builds and test runs. The no-mistakes gate commits every file that
+# git status shows in its run worktree, so an agent's xcodebuild log, result
+# bundle or derived data left there would otherwise reach the branch.
+*.log
+*.xcresult
+build/
+DerivedData/
