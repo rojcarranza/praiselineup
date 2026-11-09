@@ -146,6 +146,11 @@ final class LineupServerChurchUITests: UITestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier MATCHES 'lineup-[0-9A-Fa-f-]{36}'")).firstMatch
     }
 
+    /// The row of the song titled `title` once the sync has run: its id names the church song's server id, as `server`'s lineup has it.
+    private func syncedRow(_ app: XCUIApplication, _ title: String, _ server: Remote) -> XCUIElement {
+        app.buttons["lineup-\(server.lineup.first { $0.title == title }?.songID.uppercased() ?? "missing from the server: \(title)")"]
+    }
+
     /// Holds requests matching `rule` until the next call. A hold under the app's 20-second timeout slows the request; one past it ends
     /// the request on the phone while the proxy still lets it reach the server.
     private func hold(_ rule: String) throws {
@@ -232,8 +237,11 @@ final class LineupServerChurchUITests: UITestCase {
         add("add-holy", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         waitForServer(session, "both songs") { $0.lineup.count == 2 }
-        wait(app.buttons["lineup-holy"], 10, "the second song's row is there")
-        app.buttons["lineup-holy"].press(forDuration: 1.0, thenDragTo: app.buttons["lineup-grace"], withVelocity: .slow, thenHoldForDuration: 0.5)
+        // Both rows now carry their church songs' ids, not the bundled lineup-holy and lineup-grace.
+        let both = remote(session)
+        let holy = syncedRow(app, "Holy, Holy, Holy", both)
+        wait(holy, 10, "the second song's row took the church song's id")
+        holy.press(forDuration: 1.0, thenDragTo: syncedRow(app, "Amazing Grace", both), withVelocity: .slow, thenHoldForDuration: 0.5)
         waitForServer(session, "the new order") { $0.lineup.map(\.title) == ["Holy, Holy, Holy", "Amazing Grace"] }
         XCTAssertTrue(app.staticTexts["Holy, Holy, Holy"].frame.minY < app.staticTexts["Amazing Grace"].frame.minY, "the rows follow the server's order")
         shoot("5-two-songs-reordered")
