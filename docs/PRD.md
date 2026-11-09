@@ -307,7 +307,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
 - Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
 - A Just me player keeps their songs when they later start or join a group.
-- Starting a church and joining with an invite work as today, with Sign in with Apple moved from Welcome to the step that starts or joins (screens 3 and 4).
+- Starting a church and joining with an invite work as today, with signing in (Apple or Google) moved from Welcome to the step that starts or joins (screens 3 and 4).
 - Built (piece 1): Welcome has no sign-in; How will you play? offers Just me, With my church team and Join with a code, and the band choice joins it with piece 3. Joining shows the group's name only after sign-in, because the server answers an invite code only to a signed-in person. A returning person signs in with Apple from the Join with a code step. Just me gets Practice (one setlist, the free count, More with Plus) and Groups; the Plus sheet's Buy Plus waits for piece 6 of section 12. The five traditional songs are bundled for everyone and still need their copyright check.
 - Acceptance:
   - [ ] A first-run UI test for each start: Just me, church and invite now, band once piece 3 ships.
@@ -531,12 +531,12 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
 9. **The whole song on the music stand:** on an iPad held sideways, It Is Well with My Soul opens fitted in two columns; the player taps A+ once, adds the note "softly here" to verse 3, and hides notes before the service.
 10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs and says to tap Add song or turn on Starter songs; the player adds Scarborough Fair with Paste chords and lyrics, makes the setlist "Open mic, Friday" and starts stage mode. No sign-in at any step.
-11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), Sign in with Apple; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
+11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), sign in; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
 12. **Join a second group** (new): Ruth, already in Riverside Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band. Sam Mulder invited you." and joins. Sunday becomes Lineup and Team becomes Groups; Lineup shows Friday's gig above Sunday's service.
 13. **Leave a group** (new): Groups, The Wanderers, Members, Leave The Wanderers, Leave. Lineup goes back to Sunday and Groups back to Team; Ruth's own songs stay.
 14. **Plan a gig** (new): Sam opens Next gig, taps Plan a gig, picks Gig, Friday 6 November at 20:30, load-in 19:00, De Kroeg in Utrecht, two sets of 45 minutes; assigns parts; builds Set 1 and Set 2; publishes, and the band gets a notification.
 15. **Gig night across sets** (new): Next gig, Start stage mode; the pedal turns pages through Set 1; after its last song the screen names Set 2, and stage mode carries on into it; hold to exit.
-16. **Buy Plus, then restore** (new): a Just me player with 30 songs adds a 31st; the Plus sheet opens; Buy Plus, Sign in with Apple, Apple's purchase sheet; the song saves. On a new iPad: Settings, Restore purchase, and the songs sync.
+16. **Buy Plus, then restore** (new): a Just me player with 30 songs adds a 31st; the Plus sheet opens; Buy Plus, sign in, Apple's purchase sheet; the song saves. On a new iPad: Settings, Restore purchase, and the songs sync.
 17. **Your song into the band** (new): Ruth opens Wayfaring Stranger in Mine, taps Add to, picks The Wanderers; the band gets its own copy; Sam moves the band's copy to Dm, and Ruth's copy stays in Em.
 
 ### 7.5 Sample content for mockups
@@ -675,7 +675,7 @@ Rules the app enforces:
 - **App Store rules that shape v1** (source 13):
   - 1.2: user posts need filtering, reporting, blocking and a contact.
   - 3.1.1: Plus is an in-app purchase, with a way to restore it.
-  - 4.8: Sign in with Apple is offered.
+  - 4.8: Sign in is offered (Apple or Google).
   - 5.1.1(v): account deletion in the app.
   - 5.2.1: proof of rights for third-party content.
 - **Analytics:** anonymous signals only (TelemetryDeck, which says it processes no personal data, source 29), plus counts from the backend.
