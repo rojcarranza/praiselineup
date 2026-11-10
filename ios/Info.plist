@@ -72,10 +72,10 @@
 	<string>Jubal adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Jubal plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library.</string>
-	<key>PESpotifyClientID</key>
-	<string>$(PE_SPOTIFY_CLIENT_ID)</string>
-	<key>PEGoogleClientID</key>
-	<string>$(PE_GOOGLE_CLIENT_ID)</string>
+	<key>JBSpotifyClientID</key>
+	<string>$(JB_SPOTIFY_CLIENT_ID)</string>
+	<key>JBGoogleClientID</key>
+	<string>$(JB_GOOGLE_CLIENT_ID)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

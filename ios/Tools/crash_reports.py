@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lists the app's crashes on this Mac with the simulator each one was on, newest last:
 
-    python3 ios/Tools/crash_reports.py [minutes, default 60] [process name, default PraiseEverywhere]
+    python3 ios/Tools/crash_reports.py [minutes, default 60] [process name, default Jubal]
 
 Every simulator on the Mac sends its apps' crashes to the Mac's own crash reporter, so the newest crash of the app may come from another
 run's simulator. Read the simulator a crash names before trusting a crash failure: a crash counts for a run only when it names that
@@ -22,7 +22,7 @@ import time
 from datetime import datetime
 
 MINUTES = float(sys.argv[1]) if len(sys.argv) > 1 else 60
-PROCESS = sys.argv[2] if len(sys.argv) > 2 else "PraiseEverywhere"
+PROCESS = sys.argv[2] if len(sys.argv) > 2 else "Jubal"
 REPORTS = os.path.expanduser("~/Library/Logs/DiagnosticReports")
 DEVICES = os.path.expanduser("~/Library/Developer/CoreSimulator/Devices")
 SIMULATOR = re.compile(r"/CoreSimulator/Devices/([0-9A-F-]{36})/")

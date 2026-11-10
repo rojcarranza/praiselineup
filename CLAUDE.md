@@ -1,6 +1,6 @@
 # Jubal: notes for Claude
 
-The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target names stay `PraiseEverywhere`. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
+The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target names are `Jubal` (renamed in PLS-194 step 5; the design-system prefix is `JB`, settings are `JB_`, simulators are `JB-`). Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
 
 Before you judge or build a change, read `VISION.md`: it says what Jubal accepts and resists.
 
@@ -11,17 +11,17 @@ Set the toolchain first: `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/
 Unit tests, as the gate runs them (`ios/Tools/gate_unit_tests.sh`), on a simulator of your own:
 
 ```sh
-xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere \
-  -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseEverywhereTests test
+xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal \
+  -destination 'platform=iOS Simulator,id=<udid>' -only-testing:JubalTests test
 ```
 
-UI tests use the same command with `-only-testing:PraiseEverywhereUITests`, or one suite such as `-only-testing:PraiseEverywhereUITests/SettingsRowsUITests`, on an iPhone 18 Pro. The gate runs each unit test run on its own copy of `PE-gate iPhone 18 Pro`, a simulator `ios/Tools/make_gate_simulator.sh` makes the first time.
+UI tests use the same command with `-only-testing:JubalUITests`, or one suite such as `-only-testing:JubalUITests/SettingsRowsUITests`, on an iPhone 18 Pro. The gate runs each unit test run on its own copy of `JB-gate iPhone 18 Pro`, a simulator `ios/Tools/make_gate_simulator.sh` makes the first time.
 
 - Run through the scheme, never a bare `-xctestrun`. The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up. Without them the UI results are wrong. For per-task simulator setup, see "Simulators per task" below; for manual runs, a new simulator needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first. `PlusTests` buy with the StoreKit test session's `buyProduct`, never `Product.purchase()`: on a new simulator, a purchase in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits, so the run never ends.
-- Several simulators share the name `iPhone 18 Pro`. For per-task development, the task simulator script picks one by id automatically. For manual runs, use `xcrun simctl list devices available` with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device. Never pick `PE-gate iPhone 18 Pro` or a `PE-gate run` copy: the gate copies the first and deletes the copies, and when another run brings its app to the front of the simulator the unit tests run on, `ScreenAwakeTests` finds this app in the background and fails.
+- Several simulators share the name `iPhone 18 Pro`. For per-task development, the task simulator script picks one by id automatically. For manual runs, use `xcrun simctl list devices available` with `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device. Never pick `JB-gate iPhone 18 Pro` or a `JB-gate run` copy: the gate copies the first and deletes the copies, and when another run brings its app to the front of the simulator the unit tests run on, `ScreenAwakeTests` finds this app in the background and fails.
 - `TunerUITests` expects the microphone permission undecided: run `xcrun simctl privacy <udid> reset microphone com.rojcarranza.jubal` first.
 - Some suites skip unless set up: `SyncLiveTests`, `FirstRunUITests`, `LineupServerChurchUITests` and `TwoDeviceJourney` need a local server: run the test command inside `sh ios/Tools/with_local_server.sh ...`, which starts the backend's server on a throwaway Postgres database and sets their environment variables. They never use the shared test server, which holds the church's songs. `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases. Without them they skip, which is not a pass.
-- Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `TEST_RUNNER_PE_SHOTS_DIR=<folder>` to photograph each state once into that folder; `TEST_RUNNER_PE_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `TEST_RUNNER_PE_SHOTS_BASELINES=record` to write new approved pictures there. Without one of these they skip. For photography, point the folder at the task's evidence folder, never the repository.
+- Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `JB_SHOTS_DIR=<folder>` to photograph each state once into that folder; `JB_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `JB_SHOTS_BASELINES=record` to write new approved pictures there. Without one of these they skip. For photography, point the folder at the task's evidence folder, never the repository.
 - The Mac's crash reporter tells XCTest of a crash of the app on any of its simulators, so a crash failure can come from another run's simulator. Make every UI test case a `UITestCase`: it records another simulator's crash as a warning naming where it was. Before trusting any other crash failure, run `python3 ios/Tools/crash_reports.py` and check that the crash names your run's simulator; it reads the Mac's log too, since the Mac stops saving the app's crash reports once it holds its limit of them (`ios/README.md` has the details).
 
 ## When UI tests are the evidence
@@ -37,15 +37,15 @@ Before each TestFlight build, run the stage mode test with networking off and th
 
 ## Simulators per task
 
-Each task runs on its own simulator, named `PE-<task id> <device>`, so parallel runs never share one. None stays booted on the Mac when idle. `ios/Tools/task_simulator.sh` does the work:
+Each task runs on its own simulator, named `JB-<task id> <device>`, so parallel runs never share one. None stays booted on the Mac when idle. `ios/Tools/task_simulator.sh` does the work:
 
 1. Before a build or test, run `sh ios/Tools/task_simulator.sh up`. It creates the simulator the first time, boots it and prints its id. Pass that id as `-destination 'platform=iOS Simulator,id=<udid>'`. For an iPad run, add `--device "iPad Pro 11-inch (M5)"`, the iPad Pro 11 the suites above name.
 2. When the run is done, run `sh ios/Tools/task_simulator.sh down`. The next `up` boots it again.
 3. When the task finishes, before its final report, run `sh ios/Tools/task_simulator.sh delete`.
 
-The script refuses to shut down or delete a simulator while a build or test run is using it. When it cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this). `sweep` shuts down every booted `PE-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `PE-gate iPhone 18 Pro` or the stock simulators.
+The script refuses to shut down or delete a simulator while a build or test run is using it. When it cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this). `sweep` shuts down every booted `JB-<task id>` simulator that no run is using, and `list` shows them. Never shut down, delete or run tests on `JB-gate iPhone 18 Pro` or the stock simulators.
 
-In a no-mistakes gate run the same three steps give the run its own simulator, `PE-run <run id> <device>`, which every agent of that run shares: a run worktree is on no branch, so the script takes the run id from the worktree's folder. There it refuses `--task` and `sweep`, because a gate agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test. In a run worktree `up` also deletes the `PE-run` simulators of runs whose worktree the gate has removed.
+In a no-mistakes gate run the same three steps give the run its own simulator, `JB-run <run id> <device>`, which every agent of that run shares: a run worktree is on no branch, so the script takes the run id from the worktree's folder. There it refuses `--task` and `sweep`, because a gate agent that installs, tests or shuts down on a task's simulator ends that task's app mid-test. In a run worktree `up` also deletes the `JB-run` simulators of runs whose worktree the gate has removed.
 
 ## The no-mistakes gate
 

@@ -1,0 +1,379 @@
+import XCTest
+
+/// Intent (captain, PRE-9 piece 1): "Text grows with the system text size, and an accessibility audit passes on each page."
+/// Opens every page of the shell and of the design system page through the app's `-peRoute` launch argument and runs Apple's audit.
+/// The tests that read pages at the larger text sizes extend this class in the AccessibilityAuditTests+ files beside this one.
+final class AccessibilityAuditTests: UITestCase {
+    // Piece 2 adds the song chart, the Library and Combine songs (routes song-<id> and combine); piece 3 This Sunday, the Schedule
+    // and stage mode (sunday, schedule, stage; stage-drums is stage mode as a drummer); piece 4 the Team feed, schedule segment and
+    // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join); piece 6 the song
+    // editor and the lineup editor (song-editor, lineup-editor).
+    private static let routes = ["sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "song-edit", "combine", "song-editor", "tools",
+                                 "tools-tuner", "tools-player", "team", "team-schedule", "team-members", "settings", "notifications", "welcome", "join", "gallery",
+                                 "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
+                                 "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed"]
+
+    /// The component pages show the design's fixed colour pairs (disabled and tertiary text, soft chips) side by side in light and dark,
+    /// so their contrast is the design team's call and those pages skip it. The audit's text-clipped check also fires on single-line
+    /// specimens inside fixed-width gallery panels, and its Dynamic Type check fires on the tab bar and repeat-marker labels although the
+    /// text does scale (see testTextGrowsWithSystemTextSize); those gallery pages skip them. Every other page runs the full audit.
+    private static func auditTypes(_ route: String) -> XCUIAccessibilityAuditType {
+        // On the iPad, This Sunday, the Schedule and the lineup editor show the song chart beside them, with the dock on glass,
+        // the part tags and the credits whose contrast the song page skips; those three pages skip it there too (captain,
+        // PRE-27). That also leaves out Start stage mode, which the check fails on the iPad only, at about 6:1.
+        let besideSong = UIDevice.current.userInterfaceIdiom == .pad && ["sunday", "schedule", "lineup-editor"].contains(route)
+        return besideSong ? pageAuditTypes(route).subtracting(.contrast) : pageAuditTypes(route)
+    }
+
+    private static func pageAuditTypes(_ route: String) -> XCUIAccessibilityAuditType {
+        // On the Library the text-clipped check fires on a single-line song title or the search field's placeholder in the Figtree
+        // font although both draw whole (see the library screenshots); that page skips it and keeps every other check.
+        if route == "library" { return .all.subtracting(.textClipped) }
+        // Combine songs draws its order numbers, "from" captions and key note in the design's tertiary text colour, a fixed pair the
+        // design team chose (the design's MergeScreen), which the contrast check samples; the Dynamic Type check fires on the Save
+        // pill in the toolbar as it does on the tab bar although the text scales; and the text-clipped check reads the song pickers'
+        // titles and the Name field as cut although they draw whole (see the Combine picture), as it does the Library's titles. That
+        // page skips those three and keeps the hit-area, label, trait and element checks. (Its text-clipped reading on the Save pill
+        // was real, the pill wrapped to two lines in the bar, and is fixed in CombineScreen.)
+        if route == "combine" { return .all.subtracting([.contrast, .dynamicType, .textClipped]) }
+        // On a song: the contrast check samples the design's fixed pairs (the note chip, --note on --note-bg, and the capo dash in the
+        // chord colour, a thin glyph), the Dynamic Type check fires on the dock labels although they scale (see
+        // testDockGrowsWithSystemTextSize), and the text-clipped check fires on the one-line title in Newsreader although it wraps;
+        // the hit-area and label checks stay on.
+        if route.hasPrefix("song-") { return .all.subtracting([.contrast, .dynamicType, .textClipped]) }
+        // Stage mode draws the same chart in the design's stage colours, so it skips the same three checks as a song and keeps the
+        // hit-area, label, trait and element checks (the tap zones, Hold to exit and the drummer's panel).
+        if route.hasPrefix("stage") { return .all.subtracting([.contrast, .dynamicType, .textClipped]) }
+        // The Tools metronome shows the same tempo panel as a song (its chips and "BPM · ANDANTE" are the design's fixed pairs and
+        // fire the contrast and Dynamic Type checks as they do there), numbers its lineup in the design's tertiary text like Combine
+        // songs, and the text-clipped check reads its one-line song titles as cut although they draw whole (see the Tools metronome
+        // picture). That page skips those three and keeps the hit-area, label, trait and element checks.
+        if route == "tools" { return .all.subtracting([.contrast, .dynamicType, .textClipped]) }
+        // The tuner's hint sits under its card, in the card's shadow, and the design's secondary text is 4.62:1 on the page
+        // background, so the sampled pixels fall under 4.5:1 on some runs; that page skips the contrast check and keeps the rest.
+        if route == "tools-tuner" { return .all.subtracting(.contrast) }
+        // On the player the Dynamic Type check fires on the key and tempo steppers' captions although they scale with the
+        // system size, as it does on the dock labels (see testDockGrowsWithSystemTextSize), and the contrast check fails the
+        // A and B handle letters, the design's white on dawn-500 (under 4.5:1, like the tempo panel's chips on the tools
+        // page); that page skips those two and keeps the rest.
+        if route == "tools-player" { return .all.subtracting([.contrast, .dynamicType]) }
+        // On the Team feed the contrast check fails the three post bodies, the design's primary text on a white card, which
+        // a picture of the same page measures at 17:1; they are the page's wrapped texts, the one-line texts beside them
+        // pass, and the check gives no ratio for them (the tuner's wrapped hint fails the same way). Members shows the avatar
+        // initials in sky on a sky tint, a fixed pair of the design's. Those two pages skip the contrast check and keep the rest.
+        if route == "team" || route == "team-members" { return .all.subtracting(.contrast) }
+        // Welcome and Join set their headlines in the display face and the buttons on one line, which the text-clipped check
+        // reads as cut although they draw whole (see the Welcome and Join pictures), as it does the Library's titles; those
+        // two pages skip that check and keep the contrast, hit-area, label and Dynamic Type checks.
+        if route == "welcome" || route == "join" { return .all.subtracting(.textClipped) }
+        // The lineup editor lists its songs on one line each, which the text-clipped check reads as cut although they draw whole
+        // (see the lineup editor picture), as it does the Library's titles; that page skips that check and keeps the contrast,
+        // hit-area, label, trait and Dynamic Type checks. The song editor runs the full audit.
+        if route == "lineup-editor" { return .all.subtracting(.textClipped) }
+        guard route.hasPrefix("gallery-") else { return .all }
+        var types: XCUIAccessibilityAuditType = .all.subtracting([.contrast, .textClipped])
+        if route == "gallery-navigation" || route == "gallery-music" { types.subtract(.dynamicType) }
+        return types
+    }
+
+    override func setUp() { continueAfterFailure = false }
+
+    func launch(route: String, extra: [String] = [], reset: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        let part = route == "stage-drums" ? "Drums" : "Chords"
+        // `song-edit` is Amazing Grace's chart open for editing (PLS-112, done when: "the accessibility audit passes in edit mode").
+        app.launchArguments = ["-peRoute", route == "stage-drums" ? "stage" : route == "song-edit" ? "song-grace" : route] + (reset ? ["-peResetStore"] : []) + ["-myPart", part, "-smallestTextSize", "14", "-showStarterSongs", "1"] + extra
+        app.launch()
+        return app
+    }
+
+    func testEveryPagePassesTheAccessibilityAudit() throws {
+        // Every page is audited even after one fails, so one run reports every page's findings.
+        continueAfterFailure = true
+        for route in Self.routes {
+            // The player shows the demo recording, played into memory; the tuner shows the design's reading instead of asking for the microphone.
+            let state = ["tools-player": "audio=demo", "tools-tuner": "tuner=demo", "song-edit": "edit=me"][route]
+            let app = launch(route: route, extra: (state.map { ["-peState", $0] } ?? []) + (route == "tools-player" ? ["-peSilentAudio"] : []))
+            // A song chart fits itself after its first layout; audit the settled page, not the one before the fit.
+            if route == "song-edit" {
+                XCTAssertTrue(app.staticTexts["chord G7"].firstMatch.waitForExistence(timeout: 10), "\(route) did not open the chart for editing")
+            } else if route.hasPrefix("song-") {
+                XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Key, '")).firstMatch.waitForExistence(timeout: 10), "\(route) did not show its dock")
+            }
+            if route == "combine" { XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10), "combine did not show its Save button") }
+            if route.hasPrefix("stage") { XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "\(route) did not open stage mode") }
+            try XCTContext.runActivity(named: "Audit \(route)") { _ in
+                let findings = try audit(app, route: route, types: Self.auditTypes(route))
+                XCTAssertTrue(findings.isEmpty, "\(route): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Runs the audit and returns every finding on the page, so a page fails once with the whole list.
+    private func audit(_ app: XCUIApplication, route: String, types: XCUIAccessibilityAuditType) throws -> [String] {
+        // The floating tab bar blurs whatever scrolls under it (system glass, not the page's colours), so text there is read
+        // after a scroll; a contrast reading inside the bar's band is ignored.
+        let bar = app.tabBars.firstMatch
+        let barBand = bar.exists ? CGRect(x: 0, y: bar.frame.minY, width: app.frame.width, height: app.frame.maxY - bar.frame.minY) : .null
+        // On iOS 27.0 the audit can report text it read under the bar with no element (the teammates' initials on This Sunday at
+        // accessibility XL), or where it sat before the scroll, below the screen (the lineup editor's last hint). On the iPhone,
+        // a contrast reading with no element or one below the screen is taken as one under the bar (captain, PRE-27).
+        let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
+        let screenBottom = app.frame.maxY
+        var findings: [String] = []
+        let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+            // The chart's syllables are text, not targets, yet the hit-area check measures each one (a 10 pt "A" fails);
+            // text is never a target, so that finding is ignored.
+            if issue.auditType == .hitRegion, issue.element?.elementType == .staticText { return true }
+            // A disabled control draws in the design's disabled colour; WCAG 1.4.3 sets no contrast requirement on an
+            // inactive control, so that finding is ignored too.
+            if issue.auditType == .contrast, issue.element?.isEnabled == false { return true }
+            if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
+            if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
+            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
+            findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
+            print("AUDIT-ISSUE \(route): \(findings.last!)")
+            return true
+        }
+        // PREB-34: the element check reads a picture of the screen. In one audit with the Dynamic Type check, it runs before or
+        // after that check as the simulator's test daemon happens to order them, on any iPad and whatever tests ran before. Run
+        // after it, on the forms gallery, it reported two texts with no element while that check left the ChordPro box at its
+        // tallest (PREB-40 fixed the box). It runs alone and first, so what it reads is the page as it opened.
+        if types.contains(.elementDetection) { try app.performAccessibilityAudit(for: .elementDetection, judge) }
+        try app.performAccessibilityAudit(for: types.subtracting(.elementDetection), judge)
+        return findings
+    }
+
+    func testEveryPagePassesTheAuditAtAccessibilityTextSize() throws {
+        for route in ["sunday", "settings", "gallery-core", "gallery-music"] {
+            let app = launch(route: route, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+            // On the iPad the sidebar's name card moves into the list at accessibility sizes, and the audit reads its texts as
+            // not growing and cut off although they grow and wrap; Settings and the core gallery page skip those two checks
+            // there (captain, PRE-27). The iPhone run audits the same Settings page with every check.
+            let nameCard = UIDevice.current.userInterfaceIdiom == .pad && ["settings", "gallery-core"].contains(route)
+            let types = nameCard ? Self.auditTypes(route).subtracting([.dynamicType, .textClipped]) : Self.auditTypes(route)
+            try XCTContext.runActivity(named: "Audit \(route) at accessibility XL") { _ in
+                let findings = try audit(app, route: "\(route) at accessibility XL", types: types)
+                XCTAssertTrue(findings.isEmpty, "\(route) at accessibility XL: \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Intent (PLS-172): the sign-in sheet, Sign in with Apple first and Sign in with Google under it in each company's own colours,
+    /// passes the audit in light and dark, and at accessibility XL. A test run (`-peTestSignIn`) offers both buttons, so the sheet
+    /// opens from Join with no Google client id and no server; nothing is tapped in it. The text-clipped check reads the sheet's title,
+    /// its words and both buttons as cut although they draw whole, as it reads Join's under it; the sheet skips that check and keeps
+    /// the contrast, hit-area, label, trait and Dynamic Type checks, and testTheSignInSheetShowsEveryWordWhole reads its words from a picture.
+    func testTheSignInSheetPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "join", extra: ["-peTestSignIn", "ui-audit", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            let open = app.buttons["Sign in"]
+            XCTAssertTrue(open.waitForExistence(timeout: 10), "Join did not offer Sign in")
+            open.tap()
+            XCTAssertTrue(app.buttons["sign-in-google"].waitForExistence(timeout: 5), "the sign-in sheet did not open")
+            let name = "sign-in sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                let findings = try audit(app, route: name, types: .all.subtracting(.textClipped))
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Intent (PLS-91, from a picture of Groups in dark mode in PLS-88): "In dark mode every list row icon tile that uses the default accent
+    /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." And PLS-147:
+    /// "Every list row icon tile that passes its own colour (dawn, shout, warning, green-500, sky-500, text-secondary) draws its glyph at
+    /// 4.5:1 or better in light and dark, and the dark-mode tile reading in the accessibility audit covers them." The pages that show those
+    /// tiles, in light and dark mode: Settings, Add song, the Leave sheet, a hidden chord's menu in Edit chart and the import review with a
+    /// file it could not read. Apple's contrast check does not read an icon against its tile, so every row tile on each page is read from a
+    /// picture of it, and each row named here must show one; the check itself runs on each page in dark mode. With JB_SHOTS_DIR set
+    /// (TEST_RUNNER_JB_SHOTS_DIR to xcodebuild), the pictures read are kept there.
+    func testEveryRowTileReadsInLightAndDarkMode() throws {
+        continueAfterFailure = true
+        // A hymn's words saved without its chords, as a lyrics-only copy is: the import review lists the file as one it could not read.
+        let wordsOnly = FileManager.default.temporaryDirectory.appendingPathComponent("Abide with Me.cho")
+        try "{title: Abide with Me}\n{start_of_verse}\nAbide with me, fast falls the eventide\nThe darkness deepens, Lord with me abide\n{end_of_verse}\n"
+            .write(to: wordsOnly, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: wordsOnly) }
+        func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+        // `rises`: a sheet that opens part way and is read at its full height (see below).
+        struct Page { let name, route: String; let extra: [String]; let open: (XCUIApplication) -> XCUIElement; let rows: [String]; var scrolls = false; var rises = false }
+        let pages = [
+            // `-peDesignSystem 1` lists the Design system row, at the foot of the page.
+            Page(name: "settings", route: "settings", extra: ["-peDesignSystem", "1"], open: { row($0, "Smallest text size") },
+                 rows: ["Smallest text size", "Starter songs", "Stage Focus setup", "Add my services to Calendar", "Notifications", "Jubal Plus",
+                        "Design system"], scrolls: true),
+            Page(name: "add song", route: "library", extra: [], open: { app in
+                XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
+                app.buttons["Add song"].tap()
+                return row(app, "Type ChordPro")
+            }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"], scrolls: true, rises: true),
+            // Ruth Jansen in a church and a band (`groups=2`), leaving the band.
+            Page(name: "leave", route: "team", extra: ["-peState", "groups=2"], open: { app in
+                let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
+                XCTAssertTrue(band.waitForExistence(timeout: 10), "Groups did not open")
+                band.tap()
+                XCTAssertTrue(app.buttons["Members"].waitForExistence(timeout: 5), "the band did not open")
+                app.buttons["Members"].tap()
+                let leave = app.buttons["Leave The Wanderers"]
+                for _ in 0..<4 where !leave.isHittable { app.swipeUp() }
+                leave.tap()
+                return row(app, "Your own songs stay yours")
+            }, rows: ["Your own songs stay yours", "Its songs, dates and feed"]),
+            // A chord hidden for me offers the way back to the team's chord.
+            Page(name: "chord menu", route: "song-grace", extra: ["-peState", "edit=me"], open: { app in
+                let chord = app.staticTexts["chord G7"].firstMatch
+                XCTAssertTrue(chord.waitForExistence(timeout: 10), "Edit chart did not open")
+                chord.tap()
+                XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+                app.buttons["Hide for me"].tap()
+                let hidden = app.staticTexts["chord G7, hidden for you"].firstMatch
+                XCTAssertTrue(hidden.waitForExistence(timeout: 5), "the chord was not hidden")
+                hidden.tap()
+                return row(app, "Back to the team's chord")
+            }, rows: ["Strike through for me", "Back to the team's chord"]),
+            Page(name: "import review", route: "import", extra: ["-peImport", wordsOnly.path], open: { row($0, "Abide with Me.cho") },
+                 rows: ["Abide with Me.cho"]),
+        ]
+        let shots = ProcessInfo.processInfo.environment["JB_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        for dark in [false, true] {
+            let mode = dark ? "dark" : "light"
+            for page in pages {
+                let app = launch(route: page.route, extra: ["-appearance", dark ? "Dark" : "Light"] + page.extra)
+                XCTAssertTrue(page.open(app).waitForExistence(timeout: 10), "\(page.name) did not open")
+                // A sheet's rows are read once it has risen.
+                Thread.sleep(forTimeInterval: 1)
+                // A sheet that opens part way cuts its lowest row at its edge: on the iPad, Add song showed only the tops of the camera
+                // caption's letters, and the contrast check failed that cut text (PLS-167). Raised to its full height, as a person drags
+                // it, the sheet shows every row whole, and the check reads them all.
+                if page.rises, let last = page.rows.last { _ = scrollAboveTabBar(row(app, last), in: app) }
+                try XCTContext.runActivity(named: "Read the row tiles on \(page.name) in \(mode) mode") { _ in
+                    if dark {
+                        let findings = try audit(app, route: "\(page.name) in dark mode", types: .contrast)
+                        XCTAssertTrue(findings.isEmpty, "\(page.name) in dark mode: \(findings.joined(separator: "; "))")
+                    }
+                    var tiles: [RowTileReading] = [], pictures = 0
+                    for title in page.rows {
+                        let element = row(app, title)
+                        // The page is read again only when the row needed it moved.
+                        let moved = page.scrolls && scrollAboveTabBar(element, in: app)
+                        if moved || pictures == 0 {
+                            let picture = XCUIScreen.main.screenshot()
+                            pictures += 1
+                            if let shots { try picture.pngRepresentation.write(to: shots.appendingPathComponent("tiles-\(page.name)-\(mode)-\(pictures).png")) }
+                            // A tile under a bar is blurred by the bar's glass, and one outside the page's column of tiles, as on a page dimmed
+                            // behind a sheet or in the iPad's sidebar, is not this page's: the page's tiles stand in line with the one beside this row.
+                            // A raised sheet covers the bars of the page behind it, so no bar blurs its tiles.
+                            let clear = page.rises ? 0...app.frame.maxY : clearOfBars(in: app)
+                            let read = try RowTileReading.tiles(on: picture, of: app).filter { clear.contains($0.frame.minY) && clear.contains($0.frame.maxY) }
+                            let column = read.first { abs($0.frame.midY - element.frame.midY) <= 8 }?.frame.minX
+                            tiles = read.filter { tile in column.map { abs(tile.frame.minX - $0) <= 4 } ?? false }
+                            for tile in tiles {
+                                XCTAssertGreaterThanOrEqual(tile.ratio, 4.5, "\(page.name) in \(mode) mode: the glyph on the \(tile.hex) tile at \(tile.frame) reads at \(String(format: "%.2f", tile.ratio)):1")
+                            }
+                        }
+                        XCTAssertTrue(tiles.contains { abs($0.frame.midY - element.frame.midY) <= 8 }, "\(page.name) in \(mode) mode: no tile beside \(title)")
+                    }
+                }
+                app.terminate()
+            }
+        }
+    }
+
+    /// Drags the page up until the element sits clear of the floating tab bar, holding at the end so no momentum carries it on; says whether
+    /// the page moved. On a sheet that opens part way, such as Add song, the drag raises the sheet first.
+    private func scrollAboveTabBar(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        let bottom = clearOfBars(in: app).upperBound
+        var moved = false
+        for _ in 0..<10 where element.frame.maxY > bottom - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), withVelocity: .default, thenHoldForDuration: 0.3)
+            moved = true
+        }
+        return moved
+    }
+
+    /// The part of the screen, top to bottom in points, between the navigation bar and the tab bar, where neither bar's glass blurs the page.
+    private func clearOfBars(in app: XCUIApplication) -> ClosedRange<CGFloat> {
+        let (top, bottom) = (app.navigationBars.firstMatch, app.tabBars.firstMatch)
+        let middle = app.frame.midY
+        return (top.exists && top.frame.maxY < middle ? top.frame.maxY : 0)...(bottom.exists && bottom.frame.minY > middle ? bottom.frame.minY : app.frame.maxY)
+    }
+
+    /// The song dock skips the audit's Dynamic Type check (see auditTypes); this shows its text does grow with the system size.
+    func testDockGrowsWithSystemTextSize() throws {
+        func keyButtonHeight(_ category: String) -> CGFloat {
+            let app = launch(route: "song-grace", extra: ["-UIPreferredContentSizeCategoryName", category])
+            defer { app.terminate() }
+            let key = app.buttons["Key, G"]
+            XCTAssertTrue(key.waitForExistence(timeout: 10))
+            return key.frame.height
+        }
+        XCTAssertGreaterThan(keyButtonHeight("UICTContentSizeCategoryAccessibilityXL"), keyButtonHeight("UICTContentSizeCategorySmall"),
+                             "the dock did not grow with the system text size")
+    }
+
+    /// Waits for a multi-line field to reach a height, since it is made anew once the text size has changed.
+    private func reaches(_ field: XCUIElement, height: CGFloat) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in abs(field.frame.height - height) < 1 }, object: nil)
+        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    }
+
+    /// Intent (PREB-40): after the system text size goes up and back, a multi-line field returns to the height its text needs.
+    /// Apple's Dynamic Type check makes that round trip on the open page, as a person changing the size does (the same box stayed
+    /// at its tallest both ways); nothing in the test can read the size while it is up.
+    func testMultilineFieldReturnsToItsHeightAfterTheTextSizeGoesUpAndBack() throws {
+        let app = launch(route: "gallery-forms")
+        defer { app.terminate() }
+        let chordPro = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '{title'")).firstMatch
+        XCTAssertTrue(chordPro.waitForExistence(timeout: 10))
+        let opened = chordPro.frame.height
+        try app.performAccessibilityAudit(for: .dynamicType) { _ in true }
+        XCTAssertTrue(reaches(chordPro, height: opened), "the field opened at \(opened) and came back at \(chordPro.frame.height)")
+    }
+
+    /// PREB-40: the field is made anew to get its height back, and one in use must not be: a person changing the text size with
+    /// the keyboard up keeps typing where they were, and the height comes back when they leave the field.
+    func testMultilineFieldInUseKeepsTheKeyboardAndCaretThroughATextSizeChange() throws {
+        let app = launch(route: "gallery-forms")
+        defer { app.terminate() }
+        let chordPro = app.textFields.matching(NSPredicate(format: "value BEGINSWITH '{title'")).firstMatch
+        XCTAssertTrue(chordPro.waitForExistence(timeout: 10))
+        let opened = chordPro.frame.height
+        chordPro.tap()
+        chordPro.typeText("\n[G]Amazing [C]grace\n[G]how sweet\n[D]the sound\n[G]that saved\n")
+        let typed = app.textFields.matching(NSPredicate(format: "value CONTAINS 'Amazing'")).firstMatch
+        // With the keyboard in it the field reports only its caret's line, so its height is read with the keyboard elsewhere.
+        let songTitle = app.textFields.matching(NSPredicate(format: "value == 'Come Thou Fount'")).firstMatch
+        songTitle.tap()
+        let needed = typed.frame.height
+        XCTAssertGreaterThan(needed, opened, "the field grew with its text")
+        typed.tap()
+        typed.typeText("Y")
+        try app.performAccessibilityAudit(for: .dynamicType) { _ in true }
+        XCTAssertEqual(typed.value(forKey: "hasKeyboardFocus") as? Bool, true, "the keyboard stayed in the field")
+        typed.typeText("Z")
+        XCTAssertTrue("\(typed.value ?? "")".contains("YZ"), "typing went on where it was: \(typed.value ?? "")")
+        songTitle.tap()
+        XCTAssertTrue(reaches(typed, height: needed), "the field needed \(needed) and came back at \(typed.frame.height)")
+    }
+
+    func testTextGrowsWithSystemTextSize() throws {
+        func titleHeight(_ category: String) -> CGFloat {
+            let app = launch(route: "sunday", extra: ["-UIPreferredContentSizeCategoryName", category])
+            defer { app.terminate() }
+            let text = app.staticTexts["Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella."]
+            XCTAssertTrue(text.waitForExistence(timeout: 10))
+            return text.frame.height
+        }
+        let small = titleHeight("UICTContentSizeCategorySmall")
+        let large = titleHeight("UICTContentSizeCategoryAccessibilityXL")
+        XCTAssertGreaterThan(large, small * 1.5, "body text height did not grow with the system text size")
+    }
+}
