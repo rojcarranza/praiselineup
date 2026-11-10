@@ -1,0 +1,148 @@
+import Foundation
+import PencilKit
+
+/// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, the song
+/// editor (nil for a new song, an id to edit that song) or Paste chords and lyrics.
+enum LibraryRoute: Hashable {
+    case song(String)
+    case combine
+    case importReview(ImportReview)
+    case songEditor(String?)
+    case pasteChords
+}
+
+/// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1`
+/// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
+/// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `editor=sample` pastes PRD 7.5's Amazing Grace
+/// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics). `-plResetStore` starts from an empty store first.
+struct LaunchState {
+    var values: [String: String] = [:]
+
+    static let current: LaunchState = {
+        guard let raw = UserDefaults.standard.string(forKey: "plState") else { return LaunchState() }
+        var values: [String: String] = [:]
+        for pair in raw.split(separator: ",") {
+            let kv = pair.split(separator: "=", maxSplits: 1)
+            if kv.count == 2 { values[String(kv[0])] = String(kv[1]) }
+        }
+        return LaunchState(values: values)
+    }()
+
+    /// `-plTestSignIn <id>` (with `-plTestName <name>`) signs in through the test server's sign-in instead of Apple's sheet.
+    /// Debug builds only; the server refuses the sign-in in production anyway.
+    static var testSignIn: (id: String, name: String?)? {
+        #if DEBUG
+        guard let id = UserDefaults.standard.string(forKey: "plTestSignIn") else { return nil }
+        return (id, UserDefaults.standard.string(forKey: "plTestName"))
+        #else
+        return nil
+        #endif
+    }
+
+    /// `-plOpenLink <url>` opens an invite link as if it had been tapped, for tests and pictures.
+    static var openLink: URL? { UserDefaults.standard.string(forKey: "plOpenLink").flatMap(URL.init(string:)) }
+
+    /// `-plStore ok|empty|offline` sells Plus from a fake store (no Apple ID, no server), for pictures and UI tests. Debug builds only.
+    static var fakeStore: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "plStore")
+        #else
+        nil
+        #endif
+    }
+
+    /// `-showStarterSongs 1` (or `0`) sets the Starter songs switch for a run, and the server's answer does not change it.
+    /// Tests that read starter songs from a list launch with it on.
+    static var forcedStarterSongs: Bool? {
+        UserDefaults.standard.object(forKey: "showStarterSongs") == nil ? nil : UserDefaults.standard.bool(forKey: "showStarterSongs")
+    }
+
+    static var resetsStore: Bool { CommandLine.arguments.contains("-plResetStore") }
+
+    /// `-plImport /path/one.pdf|/path/folder` reads those song files at launch for the import review (`-plRoute import`);
+    /// with `-plImportSave` they are saved straight away, for pictures and tests of imported charts.
+    static var importURLs: [URL] {
+        (UserDefaults.standard.string(forKey: "plImport") ?? "").split(separator: "|").map { URL(fileURLWithPath: String($0)) }
+    }
+    static var importSaves: Bool { CommandLine.arguments.contains("-plImportSave") }
+
+    subscript(_ key: String) -> String? { values[key] }
+    func flag(_ key: String) -> Bool? { values[key].map { $0 == "1" || $0 == "true" } }
+    func int(_ key: String) -> Int? { values[key].flatMap(Int.init) }
+
+    /// Sets who this person is and how This Sunday stands, for every route: `me=member` is Daniel Bakker (keys), any other
+    /// value a member's name; `readySongs` lists song ids joined by +; `offline=1` forces the offline banner; `announce=0`
+    /// dismisses the leader's announcement; `unscheduled=1` takes this person off this Sunday.
+    @MainActor func applyChurch(to store: ChurchStore, settings: DisplaySettings) {
+        if let part = values["part"].flatMap({ PLPart(rawValue: $0.capitalized) }) { settings.myPart = part }
+        if let size = int("smallest") { settings.smallestTextSize = size }
+        if let me = values["me"] { store.setMe(me == "member" ? "Daniel Bakker" : me == "leader" ? "Anna Visser" : me) }
+        if let ready = values["readySongs"] { for id in ready.split(separator: "+") { store.setReady(true, for: String(id)) } }
+        if flag("offline") == true { Connectivity.shared.forcedOffline = true }
+        if flag("announce") == false { store.dismissAnnouncement() }
+        if flag("unscheduled") == true { store.unscheduleMeThisSunday() }
+        // `own=N` gives a Just me player N songs of their own (with `justMe=1`), for pictures and tests of the free count.
+        if flag("justMe") == true { store.startJustMe() }
+        if let own = int("own"), store.isJustMe, store.ownSongCount == 0 {
+            for n in 1...max(own, 1) where own > 0 {
+                store.add(Song(id: "own-\(n)", title: "My song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90,
+                               chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
+            }
+        }
+        if flag("plus") == true { store.grantPlus() }
+        if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
+        if flag("band") == true { store.startSampleBand() }
+        if seedsGroups { store.seedTwoGroups() }
+    }
+
+    /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: Riverside Church (open) and The Wanderers, a band. Sync stays off, as
+    /// there is no server behind them.
+    var seedsGroups: Bool { int("groups") == 2 }
+
+    /// Writes the song settings the state names into the store, for the song the route opens.
+    @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {
+        if let ready = flag("ready") { store.setReady(ready, for: songID) }
+        store.update(songID) { p in
+            if let key = values["key"] { p.key = KeyNames.normalized(key) }
+            if let capo = int("capo") { p.capo = capo }
+            if let v = flag("lyricsOnly") { p.lyricsOnly = v }
+            if let v = flag("notes") { p.showNotes = v }
+            if let v = flag("fit") { p.fit = v }
+            if let v = int("size") { p.size = v; p.fit = false }
+            if let v = int("columns") { p.columns = v }
+            if let v = int("practice") { p.practiceBpm = v }
+            if let v = flag("autoScroll") { p.autoScroll = v }
+        }
+        // `sharedInk=1` stands in for a server on a lineup song: the sample lineup's entry for this song gets a lineup song id, so a leader can share
+        // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
+        if flag("sharedInk") == true { store.seedSharedInk(on: songID) }
+    }
+}
+
+extension ChurchStore {
+    /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
+    /// third chord, in the key the lineup shows, drawn the way a finger draws it.
+    func seedSharedInk(on songID: String) {
+        let sunday = thisSunday.id
+        var entries = lineup(for: sunday)
+        guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
+        let lineupSongID = "5A1B2C3D-0000-4000-8000-00000000A110"
+        entries.entries[i].lineupSongID = lineupSongID
+        mutate { state in
+            var all = state.lineups ?? [:]
+            all[sunday] = entries
+            state.lineups = all
+        }
+        guard !isLeader, let song = lineupSong(songID) else { return }
+        let ink = PKInk(.pen, color: .label)
+        let points = stride(from: 0.0, through: 2 * Double.pi, by: Double.pi / 12).map { angle -> PKStrokePoint in
+            PKStrokePoint(location: CGPoint(x: 11 + 13 * cos(angle), y: 9 + 11 * sin(angle)), timeOffset: angle, size: CGSize(width: 3, height: 3),
+                          opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+        }
+        let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))])
+        let anchor = InkAnchor(section: 0, line: 1, segment: 2)
+        let groups = InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
+        let layer = InkLayer(key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true, author: "Anna Visser")
+        setSharedInk([layer], for: songID)
+    }
+}

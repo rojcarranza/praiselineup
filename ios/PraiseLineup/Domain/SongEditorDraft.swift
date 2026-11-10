@@ -1,0 +1,164 @@
+import Foundation
+
+/// What the song editor holds (PRD 6.1 B, wireframe screen 12): the ChordPro chart as typed and the credits beside it.
+/// Directives pasted or typed into the chart fill the fields (a pasted directive is lifted out of the text; a typed one fills
+/// an empty field); on save the fields are written as directives above the chart, which is saved exactly as typed.
+struct SongEditorDraft: Equatable {
+    var text = ""
+    var title = ""
+    var writers = ""
+    var copyright = ""
+    var ccli = ""
+    var key = "G"
+    var bpm = 80
+    var time = "4/4"
+
+    /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
+    private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?)?
+
+    static let timeOptions = ["3/4", "4/4", "6/8"]
+    var timeOptions: [String] { Self.timeOptions.contains(time) ? Self.timeOptions : [time] + Self.timeOptions }
+
+    init() {}
+
+    /// The editor opened on a saved song: the chart without its meta directives, the credits taken from them.
+    init(song: Song) {
+        let meta = song.chart.meta
+        text = Self.body(of: song.chordPro)
+        title = song.title
+        writers = meta["artist"] ?? meta["lyricist"] ?? meta["composer"] ?? song.artist
+        copyright = meta["copyright"] ?? ""
+        ccli = meta["ccli"] ?? Self.ccliNumber(in: song.credits) ?? ""
+        key = song.key
+        bpm = song.bpm
+        time = song.time
+        loaded = (writers, copyright, ccli, key, meta["key"])
+    }
+
+    static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
+        a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
+            && a.key == b.key && a.bpm == b.bpm && a.time == b.time
+    }
+
+    // MARK: The chart
+
+    var chart: ChordProSong { ChordPro.parse(text) }
+    var hasChart: Bool { chart.sections.contains { !$0.lines.isEmpty } }
+    /// A title is always required. Writers and a copyright line are required for a new song (PRD 6.1 B) and for a song that has them,
+    /// so an edit never removes a credit (PRD 8, rule 2); a song that came without one, such as a chord sheet read with no copyright
+    /// line, saves without it. A public domain song has no CCLI number.
+    var isComplete: Bool {
+        hasChart && !Self.isBlank(title) && !(requiresWriters && Self.isBlank(writers)) && !(requiresCopyright && Self.isBlank(copyright))
+    }
+    var requiresWriters: Bool { loaded.map { !Self.isBlank($0.writers) } ?? true }
+    var requiresCopyright: Bool { loaded.map { !Self.isBlank($0.copyright) } ?? true }
+    private static func isBlank(_ value: String) -> Bool { value.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Lines of ChordPro that are meta directives (title, key, tempo and the like).
+    static func isMetaDirective(_ raw: String) -> Bool {
+        let line = raw.trimmingCharacters(in: .whitespaces)
+        guard line.hasPrefix("{"), line.hasSuffix("}") else { return false }
+        let name = line.dropFirst().dropLast().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)[0]
+            .trimmingCharacters(in: .whitespaces).lowercased()
+        return ChordPro.metaDirectives[name] != nil
+    }
+
+    /// The chart without its meta directives and the blank lines above it.
+    static func body(of chordPro: String) -> String {
+        var lines = chordPro.components(separatedBy: .newlines).filter { !isMetaDirective($0) }
+        while lines.first?.trimmingCharacters(in: .whitespaces).isEmpty == true { lines.removeFirst() }
+        return lines.joined(separator: "\n")
+    }
+
+    static func ccliNumber(in credits: [String]) -> String? {
+        credits.lazy.compactMap { line -> String? in
+            guard let range = line.range(of: "CCLI Song #") else { return nil }
+            let digits = line[range.upperBound...].prefix { $0.isNumber }
+            return digits.isEmpty ? nil : String(digits)
+        }.first
+    }
+
+    // MARK: Typing and pasting
+
+    /// Pasted ChordPro: its directives go to the fields and the chart joins the text.
+    mutating func paste(_ pasted: String) {
+        absorb(ChordPro.parse(pasted).meta, fillOnly: false)
+        let body = Self.body(of: pasted)
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
+    }
+
+    /// Paste chords and lyrics: the chart is the converted text; a title directive in it fills the title once, when the title is empty.
+    mutating func paste(replacing chordPro: String) {
+        absorb(ChordPro.parse(chordPro).meta, fillOnly: true)
+        text = Self.body(of: chordPro)
+    }
+
+    /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
+    mutating func textChanged() { absorb(chart.meta, fillOnly: true) }
+
+    private mutating func absorb(_ meta: [String: String], fillOnly: Bool) {
+        func take(_ field: inout String, _ value: String?) { if let value, !fillOnly || field.trimmingCharacters(in: .whitespaces).isEmpty { field = value } }
+        take(&title, meta["title"])
+        take(&writers, meta["lyricist"] ?? meta["artist"] ?? meta["composer"])
+        take(&copyright, meta["copyright"])
+        take(&ccli, meta["ccli"])
+        if let k = meta["key"], Note.parse(k) != nil { key = SongImport.libraryKey(k) }
+        if let t = meta["tempo"].flatMap(Int.init), (30...300).contains(t) { bpm = t }
+        if let t = meta["time"], t.contains("/") { time = t }
+    }
+
+    /// Adds an empty section at the end: the next verse number, Chorus, or Bridge (wireframe "+ Verse", "+ Chorus", "+ Bridge").
+    mutating func addSection(_ kind: String) {
+        let labels = chart.sections.compactMap(\.label)
+        let label: String
+        if kind == "verse" {
+            label = "Verse \(labels.filter { $0.lowercased().hasPrefix("verse") }.count + 1)"
+        } else {
+            let same = labels.filter { $0.lowercased().hasPrefix(kind) }.count
+            label = same == 0 ? kind.capitalized : "\(kind.capitalized) \(same + 1)"
+        }
+        let block = "{start_of_\(kind): \(label)}\n\n{end_of_\(kind)}\n"
+        let trimmed = text.trimmingCharacters(in: .newlines)
+        text = trimmed.isEmpty ? block : trimmed + "\n\n" + block
+    }
+
+    // MARK: Saving
+
+    /// The song this draft saves: the fields as directives above the chart exactly as typed; what was not changed stays as it was.
+    func song(existing: Song?, id: String) -> Song {
+        // The key as the song wrote it (an import's "C#m" stays) or the chosen key in ChordPro's ASCII spelling ("Eb").
+        let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.note(key).name(ascii: true)
+        var head = ["{title: \(title.trimmingCharacters(in: .whitespaces))}"]
+        if !writers.isEmpty { head.append("{artist: \(writers)}") }
+        if !copyright.isEmpty { head.append("{copyright: \(copyright)}") }
+        if !ccli.isEmpty { head.append("{ccli: \(ccli)}") }
+        head += ["{key: \(writtenKey)}", "{tempo: \(bpm)}", "{time: \(time)}", ""]
+        let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: text).trimmingCharacters(in: .newlines) + "\n"
+        let credits: [String]
+        if let existing, let loaded, loaded.writers == writers, loaded.copyright == copyright, loaded.ccli == ccli {
+            credits = existing.credits
+        } else {
+            var lines = [writers, copyright].filter { !$0.isEmpty }
+            if !ccli.isEmpty { lines.append("CCLI Song #\(ccli)") }
+            let licence = (existing?.credits ?? []).filter { $0.hasPrefix("CCLI Lic") }
+            lines += licence.isEmpty && !ccli.isEmpty ? [SampleChurch.ccliLicence] : licence
+            credits = lines
+        }
+        return Song(id: id, title: title.trimmingCharacters(in: .whitespaces), artist: writers, key: key, time: time, bpm: bpm,
+                    starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
+                    stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1)
+    }
+
+    /// PRD 7.5's Amazing Grace, as `-plState editor=sample` pastes it for pictures.
+    static let sampleChordPro = """
+    {title: Amazing Grace}
+    {lyricist: John Newton}
+    {key: G}
+    {tempo: 72}
+    {time: 3/4}
+    {start_of_verse}
+    A[G]mazing [G7]grace, how [C]sweet the [G]sound
+    That [G]saved a [Em]wretch like [D]me
+    {end_of_verse}
+    """
+}

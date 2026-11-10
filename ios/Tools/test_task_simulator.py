@@ -3,7 +3,7 @@
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
-"no simulator named JB-<id> iPhone 18 Pro" and exited 0 while the simulator's record in the device set still read
+"no simulator named PL-<id> iPhone 18 Pro" and exited 0 while the simulator's record in the device set still read
 booted, so it stayed booted; `up` would have made a second simulator with the same name.
 
 Each test runs the script with a stand-in xcrun on PATH and a scratch HOME whose device set holds the records, so no
@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
 TASK = "5ca1ab1e"
-NAME = f"JB-{TASK} iPhone 18 Pro"
+NAME = f"PL-{TASK} iPhone 18 Pro"
 UDID = "8103A495-CFBE-40FF-89D0-418FE5CE2685"
 NEW_UDID = "DB7A6BAA-A1E6-4D67-8D06-FF3866FE0148"
 
@@ -32,17 +32,17 @@ LIST_BOOTED = f"""== Devices ==
 -- iOS 27.0 --
     iPhone 18 Pro (A925741C-8F0D-47ED-8031-5527B831ECCD) (Shutdown)
     {NAME} ({UDID}) (Booted)
-    JB-9fd58f4a iPhone 18 Pro (6A537B22-3A99-489B-985F-7CA842899011) (Shutdown)
+    PL-9fd58f4a iPhone 18 Pro (6A537B22-3A99-489B-985F-7CA842899011) (Shutdown)
 -- iOS 27.2 --
-    JB-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
+    PL-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
 """
 # The same Mac's reading without the task's simulator.
 LIST_WITHOUT = """== Devices ==
 -- iOS 27.0 --
     iPhone 18 Pro (A925741C-8F0D-47ED-8031-5527B831ECCD) (Shutdown)
-    JB-9fd58f4a iPhone 18 Pro (6A537B22-3A99-489B-985F-7CA842899011) (Shutdown)
+    PL-9fd58f4a iPhone 18 Pro (6A537B22-3A99-489B-985F-7CA842899011) (Shutdown)
 -- iOS 27.2 --
-    JB-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
+    PL-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
 """
 # What simctl prints, with exit 0, for a device set it reads no simulators from.
 LIST_NO_DEVICES = """== Devices ==
@@ -53,24 +53,24 @@ LIST_NO_DEVICES = """== Devices ==
 """
 
 XCRUN = """#!/bin/sh
-# Stands in for xcrun simctl: prints $JB_LIST for `simctl list devices` (or fails as simctl does when
-# $JB_LIST_STATUS is set), and notes every other simctl command in $JB_MARKS.
+# Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
+# $PL_LIST_STATUS is set), and notes every other simctl command in $PL_MARKS.
 case "$1 $2 $3" in
   "simctl list devices")
-    if [ -n "$JB_LIST_STATUS" ]; then
+    if [ -n "$PL_LIST_STATUS" ]; then
       echo "Provided set path does not exist: $HOME/Library/Developer/CoreSimulator/Devices" >&2
-      exit "$JB_LIST_STATUS"
+      exit "$PL_LIST_STATUS"
     fi
-    cat "$JB_LIST"
+    cat "$PL_LIST"
     exit 0 ;;
   "simctl list devicetypes")
     echo "iPhone 18 Pro (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)"
     echo "iPhone 18 Pro Max (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max)"
     exit 0 ;;
 esac
-echo "$*" >> "$JB_MARKS"
+echo "$*" >> "$PL_MARKS"
 case "$1 $2" in
-  "simctl create") echo "$JB_NEW_UDID" ;;
+  "simctl create") echo "$PL_NEW_UDID" ;;
   "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;
 esac
 exit 0
@@ -99,11 +99,11 @@ class ScratchSimulators(unittest.TestCase):
             os.environ,
             PATH=bins + os.pathsep + os.environ["PATH"],
             HOME=self.home,
-            JB_MARKS=self.marks,
-            JB_LIST=self.list_file,
-            JB_NEW_UDID=NEW_UDID,
+            PL_MARKS=self.marks,
+            PL_LIST=self.list_file,
+            PL_NEW_UDID=NEW_UDID,
         )
-        for name in ("JB_LIST_STATUS", "NO_MISTAKES_GATE", "NM_HOME"):
+        for name in ("PL_LIST_STATUS", "NO_MISTAKES_GATE", "NM_HOME"):
             self.env.pop(name, None)
 
     def reads(self, text):
@@ -111,7 +111,7 @@ class ScratchSimulators(unittest.TestCase):
             f.write(text)
 
     def list_fails(self):
-        self.env["JB_LIST_STATUS"] = "1"
+        self.env["PL_LIST_STATUS"] = "1"
 
     def record(self, udid, name, state, deleted=False):
         """Writes a device.plist as CoreSimulator does: state 3 is booted, 1 shut down."""
@@ -229,7 +229,7 @@ class TaskSimulatorList(ScratchSimulators):
 # A gate run (issue #174): a gate run's test agent ran `task_simulator.sh up` in its run worktree, which is on no branch,
 # was told to pass --task, found a crewmate task's branch among the gate's branches and passed that task's id. It then
 # installed and tested on the task's simulator while the task's own UI tests ran there, and ended the task's app mid-test.
-# In a gate run the script now works only on the run's own simulator, JB-run <run id> <device>.
+# In a gate run the script now works only on the run's own simulator, PL-run <run id> <device>.
 
 GATE_RUN = "01M711YREW16P80YAHGDBXNMJH"
 LIVE_RUN = "01M713SZABT8PAW6WCHP9APERW"
@@ -238,18 +238,18 @@ TASK_UDID = "D8D7DB79-72D6-4966-9A8E-BDE4F31F6DD1"
 RUN_UDID = "4C0E2F61-5B7D-4E8A-9D3C-2A6F1B8E7D45"
 LIVE_UDID = "9E3B5A12-7C4D-4F6E-8A1B-3D5C7E9F0A24"
 FINISHED_UDID = "1F8D3C6A-2E4B-4A7D-9C5E-6B8A0D2F4E13"
-RUN_NAME = f"JB-run {GATE_RUN} iPhone 18 Pro"
+RUN_NAME = f"PL-run {GATE_RUN} iPhone 18 Pro"
 
 # A reading on the night of the issue: the task's simulator booted for its UI tests, another gate run's simulator in use,
 # and the simulator of a run whose worktree the gate has since removed.
 LIST_GATE = f"""== Devices ==
 -- iOS 27.0 --
     iPhone 18 Pro (A925741C-8F0D-47ED-8031-5527B831ECCD) (Shutdown)
-    JB-1be30764 iPhone 18 Pro ({TASK_UDID}) (Booted)
-    JB-run {FINISHED_RUN} iPhone 18 Pro ({FINISHED_UDID}) (Booted)
-    JB-run {LIVE_RUN} iPhone 18 Pro ({LIVE_UDID}) (Booted)
+    PL-1be30764 iPhone 18 Pro ({TASK_UDID}) (Booted)
+    PL-run {FINISHED_RUN} iPhone 18 Pro ({FINISHED_UDID}) (Booted)
+    PL-run {LIVE_RUN} iPhone 18 Pro ({LIVE_UDID}) (Booted)
 -- iOS 27.2 --
-    JB-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
+    PL-gate iPhone 18 Pro (834A1AC5-C8C5-4557-BAE7-C074F6A24F18) (Shutdown)
 """
 LIST_GATE_WITH_OWN = LIST_GATE.replace("-- iOS 27.2 --", f"    {RUN_NAME} ({RUN_UDID}) (Booted)\n-- iOS 27.2 --")
 
@@ -275,7 +275,7 @@ class GateRunSimulator(ScratchSimulators):
             with self.subTest(args=args):
                 result = self.run_gate(*args)
                 self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn(f"JB-run {GATE_RUN} <device>", result.stderr)
+                self.assertIn(f"PL-run {GATE_RUN} <device>", result.stderr)
                 self.assertEqual(self.changes(), "")
 
     def test_up_makes_and_boots_the_runs_own_simulator_and_deletes_a_finished_runs(self):

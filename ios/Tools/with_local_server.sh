@@ -3,20 +3,20 @@
 #
 # The live sync tests (SyncLiveTests), the first-run UI tests (FirstRunUITests), the lineup-server UI tests (LineupServerChurchUITests)
 # and the two-device journey (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
-# runs must never meet. So this script starts the backend's server (its checkout is JB_BACKEND_DIR, default
+# runs must never meet. So this script starts the backend's server (its checkout is PL_BACKEND_DIR, default
 # ~/Dev/github.com/rojcarranza/praiselineup-backend) on a free port of 127.0.0.1, against a database made for this run alone in the
 # backend's test Postgres (docker container pe-test-pg, started if it is not running). It runs the command with the server's
-# address in TEST_RUNNER_JB_SYNC_SERVER, TEST_RUNNER_JB_FIRSTRUN_SERVER, TEST_RUNNER_JB_LINEUP_SERVER and TEST_RUNNER_JB_JOURNEY_SERVER,
+# address in TEST_RUNNER_PL_SYNC_SERVER, TEST_RUNNER_PL_FIRSTRUN_SERVER, TEST_RUNNER_PL_LINEUP_SERVER and TEST_RUNNER_PL_JOURNEY_SERVER,
 # then stops the server and drops the database, whatever the command did, and exits with the command's status.
 #
-#   sh ios/Tools/with_local_server.sh xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal \
-#     -destination 'platform=iOS Simulator,id=<udid>' -only-testing:JubalTests/SyncLiveTests test
-#   sh ios/Tools/with_local_server.sh sh -c 'echo $TEST_RUNNER_JB_SYNC_SERVER'
+#   sh ios/Tools/with_local_server.sh xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+#     -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseLineupTests/SyncLiveTests test
+#   sh ios/Tools/with_local_server.sh sh -c 'echo $TEST_RUNNER_PL_SYNC_SERVER'
 set -u
 
 [ "$#" -gt 0 ] || { echo "usage: with_local_server.sh <command> [arguments]" >&2; exit 2; }
-backend="${JB_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}"
-[ -f "$backend/Package.swift" ] || { echo "The backend is not at $backend. Set JB_BACKEND_DIR to its folder." >&2; exit 1; }
+backend="${PL_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}"
+[ -f "$backend/Package.swift" ] || { echo "The backend is not at $backend. Set PL_BACKEND_DIR to its folder." >&2; exit 1; }
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export PATH="$HOME/.rd/bin:$PATH"
 command -v docker > /dev/null || { echo "docker is not installed, so there is no Postgres to make a database in." >&2; exit 1; }
@@ -57,4 +57,4 @@ until curl -fsS --max-time 2 "$url/health" > /dev/null 2>&1; do
 done
 echo "Local server $url on database $db"
 
-TEST_RUNNER_JB_SYNC_SERVER="$url" TEST_RUNNER_JB_FIRSTRUN_SERVER="$url" TEST_RUNNER_JB_LINEUP_SERVER="$url" TEST_RUNNER_JB_JOURNEY_SERVER="$url" "$@"
+TEST_RUNNER_PL_SYNC_SERVER="$url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$url" TEST_RUNNER_PL_LINEUP_SERVER="$url" TEST_RUNNER_PL_JOURNEY_SERVER="$url" "$@"

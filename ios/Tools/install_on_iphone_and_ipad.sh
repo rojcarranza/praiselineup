@@ -1,12 +1,12 @@
 #!/bin/sh
-# Builds Jubal from the latest main on GitHub once, then installs and opens it on your iPhone and your iPad at the same time:
+# Builds PraiseLineup from the latest main on GitHub once, then installs and opens it on your iPhone and your iPad at the same time:
 # ios/Tools/install_on_iphone_and_ipad.sh [--phone <name or id>] [--ipad <name or id>] [--this-copy]
 #
 # It finds the phone as install_on_iphone.sh does and the iPad as install_on_ipad.sh does, with the same choices: --phone and --ipad pick one by its name
 # or identifier and save it for later runs of all three. Both have to be paired and reachable, over Wi-Fi or the cable, before it builds; if one is not,
 # it says what to do and builds nothing. The app is one build for both, so they get the same version.
 #
-# The code comes from a clean copy of main in ~/Library/Caches/Jubal-iPhone-and-iPad/source, so changes Xcode or you made in this copy are
+# The code comes from a clean copy of main in ~/Library/Caches/PraiseLineup-iPhone-and-iPad/source, so changes Xcode or you made in this copy are
 # left alone and not built; --this-copy builds this copy as it is instead. The build goes to the same folder, outside the project, so a later build only
 # redoes what changed, and runs of the other two scripts at the same time do not get in its way. Signing is Xcode's automatic signing: no secret passes
 # through this script. The steps are in install_common.sh.
@@ -15,7 +15,7 @@ set -eu
 
 allowed='--phone --ipad --this-copy'
 read_options "$@"
-start Jubal-iPhone-and-iPad
+start PraiseLineup-iPhone-and-iPad
 
 say "Looking for your iPhone and iPad..."
 list_devices "phones and iPads"
@@ -40,6 +40,6 @@ ipad_job=$!
 not_done=
 wait "$phone_job" || not_done=$phone_name
 wait "$ipad_job" || not_done=${not_done:+$not_done and }$ipad_name
-[ -z "$not_done" ] || fail "Jubal did not finish on $not_done. What to do is above." \
+[ -z "$not_done" ] || fail "PraiseLineup did not finish on $not_done. What to do is above." \
   "To try one again alone, run ios/Tools/install_on_iphone.sh or ios/Tools/install_on_ipad.sh."
-say "Jubal is open on $phone_name and $ipad_name."
+say "PraiseLineup is open on $phone_name and $ipad_name."

@@ -1,0 +1,124 @@
+import SwiftUI
+
+/// The fourth tab for a person in two or more groups (PRD 7.3 screen 32): their groups, and ways to play with others.
+struct GroupsTab: View {
+    var onGroups: (FirstRunStep) -> Void
+
+    @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+    @State private var path: [UUID] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            GroupsScreen(onOpen: { id in
+                store.open(group: id)
+                path.append(id)
+                Task { await account.refresh() }
+            }, onGroups: onGroups)
+            .navigationDestination(for: UUID.self) { _ in TeamScreen() }
+        }
+    }
+}
+
+struct GroupsScreen: View {
+    var onOpen: (UUID) -> Void
+    var onGroups: (FirstRunStep) -> Void
+
+    @Environment(ChurchStore.self) private var store
+    /// The group whose Icon and color sheet is open (PLS-89), from holding its row.
+    @State private var changingLook: LookTarget?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: PLSpace.s6) {
+                PLListGroup(inset: false) {
+                    ForEach(store.groups) { group in
+                        PLListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.summary,
+                                  accessory: .chevron) { onOpen(group.id) }
+                            .contextMenu { Button("Icon and color", systemImage: "paintpalette") { changingLook = LookTarget(id: group.id) } }
+                            .accessibilityIdentifier("group-\(group.id)")
+                            .accessibilityAction(named: "Icon and color") { changingLook = LookTarget(id: group.id) }
+                    }
+                }
+                PLCard(variant: .tint) {
+                    VStack(alignment: .leading, spacing: PLSpace.s4) {
+                        Text("Play with others").plText(.headline)
+                        Text("Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
+                        PLButton(title: "Start a band", variant: .tinted, full: true) { onGroups(.band) }
+                        PLButton(title: "Create a church team", variant: .tinted, full: true) { onGroups(.create) }
+                        PLButton(title: "Join with a code", variant: .plain, full: true) { onGroups(.join) }
+                            .accessibilityIdentifier("groups-join")
+                    }
+                }
+            }
+            .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
+            .frame(maxWidth: 760).frame(maxWidth: .infinity)
+        }
+        .plScreenBackground()
+        .navigationTitle("Groups")
+        .plSheet(item: $changingLook, detent: .large) { target in GroupLookSheet(groupID: target.id) { changingLook = nil } }
+    }
+}
+
+/// A group picked for its Icon and color sheet.
+struct LookTarget: Identifiable { var id: UUID }
+
+/// Leave a group (PRD screen 33): what stays and what goes. The only leader hands the group over first.
+struct LeaveGroupSheet: View {
+    var onClose: () -> Void
+
+    @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+
+    private var name: String { store.churchName }
+    private var mustHandOver: Bool { LeaveRule.of(store.account) == .handOverFirst }
+    private var isLast: Bool { LeaveRule.of(store.account) == .deletesGroup }
+
+    var body: some View {
+        PLSheetContent(title: "Leave \(name)?", onClose: onClose) {
+            VStack(alignment: .leading, spacing: PLSpace.s5) {
+                PLListGroup(inset: false) {
+                    PLListRow(icon: "music-2", title: "Your own songs stay yours")
+                    if isLast {
+                        PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed are deleted")
+                    } else {
+                        PLListRow(icon: "users", title: "Songs you added stay with the \(store.words.noun)", subtitle: "They remain its copies.")
+                        PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed leave this phone")
+                    }
+                }
+                if isLast {
+                    Text("You are the last person in this \(store.words.noun). Leaving deletes it for good.").plText(.subhead, color: PLColor.textSecondary)
+                } else if mustHandOver {
+                    Text("You are the \(store.words.isBand ? "band's" : "church's") only admin. Hand it to another member first, from Settings, then leave.").plText(.subhead, color: PLColor.textSecondary)
+                } else {
+                    Text("Join again any time with a new code.").plText(.subhead, color: PLColor.textSecondary)
+                }
+                if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
+            }
+        } footer: {
+            VStack(spacing: PLSpace.s3) {
+                PLButton(title: mustHandOver ? "Hand over first" : isLast ? "Delete and leave" : "Leave", variant: mustHandOver ? .secondary : .destructive, size: .lg, full: true) {
+                    if mustHandOver { onClose(); return }
+                    Task { if await account.leaveChurch() { onClose() } }
+                }
+                .disabled(account.busy).accessibilityIdentifier("leave-confirm")
+                PLButton(title: "Close", variant: .plain, full: true, action: onClose)
+            }
+        }
+        .onAppear { account.failure = nil }
+    }
+}
+
+/// What leaving the open group means for this person. The last person may leave and the server then deletes the group with its songs;
+/// the only church admin of a group that still has other people hands it over first.
+enum LeaveRule: Equatable {
+    case leave, handOverFirst, deletesGroup
+
+    static func of(_ account: AccountSnapshot?) -> LeaveRule {
+        guard let account, account.church != nil else { return .leave }
+        // Only a list that holds this person alone says they are the last; a list not read yet says nothing.
+        if account.members.count == 1, account.members[0].userID == account.user.id { return .deletesGroup }
+        guard account.church?.role == .churchAdmin else { return .leave }
+        return account.members.contains { $0.role == .churchAdmin && $0.userID != account.user.id } ? .leave : .handOverFirst
+    }
+}

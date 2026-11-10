@@ -1,0 +1,322 @@
+import Foundation
+import Observation
+
+/// Sends the outbox and fetches what changed (backend piece 6, tech spec 6). The store is always the source the screens read; this only
+/// moves it to and from the server: queued changes go first, in order, then one `/changes` call. A full refresh adds the members, the
+/// other groups' dates, the starter library, the feed and the blocks.
+/// A full refresh runs on launch, on returning to the app, on pull-to-refresh, Sync now, a push (piece 7), a group switch and every
+/// 5 minutes. In between, every half minute while the app is open (so a ready mark reaches the leader within a minute) and shortly
+/// after a change is queued, a light round sends the queue and asks only for changes.
+@Observable
+@MainActor
+final class SyncEngine {
+    /// `updateRequired` carries the oldest app version the server still serves, when it named one.
+    enum Status: Equatable { case idle, syncing, offline, updateRequired(String?), failed(String) }
+
+    private let store: ChurchStore
+    private let account: AccountModel
+    private(set) var status: Status = .idle
+    /// How long the loop waits between rounds while the app is open.
+    var interval: Duration = .seconds(30)
+    /// How long a light round may stand in for a full refresh while the app is open.
+    var fullInterval: Duration = .seconds(300)
+    /// How long a change waits for more changes before it is sent.
+    static let editPause: Duration = .seconds(1.5)
+    private let clock: any AppClock
+    private var lastFull: Duration?
+    private var current: Task<Void, Never>?
+    private var scheduled: Task<Void, Never>?
+
+    init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
+        self.store = store
+        self.account = account
+        self.clock = clock
+        store.onOutboxChange = { [weak self] in self?.flushSoon() }
+    }
+
+    private var api: APIClient { account.api }
+
+    /// Rounds until cancelled: the foreground loop. It starts on opening and on returning, so its first round is full.
+    func run() async {
+        var full = true
+        while !Task.isCancelled {
+            await sync(full: full || isFullDue)
+            full = false
+            try? await clock.sleep(for: interval)
+        }
+    }
+
+    /// A short pause so a burst of edits (a slider, typing) goes as one round.
+    private func flushSoon() {
+        scheduled?.cancel()
+        scheduled = Task {
+            try? await clock.sleep(for: Self.editPause)
+            if !Task.isCancelled { await sync(full: isFullDue) }
+        }
+    }
+
+    private var isFullDue: Bool { lastFull.map { clock.now - $0 >= fullInterval } ?? true }
+
+    /// One round: send what is queued, then fetch. Asked while a round runs, it waits for that one and then runs its own, so
+    /// a caller that returns can count on everything queued before the call having been sent.
+    func syncNow() async { await sync(full: true) }
+
+    /// A light round: send the queue and ask only for changes.
+    func syncLight() async { await sync(full: false) }
+
+    private func sync(full: Bool) async {
+        // A seeded test state (`-plState groups=2`) has no session on any server: a round would be refused and sign it out.
+        guard store.isSynced, !LaunchState.current.seedsGroups else { return }
+        while let busy = current { await busy.value }
+        // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
+        let round = Task { await self.round(full: full); self.current = nil }
+        current = round
+        await round.value
+    }
+
+    private func round(full: Bool) async {
+        status = .syncing
+        do {
+            try await flush()
+            if full {
+                await account.refreshMembers()
+                await account.refreshGroups()
+            }
+            try await pull(full: full)
+            if full { lastFull = clock.now }
+            status = .idle
+        } catch let error as APIError {
+            if error.isUnauthorized { account.signOut(); status = .idle }
+            else if error.isUpdateRequired { status = .updateRequired(error.minimumAppVersion) }
+            else { status = error.isOffline ? .offline : .failed(error.message) }
+        } catch {
+            status = .failed(error.localizedDescription)
+        }
+    }
+
+    // MARK: Sending
+
+    /// Sends the queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change.
+    private func flush() async throws {
+        var attempts = 0
+        while let op = store.outbox.first, attempts < 500 {
+            attempts += 1
+            store.sendingFirst = true
+            defer { store.sendingFirst = false }
+            do {
+                try await send(op)
+                store.finishFirst()
+            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+                store.refuseFirst(because: error.message)
+            }
+        }
+    }
+
+    private var churchPath: String { "churches/\(store.state.account?.church?.id.uuidString ?? "")" }
+
+    private func send(_ op: OutboxOp) async throws {
+        switch op {
+        case .song(let id): try await sendSong(id)
+        case .prefs(let id):
+            guard ChurchState.isServerID(id) else { return }
+            let _: PrefDTO = try await api.value(.put, "\(churchPath)/songs/\(id)/prefs", body: store.state.prefBody(store.prefs(id)))
+        case .sunday(let id): try await sendSunday(id)
+        case .lineup(let id): _ = try await sendLineup(id)
+        case .roles(let id):
+            let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id)
+            guard let service = store.state.services?.first(where: { $0.id == sid }) else { return }
+            let roles = service.assignments.compactMap { role, name -> RoleAssignmentDTO? in
+                if let user = store.userID(of: name) { return RoleAssignmentDTO(userID: user, roleName: role) }
+                return store.state.personID(of: name).map { RoleAssignmentDTO(personID: $0, roleName: role) }
+            }
+            try await api.run(.put, "\(churchPath)/sundays/\(sid)/roles", body: RolesBody(roles: roles))
+        case .publish(let id):
+            let sid = ChurchState.isServerID(id) ? id : try await sendLineup(id)
+            let dto: SundayDTO = try await api.value(.post, "\(churchPath)/sundays/\(sid)/publish")
+            store.adoptLineupIDs(dto, for: sid)
+        case .tempo(let id, let songID):
+            guard let (sid, lineupSongID, entry) = try await lineupSong(id, songID) else { return }
+            let bpm = entry.bpm ?? store.song(songID)?.bpm
+            guard let bpm else { return }
+            let _: LineupSongDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs/\(lineupSongID)/tempo", body: TempoBody(tempo: bpm))
+        case .ready(let id, let songID):
+            guard let (sid, lineupSongID, _) = try await lineupSong(id, songID) else { return }
+            if store.isReady(songID) {
+                try await api.run(.put, "\(churchPath)/sundays/\(sid)/songs/\(lineupSongID)/ready")
+            } else {
+                try await api.run(.delete, "\(churchPath)/sundays/\(sid)/ready/\(lineupSongID)")
+            }
+        case .parts: try await api.run(.put, "\(churchPath)/parts", body: PartsBody(parts: store.parts))
+        case .post(let id): try await sendPost(id)
+        case .praying, .keep: return
+        case .removeService(let id):
+            let sid = store.state.currentServiceID(id)
+            guard ChurchState.isServerID(sid) else { return }
+            do { try await api.run(.delete, "\(churchPath)/sundays/\(sid)") } catch let error as APIError where error.status == 404 { return }
+        case .removePost(let id):
+            guard ChurchState.isServerID(id) else { return }
+            try await api.run(.delete, "\(churchPath)/posts/\(id)")
+        case .report(let id):
+            guard ChurchState.isServerID(id) else { return }
+            try await api.run(.post, "\(churchPath)/posts/\(id)/report", body: ReportPostBody(reason: nil))
+        case .block(let name):
+            guard let uid = store.userID(of: name) else { return }
+            try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
+        case .ink(let id): try await sendInk(id)
+        }
+    }
+
+    /// Sends a song's drawings as song notes, one note a layer: a new layer is created, a changed one patched, one erased to nothing deleted.
+    /// A layer whose note the server no longer has is created again; a layer a leader shared first deletes the note that named no lineup song.
+    /// Before creating a note, the song's notes are read once: a first send the phone gave up on may have made it, and then it is taken over
+    /// rather than made twice.
+    private func sendInk(_ songID: String) async throws {
+        guard ChurchState.isServerID(songID) else { return }
+        let notesPath = "\(churchPath)/songs/\(songID)/notes"
+        func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
+        var existing: [NoteDTO]?
+        for layer in store.inkLayers(songID) {
+            let (key, capo, lyricsOnly) = (layer.key, layer.capo, layer.lyricsOnly)
+            if let old = layer.replacesNoteID {
+                do { try await api.run(.delete, "\(churchPath)/notes/\(old)") } catch where gone(error) {}
+                store.clearInkReplacement(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+            }
+            if layer.groups.isEmpty {
+                if let noteID = layer.noteID {
+                    do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
+                }
+                store.forgetInkNote(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                continue
+            }
+            guard let body = layer.noteBody else { continue }
+            var noteID = layer.noteID
+            var bound = layer.lineupSongID
+            if noteID == nil {
+                if existing == nil { existing = try await api.value(.get, notesPath) }
+                let me = store.myUserID
+                if let mine = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body).map { $0.key == key && $0.capo == capo && $0.lyricsOnly == lyricsOnly } == true }) {
+                    noteID = mine.id.uuidString
+                    bound = mine.lineupSongID?.uuidString
+                }
+            }
+            let lineupSongID = bound ?? store.thisSundayLineupSongID(songID)
+            let shared = layer.shared == true && lineupSongID != nil
+            if let id = noteID, !(shared && bound != lineupSongID) {
+                do {
+                    let dto: NoteDTO = try await api.value(.patch, "\(churchPath)/notes/\(id)", body: NoteBody(body: body, shared: shared))
+                    store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                    continue
+                } catch where gone(error) {}
+            } else if let id = noteID {
+                // Found a note of this view that names no lineup song while the layer is shared: only a new note can name one.
+                do { try await api.run(.delete, "\(churchPath)/notes/\(id)") } catch where gone(error) {}
+            }
+            let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) }, body: body, shared: shared))
+            store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+        }
+    }
+
+    /// Saves a song: new ones are created (their local id becomes the server's), changed ones are sent with the version they were
+    /// built on. A newer version on the server (409) keeps both and asks the person. A first save the phone gave up on may have reached
+    /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
+    private func sendSong(_ id: String) async throws {
+        guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
+        let bundled = SampleChurch.songs.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
+        if ChurchState.isServerID(id), let version = store.state.sync?.songVersions[id] {
+            do {
+                let dto: SongDTO = try await api.value(.put, "\(churchPath)/songs/\(id)", body: store.state.songBody(song, baseVersion: version))
+                store.applySaved(dto, replacing: id)
+            } catch let error as APIError where error.isConflict {
+                guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data) else { throw error }
+                store.recordConflict(mine: song, theirs: conflict.server)
+            }
+            return
+        }
+        var body = store.state.songBody(song, baseVersion: nil)
+        if bundled { body.source = "public_domain" }
+        body.clientID = store.songClientID(for: id)
+        let dto: SongDTO = try await api.value(.post, "\(churchPath)/songs", body: body)
+        let mine = store.song(id)
+        if bundled { store.markAdopted(id) }
+        store.applySaved(dto, replacing: id)
+        if let mine, !store.state.songBody(mine, baseVersion: nil).isSaved(in: dto) { store.keepEdit(mine, over: dto) }
+        if store.state.prefs[dto.id.uuidString] != nil { store.enqueue(.prefs(dto.id.uuidString)) }
+    }
+
+    /// Creates a new Sunday on the server or changes its date, script note and link. Answers the Sunday's server id. A first save the
+    /// phone gave up on may have reached the server: sent again with its key, it is answered with what the server stored, which an edit
+    /// made since has overtaken.
+    @discardableResult
+    private func sendSunday(_ id: String) async throws -> String {
+        guard let service = store.state.services?.first(where: { $0.id == id }) else { return id }
+        var body = store.state.sundayBody(service)
+        if ChurchState.isServerID(id) {
+            let _: SundayDTO = try await api.value(.patch, "\(churchPath)/sundays/\(id)", body: body)
+            return id
+        }
+        guard let teamID = store.state.account?.teamID else { throw APIError(status: 400, message: "This church has no team yet.") }
+        body.teamID = teamID
+        body.clientID = store.sundayClientID(for: id)
+        let dto: SundayDTO = try await api.value(.post, "\(churchPath)/sundays", body: body)
+        let sid = dto.id.uuidString
+        store.renameService(id, to: sid)
+        if let now = store.state.services?.first(where: { $0.id == sid }), !store.state.sundayBody(now).isSaved(in: dto) { store.enqueue(.sunday(sid)) }
+        return sid
+    }
+
+    /// Saves the lineup as ordered; every song in it is a church song on the server first. Answers the Sunday's server id.
+    @discardableResult
+    private func sendLineup(_ id: String) async throws -> String {
+        let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id)
+        for entry in store.state.lineup(for: sid).entries where !ChurchState.isServerID(entry.songID) { try await sendSong(entry.songID) }
+        let songs = store.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
+            guard let song = UUID(uuidString: e.songID) else { return nil }
+            return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: e.note)
+        }
+        let dto: SundayDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs", body: LineupBody(songs: songs))
+        store.adoptLineupIDs(dto, for: sid)
+        return sid
+    }
+
+    /// A song's place in a server Sunday, saving the lineup first when the server does not know it yet.
+    private func lineupSong(_ id: String, _ songID: String) async throws -> (String, String, LineupEntry)? {
+        var sid = id
+        func entry(_ sunday: String) -> LineupEntry? { store.state.lineup(for: sunday).entries.first { $0.songID == songID } }
+        if !ChurchState.isServerID(sid) || entry(sid)?.lineupSongID == nil { sid = try await sendLineup(id) }
+        guard let found = entry(sid), let lineupSongID = found.lineupSongID else { return nil }
+        return (sid, lineupSongID, found)
+    }
+
+    private func sendPost(_ id: String) async throws {
+        guard !ChurchState.isServerID(id), let post = store.post(id), let teamID = store.state.account?.teamID else { return }
+        let dto: PostDTO = try await api.value(.post, "\(churchPath)/teams/\(teamID.uuidString)/posts",
+                                               body: PostBody(kind: post.kind.rawValue, body: post.body, clientID: id))
+        store.renamePost(id, to: dto.id.uuidString)
+    }
+
+    // MARK: Fetching
+
+    /// Asks for what changed in the open group. The answer belongs to the group that was open when the request went out; if the person
+    /// opened another group while it was away, it is dropped (the next round asks again), never put into the group that is open now.
+    private func pull(full: Bool) async throws {
+        let churchID = store.state.account?.church?.id
+        func stillOpen() -> Bool { store.state.account?.church?.id == churchID }
+        var path = "\(churchPath)/changes"
+        if let since = store.since { path += "?since=\(APIClient.iso(since))" }
+        let changes: ChangesDTO = try await api.value(.get, path)
+        guard stillOpen() else { return }
+        store.applyChanges(changes)
+        if full {
+            let starters: [SongDTO] = try await api.value(.get, "starter-songs")
+            guard stillOpen() else { return }
+            store.applyStarters(starters)
+        }
+        if full, let teamID = store.state.account?.teamID {
+            let posts: [PostDTO] = try await api.value(.get, "\(churchPath)/teams/\(teamID.uuidString)/posts")
+            let blocks: [BlockDTO]? = try? await api.value(.get, "blocks")
+            guard stillOpen() else { return }
+            store.applyFeed(posts, blocks: blocks)
+        }
+        store.recordSync(at: .now, since: changes.serverTime)
+    }
+}

@@ -1,7 +1,7 @@
 // Spotify settings for the in-app player (PLS-64). The client id is a secret kept in Infisical (SPOTIFY_CLIENT_ID), never committed:
 // Tools/write_spotify_config.sh writes it into Spotify.local.xcconfig (git-ignored). Without that file the app builds and
 // Listen offers Open in Spotify only.
-JB_SPOTIFY_CLIENT_ID =
+PL_SPOTIFY_CLIENT_ID =
 #include? "Spotify.local.xcconfig"
 
 // The app target has one base configuration file, this one; the Google sign-in settings ride along with it.

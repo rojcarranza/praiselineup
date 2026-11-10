@@ -1,0 +1,117 @@
+import Foundation
+
+/// Where a stage-mode song stands in a gig: its set and its place in that set (PRD 7.3 screen 9, "Set 1 · Song 1 of 5").
+struct StagePlace: Hashable {
+    /// The set's number from 1, its name and how many sets the gig has.
+    var set: Int
+    var setName: String
+    var setCount: Int
+    /// The song's number in its set from 1 and how many songs the set holds.
+    var number: Int
+    var count: Int
+}
+
+/// A band's gigs and rehearsals (PRD M): the leader plans a date with a place, a load-in time and sets, each with a length.
+extension ChurchStore {
+    /// An id for a date made here: the time it starts, made unique against the schedule, since a rehearsal and a gig can start together.
+    func newServiceID(for date: Date) -> String {
+        let base = "s-\(Int(date.timeIntervalSince1970))"
+        guard services.contains(where: { $0.id == base }) else { return base }
+        var n = 2
+        while services.contains(where: { $0.id == "\(base)-\(n)" }) { n += 1 }
+        return "\(base)-\(n)"
+    }
+
+    /// One date by the id a page was opened with, which follows the date to the server's id.
+    func service(_ id: String) -> Service? {
+        let current = state.currentServiceID(id)
+        return services.first { $0.id == current }
+    }
+
+    /// Whether the schedule holds a date the leader planned. A group with none shows one empty date to start from.
+    var hasPlannedDate: Bool { !isSynced || (state.services ?? []).contains { $0.date >= Calendar.current.startOfDay(for: .now) } }
+
+    /// Plans a new date and queues it for the server. The leader builds its setlist next.
+    @discardableResult
+    func planDate(kind: DateKind, date: Date, place: String, loadIn: Date?, sets: [GigSet], assignments: [String: String]) -> Service {
+        var all = state.services ?? []
+        let service = Service(id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
+                              place: place.trimmingCharacters(in: .whitespacesAndNewlines), loadIn: loadIn, sets: sets)
+        all.append(service)
+        persist(all.sorted { $0.date < $1.date })
+        if !assignments.isEmpty { enqueue(.roles(service.id)) }
+        return service
+    }
+
+    /// Saves a date's kind, time, place, load-in and sets. A song in a set that is gone moves into the last set left.
+    func updateDate(_ id: String, kind: DateKind, date: Date, place: String, loadIn: Date?, sets: [GigSet]) {
+        var all = services
+        guard let i = all.firstIndex(where: { $0.id == id }) else { return }
+        all[i].kind = kind
+        all[i].date = date
+        all[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
+        all[i].loadIn = loadIn
+        all[i].sets = sets
+        let count = all[i].setCount
+        var lineup = lineup(for: id)
+        let clamped = lineup.entries.contains { ($0.set ?? 0) >= count }
+        for j in lineup.entries.indices where (lineup.entries[j].set ?? 0) >= count { lineup.entries[j].set = count - 1 > 0 ? count - 1 : nil }
+        persist(all.sorted { $0.date < $1.date })
+        enqueue(.sunday(id))
+        if clamped { saveLineup(lineup, for: id, publish: all[i].lineup == .published) }
+    }
+
+    /// The most roles a group can have; the server takes the same.
+    static let maxRoles = 20
+
+    /// Adds one role to the group's list for every date. False when the name is empty, over 40 letters, already there or the list is full.
+    @discardableResult func addRole(_ name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name.count <= 40, parts.count < Self.maxRoles,
+              !parts.contains(where: { $0.lowercased() == name.lowercased() }) else { return false }
+        setParts(parts + [name])
+        return true
+    }
+
+    /// The leader's new list of parts for the whole group.
+    func setParts(_ parts: [String]) {
+        mutate { if $0.account?.church != nil { $0.account?.church?.parts = parts } else { $0.localParts = parts } }
+        if isSynced { enqueue(.parts) }
+    }
+
+    /// Where each of the date's lineup songs stands in its set, in lineup order; empty for a date with one set.
+    func stagePlaces(for serviceID: String) -> [StagePlace] {
+        guard let service = services.first(where: { $0.id == serviceID }), service.sets.count > 1 else { return [] }
+        let entries = lineup(for: serviceID).entries.filter { song($0.songID) != nil }
+        var places: [StagePlace] = []
+        for set in 0..<service.setCount {
+            let inSet = entries.filter { min($0.set ?? 0, service.setCount - 1) == set }
+            for n in inSet.indices {
+                places.append(StagePlace(set: set + 1, setName: service.setName(set), setCount: service.setCount, number: n + 1, count: inSet.count))
+            }
+        }
+        return places
+    }
+}
+
+/// A band with a gig and a rehearsal planned, for pictures and tests (`-plState band=1`).
+extension ChurchStore {
+    func startSampleBand() {
+        let user = UserDTO(id: UUID(), displayName: me.name, ageConfirmed16: true)
+        let church = ChurchDTO(id: UUID(), name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .churchAdmin, kind: .band)
+        mutate { $0.account = AccountSnapshot(user: user, church: church) }
+        var calendar = Calendar.current
+        calendar.timeZone = .current
+        func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            let day = calendar.date(byAdding: .day, value: days, to: .now) ?? .now
+            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+        }
+        let gig = planDate(kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht", loadIn: at(3, 18, 30),
+                           sets: [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)], assignments: [:])
+        _ = planDate(kind: .rehearsal, date: at(8, 19), place: "Studio 4", loadIn: nil, sets: [], assignments: [:])
+        let ids = SampleChurch.lineup
+        var lineup = Lineup()
+        lineup.entries = ids.enumerated().map { LineupEntry(songID: $1, set: $0 < 3 ? 0 : 1) }
+        saveLineup(lineup, for: gig.id, publish: false)
+    }
+}

@@ -1,0 +1,165 @@
+import SwiftUI
+
+/// Practice (PRD 7.3 screen 25, design Practice): the Just me home. The free song count, the songs to keep practising,
+/// the person's setlist with Start stage mode, and a card to play with others.
+struct PracticeScreen: View {
+    var onOpen: (String) -> Void
+    var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
+
+    @Environment(ChurchStore.self) private var store
+    @State private var showPlus = false
+    @State private var editingSetlist = false
+
+    /// Their own songs first, then the traditional starter songs, then the hymns, up to five.
+    private var practising: [Song] {
+        let folk: Set = ["wayfaring", "scarborough", "river-pray", "rising-sun", "saints"]
+        let rest = store.songs.filter { $0.own != true }
+        return Array((store.songs.filter { $0.own == true } + rest.filter { folk.contains($0.id) } + rest.filter { !folk.contains($0.id) }).prefix(5))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: PLSpace.s6) {
+                Text("Your songs").plText(.overline, color: PLColor.accent)
+                freeSongs
+                if store.songs.isEmpty {
+                    PLCard(variant: .tint) {
+                        Text("No songs yet. Tap Add song in the Library, or turn on Starter songs in Settings.").plText(.body)
+                    }
+                } else {
+                    PLListGroup(header: "Keep practising", inset: false) {
+                        ForEach(practising) { song in
+                            PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
+                                      starter: song.starter, combined: song.combined, ready: store.isReady(song.id)) { onOpen(song.id) }
+                        }
+                    }
+                }
+                setlistCard
+                playWithOthers
+            }
+            .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
+        }
+        .plScreenBackground()
+        .navigationTitle("Practice")
+        .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+        .plSheet(isPresented: $editingSetlist, detent: .large, takesTyping: true) { SetlistEditorSheet { editingSetlist = false } }
+    }
+
+    // MARK: Free songs
+
+    @ViewBuilder private var freeSongs: some View {
+        if store.hasPlus {
+            PLCard {
+                Text("Plus: unlimited songs of your own").plText(.headline).accessibilityIdentifier("free-songs-count")
+            }
+        } else {
+            let used = store.ownSongCount, limit = ChurchStore.freeSongLimit
+            PLCard {
+                VStack(alignment: .leading, spacing: PLSpace.s4) {
+                    Text("\(min(used, limit)) of \(limit) free songs").plText(.headline).accessibilityIdentifier("free-songs-count")
+                    GeometryReader { box in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(PLColor.surfaceSunken)
+                            Capsule().fill(PLColor.accent).frame(width: box.size.width * CGFloat(min(used, limit)) / CGFloat(limit))
+                        }
+                    }
+                    .frame(height: 6)
+                    .accessibilityHidden(true)
+                    if used >= limit { Text("All 30 are used. Plus adds more.").plText(.subhead, color: PLColor.textSecondary) }
+                    Button { showPlus = true } label: {
+                        Text("More with Plus").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
+                            .frame(minHeight: PLLayout.hitMin, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PLPressStyle())
+                }
+            }
+        }
+    }
+
+    // MARK: Setlist
+
+    private var setlistCard: some View {
+        let songs = store.setlistSongs
+        return PLListGroup(header: "Setlists", inset: false) {
+            PLCard {
+                VStack(alignment: .leading, spacing: PLSpace.s4) {
+                    if songs.isEmpty {
+                        Text("No setlist yet").plText(.headline)
+                        Text("Pick the songs you play together, in order, then play them in stage mode.").plText(.subhead, color: PLColor.textSecondary)
+                        PLButton(title: "Build setlist", variant: .tinted, icon: "plus", full: true) { editingSetlist = true }
+                            .accessibilityIdentifier("build-setlist")
+                    } else {
+                        Text(store.setlist.name).plText(.headline)
+                        Text(ChurchStore.setlistSummary(count: songs.count)).plText(.subhead, color: PLColor.textSecondary)
+                        PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true, action: onStage)
+                        PLButton(title: "Edit setlist", variant: .plain, full: true) { editingSetlist = true }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Play with others
+
+    private var playWithOthers: some View {
+        PLCard(variant: .tint) {
+            VStack(alignment: .leading, spacing: PLSpace.s4) {
+                Text("Play with others").plText(.headline)
+                Text("Start a church team, or join one with a code. Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
+                PLButton(title: "Start a church team", variant: .tinted, full: true) { onGroups(.create) }
+                PLButton(title: "Join with a code", variant: .plain, full: true) { onGroups(.join) }
+            }
+        }
+    }
+}
+
+/// Name the setlist and pick its songs in order. Tapping a song adds it at the end or takes it out.
+struct SetlistEditorSheet: View {
+    var onClose: () -> Void
+    @Environment(ChurchStore.self) private var store
+    @State private var draft = PersonalSetlist()
+
+    var body: some View {
+        PLSheetContent(title: "Setlist", onClose: onClose) {
+            VStack(alignment: .leading, spacing: PLSpace.s6) {
+                PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("setlist-name")
+                PLListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false) {
+                    ForEach(store.songs) { song in
+                        let place = draft.songIDs.firstIndex(of: song.id)
+                        PLListRow(title: song.title, subtitle: place.map { "Song \($0 + 1)" } ?? song.artist, accessory: place == nil ? .none : .check) {
+                            if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
+                        }
+                        .accessibilityIdentifier("setlist-pick-\(song.id)")
+                    }
+                }
+            }
+        } footer: {
+            PLButton(title: "Save setlist", size: .lg, full: true) { store.saveSetlist(draft); onClose() }.accessibilityIdentifier("save-setlist")
+        }
+        .onAppear { draft = store.setlist; if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" } }
+    }
+}
+
+/// Groups for a Just me player (PRD screen 32): only the card for playing with others.
+struct JustMeGroupsScreen: View {
+    var onGroups: (FirstRunStep) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: PLSpace.s6) {
+                PLCard {
+                    VStack(alignment: .leading, spacing: PLSpace.s4) {
+                        Text("Play with others").plText(.headline)
+                        Text("Start a church team, or join a group with a code. Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
+                        PLButton(title: "Create a church team", size: .lg, full: true) { onGroups(.create) }
+                        PLButton(title: "Join with a code", variant: .secondary, size: .lg, full: true) { onGroups(.join) }
+                    }
+                }
+            }
+            .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
+        }
+        .plScreenBackground()
+        .navigationTitle("Groups")
+    }
+}

@@ -1,0 +1,214 @@
+import XCTest
+
+/// Intent (captain's plan PRE-9, piece 2 done-when): "key change in two taps" and "the click starts in one tap at the
+/// song's tempo". Drives the real song screen of Amazing Grace (team key G, 72 bpm) through the dock.
+final class SongChartUITests: UITestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    private func launchGrace(extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
+        app.launch()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the dock did not show the song's key")
+        return app
+    }
+
+    func testKeyChangesInTwoTaps() {
+        let app = launchGrace()
+        app.buttons["Key, G"].tap()                       // tap 1: the Key sheet
+        XCTAssertTrue(app.buttons["A"].waitForExistence(timeout: 5))
+        app.buttons["A"].tap()                            // tap 2: the new key
+        XCTAssertTrue(app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 5),
+                      "the chart did not say it left the team key")
+        XCTAssertTrue(app.buttons["Key, A"].waitForExistence(timeout: 5), "the dock did not show the new key")
+        // The chart itself transposed: G7 over "grace" became A7 (each segment reads "chord <name> <lyric>").
+        let segments = app.descendants(matching: .any)
+        XCTAssertTrue(segments.matching(NSPredicate(format: "label BEGINSWITH 'chord A7 '")).firstMatch.waitForExistence(timeout: 5),
+                      "no chord A7 in the chart after choosing A")
+        XCTAssertFalse(segments.matching(NSPredicate(format: "label BEGINSWITH 'chord G7 '")).firstMatch.exists, "a G7 is still on the chart")
+
+        // Close the sheet, then the badge takes the chart back to the team key in one tap.
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5))
+        app.buttons["Not the team key. Back to G"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 5))
+        app.terminate()
+    }
+
+    /// PLS-64 piece one, the captain's ask: a Listen button on the song page that opens the song in their own Spotify. The sheet offers
+    /// Open in Spotify and keeps a pasted Spotify link for the song on the device. The Spotify app itself is not driven.
+    func testListenSheetKeepsAPastedLink() throws {
+        let app = launchGrace()
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"]
+        func shot(_ name: String) {
+            guard let shots else { return }
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
+        }
+        shot("song-after")
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet")
+        shot("listen-sheet")
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText("not a link")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5)) // the sheet rises with the keyboard; tap Save where it settles
+        app.buttons["listen-save"].tap()
+        XCTAssertTrue(app.staticTexts["That is not a Spotify link."].waitForExistence(timeout: 5))
+        // A fresh sheet has an empty field.
+        app.buttons["Close"].tap()
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["listen-save"].tap()
+        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link was not kept")
+        shot("listen-saved")
+        app.buttons["Close"].tap()
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the link was not remembered when the sheet reopened")
+        app.buttons["listen-forget"].tap()
+        XCTAssertTrue(app.buttons["listen-save"].waitForExistence(timeout: 5))
+        app.terminate()
+    }
+
+    /// PREB-43: "On an iPad, a chart line that needs a second row breaks between words at any text size and in lyrics-only mode, so
+    /// "Lord God Almighty!" never shows as "Lord God Al / mighty!" and "adore Thee" never as "a / dore Thee"". Holy, Holy, Holy has four
+    /// words with a chord inside them, and each side of such a word reports its own frame, so the two must end on the same row. A line
+    /// on one row reads as whole segments and a wrapped line word by word, so each side is matched by how its text ends or starts.
+    func testChartLinesBreakBetweenWords() throws {
+        let words = [("Al", "mighty!"), ("Trini", "ty!"), ("a", "dore"), ("a", "round")]
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        // Lyrics only at the default size, where the iPad Pro 11 broke words, then the text sizes where they broke with chords; both orientations on an iPad.
+        let states: [(category: String, lyricsOnly: Bool, landscape: Bool)] = [
+            ("Large", true, false), ("AccessibilityL", false, false), ("AccessibilityXXXL", false, false), ("AccessibilityXXXL", true, false),
+        ] + (isPad ? [("Large", true, true), ("AccessibilityXXXL", false, true)] : [])
+        defer { XCUIDevice.shared.orientation = .portrait }
+        var wrapped = false
+        for state in states {
+            XCUIDevice.shared.orientation = state.landscape ? .landscapeLeft : .portrait
+            var found: Set<String> = []
+            // At the larger sizes the chart is paged, and a launch shows one page.
+            for page in 0...5 where found.count < words.count {
+                let app = XCUIApplication()
+                app.launchArguments = ["-plRoute", "song-holy", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14",
+                                       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(state.category)",
+                                       "-plState", "page=\(page)" + (state.lyricsOnly ? ",lyricsOnly=1" : "")]
+                app.launch()
+                XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 30), "the song did not open")
+                let texts = try chartTexts(app)
+                // A line on one row keeps the head of such a word inside a longer text, so a text that is only the head comes from a wrapped line.
+                wrapped = wrapped || texts.contains { text in words.contains { $0.0 == text.lyric } }
+                for (text, next) in zip(texts, texts.dropFirst()) {
+                    for (head, tail) in words where (text.lyric == head || text.lyric.hasSuffix(" \(head)")) && next.lyric.hasPrefix(tail) {
+                        found.insert(head + tail)
+                        XCTAssertEqual(text.bottom, next.bottom, accuracy: 1, "\(head) / \(tail) broke across rows at \(state)")
+                    }
+                }
+                app.terminate()
+            }
+            XCTAssertEqual(found, Set(words.map { $0.0 + $0.1 }), "the chart did not show all four words at \(state)")
+        }
+        XCTAssertTrue(wrapped, "no line with a chord inside a word needed a second row, so this run proved nothing")
+    }
+
+    /// Every chart text on the page in reading order: its lyric, without the chord it reads first, and where its text ends.
+    private func chartTexts(_ app: XCUIApplication) throws -> [(lyric: String, bottom: CGFloat)] {
+        var texts: [(lyric: String, bottom: CGFloat)] = []
+        func walk(_ element: XCUIElementSnapshot) {
+            if element.elementType == .staticText {
+                let lyric = element.label.replacingOccurrences(of: "^chord \\S+ ", with: "", options: .regularExpression)
+                texts.append((lyric.trimmingCharacters(in: .whitespaces), element.frame.maxY))
+            }
+            element.children.forEach(walk)
+        }
+        walk(try app.snapshot())
+        return texts
+    }
+
+    /// PRE-9 piece 2: "the click starts in one tap at the song's tempo". PLS-31 (captain): "I want a way to autohide the panel of metronome
+    /// where you configure the tempo / bpm. My goal is to not occupied much the song and lyrics", built as the approved plan A: the bar floats
+    /// over the chart, hides into the Click button 3 seconds after the count-in or the last touch on it, and a tap on that button brings it back.
+    func testClickStartsInOneTapAndItsBarHidesIntoTheClickButton() {
+        let app = launchGrace()
+        let pages = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page '")).firstMatch
+        let firstChord = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'chord '")).firstMatch
+        XCTAssertTrue(firstChord.waitForExistence(timeout: 5), "the chart did not show")
+        let fit = (pages: pages.exists ? pages.label : nil, line: firstChord.frame)
+
+        app.buttons["Click"].tap()
+        let stop = app.buttons["Stop click"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the metronome bar did not appear")
+        XCTAssertTrue(app.otherElements["72 beats per minute"].exists || app.staticTexts["72 beats per minute"].exists,
+                      "the click did not start at the song's 72 bpm")
+        XCTAssertTrue(app.buttons["Tap tempo"].exists)
+        XCTAssertTrue(app.buttons["Auto-scroll"].exists)
+        // The bar floats over the chart: the chart keeps its pages and its text size.
+        XCTAssertEqual(pages.exists ? pages.label : nil, fit.pages, "the chart's pages changed when the click started")
+        XCTAssertEqual(firstChord.frame, fit.line, "the chart moved or changed size when the click started")
+
+        // After the count-in and 3 seconds the bar hides by itself, and the Click button shows the tempo.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 12), "the bar did not hide by itself")
+        XCTAssertTrue(app.buttons["Click, 72"].exists, "the Click button did not show the tempo while the bar was hidden")
+        XCTAssertEqual(firstChord.frame, fit.line, "the chart moved when the bar hid")
+
+        // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again:
+        // three touches about 2 seconds apart keep it up longer than 3 seconds. The first touch comes as soon as the bar is
+        // back: with a second's wait before it, the test's own steps took it about 3 seconds past the tap and it raced the hiding.
+        app.buttons["Click, 72"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "a tap on the Click button did not bring the bar back")
+        for _ in 0..<3 {
+            app.buttons["Faster"].tap()
+            XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
+        }
+        // It hides again, and the Click button shows the tempo you now hear.
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 6), "the bar did not hide after the last touch")
+        XCTAssertTrue(app.buttons["Click, 75"].exists, "the Click button did not show the new tempo")
+
+        // With the bar back, its pause stops the click and the bar goes.
+        app.buttons["Click, 75"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        stop.tap()
+        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 5), "the Click button did not go back to its icon")
+        XCTAssertFalse(app.buttons["Tap tempo"].exists, "the metronome bar stayed after stopping the click")
+        app.terminate()
+    }
+
+    /// PLS-31 (captain), the drummer's half of the approved plan: while the click plays, the drummer's tempo panel folds into a strip of
+    /// the beat blocks, the tempo and stop by the same rule as the click's bar; a tap on the strip opens the full panel, and the full
+    /// panel shows when the click is stopped.
+    func testDrummerPanelFoldsIntoAStripWhileTheClickPlays() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14"]
+        app.launch()
+        let start = app.buttons["Start click"], stop = app.buttons["Stop click"], tap = app.buttons["Tap tempo"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+
+        start.tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the click did not start")
+        XCTAssertTrue(tap.exists, "the full panel did not stay while the click counted in")
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 12), "the panel did not fold by itself")
+        let strip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch
+        XCTAssertTrue(strip.exists, "no strip while the click plays")
+        XCTAssertEqual(strip.label, "Tempo panel, 72 beats per minute")
+        XCTAssertTrue(stop.isHittable, "the strip has no stop")
+        XCTAssertLessThanOrEqual(app.otherElements["drum-strip"].frame.height, 64, "the strip is taller than the plan's 64 points")
+
+        // A tap on the strip opens the full panel over the chart, whose buttons work, and it folds again 3 seconds later.
+        // Faster is pressed as soon as it shows, which proves the panel opened: a separate wait for the panel first took
+        // the test's own steps past the 3 seconds, and the tap landed on a folding panel.
+        strip.tap()
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(tap.exists, "a tap on the strip did not open the full panel")
+        XCTAssertTrue(tap.waitForNonExistence(timeout: 6), "the full panel did not fold again")
+        XCTAssertEqual(strip.label, "Tempo panel, 73 beats per minute", "the full panel's Faster did not change the tempo")
+
+        // Stopping from the strip brings back the full panel, so the tempo can be set before playing.
+        stop.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "the click did not stop")
+        XCTAssertTrue(tap.exists, "the full panel did not come back when the click stopped")
+        XCTAssertFalse(strip.exists, "the strip stayed after the click stopped")
+        app.terminate()
+    }
+}

@@ -1,18 +1,18 @@
 #!/bin/sh
 # Boots, shuts down and deletes the simulator a crewmate's task uses, so idle simulators never stay on the Mac.
 #
-#   task_simulator.sh up     [--task <id>] [--device <type>]   create JB-<id> <type> if missing, boot it, print its id
+#   task_simulator.sh up     [--task <id>] [--device <type>]   create PL-<id> <type> if missing, boot it, print its id
 #   task_simulator.sh down   [--task <id>] [--device <type>]   shut it down; the next up boots it again
 #   task_simulator.sh delete [--task <id>] [--device <type>]   shut it down and delete it, once the task is finished
-#   task_simulator.sh sweep                                    shut down every booted JB-<id> simulator no run is using
-#   task_simulator.sh list                                     list the JB-<id> simulators and their state
+#   task_simulator.sh sweep                                    shut down every booted PL-<id> simulator no run is using
+#   task_simulator.sh list                                     list the PL-<id> simulators and their state
 #
 # --task defaults to the id in this working copy's branch (fm/task-<id>). --device is a device type name as
-# `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". JB_SIM_RUNTIME overrides the runtime (default iOS 27.0).
-# Only JB-<8 hex digits> simulators are touched, so JB-gate, the stock simulators and other names stay as they are.
+# `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PL_SIM_RUNTIME overrides the runtime (default iOS 27.0).
+# Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
 # In a no-mistakes gate run, whose agents work in a run worktree on no branch, up, down and delete act on the run's own
-# simulator, JB-run <run id> <type>, and in a run worktree up first deletes the JB-run simulators of runs that have finished.
+# simulator, PL-run <run id> <type>, and in a run worktree up first deletes the PL-run simulators of runs that have finished.
 # There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
 # task's app mid-test.
 # A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
@@ -22,7 +22,7 @@ set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-runtime=${JB_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
+runtime=${PL_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
 
 # The run id when this working copy is a gate run's worktree, <gate home>/worktrees/<repository id>/<run id>, or when the gate's
 # agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
@@ -64,8 +64,8 @@ read_list() {
 }
 
 # Prints the id of the simulator named exactly $1 in $list, or nothing when there is none. A line reads
-# "    <name> (<id>) (<state>)", and one name can begin another ("JB-<id> iPad Pro 11-inch (M4)" and
-# "JB-<id> iPad Pro 11-inch (M4) (16GB)"), so the name before the id is compared whole.
+# "    <name> (<id>) (<state>)", and one name can begin another ("PL-<id> iPad Pro 11-inch (M4)" and
+# "PL-<id> iPad Pro 11-inch (M4) (16GB)"), so the name before the id is compared whole.
 udid_named() {
   printf '%s\n' "$list" | awk -v n="    $1" '
     match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) && substr($0, 1, RSTART - 1) == n {
@@ -135,12 +135,12 @@ device_type_id() {
     match($0, / \([^ ()]+\)$/) && substr($0, 1, RSTART - 1) == n { print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
-# Deletes the simulators of gate runs that have finished: a JB-run <run id> simulator whose run worktree is gone from
+# Deletes the simulators of gate runs that have finished: a PL-run <run id> simulator whose run worktree is gone from
 # every repository's folder of this gate, <gate home>/worktrees/*/<run id>, and that no build or test run is using.
 # Another run's simulator stays while that run lasts, also when the run is of another clone's gate on this Mac.
 prune_finished_runs() {
   printf '%s\n' "$list" | awk '
-    /^    JB-run [^ ]+ / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
+    /^    PL-run [^ ]+ / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
       split($0, words, " "); print words[2], substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r run old; do
     [ "$run" != "$gate_run" ] || continue
     for dir in "$(dirname "$(dirname "$root")")"/*/"$run"; do
@@ -203,7 +203,7 @@ cmd_delete() {
 
 cmd_sweep() {
   read_list
-  printf '%s\n' "$list" | grep -E '^    JB-[0-9a-f]{8} .*\(Booted\)' | while read -r line; do
+  printf '%s\n' "$list" | grep -E '^    PL-[0-9a-f]{8} .*\(Booted\)' | while read -r line; do
     udid=$(printf '%s\n' "$line" | sed 's/.*(\([0-9A-F-]*\)) (Booted).*/\1/')
     shut_down "$udid" && echo "shut down $udid" >&2 || true
   done
@@ -211,7 +211,7 @@ cmd_sweep() {
 
 cmd_list() {
   read_list
-  printf '%s\n' "$list" | grep -E '^    JB-' || true
+  printf '%s\n' "$list" | grep -E '^    PL-' || true
 }
 
 [ $# -gt 0 ] || usage
@@ -235,13 +235,13 @@ done
 
 if [ -n "$gate_run" ]; then
   if [ -n "$task_given" ] || [ "$cmd" = sweep ]; then
-    echo "refused in gate run $gate_run: a gate run's agent uses only its run's own simulator, JB-run $gate_run <device>." >&2
-    echo "JB-<task id> simulators belong to crewmates' tasks, and an install, a test or a shutdown there ends their app mid-test." >&2
+    echo "refused in gate run $gate_run: a gate run's agent uses only its run's own simulator, PL-run $gate_run <device>." >&2
+    echo "PL-<task id> simulators belong to crewmates' tasks, and an install, a test or a shutdown there ends their app mid-test." >&2
     echo "Run task_simulator.sh up, down or delete without --task (add --device \"<type>\" for another device)." >&2
     exit 2
   fi
   if [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
-    name="JB-run $gate_run $device"
+    name="PL-run $gate_run $device"
   fi
 elif [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
   if [ -z "$task" ]; then
@@ -251,7 +251,7 @@ elif [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
     echo "pass --task <8-character id>: this working copy's branch is not fm/task-<id>" >&2
     exit 2
   fi
-  name="JB-$task $device"
+  name="PL-$task $device"
 fi
 
 case $cmd in

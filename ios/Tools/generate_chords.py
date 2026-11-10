@@ -2,7 +2,7 @@
 """Turns chords-db's guitar.json (MIT, @tombatossals/chords-db) into the compact ChordShapes.json the app bundles.
 
 Usage: python3 ios/Tools/generate_chords.py path/to/guitar.json path/to/LICENSE
-Writes ios/Jubal/ChordDiagrams/ChordShapes.json and chords-db-LICENSE.txt.
+Writes ios/PraiseLineup/ChordDiagrams/ChordShapes.json and chords-db-LICENSE.txt.
 Frets are kept as chords-db gives them: relative to baseFret (1 = the base fret), 0 open, -1 muted.
 """
 import json, os, sys
@@ -22,7 +22,7 @@ for dbkey, name in keys.items():
         suffixes[chord["suffix"]] = positions
     out["keys"][name] = suffixes
 here = os.path.dirname(os.path.abspath(__file__))
-dest = os.path.join(here, "..", "Jubal", "ChordDiagrams")
+dest = os.path.join(here, "..", "PraiseLineup", "ChordDiagrams")
 os.makedirs(dest, exist_ok=True)
 with open(os.path.join(dest, "ChordShapes.json"), "w", encoding="utf-8") as f:
     json.dump(out, f, separators=(",", ":"), ensure_ascii=False)

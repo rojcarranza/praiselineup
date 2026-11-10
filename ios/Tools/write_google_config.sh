@@ -7,5 +7,5 @@ out=Config/Google.local.xcconfig
 umask 077
 id=$(infisical secrets get GOOGLE_IOS_CLIENT_ID --projectId 4629619f-7f76-42b5-b5e7-b1d139449c3d --env dev --plain --silent)
 [ -n "$id" ] || { echo "GOOGLE_IOS_CLIENT_ID is empty in Infisical" >&2; exit 1; }
-printf 'JB_GOOGLE_CLIENT_ID = %s\n' "$id" > "$out"
+printf 'PL_GOOGLE_CLIENT_ID = %s\n' "$id" > "$out"
 echo "Wrote $out"

@@ -1,0 +1,194 @@
+import XCTest
+import PencilKit
+@testable import PraiseLineup
+
+/// Shared setup for the sync test classes: a scratch directory, the ids the canned server answers use, the canned server
+/// answers, and the helpers that sign a phone in against them. The test classes are `SyncTests`, `SyncSaveTests` and `SyncDrawingTests`.
+@MainActor
+class SyncTestCase: XCTestCase {
+    var dir: URL!
+    let me = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6"
+    let other = "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"
+    let church = "E880D9ED-9385-4F35-9923-A58B20F4C554"
+    let team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
+    let song = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03"
+    let sunday = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
+    let lineupSong = "913C3D93-A2A2-43B3-A868-71696569F56C"
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-sync-\(UUID().uuidString)", isDirectory: true)
+        SyncStub.reset()
+    }
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+
+    // MARK: Canned answers
+
+    var songJSON: String {
+        #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(song)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","updatedAt":"2026-10-30T10:55:55Z","copyright":"Public domain","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"{title: Holy}\n[D]Holy","title":"Holy","archived":false}"#
+    }
+    func sundayJSON(published: Bool = true) -> String {
+        #"{"notes":"https:\/\/x.org","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(other)","roleName":"Keys"}],"teamID":"\#(team)","id":"\#(sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"Pray first",\#(published ? #""publishedAt":"2026-10-30T10:56:00Z","# : "")"songs":[{"notes":"","tempo":80,"songID":"\#(song)","id":"\#(lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}]}"#
+    }
+    func changesJSON(ready: [(String, Bool)] = []) -> String {
+        let marks = ready.map { #"{"lineupSongID":"\#(lineupSong)","userID":"\#($0.0)","ready":\#($0.1),"updatedAt":"2026-10-30T10:55:56Z"}"# }.joined(separator: ",")
+        return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sundayJSON())],"readyMarks":[\#(marks)],"songs":[\#(songJSON)]}"#
+    }
+
+    func stubChurch(role: String = "church_admin", changes: String? = nil) {
+        let user = #"{"ageConfirmed16":true,"displayName":"Anna Probe","id":"\#(me)"}"#
+        SyncStub.routes = [
+            "POST auth/test": { _ in (200, #"{"user":\#(user),"token":"tok"}"#) },
+            "GET churches": { _ in (200, #"[{"name":"Probe Church","id":"\#(self.church)","role":"\#(role)","country":"NL"}]"#) },
+            "GET churches/\(church)/members": { _ in (200, #"[{"teamIDs":["\#(self.team)"],"role":"\#(role)","displayName":"Anna Probe","userID":"\#(self.me)"},{"teamIDs":["\#(self.team)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(self.other)"}]"#) },
+            "GET churches/\(church)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)","\#(self.other)"],"id":"\#(self.team)"}]"#) },
+            "GET churches/\(church)/invites": { _ in (200, "[]") },
+            "POST churches/\(church)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "GET me": { _ in (200, user) },
+            "GET starter-songs": { _ in (200, "[]") },
+            "GET churches/\(church)/changes": { _ in (200, changes ?? self.changesJSON()) },
+            "GET churches/\(church)/teams/\(team)/posts": { _ in (200, "[]") },
+            "GET blocks": { _ in (200, "[]") },
+        ]
+    }
+
+    func signedIn(role: String = "church_admin", changes: String? = nil) async -> (ChurchStore, AccountModel, SyncEngine) {
+        stubChurch(role: role, changes: changes)
+        return await device(at: dir)
+    }
+
+    /// One more phone of the same person, against the routes as they stand.
+    func device(at directory: URL) async -> (ChurchStore, AccountModel, SyncEngine) {
+        let store = ChurchStore(directory: directory)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SyncStub.self]
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        await account.signInForTest(id: "anna", name: "Anna Probe")
+        let engine = SyncEngine(store: store, account: account)
+        return (store, account, engine)
+    }
+
+    let maya = "5E1B7A3C-0000-4000-8000-0000000000A1"
+
+    let sam = "5E1B7A3C-0000-4000-8000-0000000000A2"
+
+    func changesWithPeople() -> String {
+        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"personID":"\#(maya)","personName":"Maya Keys","roleName":"Keys"},{"userID":"\#(other)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[]}"#
+        let people = #"[{"id":"\#(maya)","displayName":"Maya Keys","updatedAt":"2026-10-30T10:55:56Z"},{"id":"\#(sam)","displayName":"Sam Drums","updatedAt":"2026-10-30T10:55:56Z"}]"#
+        return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[],"people":\#(people)}"#
+    }
+
+    func requests(_ engineStep: () async -> Void) async -> [String] {
+        SyncStub.log.removeAll()
+        await engineStep()
+        return SyncStub.log.map(\.key)
+    }
+
+    /// Runs the foreground loop until it has asked for changes `rounds` times, and returns how many of those rounds were full.
+    func loop(_ engine: SyncEngine, rounds: Int) async -> (changes: Int, fulls: Int) {
+        engine.interval = .milliseconds(1)
+        SyncStub.log.removeAll()
+        let loop = Task { await engine.run() }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while SyncStub.log.filter({ $0.key == "GET churches/\(church)/changes" }).count < rounds, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        loop.cancel()
+        await loop.value
+        let keys = SyncStub.log.map(\.key)
+        return (keys.filter { $0 == "GET churches/\(church)/changes" }.count, keys.filter { $0 == "GET blocks" }.count)
+    }
+
+    /// A server that keeps one new Sunday: it makes a church song for each save and answers `/changes` with the lineup it last saved.
+    /// `duringSave` runs on the main actor while the given numbered lineup save is on its way, before the server answers it.
+    func stubNewSunday(duringSave: [Int: @MainActor () -> Void] = [:]) -> (sunday: String, saves: () -> [[String]]) {
+        let newSunday = "AAAAAAAA-0000-4000-8000-000000000001"
+        nonisolated(unsafe) var created = 0
+        nonisolated(unsafe) var saves: [[String]] = []
+        let answer = { [team] (songs: [String]) -> String in
+            let rows = songs.enumerated().map { i, id in
+                #"{"notes":"","tempo":72,"songID":"\#(id)","id":"CCCCCCCC-0000-4000-8000-00000000000\#(i)","links":[],"key":"G","arrangement":[],"position":\#(i),"timeSignature":"3\/4"}"#
+            }.joined(separator: ",")
+            return #"{"roles":[],"scriptNote":"","serviceAt":"2036-11-08T09:00:00Z","title":"","notes":"","id":"\#(newSunday)","teamID":"\#(team)","songs":[\#(rows)]}"#
+        }
+        SyncStub.routes["POST churches/\(church)/sundays"] = { _ in (200, answer([])) }
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(newSunday)"] = { _ in (200, answer(saves.last ?? [])) }
+        SyncStub.routes["POST churches/\(church)/songs"] = { body in
+            created += 1
+            return (200, storedSong(from: body, id: "BBBBBBBB-0000-4000-8000-00000000000\(created)"))
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(newSunday)/songs"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            let songs = (json["songs"] as! [[String: Any]]).map { $0["songID"] as! String }
+            saves.append(songs)
+            if let edit = duringSave[saves.count] { DispatchQueue.main.sync { MainActor.assumeIsolated { edit() } } }
+            return (200, answer(songs))
+        }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(answer(saves.last ?? []))],"readyMarks":[],"songs":[]}"#)
+        }
+        return (newSunday, { saves })
+    }
+
+}
+
+/// The server's answer to a song's save, in the live server's shape: the body it was sent, stored under its own id.
+func storedSong(from body: Data, id: String, version: Int = 1) -> String {
+    var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+    json["id"] = id
+    json["version"] = version
+    json["starter"] = false
+    json["archived"] = false
+    json["publisher"] = json["publisher"] ?? ""
+    return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+}
+
+/// The server's answer to a Sunday's save, in the live server's shape: the body it was sent, stored under its own id.
+func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String {
+    var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+    json["id"] = id
+    json["teamID"] = teamID ?? json["teamID"]
+    json["title"] = ""
+    json["songs"] = [Any]()
+    json["roles"] = [Any]()
+    json["clientID"] = nil
+    return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+}
+
+/// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
+final class SyncStub: URLProtocol, @unchecked Sendable {
+    struct Call { var key: String; var query: String?; var body: Data; var appVersion: String? = nil }
+    nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
+    nonisolated(unsafe) static var log: [Call] = []
+    nonisolated(unsafe) static var offline = false
+    /// Requests the server handles once while the phone never gets the answer, as when the app's timeout ends the request.
+    nonisolated(unsafe) static var lostAnswers: Set<String> = []
+    static func reset() { routes = [:]; log = []; offline = false; lostAnswers = [] }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        var body = request.httpBody ?? Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; body.append(buffer, count: n) }
+            stream.close()
+        }
+        let key = "\(request.httpMethod ?? "GET") \(request.url!.path.dropFirst())"
+        if Self.offline {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        Self.log.append(Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version")))
+        let (status, text) = Self.routes[key]?(body) ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        if Self.lostAnswers.remove(key) != nil {
+            client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+            return
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(text.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
