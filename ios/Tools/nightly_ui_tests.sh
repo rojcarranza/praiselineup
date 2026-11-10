@@ -107,6 +107,9 @@ finish() {
   fi
 }
 cleanup() {
+  # A signal from here on (the total limit firing late, launchd stopping the job, a second Ctrl-C) no longer ends the run: the stop
+  # trap's exit inside this exit trap would skip the rest and leave the clones, checkouts and lock behind (issue #180). The status stays.
+  trap : HUP INT TERM
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
   finish
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
@@ -118,8 +121,9 @@ cleanup() {
 limit_pid=
 commit=unknown
 trap cleanup EXIT
-# The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs.
-( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}"; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
+# The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs. The timer acts
+# only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
+( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
 # A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
 # the signal, and that stage's xcodebuild is stopped with it, so the summary says what happened and nothing runs on after the night.
@@ -197,13 +201,14 @@ killtree() {
   kill "$1" 2> /dev/null
 }
 # bounded <log> <command...>: runs it with its output in the log, stopped after $limit seconds; its status is in status_of_last.
+# killtree stops the watchdog's sleep before its shell, so the watchdog acts only when its sleep ran out, as the total limit's timer.
 bounded() {
   logfile=$1
   shift
   "$@" > "$logfile" 2>&1 &
   xpid=$!
   running=$logfile
-  ( sleep "$limit"; echo "stopped after $limit seconds" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
+  ( sleep "$limit" || exit 0; echo "stopped after $limit seconds" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
   wd=$!
   wait "$xpid"
   status_of_last=$?
