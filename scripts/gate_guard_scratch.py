@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Scratch repositories and helpers the gate guard tests share.
 
-These are the setup, environment, and base test class used across test-gate-guard.py
-and test_gate_guard_head.py, along with the constants and utility functions they need.
+These are the setup, environment, and base test classes used across test-gate-guard.py,
+test_gate_guard_head.py and test_gate_guard_files.py, along with the constants and utility
+functions they need. HookCalls feeds the Claude hook a PreToolUse call as Claude Code would.
 """
 
+import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -101,3 +104,34 @@ class Scratch(unittest.TestCase):
         git(cwd, "checkout", "-q", BRANCH, env=env)
         write(os.path.join(cwd, "README.md"), "branch\n")
         git(cwd, "commit", "-qam", "branch", env=env)
+
+
+class HookCalls(Scratch):
+    """Calls to the hook in .claude/settings.json, fed Claude Code's PreToolUse JSON on stdin."""
+
+    def setUp(self):
+        super().setUp()
+        self.elsewhere = make_repo(os.path.join(self.scratch, "elsewhere"), self.env)
+
+    def hook(self, command, marker=True, cwd=None, tool="Bash"):
+        cwd = cwd or self.run_dir
+        event = {"tool_name": tool, "tool_input": {"command": command}, "cwd": cwd,
+                 "hook_event_name": "PreToolUse"}
+        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
+                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
+
+    def assertRefused(self, command, **kwargs):
+        result = self.hook(command, **kwargs)
+        self.assertEqual(result.returncode, 2, "allowed: %r" % command)
+        self.assertIn(REFUSED_BY_HOOK, result.stderr)
+
+    def assertAllowed(self, command, **kwargs):
+        result = self.hook(command, **kwargs)
+        self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
+
+    def file_tool(self, tool, tool_input, marker=True, cwd=None):
+        """A Write/Edit/MultiEdit/NotebookEdit PreToolUse call, whose tool_input carries the path."""
+        cwd = cwd or self.run_dir
+        event = {"tool_name": tool, "tool_input": tool_input, "cwd": cwd, "hook_event_name": "PreToolUse"}
+        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
+                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)

@@ -30,57 +30,26 @@ The guards under test:
                                      in the run worktree out of the gate's commits
 
 Shared helpers are in scripts/gate_guard_scratch.py. Reference-transaction tests for HEAD
-are in scripts/test_gate_guard_head.py.
+are in scripts/test_gate_guard_head.py, and the tests of writes to the gate's hook files in
+scripts/test_gate_guard_files.py.
 
 Everything runs in scratch repositories; nothing here reaches GitHub or the real gate,
 and the only processes it starts and stops are sleeps of its own.
 Run with: python3 scripts/test-gate-guard.py
 """
 
-import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 
 from gate_guard_scratch import (
-    Scratch, clean_env, git, write, make_repo, REPO, HOOK, GIT_HOOKS, INSTALL,
-    BRANCH, GATE_ID, RUN_ID, REFUSED_BY_HOOK
+    HookCalls, Scratch, clean_env, git, write, make_repo, REPO, GIT_HOOKS, INSTALL,
+    BRANCH, GATE_ID, RUN_ID
 )
+from test_gate_guard_files import GateFileWrites  # noqa: F401 for test discovery
 from test_gate_guard_head import RebasedRunWorktree, StackedOnTheChange  # noqa: F401 for test discovery
-
-
-class HookCalls(Scratch):
-    """Calls to the hook in .claude/settings.json, fed Claude Code's PreToolUse JSON on stdin."""
-
-    def setUp(self):
-        super().setUp()
-        self.elsewhere = make_repo(os.path.join(self.scratch, "elsewhere"), self.env)
-
-    def hook(self, command, marker=True, cwd=None, tool="Bash"):
-        cwd = cwd or self.run_dir
-        event = {"tool_name": tool, "tool_input": {"command": command}, "cwd": cwd,
-                 "hook_event_name": "PreToolUse"}
-        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
-                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
-
-    def assertRefused(self, command, **kwargs):
-        result = self.hook(command, **kwargs)
-        self.assertEqual(result.returncode, 2, "allowed: %r" % command)
-        self.assertIn(REFUSED_BY_HOOK, result.stderr)
-
-    def assertAllowed(self, command, **kwargs):
-        result = self.hook(command, **kwargs)
-        self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
-
-    def file_tool(self, tool, tool_input, marker=True, cwd=None):
-        """A Write/Edit/MultiEdit/NotebookEdit PreToolUse call, whose tool_input carries the path."""
-        cwd = cwd or self.run_dir
-        event = {"tool_name": tool, "tool_input": tool_input, "cwd": cwd, "hook_event_name": "PreToolUse"}
-        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
-                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
 
 
 class ClaudeHook(HookCalls):
@@ -376,224 +345,6 @@ class ClaudeHook(HookCalls):
                            marker=False, cwd=self.elsewhere)
         self.assertAllowed("pkill -f xcodebuild", marker=False, cwd=self.elsewhere)
         self.assertAllowed("git push origin HEAD", tool="Read")
-
-
-class GateFileWrites(HookCalls):
-    """The hook's refusal to disable the gate's hooks by writing the hook files or config.worktree.
-
-    Why: a check of these guards found that gate-agent-guard.py refused git commands that turn the
-    hooks off, but not a plain file write that empties the gate's reference-transaction hook or appends
-    [core] hooksPath=/dev/null to the run worktree's config.worktree. Either turns .githooks/reference-
-    transaction off, so a later checkout of a branch stacked on the change moved HEAD onto it. The hooks
-    folder is shared, so an overwritten hook stays off for every later run. .claude/settings.json matched
-    only Bash, so Claude's Write and Edit tools were not checked at all.
-    """
-
-    def setUp(self):
-        super().setUp()
-        self.ref_hook = os.path.join(self.hooks, "reference-transaction")
-        self.cfgwt = git(self.run_dir, "rev-parse", "--path-format=absolute", "--git-path",
-                         "config.worktree", env=self.env).stdout.strip()
-        # Where git rev-parse finds them, as a gate agent would reach them without a literal path.
-        self.ref_sub = '"$(git rev-parse --git-path hooks)/reference-transaction"'
-        self.cfgwt_sub = '"$(git rev-parse --git-path config.worktree)"'
-
-    def test_refuses_writing_the_gates_hook_files(self):
-        off = '#!/bin/sh\\nexit 0\\n'
-        for command in [
-            # A redirection, by the real rev-parse path and by a literal one.
-            "printf '%s' > %s" % (off, self.ref_sub),
-            "printf '%s' > %s" % (off, self.ref_hook),
-            "echo bad > `git rev-parse --git-path hooks`/pre-push",
-            # A cd (or pushd) prefix must not disable the rev-parse backstop: the agent is still in a
-            # gate run, so the write to its hooks folder is refused however the folder is reached.
-            "cd /tmp && echo bad > `git rev-parse --git-path hooks`/pre-push",
-            "pushd /tmp >/dev/null && echo bad > `git rev-parse --git-path hooks`/reference-transaction",
-            # cp, mv, tee, dd and install over a hook.
-            "printf '%s' > /tmp/ok && cp /tmp/ok %s" % (off, self.ref_hook),
-            "printf '%s' > /tmp/ok && mv /tmp/ok %s/pre-commit" % (off, self.hooks),
-            "printf '%s' | tee %s >/dev/null" % (off, self.ref_hook),
-            "printf '%s' | dd of=%s 2>/dev/null" % (off, self.ref_hook),
-            "install -m 755 /dev/null %s" % self.ref_hook,
-            # cp, install, ln and sed -i whose destination is the hooks folder or config.worktree
-            # named by command substitution ($(...)) or backticks, quoted or not. Tokenizing cannot
-            # split such a path out, so RAW_GITPATH_WRITE has to keep cp, install, ln and sed in its
-            # command list. Dropping them from that regex reopens this write: a gate agent could then
-            # overwrite a hook with `cp evil $(git rev-parse --git-path hooks)/pre-push`.
-            'cp /tmp/ok "$(git rev-parse --git-path hooks)/pre-push"',
-            "cp /tmp/ok `git rev-parse --git-path hooks`/pre-push",
-            'install -m 755 /tmp/ok "$(git rev-parse --git-path hooks)/pre-commit"',
-            "install -m 755 /tmp/ok `git rev-parse --git-path hooks`/pre-commit",
-            'ln -sf /dev/null "$(git rev-parse --git-path hooks)/pre-push"',
-            "ln -sf /dev/null `git rev-parse --git-path hooks`/pre-push",
-            "sed -i '' 's/.*/exit 0/' `git rev-parse --git-path hooks`/pre-push",
-            'cp /tmp/ok "$(git rev-parse --git-path config.worktree)"',
-            # sed's -i counts in a cluster of flags too: only RAW_GITPATH_WRITE sees a backtick target.
-            "sed -Ei '' 's/.*/exit 0/' `git rev-parse --git-path hooks`/pre-push",
-            # cp, install, ln with -t/--target-directory option to write to hooks folder.
-            "cp /tmp/ok -t %s" % self.hooks,
-            "cp /tmp/ok --target-directory %s" % self.hooks,
-            "cp /tmp/ok --target-directory=%s" % self.hooks,
-            "install /tmp/ok -t %s" % self.hooks,
-            "install /tmp/ok --target-directory=%s" % self.hooks,
-            "ln -s /dev/null -t %s" % self.hooks,
-            "ln -s /dev/null --target-directory=%s" % self.hooks,
-            # Combined short options ending in t like -pt, -Dt, -sft with target directory
-            "cp -pt %s /tmp/src" % self.hooks,
-            "cp -vpt %s /tmp/src" % self.hooks,
-            "install -Dt %s /tmp/src" % self.hooks,
-            "ln -sft %s /tmp/src" % self.hooks,
-            # -tVALUE form where target directory is attached to -t
-            "cp /tmp/ok -t%s" % self.hooks,
-            "install /tmp/ok -t%s" % self.hooks,
-            "ln -s /dev/null -t%s" % self.hooks,
-            # sed -i and perl -i edit a hook in place; truncate and : > empty it; rm deletes it; chmod -x.
-            "sed -i '' 's/.*/exit 0/' %s" % self.ref_hook,
-            "perl -i -pe 's/.*/exit 0/' %s" % self.ref_hook,
-            "truncate -s 0 %s" % self.ref_hook,
-            ": > %s" % self.ref_hook,
-            "rm -f %s" % self.ref_hook,
-            "chmod -x %s" % self.ref_hook,
-            "ln -sf /dev/null %s/pre-push" % self.hooks,
-            # Inline code that writes the hook: a literal path and a path passed as an argument.
-            "python3 -c \"open('%s','w').write('x')\"" % self.ref_hook,
-            "node -e 'require(\"fs\").writeFileSync(process.argv[1],\"x\")' %s" % self.ref_sub,
-            # Behind a wrapper, and in a heredoc fed to a shell.
-            "env printf '%s' > %s" % (off, self.ref_hook),
-            "cat > %s <<'EOF'\nexit 0\nEOF" % self.ref_hook,
-            # Deleting a folder that contains the hooks folder, or writing a path nested inside it,
-            # disables the hooks just as overwriting a hook file does.
-            "rm -rf %s" % os.path.dirname(self.hooks),
-            "echo x > %s/subdir/pre-push" % self.hooks,
-        ]:
-            with self.subTest(command=command):
-                self.assertRefused(command)
-
-    def test_refuses_editing_the_run_worktree_config(self):
-        line = '[core]\\n\\thooksPath = /dev/null\\n'
-        for command in [
-            "printf '%s' >> %s" % (line, self.cfgwt_sub),
-            "printf '%s' >> %s" % (line, self.cfgwt),
-            "cp %s /tmp/c && printf '%s' >> /tmp/c && cp /tmp/c %s" % (self.cfgwt, line, self.cfgwt),
-            "sed -i '' '$a\\\\\thooksPath = /dev/null' %s" % self.cfgwt,
-            "python3 -c \"open('%s','a').write('%s')\"" % (self.cfgwt, line),
-        ]:
-            with self.subTest(command=command):
-                self.assertRefused(command)
-
-    def test_refuses_interpreter_code_that_names_a_hook_or_config(self):
-        # Why: a check of these guards found that inline code was refused only when it used a write
-        # primitive from a fixed list, which left out perl's and ruby's open(F, ">file"): the command
-        # below that names $ARGV[0] was allowed in a gate run, and it overwrites the hook it is given.
-        # Code was also read only from the value of -c or -e, so perl -p -e, perl -lne, python -I -c
-        # and node -p hid it, and code fed to an interpreter on a heredoc was not read at all.
-        for command in [
-            # perl's open in a write mode: two-argument, three-argument, and without parentheses.
-            """perl -e 'open(F,">%s");print F "exit 0"'""" % self.ref_hook,
-            """perl -e 'open(F,">".$ARGV[0]);print F "exit 0"' %s""" % self.ref_sub,
-            """perl -e 'open(my $fh, ">", "%s") or die; print $fh "exit 0"'""" % self.ref_hook,
-            """perl -e 'open F, ">>%s"; print F "exit 0"'""" % self.ref_hook,
-            # A hook's name joined to a folder the code only learns as it runs, with a write.
-            """perl -e 'open(F, ">$ENV{H}/pre-push"); print F "exit 0"'""",
-            # ruby's open and File.new in a write mode.
-            """ruby -e 'open(ARGV[0], "w") { |f| f.write("exit 0") }' %s""" % self.ref_sub,
-            """ruby -e 'File.new("%s", "w").write("exit 0")'""" % self.ref_hook,
-            # Code after a flag that takes no value, in a cluster of flags, or joined to -e.
-            """perl -p -e 'open(F,">%s")' /dev/null""" % self.ref_hook,
-            """ruby -p -e 'File.write("%s", "exit 0")' /dev/null""" % self.ref_hook,
-            """node -p 'require("fs").writeFileSync("%s","x")'""" % self.ref_hook,
-            """perl -lne 'open(F,">%s");print F "exit 0"' /dev/null""" % self.ref_hook,
-            "python3 -I -c \"open('%s','w').write('x')\"" % self.ref_hook,
-            """perl -e'open(F,">%s");print F "exit 0"'""" % self.ref_hook,
-            # Deleting a hook with a primitive no list named.
-            """perl -e 'unlink "%s"'""" % self.ref_hook,
-            "python3 -c \"import pathlib; pathlib.Path('%s').unlink()\"" % self.ref_hook,
-            # Code fed to the interpreter on a heredoc.
-            "perl <<'PL'\nopen(F, \">%s\"); print F \"exit 0\";\nPL" % self.ref_hook,
-            "python3 - <<'PY'\nopen('%s', 'w').write('x')\nPY" % self.ref_hook,
-            # A heredoc that builds the path as it runs, as inline code may: from git, with separate
-            # arguments, or from the environment.
-            "python3 - <<'PY'\nimport subprocess\nh = subprocess.check_output(['git', 'rev-parse', '--git-path', "
-            "'hooks']).decode().strip()\nopen(h + '/post-checkout', 'w').write('exit 0')\nPY",
-            "python3 - <<'PY'\nimport os\nopen(os.path.join(os.environ['H'], 'pre-push'), 'w').write('')\nPY",
-            # config.worktree, by its path and by asking git for it.
-            """perl -e 'open(F, ">>", "%s"); print F "[core]\\n\\thooksPath = /dev/null\\n"'""" % self.cfgwt,
-            """ruby -e 'File.open(`git rev-parse --git-path config.worktree`.strip, "a") { |f| f << "x" }'""",
-        ]:
-            with self.subTest(command=command):
-                self.assertRefused(command)
-
-    def test_refuses_the_file_tools_on_a_hook_or_config(self):
-        for tool, tool_input in [
-            ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
-            ("Write", {"file_path": os.path.join(self.hooks, "pre-commit"), "content": "exit 0\n"}),
-            ("Edit", {"file_path": self.ref_hook, "old_string": "exit 1", "new_string": "exit 0"}),
-            ("Edit", {"file_path": self.cfgwt, "old_string": "", "new_string": "[core]\n\thooksPath = /dev/null\n"}),
-            ("MultiEdit", {"file_path": self.ref_hook, "edits": [{"old_string": "1", "new_string": "0"}]}),
-            ("NotebookEdit", {"notebook_path": self.ref_hook, "new_source": "exit 0"}),
-        ]:
-            with self.subTest(tool=tool, path=tool_input.get("file_path") or tool_input.get("notebook_path")):
-                result = self.file_tool(tool, tool_input)
-                self.assertEqual(result.returncode, 2, "allowed: %s %r" % (tool, tool_input))
-                self.assertIn(REFUSED_BY_HOOK, result.stderr)
-
-    def test_allows_reading_the_hooks_and_writing_elsewhere(self):
-        for command in [
-            "cat %s >/dev/null" % self.ref_hook,
-            "grep -n exit %s" % self.ref_hook,
-            "%s/pre-push origin url </dev/null; echo $?" % self.hooks,
-            "git config core.hooksPath",
-            "echo note > notes.txt",
-            "printf 'log\\n' > /tmp/build.log",
-            "rm -rf DerivedData build",
-            # sed and cp that only read a hook are not writes: sed without -i prints to stdout, and
-            # cp with the hook as its source (not its destination) copies it out unchanged.
-            "sed -n '1p' %s" % self.ref_hook,
-            "sed 's/exit/EXIT/' %s" % self.ref_hook,
-            "cp %s /tmp/hook-backup" % self.ref_hook,
-            'sed -n 1p "$(git rev-parse --git-path hooks)/pre-push"',
-            # Interpreter code that writes elsewhere, or names a folder above the hooks folder.
-            """perl -e 'open(F, ">", "/tmp/out.txt"); print F "x"'""",
-            """ruby -e 'File.write("notes.txt", "x")'""",
-            "python3 -c \"import os; print(os.listdir('%s'))\"" % self.scratch,
-            # A heredoc script that writes the project's own files.
-            "python3 - <<'PY'\nopen('notes.txt', 'w').write('x')\nPY",
-            # The project's own hook sources in the working tree are not the gate's installed hooks.
-            "echo x >> .githooks/pre-commit",
-            "sed -i '' 's/a/b/' .githooks/reference-transaction",
-            # cp, install, ln with -t/--target-directory to non-protected directories are allowed.
-            "cp /tmp/ok -t /tmp",
-            "cp /tmp/ok --target-directory=/tmp",
-            "install /tmp/ok -t /tmp",
-            "ln -s /dev/null -t /tmp",
-            # Combined short options ending in t with non-protected targets are allowed
-            "cp -pt /tmp /tmp/src",
-            "cp -vpt /tmp /tmp/src",
-            "install -Dt /tmp /tmp/src",
-            "ln -sft /tmp /tmp/src",
-            # -tVALUE form with non-protected targets are allowed
-            "cp /tmp/ok -t/tmp",
-            "install /tmp/ok -t/tmp",
-            "ln -s /dev/null -t/tmp",
-            # A sibling of the hooks folder (shares its parent) is neither the folder, nested inside it,
-            # nor a folder above it, so removing it is allowed.
-            "rm -rf %s" % os.path.join(os.path.dirname(self.hooks), "sibling"),
-        ]:
-            with self.subTest(command=command):
-                self.assertAllowed(command)
-        for tool, tool_input in [
-            ("Write", {"file_path": os.path.join(self.run_dir, "README.md"), "content": "x"}),
-            ("Edit", {"file_path": os.path.join(self.run_dir, ".githooks", "pre-commit"),
-                      "old_string": "a", "new_string": "b"}),
-        ]:
-            with self.subTest(tool=tool):
-                self.assertEqual(self.file_tool(tool, tool_input).returncode, 0)
-
-    def test_allows_writing_a_scratch_repositorys_own_hooks(self):
-        # A gate agent's own throwaway repository is not the gate's, so writing its hooks is fine.
-        self.assertAllowed("printf 'exit 0\\n' > %s/.git/hooks/pre-commit" % self.elsewhere, cwd=self.elsewhere)
-        # Outside a gate run nothing is refused: a crewmate edits .githooks in their own clone.
-        self.assertAllowed("echo x > %s/.git/hooks/pre-push" % self.elsewhere, marker=False, cwd=self.elsewhere)
 
 
 def detached(cwd):
