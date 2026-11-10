@@ -425,7 +425,7 @@ Screen numbers are stable, because the app's code and tests refer to them. New s
 
 ### 7.1 Design principles
 
-- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10). The green system stays for Jubal. Until a logo is drawn, the name shows as text in the app's title type (assumption 16).
+- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10). The green system stays for Jubal. The app shows the Jubal lockup (logo and reversed logo, app icon in light, dark and tinted versions; PLS-214).
 - **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup. Jubal keeps these; only the first and fourth tab names now follow the group (7.2).
 - **Three audiences, one app.** The words follow the group (7.7). Faith words appear only inside a church group; a Just me player or a band never reads them.
 - **The whole song at a glance.** Song screens fit the whole song on one screen where possible, in one or two columns, because hands are busy on instruments.
@@ -848,7 +848,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 13. A key change in the library is personal. In a setlist the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
 14. Column choice, fit, text size and notes visibility are personal and remembered per song. Light or dark is chosen per device, so a phone can be light while the stage iPad is dark.
 15. The smallest text size Fit may use is 14 points by default, adjustable in Settings. It needs checking on a music stand at the owner's church.
-16. The green design system stays. Until a logo is drawn, the name shows as text in the app's title type.
+16. The green design system stays. The app shows the Jubal lockup (logo and reversed logo, app icon in light, dark and tinted versions; PLS-214).
 17. Church groups keep every church feature: CCLI, SongSelect import, prayer requests and This Sunday.
 18. Group songs never count toward the 30 free songs, and joining any group stays free.
 19. The 16-or-older check applies to starting or joining any group. Just me asks nothing, because nothing leaves the device.
