@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, IconButton, SearchField, ListGroup, SongRow, ListRow, Sheet, Badge, GroupChips, GroupTag, FreeSongsMeter, Icon } = window.JubalDesignSystem_3c8864;
+const { NavBar, IconButton, SearchField, ListGroup, SongRow, ListRow, Sheet, Badge, GroupChips, GroupTag, FreeSongsMeter, Icon } = window.PraiseLineupDesignSystem_3c8864;
 const KIND = { mine: 'Mine', band: 'The Wanderers', church: 'Riverside', starter: 'Starter' };
 function LibraryScreen({ go }) {
   const PE = window.PE, M = PE.mode();

@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Badge, Icon } = window.JubalDesignSystem_3c8864;
+const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Badge, Icon } = window.PraiseLineupDesignSystem_3c8864;
 function SundayScreen({ go, ready, offline, announce, myRoles, nextMine, leader, me, back }) {
   const songs = window.PE.songs;
   const mine = songs.filter(s => ready[s.id]).length;
@@ -29,7 +29,7 @@ function SundayScreen({ go, ready, offline, announce, myRoles, nextMine, leader,
           </div>}
           <Button size="lg" icon="play" full onClick={() => { window.PE.stageSet = null; go('stage'); }}>Start stage mode</Button>
         </Card>
-        <ListGroup inset={false} header="Setlist · 5 songs">
+        <ListGroup inset={false} header="Lineup · 5 songs">
           {songs.map((s, i) => <SongRow key={s.id} index={i + 1} title={s.title} artist={s.artist} keyName={pePart() === 'Drums' ? String(s.bpm) : s.key} time={s.time} tempo={pePart() === 'Drums' ? null : s.bpm} artist={pePart() === 'Drums' ? s.feel : s.artist} ready={!!ready[s.id]} onClick={() => go('song', s.id)} />)}
         </ListGroup>
         <Card variant="tint" padding={16} style={{ display: 'flex', gap: 12 }}>

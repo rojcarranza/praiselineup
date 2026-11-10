@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, SegmentedControl, Card, BeatLights, Stepper, Button, IconButton, Icon, TempoPanel } = window.JubalDesignSystem_3c8864;
+const { NavBar, SegmentedControl, Card, BeatLights, Stepper, Button, IconButton, Icon, TempoPanel } = window.PraiseLineupDesignSystem_3c8864;
 function Metronome() {
   const PE = window.PE;
   const [mode, setMode] = React.useState('Lineup');

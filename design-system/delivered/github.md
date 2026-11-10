@@ -1,4 +1,4 @@
-repo: rojcarranza/jubal
+repo: rojcarranza/praiselineup
 branch: main
 path: design-system/delivered
 
@@ -6,10 +6,9 @@ path: design-system/delivered
 date: 2026-11-10T05:26:20Z
 
 ### Updated in this project
-- Renamed Play Skillfully to Jubal; lyre mark, lockups and app icons from the uploaded logo set
-- Display face is now Newsreader Medium (Bricolage Grotesque retired); static font files
-- Welcome verse is Genesis 4:21
-- Same tokens and 35 components as the delivered system
+- Renamed Play Skillfully to Praise Lineup; new setlist-and-note mark, lockups and app icons
+- Display face is Newsreader Medium; tokens from tokens.json; 76 icons copied in
+- Tagline "Make a joyful noise." (Psalm 100:1); "lineup" replaces "setlist" in UI copy
 
 ## Screen map
 | Screen (PRD 7.3) | Project file | Repo files |

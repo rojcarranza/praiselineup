@@ -1,6 +1,6 @@
-# Jubal iOS UI kit
+# Praise Lineup iOS UI kit
 
-Carried over from the Play Skillfully design system (direction B) in https://github.com/rojcarranza/jubal (`design-system/delivered/ui_kits/ios/`, brief in `docs/DESIGN-BRIEF.md`), renamed to Jubal: lyre lockup, Newsreader display titles, Genesis 4:21 on Welcome. Use the **Who is using it** switch (Just me / Band / Church / Band + church) in the left panel; **1 Welcome** walks the first run.
+Carried over from the Play Skillfully design system (direction B) in https://github.com/rojcarranza/praiselineup (`design-system/delivered/ui_kits/ios/`, brief in `docs/DESIGN-BRIEF.md`), renamed to Praise Lineup: setlist-and-note mark, Newsreader display titles, faith language inside church groups only. Use the **Who is using it** switch (Just me / Band / Church / Band + church) in the left panel; **1 Welcome** walks the first run.
 
 ## Screens by PRD number
 - Drawn: 1, 2, 3, 4 (valid, expired, already in), 5 (band, church), 6, 9 (sets, after the break, last song of the last set), 10 (Add to chooser, free count), 11, 15–17, 18, 20, 21, 22 (not signed in, groups, Plus), 24, 25, 26, 27, 31, 32 (Just me, two groups), 33 (only-leader state in the component), 34 (sheet states in the component).

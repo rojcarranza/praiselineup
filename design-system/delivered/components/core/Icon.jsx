@@ -1,6 +1,6 @@
 import React from 'react';
 import { iconData } from './iconData.js';
-// The 77 icons of the Jubal export (assets/icons/), inlined so no network is needed. SF Symbols stand-ins: Lucide + the Tabler metronome.
+// The 77 icons of the Praise Lineup export (assets/icons/), inlined so no network is needed. SF Symbols stand-ins: Lucide + the Tabler metronome.
 export function Icon({ name, size = 20, color = 'currentColor', label, style }) {
   const svg = iconData[name];
   return (

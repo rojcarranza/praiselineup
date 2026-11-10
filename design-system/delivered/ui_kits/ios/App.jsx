@@ -1,5 +1,5 @@
 (() => {
-const { TabBar } = window.JubalDesignSystem_3c8864;
+const { TabBar } = window.PraiseLineupDesignSystem_3c8864;
 const tabsFor = M => [{ id: 'sunday', label: M.tab, icon: M.tabIcon }, { id: 'library', label: 'Library', icon: 'library-big' }, { id: 'tools', label: 'Tools', icon: 'audio-lines' }, { id: 'team', label: M.tab4, icon: M.groups.length === 1 ? 'users' : 'users-round', badge: M.groups.length ? 2 : undefined }];
 function usePraiseState(viewAs, scheduled) {
   const PE = window.PE;
