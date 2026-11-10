@@ -28,8 +28,9 @@ gate's hooks folder) or the run worktree's config.worktree:
   - a command xargs runs that writes such a path it reads from a pipe, here-string, heredoc or list
     file (echo <hook> | xargs rm -f, xargs rm < <list>, xargs -a <list>), a shell's $1 or "$@" included;
   - a shell -c script that writes such a path it is given as a positional parameter (sh -c 'rm "$1"' _
-    <hook>), and a write through a variable a while-read or for loop or an assignment sets to one
-    (while read f; do rm "$f"; done <<< <hook>), which gate_variables.py reads;
+    <hook>), and a write through a variable a while-read or for loop, an assignment or an array sets to one
+    (while read f; do rm "$f"; done <<< <hook>, a=(<hook>), mapfile), or through a positional parameter
+    that set --, a function's call or sh -s gives one (f() { rm "$1"; }; f <hook>), which gate_variables.py reads;
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, sed -n, awk, running them) and writing anywhere else stay allowed,
 and outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
@@ -790,10 +791,14 @@ def positional(words):
             script, params = words[i + 1], words[i + 2:]
             rest = params[1:]
             script = re.sub(r"\bfor\s+([A-Za-z_][A-Za-z0-9_]*)\s*[;\n]?\s*(?=do\b)", r'for \1 in "$@"; ', script)
-            script = re.sub(r'"\$(?:@|\{@\})"', lambda m: " ".join(shlex.quote(p) for p in rest), script)
-            script = re.sub(r"\$(?:[@*]|\{[@*]\})", lambda m: " ".join(rest), script)
-            script = re.sub(r"(?<![\\$])\$(?:\{(\d+)\}|(\d))", lambda m: (
-                params[int(m.group(1) or m.group(2))] if int(m.group(1) or m.group(2)) < len(params) else ""), script)
+            # A parameter it is not given stays, so a set -- in the script can give it (gate_variables.py).
+            script = re.sub(r'"\$(?:@|\{@\})"', lambda m: " ".join(shlex.quote(p) for p in rest) or m.group(0), script)
+            script = re.sub(r"\$(?:[@*]|\{[@*]\})", lambda m: " ".join(rest) or m.group(0), script)
+
+            def numbered(match):
+                n = int(match.group(1) or match.group(2))
+                return params[n] if n < len(params) else match.group(0)
+            script = re.sub(r"(?<![\\$])\$(?:\{(\d+)\}|(\d))", numbered, script)
             return words[:i + 1] + [script] + params
     return words
 

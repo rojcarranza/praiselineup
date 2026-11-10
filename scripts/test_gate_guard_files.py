@@ -320,6 +320,39 @@ class GateFileWrites(HookCalls):
             with self.subTest(command=command):
                 self.assertRefused(command)
 
+    def test_refuses_a_function_set_array_or_sh_s_writing_a_hook_its_arguments_hold(self):
+        # Why: a check of these guards, once they followed a shell -c script's $1 and a loop's variable, found
+        # that f() { rm -f "$1"; }; f <hook>, set -- <hook>; rm -f "$1", a=(<hook>); rm -f "${a[0]}", mapfile -t
+        # a <<< <hook>; rm -f "${a[0]}" and echo 'rm -f "$1"' | sh -s <hook> each still deleted a gate hook in a
+        # gate run: the guard followed no function's arguments, set --, array or script a shell reads with -s.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            # A function's arguments, however it is defined, and a variable its body sets from them.
+            'f() { rm -f "$1"; }; f %s' % pre_push,
+            "function f { echo 'exit 0' > \"$1\"; }; f %s" % pre_push,
+            'wipe() { rm -f "$@"; }; wipe %s' % pre_push,
+            'f() { local x="$1"; chmod -x "$x"; }; f %s' % pre_push,
+            'f() { rm -f "$1"; }; for x in %s/pre-*; do f "$x"; done' % self.hooks,
+            # set -- and set, after a shift too, and a set -- inside a shell -c script.
+            'set -- %s; rm -f "$1"' % pre_push,
+            'set -- a %s; shift; rm -f "$1"' % pre_push,
+            "set -- %s; echo '[core] hooksPath = /dev/null' >> \"$@\"" % self.cfgwt,
+            "sh -c 'set -- \"$0\"; rm -f \"$1\"' %s" % pre_push,
+            # An array set with ( ), from a wildcard or a command's output, and one mapfile or readarray fills.
+            'a=(%s); rm -f "${a[0]}"' % pre_push,
+            'a=(%s/pre-*); rm -f "${a[@]}"' % self.hooks,
+            'a=($(find %s -name pre-push)); rm -f "${a[@]}"' % self.hooks,
+            'declare -a a=(%s); truncate -s 0 "${a[0]}"' % self.cfgwt,
+            'mapfile -t a <<< %s; rm -f "${a[0]}"' % pre_push,
+            'find %s -name pre-push | { readarray -t a; rm -f "${a[@]}"; }' % self.hooks,
+            # A script a shell reads from a pipe, a here-string or a heredoc with -s, given the hook as its $1.
+            "echo 'rm -f \"$1\"' | sh -s %s" % pre_push,
+            "bash -s %s <<< 'rm -f \"$1\"'" % pre_push,
+            "sh -s -- %s <<'EOF'\nrm -f \"$1\"\nEOF" % pre_push,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
     def test_refuses_the_file_tools_on_a_hook_or_config(self):
         for tool, tool_input in [
             ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
@@ -437,6 +470,24 @@ class GateFileWrites(HookCalls):
             "while read -r line; do echo \"$line\"; done < %s" % os.path.join(self.scratch, "hook-list"),
             "{ cat %s; }" % pre_push,
             "if ! grep -q exit %s; then rm -f build/stale.o; fi" % pre_push,
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_allows_functions_arrays_and_sh_s_that_read_the_hooks_or_write_elsewhere(self):
+        # A function, set --, array or sh -s script given a gate hook that only reads it, or given other files
+        # that it writes, stays allowed.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            'f() { cat "$1"; }; f %s' % pre_push,
+            'set -- %s; cat "$1"' % pre_push,
+            'mapfile -t a <<< %s; cat "${a[@]}"' % pre_push,
+            'a=(%s/pre-*); grep -n exit "${a[@]}"' % self.hooks,
+            "echo 'cat \"$1\"' | sh -s %s" % pre_push,
+            'f() { rm -rf "$1"; }; f build',
+            'a=(build DerivedData); rm -rf "${a[@]}"',
+            'set -euo pipefail; set -- build; rm -rf "$1"',
+            "echo 'rm -rf \"$1\"' | bash -s build",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
