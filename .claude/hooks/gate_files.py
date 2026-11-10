@@ -147,14 +147,16 @@ def _candidate_targets(argv):
     if name not in WRITER_COMMANDS and not inplace:
         return []
 
-    # sed/gsed: only a writer if it has -i flag
+    # sed/gsed: only a writer if it has -i flag (short or long form)
     if name in {"sed", "gsed"}:
-        has_i_flag = any(INPLACE_FLAG.match(w) for w in argv[1:])
+        has_i_flag = any(
+            w == "--in-place" or w.startswith("--in-place") or (not w.startswith("--") and INPLACE_FLAG.match(w))
+            for w in argv[1:])
         if not has_i_flag:
             return []
 
     # Commands where only the last non-option argument is the write destination
-    dest_only_commands = {"cp", "mv", "install", "ln"}
+    dest_only_commands = {"cp", "install", "ln"}
     if name in dest_only_commands:
         targets = []
         for word in argv[1:]:
@@ -162,6 +164,14 @@ def _candidate_targets(argv):
                 targets.append(word)
         # Return only the last non-option word (the destination)
         return targets[-1:] if targets else []
+
+    # For mv, both sources (deleted) and destination are write targets
+    if name == "mv":
+        targets = []
+        for word in argv[1:]:
+            if not word.startswith("-"):
+                targets.append(word)
+        return targets
 
     # For all other writer commands, take all non-option arguments as targets
     targets = []
