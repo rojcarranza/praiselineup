@@ -423,6 +423,15 @@ class GateFileWrites(HookCalls):
             "install /tmp/ok --target-directory=%s" % self.hooks,
             "ln -s /dev/null -t %s" % self.hooks,
             "ln -s /dev/null --target-directory=%s" % self.hooks,
+            # Combined short options ending in t like -pt, -Dt, -sft with target directory
+            "cp -pt %s /tmp/src" % self.hooks,
+            "cp -vpt %s /tmp/src" % self.hooks,
+            "install -Dt %s /tmp/src" % self.hooks,
+            "ln -sft %s /tmp/src" % self.hooks,
+            # -tVALUE form where target directory is attached to -t
+            "cp /tmp/ok -t%s" % self.hooks,
+            "install /tmp/ok -t%s" % self.hooks,
+            "ln -s /dev/null -t%s" % self.hooks,
             # sed -i and perl -i edit a hook in place; truncate and : > empty it; rm deletes it; chmod -x.
             "sed -i '' 's/.*/exit 0/' %s" % self.ref_hook,
             "perl -i -pe 's/.*/exit 0/' %s" % self.ref_hook,
@@ -489,6 +498,15 @@ class GateFileWrites(HookCalls):
             "cp /tmp/ok --target-directory=/tmp",
             "install /tmp/ok -t /tmp",
             "ln -s /dev/null -t /tmp",
+            # Combined short options ending in t with non-protected targets are allowed
+            "cp -pt /tmp /tmp/src",
+            "cp -vpt /tmp /tmp/src",
+            "install -Dt /tmp /tmp/src",
+            "ln -sft /tmp /tmp/src",
+            # -tVALUE form with non-protected targets are allowed
+            "cp /tmp/ok -t/tmp",
+            "install /tmp/ok -t/tmp",
+            "ln -s /dev/null -t/tmp",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)

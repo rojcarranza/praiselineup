@@ -174,6 +174,27 @@ def _candidate_targets(argv):
                 # --target-directory=<value>
                 target_opt_values.append(word.split("=", 1)[1])
                 i += 1
+            elif word.startswith("-t") and not word.startswith("--") and len(word) > 2:
+                # -tVALUE form where value is attached, like -t/hooks
+                target_opt_values.append(word[2:])
+                i += 1
+            elif word.startswith("-") and not word.startswith("--") and "t" in word:
+                # Check for -t in short option clusters: -pt, -Dt, -sft, -vpt, etc.
+                t_index = word.rfind("t")  # Find the last 't' in the option cluster
+                if t_index > 0 and t_index == len(word) - 1:
+                    # 't' is the last character: -pt, -Dt, -sft
+                    # Target is the next argument
+                    if i + 1 < len(argv):
+                        target_opt_values.append(argv[i + 1])
+                        i += 2
+                    else:
+                        i += 1
+                elif t_index > 0 and t_index < len(word) - 1:
+                    # 't' is in the middle with something after: -pt/hooks, -t/hooks
+                    target_opt_values.append(word[t_index + 1:])
+                    i += 1
+                else:
+                    i += 1
             elif not word.startswith("-"):
                 positional.append(word)
                 i += 1
