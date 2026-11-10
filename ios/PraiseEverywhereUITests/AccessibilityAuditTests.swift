@@ -202,7 +202,8 @@ final class AccessibilityAuditTests: UITestCase {
         func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
             app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         }
-        struct Page { let name, route: String; let extra: [String]; let open: (XCUIApplication) -> XCUIElement; let rows: [String]; var scrolls = false }
+        // `rises`: a sheet that opens part way and is read at its full height (see below).
+        struct Page { let name, route: String; let extra: [String]; let open: (XCUIApplication) -> XCUIElement; let rows: [String]; var scrolls = false; var rises = false }
         let pages = [
             // `-peDesignSystem 1` lists the Design system row, at the foot of the page.
             Page(name: "settings", route: "settings", extra: ["-peDesignSystem", "1"], open: { row($0, "Smallest text size") },
@@ -212,7 +213,7 @@ final class AccessibilityAuditTests: UITestCase {
                 XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")
                 app.buttons["Add song"].tap()
                 return row(app, "Type ChordPro")
-            }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"], scrolls: true),
+            }, rows: ["Paste chords and lyrics", "Type ChordPro", "Import song files", "Choose from Photos", "Combine songs"], scrolls: true, rises: true),
             // Ruth Jansen in a church and a band (`groups=2`), leaving the band.
             Page(name: "leave", route: "team", extra: ["-peState", "groups=2"], open: { app in
                 let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
@@ -248,6 +249,10 @@ final class AccessibilityAuditTests: UITestCase {
                 XCTAssertTrue(page.open(app).waitForExistence(timeout: 10), "\(page.name) did not open")
                 // A sheet's rows are read once it has risen.
                 Thread.sleep(forTimeInterval: 1)
+                // A sheet that opens part way cuts its lowest row at its edge: on the iPad, Add song showed only the tops of the camera
+                // caption's letters, and the contrast check failed that cut text (PLS-167). Raised to its full height, as a person drags
+                // it, the sheet shows every row whole, and the check reads them all.
+                if page.rises, let last = page.rows.last { _ = scrollAboveTabBar(row(app, last), in: app) }
                 try XCTContext.runActivity(named: "Read the row tiles on \(page.name) in \(mode) mode") { _ in
                     if dark {
                         let findings = try audit(app, route: "\(page.name) in dark mode", types: .contrast)
@@ -264,7 +269,8 @@ final class AccessibilityAuditTests: UITestCase {
                             if let shots { try picture.pngRepresentation.write(to: shots.appendingPathComponent("tiles-\(page.name)-\(mode)-\(pictures).png")) }
                             // A tile under a bar is blurred by the bar's glass, and one outside the page's column of tiles, as on a page dimmed
                             // behind a sheet or in the iPad's sidebar, is not this page's: the page's tiles stand in line with the one beside this row.
-                            let clear = clearOfBars(in: app)
+                            // A raised sheet covers the bars of the page behind it, so no bar blurs its tiles.
+                            let clear = page.rises ? 0...app.frame.maxY : clearOfBars(in: app)
                             let read = try RowTileReading.tiles(on: picture, of: app).filter { clear.contains($0.frame.minY) && clear.contains($0.frame.maxY) }
                             let column = read.first { abs($0.frame.midY - element.frame.midY) <= 8 }?.frame.minX
                             tiles = read.filter { tile in column.map { abs(tile.frame.minX - $0) <= 4 } ?? false }

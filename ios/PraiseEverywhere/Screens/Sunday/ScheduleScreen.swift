@@ -58,7 +58,10 @@ struct ScheduleList: View {
                 let openIDs = opened ?? Set(services.first.map { [$0.id] } ?? [])
                 ForEach(monthGroups(services), id: \.id) { group in
                     VStack(alignment: .leading, spacing: PESpace.s3) {
+                        // The month keeps 14 points above its first date, 8 more than the dates keep between them. At 6, an open date's
+                        // card shadow reached into the heading, and on the iPad the audit's contrast check failed it in any colour (PLS-167).
                         Text(group.title).peText(.overline, color: PEColor.textSecondary).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+                            .padding(.bottom, PESpace.s4)
                         ForEach(group.services) { service in
                             let toggle = { withAnimation(PEMotion.easeOutFast) { var ids = openIDs; if !ids.insert(service.id).inserted { ids.remove(service.id) }; opened = ids } }
                             if openIDs.contains(service.id) {
