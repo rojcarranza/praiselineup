@@ -5,11 +5,9 @@ These are the setup, environment, and base test class used across test-gate-guar
 and test_gate_guard_head.py, along with the constants and utility functions they need.
 """
 
-import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 

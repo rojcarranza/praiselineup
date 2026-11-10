@@ -8,7 +8,7 @@ HEAD must still be able to go back to any commit it really held.
 
 import os
 import unittest
-from gate_guard_scratch import Scratch, clean_env, git, write
+from gate_guard_scratch import BRANCH, RUN_ID, Scratch, clean_env, git, write
 
 
 class RebasedRunWorktree(Scratch):
@@ -26,7 +26,6 @@ class RebasedRunWorktree(Scratch):
         super().setUp()
         # As the gate does it, with no agent marker: main moves on after the change is
         # submitted, and the rebase step replays the change onto main with HEAD detached.
-        from gate_guard_scratch import BRANCH, RUN_ID
         run = self.run_dir
         git(run, "checkout", "-q", "-b", "main-tip", env=self.env)
         write(os.path.join(run, "other.txt"), "main moves on\n")
@@ -117,7 +116,6 @@ class StackedOnTheChange(Scratch):
 
     def setUp(self):
         super().setUp()
-        from gate_guard_scratch import BRANCH, RUN_ID
         # As crewmates' pushes leave them, with no agent marker: the change on this branch,
         # another task's branch built on it, and a branch beside it off the same base.
         pushes = self.pushes = self.run_dir
@@ -168,7 +166,6 @@ class StackedOnTheChange(Scratch):
                              env=self.env).stdout, "")
 
     def test_refuses_checking_out_a_branch_stacked_on_the_change(self):
-        from gate_guard_scratch import BRANCH
         for args in [("checkout", "-q", "fm/task-stacked"), ("switch", "-q", "fm/task-stacked")]:
             with self.subTest(args=args):
                 self.assertStaysOnTheChange(self.as_agent(*args))
@@ -191,7 +188,6 @@ class StackedOnTheChange(Scratch):
                 self.assertEqual(back.returncode, 0, back.stderr)
 
     def test_lets_a_gate_agent_check_out_branches_that_add_nothing(self):
-        from gate_guard_scratch import BRANCH
         # A branch beside the change, a branch at the change, and a new one at HEAD stay open to look around.
         for args in [("checkout", "-q", "fm/task-beside"), ("checkout", "-q", BRANCH), ("checkout", "-q", "-b", "try"),
                      ("checkout", "-q", "--detach", self.reviewed)]:
@@ -205,7 +201,6 @@ class StackedOnTheChange(Scratch):
         """When main has moved, the gate rebases the change onto it in the run worktree, so HEAD's
         reflog also holds that main commit, which most branches are built on. A review of this
         guard found it then refused every such branch, though none adds to the change."""
-        from gate_guard_scratch import BRANCH
         # main moves on and another task branches off it, as crewmates' pushes leave them.
         git(self.pushes, "checkout", "-qb", "main", self.base, env=self.env)
         main = self.commit(self.pushes, "setlist.txt", "Sunday\n", "feat(setlist): name the service")
@@ -241,7 +236,6 @@ class StackedOnTheChange(Scratch):
         git update-ref worktrees/<run id>/HEAD <commit>, run from a worktree of the agent's own, the
         kind the refusals suggest for looking at another commit. The hook read only that worktree's
         HEAD, so nothing there was stacked on anything it had held."""
-        from gate_guard_scratch import RUN_ID
         run_id = os.path.basename(self.run_dir)
         peek = os.path.join(self.scratch, "peek")
         made = self.as_agent("worktree", "add", "-q", "--detach", peek, self.beside)
@@ -256,7 +250,6 @@ class StackedOnTheChange(Scratch):
                 self.assertIn("A worktree's HEAD moves only from inside that worktree", result.stderr)
                 self.assertEqual(self.current_head(), self.reviewed)
         # The same through the branch the run worktree has checked out, stepping to an unrelated commit first.
-        from gate_guard_scratch import BRANCH
         attach = self.as_agent("checkout", "-q", BRANCH)
         self.assertEqual(attach.returncode, 0, attach.stderr)
         for later in (self.beside, self.stacked):
