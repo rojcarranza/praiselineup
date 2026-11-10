@@ -16,8 +16,9 @@ and pkill -f xcodebuild, and the unit tests of three other gate runs on this Mac
 ended with exit 143.
 
 The guards under test:
-  .claude/hooks/gate-agent-guard.py  refuses the agent's commit and push commands, and its
-                                     commands that stop processes it did not start
+  .claude/hooks/gate-agent-guard.py  refuses the agent's commit and push commands, its git commands
+                                     with the gate's hooks turned off, and its commands that stop
+                                     processes it did not start
   .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
@@ -316,6 +317,32 @@ class ClaudeHook(HookCalls):
             with self.subTest(command=command):
                 self.assertAllowed(command)
         self.assertAllowed("git reflog expire --expire=now --all", cwd=self.elsewhere)
+
+    def test_refuses_moving_head_with_the_gates_hooks_turned_off(self):
+        """Why: a check of these guards ran git -c core.hooksPath=/dev/null checkout -q fm/task-stacked
+        in a run worktree, and HEAD moved onto another task's branch built on the change. With the
+        hooks turned off .githooks/reference-transaction never runs, so only this hook can refuse it.
+        Config on git's command line wins over the run worktree's own, which names the gate's hooks."""
+        included = os.path.join(self.scratch, "no-hooks.gitconfig")
+        write(included, "[core]\n\thooksPath = /dev/null\n")
+        for command in [
+            "git -c core.hooksPath=/dev/null checkout -q fm/task-stacked",
+            "git -c core.hooksPath=/dev/null switch -q fm/task-stacked",
+            "git -c core.hooksPath=/dev/null reset -q --hard fm/task-stacked",
+            "NO_HOOKS=/dev/null git --config-env=core.hooksPath=NO_HOOKS checkout -q --detach fm/task-stacked",
+            "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git switch -q fm/task-stacked",
+            "git -c include.path=%s reset -q --hard fm/task-stacked" % included,
+            'cd "$T" && git -c core.hooksPath=/dev/null checkout -q fm/task-stacked',
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        # With the hooks on, the gate's hooks say where HEAD may go. A read with them off changes no ref,
+        # and a scratch repository of the agent's own is its own.
+        for command in ["git checkout -q --detach HEAD~1 && git checkout -q -", "git switch -q --detach HEAD",
+                        "git reset -q --hard HEAD", "git -c core.hooksPath=/dev/null log -1 --oneline"]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        self.assertAllowed("git -c core.hooksPath=/dev/null checkout -q -b try", cwd=self.elsewhere)
 
     def test_reads_aliases_from_git_config(self):
         git(self.run_dir, "config", "alias.ship", "push origin HEAD", env=self.env)
