@@ -36,9 +36,9 @@ agent's own parent stay allowed. It lets the gate's conflict resolver finish a
 merge or rebase, and a scratch repository of the agent's own (git init, commit,
 config) runs as before; a rebase the agent would start itself is refused,
 including the gate CI step's when the branch conflicts (the person who pushed it
-brings it up to date instead). It reads through shell keywords (if, then, elif, else, while, until, do, {, !), wrappers
-(env, nice, xargs), every command a find runs with -exec, sh -c scripts with their
-positional parameters put in, heredocs, git aliases, inline code and loops. A quoted
+brings it up to date instead). It reads through shell keywords (if, then, elif, else, while, until, do, {, !, function),
+wrappers (env, nice, xargs), every command a find runs with -exec, sh -c and sh -s scripts with their positional
+parameters put in, function bodies, heredocs, git aliases, inline code, loops and arrays. A quoted
 or escaped ;, such as the \\; that ends find's -exec, is a word, not the end of a
 command. Outside a gate run it allows everything.
 
@@ -438,7 +438,7 @@ def strip_wrappers(argv):
     keyword that starts a command, as do in for f in a; do rm "$f"; done, is dropped too.
     """
     while argv and (argv[0] in gate_variables.SHELL_KEYWORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0])):
-        argv = argv[1:]
+        argv = argv[2 if argv[0] == "function" else 1:]  # function f { rm "$1"; } runs rm
     if argv and os.path.basename(argv[0]) in WRAPPERS:
         for i, word in enumerate(argv[1:], 1):
             name = command_name(word)
@@ -521,8 +521,8 @@ def shell_script(args):
     while i < len(args):
         if args[i] in SHELL_OPTIONS_WITH_VALUE:
             i += 2
-        elif args[i].startswith(("-", "+")):
-            i += 1
+        elif args[i].startswith(("-", "+")):  # sh -s reads its script from stdin, its words after -s are $1 ...
+            i = len(args) if re.match(r"^-[a-zA-Z]*s", args[i]) else i + 1
         else:
             return ""
     return None
