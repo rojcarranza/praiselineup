@@ -1003,13 +1003,13 @@
         }
       }
     },
-    "Allow the microphone for Play Skillfully in Settings to tune.": {
+    "Allow the microphone for Jubal in Settings to tune.": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sta de microfoon toe voor Play Skillfully in Instellingen om te stemmen."
+            "value": "Sta de microfoon toe voor Jubal in Instellingen om te stemmen."
           }
         }
       }
@@ -1113,12 +1113,12 @@
         }
       }
     },
-    "Apple Music is off for Play Skillfully. Turn it on in Settings to play %@ here.": {
+    "Apple Music is off for Jubal. Turn it on in Settings to play %@ here.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Music staat uit voor Play Skillfully. Zet het aan in Instellingen om %@ hier af te spelen."
+            "value": "Apple Music staat uit voor Jubal. Zet het aan in Instellingen om %@ hier af te spelen."
           }
         }
       }
@@ -1730,12 +1730,12 @@
         }
       }
     },
-    "Connect Spotify in Settings to play it inside Play Skillfully, with the chart on screen.": {
+    "Connect Spotify in Settings to play it inside Jubal, with the chart on screen.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppel Spotify in Instellingen om het in Play Skillfully af te spelen, met het akkoordenblad in beeld."
+            "value": "Koppel Spotify in Instellingen om het in Jubal af te spelen, met het akkoordenblad in beeld."
           }
         }
       }
@@ -2607,12 +2607,12 @@
         }
       }
     },
-    "Join %@ on Play Skillfully.": {
+    "Join %@ on Jubal.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sluit je aan bij %@ op Play Skillfully."
+            "value": "Sluit je aan bij %@ op Jubal."
           }
         }
       }
@@ -3712,12 +3712,12 @@
         }
       }
     },
-    "Opens Play Skillfully in stage mode with This Sunday's songs, or your setlist.": {
+    "Opens Jubal in stage mode with This Sunday's songs, or your setlist.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opent Play Skillfully in podiummodus met de nummers van deze zondag, of je setlist."
+            "value": "Opent Jubal in podiummodus met de nummers van deze zondag, of je setlist."
           }
         }
       }
@@ -4020,23 +4020,23 @@
         }
       }
     },
-    "Play Skillfully": {
+    "Jubal": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play Skillfully"
+            "value": "Jubal"
           }
         }
       }
     },
-    "Play Skillfully Plus": {
+    "Jubal Plus": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play Skillfully Plus"
+            "value": "Jubal Plus"
           }
         }
       }
@@ -4134,24 +4134,24 @@
         }
       }
     },
-    "Plays the recording of the song you practise from your own Apple Music subscription, with the chart on screen. Apple keeps your account; nothing about it is sent to Play Skillfully.": {
+    "Plays the recording of the song you practise from your own Apple Music subscription, with the chart on screen. Apple keeps your account; nothing about it is sent to Jubal.": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speelt de opname van het nummer dat je oefent af vanuit je eigen Apple Music-abonnement, met het akkoordenblad in beeld. Apple beheert je account; er wordt niets over verstuurd naar Play Skillfully."
+            "value": "Speelt de opname van het nummer dat je oefent af vanuit je eigen Apple Music-abonnement, met het akkoordenblad in beeld. Apple beheert je account; er wordt niets over verstuurd naar Jubal."
           }
         }
       }
     },
-    "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to Play Skillfully.": {
+    "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to Jubal.": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speelt de opname van het nummer dat je oefent af vanuit je eigen Spotify Premium, met het akkoordenblad in beeld. Je inlog blijft op dit apparaat; er wordt niets over verstuurd naar Play Skillfully."
+            "value": "Speelt de opname van het nummer dat je oefent af vanuit je eigen Spotify Premium, met het akkoordenblad in beeld. Je inlog blijft op dit apparaat; er wordt niets over verstuurd naar Jubal."
           }
         }
       }
@@ -6018,13 +6018,13 @@
         }
       }
     },
-    "This removes you, your posts and your notes from the server, and clears this device. %@ songs and setlists stay with the %@. Your Google account lists Play Skillfully until you remove it there.": {
+    "This removes you, your posts and your notes from the server, and clears this device. %@ songs and setlists stay with the %@. Your Google account lists Jubal until you remove it there.": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dit verwijdert jou, je berichten en je notities van de server en wist dit apparaat. De nummers en setlists van %@ blijven bij het %@. Je Google-account toont Play Skillfully totdat je het daar verwijdert."
+            "value": "Dit verwijdert jou, je berichten en je notities van de server en wist dit apparaat. De nummers en setlists van %@ blijven bij het %@. Je Google-account toont Jubal totdat je het daar verwijdert."
           }
         }
       }

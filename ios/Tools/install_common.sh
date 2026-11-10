@@ -348,7 +348,7 @@ install_and_open() {
 	if launch; then
 		launched=yes
 	elif locked; then
-		say "$name is locked. Unlock it and Praise Everywhere opens; I wait a minute for that."
+		say "$name is locked. Unlock it and Jubal opens; I wait a minute for that."
 		tries=0
 		while [ "$tries" -lt 20 ] && locked; do
 			sleep 3
@@ -359,10 +359,10 @@ install_and_open() {
 			tries=$((tries + 1))
 		done
 	fi
-	[ "$launched" = yes ] || fail "Praise Everywhere is on $name now but did not open. Unlock the $thing and tap Praise Everywhere on its home screen." \
+	[ "$launched" = yes ] || fail "Jubal is on $name now but did not open. Unlock the $thing and tap Jubal on its home screen." \
 		"If the $thing says Untrusted Developer, open Settings > General > VPN & Device Management, tap your developer account and trust it." \
 		"What the Mac said: $(mac_said "$work/launch-$udid.log")"
-	say "Praise Everywhere is open on $name."
+	say "Jubal is open on $name."
 }
 
 install_app() {

@@ -41,7 +41,7 @@ struct ThisSundayView: View {
         VStack(alignment: .leading, spacing: 6) {
             header
             if snapshot == nil || past {
-                Text("Open Play Skillfully to see what you play next.")
+                Text("Open Jubal to see what you play next.")
                     .font(.footnote).foregroundStyle(.secondary)
             } else if songs.isEmpty {
                 Text(snapshot?.isPractice == true ? "Add songs to your setlist." : "No songs yet.")

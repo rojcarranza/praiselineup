@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Praise Everywhere from the latest main on GitHub and installs and opens it on your iPad:
+# Builds Jubal from the latest main on GitHub and installs and opens it on your iPad:
 # ios/Tools/install_on_ipad.sh [--ipad <name or id>] [--this-copy]
 #
 # The Mac reaches a paired iPad over Wi-Fi when both are on the same network, and over the cable when it is plugged in. CoreDevice picks the way and

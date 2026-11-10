@@ -264,7 +264,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(writer.events, [:])
     }
 
-    /// The real calendar on the simulator, when it was allowed first: `xcrun simctl privacy <device> grant calendar com.rojcarranza.praiseeverywhere`.
+    /// The real calendar on the simulator, when it was allowed first: `xcrun simctl privacy <device> grant calendar com.rojcarranza.jubal`.
     func testTheRealCalendarGetsTheEventAndTheRotaChangeUpdatesIt() async throws {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { throw XCTSkip("Calendar access was not granted to the app.") }
         let team = "Sunday band \(UUID().uuidString.prefix(6))"

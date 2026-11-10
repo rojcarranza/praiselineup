@@ -81,7 +81,7 @@ final class CalendarSync {
     func turnOn() async {
         problem = nil
         guard await writer.requestAccess() else {
-            problem = "Calendar access is off. Allow it for Play Skillfully in the Settings app, then try again."
+            problem = "Calendar access is off. Allow it for Jubal in the Settings app, then try again."
             return
         }
         isOn = true

@@ -28,7 +28,7 @@ final class SpotifyAccountTests: XCTestCase {
         let q = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
         XCTAssertEqual(q["code_challenge_method"], "S256")
         XCTAssertEqual(q["scope"], "app-remote-control user-read-private")
-        XCTAssertEqual(q["redirect_uri"], "praiseeverywhere-spotify://callback")
+        XCTAssertEqual(q["redirect_uri"], "jubal-spotify://callback")
         XCTAssertNil(q["client_secret"])
     }
 
@@ -43,7 +43,7 @@ final class SpotifyAccountTests: XCTestCase {
         }, now: { self.t0 })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
-            return URL(string: "praiseeverywhere-spotify://callback?code=THECODE&state=\(state)")!
+            return URL(string: "jubal-spotify://callback?code=THECODE&state=\(state)")!
         }
         XCTAssertTrue(account.isConnected)
         XCTAssertEqual(storage.tokens?.displayName, "Roj")
@@ -63,7 +63,7 @@ final class SpotifyAccountTests: XCTestCase {
         }, now: { self.t0 })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
-            return URL(string: "praiseeverywhere-spotify://callback?code=c&state=\(state)")!
+            return URL(string: "jubal-spotify://callback?code=c&state=\(state)")!
         }
         XCTAssertFalse(account.isConnected)
         XCTAssertNil(storage.tokens)
@@ -73,7 +73,7 @@ final class SpotifyAccountTests: XCTestCase {
     // Intent: a sign-in returned with the wrong state is not trusted.
     func testWrongStateIsRejected() async {
         let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { _ in XCTFail("no request"); return (Data(), 500) })
-        await account.connect { _ in URL(string: "praiseeverywhere-spotify://callback?code=c&state=forged")! }
+        await account.connect { _ in URL(string: "jubal-spotify://callback?code=c&state=forged")! }
         XCTAssertFalse(account.isConnected)
     }
 
@@ -110,7 +110,7 @@ final class SpotifyAccountTests: XCTestCase {
         })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
-            return URL(string: "praiseeverywhere-spotify://callback?code=c&state=\(state)")!
+            return URL(string: "jubal-spotify://callback?code=c&state=\(state)")!
         }
         XCTAssertFalse(account.isConnected)
         XCTAssertNil(storage.tokens)
@@ -124,7 +124,7 @@ final class SpotifyAccountTests: XCTestCase {
         })
         await account.connect { url in
             let state = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
-            return URL(string: "praiseeverywhere-spotify://callback?code=c&state=\(state)")!
+            return URL(string: "jubal-spotify://callback?code=c&state=\(state)")!
         }
         XCTAssertTrue(account.isConnected)
         account.disconnect()

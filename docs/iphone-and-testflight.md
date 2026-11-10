@@ -21,7 +21,7 @@ There are two ways to get the app onto a phone or an iPad:
 
 | What | Value |
 |---|---|
-| Bundle ID | `com.rojcarranza.praiseeverywhere` |
+| Bundle ID | `com.rojcarranza.jubal` |
 | Signing team | `GS774V78F4`, your individual Apple Developer Program membership |
 | Signing | Automatic: Xcode makes and renews the certificates and profiles |
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
@@ -148,7 +148,7 @@ xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -con
   -allowProvisioningUpdates build
 xcrun devicectl device install app --device <phone> \
   ~/Library/Caches/PraiseEverywhere-iPhone/Build/Products/Debug-iphoneos/PraiseEverywhere.app
-xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.praiseeverywhere
+xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.jubal
 ```
 
 The build is for any iPhone or iPad rather than for your phone, so it does not need the phone until the install, and the script for both installs the same build on both devices. The scripts tell the two apart by the device type in `xcrun devicectl list devices --json-output`.
@@ -196,7 +196,7 @@ To make someone an internal tester you first add them as a user of your App Stor
    - Platform: **iOS**.
    - Name: **Play Skillfully**. If another app already uses it, App Store Connect says so and you choose another.
    - Primary language: the language of the app's text.
-   - Bundle ID: **com.rojcarranza.praiseeverywhere**. It should be in the list, because Xcode registered it for the cable install; that is not confirmed.
+   - Bundle ID: **com.rojcarranza.jubal**. It should be in the list, because Xcode registered it for the cable install; that is not confirmed.
    - SKU: a label of your own that you will not reuse, for example `praiseeverywhere`.
    - User Access: **Full Access**.
 
@@ -252,7 +252,7 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 - **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when `ios/Tools/write_google_config.sh` ran on this Mac before the archive (it reads the app's Google id from Infisical); without it, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://pe-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiseeverywhere`. Not tried on a phone yet.
+- **Invite links.** A link such as `https://pe-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.jubal`. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---

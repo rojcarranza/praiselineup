@@ -54,7 +54,7 @@ struct UpdateRequired: Decodable, Equatable {
     var minimumAppVersion: String?
 }
 
-/// A thin JSON client for the Play Skillfully API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
+/// A thin JSON client for the Jubal API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
 struct APIClient: Sendable {
     var baseURL: URL
     var session: URLSession = .shared
@@ -125,7 +125,7 @@ struct APIClient: Sendable {
         switch status {
         case 401: return "Your sign-in has ended. Sign in again."
         case 404: return "That was not found."
-        case APIError.updateRequiredStatus: return "This version of Play Skillfully is too old to sync. Update the app."
+        case APIError.updateRequiredStatus: return "This version of Jubal is too old to sync. Update the app."
         default: return "Something went wrong on the server. Try again."
         }
     }

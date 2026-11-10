@@ -1,4 +1,4 @@
-// Sign in with Google (PLS-172). The iOS client id is kept in Infisical (PE_GOOGLE_IOS_CLIENT_ID), never committed:
+// Sign in with Google (PLS-172). The iOS client id is kept in Infisical (JUBAL_GOOGLE_IOS_CLIENT_ID), never committed:
 // Tools/write_google_config.sh writes it into Google.local.xcconfig (git-ignored). Without that file the app builds, and
 // signing in goes straight to Sign in with Apple.
 PE_GOOGLE_CLIENT_ID =

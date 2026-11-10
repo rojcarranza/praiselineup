@@ -19,7 +19,7 @@ struct PeopleWithoutAppSection: View {
                         if store.isLeader {
                             HStack(spacing: PESpace.s3) {
                                 if let link = account.inviteLink {
-                                    ShareLink(item: link, message: Text("Join \(store.churchName) on Play Skillfully.")) {
+                                    ShareLink(item: link, message: Text("Join \(store.churchName) on Jubal.")) {
                                         Text("Invite").font(PEFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PEColor.textPrimary)
                                             .padding(.horizontal, 12).frame(minHeight: 32).background(PEColor.surfaceSunken, in: Capsule())
                                             .frame(minHeight: PELayout.hitMin).contentShape(Capsule())

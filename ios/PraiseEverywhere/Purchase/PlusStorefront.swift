@@ -37,7 +37,7 @@ struct StoreProblem: LocalizedError {
 
 enum PlusProduct {
     /// Must match the product created in App Store Connect and the server's `<bundle id>.plus`.
-    static let id = "com.rojcarranza.praiseeverywhere.plus"
+    static let id = "com.rojcarranza.jubal.plus"
 }
 
 struct StoreKitStorefront: PlusStorefront {
