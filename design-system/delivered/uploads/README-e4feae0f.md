@@ -6,7 +6,7 @@ Jubal is the new name of Play Skillfully (before that, Praise Everywhere): a nat
 - **Band**: setlists, gigs, rehearsals, soundcheck notes.
 - **Church**: a worship team: Sunday setlists, the rota, announcements, devotions and prayer.
 
-The name is a person. Jubal "was the father of all who play the lyre and the pipe" (Genesis 4:21): the first musician, named for everyone who plays, which is also the line under the mark: **For all who play.** The faith side stays subtle: one verse on the welcome screen, and devotions and prayer only inside a church group.
+The name is a person. Jubal "was the father of all who play the lyre and the pipe" (Genesis 4:21): the first musician, named for everyone who plays, which is also the line under the mark: **Play skillfully.** It comes from Psalm 33:3, "Sing to him a new song; play skillfully, and shout for joy.", and the brand is organised around that verse's three verbs. The faith side stays subtle: no verse on the welcome screen; scripture, devotions and prayer only inside a church group.
 
 This system builds on the Play Skillfully design system (the same tokens, the same 35 components) and changes what the brand needs: the name, the mark, the app icon and the display face. It is the plan for the redesign, not a record of the shipped app: the iOS app still shows Play Skillfully until the rename lands.
 
@@ -59,7 +59,7 @@ Warm and plain. Jubal sounds like a good band leader: clear, upbeat, never hype.
 - **The line:** "For all who play." appears under the mark on the welcome screen and in the store listing. It is not a slogan to repeat inside the app. The welcome promise is "Your songs, in your key, ready to play."
 - **Calm states:** offline is normal, never an error: "Offline. Showing the setlist saved on this iPhone." Empty states point somewhere useful: "No songs yet. The 30 starter hymns are ready to use."
 - **No gamification:** no streaks, scores, leaderboards, confetti or exclamation marks in system copy. "3 of 5 ready", never "60% complete!".
-- **Faith language** appears only inside a church group, plus the one verse on the welcome screen. It belongs to people (devotions, prayer requests, scripture in italic Newsreader), not to UI chrome. Band and Just me copy never assumes faith. "Pray" and "Praying · 6", never "Like".
+- **Faith language** only inside a church group, with no verse on Welcome. Psalm 33:3 appears in full once, at the foot of a church group's Team feed; bands and Just me never see scripture. It belongs to people (devotions, prayer requests, scripture in italic Newsreader), not to UI chrome. Band and Just me copy never assumes faith. "Pray" and "Praying · 6", never "Like".
 - **Group words:** every date's songs are a setlist. Church says service, run-through, Sunday, Team. Band says gig, rehearsal, load-in, sets, Band. Just me says Practice. Two or more groups: Lineup and Groups.
 - **Say what the app is:** "Charts, a click and a stage view that works without Wi-Fi." Not a lessons app.
 - **Emoji:** not used in UI. People may type them in posts.

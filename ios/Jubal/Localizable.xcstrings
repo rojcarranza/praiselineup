@@ -6672,12 +6672,22 @@
     },
     "×": {},
     "–": {},
-    "“Play skillfully, and shout for joy.” Psalm 33:3": {
+    "Play skillfully.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Speel kunstig en juich van vreugde.” Psalm 33:3"
+            "value": "Speel kunstig."
+          }
+        }
+      }
+    },
+    "“Sing to him a new song; play skillfully, and shout for joy.” Psalm 33:3": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Zing hem een nieuw lied; speel kunstig en juich van vreugde.” Psalm 33:3"
           }
         }
       }
