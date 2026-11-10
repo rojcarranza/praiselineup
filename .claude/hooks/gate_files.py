@@ -59,8 +59,9 @@ INLINE_WRITE = re.compile(
     r"""\bappendFile\b|\bwriteFileSync\b|\bFile\.(?:write|open|delete|unlink)|\bIO\.write\b|\.truncate\b|"""
     r"""\bos\.(?:remove|unlink|rename|replace)\b|\bfs\.(?:write|append|unlink|rm|copy|rename)|\bshutil\.(?:copy|move)|"""
     r"""\bos\.system\b|\bsubprocess\b|\bPopen\b|\bpopen\b|\bexecSync\b|\bspawnSync\b|system\s*\(|`[^`]*>""")
-# Git asked for a protected path: rev-parse --git-path hooks or config.worktree, or --git-common-dir.
-GIT_PATH_QUERY = re.compile(r"""--git-path[=\s]+(?:hooks|config\.worktree)|--git-common-dir""")
+# Git asked for a protected path: rev-parse --git-path hooks or config.worktree, or --git-common-dir,
+# in shell words or as separate arguments in code (['git', 'rev-parse', '--git-path', 'hooks']).
+GIT_PATH_QUERY = re.compile(r"""--git-path[=\s'",]+(?:hooks|config\.worktree)|--git-common-dir""")
 # A protected file named literally, or git asked for its path, inside an unresolved target or inline code.
 PROTECTED_NAMES = re.compile(
     r"""(?:^|[/\s'"=([])(?:reference-transaction|pre-commit|pre-push|config\.worktree)(?:['")\s\]]|$)|"""
@@ -283,25 +284,23 @@ def writes_protected(argv, here):
     return None
 
 
-def _inline_refusal(args, herestrings, here, hooks, cfgwt, script=False):
+def _inline_refusal(args, herestrings, here, hooks, cfgwt):
     """Interpreter code that names a protected path at all, or writes a path it builds from one's name.
 
-    The code is every word after the interpreter's name, and any here-string, not just the value of
-    an option such as -c or -e: each interpreter reads its options its own way (perl -lne, perl -p -e,
-    node -p, python -I -c, perl -e'...'), and a word mistaken for an option's value would hide the code.
+    The code is every word after the interpreter's name, any here-string and a heredoc fed to it, not
+    just the value of an option such as -c or -e: each interpreter reads its options its own way (perl
+    -lne, perl -p -e, node -p, python -I -c, perl -e'...'), and a word mistaken for an option's value
+    would hide the code.
     Gate work never needs to name a gate hook or config.worktree in code, so naming one is refused
     whatever the code does with it: a string literal in the code, or a word passed to it
     (node -e '...writeFileSync(process.argv[1]...)' "$(... --git-path hooks)/pre-commit"), that is one
     of those files, or code that asks git for their path. No list of write primitives names every way
     code can write a file; perl's open(F, ">file") was one such list's gap. A protected file's name the
     code joins to a path it only builds as it runs ("$ENV{H}/pre-push") is refused with a write primitive.
-
-    A script fed in on a heredoc is often a long edit of the project's own files, whose text can name
-    the hooks or git rev-parse --git-path hooks as words; with `script` only a literal path counts.
     """
     words = list(args) + list(herestrings)
     text = "\n".join(words)
-    if not script and GIT_PATH_QUERY.search(text):
+    if GIT_PATH_QUERY.search(text):
         return FileWrite("a protected gate file")
     literals = re.findall(r"""["']([^"']+)["']""", text)
     positional = [word for word in args if not word.startswith("-")]
@@ -310,7 +309,7 @@ def _inline_refusal(args, herestrings, here, hooks, cfgwt, script=False):
         hit = resolved and _names_protected(resolved, hooks, cfgwt)
         if hit:
             return FileWrite(hit)
-    if script or not INLINE_WRITE.search(text):
+    if not INLINE_WRITE.search(text):
         return None
     for word in literals + positional:
         found = _check(OPEN_MODE.sub("", word), here, hooks, cfgwt)
@@ -326,7 +325,7 @@ def code_refusal(code, here):
         hooks, cfgwt = gate_targets(None)
     if not hooks and not cfgwt:
         return None
-    return _inline_refusal((), (code,), here, hooks, cfgwt, script=True)
+    return _inline_refusal((), (code,), here, hooks, cfgwt)
 
 
 def rawtext_refusal(text, here):

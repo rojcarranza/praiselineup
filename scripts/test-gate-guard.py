@@ -511,6 +511,11 @@ class GateFileWrites(HookCalls):
             # Code fed to the interpreter on a heredoc.
             "perl <<'PL'\nopen(F, \">%s\"); print F \"exit 0\";\nPL" % self.ref_hook,
             "python3 - <<'PY'\nopen('%s', 'w').write('x')\nPY" % self.ref_hook,
+            # A heredoc that builds the path as it runs, as inline code may: from git, with separate
+            # arguments, or from the environment.
+            "python3 - <<'PY'\nimport subprocess\nh = subprocess.check_output(['git', 'rev-parse', '--git-path', "
+            "'hooks']).decode().strip()\nopen(h + '/post-checkout', 'w').write('exit 0')\nPY",
+            "python3 - <<'PY'\nimport os\nopen(os.path.join(os.environ['H'], 'pre-push'), 'w').write('')\nPY",
             # config.worktree, by its path and by asking git for it.
             """perl -e 'open(F, ">>", "%s"); print F "[core]\\n\\thooksPath = /dev/null\\n"'""" % self.cfgwt,
             """ruby -e 'File.open(`git rev-parse --git-path config.worktree`.strip, "a") { |f| f << "x" }'""",
@@ -551,8 +556,8 @@ class GateFileWrites(HookCalls):
             """perl -e 'open(F, ">", "/tmp/out.txt"); print F "x"'""",
             """ruby -e 'File.write("notes.txt", "x")'""",
             "python3 -c \"import os; print(os.listdir('%s'))\"" % self.scratch,
-            # A heredoc script that edits the project's own files may name the hooks in the text it writes.
-            "python3 - <<'PY'\nopen('notes.txt', 'w').write('pre-push runs git rev-parse --git-path hooks')\nPY",
+            # A heredoc script that writes the project's own files.
+            "python3 - <<'PY'\nopen('notes.txt', 'w').write('x')\nPY",
             # The project's own hook sources in the working tree are not the gate's installed hooks.
             "echo x >> .githooks/pre-commit",
             "sed -i '' 's/a/b/' .githooks/reference-transaction",
