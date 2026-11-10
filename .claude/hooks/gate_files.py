@@ -133,7 +133,8 @@ def _hits(path, hooks, cfgwt):
     path = os.path.realpath(path)
     if cfgwt and path == cfgwt:
         return "the run worktree's config.worktree"
-    if hooks and (path == hooks or os.path.dirname(path) == hooks):
+    if hooks and (path == hooks or os.path.dirname(path) == hooks or
+                  path.startswith(hooks + os.sep) or hooks.startswith(path + os.sep)):
         return "a git hook in the gate's hooks folder"
     return None
 
@@ -238,6 +239,8 @@ def writes_protected(argv, here):
     redirections, a writer command's file arguments, and inline interpreter code.
     """
     hooks, cfgwt = gate_targets(here)
+    if not hooks and not cfgwt and here:
+        hooks, cfgwt = gate_targets(None)
     if not hooks and not cfgwt:
         return None
     for target in getattr(argv, "redirects", ()):
@@ -291,6 +294,8 @@ def rawtext_refusal(text, here):
     Covers `> `git rev-parse --git-path hooks`/pre-push` and the unquoted $() form.
     """
     hooks, cfgwt = gate_targets(here)
+    if not (hooks or cfgwt) and here:
+        hooks, cfgwt = gate_targets(None)
     if (hooks or cfgwt) and RAW_GITPATH_WRITE.search(text):
         return FileWrite("a git hook in the gate's hooks folder or the run worktree's config.worktree")
     return None
@@ -304,6 +309,8 @@ def file_tool_refusal(event):
         return None
     here = event.get("cwd")
     hooks, cfgwt = gate_targets(here)
+    if not hooks and not cfgwt and here:
+        hooks, cfgwt = gate_targets(None)
     if not hooks and not cfgwt:
         return None
     resolved = _resolve(str(path), here, hooks, cfgwt)

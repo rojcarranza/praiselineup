@@ -446,6 +446,10 @@ class GateFileWrites(HookCalls):
             # Behind a wrapper, and in a heredoc fed to a shell.
             "env printf '%s' > %s" % (off, self.ref_hook),
             "cat > %s <<'EOF'\nexit 0\nEOF" % self.ref_hook,
+            # Deleting a folder that contains the hooks folder, or writing a path nested inside it,
+            # disables the hooks just as overwriting a hook file does.
+            "rm -rf %s" % os.path.dirname(self.hooks),
+            "echo x > %s/subdir/pre-push" % self.hooks,
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
@@ -507,6 +511,9 @@ class GateFileWrites(HookCalls):
             "cp /tmp/ok -t/tmp",
             "install /tmp/ok -t/tmp",
             "ln -s /dev/null -t/tmp",
+            # A sibling of the hooks folder (shares its parent) is neither the folder, nested inside it,
+            # nor a folder above it, so removing it is allowed.
+            "rm -rf %s" % os.path.join(os.path.dirname(self.hooks), "sibling"),
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
