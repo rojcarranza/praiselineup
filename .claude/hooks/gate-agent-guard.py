@@ -25,7 +25,7 @@ In a gate run this hook refuses a Bash command that would:
   - build, install, test or run anything on a simulator that is not its own
     run's: .claude/hooks/gate_simulators.py says which commands it reads;
   - write, replace, empty, delete or chmod one of the gate's own git hook files or the run
-    worktree's config.worktree, however it writes, sed w and piped code included: gate_files.py.
+    worktree's config.worktree, however it writes, sed w, piped code, find and xargs included: gate_files.py.
 Several gate runs and tasks build and test on this Mac at the same time (a test
 agent here ran ps aux | grep xcodebuild | ... | xargs kill, and three other runs'
 unit tests ended with exit 143). A process is the agent's own when it descends
@@ -376,21 +376,21 @@ def open_quote_at(line):
 
 
 class Argv(list):
-    """A simple command's words, its here-strings (<<<), write redirections (>) and whether a pipe feeds it."""
-    def __init__(self, words=(), herestrings=(), redirects=(), piped=False):
+    """A simple command's words, here-strings (<<<), redirections (> writes, < reads), whether a pipe feeds it."""
+    def __init__(self, words=(), herestrings=(), redirects=(), piped=False, inputs=()):
         super().__init__(words)
         self.herestrings, self.redirects, self.piped = list(herestrings), list(redirects), piped
+        self.inputs, self.xargs = list(inputs), getattr(words, "xargs", None)  # the xargs that runs it
 
 
 def simple_commands_from(tokens):
     argv = Argv()
-    skip_next = herestring_next = redirect_next = False
+    skip_next = herestring_next = input_next = redirect_next = False
     for token in tokens:
-        if skip_next:
+        if skip_next:  # the target of a > or >> write redirection, or the file a < redirection reads
             skip_next = False
-            if redirect_next:
-                argv.redirects.append(token)  # the target of a > or >> write redirection
-                redirect_next = False
+            (argv.redirects if redirect_next else argv.inputs if input_next else []).append(token)
+            redirect_next = input_next = False
             continue
         if herestring_next:
             herestring_next = False
@@ -408,7 +408,7 @@ def simple_commands_from(tokens):
         if operator and set(token) <= set("<>&"):
             if argv and argv[-1].isdigit():
                 argv.pop()  # the file descriptor of 2>&1 or 2>/dev/null
-            redirect_next = ">" in token  # a write redirection has a > ; a lone < only reads
+            redirect_next, input_next = ">" in token, token == "<"  # a write redirection has a > ; < reads
             skip_next = True  # the redirection target
             continue
         if token.startswith("`"):
@@ -451,12 +451,12 @@ def run_commands(argv):
     """The commands one simple command runs, each without its wrappers; none when it is empty.
 
     find runs the command after each -exec, -execdir, -ok and -okdir, up to the ; or {} + that ends
-    it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two.
+    it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two, after the find itself.
     """
-    argv = strip_wrappers(argv)
+    argv = gate_files.Run(strip_wrappers(argv), argv)  # which keeps the xargs that runs it
     if not argv or command_name(argv[0]) != "find":
         return [argv] if argv else []
-    commands, i = [], 1
+    commands, i = [argv], 1
     while i < len(argv):
         if argv[i] in FIND_RUNS:
             end = i + 1
@@ -888,6 +888,7 @@ def refusal(text, cwd, depth=0):
     """Return what the shell text would do that a gate agent may not, or None."""
     if depth > 4:
         return None
+    recheck = lambda words, where: refusal(shlex.join(words), where, depth + 1)  # noqa: E731
     found = gate_files.rawtext_refusal(text, cwd)  # a write whose target git rev-parse builds
     if found:
         return found
@@ -897,14 +898,13 @@ def refusal(text, cwd, depth=0):
         found = CALL["simulators"] and gate_simulators.refusal(argv, CALL["simulators"], command_name)
         if found:
             return found
-        herestrings = getattr(argv, "herestrings", ())
-        redirects = getattr(argv, "redirects", ())
-        commands += ([Argv(command, herestrings, redirects, getattr(argv, "piped", False))
+        herestrings, redirects, inputs = (getattr(argv, name, ()) for name in ("herestrings", "redirects", "inputs"))
+        commands += ([Argv(command, herestrings, redirects, getattr(argv, "piped", False), inputs)
                       for command in run_commands(argv)] or [Argv((), herestrings, redirects)])
     here = cwd  # the folder the next command runs in, or None when unknown
     for index, argv in enumerate(commands):  # a pipe feeds a command the words before it, as in printf | perl
-        stdin = [word for other in commands[:index] for word in other[1:] + other.herestrings] if argv.piped else ()
-        found = gate_files.writes_protected(argv, here, stdin)
+        stdin = [word for other in commands[:index] for word in gate_files.printed(other, here)] if argv.piped else ()
+        found = gate_files.writes_protected(argv, here, stdin) or gate_files.selected_refusal(argv, here, stdin, recheck)
         if found:
             return found
         if not argv:
@@ -959,7 +959,7 @@ def refusal(text, cwd, depth=0):
             found = refusal(body, None if moved else cwd, depth + 1)
         elif name in INTERPRETERS:
             found = inline_push(body, name) or gate_files.code_refusal(body, None if moved else cwd)
-        found = found or gate_files.program_refusal(feeding + piped, None if moved else cwd, (body,))
+        found = found or gate_files.program_refusal(feeding + piped, None if moved else cwd, (body,), recheck)
         if found:
             return found
     return None
