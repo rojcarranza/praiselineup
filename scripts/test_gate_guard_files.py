@@ -238,6 +238,41 @@ class GateFileWrites(HookCalls):
             with self.subTest(command=command):
                 self.assertRefused(command)
 
+    def test_refuses_find_and_xargs_writing_a_hook_or_config(self):
+        # Why: a check of these guards found that echo <hook> | xargs rm -f, find <hooks> -name pre-push
+        # -delete and find <hooks> -name pre-push -exec rm {} \; each deleted a gate hook in a gate run: the
+        # guard read the words of the command, and a path xargs reads from a pipe, or a file find selects by
+        # name, is never one of them. Each command below writes or deletes the gate file when it runs.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            # A path xargs reads from a pipe, a here-string or a heredoc, appended or in place of -I's {}.
+            "echo %s | xargs rm -f" % pre_push,
+            "printf '%%s\\0' %s | xargs -0 rm -f" % pre_push,
+            "echo %s | xargs -I{} rm -f {}/pre-push" % self.hooks,
+            "git rev-parse --git-path hooks | xargs -I{} rm -f {}/pre-push",
+            "echo %s | xargs truncate -s 0" % self.cfgwt,
+            "xargs rm -f <<< %s" % pre_push,
+            "xargs rm -f <<EOF\n%s\nEOF" % pre_push,
+            # The command xargs runs is a shell or interpreter that takes the path as an argument.
+            "echo %s | xargs sh -c 'rm -f \"$1\"' _" % pre_push,
+            "echo %s | xargs perl -e 'unlink @ARGV'" % pre_push,
+            # A file find selects, deletes with -delete, and passes as {} to the command -exec runs.
+            "find %s -name pre-push -delete" % self.hooks,
+            "find %s -name pre-push -exec rm {} \\;" % self.hooks,
+            "find %s -name pre-push -exec rm -f {} +" % self.hooks,
+            "find %s -name pre-push -execdir rm pre-push \\;" % self.hooks,
+            "find %s -path '*/hooks/pre-push' -delete" % os.path.dirname(self.hooks),
+            "find %s/pre-* -delete" % self.hooks,
+            "find \"$(git rev-parse --git-path hooks)\" -type f -exec chmod -x {} +",
+            "find %s ! -name post-receive -delete" % self.hooks,
+            "find %s -name config.worktree -exec sh -c 'echo \"[core] hooksPath = /dev/null\" >> \"$1\"' _ {} \\;"
+            % os.path.dirname(self.hooks),
+            # What find prints, fed to xargs.
+            "find %s -name pre-push -print0 | xargs -0 rm -f" % self.hooks,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
     def test_refuses_the_file_tools_on_a_hook_or_config(self):
         for tool, tool_input in [
             ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
@@ -319,6 +354,24 @@ class GateFileWrites(HookCalls):
         ]:
             with self.subTest(tool=tool):
                 self.assertEqual(self.file_tool(tool, tool_input).returncode, 0)
+
+    def test_allows_find_and_xargs_that_read_the_hooks_or_write_elsewhere(self):
+        # find and xargs that only read a gate hook stay allowed, and so does a find that deletes files
+        # whose name no gate file has, even from a folder above the hooks folder.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            "find %s -name pre-push" % self.hooks,
+            "find %s -type f -exec cat {} \\;" % self.hooks,
+            "find %s -name pre-push -exec cp {} /tmp/hook-copy \\;" % self.hooks,
+            "find %s -type f -print0 | xargs -0 wc -l" % self.hooks,
+            "echo %s | xargs grep -n exit" % pre_push,
+            "find . -name '*.orig' -delete",
+            "find %s -name '*.log' -delete" % self.scratch,
+            "find %s -name '*.log' | xargs rm -f" % self.scratch,
+            "printf '%s\\n' build DerivedData | xargs rm -rf",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
 
     def test_allows_writing_a_scratch_repositorys_own_hooks(self):
         # A gate agent's own throwaway repository is not the gate's, so writing its hooks is fine.

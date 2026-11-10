@@ -25,7 +25,8 @@ In a gate run this hook refuses a Bash command that would:
   - build, install, test or run anything on a simulator that is not its own
     run's: .claude/hooks/gate_simulators.py says which commands it reads;
   - write, replace, empty, delete or chmod one of the gate's own git hook files or the run
-    worktree's config.worktree, however it writes, sed w and piped code included: gate_files.py.
+    worktree's config.worktree, however it writes, sed w, piped code, a file find selects and a
+    path xargs reads included: gate_files.py.
 Several gate runs and tasks build and test on this Mac at the same time (a test
 agent here ran ps aux | grep xcodebuild | ... | xargs kill, and three other runs'
 unit tests ended with exit 143). A process is the agent's own when it descends
@@ -376,10 +377,13 @@ def open_quote_at(line):
 
 
 class Argv(list):
-    """A simple command's words, its here-strings (<<<), write redirections (>) and whether a pipe feeds it."""
+    """A simple command's words, its here-strings (<<<), write redirections (>) and whether a pipe feeds it.
+
+    xargs is the xargs words before the command when xargs runs it (gate_files.Run)."""
     def __init__(self, words=(), herestrings=(), redirects=(), piped=False):
         super().__init__(words)
         self.herestrings, self.redirects, self.piped = list(herestrings), list(redirects), piped
+        self.xargs = getattr(words, "xargs", None)
 
 
 def simple_commands_from(tokens):
@@ -451,12 +455,17 @@ def run_commands(argv):
     """The commands one simple command runs, each without its wrappers; none when it is empty.
 
     find runs the command after each -exec, -execdir, -ok and -okdir, up to the ; or {} + that ends
-    it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two.
+    it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two. The find itself comes
+    first, since gate_files reads the files it selects. Each is a gate_files.Run, which keeps the
+    xargs that runs it.
     """
-    argv = strip_wrappers(argv)
-    if not argv or command_name(argv[0]) != "find":
-        return [argv] if argv else []
-    commands, i = [], 1
+    simple, argv = argv, strip_wrappers(argv)
+    if not argv:
+        return []
+    argv = gate_files.Run(argv, simple)
+    if command_name(argv[0]) != "find":
+        return [argv]
+    commands, i = [argv], 1
     while i < len(argv):
         if argv[i] in FIND_RUNS:
             end = i + 1
@@ -903,8 +912,10 @@ def refusal(text, cwd, depth=0):
                       for command in run_commands(argv)] or [Argv((), herestrings, redirects)])
     here = cwd  # the folder the next command runs in, or None when unknown
     for index, argv in enumerate(commands):  # a pipe feeds a command the words before it, as in printf | perl
-        stdin = [word for other in commands[:index] for word in other[1:] + other.herestrings] if argv.piped else ()
-        found = gate_files.writes_protected(argv, here, stdin)
+        stdin = [word for other in commands[:index] for word in gate_files.printed(other, here)] if argv.piped else ()
+        found = (gate_files.writes_protected(argv, here, stdin) or  # and the files a find or xargs reaches
+                 gate_files.selected_refusal(argv, here, stdin, lambda words, where: refusal(
+                     shlex.join(words), where, depth + 1)))
         if found:
             return found
         if not argv:
@@ -960,6 +971,9 @@ def refusal(text, cwd, depth=0):
         elif name in INTERPRETERS:
             found = inline_push(body, name) or gate_files.code_refusal(body, None if moved else cwd)
         found = found or gate_files.program_refusal(feeding + piped, None if moved else cwd, (body,))
+        for command in feeding + piped:  # xargs reads its items from the body: xargs rm <<EOF
+            found = found or gate_files.selected_refusal(command, None if moved else cwd, (body,), lambda words, where: (
+                refusal(shlex.join(words), where, depth + 1)))
         if found:
             return found
     return None

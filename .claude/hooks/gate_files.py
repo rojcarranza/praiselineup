@@ -22,18 +22,26 @@ gate's hooks folder) or the run worktree's config.worktree:
     such a path, or builds one from a hook's name;
   - interpreter code (python, node, ruby, perl) inline, in a here-string or heredoc, or piped in on
     standard input, that names such a path at all, or writes a path it builds from a hook's name;
+  - a find that selects such a path, by its starting points and its -name, -path and -type tests, and
+    deletes it (-delete) or runs a command on it that writes it (-exec rm {} \\;, -execdir, -ok);
+  - a command xargs runs that writes such a path it reads from a pipe, here-string or heredoc
+    (echo <hook> | xargs rm -f, xargs -I{} ... {}/pre-push), a shell's $1 or "$@" included;
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, sed -n, awk, running them) and writing anywhere else stay allowed,
 and outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
 
 gate-agent-guard.py imports this module and calls writes_protected() for each parsed Bash command,
 with the words a pipe may feed it, code_refusal() for a heredoc fed to an interpreter,
-program_refusal() for the commands a heredoc feeds and file_tool_refusal() for a file-tool call; a FileWrite result is shown with FILE_REFUSAL. It also
+program_refusal() for the commands a heredoc feeds, selected_refusal() for a find or a command xargs
+runs, and file_tool_refusal() for a file-tool call; a FileWrite result is shown with FILE_REFUSAL. It also
 reads every command in COMMANDS behind a wrapper such as env, nice or xargs.
 """
 
+import fnmatch
+import glob
 import os
 import re
+import shlex
 import subprocess
 
 # Claude Code's file-writing tools, whose PreToolUse call carries the target path, not a Bash command.
@@ -616,6 +624,308 @@ def code_refusal(code, here):
     if not hooks and not cfgwt:
         return None
     return _inline_refusal((), (code,), here, hooks, cfgwt)
+
+
+# A find selects files by itself, and xargs passes what it reads as arguments, so neither names the gate
+# file it writes: find <hooks> -name pre-push -delete, find ... -exec rm {} \;, echo <hook> | xargs rm.
+FINDS = {"find", "bfs"}
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
+# find primaries that run a command on each file it selects, up to the ; or {} + that ends the command.
+FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
+# Primaries that print the files find selects, which a pipe then feeds the next command.
+FIND_PRINTS = {"-print", "-print0", "-printf", "-ls", "-fprint", "-fprint0", "-fprintf", "-fls"}
+# GNU find's and bfs' primaries that write what they print to the file named after them.
+FIND_WRITES_TO = {"-fprint", "-fprint0", "-fprintf", "-fls"}
+# Tests of a file's name or path that this module matches against each gate file a find could reach,
+# with whether they ignore case. Other tests are taken to pass.
+FIND_NAME_TESTS = {"-name": False, "-iname": True, "-path": False, "-ipath": True, "-wholename": False,
+                   "-iwholename": True}
+# Primaries whose value is the next word (two for -fprintf), so the value is not read as a primary.
+FIND_VALUE_PRIMARIES = set(FIND_NAME_TESTS) | {
+    "-regex", "-iregex", "-lname", "-ilname", "-type", "-xtype", "-maxdepth", "-mindepth", "-newer",
+    "-anewer", "-cnewer", "-Bnewer", "-perm", "-user", "-group", "-uid", "-gid", "-size", "-mtime",
+    "-atime", "-ctime", "-Btime", "-mmin", "-amin", "-cmin", "-Bmin", "-inum", "-links", "-samefile",
+    "-fstype", "-used", "-context", "-regextype", "-printf", "-fprint", "-fprint0", "-fls", "-flags",
+    "-xattrname", "-files0-from"}
+# Operators that join tests other than by and, and bfs' -exclude. With one, every test is taken to pass.
+FIND_OPERATORS = {"!", "-not", "-o", "-or", "(", ")", ",", "-exclude"}
+# xargs options that take a value, joined (-n1) or as the next word; GNU's -e, -i and -l take one only
+# when it is joined. -I, -J, -i and --replace name the string xargs replaces with each item it reads.
+XARGS_VALUE_LETTERS = set("EIJLnPRSsad")
+XARGS_JOINED_LETTERS = set("eil")
+XARGS_VALUE_LONG = {"--arg-file", "--delimiter", "--max-args", "--max-procs", "--max-chars",
+                    "--process-slot-var"}
+
+
+class Run(list):
+    """A command one simple command runs. xargs is the xargs words before it (xargs and its options) when
+    xargs runs it, since xargs then passes the items it reads as the command's arguments."""
+
+    def __init__(self, command, simple=()):
+        super().__init__(command)
+        self.xargs = _xargs_words(list(simple), list(command))
+
+
+def _xargs_words(simple, command):
+    """The words from the xargs that runs `command` up to it, when `command` ends `simple` behind xargs."""
+    n = len(simple) - len(command)
+    if n <= 0 or simple[n:] != command:
+        return None
+    names = [os.path.basename(word) for word in simple[:n]]
+    if "xargs" not in names:
+        return None
+    return simple[len(names) - 1 - names[::-1].index("xargs"):n]
+
+
+def selected_refusal(argv, here, stdin, run):
+    """What a find or xargs would write in a gate file it never names, or None.
+
+    find writes the files it selects with -delete, or with the command an -exec, -execdir, -ok or -okdir
+    runs with {} in its words: find <hooks> -name pre-push -exec rm {} \\;. xargs passes each item it
+    reads as an argument of the command it runs: echo <hook> | xargs rm -f, or with -I {} in its place.
+    So each command they run is checked again with each gate file they may select or read in its words,
+    by run(words, folder), which checks a command as the guard checks any other: a writer, a shell's
+    script, interpreter code. A shell's positional parameters ($1, "$@") count as the words after its
+    script. stdin is what a pipe or heredoc feeds the command; argv.herestrings counts too.
+    """
+    hooks, cfgwt = _gate_targets_from(here)
+    if not (hooks or cfgwt) or not argv:
+        return None
+    xargs = getattr(argv, "xargs", None)
+    found = None
+    if xargs:
+        items = list(stdin) + list(getattr(argv, "herestrings", ()))
+        found = _xargs_refusal(xargs, list(argv), items, here, hooks, cfgwt, run)
+    if not found and command_name(argv[0]) in FINDS:
+        found = _find_refusal(list(argv[1:]), here, hooks, cfgwt, run)
+    return found
+
+
+def printed(command, here):
+    """The words a command may print, which a pipe feeds the next one: the gate files a find selects, the
+    folder git rev-parse --git-path hooks or --git-common-dir prints, and otherwise its words."""
+    words = list(command[1:]) + list(getattr(command, "herestrings", ()))
+    hooks, cfgwt = _gate_targets_from(here)
+    if not command or not (hooks or cfgwt):
+        return words
+    name = command_name(command[0])
+    if name in FINDS:
+        return [path for action, _, entries in _find_actions(list(command[1:]), here, hooks, cfgwt)
+                if action in FIND_PRINTS or action in FIND_RUNS for path, _, _ in entries]
+    if name == "git" and "rev-parse" in command:
+        path = _substitute_gitpaths("$(%s)" % " ".join(command), hooks, cfgwt)
+        return words + ([path] if "\x00" not in path else [])
+    return words
+
+
+def _xargs_refusal(words, command, items, here, hooks, cfgwt, run):
+    """The command xargs runs, checked with each item it reads that is or holds a gate file in its words:
+    appended, or in place of -I's, -i's or --replace's string, or of a word that is -J's string."""
+    mode = _xargs_mode(words)
+    if mode is None:
+        return None  # xargs -a reads its items from a file this module cannot see
+    replace, whole = mode
+    for item in [part for item in items for part in re.split(r"[\s\x00]+", item) if part]:
+        resolved = _resolve(item, here, hooks, cfgwt)
+        if not (_hits(resolved, hooks, cfgwt) if resolved else PROTECTED_NAMES.search(item)):
+            continue
+        if replace is None:
+            variant = command + [item]
+        elif whole:
+            variant = [item if word == replace else word for word in command]
+        else:
+            variant = [word.replace(replace, item) for word in command]
+        found = variant != command and run(_positional(variant), here)
+        if found:
+            return found
+    return None
+
+
+def _xargs_mode(words):
+    """How xargs passes its items, from its words: (replace, whole), replace being the string -I, -i,
+    --replace or -J replaces with each item (None to append them), whole True for -J, which replaces only
+    a word that is the string. None when xargs reads its items from a file (-a, --arg-file)."""
+    replace, whole, i = None, False, 1
+    while i < len(words):
+        word = words[i]
+        i += 1
+        if word == "--" or not word.startswith("-") or word == "-":
+            break
+        if word.startswith("--"):
+            option, has_value, value = word.partition("=")
+            if option == "--replace":
+                replace, whole = value if has_value else "{}", False
+            elif option == "--arg-file":
+                return None
+            elif option in XARGS_VALUE_LONG and not has_value:
+                i += 1
+            continue
+        for j, letter in enumerate(word[1:], 2):
+            if letter in XARGS_VALUE_LETTERS or letter in XARGS_JOINED_LETTERS:
+                value = word[j:]
+                if not value and letter in XARGS_VALUE_LETTERS and i < len(words):
+                    value, i = words[i], i + 1
+                if letter in "IJ":
+                    replace, whole = value, letter == "J"
+                elif letter == "i":
+                    replace, whole = value or "{}", False
+                elif letter == "a":
+                    return None
+                break
+    return replace, whole
+
+
+def _positional(words):
+    """A shell's -c script with its positional parameters ($0, $1, ${2}, "$@", $*) replaced by the words
+    after the script, as sh -c 'rm "$1"' _ <file> runs rm on <file>. Any other command is unchanged."""
+    if not words or command_name(words[0]) not in SHELLS:
+        return words
+    for i, word in enumerate(words[1:-1], 1):
+        if re.match(r"^-[a-zA-Z]*c[a-zA-Z]*$", word):
+            script, params = words[i + 1], words[i + 2:]
+            rest = params[1:]
+            script = re.sub(r'"\$(?:@|\{@\})"', lambda m: " ".join(shlex.quote(p) for p in rest), script)
+            script = re.sub(r"\$(?:[@*]|\{[@*]\})", lambda m: " ".join(rest), script)
+            script = re.sub(r"(?<![\\$])\$(?:\{(\d+)\}|(\d))", lambda m: (
+                params[int(m.group(1) or m.group(2))] if int(m.group(1) or m.group(2)) < len(params) else ""), script)
+            return words[:i + 1] + [script] + params
+    return words
+
+
+def _find_refusal(args, here, hooks, cfgwt, run):
+    """A find that deletes a gate file it may select, writes one with -fprint, or runs a command that would
+    write one when {} stands for it. -execdir and -okdir run the command in the file's folder."""
+    for action, words, entries in _find_actions(args, here, hooks, cfgwt):
+        if action == "-delete" and entries:
+            return FileWrite(_hits(entries[0][0], hooks, cfgwt))
+        if action in FIND_WRITES_TO and words:
+            found = _check(words[0], here, hooks, cfgwt)
+            if found:
+                return found
+        if action in FIND_RUNS and words:
+            in_folder = action in ("-execdir", "-okdir")
+            for path, _, _ in entries if in_folder or any("{}" in word for word in words) else ():
+                variant = _positional([word.replace("{}", path) for word in words])
+                found = run(variant, os.path.dirname(path) if in_folder else here)
+                if found:
+                    return found
+    return None
+
+
+def _find_actions(args, here, hooks, cfgwt):
+    """Each action in a find's expression, as (primary, its words, the gate files it may act on).
+
+    The gate files are those find could reach from its starting points within -maxdepth and -mindepth,
+    narrowed by each -name, -iname, -path, -ipath, -wholename, -iwholename and -type test before the
+    action when the tests are only joined by and; with !, -o, a comma or parentheses, every reachable
+    gate file counts. An -exec and every other test are taken to pass. With no action, find prints.
+    """
+    starts, expression = _find_parts(args)
+    least, most = 0, float("inf")
+    for i, word in enumerate(expression[:-1]):
+        if word in ("-mindepth", "-maxdepth") and expression[i + 1].isdigit():
+            if word == "-mindepth":
+                least = int(expression[i + 1])
+            else:
+                most = int(expression[i + 1])
+    entries = [entry for start in starts for entry in _find_reach(start, here, hooks, cfgwt)
+               if least <= entry[2] <= most]
+    narrows = not any(word in FIND_OPERATORS for word in expression)
+    actions, i = [], 0
+    while i < len(expression):
+        word = expression[i]
+        if word in FIND_RUNS:
+            end = i + 1
+            while end < len(expression) and expression[end] != ";" and not (
+                    expression[end] == "+" and expression[end - 1] == "{}"):
+                end += 1
+            actions.append((word, expression[i + 1:end], entries))
+            i = end + 1
+            continue
+        count = 2 if word == "-fprintf" else 1 if word in FIND_VALUE_PRIMARIES or re.match(
+            r"^-newer[aBcmt]{2}$", word) else 0
+        value = expression[i + 1:i + 1 + count]
+        if word == "-delete" or word in FIND_PRINTS:
+            actions.append((word, value, entries))
+        elif narrows and value and (word in FIND_NAME_TESTS or word == "-type"):
+            entries = [entry for entry in entries if _find_passes(word, value[0], entry)]
+        i += 1 + count
+    if not actions:
+        actions.append(("-print", [], entries))
+    return actions
+
+
+def _find_parts(args):
+    """find's starting points and expression. The starting points follow its options (-H, -L, -P, -E, -X,
+    -d, -s, -x, -O3, -j4, -D and -S with a value, BSD's -f <path>) up to the first word that starts with
+    -, (, ) or !; with none, find starts in the current folder."""
+    starts, i = [], 0
+    while i < len(args):
+        word = args[i]
+        if word in ("-f", "-D", "-S") and i + 1 < len(args):
+            if word == "-f":
+                starts.append(args[i + 1])
+            i += 2
+        elif re.match(r"^-(?:[HLPEXdsx]+|O\d*|j\d+)$", word):
+            i += 1
+        else:
+            break
+    while i < len(args) and not re.match(r"^[-()!]|^,$", args[i]):
+        starts.append(args[i])
+        i += 1
+    return starts or ["."], args[i:]
+
+
+def _gate_files(hooks, cfgwt):
+    """The gate files that exist: the hooks folder, each file in it, and the run worktree's config.worktree."""
+    files = []
+    if hooks and os.path.isdir(hooks):
+        files.append(hooks)
+        try:
+            files += [os.path.join(hooks, name) for name in sorted(os.listdir(hooks))]
+        except OSError:
+            pass
+    if cfgwt and os.path.lexists(cfgwt):
+        files.append(cfgwt)
+    return files
+
+
+def _find_reach(start, here, hooks, cfgwt, expand=True):
+    """The gate files a find could reach from one starting point, each as (path, as find prints it, depth).
+
+    A starting point with a wildcard is each path the shell expands it to, as <hooks>/pre-* is. One this
+    module cannot resolve, such as "$H", reaches them all when it names a gate file or asks git for one's
+    path, and none otherwise."""
+    resolved = _resolve(start, here, hooks, cfgwt)
+    if resolved is None:
+        return [(path, start, 0) for path in _gate_files(hooks, cfgwt)] if PROTECTED_NAMES.search(start) else []
+    shown = os.path.expanduser(_substitute_gitpaths(start.strip("'\""), hooks, cfgwt))
+    if expand and re.search(r"[*?[]", shown):
+        matches = glob.glob(shown, root_dir=None if os.path.isabs(shown) else here)
+        if matches:
+            return [entry for match in matches for entry in _find_reach(match, here, hooks, cfgwt, False)]
+    real = os.path.realpath(resolved).rstrip(os.sep)
+    reach = []
+    for path in _gate_files(hooks, cfgwt):
+        if path == real or (not real and path == os.sep):
+            reach.append((path, shown, 0))
+        elif path.startswith(real + os.sep):
+            below = path[len(real) + 1:]
+            reach.append((path, shown.rstrip("/") + "/" + below, below.count(os.sep) + 1))
+    return reach
+
+
+def _find_passes(test, value, entry):
+    """Whether a gate file passes a find test of its name, path or type; a pattern's \\x matches x."""
+    path, shown, _ = entry
+    if test == "-type":
+        kind = "l" if os.path.islink(path) else "d" if os.path.isdir(path) else "f"
+        return kind == "l" or kind in value.split(",")  # a link passes, since find -L follows it
+    subject = shown if test.endswith(("path", "wholename")) else os.path.basename(shown.rstrip("/")) or shown
+    pattern = re.sub(r"\\(.)", r"[\1]", value)
+    if FIND_NAME_TESTS[test]:
+        subject, pattern = subject.lower(), pattern.lower()
+    return fnmatch.fnmatchcase(subject, pattern)
 
 
 def rawtext_refusal(text, here):
