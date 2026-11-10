@@ -149,6 +149,27 @@ class ClaudeHook(HookCalls):
             with self.subTest(command=command):
                 self.assertAllowed(command)
 
+    def test_reads_the_command_after_a_shell_keyword(self):
+        # Why: a check of this guard found that it refused git push origin HEAD alone but allowed
+        # if true; then git push origin HEAD; fi, { git push origin HEAD; } and while false; do git push; done.
+        # It took the keyword for the command's name, so the push rule never read the push after it.
+        for command in [
+            "if git diff --quiet; then git push origin HEAD; fi",
+            "if false; then true; else git push origin HEAD; fi",
+            "while false; do git push; done",
+            "{ git push origin HEAD; }",
+            "! git push origin HEAD",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+        for command in [
+            "if git diff --quiet; then echo clean; else git status --short; fi",
+            "{ git status --short; }",
+            "! git diff --quiet",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
     def test_reads_every_command_a_find_runs(self):
         # Work on this project's stop guard found that the hook read find's first -exec only:
         # it took the \; that ends it for the end of the shell command, so a push after a second

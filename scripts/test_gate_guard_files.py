@@ -308,11 +308,14 @@ class GateFileWrites(HookCalls):
             "while read f; do rm -f \"$f\"; done < %s" % hook_list,
             "echo %s | sh -c 'while read f; do rm -f \"$f\"; done'" % pre_push,
             # A for loop's variable and an assignment hold a hook the same way, and a shell keyword such as
-            # do or then in front of a writer hides nothing.
+            # do, then, else, { or ! in front of a writer hides nothing.
             "for f in %s/pre-*; do rm -f \"$f\"; done" % self.hooks,
             "f=\"$(git rev-parse --git-path hooks)/pre-push\"; rm -f \"$f\"",
             "for x in 1; do rm -f %s; done" % pre_push,
             "if true; then rm -f %s; fi" % pre_push,
+            "if false; then :; else rm -f %s; fi" % pre_push,
+            "{ rm -f %s; }" % pre_push,
+            "! rm -f %s" % pre_push,
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
@@ -432,6 +435,8 @@ class GateFileWrites(HookCalls):
             "for d in build DerivedData; do rm -rf \"$d\"; done",
             "find . -name '*.orig' | while read f; do rm -f \"$f\"; done",
             "while read -r line; do echo \"$line\"; done < %s" % os.path.join(self.scratch, "hook-list"),
+            "{ cat %s; }" % pre_push,
+            "if ! grep -q exit %s; then rm -f build/stale.o; fi" % pre_push,
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
