@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Scratch repositories and helpers the gate guard tests share.
+
+These are the setup, environment, and base test class used across test-gate-guard.py
+and test_gate_guard_head.py, along with the constants and utility functions they need.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOK = os.path.join(REPO, ".claude", "hooks", "gate-agent-guard.py")
+GIT_HOOKS = os.path.join(REPO, ".githooks")
+INSTALL = os.path.join(REPO, "scripts", "install-gate-guard.sh")
+BRANCH = "fm/task-0a1b2c3d"
+GATE_ID = "aa9c07fa040a"
+RUN_ID = "01M6PZFKDDT9NRVQMKSDC4DF4Y"
+REFUSED_BY_HOOK = "Refused by .claude/hooks/gate-agent-guard.py"
+
+
+def clean_env(scratch, marker):
+    """The environment of a process the test starts: no ambient git or gate state."""
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("GIT_") and k not in {"NO_MISTAKES_GATE", "CLAUDE_PROJECT_DIR", "NM_HOME"}}
+    env.update({
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
+        "NM_HOME": os.path.join(scratch, "nm-home"),
+    })
+    if marker:
+        env["NO_MISTAKES_GATE"] = "1"  # what the gate stamps on every agent it starts
+    return env
+
+
+def git(cwd, *args, env, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=check)
+
+
+def write(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def make_repo(path, env):
+    git(None, "init", "-q", "-b", "main", path, env=env)
+    write(os.path.join(path, "README.md"), "scratch\n")
+    git(path, "add", "README.md", env=env)
+    git(path, "commit", "-qm", "first", env=env)
+    return path
+
+
+class Scratch(unittest.TestCase):
+    """A scratch copy of the gate's layout on this Mac, with the guards installed.
+
+    upstream.git stands in for GitHub. The gate's bare repository keeps its
+    hooks path in its own worktree config, and the run worktree takes its hooks
+    from the gate's hooks folder, as no-mistakes sets them up.
+    """
+
+    def setUp(self):
+        self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="gate-guard-"))
+        self.addCleanup(shutil.rmtree, self.scratch, True)
+        self.env = clean_env(self.scratch, marker=False)
+
+        source = make_repo(os.path.join(self.scratch, "source"), self.env)
+        self.upstream = os.path.join(self.scratch, "upstream.git")
+        git(None, "init", "-q", "--bare", self.upstream, env=self.env)
+        git(source, "push", "-q", self.upstream, "HEAD:refs/heads/" + BRANCH, env=self.env)
+
+        self.gate = os.path.join(self.scratch, ".no-mistakes", "repos", GATE_ID + ".git")
+        git(None, "clone", "-q", "--bare", self.upstream, self.gate, env=self.env)
+        self.hooks = os.path.join(self.gate, "hooks")
+        write(os.path.join(self.hooks, "post-receive"), "#!/bin/sh\n# no-mistakes post-receive hook\nexit 0\n")
+        git(self.gate, "config", "extensions.worktreeConfig", "true", env=self.env)
+        git(self.gate, "config", "--unset", "core.bare", env=self.env)
+        git(self.gate, "config", "--worktree", "core.bare", "true", env=self.env)
+        git(self.gate, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
+        git(self.gate, "config", "remote.origin.url", self.upstream, env=self.env)
+
+        self.run_dir = os.path.join(self.scratch, ".no-mistakes", "worktrees", GATE_ID, RUN_ID)
+        git(self.gate, "worktree", "add", "-q", "--detach", self.run_dir, BRANCH, env=self.env)
+        git(self.run_dir, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
+        git(self.run_dir, "checkout", "-q", "-B", BRANCH, env=self.env)
+
+        installed = subprocess.run([INSTALL, self.gate], capture_output=True, text=True, env=self.env)
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        for name in ("pre-push", "pre-commit", "reference-transaction"):
+            with open(os.path.join(self.hooks, name)) as a, open(os.path.join(GIT_HOOKS, name)) as b:
+                self.assertEqual(a.read(), b.read())
+
+    def conflict(self, cwd, env):
+        """Two branches that change README.md differently, as a gate rebase or merge meets them."""
+        git(cwd, "checkout", "-qb", "other", env=env)
+        write(os.path.join(cwd, "README.md"), "other\n")
+        git(cwd, "commit", "-qam", "other", env=env)
+        git(cwd, "checkout", "-q", BRANCH, env=env)
+        write(os.path.join(cwd, "README.md"), "branch\n")
+        git(cwd, "commit", "-qam", "branch", env=env)
