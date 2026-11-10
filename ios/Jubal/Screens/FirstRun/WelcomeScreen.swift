@@ -55,8 +55,12 @@ struct WelcomeScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -10)
                 .accessibilityLabel("Jubal")
+            // The design's line under the mark (type-tagline, #C9D6CB); the full verse lives in a church group's Team feed.
+            Text("Play skillfully.").font(JBFont.display(20, italic: true, relativeTo: .title3))
+                .foregroundStyle(Color(red: 0xC9 / 255, green: 0xD6 / 255, blue: 0xCB / 255)).padding(.top, 10)
+                .accessibilityIdentifier("welcome-tagline")
             Text("Your songs, in your key, ready to play.").font(JBFont.display(JBText.displayXL.token.size, relativeTo: .largeTitle)).tracking(-0.9)
-                .foregroundStyle(JBColor.palette("sprout-400")).padding(.top, 28).accessibilityAddTraits(.isHeader)
+                .foregroundStyle(JBColor.palette("sprout-400")).padding(.top, 34).accessibilityAddTraits(.isHeader)
             Text("Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.")
                 .peText(.callout, color: JBColor.palette("green-200")).padding(.top, 14)
             Spacer(minLength: JBSpace.s8)
@@ -84,9 +88,6 @@ struct WelcomeScreen: View {
                     Text(failure).peText(.subhead, color: JBColor.danger).accessibilityIdentifier("first-run-failure")
                 }
             }
-            Text("\u{201C}Play skillfully, and shout for joy.\u{201D} Psalm 33:3")
-                .font(JBFont.display(14, italic: true, relativeTo: .footnote)).foregroundStyle(JBColor.palette("linen-300"))
-                .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 10)
         }
         .frame(maxWidth: 560)
         .padding(.horizontal, 28).padding(.top, 72).padding(.bottom, JBSpace.s8)

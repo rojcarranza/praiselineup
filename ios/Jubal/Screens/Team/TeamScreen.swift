@@ -75,6 +75,11 @@ private struct FeedList: View {
                 ForEach(posts) { post in
                     PostRow(post: post, now: context.date, onMenu: onMenu)
                 }
+                if let verse = store.words.feedVerse, !store.isJustMe {
+                    Text(verse).font(JBFont.display(16, italic: true, relativeTo: .callout)).foregroundStyle(JBColor.textSecondary)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, JBSpace.s3)
+                        .accessibilityIdentifier("team-feed-verse")
+                }
             }
         }
     }

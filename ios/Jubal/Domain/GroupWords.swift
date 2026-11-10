@@ -28,6 +28,8 @@ struct GroupWords: Equatable {
         isBand ? String(localized: "Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement.")
                : String(localized: "Nothing in the feed yet. Share a devotion, a prayer request or anything else with the team.")
     }
+    /// The verse at the foot of a church group's Team feed (design: type-scripture). Faith words stay inside church groups, so a band has none (VISION.md).
+    var feedVerse: String? { isBand ? nil : String(localized: "\u{201C}Sing to him a new song; play skillfully, and shout for joy.\u{201D} Psalm 33:3") }
     /// The button and menu items for editing and removing a date.
     func removeThis(_ kind: DateKind) -> String { isBand ? (kind == .rehearsal ? String(localized: "Remove this rehearsal") : String(localized: "Remove this gig")) : String(localized: "Remove this service") }
     func removeMenuItem(_ kind: DateKind) -> String { isBand ? (kind == .rehearsal ? String(localized: "Remove rehearsal") : String(localized: "Remove gig")) : String(localized: "Remove service") }
