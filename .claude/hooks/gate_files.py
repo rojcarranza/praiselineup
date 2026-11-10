@@ -65,8 +65,9 @@ CODE_OPTIONS = {
 VALUE_OPTIONS = {"-W", "-X", "-I", "-r", "-C", "--require", "--import", "--loader", "--experimental-loader",
                  "--conditions", "--input-type", "--env-file", "--title"}
 # awk code that writes a file or runs a command: print or printf to a file (>, >>) or a command (|),
-# system(), a command read with | getline, or gawk's inplace extension. A > before print is a comparison.
-AWK_WRITE = re.compile(r"""\bprintf?\b[^;{}\n]*?[>|]|\bsystem\s*\(|\|\s*&?\s*getline\b|\binplace\b""")
+# system(), a command read with | getline, or gawk's inplace extension. A > before print is a comparison,
+# and a string between print and its > may hold ; { or }: print "true; exit 0" > "<hook>".
+AWK_WRITE = re.compile(r"""\bprintf?\b(?:"(?:[^"\\]|\\.)*"|[^;{}\n"])*?[>|]|\bsystem\s*\(|\|\s*&?\s*getline\b|\binplace\b""")
 # An awk variable set on the command line, as -v f=FILE or an operand f=FILE: its value is the path.
 AWK_ASSIGNMENT = re.compile(r"^(?:-v)?[A-Za-z_][A-Za-z0-9_]*=")
 # awk code that names its input files, so one of them can be where it writes: print > FILENAME, ARGV[1].

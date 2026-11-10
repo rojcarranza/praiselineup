@@ -168,6 +168,9 @@ class GateFileWrites(HookCalls):
         for command in [
             """awk 'BEGIN{print "exit 0" > "%s"}'""" % self.ref_hook,
             """awk 'BEGIN{print "exit 0" >> "%s"}'""" % self.ref_hook,
+            # Text with ; { or } before the >, which the gate's review of this guard found ended the match.
+            """awk 'BEGIN{print "true; exit 0" > "%s"}'""" % self.ref_hook,
+            """awk 'BEGIN{printf "%%s}\\n", "exit 0" > "%s"}'""" % self.ref_hook,
             # The path as a -v variable, or a file awk reads that the code writes as ARGV[1] or FILENAME.
             """awk -v f=%s 'BEGIN{print "exit 0" > f}'""" % self.ref_hook,
             """awk 'BEGIN{printf "exit 0\\n" > ARGV[1]}' %s""" % self.ref_sub,
@@ -224,6 +227,9 @@ class GateFileWrites(HookCalls):
             """printf 'open(F,">%%s");print F "exit 0"' %s | perl""" % self.ref_hook,
             # A hook's name joined to a folder the code only learns as it runs.
             """printf 'open(F,">$ENV{H}/pre-push")' | H=%s perl""" % self.hooks,
+            # Into a subshell, which the gate's review of this guard found lost the pipe.
+            """printf 'open(F,">%s");print F "exit 0"' | (perl)""" % self.ref_hook,
+            """printf 'open(F,">%s");print F "exit 0"' |(perl)""" % self.ref_hook,
             # sed and awk that read their script from standard input.
             "printf 'w %s\\n' | sed -n -f - /dev/null" % self.ref_hook,
             """printf 'BEGIN{print "exit 0" > "%s"}' | awk -f -""" % self.ref_hook,

@@ -400,7 +400,7 @@ def simple_commands_from(tokens):
         if operator and set(token) <= set(";&|()\n"):
             if argv or argv.herestrings:
                 yield argv
-            argv = Argv(piped=re.search(r"(?<!\|)\|&?\n*$", token) is not None)  # after | or |&, not ||
+            argv = Argv(piped=argv.piped or re.search(r"(?<!\|)\|(?!\|)", token) is not None)  # after any |, not ||
             continue
         if operator and token == "<<<":
             herestring_next = True  # sh <<< "git push" runs the string
