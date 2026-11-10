@@ -1,4 +1,4 @@
-# Put Jubal on an iPhone or iPad
+# Put PraiseLineup on an iPhone or iPad
 
 There are two ways to get the app onto a phone or an iPad:
 
@@ -21,15 +21,15 @@ There are two ways to get the app onto a phone or an iPad:
 
 | What | Value |
 |---|---|
-| Bundle ID | `com.rojcarranza.jubal` |
+| Bundle ID | `com.rojcarranza.praiselineup` |
 | Signing team | `GS774V78F4`, your individual Apple Developer Program membership |
 | Signing | Automatic: Xcode makes and renews the certificates and profiles |
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
 | Devices | iPhone and iPad. On an iPad the app has its own layout, with a sidebar in place of the iPhone's tabs. |
 | Version | 0.1.0, build 1 |
-| Server | The test server, `https://jubal-staging-787719535233.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
+| Server | The test server, `https://praiselineup-staging-787719535233.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
 
-These come from `ios/Jubal.xcodeproj/project.pbxproj`, `ios/Jubal.entitlements` and `ios/Jubal/Account/APIClient.swift`. If one of them changes, change this table too.
+These come from `ios/Jubal.xcodeproj/project.pbxproj`, `ios/Jubal.entitlements` and `ios/Jubal/Account/APIClient.swift` (project and target names are still `Jubal` until the code rename). If one of them changes, change this table too.
 
 ---
 
@@ -43,7 +43,7 @@ The steps are written for the iPhone. An iPad takes the same steps, in the same 
 
 1. **Sign in to Xcode.** Open Xcode, choose **Xcode > Settings > Apple Accounts**, and add the Apple Account that holds your developer membership.
 2. **Update the phone.** On the iPhone, open **Settings > General > Software Update** and install iOS 27 or later. The app does not install on an older iOS.
-3. **Open Device Hub.** In Finder, open your copy of the project (on this Mac, `~/Dev/github.com/rojcarranza/jubal`) and double-click `ios/Jubal.xcodeproj`. In Xcode's toolbar, click the run destination menu (the device name beside the scheme name **Jubal**) and choose **Manage Devices…**. Device Hub opens.
+3. **Open Device Hub.** In Finder, open your copy of the project (on this Mac, `~/Dev/github.com/rojcarranza/praiselineup`) and double-click `ios/Jubal.xcodeproj`. In Xcode's toolbar, click the run destination menu (the device name beside the scheme name **Jubal**) and choose **Manage Devices…**. Device Hub opens.
 4. **Pair the phone**, in one of two ways:
    - **Over Wi-Fi, with no cable.** Put the phone on the same Wi-Fi network as the Mac and unlock it. In Device Hub, click **+** in the toolbar, choose **Pair Nearby Device…**, choose iPhone at the top of the sheet, and follow the steps on the Mac and on the phone. Tap **Trust** on the phone when it asks. Apple's page says this needs iOS 27 or later. It has not been tried on this project.
    - **With a cable.** Plug the phone straight into the Mac, not through a hub, and unlock it. When it asks **Trust This Computer?**, tap **Trust** and enter your passcode. Select your iPhone in Device Hub's sidebar and click **Pair** if it shows. Your iPhone 16 Pro Max was paired this way on 2 November 2026.
@@ -71,11 +71,11 @@ Open **Terminal** (in **Applications > Utilities**) and run the one for the devi
 
 ```sh
 # Your iPhone
-~/Dev/github.com/rojcarranza/jubal/ios/Tools/install_on_iphone.sh
+~/Dev/github.com/rojcarranza/praiselineup/ios/Tools/install_on_iphone.sh
 # Your iPad
-~/Dev/github.com/rojcarranza/jubal/ios/Tools/install_on_ipad.sh
+~/Dev/github.com/rojcarranza/praiselineup/ios/Tools/install_on_ipad.sh
 # Both, at the same time
-~/Dev/github.com/rojcarranza/jubal/ios/Tools/install_on_iphone_and_ipad.sh
+~/Dev/github.com/rojcarranza/praiselineup/ios/Tools/install_on_iphone_and_ipad.sh
 ```
 
 The script:
@@ -89,17 +89,17 @@ When something stops it, it says in plain words what to do: no paired phone or i
 
 Each run replaces the copy on the device and keeps your sign-in and data. A device holds one copy of the app, so a copy from these scripts, from Xcode and from TestFlight replace each other.
 
-- **More than one paired phone or iPad:** add `--phone` or `--ipad` and the device's name or identifier, for example `--phone "Roj's iPhone"` or `--ipad "Roj's iPad"`; the script for both takes either or both. The scripts remember your choice in `~/.config/jubal/iphone` and `~/.config/jubal/ipad`, and all three use it.
+- **More than one paired phone or iPad:** add `--phone` or `--ipad` and the device's name or identifier, for example `--phone "Roj's iPhone"` or `--ipad "Roj's iPad"`; the script for both takes either or both. The scripts remember your choice in `~/.config/praiselineup/iphone` and `~/.config/praiselineup/ipad`, and all three use it.
 - **Your own changes:** `--this-copy` builds your copy as it is, changes included, instead of `main` from GitHub.
 - `--help` lists the options of each script.
 
 The shared steps of the three scripts are in `ios/Tools/install_common.sh`. Your copy gets the scripts themselves with the latest code. Get them once with:
 
 ```sh
-git -C ~/Dev/github.com/rojcarranza/jubal pull
+git -C ~/Dev/github.com/rojcarranza/praiselineup pull
 ```
 
-If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project. `git -C ~/Dev/github.com/rojcarranza/jubal stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
+If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project. `git -C ~/Dev/github.com/rojcarranza/praiselineup stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
 
 ### From Xcode instead
 
@@ -128,7 +128,7 @@ The script tries the first steps itself and says which to do. Otherwise, try the
 ### How long your copy keeps working
 
 - A **free** Apple Account (a "Personal Team" in Xcode) makes copies that stop opening after **7 days**.
-- Jubal is signed with your **paid** membership team, `GS774V78F4`, so that 7-day limit does not apply. Apple's pages do not say how long a paid team's copy lasts. If the app ever stops opening, run the script again: the build renews the signing and installs again.
+- PraiseLineup is signed with your **paid** membership team, `GS774V78F4`, so that 7-day limit does not apply. Apple's pages do not say how long a paid team's copy lasts. If the app ever stops opening, run the script again: the build renews the signing and installs again.
 
 <details>
 <summary>What the scripts run</summary>
@@ -148,7 +148,7 @@ xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal -configuration Debug \
   -allowProvisioningUpdates build
 xcrun devicectl device install app --device <phone> \
   ~/Library/Caches/Jubal-iPhone/Build/Products/Debug-iphoneos/Jubal.app
-xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.jubal
+xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.praiselineup
 ```
 
 The build is for any iPhone or iPad rather than for your phone, so it does not need the phone until the install, and the script for both installs the same build on both devices. The scripts tell the two apart by the device type in `xcrun devicectl list devices --json-output`.
@@ -173,7 +173,7 @@ pkill -f CoreDeviceService
 
 ## Part 2: TestFlight, for you and other testers
 
-> **Not tried on this project yet.** Nothing in this part has been done for Jubal: no App Store Connect record is confirmed, nothing has been uploaded, and there are no testers. The steps and rules come from Apple's documentation, listed at the end and read on 2 November 2026. Expect small differences the first time, and correct this guide once you have done it.
+> **Not tried on this project yet.** Nothing in this part has been done for PraiseLineup: no App Store Connect record is confirmed, nothing has been uploaded, and there are no testers. The steps and rules come from Apple's documentation, listed at the end and read on 2 November 2026. Expect small differences the first time, and correct this guide once you have done it.
 
 TestFlight is Apple's way to hand out test copies. You upload a build to App Store Connect; testers install Apple's free TestFlight app and get your build through it. Each build works for 90 days.
 
@@ -194,10 +194,10 @@ To make someone an internal tester you first add them as a user of your App Stor
 2. **Accept the latest agreement.** In [App Store Connect](https://appstoreconnect.apple.com), open **Business** and accept any agreement waiting there. Apple does not let you add an app until the Account Holder, you, has signed the latest one.
 3. **Create the app record.** In App Store Connect, open **Apps**, click **+**, choose **New App**, and fill in:
    - Platform: **iOS**.
-   - Name: **Jubal**. If another app already uses it, App Store Connect says so and you choose another.
+   - Name: **PraiseLineup**. If another app already uses it, App Store Connect says so and you choose another.
    - Primary language: the language of the app's text.
-   - Bundle ID: **com.rojcarranza.jubal**. It should be in the list, because Xcode registered it for the cable install; that is not confirmed.
-   - SKU: a label of your own that you will not reuse, for example `jubal`.
+   - Bundle ID: **com.rojcarranza.praiselineup**. It should be in the list, because Xcode registered it for the cable install; that is not confirmed.
+   - SKU: a label of your own that you will not reuse, for example `praiselineup`.
    - User Access: **Full Access**.
 
    If you skip this step, Xcode asks for the same details and creates the record during your first upload.
@@ -234,10 +234,10 @@ Apple's reviewer has to be able to use the app. Anyone can sign in with Apple an
 
 Send your testers these steps:
 
-1. Make sure your iPhone or iPad runs **iOS 27 or later** (**Settings > General > Software Update**). Jubal needs it.
+1. Make sure your iPhone or iPad runs **iOS 27 or later** (**Settings > General > Software Update**). PraiseLineup needs it.
 2. Install **TestFlight** from the App Store.
 3. On the phone, open the invitation email and tap **View in TestFlight**, or tap the public link.
-4. Tap **Accept**, then **Install**. Jubal appears on the home screen.
+4. Tap **Accept**, then **Install**. PraiseLineup appears on the home screen.
 5. Open it and sign in with Apple. The app uses a test server, so everything you enter is test data.
 6. When a new build arrives, TestFlight sends a notification: open TestFlight and tap **Update**. You can also turn on automatic updates in TestFlight.
 7. To send feedback, take a screenshot while in the app and share it as beta feedback, or send it from the TestFlight app.
@@ -252,7 +252,7 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 - **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when `ios/Tools/write_google_config.sh` ran on this Mac before the archive (it reads the app's Google id from Infisical); without it, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://jubal-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.jubal`. Not tried on a phone yet.
+- **Invite links.** A link such as `https://praiselineup-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---
