@@ -1,0 +1,57 @@
+<!-- @dsCard group="Music" height=420 subtitle="Chords above their syllable; stage mode on night" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ChordChart — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  const SONG = [{
+    label: 'Verse 1',
+    lines: ['A[G]mazing [G7]grace, how [C]sweet the [G]sound', {
+      text: 'That [G]saved a [Em]wretch like [D]me',
+      note: 'softly here'
+    }]
+  }, {
+    label: 'Verse 2',
+    lines: ['\'Twas [G]grace that [G7]taught my [C]heart to [G]fear']
+  }, {
+    repeat: 'Verse 1'
+  }];
+  return h("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: '1.3fr 1fr',
+      gap: 16
+    }
+  }, h("div", {
+    style: {
+      background: 'var(--surface-card)',
+      borderRadius: 20,
+      padding: 18,
+      boxShadow: 'var(--shadow-card)'
+    }
+  }, h(J.ChordChart, {
+    sections: SONG,
+    size: 18
+  })), h("div", {
+    "data-theme": "dark",
+    style: {
+      background: 'var(--bg-app)',
+      borderRadius: 20,
+      padding: 18
+    }
+  }, h(J.ChordChart, {
+    sections: SONG.slice(0, 1),
+    transpose: 2,
+    size: 18,
+    credits: ['Key of A · stage mode']
+  })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

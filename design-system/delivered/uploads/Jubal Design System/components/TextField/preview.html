@@ -1,0 +1,36 @@
+<!-- @dsCard group="Forms" height=230 subtitle="Label, helper, error and mono" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TextField — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  const [v, setV] = React.useState('Riverside Church');
+  return h("div", {
+    className: "col",
+    style: {
+      maxWidth: 420
+    }
+  }, h(J.TextField, {
+    label: "Church name",
+    value: v,
+    onChange: setV
+  }), h(J.TextField, {
+    label: "CCLI licence number",
+    placeholder: "Optional",
+    helper: "Shown on every chart"
+  }), h(J.TextField, {
+    label: "Invite code",
+    value: "K7Q-4MD",
+    mono: true,
+    error: "This code has expired. Ask your leader for a new one."
+  }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

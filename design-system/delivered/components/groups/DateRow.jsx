@@ -8,7 +8,7 @@ export function DateRow({ weekday, day, title, subtitle, kind, group = 'church',
       style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 60, padding: '8px 14px 8px 12px', cursor: onClick ? 'pointer' : 'default', background: pressed && onClick ? 'var(--surface-sunken)' : 'transparent', boxShadow: last ? 'none' : 'inset 0 -0.5px 0 var(--separator)' }}>
       <div style={{ flex: '0 0 42px', height: 46, borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: highlight ? 'var(--accent)' : 'var(--surface-sunken)', color: highlight ? 'var(--text-on-accent)' : 'var(--text-primary)' }}>
         <span style={{ font: '700 10px/1 var(--font-sans)', letterSpacing: '.06em', textTransform: 'uppercase', opacity: highlight ? .9 : .65 }}>{weekday}</span>
-        <span style={{ font: '800 20px/1.05 var(--font-display)', fontStretch: 'var(--display-stretch)' }}>{day}</span>
+        <span style={{ font: '700 20px/1.05 var(--font-sans)' }}>{day}</span>
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>

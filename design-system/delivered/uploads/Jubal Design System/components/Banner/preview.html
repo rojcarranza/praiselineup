@@ -1,0 +1,41 @@
+<!-- @dsCard group="Feedback" height=230 subtitle="Announcement, offline, info and danger" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Banner — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  return h("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: 12,
+      alignItems: 'start'
+    }
+  }, h("div", {
+    className: "col"
+  }, h(J.Banner, {
+    tone: "announcement",
+    title: "From Sam"
+  }, "Load-in at 19:00 at De Kroeg. Two sets of 45 minutes."), h(J.Banner, {
+    tone: "offline",
+    title: "Offline"
+  }, "Showing the setlist saved on this iPhone.")), h("div", {
+    className: "col"
+  }, h(J.Banner, {
+    tone: "info",
+    title: "Setlist published",
+    onClose: () => {}
+  }, "5 songs for Sunday 8 November."), h(J.Banner, {
+    tone: "danger",
+    title: "Invite expired"
+  }, "Ask your leader for a new code.")));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

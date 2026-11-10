@@ -38,4 +38,15 @@ final class AppIconAndLogoTests: XCTestCase {
         }
         XCTAssertEqual(looks, ["light", "dark", "tinted"])
     }
+
+    /// Intent (captain, PLS-214 piece 2): the logos in the app are the ones the design system delivers, so a new export cannot leave them behind.
+    func testAppLogosAreByteIdenticalToTheDeliveredLockups() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let delivered = root.appendingPathComponent("design-system/delivered/assets/logos")
+        let catalog = root.appendingPathComponent("ios/Jubal/Assets.xcassets")
+        let pairs = [("Logo.imageset/logo.svg", "jubal-lockup.svg"), ("LogoReversed.imageset/logo-reversed.svg", "jubal-lockup-reversed.svg")]
+        for (app, design) in pairs {
+            XCTAssertEqual(try Data(contentsOf: catalog.appendingPathComponent(app)), try Data(contentsOf: delivered.appendingPathComponent(design)), app)
+        }
+    }
 }

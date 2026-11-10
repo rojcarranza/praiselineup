@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, ListGroup, ListRow, Switch, SegmentedControl, PlusSheet } = window.PraiseEverywhereDesignSystem_881344;
+const { NavBar, ListGroup, ListRow, Switch, SegmentedControl, PlusSheet } = window.JubalDesignSystem_3c8864;
 function SettingsScreen({ back, theme, setTheme, go }) {
   const [plusOpen, setPlusOpen] = React.useState(false);
   const [cal, setCal] = React.useState(true);
@@ -9,7 +9,7 @@ function SettingsScreen({ back, theme, setTheme, go }) {
       <NavBar safeTop={54} title="Settings" backLabel={M.tab} onBack={back} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 22, paddingBottom: 60 }}>
         {M.solo ? <ListGroup footer="Just me works without an account. Sign in to join a group or buy Plus."><ListRow icon="user" iconBg="var(--linen-500)" title="Not signed in" subtitle="Sign in with Apple" accessory="chevron" /></ListGroup> : <ListGroup><ListRow title={M.me || 'Anna Visser'} subtitle={M.groups.map(g => window.PE.GROUPS[g].name).join(' · ')} accessory="chevron" /></ListGroup>}
-        <ListGroup header="Plus" footer="One purchase of $14.99. No subscriptions."><ListRow icon="sparkles" iconBg="var(--shout-500)" title="Play Skillfully Plus" detail="8 of 30 songs" accessory="chevron" onClick={() => setPlusOpen(true)} /></ListGroup>
+        <ListGroup header="Plus" footer="One purchase of $14.99. No subscriptions."><ListRow icon="sparkles" iconBg="var(--shout-500)" title="Jubal Plus" detail="8 of 30 songs" accessory="chevron" onClick={() => setPlusOpen(true)} /></ListGroup>
         <ListGroup header="Groups" footer="Add a band or church team any time. Joining is always free.">
           {M.groups.map(g => <ListRow key={g} icon={window.PE.GROUPS[g].icon} iconBg={g === 'band' ? 'var(--dawn-500)' : 'var(--green-600)'} title={window.PE.GROUPS[g].name} subtitle={window.PE.GROUPS[g].sub} accessory="chevron" />)}
           <ListRow icon="plus" iconBg="var(--linen-500)" title="Start or join a group" accessory="chevron" />

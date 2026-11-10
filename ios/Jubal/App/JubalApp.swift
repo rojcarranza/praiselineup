@@ -100,10 +100,10 @@ struct JubalApp: App {
     }
 }
 
-/// Large titles in Bricolage Grotesque, inline titles in Figtree, on the linen background.
+/// Large titles in Newsreader Medium, inline titles in Figtree, on the linen background.
 enum JBNavigationAppearance {
     @MainActor static func apply() {
-        let large = UIFont(name: "BricolageGrotesque-96ptExtraBold", size: JBText.displayL.token.size)
+        let large = UIFont(name: "Newsreader-Medium", size: JBText.displayL.token.size)
         let inline = UIFont(name: "Figtree-SemiBold", size: JBText.headline.token.size)
         let appearance = UINavigationBarAppearance()
         appearance.configureWithTransparentBackground()

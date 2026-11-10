@@ -1,5 +1,5 @@
 (() => {
-const { Icon, Avatar } = window.PraiseEverywhereDesignSystem_881344;
+const { Icon, Avatar } = window.JubalDesignSystem_3c8864;
 function IPadDevice({ children, dark }) {
   return (
     <div style={{ width: 1194, height: 834, borderRadius: 46, background: '#111', padding: 14, boxShadow: '0 40px 90px rgba(16,48,28,.28), inset 0 0 0 1.5px #333', flexShrink: 0 }}>
@@ -38,7 +38,8 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
   return (
     <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', display: 'flex', height: '100%', background: 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
       <aside style={{ width: 236, flexShrink: 0, display: hideCols ? 'none' : 'flex', flexDirection: 'column', gap: 4, padding: '44px 12px 18px', background: 'var(--surface-sunken)', borderRight: '0.5px solid var(--separator)' }}>
-        <img src={dark ? '../../assets/logo-reversed.svg' : '../../assets/logo.svg'} alt="Play Skillfully" style={{ width: 150, margin: '0 0 18px 10px' }} />
+        <img className="jb-lockup-light" src="../../assets/logos/jubal-lockup.svg" alt="Jubal" style={{ width: 150, margin: '0 0 18px 10px' }} />
+        <img className="jb-lockup-dark" src="../../assets/logos/jubal-lockup-reversed.svg" alt="Jubal" style={{ width: 150, margin: '0 0 18px 10px' }} />
         {window.PE.mode().groups.length > 0 && null}{navFor(window.PE.mode()).map(([id, l, ic]) => {
           const on = nav === id;
           return <button key={id} type="button" onClick={() => { setNav(id); setTeamTab(null); }} style={{ height: 44, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px', border: 0, borderRadius: 12, cursor: 'pointer', textAlign: 'left',

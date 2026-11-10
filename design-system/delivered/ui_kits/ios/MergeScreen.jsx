@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, Button, TextField, SegmentedControl, ChordChart, Badge, Icon, IconButton, Card } = window.PraiseEverywhereDesignSystem_881344;
+const { NavBar, Button, TextField, SegmentedControl, ChordChart, Badge, Icon, IconButton, Card } = window.JubalDesignSystem_3c8864;
 const chipStyle = { height: 32, padding: '0 12px 0 8px', border: 0, borderRadius: 999, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--accent-soft)', color: 'var(--accent-soft-text)', font: '600 13px/1 var(--font-sans)' };
 const label = { font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)', padding: '0 4px' };
 function SongPick({ title, value, onChange, exclude }) {

@@ -1,0 +1,40 @@
+<!-- @dsCard group="Groups" height=150 subtitle="Set 1 · 5 songs, and the stage mode set marker" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SetHeader — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  return h("div", {
+    className: "col",
+    style: {
+      maxWidth: 460
+    }
+  }, h(J.SetHeader, {
+    set: 1,
+    count: 5,
+    duration: "about 45 min"
+  }), h(J.SetHeader, {
+    count: 5
+  }), h("div", {
+    style: {
+      background: 'var(--night-900)',
+      padding: '12px 14px',
+      borderRadius: 14
+    },
+    "data-theme": "dark"
+  }, h(J.SetHeader, {
+    stage: true,
+    set: 1,
+    song: 1,
+    of: 5
+  })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

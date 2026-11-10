@@ -1,0 +1,55 @@
+<!-- @dsCard group="Core" height=120 subtitle="Elevated, tint and outline" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Card — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  return h("div", {
+    className: "row",
+    style: {
+      alignItems: 'stretch'
+    }
+  }, h(J.Card, {
+    style: {
+      flex: 1
+    }
+  }, h("div", {
+    style: {
+      font: 'var(--type-headline)'
+    }
+  }, "Elevated card"), h("div", {
+    style: {
+      font: 'var(--type-subhead)',
+      color: 'var(--text-secondary)'
+    }
+  }, "surface-card on linen, radius-card, shadow-card")), h(J.Card, {
+    variant: "tint",
+    style: {
+      flex: 1
+    }
+  }, h("div", {
+    style: {
+      font: 'var(--type-subhead)',
+      color: 'var(--accent-soft-text)'
+    }
+  }, "Capo 2: play G shapes, sounds in A")), h(J.Card, {
+    variant: "outline",
+    style: {
+      flex: 1
+    }
+  }, h("div", {
+    style: {
+      font: 'var(--type-subhead)',
+      color: 'var(--text-secondary)'
+    }
+  }, "No setlist yet")));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

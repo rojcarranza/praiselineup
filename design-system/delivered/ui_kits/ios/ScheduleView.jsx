@@ -1,5 +1,5 @@
 (() => {
-const { Card, Avatar, Badge, Button, Icon, Sheet } = window.PraiseEverywhereDesignSystem_881344;
+const { Card, Avatar, Badge, Button, Icon, Sheet } = window.JubalDesignSystem_3c8864;
 function RoleRow({ role, person, me, onClick, last }) {
   const mine = person && person === me;
   return (

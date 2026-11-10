@@ -1,8 +1,9 @@
-/* Self-hosted Google Fonts (all SIL OFL, free to bundle in the app).
-   Bricolage Grotesque = brand display. Figtree = UI text. JetBrains Mono = ChordPro + codes. Newsreader = scripture accents only. Caveat Brush = archived Praise Everywhere logo. */
-@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url("../fonts/BricolageGrotesque-Variable.ttf") format("truetype")}
-@font-face{font-family:"Newsreader";font-style:normal;font-weight:400 700;font-display:swap;src:url("../fonts/Newsreader-Variable.woff2") format("woff2")}
-@font-face{font-family:"Newsreader";font-style:italic;font-weight:400 700;font-display:swap;src:url("../fonts/Newsreader-Italic-Variable.woff2") format("woff2")}
-@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url("../fonts/Figtree-Variable.woff2") format("woff2")}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;src:url("../fonts/JetBrainsMono-Variable.woff2") format("woff2")}
-@font-face{font-family:"Caveat Brush";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/CaveatBrush-Regular.woff2") format("woff2")}
+/* Self-hosted, all SIL OFL (licences in fonts/). Newsreader Medium = display + wordmark face; Newsreader italics = scripture and accents; Figtree = UI text; JetBrains Mono = ChordPro + codes. */
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/Newsreader-Medium.ttf") format("truetype")}
+@font-face{font-family:"Newsreader";font-style:italic;font-weight:400;font-display:swap;src:url("../fonts/Newsreader-Italic.ttf") format("truetype")}
+@font-face{font-family:"Newsreader";font-style:italic;font-weight:500;font-display:swap;src:url("../fonts/Newsreader-MediumItalic.ttf") format("truetype")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/Figtree-Regular.ttf") format("truetype")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/Figtree-Medium.ttf") format("truetype")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url("../fonts/Figtree-SemiBold.ttf") format("truetype")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:700 900;font-display:swap;src:url("../fonts/Figtree-Bold.ttf") format("truetype")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("../fonts/JetBrainsMono-Medium.ttf") format("truetype")}

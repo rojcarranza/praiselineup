@@ -5,7 +5,7 @@
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 <script src="../../_ds_bundle.js"></script><style>body{padding:20px;background:var(--bg-app)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:14px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}</style></head><body><div id="root"></div>
 <script type="text/babel">
-const { ChordChart, ChordDiagram, KeyPicker, BeatLights, MetronomeBar, ReadyCheck, TempoPanel } = window.PraiseEverywhereDesignSystem_881344;
+const { ChordChart, ChordDiagram, KeyPicker, BeatLights, MetronomeBar, ReadyCheck, TempoPanel } = window.JubalDesignSystem_3c8864;
 
 const SONG=[{label:'Verse 1',lines:['A[G]mazing [G7]grace, how [C]sweet the [G]sound',{text:'That [G]saved a [Em]wretch like [D]me',note:'softly here'}]},{label:'Verse 2',lines:['\'Twas [G]grace that [G7]taught my [C]heart to [G]fear']},{repeat:'Verse 1'}];
 function App(){const [b,setB]=React.useState(0);const [r,setR]=React.useState(true);React.useEffect(()=>{const i=setInterval(()=>setB(x=>(x+1)%3),833);return()=>clearInterval(i)},[]);

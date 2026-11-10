@@ -72,7 +72,7 @@ struct TunerTool: View {
 
     private func note(_ target: StringReading?, inTune: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(target?.name ?? "–").font(JBFont.display(72, relativeTo: .largeTitle))
+            Text(target?.name ?? "–").font(JBFont.sans(700, 72, relativeTo: .largeTitle))
             if let target { Text("\(target.octave)").font(JBFont.sans(600, 20, relativeTo: .title3)).foregroundStyle(JBColor.textSecondary) }
         }
         .foregroundStyle(inTune ? JBColor.accent : (target == nil ? JBColor.textTertiary : JBColor.textPrimary))

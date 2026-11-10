@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, ChoiceCard, SegmentedControl, PostCard, ListGroup, ListRow, Avatar, Button, IconButton, DateRow, LeaveSheet } = window.PraiseEverywhereDesignSystem_881344;
+const { NavBar, ChoiceCard, SegmentedControl, PostCard, ListGroup, ListRow, Avatar, Button, IconButton, DateRow, LeaveSheet } = window.JubalDesignSystem_3c8864;
 function BandScreen({ back, onLeft, initial }) {
   const [t, setT] = React.useState(initial || 'Feed');
   const [leave, setLeave] = React.useState(false);

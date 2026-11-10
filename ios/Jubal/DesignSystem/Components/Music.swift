@@ -276,7 +276,7 @@ struct JBTempoPanel: View {
         VStack(spacing: large ? JBSpace.s6 : JBSpace.s5 - 2) {
             if let title {
                 VStack(alignment: .leading, spacing: 2) {
-                    JBWholeWords(title).font(JBFont.display(large ? 24 : 18, relativeTo: .title2)).foregroundStyle(JBColor.textPrimary).lineLimit(2)
+                    JBWholeWords(title).font(JBFont.sans(700, large ? 24 : 18, relativeTo: .title2)).foregroundStyle(JBColor.textPrimary).lineLimit(2)
                     if let feel { JBWholeWords(feel).peText(.footnote, color: JBColor.textSecondary) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

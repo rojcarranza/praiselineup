@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Icon, SetHeader, DateRow, FreeSongsMeter, PlusSheet, GroupTag } = window.PraiseEverywhereDesignSystem_881344;
+const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Icon, SetHeader, DateRow, FreeSongsMeter, PlusSheet, GroupTag } = window.JubalDesignSystem_3c8864;
 const avatar = go => <button onClick={() => go('settings')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}><Avatar name="Ruth Jansen" size={34} /></button>;
 const songRow = (go, ready) => (id, i) => { const s = window.PE.findSong(id); return <SongRow key={id + i} index={i + 1} title={s.title} artist={s.artist} keyName={s.key} time={s.time} tempo={s.bpm} ready={!!ready[id]} onClick={() => go('song', id)} />; };
 function ReadyCard({ title, sub, left, total, people, peopleLine, onStage, eyebrow }) {
@@ -24,7 +24,7 @@ function ReadyCard({ title, sub, left, total, people, peopleLine, onStage, eyebr
 function PlayWithOthers({ go }) {
   return (
     <Card variant="tint" padding={16} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ font: '800 19px/1.2 var(--font-display)', fontStretch: 'var(--display-stretch)', color: 'var(--accent-soft-text)' }}>Play with others</span>
+      <span style={{ font: '700 19px/1.2 var(--font-sans)', color: 'var(--accent-soft-text)' }}>Play with others</span>
       <span style={{ font: 'var(--type-subhead)', color: 'var(--text-primary)' }}>Start a band or a church team, or join one with a code. Joining is always free.</span>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <Button size="sm" variant="secondary" icon="music-2" onClick={() => go('welcome', 'band-new')}>Start a band</Button>

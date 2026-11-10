@@ -1,0 +1,58 @@
+<!-- @dsCard group="Lists" height=250 subtitle="A setlist song with key, time, tempo and ready mark" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SongRow — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  return h("div", {
+    style: {
+      maxWidth: 460
+    }
+  }, h(J.ListGroup, {
+    inset: false,
+    header: "Setlist \xB7 5 songs"
+  }, h(J.SongRow, {
+    index: 1,
+    title: "Holy, Holy, Holy",
+    artist: "Reginald Heber",
+    keyName: "D",
+    time: "4/4",
+    tempo: 92,
+    ready: true
+  }), h(J.SongRow, {
+    index: 2,
+    title: "Come Thou Fount",
+    artist: "Robert Robinson",
+    keyName: "D",
+    time: "3/4",
+    tempo: 90,
+    ready: true
+  }), h(J.SongRow, {
+    index: 3,
+    title: "Be Thou My Vision",
+    artist: "Traditional Irish",
+    keyName: "E",
+    notTeamKey: true,
+    time: "3/4",
+    tempo: 84,
+    ready: false
+  }), h(J.SongRow, {
+    index: 4,
+    title: "Amazing Grace",
+    artist: "John Newton",
+    keyName: "G",
+    time: "3/4",
+    tempo: 72,
+    starter: true,
+    ready: false
+  })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
