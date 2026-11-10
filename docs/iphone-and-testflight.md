@@ -251,7 +251,7 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 ### Things that are specific to this app
 
 - **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
-- **Sign-in.** A TestFlight build always uses Apple's own sign-in sheet; the test sign-in the automated tests use only exists in debug builds.
+- **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when `ios/Tools/write_google_config.sh` ran on this Mac before the archive (it reads the app's Google id from Infisical); without it, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
 - **Invite links.** A link such as `https://pe-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiseeverywhere`. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 

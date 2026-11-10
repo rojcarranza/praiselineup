@@ -1783,6 +1783,17 @@
         }
       }
     },
+    "Could not reach Google. Check your connection and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kon Google niet bereiken. Controleer je verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
     "Could not save": {
       "extractionState": "manual",
       "localizations": {
@@ -2295,6 +2306,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Optredens"
+          }
+        }
+      }
+    },
+    "Google did not accept the sign-in. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google heeft de inlog niet geaccepteerd. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Google did not send a sign-in. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google heeft geen inlog gestuurd. Probeer het opnieuw."
           }
         }
       }
@@ -5131,6 +5164,72 @@
         }
       }
     },
+    "Sign in": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen"
+          }
+        }
+      }
+    },
+    "Sign in and create": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen en aanmaken"
+          }
+        }
+      }
+    },
+    "Sign in and join": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen en meedoen"
+          }
+        }
+      }
+    },
+    "Sign in and start": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen en beginnen"
+          }
+        }
+      }
+    },
+    "Sign in from Settings to sync your songs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in via Instellingen om je nummers te synchroniseren."
+          }
+        }
+      }
+    },
+    "Sign in to sync your songs": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log in om je nummers te synchroniseren"
+          }
+        }
+      }
+    },
     "Sign in with Apple": {
       "extractionState": "manual",
       "localizations": {
@@ -5142,6 +5241,17 @@
         }
       }
     },
+    "Sign in with Google": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen met Google"
+          }
+        }
+      }
+    },
     "Sign out": {
       "extractionState": "manual",
       "localizations": {
@@ -5149,6 +5259,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uitloggen"
+          }
+        }
+      }
+    },
+    "Signed in with Apple": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingelogd met Apple"
+          }
+        }
+      }
+    },
+    "Signed in with Google": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingelogd met Google"
           }
         }
       }
@@ -5886,6 +6018,17 @@
         }
       }
     },
+    "This removes you, your posts and your notes from the server, and clears this device. %@ songs and setlists stay with the %@. Your Google account lists Play Skillfully until you remove it there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit verwijdert jou, je berichten en je notities van de server en wist dit apparaat. De nummers en setlists van %@ blijven bij het %@. Je Google-account toont Play Skillfully totdat je het daar verwijdert."
+          }
+        }
+      }
+    },
     "This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. %@ songs and setlists stay with the %@.": {
       "localizations": {
         "nl": {
@@ -6073,6 +6216,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mijn versie gebruiken"
+          }
+        }
+      }
+    },
+    "Use the same sign-in on each of your devices. An Apple sign-in and a Google sign-in are two separate accounts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log op al je apparaten op dezelfde manier in. Inloggen met Apple en inloggen met Google zijn twee aparte accounts."
           }
         }
       }

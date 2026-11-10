@@ -4,7 +4,7 @@ import SwiftUI
 enum FirstRunStep: Hashable { case welcome, choose, join, create, band, invite }
 
 /// First run (PRD 7.3 screens 1 to 4): Welcome with no sign-in, How will you play? (Just me, a church team or a code), then
-/// Create a church or Join with a code. Sign in with Apple moves to the step that creates or joins. Just me needs no account.
+/// Create a church or Join with a code. Signing in (Apple or Google, `SignInSheet`) moves to the step that creates or joins. Just me needs no account.
 /// A Just me player who later starts or joins a group comes back here from Practice or Groups and `close` takes them back.
 struct WelcomeScreen: View {
     @Environment(AccountModel.self) private var account
@@ -15,6 +15,8 @@ struct WelcomeScreen: View {
     /// Set when first run was opened from inside the app: Back on its first step closes it.
     var close: (() -> Void)?
     @State private var chosen: FirstRunStep?
+    /// One sign-in sheet for every step, shown over first run in the app's own light or dark.
+    @State private var signInRequest = SignInRequest()
 
     private var step: FirstRunStep {
         if let chosen { return chosen }
@@ -24,6 +26,12 @@ struct WelcomeScreen: View {
     }
 
     var body: some View {
+        steps
+            .signInSheet(signInRequest)
+            .environment(signInRequest)
+    }
+
+    @ViewBuilder private var steps: some View {
         switch step {
         case .welcome: welcome
         case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: { store.startJustMe(); close?() })
@@ -34,10 +42,10 @@ struct WelcomeScreen: View {
         }
     }
 
-    /// Sign in with Apple from Welcome: a person with groups lands in the app (RootView ends first run); one with none goes on to choose.
+    /// Signing in from Welcome: a person with groups lands in the app (RootView ends first run); one with none goes on to choose.
     private func signIn() {
         Task {
-            if await signInIfNeeded(account, authorization) {
+            if await signInRequest.signIn(account, authorization) {
                 if account.hasChurch { close?() } else { chosen = .choose }
             }
         }
@@ -85,25 +93,6 @@ struct WelcomeScreen: View {
         .background(PEColor.palette("green-950"))
         .environment(\.colorScheme, .dark)
     }
-}
-
-/// Apple's sheet, then the server, for the step that creates or joins. Already signed in, it does nothing and says so.
-/// A test run (`-peTestSignIn`) uses the test server's sign-in instead of Apple's sheet.
-@MainActor
-func signInIfNeeded(_ account: AccountModel, _ authorization: AuthorizationController) async -> Bool {
-    if account.isSignedIn { return true }
-    if let test = LaunchState.testSignIn {
-        await account.signInForTest(id: test.id, name: test.name)
-    } else {
-        do {
-            guard let credential = try await AppleSignIn.request(using: authorization) else { return false }
-            await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode)
-        } catch {
-            account.failure = error.localizedDescription
-            return false
-        }
-    }
-    return account.failure == nil && account.snapshot != nil
 }
 
 /// The shared look of a first-run page after Welcome: a back button, a title and a column that scrolls under a bottom button.
@@ -215,9 +204,10 @@ private struct ChoiceRow: View {
 private struct JoinStep: View {
     @Environment(AccountModel.self) private var account
     @Environment(\.authorizationController) private var authorization
+    @Environment(SignInRequest.self) private var signInRequest
     let back: () -> Void
     let onJoined: () -> Void
-    /// After Sign in with Apple alone; true when the person already belongs to a church, so the app takes over.
+    /// After signing in alone; true when the person already belongs to a church, so the app takes over.
     let onSignedIn: (Bool) -> Void
     @State private var code = ""
     @State private var ofAge = false
@@ -248,11 +238,11 @@ private struct JoinStep: View {
             }
             FailureLine(text: account.failure)
         } bottom: {
-            PEButton(title: account.isSignedIn ? "Join" : "Sign in with Apple and join", size: .lg, full: true, action: join).disabled(!canJoin)
+            PEButton(title: account.isSignedIn ? "Join" : "Sign in and join", size: .lg, full: true, action: join).disabled(!canJoin)
             // A returning person on a new phone has no code to enter: signing in brings their church back.
             if !account.isSignedIn {
-                PEButton(title: "Sign in with Apple", variant: .plain, full: true) {
-                    Task { if await signInIfNeeded(account, authorization) { onSignedIn(account.hasChurch) } }
+                PEButton(title: "Sign in", variant: .plain, full: true) {
+                    Task { if await signInRequest.signIn(account, authorization) { onSignedIn(account.hasChurch) } }
                 }
                 .disabled(account.busy)
             }
@@ -274,7 +264,7 @@ private struct JoinStep: View {
 
     private func join() {
         Task {
-            guard await signInIfNeeded(account, authorization) else { return }
+            guard await signInRequest.signIn(account, authorization) else { return }
             if await account.join(code: code) { onJoined() }
         }
     }
@@ -283,6 +273,7 @@ private struct JoinStep: View {
 private struct CreateChurchStep: View {
     @Environment(AccountModel.self) private var account
     @Environment(\.authorizationController) private var authorization
+    @Environment(SignInRequest.self) private var signInRequest
     let back: () -> Void
     let onCreated: () -> Void
     /// Signing in found groups this person already has: they open, nothing is created.
@@ -303,10 +294,10 @@ private struct CreateChurchStep: View {
             AgeCheck(ofAge: $ofAge)
             FailureLine(text: account.failure)
         } bottom: {
-            PEButton(title: account.isSignedIn ? "Create church" : "Sign in with Apple and create", size: .lg, full: true) {
+            PEButton(title: account.isSignedIn ? "Create church" : "Sign in and create", size: .lg, full: true) {
                 Task {
                     let wasSignedIn = account.isSignedIn
-                    guard await signInIfNeeded(account, authorization) else { return }
+                    guard await signInRequest.signIn(account, authorization) else { return }
                     if await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn) { onCreated() }
                     else if !wasSignedIn, account.hasChurch, account.failure == nil { onRestored() }
                 }
@@ -325,6 +316,7 @@ private struct CreateChurchStep: View {
 private struct StartBandStep: View {
     @Environment(AccountModel.self) private var account
     @Environment(\.authorizationController) private var authorization
+    @Environment(SignInRequest.self) private var signInRequest
     let back: () -> Void
     let onCreated: () -> Void
     let onRestored: () -> Void
@@ -340,10 +332,10 @@ private struct StartBandStep: View {
             AgeCheck(ofAge: $ofAge)
             FailureLine(text: account.failure)
         } bottom: {
-            PEButton(title: account.isSignedIn ? "Start band" : "Sign in with Apple and start", size: .lg, full: true) {
+            PEButton(title: account.isSignedIn ? "Start band" : "Sign in and start", size: .lg, full: true) {
                 Task {
                     let wasSignedIn = account.isSignedIn
-                    guard await signInIfNeeded(account, authorization) else { return }
+                    guard await signInRequest.signIn(account, authorization) else { return }
                     if await account.createBand(name: name, part: part, freshSignIn: !wasSignedIn) { onCreated() }
                     else if !wasSignedIn, account.hasChurch, account.failure == nil { onRestored() }
                 }

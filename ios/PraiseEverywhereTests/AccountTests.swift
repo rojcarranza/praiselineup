@@ -78,6 +78,33 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(body["authorizationCode"] as? String, "code1")
     }
 
+    /// Intent (PLS-172): a Google sign-in goes to POST /auth/google with Google's ID token and the nonce string, and Settings can
+    /// say it was Google: this device keeps which sign-in it used through refreshes and relaunches, and forgets it on sign-out.
+    /// The answer is the server's saved answer for the route (`auth-google.json`).
+    func testGoogleSignInSendsTheTokenAndNonceAndTheDeviceKeepsThatItWasGoogle() async throws {
+        stubLeaderServer()
+        StubServer.routes["POST auth/google"] = (200, #"{"token":"session-token","user":{"ageConfirmed16":false,"displayName":"Anna Google","id":"\#(userID)","showStarterSongs":false}}"#)
+        StubServer.routes["GET me"] = (200, #"{"ageConfirmed16":true,"displayName":"Anna Google","id":"\#(userID)"}"#)
+        let (account, store, storage) = model()
+        await account.signIn(google: GoogleSignIn.Credential(idToken: "google-jwt", nonce: "raw-nonce"))
+        XCTAssertNil(account.failure)
+        XCTAssertEqual(storage.token, "session-token")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(StubServer.bodies["POST auth/google"])) as? [String: Any])
+        XCTAssertEqual(body["identityToken"] as? String, "google-jwt")
+        XCTAssertEqual(body["nonce"] as? String, "raw-nonce")
+        XCTAssertNil(StubServer.bodies["POST auth/apple"])
+        XCTAssertEqual(store.account?.signedInWith, .google)
+        XCTAssertEqual(store.churchName, "Riverside Church", "the church loads as after an Apple sign-in")
+
+        await account.restore()
+        XCTAssertEqual(store.account?.signedInWith, .google, "a refresh from the server keeps it")
+        XCTAssertEqual(ChurchStore(directory: dir).account?.signedInWith, .google, "and so does a relaunch")
+
+        account.signOut()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.account?.signedInWith, .apple, "the next sign-in says its own kind")
+    }
+
     func testAChurchlessPersonStaysOnFirstRunAndCreatingAChurchConfirmsAgeFirst() async {
         let user = #"{"ageConfirmed16":false,"displayName":"New","id":"\#(userID)"}"#
         stubLeaderServer()

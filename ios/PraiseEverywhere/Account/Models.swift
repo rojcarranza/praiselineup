@@ -27,6 +27,8 @@ enum GroupKind: String, Codable, Hashable {
 
 struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String?; var nonce: String?; var authorizationCode: String? }
 struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String? }
+/// `POST /auth/google`: Google's ID token and the nonce string whose SHA-256 hex went into Google's request. The server takes the name from the token.
+struct GoogleSignInBody: Encodable { var identityToken: String; var nonce: String }
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
 /// `showStarterSongs` is the Starter songs switch kept with the sign-in; nil from a server that does not send it yet.
 struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool? }
@@ -86,4 +88,13 @@ struct AccountSnapshot: Codable, Hashable {
     var members: [MemberDTO] = []
     /// A live invite code for this person's team, for leaders.
     var inviteCode: String?
+    /// Which sign-in this device used (PLS-172), for Settings. nil on a device signed in before Google sign-in, when only Apple's existed.
+    var signedInWith: SignInProvider?
+}
+
+/// An Apple sign-in and a Google sign-in are two separate accounts on the server, so Settings names the one in use.
+enum SignInProvider: String, Codable, Hashable {
+    case apple, google
+
+    var name: String { self == .apple ? "Apple" : "Google" }
 }

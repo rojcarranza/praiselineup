@@ -31,6 +31,7 @@ struct SettingsScreen: View {
     @State private var removing = false
     @State private var confirmingDelete = false
     @State private var problem: String?
+    @State private var signInRequest = SignInRequest()
 
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
@@ -115,17 +116,17 @@ struct SettingsScreen: View {
                 PEListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
                     if store.hasPlus {
                         PEListRow(icon: "check", tile: .sky, title: "Plus bought",
-                                  subtitle: plus.needsSignIn ? "Sign in with Apple to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
+                                  subtitle: plus.needsSignIn ? "Sign in to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
                             .accessibilityIdentifier("plus-row")
                         PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
-                            Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }) }
+                            Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }) }
                         })
                         .accessibilityIdentifier("restore-plus-settings")
                     } else {
                         PEListRow(icon: "sparkles", tile: .dawn, title: "Play Skillfully Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
                             .accessibilityIdentifier("plus-row")
                         PEListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
-                            Task { await plus.restore(signIn: { await signInIfNeeded(account, authorization) }); if store.hasPlus == false { showPlus = true } }
+                            Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }); if store.hasPlus == false { showPlus = true } }
                         })
                         .accessibilityIdentifier("restore-plus-settings")
                     }
@@ -144,8 +145,11 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("hand-over")
                     }
                     PEListRow(title: "Contact and privacy", accessory: .chevron, action: { comingWithSignIn = "Contact and privacy" })
-                    if store.account != nil {
-                        PEListRow(title: "Sign out", action: { account.signOut() })
+                    if let signedIn = store.account {
+                        // A device signed in before Google sign-in existed could only have used Apple.
+                        PEListRow(title: "Sign out", subtitle: (signedIn.signedInWith ?? .apple) == .google ? "Signed in with Google" : "Signed in with Apple",
+                                  action: { account.signOut() })
+                            .accessibilityIdentifier("sign-out")
                     }
                     PEListRow(title: "Delete my account", destructive: true, action: { if store.account == nil { comingWithSignIn = "Deleting your account" } else { confirmingDelete = true } })
                         .accessibilityIdentifier("delete-account")
@@ -172,12 +176,18 @@ struct SettingsScreen: View {
         .peSheet(isPresented: $renaming, takesTyping: true) { RenameGroupSheet { renaming = false } }
         .peSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
         .peSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+        .signInSheet(signInRequest)
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete my account", role: .destructive) {
                 Task { if !(await account.deleteAccount()) { problem = account.failure } }
             }
         } message: {
-            Text("This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun).")
+            // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
+            if store.account?.signedInWith == .google {
+                Text("This removes you, your posts and your notes from the server, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Your Google account lists Play Skillfully until you remove it there.")
+            } else {
+                Text("This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun).")
+            }
         }
         .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK") {}
