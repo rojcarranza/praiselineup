@@ -16,8 +16,8 @@ enum ShotVariant: String, CaseIterable {
 
 /// What the four screenshot harnesses share: where their pictures go, and whether they compare them with the approved ones.
 ///
-/// - `JB_SHOTS_DIR` (TEST_RUNNER_PE_SHOTS_DIR): photograph each state once, as the harness always did, into that folder.
-/// - `JB_SHOTS_BASELINES=check` (TEST_RUNNER_PE_SHOTS_BASELINES): photograph each steady state in all four looks and compare each with
+/// - `JB_SHOTS_DIR` (TEST_RUNNER_JB_SHOTS_DIR): photograph each state once, as the harness always did, into that folder.
+/// - `JB_SHOTS_BASELINES=check` (TEST_RUNNER_JB_SHOTS_BASELINES): photograph each steady state in all four looks and compare each with
 ///   the approved picture in `ios/ShotBaselines`; a difference fails the test, and the new picture and its difference are attached.
 /// - `JB_SHOTS_BASELINES=record`: write the approved pictures instead of comparing. Run it only for a change meant to move the layout.
 struct ShotRun {

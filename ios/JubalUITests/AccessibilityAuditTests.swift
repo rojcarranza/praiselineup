@@ -191,7 +191,7 @@ final class AccessibilityAuditTests: UITestCase {
     /// tiles, in light and dark mode: Settings, Add song, the Leave sheet, a hidden chord's menu in Edit chart and the import review with a
     /// file it could not read. Apple's contrast check does not read an icon against its tile, so every row tile on each page is read from a
     /// picture of it, and each row named here must show one; the check itself runs on each page in dark mode. With JB_SHOTS_DIR set
-    /// (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild), the pictures read are kept there.
+    /// (TEST_RUNNER_JB_SHOTS_DIR to xcodebuild), the pictures read are kept there.
     func testEveryRowTileReadsInLightAndDarkMode() throws {
         continueAfterFailure = true
         // A hymn's words saved without its chords, as a lyrics-only copy is: the import review lists the file as one it could not read.

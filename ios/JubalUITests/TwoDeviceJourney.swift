@@ -8,9 +8,9 @@ import XCTest
 /// post, with no Pray button ("No Pray button and no expiry anywhere").
 ///
 /// Each phase is one `xcodebuild test-without-building` run on its own simulator: A and C on the leader's, B and D on the
-/// member's, and D starts before C and waits for it. `TEST_RUNNER_PE_JOURNEY_PHASE` picks the phase; without it every
-/// phase is skipped. `TEST_RUNNER_PE_JOURNEY_DIR` is a folder on the Mac the phases share for the invite and the hand-over
-/// markers, `TEST_RUNNER_PE_JOURNEY_RUN` tags this run's test accounts, `TEST_RUNNER_PE_SHOTS_DIR` keeps the pictures, and
+/// member's, and D starts before C and waits for it. `TEST_RUNNER_JB_JOURNEY_PHASE` picks the phase; without it every
+/// phase is skipped. `TEST_RUNNER_JB_JOURNEY_DIR` is a folder on the Mac the phases share for the invite and the hand-over
+/// markers, `TEST_RUNNER_JB_JOURNEY_RUN` tags this run's test accounts, `TEST_RUNNER_JB_SHOTS_DIR` keeps the pictures, and
 /// phase E deletes the two accounts.
 ///
 /// The local server has no APNs key, so it sends no push. C saves the push the server would send the member for the
@@ -32,9 +32,9 @@ final class TwoDeviceJourney: UITestCase {
 
     private func phase(_ letter: String) throws {
         continueAfterFailure = false
-        try XCTSkipUnless(env["JB_JOURNEY_PHASE"] == letter, "phase \(letter) runs with TEST_RUNNER_PE_JOURNEY_PHASE=\(letter)")
-        try XCTSkipIf(env["JB_JOURNEY_DIR"] == nil, "the phases share TEST_RUNNER_PE_JOURNEY_DIR")
-        try XCTSkipIf(env["JB_JOURNEY_SERVER"] == nil, "the phases run against the local server named by TEST_RUNNER_PE_JOURNEY_SERVER")
+        try XCTSkipUnless(env["JB_JOURNEY_PHASE"] == letter, "phase \(letter) runs with TEST_RUNNER_JB_JOURNEY_PHASE=\(letter)")
+        try XCTSkipIf(env["JB_JOURNEY_DIR"] == nil, "the phases share TEST_RUNNER_JB_JOURNEY_DIR")
+        try XCTSkipIf(env["JB_JOURNEY_SERVER"] == nil, "the phases run against the local server named by TEST_RUNNER_JB_JOURNEY_SERVER")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
@@ -256,7 +256,7 @@ final class TwoDeviceJourney: UITestCase {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), message, file: file, line: line)
     }
 
-    /// The whole screen, banners included, into `TEST_RUNNER_PE_SHOTS_DIR`.
+    /// The whole screen, banners included, into `TEST_RUNNER_JB_SHOTS_DIR`.
     private func shoot(_ name: String) {
         guard let dir = env["JB_SHOTS_DIR"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

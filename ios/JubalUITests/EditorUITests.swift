@@ -193,7 +193,7 @@ final class EditorUITests: UITestCase {
         return sheet
     }
 
-    /// With JB_SHOTS_DIR set (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
+    /// With JB_SHOTS_DIR set (TEST_RUNNER_JB_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
     private func shoot(_ name: String, _ app: XCUIApplication) {
         guard let folder = ProcessInfo.processInfo.environment["JB_SHOTS_DIR"], !folder.isEmpty else { return }
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))

@@ -18,8 +18,8 @@ shift 2
 cd "$(dirname "$0")/../.." || exit 1
 only=""
 for harness in "$@"; do only="$only -only-testing:JubalUITests/$harness"; done
-[ -n "${JB_SHOTS_ONLY:-}" ] && export TEST_RUNNER_PE_SHOTS_ONLY=$JB_SHOTS_ONLY
-[ -n "${JB_SHOTS_DIR:-}" ] && export TEST_RUNNER_PE_SHOTS_DIR=$JB_SHOTS_DIR
-export TEST_RUNNER_PE_SHOTS_BASELINES=$mode
+[ -n "${JB_SHOTS_ONLY:-}" ] && export TEST_RUNNER_JB_SHOTS_ONLY=$JB_SHOTS_ONLY
+[ -n "${JB_SHOTS_DIR:-}" ] && export TEST_RUNNER_JB_SHOTS_DIR=$JB_SHOTS_DIR
+export TEST_RUNNER_JB_SHOTS_BASELINES=$mode
 # shellcheck disable=SC2086
 xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal -destination "platform=iOS Simulator,id=$udid" $only test

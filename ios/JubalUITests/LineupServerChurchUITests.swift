@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by JB_LINEUP_SERVER
-/// (TEST_RUNNER_PE_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The eight slow-connection tests also need
+/// (TEST_RUNNER_JB_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The eight slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by JB_SLOW_RULES. Each test makes one test account and
 /// deletes it again. The two under "A save the phone gave up on" own task PREB-32's goal: "A song save the phone repeats after its
 /// 20-second timeout leaves one church song on the server, not two." The two under "A new Sunday's save the phone gave up on" own task

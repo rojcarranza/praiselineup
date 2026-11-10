@@ -2,8 +2,8 @@ import XCTest
 
 /// Intent (captain's plan PRE-9, piece 2 done-when): "screenshots of each PRD 7.3 chart state on iPhone and iPad".
 /// A harness rather than a check: it photographs each state through the app's `-peRoute` / `-peState` launch arguments
-/// into the folder JB_SHOTS_DIR names (pass it as TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one,
-/// so the ordinary gate never runs it. With TEST_RUNNER_PE_SHOTS_BASELINES=check it instead compares every steady state, at the
+/// into the folder JB_SHOTS_DIR names (pass it as TEST_RUNNER_JB_SHOTS_DIR to xcodebuild) and is skipped without one,
+/// so the ordinary gate never runs it. With TEST_RUNNER_JB_SHOTS_BASELINES=check it instead compares every steady state, at the
 /// default and the largest text size in light and dark, with the approved pictures in ios/ShotBaselines (see ShotRun). Landscape and iPad-only states run on an iPad. JB_SHOTS_ONLY, a comma-separated
 /// list of shot names, retakes only those. JB_IMPORT_FILES, paths joined by `|`, feeds the import shots (PRE-9 piece 5):
 /// the review of those files and the charts of the songs they hold.

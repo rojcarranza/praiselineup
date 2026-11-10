@@ -2,8 +2,8 @@ import XCTest
 
 /// Intent (captain's plan PRE-9, piece 6): pictures of the song editor and the lineup editor on iPhone and iPad, "from the
 /// wireframe in the design system's style". A harness like ChartStateScreenshots: it photographs each state through `-peRoute` and
-/// `-peState` into the folder JB_SHOTS_DIR names (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one.
-/// JB_SHOTS_ONLY, a comma-separated list of names, retakes only those. TEST_RUNNER_PE_SHOTS_BASELINES=check compares them with
+/// `-peState` into the folder JB_SHOTS_DIR names (TEST_RUNNER_JB_SHOTS_DIR to xcodebuild) and is skipped without one.
+/// JB_SHOTS_ONLY, a comma-separated list of names, retakes only those. TEST_RUNNER_JB_SHOTS_BASELINES=check compares them with
 /// the approved pictures instead (see ShotRun).
 final class EditorScreenshots: UITestCase {
     private struct Shot {

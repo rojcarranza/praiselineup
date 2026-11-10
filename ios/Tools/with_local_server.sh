@@ -6,12 +6,12 @@
 # runs must never meet. So this script starts the backend's server (its checkout is JB_BACKEND_DIR, default
 # ~/Dev/github.com/rojcarranza/jubal-backend) on a free port of 127.0.0.1, against a database made for this run alone in the
 # backend's test Postgres (docker container pe-test-pg, started if it is not running). It runs the command with the server's
-# address in TEST_RUNNER_PE_SYNC_SERVER, TEST_RUNNER_PE_FIRSTRUN_SERVER, TEST_RUNNER_PE_LINEUP_SERVER and TEST_RUNNER_PE_JOURNEY_SERVER,
+# address in TEST_RUNNER_JB_SYNC_SERVER, TEST_RUNNER_JB_FIRSTRUN_SERVER, TEST_RUNNER_JB_LINEUP_SERVER and TEST_RUNNER_JB_JOURNEY_SERVER,
 # then stops the server and drops the database, whatever the command did, and exits with the command's status.
 #
 #   sh ios/Tools/with_local_server.sh xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal \
 #     -destination 'platform=iOS Simulator,id=<udid>' -only-testing:JubalTests/SyncLiveTests test
-#   sh ios/Tools/with_local_server.sh sh -c 'echo $TEST_RUNNER_PE_SYNC_SERVER'
+#   sh ios/Tools/with_local_server.sh sh -c 'echo $TEST_RUNNER_JB_SYNC_SERVER'
 set -u
 
 [ "$#" -gt 0 ] || { echo "usage: with_local_server.sh <command> [arguments]" >&2; exit 2; }
@@ -57,4 +57,4 @@ until curl -fsS --max-time 2 "$url/health" > /dev/null 2>&1; do
 done
 echo "Local server $url on database $db"
 
-TEST_RUNNER_PE_SYNC_SERVER="$url" TEST_RUNNER_PE_FIRSTRUN_SERVER="$url" TEST_RUNNER_PE_LINEUP_SERVER="$url" TEST_RUNNER_PE_JOURNEY_SERVER="$url" "$@"
+TEST_RUNNER_JB_SYNC_SERVER="$url" TEST_RUNNER_JB_FIRSTRUN_SERVER="$url" TEST_RUNNER_JB_LINEUP_SERVER="$url" TEST_RUNNER_JB_JOURNEY_SERVER="$url" "$@"

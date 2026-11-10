@@ -14,7 +14,7 @@ final class SyncLiveTests: XCTestCase {
     }
 
     /// The server these tests talk to: a local one on this Mac with a throwaway database of its own (`ios/Tools/with_local_server.sh`), named
-    /// by TEST_RUNNER_PE_SYNC_SERVER. They never fall back to the shared test server, which keeps the church's real songs.
+    /// by TEST_RUNNER_JB_SYNC_SERVER. They never fall back to the shared test server, which keeps the church's real songs.
     private static var server: URL {
         ProcessInfo.processInfo.environment["JB_SYNC_SERVER"].flatMap(URL.init(string:)) ?? URL(string: "http://127.0.0.1:1")!
     }

@@ -255,15 +255,15 @@ need_server=""
 for st in phones ipad live journey; do wanted $st && need_server=1; done
 if [ -n "$need_server" ]; then
   log "starting the local server"
-  sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PE_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/server.url" "$run/server.stop" \
+  sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_JB_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/server.url" "$run/server.stop" \
     > "$run/server.log" 2>&1 &
   spid=$!
   n=0
   while [ ! -s "$run/server.url" ] && [ $n -lt 450 ] && kill -0 "$spid" 2> /dev/null; do sleep 2; n=$((n + 1)); done
   if [ -s "$run/server.url" ]; then
     server_url=$(cat "$run/server.url")
-    export TEST_RUNNER_PE_SYNC_SERVER="$server_url" TEST_RUNNER_PE_FIRSTRUN_SERVER="$server_url" TEST_RUNNER_PE_LINEUP_SERVER="$server_url" \
-      TEST_RUNNER_PE_JOURNEY_SERVER="$server_url"
+    export TEST_RUNNER_JB_SYNC_SERVER="$server_url" TEST_RUNNER_JB_FIRSTRUN_SERVER="$server_url" TEST_RUNNER_JB_LINEUP_SERVER="$server_url" \
+      TEST_RUNNER_JB_JOURNEY_SERVER="$server_url"
     log "local server $server_url"
   else
     server_url=""
@@ -329,7 +329,7 @@ else
     leader=$(new_sim leader "$phone_base" 'iPhone 18 Pro')
     member=$(new_sim member "$phone_base" 'iPhone 18 Pro')
     for s in "$leader" "$member"; do xcrun simctl keychain "$s" reset 2> /dev/null; done
-    export TEST_RUNNER_PE_JOURNEY_DIR="$jdir" TEST_RUNNER_PE_JOURNEY_RUN="$tag" TEST_RUNNER_PE_SHOTS_DIR="$jdir/shots"
+    export TEST_RUNNER_JB_JOURNEY_DIR="$jdir" TEST_RUNNER_JB_JOURNEY_RUN="$tag" TEST_RUNNER_JB_SHOTS_DIR="$jdir/shots"
     # Starts phase $1 on simulator $2 in the background or the foreground; the test name is read from the source.
     phase_args() {
       fn=$(sed -n "s/.*func \(testPhase$1[A-Za-z]*\)().*/\1/p" "$jfile" | head -n 1)
@@ -337,7 +337,7 @@ else
     }
     phase() { # $1 letter, $2 udid, $3 description
       log "journey phase $1"
-      TEST_RUNNER_PE_JOURNEY_PHASE=$1 xcb "$jdir/$1.xcresult" "$jdir/$1.log" "$2" $(phase_args "$1")
+      TEST_RUNNER_JB_JOURNEY_PHASE=$1 xcb "$jdir/$1.xcresult" "$jdir/$1.log" "$2" $(phase_args "$1")
       record "Two-person phase $1, $3" "$jdir/$1.xcresult" "$jdir/$1.log" 1
     }
     phase A "$leader" "the leader creates a church and publishes"
@@ -349,7 +349,7 @@ else
     if [ "$last" = passed ]; then
       log "journey phase D (waits for C)"
       (
-        TEST_RUNNER_PE_JOURNEY_PHASE=D xcb "$jdir/D.xcresult" "$jdir/D.log" "$member" $(phase_args D)
+        TEST_RUNNER_JB_JOURNEY_PHASE=D xcb "$jdir/D.xcresult" "$jdir/D.log" "$member" $(phase_args D)
         echo $status_of_last > "$jdir/D.status"
       ) &
       dpid=$!

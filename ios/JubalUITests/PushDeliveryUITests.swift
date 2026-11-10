@@ -1,7 +1,7 @@
 import XCTest
 
 /// Intent (captain's goal, PREB-24): "a phone receives lineup, rota and post notifications" through Apple, with the app closed.
-/// A real send: the server named by JB_PUSH_SERVER (TEST_RUNNER_PE_PUSH_SERVER to xcodebuild) needs Apple's key, and a simulator
+/// A real send: the server named by JB_PUSH_SERVER (TEST_RUNNER_JB_PUSH_SERVER to xcodebuild) needs Apple's key, and a simulator
 /// on this Mac takes real pushes from Apple's sandbox. Skipped without it, so it runs on request and never on an ordinary test run.
 /// Makes two test accounts and deletes them again.
 final class PushDeliveryUITests: UITestCase {
@@ -46,7 +46,7 @@ final class PushDeliveryUITests: UITestCase {
 
     // MARK: The phone
 
-    /// With `TEST_RUNNER_PE_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
+    /// With `TEST_RUNNER_JB_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
     private func shoot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["JB_SHOTS_DIR"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

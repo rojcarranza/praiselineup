@@ -324,17 +324,17 @@ class PassingRunCleansUp(ScratchCheckouts):
 # The build and phases A, B and E pass at once, with the lines real runs end with. D says the member waits, as the real phase does,
 # and C and D then work on until something stops them.
 JOURNEY_XCODEBUILD = """#!/bin/sh
-p=${TEST_RUNNER_PE_JOURNEY_PHASE:-build}
+p=${TEST_RUNNER_JB_JOURNEY_PHASE:-build}
 echo "$p started" >> "$JB_MARKS"
 case $p in
   build) echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
   A|B|E) echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
 esac
-[ "$p" = D ] && touch "$TEST_RUNNER_PE_JOURNEY_DIR/member-waiting"
+[ "$p" = D ] && touch "$TEST_RUNNER_JB_JOURNEY_DIR/member-waiting"
 i=0; while [ $i -lt 60 ]; do sleep 1; i=$((i+1)); done
 """
 # The local server: the run's command with the address the real script hands it (from a real nightly run's log).
-LOCAL_SERVER = '#!/bin/sh\nexport TEST_RUNNER_PE_SYNC_SERVER=http://127.0.0.1:61786\n"$@"\n'
+LOCAL_SERVER = '#!/bin/sh\nexport TEST_RUNNER_JB_SYNC_SERVER=http://127.0.0.1:61786\n"$@"\n'
 with open(os.path.join(TOOLS, "..", "JubalUITests", "TwoDeviceJourney.swift")) as journey_source:
     JOURNEY_SOURCE = journey_source.read()
 

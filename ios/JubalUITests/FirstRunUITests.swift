@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (captain's backend plan, piece 5 done-when): "sign in, create a church, join by code, see the members, hand the
 /// church over and delete my account, against the server". These journeys run against a local server named by JB_FIRSTRUN_SERVER
-/// (TEST_RUNNER_PE_FIRSTRUN_SERVER to xcodebuild, which ios/Tools/with_local_server.sh sets), never the shared test server, which holds
+/// (TEST_RUNNER_JB_FIRSTRUN_SERVER to xcodebuild, which ios/Tools/with_local_server.sh sets), never the shared test server, which holds
 /// the church's songs. They sign in with that server's test-only sign-in (Apple's own sheet cannot be driven here), the app reaches
 /// it through -peServer, and they clean up the accounts they make. Without the variable they skip; a server it names that does not
 /// answer fails them.
@@ -37,7 +37,7 @@ final class FirstRunUITests: UITestCase {
         return app
     }
 
-    /// With `TEST_RUNNER_PE_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
+    /// With `TEST_RUNNER_JB_SHOTS_DIR` set, keeps a picture of the screen for the change's evidence.
     private func shoot(_ app: XCUIApplication, _ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["JB_SHOTS_DIR"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

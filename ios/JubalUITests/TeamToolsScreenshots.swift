@@ -1,8 +1,8 @@
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): "screenshots show Team, Tools, Settings and Welcome on iPhone and iPad".
-/// A harness like ChartStateScreenshots: it runs only with JB_SHOTS_DIR set (TEST_RUNNER_PE_SHOTS_DIR on xcodebuild),
-/// photographs each page through the launch arguments, and JB_SHOTS_ONLY retakes a few by name. TEST_RUNNER_PE_SHOTS_BASELINES=check
+/// A harness like ChartStateScreenshots: it runs only with JB_SHOTS_DIR set (TEST_RUNNER_JB_SHOTS_DIR on xcodebuild),
+/// photographs each page through the launch arguments, and JB_SHOTS_ONLY retakes a few by name. TEST_RUNNER_JB_SHOTS_BASELINES=check
 /// compares them with the approved pictures instead (see ShotRun).
 final class TeamToolsScreenshots: UITestCase {
     private struct Shot {

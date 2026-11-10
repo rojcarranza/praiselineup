@@ -18,7 +18,7 @@ ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=Tr
 # Where old names are history, not code: delivered design files, the frozen prototype, old PRD rounds, this file.
 HISTORY = ("design-system/", "docs/prototype/", "docs/redesign/", "docs/PRD.md", "docs/PROTOTYPE.md",
            "docs/DESIGN-BRIEF.md", "ios/ShotBaselines/", "ios/Tools/test_jubal_names.py")
-OLD_NAMES = re.compile(r"PraiseEverywhere|PlaySkillfully|(?<![\w-])play-skillfully|\bPE(?=[A-Z][a-z])|\bPE_|\bPE-")
+OLD_NAMES = re.compile(r"PraiseEverywhere|PlaySkillfully|(?<![\w-])play-skillfully|\bPE(?=[A-Z][a-z])|\bPE_|(?<=_)PE_|\bPE-")
 
 
 def read(path):

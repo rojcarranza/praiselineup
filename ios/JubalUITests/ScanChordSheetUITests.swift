@@ -4,7 +4,7 @@ import XCTest
 /// one song (hosanna's two pages → one song)" and "Every picture song opens on the check page first". The simulator has no camera, so
 /// `-peScan` hands the typed sheet's two pages to Scan a chord sheet as the camera would; the camera itself is proven on an iPhone.
 /// The sheet is read in place from the Not SongSelect folder, so the test is skipped where it is absent. JB_SHOTS_DIR
-/// (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) keeps a picture of each step.
+/// (TEST_RUNNER_JB_SHOTS_DIR to xcodebuild) keeps a picture of each step.
 final class ScanChordSheetUITests: UITestCase {
     private static let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
 

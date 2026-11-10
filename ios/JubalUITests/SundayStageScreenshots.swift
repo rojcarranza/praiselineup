@@ -2,8 +2,8 @@ import XCTest
 
 /// Intent (captain's plan PRE-9, piece 3 done-when): "screenshots show This Sunday as leader and member, each banner, and
 /// stage mode on iPhone and iPad". A harness like ChartStateScreenshots: it photographs each state through `-peRoute` and
-/// `-peState` into the folder JB_SHOTS_DIR names (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild) and is skipped without one.
-/// JB_SHOTS_ONLY, a comma-separated list of names, retakes only those. TEST_RUNNER_PE_SHOTS_BASELINES=check compares them with
+/// `-peState` into the folder JB_SHOTS_DIR names (TEST_RUNNER_JB_SHOTS_DIR to xcodebuild) and is skipped without one.
+/// JB_SHOTS_ONLY, a comma-separated list of names, retakes only those. TEST_RUNNER_JB_SHOTS_BASELINES=check compares them with
 /// the approved pictures instead (see ShotRun).
 final class SundayStageScreenshots: UITestCase {
     private struct Shot {
@@ -67,7 +67,7 @@ final class SundayStageScreenshots: UITestCase {
 
     /// Drives stage mode for the demo recording (started outside with `xcrun simctl io recordVideo`): Start stage mode, three taps
     /// on the right, one on the left, a tap and a short press on Hold to exit that do nothing, then the hold that leaves. Skipped
-    /// without JB_DEMO=1 (TEST_RUNNER_PE_DEMO).
+    /// without JB_DEMO=1 (TEST_RUNNER_JB_DEMO).
     func testDriveStageModeForTheDemo() throws {
         guard ProcessInfo.processInfo.environment["JB_DEMO"] == "1" else { throw XCTSkip("JB_DEMO is not set; this only drives the demo recording") }
         let app = XCUIApplication()
