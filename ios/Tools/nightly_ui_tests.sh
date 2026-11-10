@@ -20,7 +20,7 @@
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (JB_BACKEND_DIR is
-# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/jubal-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
+# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when JB_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
 # on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
 #
@@ -77,7 +77,7 @@ echo $$ > "$lock/pid"
 
 work=""
 backend_work=""
-backend_repo=${JB_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/jubal-backend}
+backend_repo=${JB_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/praiselineup-backend}
 spid=""
 server_url=""
 # Stops the local server, which drops its database as it goes.

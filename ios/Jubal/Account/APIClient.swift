@@ -3,7 +3,7 @@ import Foundation
 /// Where the app talks to. The test server until the live one exists (backend piece 4); `-peServer <url>` overrides it
 /// for tests and local runs.
 enum ServerConfig {
-    static let testServer = URL(string: "https://jubal-staging-787719535233.europe-west4.run.app")!
+    static let testServer = URL(string: "https://praiselineup-staging-787719535233.europe-west4.run.app")!
 
     static var baseURL: URL {
         UserDefaults.standard.string(forKey: "peServer").flatMap(URL.init(string:)) ?? testServer
@@ -54,7 +54,7 @@ struct UpdateRequired: Decodable, Equatable {
     var minimumAppVersion: String?
 }
 
-/// A thin JSON client for the Jubal API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
+/// A thin JSON client for the PraiseLineup API: bearer token, ISO 8601 dates, the server's `{"reason": ...}` errors.
 struct APIClient: Sendable {
     var baseURL: URL
     var session: URLSession = .shared
@@ -125,7 +125,7 @@ struct APIClient: Sendable {
         switch status {
         case 401: return "Your sign-in has ended. Sign in again."
         case 404: return "That was not found."
-        case APIError.updateRequiredStatus: return "This version of Jubal is too old to sync. Update the app."
+        case APIError.updateRequiredStatus: return "This version of PraiseLineup is too old to sync. Update the app."
         default: return "Something went wrong on the server. Try again."
         }
     }

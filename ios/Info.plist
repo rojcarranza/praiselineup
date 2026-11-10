@@ -68,9 +68,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scan a chord sheet uses the camera to read a paper chord sheet into a song. The pictures are read on this phone and never kept or sent anywhere.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Jubal adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
+	<string>PraiseLineup adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>Jubal plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library.</string>
+	<string>PraiseLineup plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library.</string>
 	<key>JBSpotifyClientID</key>
 	<string>$(JB_SPOTIFY_CLIENT_ID)</string>
 	<key>JBGoogleClientID</key>
@@ -79,18 +79,18 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.rojcarranza.jubal.spotify</string>
+			<string>com.rojcarranza.praiselineup.spotify</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>jubal-spotify</string>
+				<string>praiselineup-spotify</string>
 			</array>
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.rojcarranza.jubal.stage</string>
+			<string>com.rojcarranza.praiselineup.stage</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>jubal</string>
+				<string>praiselineup</string>
 			</array>
 		</dict>
 	</array>

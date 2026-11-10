@@ -54,7 +54,7 @@ struct WelcomeScreen: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -10)
-                .accessibilityLabel("Jubal")
+                .accessibilityLabel("PraiseLineup")
             // The design's line under the mark (type-tagline, #C9D6CB); the full verse lives in a church group's Team feed.
             Text("Play skillfully.").font(JBFont.display(20, italic: true, relativeTo: .title3))
                 .foregroundStyle(Color(red: 0xC9 / 255, green: 0xD6 / 255, blue: 0xCB / 255)).padding(.top, 10)
@@ -97,7 +97,7 @@ struct WelcomeScreen: View {
     }
 }
 
-/// Welcome's Get started button, as the Jubal design draws it (ui_kits/ios/WelcomeScreen.jsx): lime fill, dark green words.
+/// Welcome's Get started button, as the PraiseLineup design draws it (ui_kits/ios/WelcomeScreen.jsx): lime fill, dark green words.
 enum WelcomeGetStartedStyle {
     static let fill = "sprout-400"
     static let text = "green-950"

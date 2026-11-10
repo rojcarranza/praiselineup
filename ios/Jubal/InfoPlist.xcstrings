@@ -38,13 +38,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jubal adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events."
+            "value": "PraiseLineup adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jubal zet de zondagen waarop je speelt in je agenda en houdt ze bij als het rooster verandert. Je andere afspraken worden nooit gelezen."
+            "value": "PraiseLineup zet de zondagen waarop je speelt in je agenda en houdt ze bij als het rooster verandert. Je andere afspraken worden nooit gelezen."
           }
         }
       }
@@ -54,13 +54,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jubal plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library."
+            "value": "PraiseLineup plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jubal speelt de opname van het nummer dat je oefent af vanuit je eigen Apple Music, zodat je kunt nadoen hoe het wordt gespeeld of gezongen. Je bibliotheek wordt nooit gelezen of gewijzigd."
+            "value": "PraiseLineup speelt de opname van het nummer dat je oefent af vanuit je eigen Apple Music, zodat je kunt nadoen hoe het wordt gespeeld of gezongen. Je bibliotheek wordt nooit gelezen of gewijzigd."
           }
         }
       }

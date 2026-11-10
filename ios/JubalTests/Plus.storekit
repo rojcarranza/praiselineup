@@ -9,11 +9,11 @@
       "localizations" : [
         {
           "description" : "Unlimited songs of your own, and sync between iPhone and iPad. Bought once.",
-          "displayName" : "Jubal Plus",
+          "displayName" : "PraiseLineup Plus",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.rojcarranza.jubal.plus",
+      "productID" : "com.rojcarranza.praiselineup.plus",
       "referenceName" : "Plus",
       "type" : "NonConsumable"
     }

@@ -120,7 +120,7 @@ struct FoundationsGallery: View {
             }
             label("Text styles")
             ForEach(JBText.allCases, id: \.self) { style in
-                Text(style == .overline ? "Sunday 1 November" : "Jubal").peText(style)
+                Text(style == .overline ? "Sunday 1 November" : "PraiseLineup").peText(style)
             }
         }
     }

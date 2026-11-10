@@ -1,12 +1,12 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Open Jubal to see what you play next.": {
+    "Open PraiseLineup to see what you play next.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Jubal om te zien wat je als volgende speelt."
+            "value": "Open PraiseLineup om te zien wat je als volgende speelt."
           }
         }
       }

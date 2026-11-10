@@ -1,4 +1,4 @@
-# Jubal: brief for the design team
+# PraiseLineup: brief for the design team
 
 | | |
 |---|---|
@@ -9,14 +9,14 @@
 
 ## What we are asking for
 
-The worship team app becomes **Jubal** (formerly Play Skillfully): one app for a solo player, a band or a church team. The name comes from Psalm 33:3, "play skillfully", and is now simply Jubal. It points to the Bible without shutting out players who are not in a church.
+The worship team app becomes **PraiseLineup**: one app for a solo player, a band or a church team. It points to the Bible without shutting out players who are not in a church.
 
 Please draw the new design on top of your existing system. The structure is settled and drawn as a wireframe; the look, the mark and the detail are yours.
 
 ## What to deliver
 
-1. **Name and mark.** A logo, an app icon and a wordmark for Jubal. Today's mark, "Praise" in Caveat Brush with "EVERYWHERE" under it, no longer fits. Treat the mark as provisional until a full trademark clearance search is done (PRD risk 13; only a knockout search has run).
-2. **A short home-screen name.** iOS cuts long names under the icon, so "Jubal" may show as abbreviated. Confirm the name that sits under the icon (PRD risk 8).
+1. **Name and mark.** A logo, an app icon and a wordmark for PraiseLineup.
+2. **A short home-screen name.** iOS cuts long names under the icon, so "PraiseLineup" may show as abbreviated. Confirm the name that sits under the icon (PRD risk 8).
 3. **Voice for three audiences.** A solo player, a band and a church team read the same app. Faith words appear only inside a church group (PRD 7.1). Your brand line, "green, new life feel for worshipping the Lord", keeps its green; widen what it means.
 4. **The UI kit, redrawn for direction B.** Every screen marked New or Changed in the screen table below, on iPhone and iPad, in light and dark.
 5. **New components.**

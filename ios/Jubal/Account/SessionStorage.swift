@@ -7,7 +7,7 @@ protocol SessionStorage: AnyObject, Sendable {
 }
 
 final class KeychainSessionStorage: SessionStorage, @unchecked Sendable {
-    static let keychainService = "com.rojcarranza.jubal.session"
+    static let keychainService = "com.rojcarranza.praiselineup.session"
     private let service = KeychainSessionStorage.keychainService
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "token"]
