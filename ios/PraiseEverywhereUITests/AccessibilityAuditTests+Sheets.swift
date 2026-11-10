@@ -246,12 +246,19 @@ extension AccessibilityAuditTests {
                 XCTAssertEqual(missing(from: shownWithKeysUp), [], "at \(size), \(way), with the keys up the caption did not show these words whole; the pictures read \(shownWithKeysUp)")
 
                 app.keyboards.buttons["Hide keyboard"].tap()
-                XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keys did not go down")
+                // A simulator that boots with a hardware keyboard attached only minimizes the keys: they stay among the page's elements, below the screen. On a busy
+                // Mac, at the largest size, the keys once took up to four seconds to go down and one look at the page as long again, so this waits as long as the keys-up wait.
+                let keysDown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !keys.exists || keys.frame.minY >= app.frame.maxY }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [keysDown], timeout: 10), .completed, "the keys did not go down")
                 // The bar the keys leave while the note holds its caret keeps the sheet short. Launched on its side, every iPad then has room under the button. Turned,
                 // an iPad mini's sheet starts lower and the caption can stay in the list at the largest size.
                 if !turned { XCTAssertTrue(captionInList.waitForNonExistence(timeout: 5), "at \(size) with the keys down the caption did not go back under the button") }
                 let shownWithKeysDown = try captionShown()
                 XCTAssertEqual(missing(from: shownWithKeysDown), [], "at \(size), \(way), with the keys down the caption did not show these words whole; the pictures read \(shownWithKeysDown)")
+                // Minimizing the keys also turns on the system's AutomaticMinimizationEnabled, which keep_keys_on_screen.sh turns off, so every later launch, in this
+                // test and the tests after it, gave the note no on-screen keys (#179). A key the harness presses brings the minimized keys back (the simulator logs
+                // "setMinimized:0"), and the launches after it raise their keys. Shift types nothing, and where the keys went down whole it reaches no field.
+                app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
                 save.tap()
                 XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
                 row.tap()
