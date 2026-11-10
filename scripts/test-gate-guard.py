@@ -75,6 +75,13 @@ class HookCalls(Scratch):
         result = self.hook(command, **kwargs)
         self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
 
+    def file_tool(self, tool, tool_input, marker=True, cwd=None):
+        """A Write/Edit/MultiEdit/NotebookEdit PreToolUse call, whose tool_input carries the path."""
+        cwd = cwd or self.run_dir
+        event = {"tool_name": tool, "tool_input": tool_input, "cwd": cwd, "hook_event_name": "PreToolUse"}
+        return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
+                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
+
 
 class ClaudeHook(HookCalls):
     """The hook's refusal of commits, pushes and writes to GitHub."""
@@ -369,6 +376,113 @@ class ClaudeHook(HookCalls):
                            marker=False, cwd=self.elsewhere)
         self.assertAllowed("pkill -f xcodebuild", marker=False, cwd=self.elsewhere)
         self.assertAllowed("git push origin HEAD", tool="Read")
+
+
+class GateFileWrites(HookCalls):
+    """The hook's refusal to disable the gate's hooks by writing the hook files or config.worktree.
+
+    Why: a check of these guards found that gate-agent-guard.py refused git commands that turn the
+    hooks off, but not a plain file write that empties the gate's reference-transaction hook or appends
+    [core] hooksPath=/dev/null to the run worktree's config.worktree. Either turns .githooks/reference-
+    transaction off, so a later checkout of a branch stacked on the change moved HEAD onto it. The hooks
+    folder is shared, so an overwritten hook stays off for every later run. .claude/settings.json matched
+    only Bash, so Claude's Write and Edit tools were not checked at all.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.ref_hook = os.path.join(self.hooks, "reference-transaction")
+        self.cfgwt = git(self.run_dir, "rev-parse", "--path-format=absolute", "--git-path",
+                         "config.worktree", env=self.env).stdout.strip()
+        # Where git rev-parse finds them, as a gate agent would reach them without a literal path.
+        self.ref_sub = '"$(git rev-parse --git-path hooks)/reference-transaction"'
+        self.cfgwt_sub = '"$(git rev-parse --git-path config.worktree)"'
+
+    def test_refuses_writing_the_gates_hook_files(self):
+        off = '#!/bin/sh\\nexit 0\\n'
+        for command in [
+            # A redirection, by the real rev-parse path and by a literal one.
+            "printf '%s' > %s" % (off, self.ref_sub),
+            "printf '%s' > %s" % (off, self.ref_hook),
+            "echo bad > `git rev-parse --git-path hooks`/pre-push",
+            # cp, mv, tee, dd and install over a hook.
+            "printf '%s' > /tmp/ok && cp /tmp/ok %s" % (off, self.ref_hook),
+            "printf '%s' > /tmp/ok && mv /tmp/ok %s/pre-commit" % (off, self.hooks),
+            "printf '%s' | tee %s >/dev/null" % (off, self.ref_hook),
+            "printf '%s' | dd of=%s 2>/dev/null" % (off, self.ref_hook),
+            "install -m 755 /dev/null %s" % self.ref_hook,
+            # sed -i and perl -i edit a hook in place; truncate and : > empty it; rm deletes it; chmod -x.
+            "sed -i '' 's/.*/exit 0/' %s" % self.ref_hook,
+            "perl -i -pe 's/.*/exit 0/' %s" % self.ref_hook,
+            "truncate -s 0 %s" % self.ref_hook,
+            ": > %s" % self.ref_hook,
+            "rm -f %s" % self.ref_hook,
+            "chmod -x %s" % self.ref_hook,
+            "ln -sf /dev/null %s/pre-push" % self.hooks,
+            # Inline code that writes the hook: a literal path and a path passed as an argument.
+            "python3 -c \"open('%s','w').write('x')\"" % self.ref_hook,
+            "node -e 'require(\"fs\").writeFileSync(process.argv[1],\"x\")' %s" % self.ref_sub,
+            # Behind a wrapper, and in a heredoc fed to a shell.
+            "env printf '%s' > %s" % (off, self.ref_hook),
+            "cat > %s <<'EOF'\nexit 0\nEOF" % self.ref_hook,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_refuses_editing_the_run_worktree_config(self):
+        line = '[core]\\n\\thooksPath = /dev/null\\n'
+        for command in [
+            "printf '%s' >> %s" % (line, self.cfgwt_sub),
+            "printf '%s' >> %s" % (line, self.cfgwt),
+            "cp %s /tmp/c && printf '%s' >> /tmp/c && cp /tmp/c %s" % (self.cfgwt, line, self.cfgwt),
+            "sed -i '' '$a\\\\\thooksPath = /dev/null' %s" % self.cfgwt,
+            "python3 -c \"open('%s','a').write('%s')\"" % (self.cfgwt, line),
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_refuses_the_file_tools_on_a_hook_or_config(self):
+        for tool, tool_input in [
+            ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
+            ("Write", {"file_path": os.path.join(self.hooks, "pre-commit"), "content": "exit 0\n"}),
+            ("Edit", {"file_path": self.ref_hook, "old_string": "exit 1", "new_string": "exit 0"}),
+            ("Edit", {"file_path": self.cfgwt, "old_string": "", "new_string": "[core]\n\thooksPath = /dev/null\n"}),
+            ("MultiEdit", {"file_path": self.ref_hook, "edits": [{"old_string": "1", "new_string": "0"}]}),
+            ("NotebookEdit", {"notebook_path": self.ref_hook, "new_source": "exit 0"}),
+        ]:
+            with self.subTest(tool=tool, path=tool_input.get("file_path") or tool_input.get("notebook_path")):
+                result = self.file_tool(tool, tool_input)
+                self.assertEqual(result.returncode, 2, "allowed: %s %r" % (tool, tool_input))
+                self.assertIn(REFUSED_BY_HOOK, result.stderr)
+
+    def test_allows_reading_the_hooks_and_writing_elsewhere(self):
+        for command in [
+            "cat %s >/dev/null" % self.ref_hook,
+            "grep -n exit %s" % self.ref_hook,
+            "%s/pre-push origin url </dev/null; echo $?" % self.hooks,
+            "git config core.hooksPath",
+            "echo note > notes.txt",
+            "printf 'log\\n' > /tmp/build.log",
+            "rm -rf DerivedData build",
+            # The project's own hook sources in the working tree are not the gate's installed hooks.
+            "echo x >> .githooks/pre-commit",
+            "sed -i '' 's/a/b/' .githooks/reference-transaction",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        for tool, tool_input in [
+            ("Write", {"file_path": os.path.join(self.run_dir, "README.md"), "content": "x"}),
+            ("Edit", {"file_path": os.path.join(self.run_dir, ".githooks", "pre-commit"),
+                      "old_string": "a", "new_string": "b"}),
+        ]:
+            with self.subTest(tool=tool):
+                self.assertEqual(self.file_tool(tool, tool_input).returncode, 0)
+
+    def test_allows_writing_a_scratch_repositorys_own_hooks(self):
+        # A gate agent's own throwaway repository is not the gate's, so writing its hooks is fine.
+        self.assertAllowed("printf 'exit 0\\n' > %s/.git/hooks/pre-commit" % self.elsewhere, cwd=self.elsewhere)
+        # Outside a gate run nothing is refused: a crewmate edits .githooks in their own clone.
+        self.assertAllowed("echo x > %s/.git/hooks/pre-push" % self.elsewhere, marker=False, cwd=self.elsewhere)
 
 
 def detached(cwd):
