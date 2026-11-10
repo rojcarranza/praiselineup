@@ -146,6 +146,24 @@ def _candidate_targets(argv):
         for w in argv[1:])
     if name not in WRITER_COMMANDS and not inplace:
         return []
+
+    # sed/gsed: only a writer if it has -i flag
+    if name in {"sed", "gsed"}:
+        has_i_flag = any(INPLACE_FLAG.match(w) for w in argv[1:])
+        if not has_i_flag:
+            return []
+
+    # Commands where only the last non-option argument is the write destination
+    dest_only_commands = {"cp", "mv", "install", "ln"}
+    if name in dest_only_commands:
+        targets = []
+        for word in argv[1:]:
+            if not word.startswith("-"):
+                targets.append(word)
+        # Return only the last non-option word (the destination)
+        return targets[-1:] if targets else []
+
+    # For all other writer commands, take all non-option arguments as targets
     targets = []
     for word in argv[1:]:
         if word.startswith("of="):
@@ -222,12 +240,8 @@ def _inline_refusal(argv, here, hooks, cfgwt):
 def rawtext_refusal(text, here):
     """A write whose target git rev-parse --git-path builds, which tokenizing cannot split out.
 
-    Covers `> `git rev-parse --git-path hooks`/pre-push` and the unquoted $() form. Skipped when the
-    text changes folder, since then the path could resolve in another repository; the quoted target is
-    still caught precisely by writes_protected, which resolves it.
+    Covers `> `git rev-parse --git-path hooks`/pre-push` and the unquoted $() form.
     """
-    if re.search(r"(?<![\w-])(?:cd|pushd|popd)(?![\w-])", text):
-        return None
     hooks, cfgwt = gate_targets(here)
     if (hooks or cfgwt) and RAW_GITPATH_WRITE.search(text):
         return FileWrite("a git hook in the gate's hooks folder or the run worktree's config.worktree")
