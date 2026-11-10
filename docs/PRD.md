@@ -764,7 +764,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 - Build from scratch; do not touch the Worship Lineup web app.
 - A separate backend repository; `jubal` (formerly `play-skillfully`, and before that `Praise-Everywhere`) holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
 - Free for now, with no limits. This replaced the round 1 answer to Q7; rounds 9 and 10 keep churches free and add Plus, bought once.
-- Not building yet: finalize this PRD, store it in `Praise-Everywhere` as `docs/PRD.md`, then use it to generate the design in Claude Design.
+- This PRD is now stored in `jubal` as `docs/PRD.md` (formerly `play-skillfully` and `Praise-Everywhere`). Use it to generate the design.
 - Free monthly bill until there are many users; the backend in Swift, like the app (round 4, Q13).
 
 **Round 1 answers**
