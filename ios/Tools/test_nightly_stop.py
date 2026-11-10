@@ -7,6 +7,11 @@ run wrote "All stages passed." under "Nightly failed" into the real nightly fold
 a run with no finished stage reads as failed, a stop records the stage it cut short and stops that build,
 a trial never moves `latest`, and under the gate the script refuses to start without its own PE_NIGHTLY_HOME.
 
+Intent (PLS-205): a nightly run whose stages all passed exits 0, records no extra failed rows, and its cleanup always
+deletes its simulator clones, checkouts and lock. On the Mac, cleanup stopped the total-limit timer's sleep before the
+timer's own shell; that shell then wrote "the nightly run hit its total time limit" and sent the script a TERM, whose
+trap exited inside cleanup, so a passed journey run exited 1 and left two clones, both checkouts and the lock.
+
 Everything runs in a scratch PE_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
@@ -129,6 +134,140 @@ class StoppedRun(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertIn("PE_NIGHTLY_HOME", out)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "Library")), "it wrote into the nightly folder")
+
+
+# --- PLS-205: the end of a run whose stages all passed ---
+SIMCTL = """#!/bin/sh
+# xcrun with a device list in $PE_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
+# With PE_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
+[ "$1" = simctl ] || exit 0
+case $2 in
+  list) cat "$PE_DEVICES" ;;
+  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown)" >> "$PE_DEVICES"; echo "$id" ;;
+  delete)
+    if [ -n "${PE_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$PE_MARKS"; sleep 2; fi
+    grep -vF "($3)" "$PE_DEVICES" > "$PE_DEVICES.new"; mv "$PE_DEVICES.new" "$PE_DEVICES" ;;
+esac
+exit 0
+"""
+BUILD_PASSES = '#!/bin/sh\necho "** TEST BUILD SUCCEEDED **"\n'
+# With PE_SLOW_PKILL set: the real pkill, then a pause, the order that lost the race on the Mac. Cleanup stops the total-limit
+# timer's sleep with pkill; the pause lets the timer's own shell run on before cleanup's next step does anything.
+PKILL = '#!/bin/sh\n/usr/bin/pkill "$@"; s=$?\n[ -n "${PE_SLOW_PKILL:-}" ] && sleep 1\nexit $s\n'
+# The tested commit's Thread Sanitizer scripts print what real passing runs print (lines from the nightly's tsan logs).
+APP_TSAN = ("#!/bin/sh\nprintf '\\t Executed 19 tests, with 0 failures (0 unexpected) in 0.174 (0.189) seconds\\n'\n"
+            "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\necho '** TEST SUCCEEDED **'\n")
+SERVER_TSAN = ("#!/bin/sh\nprintf '\\t Executed 9 tests, with 0 failures (0 unexpected) in 0.013 (0.017) seconds\\n'\n"
+               "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\n")
+DEVICE_BASE = "    PE-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)\n"
+
+
+class PassingRunCleansUp(unittest.TestCase):
+    """A run of --ref origin/main --only tsan, as a trial of a pushed commit runs, where every stage passes. The app and the
+    backend are scratch clones of scratch origins, so the run makes real checkouts of both with git and removes them."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = self.tmp.name
+        gitconfig = os.path.join(root, "gitconfig")
+        with open(gitconfig, "w") as f:
+            f.write("[user]\n\tname = Nightly test\n\temail = nightly@example.invalid\n[commit]\n\tgpgsign = false\n")
+        bins = os.path.join(root, "bin")
+        os.mkdir(bins)
+        for name, body in (("xcodebuild", BUILD_PASSES), ("xcrun", SIMCTL), ("pkill", PKILL), ("osascript", OSASCRIPT),
+                           ("caffeinate", CAFFEINATE)):
+            write(os.path.join(bins, name), body)
+        self.home = os.path.join(root, "nightly")
+        self.marks = os.path.join(root, "marks.txt")
+        self.devices = os.path.join(root, "devices.txt")
+        open(self.marks, "w").close()
+        with open(self.devices, "w") as f:
+            f.write(DEVICE_BASE)
+        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PE_NIGHTLY_HOME=self.home, PE_MARKS=self.marks,
+                        PE_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
+        for name in ("NO_MISTAKES_GATE", "PE_NIGHTLY_ISSUE", "PE_NIGHTLY_TOTAL_LIMIT", "PE_SLOW_PKILL", "PE_SLOW_DELETE"):
+            self.env.pop(name, None)
+        tools = {}
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh"):
+            with open(os.path.join(TOOLS, n)) as f:
+                tools[f"ios/Tools/{n}"] = f.read()
+        tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
+        self.app = self.clone_of_origin("app", tools)
+        self.backend = self.clone_of_origin("backend", {"Package.swift": "// swift-tools-version:6.0\n",
+                                                        "scripts/test-tsan.sh": SERVER_TSAN})
+        self.env["PE_BACKEND_DIR"] = self.backend
+
+    def git(self, cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, env=self.env, capture_output=True, text=True, check=True).stdout
+
+    def clone_of_origin(self, name, files):
+        origin = os.path.join(self.tmp.name, name + "-origin.git")
+        clone = os.path.join(self.tmp.name, name)
+        self.git(self.tmp.name, "init", "--quiet", "--bare", "-b", "main", origin)
+        self.git(self.tmp.name, "init", "--quiet", "-b", "main", clone)
+        for path, body in files.items():
+            os.makedirs(os.path.dirname(os.path.join(clone, path)), exist_ok=True)
+            write(os.path.join(clone, path), body)
+        self.git(clone, "add", "-A")
+        self.git(clone, "commit", "--quiet", "-m", "the tested commit")
+        self.git(clone, "remote", "add", "origin", origin)
+        self.git(clone, "push", "--quiet", "origin", "main")
+        return clone
+
+    def start(self, env):
+        return subprocess.Popen(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--ref", "origin/main",
+                                 "--only", "tsan"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def finish(self, proc):
+        try:
+            out, _ = proc.communicate(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            self.fail("the run did not end")
+        return proc.returncode, out
+
+    def assert_passed_and_cleaned_up(self, status, out):
+        runs = os.listdir(os.path.join(self.home, "runs"))
+        self.assertEqual(len(runs), 1)
+        run = os.path.join(self.home, "runs", runs[0])
+        with open(os.path.join(run, "stages.tsv")) as f:
+            rows = [line.split("\t")[:2] for line in f.read().splitlines()]
+        self.assertEqual(rows, [["App unit tests, Thread Sanitizer", "passed"], ["Server tests, Thread Sanitizer", "passed"]],
+                         "the run recorded other rows than its two stages")
+        with open(os.path.join(run, "summary.md")) as f:
+            self.assertTrue(f.read().startswith("Nightly passed"))
+        self.assertEqual(status, 0, out)
+        with open(self.devices) as f:
+            self.assertEqual(f.read(), DEVICE_BASE, "a clone of this run is still there")
+        for clone in (self.app, self.backend):
+            listed = [l for l in self.git(clone, "worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")]
+            self.assertEqual(len(listed), 1, f"a checkout of this run is still registered in {clone}: {listed}")
+        self.assertEqual(sorted(os.listdir(self.home)), ["runs"], "a checkout or the lock is still in the nightly folder")
+
+    def test_cleanup_stopping_the_total_limit_timer_never_fires_it(self):
+        status, out = self.finish(self.start(dict(self.env, PE_SLOW_PKILL="1")))
+        self.assert_passed_and_cleaned_up(status, out)
+
+    def test_a_signal_while_cleanup_runs_does_not_cut_it_short(self):
+        proc = self.start(dict(self.env, PE_SLOW_DELETE="1"))
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline and proc.poll() is None:
+            with open(self.marks) as f:
+                if "deleting" in f.read():
+                    break
+            time.sleep(0.1)
+        else:
+            self.fail("cleanup never deleted the run's clone")
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
+        status, out = self.finish(proc)
+        self.assert_passed_and_cleaned_up(status, out)
+
+
+def write(path, body):
+    with open(path, "w") as f:
+        f.write(body)
+    os.chmod(path, 0o755)
 
 
 if __name__ == "__main__":
