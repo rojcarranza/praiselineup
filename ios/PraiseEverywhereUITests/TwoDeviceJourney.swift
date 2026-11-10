@@ -12,6 +12,10 @@ import XCTest
 /// phase is skipped. `TEST_RUNNER_PE_JOURNEY_DIR` is a folder on the Mac the phases share for the invite and the hand-over
 /// markers, `TEST_RUNNER_PE_JOURNEY_RUN` tags this run's test accounts, `TEST_RUNNER_PE_SHOTS_DIR` keeps the pictures, and
 /// phase E deletes the two accounts.
+///
+/// The local server has no APNs key, so it sends no push. C saves the push the server would send the member for the
+/// announcement, `announcement-push.json` in that folder, and the nightly delivers it to the member's simulator with
+/// `xcrun simctl push` once C has posted (issue #166). Apple's own delivery is `PushDeliveryUITests`, run on request.
 final class TwoDeviceJourney: UITestCase {
     private let env = ProcessInfo.processInfo.environment
     /// The local server this journey runs against (`ios/Tools/with_local_server.sh`), never the shared test server.
@@ -163,10 +167,12 @@ final class TwoDeviceJourney: UITestCase {
         team.buttons["Post to Sunday band"].tap()
         wait(team.staticTexts[announcement], 5, "the announcement is in the feed")
         shoot("c3-leader-announcement")
+        try saveAnnouncementPush()
         mark("leader-posted")
     }
 
     /// D, the member's device, started before C: on the feed, the announcement and its push banner arrive while the app is open.
+    /// The push makes the open app fetch the feed; without one, its next fetch of the feed comes after this wait.
     func testPhaseDMemberSeesTheAnnouncementAndThePushBanner() throws {
         try phase("D")
         let app = launch(memberID, name: memberName, reset: false, route: "team")
@@ -276,15 +282,15 @@ final class TwoDeviceJourney: UITestCase {
 
     private struct Session { var token: String }
 
-    private func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, [String: Any]?) {
+    private func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, Any?) {
         var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         let done = DispatchSemaphore(value: 0)
-        var out: (Int, [String: Any]?) = (0, nil)
+        var out: (Int, Any?) = (0, nil)
         URLSession.shared.dataTask(with: request) { data, response, _ in
-            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, data.flatMap { try? JSONSerialization.jsonObject(with: $0) })
             done.signal()
         }.resume()
         done.wait()
@@ -292,7 +298,30 @@ final class TwoDeviceJourney: UITestCase {
     }
 
     private func signInThroughAPI(_ id: String, name: String) -> Session {
-        let (_, json) = api("POST", "auth/test", body: ["appleUserID": id, "displayName": name])
+        let json = api("POST", "auth/test", body: ["appleUserID": id, "displayName": name]).1 as? [String: Any]
         return Session(token: json?["token"] as? String ?? "")
+    }
+
+    /// Saves the push the server sends the member for the leader's announcement: the server's own payload for a new post
+    /// (`kind` post, `postKind` announcement, the alert "New announcement in <team>"), with the team and post ids this run's
+    /// server gave them. The app reads `kind` and `postKind` to decide whether to show it, and fetches either way.
+    private func saveAnnouncementPush() throws {
+        let leader = signInThroughAPI(leaderID, name: leaderName)
+        let churches = api("GET", "churches", token: leader.token).1 as? [[String: Any]] ?? []
+        let church = try XCTUnwrap(churches.first?["id"] as? String, "the leader's church is on the server")
+        let teams = api("GET", "churches/\(church)/teams", token: leader.token).1 as? [[String: Any]] ?? []
+        for team in teams {
+            guard let teamID = team["id"] as? String, let teamName = team["name"] as? String else { continue }
+            let posts = api("GET", "churches/\(church)/teams/\(teamID)/posts", token: leader.token).1 as? [[String: Any]] ?? []
+            guard let post = posts.first(where: { $0["kind"] as? String == "announcement" && $0["body"] as? String == announcement }),
+                  let postID = post["id"] as? String else { continue }
+            let push: [String: Any] = [
+                "aps": ["alert": ["body": "New announcement in \(teamName)"], "sound": "default", "thread-id": teamID],
+                "kind": "post", "postKind": "announcement", "teamID": teamID, "postID": postID,
+            ]
+            try JSONSerialization.data(withJSONObject: push).write(to: dir.appendingPathComponent("announcement-push.json"))
+            return
+        }
+        XCTFail("the server holds the leader's announcement")
     }
 }
