@@ -164,8 +164,8 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(code.count, 6, "the invite shows the server's code")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 10), "a band lands on its own first page")
-        XCTAssertTrue(app.tabBars.buttons["Gigs"].exists && app.tabBars.buttons["Band"].exists, "the tabs follow the band")
-        XCTAssertFalse(app.tabBars.buttons["Sunday"].exists || app.tabBars.buttons["Team"].exists)
+        XCTAssertTrue(app.section("Gigs").waitForExistence(timeout: 5) && app.section("Band").exists, "the tabs, or an iPad's sidebar, follow the band")
+        XCTAssertFalse(app.section("Sunday").exists || app.section("Team").exists)
 
         // A bandmate joins with the code, through the API, and is listed with their part.
         let ruth = signInThroughAPI("ui-bandmate-\(UUID().uuidString.prefix(8))", name: "Ruth Jansen")
@@ -174,7 +174,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(preview?["kind"] as? String, "band")
         XCTAssertEqual(api("POST", "invites/\(code)/accept", token: ruth.token).0, 200)
 
-        app.tabBars.buttons["Band"].tap()
+        app.section("Band").tap()
         XCTAssertTrue(app.staticTexts["The Wanderers"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Band · 1 person"].waitForExistence(timeout: 5), "the band starts with its starter")
         pull(app)
@@ -312,7 +312,7 @@ final class FirstRunUITests: UITestCase {
         app.swipeDown(); app.swipeDown(); app.swipeDown()
         XCTAssertTrue(app.staticTexts["Praise · Leader"].waitForExistence(timeout: 5), "Settings names the church Praise")
         shoot(app, "settings-renamed")
-        app.tabBars.buttons["Team"].tap()
+        app.section("Team").tap()
         app.buttons["Members"].tap()
         XCTAssertTrue(app.staticTexts["1 member"].waitForExistence(timeout: 5), "Members counts only the people left")
         XCTAssertFalse(app.staticTexts["Daniel Bakker"].exists)
