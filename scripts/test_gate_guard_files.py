@@ -261,10 +261,13 @@ class GateFileWrites(HookCalls):
             "find %s -name pre-push -exec rm {} \\;" % self.hooks,
             "find %s -name pre-push -exec rm -f {} +" % self.hooks,
             "find %s -name pre-push -execdir rm pre-push \\;" % self.hooks,
+            "find %s -name pre-push -ok rm {} \\;" % self.hooks,
             "find %s -path '*/hooks/pre-push' -delete" % os.path.dirname(self.hooks),
             "find %s/pre-* -delete" % self.hooks,
             "find \"$(git rev-parse --git-path hooks)\" -type f -exec chmod -x {} +",
             "find %s ! -name post-receive -delete" % self.hooks,
+            # -fprint writes the list find prints to the file it names.
+            "find %s -maxdepth 0 -fprint %s" % (self.hooks, pre_push),
             "find %s -name config.worktree -exec sh -c 'echo \"[core] hooksPath = /dev/null\" >> \"$1\"' _ {} \\;"
             % os.path.dirname(self.hooks),
             # What find prints, fed to xargs.
