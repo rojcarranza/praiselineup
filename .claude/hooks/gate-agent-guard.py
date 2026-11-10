@@ -24,8 +24,8 @@ In a gate run this hook refuses a Bash command that would:
     comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill;
   - build, install, test or run anything on a simulator that is not its own
     run's: .claude/hooks/gate_simulators.py says which commands it reads;
-  - write, replace, empty, delete or chmod one of the gate's own git hook files
-    or the run worktree's config.worktree, however it writes: gate_files.py.
+  - write, replace, empty, delete or chmod one of the gate's own git hook files or the run
+    worktree's config.worktree, however it writes, sed w and piped code included: gate_files.py.
 Several gate runs and tasks build and test on this Mac at the same time (a test
 agent here ran ps aux | grep xcodebuild | ... | xargs kill, and three other runs'
 unit tests ended with exit 143). A process is the agent's own when it descends
@@ -93,8 +93,8 @@ STOPPERS = {"kill", "pkill", "killall"}
 WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate", "stdbuf", "env",
             "sudo", "doas", "xargs", "timeout", "gtimeout", "ionice", "taskpolicy", "arch", "chronic",
             "watch", "parallel", "flock", "unbuffer", "script"}
-# The commands this hook reads; a wrapper runs the first of them among its arguments.
-CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS
+# The commands this hook reads, gate_files' writers too; a wrapper runs the first of them among its arguments.
+CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS | gate_files.COMMANDS
 # Wrapper options that take no value, as in xargs -0 grep. Any other option of a wrapper is taken
 # to have a value, so a flag missing here can only refuse a harmless command, never let a stop through.
 WRAPPER_FLAGS = {
@@ -376,11 +376,10 @@ def open_quote_at(line):
 
 
 class Argv(list):
-    """A simple command's words, with the text of any here-string (<<<) and write redirection (>) it has."""
-    def __init__(self, words=(), herestrings=(), redirects=()):
+    """A simple command's words, its here-strings (<<<), write redirections (>) and whether a pipe feeds it."""
+    def __init__(self, words=(), herestrings=(), redirects=(), piped=False):
         super().__init__(words)
-        self.herestrings = list(herestrings)
-        self.redirects = list(redirects)
+        self.herestrings, self.redirects, self.piped = list(herestrings), list(redirects), piped
 
 
 def simple_commands_from(tokens):
@@ -401,7 +400,7 @@ def simple_commands_from(tokens):
         if operator and set(token) <= set(";&|()\n"):
             if argv or argv.herestrings:
                 yield argv
-            argv = Argv()
+            argv = Argv(piped=re.search(r"(?<!\|)\|&?\n*$", token) is not None)  # after | or |&, not ||
             continue
         if operator and token == "<<<":
             herestring_next = True  # sh <<< "git push" runs the string
@@ -900,11 +899,12 @@ def refusal(text, cwd, depth=0):
             return found
         herestrings = getattr(argv, "herestrings", ())
         redirects = getattr(argv, "redirects", ())
-        commands += ([Argv(command, herestrings, redirects) for command in run_commands(argv)]
-                     or [Argv((), herestrings, redirects)])
+        commands += ([Argv(command, herestrings, redirects, getattr(argv, "piped", False))
+                      for command in run_commands(argv)] or [Argv((), herestrings, redirects)])
     here = cwd  # the folder the next command runs in, or None when unknown
-    for argv in commands:
-        found = gate_files.writes_protected(argv, here)
+    for index, argv in enumerate(commands):  # a pipe feeds a command the words before it, as in printf | perl
+        stdin = [word for other in commands[:index] for word in other[1:] + other.herestrings] if argv.piped else ()
+        found = gate_files.writes_protected(argv, here, stdin)
         if found:
             return found
         if not argv:
@@ -946,8 +946,8 @@ def refusal(text, cwd, depth=0):
             found = Stop("killall, which stops every process with that name")
         if found:
             return found
-    # Heredoc bodies: a shell runs its body as a script, an interpreter as code. The body
-    # goes to the command at the <<, or through a pipe on that line, as in cat <<EOF | sh.
+    # Heredoc bodies: a shell runs its body as a script; an interpreter, sed -f - or awk -f - as code.
+    # The body goes to the command at the <<, or through a pipe on that line, as in cat <<EOF | sh.
     moved = any(argv and command_name(argv[0]) in {"cd", "pushd", "popd"} for argv in commands)
     for before, after, body in docs:
         feeding = [c for a in simple_commands(before) for c in run_commands(a)][-1:]
@@ -959,6 +959,7 @@ def refusal(text, cwd, depth=0):
             found = refusal(body, None if moved else cwd, depth + 1)
         elif name in INTERPRETERS:
             found = inline_push(body, name) or gate_files.code_refusal(body, None if moved else cwd)
+        found = found or gate_files.program_refusal(feeding + piped, None if moved else cwd, (body,))
         if found:
             return found
     return None
