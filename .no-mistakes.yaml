@@ -18,7 +18,7 @@ commands:
   # to the front: ScreenAwakeTests then finds this app in the background.
   test: >-
     python3 scripts/test-gate-guard.py && python3 scripts/test-gate-simulator-guard.py &&
-    python3 ios/Tools/test_task_simulator.py && sh ios/Tools/gate_unit_tests.sh
+    python3 ios/Tools/test_task_simulator.py && python3 ios/Tools/test_jubal_names.py && sh ios/Tools/gate_unit_tests.sh
   # The lint step fails any code file over 1000 lines (ios/Tools/lint_file_length.sh; files it exempts are listed in that script),
   # then fails a push that adds a key, token or password (ios/Tools/secret_scan.py).
   lint: sh ios/Tools/lint_file_length.sh && python3 ios/Tools/secret_scan.py
@@ -52,4 +52,4 @@ test:
     Build, install and test only on this run's own simulator: `sh ios/Tools/task_simulator.sh up` makes and boots it and prints
     its id (add --device "<type>" for another device, never --task), and `sh ios/Tools/task_simulator.sh delete` removes it before
     you finish. Pass that id as -destination 'platform=iOS Simulator,id=<id>' and to simctl. Never pick a simulator by name, by
-    booted, or from simctl list: PE-<task id> simulators belong to crewmates' tasks, and an install there ends their app mid-test.
+    booted, or from simctl list: JB-<task id> simulators belong to crewmates' tasks, and an install there ends their app mid-test.

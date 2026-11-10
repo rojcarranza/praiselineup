@@ -1,0 +1,299 @@
+import Foundation
+import Observation
+
+/// What a person set on one song, kept on this device (PRD 6.1 C: key, capo, text size and lyrics-only are personal).
+struct SongPrefs: Codable, Hashable {
+    /// The key this person plays in; nil means the team key.
+    var key: String?
+    var capo = 0
+    /// nil follows My part: vocals and drums start with lyrics only.
+    var lyricsOnly: Bool?
+    var showNotes = true
+    /// Fit to screen picks the size; A−/A+ turn it off and set `size` (tech spec 9).
+    var fit = true
+    var size: Int?
+    /// 0 auto, 1 or 2.
+    var columns = 0
+    /// A personal practice tempo; nil means the team tempo.
+    var practiceBpm: Int?
+    var autoScroll = false
+    /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none.
+    var marks: [ChordMark]?
+    /// Chords this person added over words of the team's chart (PLS-171); nil is none.
+    var addedChords: [AddedChord]?
+    /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
+    var markNotice: String?
+}
+
+/// Everything the church keeps on this device: songs added here, each person's song settings, ready marks, team tempo changes,
+/// the schedule, the leader's lineups and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
+struct ChurchState: Codable {
+    var customSongs: [Song] = []
+    var prefs: [String: SongPrefs] = [:]
+    var ready: Set<String> = []
+    var teamBpm: [String: Int] = [:]
+    /// nil means the sample schedule, until a leader changes it.
+    var services: [Service]?
+    /// Who this person is; nil until first run (Welcome and Join) says, when the sample leader stands in. Optional so a
+    /// store saved before piece 4 still reads.
+    var memberName: String?
+    /// The announcement text this person dismissed from This Sunday.
+    var dismissedAnnouncement: String?
+    /// The team feed, seeded with the sample posts when the store is first made.
+    var team: TeamState?
+    /// The leader's lineups by service id (piece 6); nil means the sample lineup for this Sunday and none for the others.
+    var lineups: [String: Lineup]?
+    /// The versions of each song saved from the song editor, by song id.
+    var revisions: [String: [SongRevision]]?
+    /// The signed-in person and their church as the server last said (piece 5); nil until signing in with Apple or Google.
+    var account: AccountSnapshot?
+    /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
+    var sync: SyncState?
+    /// True once this person chose Just me in first run (piece 1): no account, songs on this device only. Optional so a store saved before still reads.
+    var justMe: Bool?
+    /// Plus bought: lifts the 30 free songs of your own. Nothing sets it until the purchase piece.
+    var plus: Bool?
+    /// The setlist a Just me player practises and plays in stage mode.
+    var setlist: PersonalSetlist?
+    /// The Starter songs switch: nil or false hides the ten bundled songs (and the server's starter list) from every list.
+    var showStarterSongs: Bool?
+    /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
+    var starterSongsUnsent: Bool?
+    /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
+    /// opening another parks them here and brings that group's back. Optional so a store saved earlier still reads.
+    var parked: [String: ParkedGroup]?
+    /// The roles of a group with no signed-in church (the sample team, Just me), as a leader last changed them; nil is the kind's own list.
+    var localParts: [String]?
+    /// What this person drew on each song's chart, by song id (PLS-107); on a group's songs it goes to the server as song notes (PLS-110).
+    /// Optional so a store saved before still reads.
+    var ink: [String: [InkLayer]]?
+    /// Teammates' drawings a leader shared with the team, by song id, as the server last sent them (PLS-110). Optional so a store saved before still reads.
+    var sharedInk: [String: [InkLayer]]?
+}
+
+/// A Just me player's one setlist: a name and song ids in order.
+struct PersonalSetlist: Codable, Hashable {
+    var name = "My setlist"
+    var songIDs: [String] = []
+}
+
+/// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
+@Observable
+@MainActor
+final class ChurchStore {
+    private(set) var state: ChurchState
+    /// The date stage mode is playing while it is open from a date's own page; nil plays this Sunday's. Never saved.
+    var stageDateID: String?
+    private let fileURL: URL?
+    /// Called after a change is queued for the server, so sync can send it soon.
+    @ObservationIgnored var onOutboxChange: (() -> Void)?
+    /// Whether the first change in the outbox is on its way to the server right now.
+    @ObservationIgnored var sendingFirst = false
+    /// Where Add song puts the next new song (PRD L); not saved. Mine unless a leader picked one of their groups.
+    var addTarget: AddTarget = .mine
+
+    nonisolated static let defaultDirectory: URL? = {
+        try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            .appendingPathComponent("Jubal", isDirectory: true)
+    }()
+
+    init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false) {
+        fileURL = directory?.appendingPathComponent("church.json")
+        if let dir = directory { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+        if reset, let fileURL { try? FileManager.default.removeItem(at: fileURL) }
+        if let fileURL, let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode(ChurchState.self, from: data) {
+            state = saved
+        } else {
+            state = ChurchState()
+        }
+        if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+    }
+
+    /// Changes the state and saves it; the extensions in other files write through here.
+    func mutate(_ change: (inout ChurchState) -> Void) {
+        change(&state)
+        save()
+    }
+
+    func save() {
+        guard let fileURL else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }
+    }
+
+    // MARK: Songs
+
+    /// The songs every list offers: starter songs only while Starter songs is on, then the songs added on this device.
+    var songs: [Song] { state.listedSongs }
+
+    /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
+    func song(_ id: String) -> Song? { state.song(id) ?? state.parked?.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
+
+    var showStarterSongs: Bool { state.showStarterSongs == true }
+
+    /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
+    func setShowStarterSongs(_ on: Bool) {
+        mutate { $0.showStarterSongs = on; $0.starterSongsUnsent = $0.account != nil ? true : nil }
+    }
+
+    /// The server's answer for the signed-in person wins, unless a change made here is still waiting to be sent.
+    func adoptStarterSongs(from user: UserDTO) {
+        guard state.starterSongsUnsent != true, LaunchState.forcedStarterSongs == nil, let on = user.showStarterSongs, on != showStarterSongs else { return }
+        mutate { $0.showStarterSongs = on }
+    }
+
+    func starterSongsSent() { mutate { $0.starterSongsUnsent = nil } }
+    var starterSongsUnsent: Bool { state.starterSongsUnsent == true }
+
+    /// Saves a song. A new song of a Just me player's own past the free limit is refused (PRD I); editing one always saves.
+    @discardableResult
+    func add(_ song: Song) -> Bool {
+        var song = song
+        let isNew = !state.customSongs.contains { $0.id == song.id }
+        var mine = isJustMe
+        if isNew, hasSeveralGroups {
+            switch addTarget {
+            case .mine: mine = true
+            case .group(let id): open(group: id)
+            }
+        }
+        if isNew, mine ? !canAddMine : !canAddOwnSong { return false }
+        if isNew { song.own = mine ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
+        if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
+        state.customSongs.removeAll { $0.id == song.id }
+        state.customSongs.append(song)
+        save()
+        if song.own != true { enqueue(.song(song.id)) }
+        return true
+    }
+
+    /// The team tempo everyone sees (the drummer's "Save for team").
+    func setTeamBpm(_ bpm: Int, for id: String) {
+        if let i = state.customSongs.firstIndex(where: { $0.id == id }) { state.customSongs[i].bpm = bpm } else { state.teamBpm[id] = bpm }
+        update(id) { $0.practiceBpm = nil }
+        save()
+        if state.customSongs.contains(where: { $0.id == id }) { enqueue(.song(id)) }
+    }
+
+    // MARK: Personal settings
+
+    func prefs(_ id: String) -> SongPrefs { state.prefs[id] ?? SongPrefs() }
+
+    func update(_ id: String, _ change: (inout SongPrefs) -> Void) {
+        var p = prefs(id)
+        change(&p)
+        state.prefs[id] = p
+        save()
+        if ChurchState.isServerID(id) { enqueue(.prefs(id)) }
+    }
+
+    func isReady(_ id: String) -> Bool { state.ready.contains(id) }
+
+    func setReady(_ ready: Bool, for id: String) {
+        if ready { state.ready.insert(id) } else { state.ready.remove(id) }
+        save()
+        if lineup(for: thisSunday.id).contains(id) { enqueue(.ready(thisSunday.id, id)) }
+    }
+
+    // MARK: This Sunday, the team and the schedule
+
+    /// Who is using this device (design: view as Leader or Member).
+    var me: Member {
+        if state.justMe == true, state.account?.church == nil {
+            return Member(name: state.account?.user.displayName ?? state.memberName ?? "You", role: "Member")
+        }
+        if let account = state.account { return Member(name: account.user.displayName, role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member") }
+        return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
+    }
+    var isLeader: Bool { me.isLeader }
+
+    func setMe(_ name: String) { state.memberName = name; save() }
+
+    /// The services in date order; the sample schedule until a leader changes it.
+    var services: [Service] { state.serviceList() }
+
+    /// The next service: the first on the schedule.
+    var thisSunday: Service { services[0] }
+
+    /// The parts a date in this group can be filled with, in the group's order.
+    var parts: [String] { state.account?.church?.parts ?? state.localParts ?? kind.defaultParts }
+
+    func myRoles(in service: Service) -> [String] { service.roles(of: me.name, in: parts) }
+
+    /// The next service after this Sunday where this person plays.
+    var nextServiceOfMine: Service? { services.dropFirst().first { !myRoles(in: $0).isEmpty } }
+
+    /// All of this Sunday's songs marked ready on this device.
+    var readyForSunday: Bool { !lineup.isEmpty && lineup.allSatisfy { isReady($0.id) } }
+
+    /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
+    func isTeammateReady(_ member: Member) -> Bool {
+        if member == me { return readyForSunday }
+        return isSynced ? state.serverSaysReady(member.name) : SampleChurch.teammatesReady[member.name] ?? false
+    }
+
+    /// The leader's assign sheet: who plays what on one service.
+    func assign(_ assignments: [String: String], to serviceID: String) {
+        var all = services
+        guard let i = all.firstIndex(where: { $0.id == serviceID }) else { return }
+        all[i].assignments = assignments
+        persist(all)
+        enqueue(.roles(serviceID))
+    }
+
+    /// Saves the schedule; a Sunday made here that the server has not heard of is queued to be created first.
+    func persist(_ all: [Service]) {
+        state.services = all
+        save()
+        for service in all where isSynced && !ChurchState.isServerID(service.id) { enqueue(.sunday(service.id)) }
+    }
+
+    /// Adds the Sunday after the last one on the schedule, with nothing assigned and no lineup yet.
+    @discardableResult func addService() -> Service {
+        var all = services
+        let last = all.last?.date ?? Service.sunday(year: 2026, month: 11, day: 1)
+        let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
+        let service = Service(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
+        all.append(service)
+        persist(all)
+        return service
+    }
+
+    /// Takes this person off this Sunday (the design's "scheduled: No" view): the leader's seat goes to Daniel, the rest to Sam.
+    func unscheduleMeThisSunday() {
+        var assignments = thisSunday.assignments
+        for role in myRoles(in: thisSunday) { assignments[role] = role == ServiceRole.leader.rawValue ? "Daniel Bakker" : "Sam Mulder" }
+        assign(assignments, to: thisSunday.id)
+    }
+
+    // MARK: Combine songs
+
+    /// One section taken from a song, in the order the person chose.
+    struct CombinePick: Hashable {
+        var songID: String
+        var sectionIndex: Int
+    }
+
+    /// Builds the combined song (design MergeScreen): sections from both songs in order, all in `key`, credits from both kept.
+    static func combined(name: String, first: Song, second: Song, picks: [CombinePick], key: String, id: String = "mix-\(UUID().uuidString.prefix(8))") -> Song {
+        let songs = [first.id: first, second.id: second]
+        var chart = ChordProSong()
+        var sectionsOut: [ChartSectionModel] = []
+        for pick in picks {
+            guard let song = songs[pick.songID] else { continue }
+            let parsed = song.chart
+            guard parsed.sections.indices.contains(pick.sectionIndex) else { continue }
+            var section = parsed.sections[pick.sectionIndex]
+            if let again = section.repeatTarget, let source = parsed.sections.first(where: { $0.label.map(ChartSectionModel.withoutCount) == again }) { section = source }
+            let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
+            sectionsOut.append(ChordPro.transposed(section, by: t))
+        }
+        chart.sections = sectionsOut
+        let time = first.time == second.time ? first.time : first.time
+        return Song(id: id, title: name, artist: [first.artist, second.artist].joined(separator: " / "), key: key, time: time, bpm: first.bpm,
+                    starter: false, combined: true,
+                    credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
+                    chordPro: ChordPro.write(chart), countInBars: first.countInBars)
+    }
+}

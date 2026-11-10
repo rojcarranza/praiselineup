@@ -4,7 +4,7 @@
 # The agent runs ios/Tools/nightly_ui_tests.sh from this clone at HH:MM each night (default 02:30), as the signed-in user, so it can
 # post a notification. launchd runs a job missed in sleep when the Mac wakes; it does not wake the Mac, so for a Mac that sleeps at
 # night schedule a wake a few minutes before: sudo pmset repeat wakeorpoweron MTWRFSU 02:25:00 (the captain's step, nothing here runs it).
-# Set PE_NIGHTLY_ISSUE=<GitHub issue number> in the environment of `install` to also comment the result on that issue.
+# Set JB_NIGHTLY_ISSUE=<GitHub issue number> in the environment of `install` to also comment the result on that issue.
 set -eu
 
 escape_xml() {
@@ -12,9 +12,15 @@ escape_xml() {
 }
 
 here=$(cd "$(dirname "$0")" && pwd)
-label=com.playskillfully.nightly
+label=com.rojcarranza.jubal.nightly
 plist="$HOME/Library/LaunchAgents/$label.plist"
-logs="$HOME/Library/Logs/PlaySkillfully"
+logs="$HOME/Library/Logs/Jubal"
+
+# The job was com.playskillfully.nightly before the Jubal rename; take it off launchd so it never runs twice.
+retire_old_label() {
+  launchctl bootout "gui/$(id -u)/com.playskillfully.nightly" 2> /dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/com.playskillfully.nightly.plist"
+}
 
 case ${1:-} in
   install)
@@ -29,7 +35,7 @@ case ${1:-} in
   <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(escape_xml "$here/nightly_ui_tests.sh")</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    <key>PE_NIGHTLY_ISSUE</key><string>$(escape_xml "${PE_NIGHTLY_ISSUE:-}")</string>
+    <key>JB_NIGHTLY_ISSUE</key><string>$(escape_xml "${JB_NIGHTLY_ISSUE:-}")</string>
   </dict>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>$((10#$hour))</integer><key>Minute</key><integer>$((10#$minute))</integer></dict>
   <key>StandardOutPath</key><string>$(escape_xml "$logs/nightly.out.log")</string>
@@ -37,11 +43,13 @@ case ${1:-} in
 </dict></plist>
 PLIST
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
+    retire_old_label
     launchctl bootstrap "gui/$(id -u)" "$plist"
-    echo "scheduled at $time every night; results in ~/Library/Application Support/PlaySkillfully/nightly/latest/summary.md"
+    echo "scheduled at $time every night; results in ~/Library/Application Support/Jubal/nightly/latest/summary.md"
     ;;
   uninstall)
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
+    retire_old_label
     rm -f "$plist"
     echo "nightly run removed"
     ;;

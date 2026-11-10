@@ -1,0 +1,298 @@
+import XCTest
+import PencilKit
+@testable import Jubal
+
+/// Intent (captain's backend plan, piece 6): with two people online, a ready mark reaches the leader and a published lineup reaches the
+/// member. This runs the real app code (store, outbox, engine) for a leader and a member against the live test server; it is skipped
+/// when no local server is named or it cannot be reached, and each run uses its own people and church.
+@MainActor
+final class SyncLiveTests: XCTestCase {
+    private struct Person {
+        var store: ChurchStore
+        var account: AccountModel
+        var engine: SyncEngine
+    }
+
+    /// The server these tests talk to: a local one on this Mac with a throwaway database of its own (`ios/Tools/with_local_server.sh`), named
+    /// by TEST_RUNNER_PE_SYNC_SERVER. They never fall back to the shared test server, which keeps the church's real songs.
+    private static var server: URL {
+        ProcessInfo.processInfo.environment["JB_SYNC_SERVER"].flatMap(URL.init(string:)) ?? URL(string: "http://127.0.0.1:1")!
+    }
+
+    private func requireLocalServer() async throws {
+        let address = ProcessInfo.processInfo.environment["JB_SYNC_SERVER"] ?? ""
+        try XCTSkipIf(address.isEmpty, "JB_SYNC_SERVER is not set; run these through ios/Tools/with_local_server.sh")
+        var health = URLRequest(url: Self.server.appendingPathComponent("health"), timeoutInterval: 25)
+        health.httpMethod = "GET"
+        guard let (_, response) = try? await URLSession.shared.data(for: health), (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw XCTSkip("The local server at \(address) cannot be reached.")
+        }
+    }
+
+    private var dirs: [URL] = []
+    override func tearDown() async throws { dirs.forEach { try? FileManager.default.removeItem(at: $0) } }
+
+    private func person(_ tag: String) -> Person {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-live-\(UUID().uuidString)", isDirectory: true)
+        dirs.append(dir)
+        let store = ChurchStore(directory: dir)
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
+        return Person(store: store, account: account, engine: SyncEngine(store: store, account: account))
+    }
+
+    func testALeadersPublishedLineupReachesAMemberAndTheirReadyMarksAndPostsComeBack() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), member = person("member")
+
+        await leader.account.signInForTest(id: "sync-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Sync check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+
+        // The leader builds this Sunday offline-first: a lineup of two starter hymns, a script note, published.
+        let sunday = leader.store.thisSunday.id
+        var lineup = Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace", bpm: 66)])
+        lineup.scriptNote = "Pray after the second song"
+        leader.store.saveLineup(lineup, for: sunday, publish: true)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [])
+        XCTAssertTrue(ChurchState.isServerID(leader.store.thisSunday.id))
+        XCTAssertEqual(leader.store.thisSunday.lineup, .published)
+
+        // The member joins by the leader's code and sees the lineup after one sync.
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "sync-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.thisSunday.id, leader.store.thisSunday.id)
+        XCTAssertEqual(member.store.lineup.map(\.title), ["Holy, Holy, Holy", "Amazing Grace"])
+        XCTAssertEqual(member.store.lineup.last?.bpm, 66, "the lineup's own tempo came with it")
+        XCTAssertEqual(member.store.lineup(for: member.store.thisSunday.id).scriptNote, "Pray after the second song")
+        XCTAssertEqual(member.store.song(member.store.lineup[0].id)?.title, "Holy, Holy, Holy")
+
+        // The member marks both songs ready; the leader sees that after their next sync.
+        let ids = member.store.lineup.map(\.id)
+        ids.forEach { member.store.setReady(true, for: $0) }
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.outbox, [])
+        await leader.engine.syncNow()
+        let dan = try XCTUnwrap(leader.store.people.first { $0.name == "Dan Member" })
+        XCTAssertTrue(leader.store.isTeammateReady(dan))
+
+        // A post goes the other way (PLS-7: a prayer request is a post, with no Pray button).
+        let post = member.store.post(.post, body: "Pray for the service")
+        await member.engine.syncNow()
+        await leader.engine.syncNow()
+        let seen = try XCTUnwrap(leader.store.feed().first { $0.body == "Pray for the service" },
+                                 "member refusal: \(member.store.lastRefusal ?? "none"), member status: \(member.engine.status), member outbox: \(member.store.outbox), leader feed: \(leader.store.team.posts.count), status \(leader.engine.status)")
+        XCTAssertEqual(seen.author, "Dan Member")
+        XCTAssertNotEqual(seen.id, post.id, "the member's local id became the server's")
+        XCTAssertEqual(seen.kind, .post)
+
+        _ = await member.account.deleteAccount()
+    }
+
+    /// Intent (PLS-85, piece three): a leader puts someone with no app on a role and every phone shows the name; a leader links them to a
+    /// member who joined; a member who joins under the same name takes over their dates on their own; a removed person leaves the dates still to start.
+    func testPeopleWithoutTheAppAreAssignedLinkedAndRemovedAgainstTheServer() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), dan = person("dan"), maya = person("maya")
+
+        await leader.account.signInForTest(id: "people-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "People check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+
+        // The leader adds three people with no app and puts them on roles with a member of the app.
+        for name in ["Maya Keys", "Sam Drums", "Tom Bass"] {
+            let added = await leader.account.addPerson(named: name)
+            XCTAssertTrue(added, leader.account.failure ?? "")
+        }
+        XCTAssertEqual(leader.store.assignablePeople, ["Lea Leader", "Maya Keys", "Sam Drums", "Tom Bass"])
+        XCTAssertEqual(leader.store.people.map(\.name), ["Lea Leader"], "people with no app are not teammates")
+        // A date a week ahead is still coming when Tom is removed, at any hour. This Sunday's own date would not do: on a Sunday after
+        // ten it is today at ten, already past for the server, and a past date keeps the name.
+        let sunday = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", loadIn: nil, sets: [], assignments: [:]).id
+        // Members see a date once its lineup is published.
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday, publish: true)
+        leader.store.assign(["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"], to: sunday)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+
+        // A member joins and reads the same names on the same date.
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await dan.account.signInForTest(id: "people-dan-\(run)", name: "Dan Member")
+        let danJoined = await dan.account.join(code: code)
+        XCTAssertTrue(danJoined, dan.account.failure ?? "")
+        await dan.engine.syncNow()
+        let danSunday = try XCTUnwrap(dan.store.service(dan.store.thisSunday.id))
+        XCTAssertEqual(danSunday.assignments, ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
+        XCTAssertEqual(dan.store.people.map(\.name).sorted(), ["Dan Member", "Lea Leader"])
+        XCTAssertEqual(dan.store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums", "Tom Bass"])
+
+        // The leader links Sam to Dan: Dan holds Sam's date, and Sam is no longer in the list.
+        await leader.account.refreshMembers()
+        let sam = try XCTUnwrap(leader.store.peopleWithoutApp.first { $0.displayName == "Sam Drums" })
+        let member = try XCTUnwrap(leader.store.account?.members.first { $0.displayName == "Dan Member" })
+        let linked = await leader.account.link(sam, to: member)
+        XCTAssertTrue(linked, leader.account.failure ?? "")
+        XCTAssertEqual(leader.store.service(sunday)?.assignments["Drums"], "Dan Member")
+        XCTAssertFalse(leader.store.assignablePeople.contains("Sam Drums"))
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.service(dan.store.thisSunday.id)?.assignments["Drums"], "Dan Member")
+        XCTAssertEqual(dan.store.myRoles(in: dan.store.thisSunday), ["Drums"])
+
+        // Maya joins under the same name: the server links her on its own, with nothing sent from the app.
+        await maya.account.signInForTest(id: "people-maya-\(run)", name: "Maya Keys")
+        let mayaJoined = await maya.account.join(code: code)
+        XCTAssertTrue(mayaJoined, maya.account.failure ?? "")
+        await maya.engine.syncNow()
+        XCTAssertEqual(maya.store.myRoles(in: maya.store.thisSunday), ["Keys"])
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.service(sunday)?.assignments["Keys"], "Maya Keys")
+        XCTAssertEqual(leader.store.peopleWithoutApp.map(\.displayName), ["Tom Bass"])
+
+        // Removing Tom frees his coming date, and every phone sees it after a sync.
+        let tom = try XCTUnwrap(leader.store.peopleWithoutApp.first)
+        let removed = await leader.account.remove(tom)
+        XCTAssertTrue(removed, leader.account.failure ?? "")
+        XCTAssertNil(leader.store.service(sunday)?.assignments["Bass"])
+        await dan.engine.syncNow()
+        XCTAssertNil(dan.store.service(dan.store.thisSunday.id)?.assignments["Bass"])
+        XCTAssertEqual(dan.store.peopleWithoutApp, [])
+
+        _ = await maya.account.deleteAccount()
+        _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PLS-165, issue #156): on the day of a service, after it has started, removing a person without the app gives the same
+    /// result on the leader's phone, on the server and on every member's phone. The server counts a service that has started as past,
+    /// and a past date keeps the name, so all three keep the person on it.
+    func testRemovingAPersonAfterTodaysServiceStartedKeepsThemOnItOnEveryPhone() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan")
+
+        await leader.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Started check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+        let added = await leader.account.addPerson(named: "Tom Bass")
+        XCTAssertTrue(added, leader.account.failure ?? "")
+
+        // Today's service started a minute ago (at midnight when run in a day's first minute), with Tom on Bass and its lineup published.
+        let now = Date.now
+        let startedAt = max(Calendar.current.startOfDay(for: now), now.addingTimeInterval(-60))
+        let local = leader.store.planDate(kind: .service, date: startedAt, place: "", loadIn: nil, sets: [], assignments: [:]).id
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: local, publish: true)
+        leader.store.assign(["Leader": "Lea Leader", "Bass": "Tom Bass"], to: local)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        let started = try XCTUnwrap(leader.store.service(local)?.id)
+        XCTAssertTrue(ChurchState.isServerID(started))
+
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await dan.account.signInForTest(id: "started-dan-\(run)", name: "Dan Member")
+        let joined = await dan.account.join(code: code)
+        XCTAssertTrue(joined, dan.account.failure ?? "")
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.service(started)?.assignments["Bass"], "Tom Bass")
+
+        // The leader removes Tom after the service started.
+        let tom = try XCTUnwrap(leader.store.peopleWithoutApp.first { $0.displayName == "Tom Bass" })
+        let removed = await leader.account.remove(tom)
+        XCTAssertTrue(removed, leader.account.failure ?? "")
+        XCTAssertEqual(leader.store.service(started)?.assignments["Bass"], "Tom Bass", "the leader's phone, right after removing him")
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.service(started)?.assignments["Bass"], "Tom Bass", "the leader's phone, after its next sync")
+
+        // The server's record, read from nothing by the leader's other phone.
+        await leaderAgain.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
+        await leaderAgain.engine.syncNow()
+        XCTAssertEqual(leaderAgain.store.peopleWithoutApp, [], "the server removed him")
+        XCTAssertEqual(leaderAgain.store.service(started)?.assignments["Bass"], "Tom Bass", "the server")
+
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.peopleWithoutApp, [], "the member's phone heard of the removal")
+        XCTAssertEqual(dan.store.service(started)?.assignments["Bass"], "Tom Bass", "the member's phone")
+
+        _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PLS-107 piece 2, the captain: "draw notes ... during practice or rehearsal"): a drawing bigger than the 16 KB a note could hold before
+    /// PLS-109 reaches this person's other device through the live server, a leader's shared drawing reaches a member on a lineup song, and unsharing
+    /// takes it back.
+    func testADrawingFollowsTheLeaderToAnotherDeviceAndASharedOneReachesTheMemberUntilUnshared() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), otherDevice = person("leader-2"), member = person("member")
+        await leader.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [])
+        let songID = try XCTUnwrap(leader.store.lineup.first?.id)
+        XCTAssertTrue(ChurchState.isServerID(songID), "the hymn became a church song")
+        let lineupSongID = try XCTUnwrap(leader.store.thisSundayLineupSongID(songID))
+
+        // Sixty strokes of twenty points, as a chart marked up through a rehearsal: more than the 16 KB a note could hold before.
+        let groups = (0..<60).map { i -> InkGroup in
+            let points = (0..<20).map { j -> PKStrokePoint in
+                let x = CGFloat(j) / 4
+                let y = CGFloat(i % 7) / 3 + CGFloat(sin(Double(j))) / 5
+                return PKStrokePoint(location: CGPoint(x: x, y: y), timeOffset: Double(j) / 50,
+                                     size: CGSize(width: 0.2, height: 0.2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            }
+            let drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: .now))])
+            return InkGroup(anchor: InkAnchor(section: 0, line: i % 4, segment: 0), drawing: drawing.dataRepresentation())
+        }
+        leader.store.setInk(groups, for: songID, key: "G", capo: 0, lyricsOnly: false)
+        let body = try XCTUnwrap(leader.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.noteBody)
+        XCTAssertGreaterThan(body.utf8.count, 16_384)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [])
+        XCTAssertNil(leader.store.lastRefusal, "the server refused the drawing")
+        XCTAssertNotNil(leader.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.noteID)
+
+        // The same person on another device.
+        await otherDevice.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
+        await otherDevice.engine.syncNow()
+        XCTAssertEqual(otherDevice.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.groups, groups)
+        XCTAssertEqual(otherDevice.store.sharedInk(songID, key: "G", capo: 0, lyricsOnly: false), [])
+
+        // Shared with the team: a member who joins sees it under their own ink; unshared, it leaves.
+        leader.store.setInkShared(true, for: songID, key: "G", capo: 0, lyricsOnly: false, lineupSongID: lineupSongID)
+        await leader.engine.syncNow()
+        XCTAssertNil(leader.store.lastRefusal, "the server refused the share")
+        XCTAssertEqual(leader.store.outbox, [])
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "ink-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        await member.engine.syncNow()
+        let seen = try XCTUnwrap(member.store.sharedInk(songID, key: "G", capo: 0, lyricsOnly: false).first)
+        XCTAssertEqual(seen.groups, groups)
+        XCTAssertEqual(seen.author, "Lea Leader")
+        XCTAssertNil(member.store.ink(songID, key: "G", capo: 0, lyricsOnly: false), "the leader's drawing is not the member's own")
+
+        leader.store.setInkShared(false, for: songID, key: "G", capo: 0, lyricsOnly: false, lineupSongID: lineupSongID)
+        await leader.engine.syncNow()
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.sharedInk(songID, key: "G", capo: 0, lyricsOnly: false), [])
+        XCTAssertEqual(otherDevice.store.ink(songID, key: "G", capo: 0, lyricsOnly: false)?.groups, groups, "the leader's own copy stays")
+
+        _ = await member.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+}

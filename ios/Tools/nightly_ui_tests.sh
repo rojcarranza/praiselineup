@@ -19,25 +19,25 @@
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
-# captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PE_BACKEND_DIR is
-# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/play-skillfully-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
-# bundles), to a macOS notification, and, when PE_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
+# captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (JB_BACKEND_DIR is
+# the backend clone to take it from, default ~/Dev/github.com/rojcarranza/jubal-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
+# bundles), to a macOS notification, and, when JB_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
 # on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
 #
-# Folders: PE_NIGHTLY_HOME (default ~/Library/Application Support/PlaySkillfully/nightly). Limit for one xcodebuild run in
-# seconds: PE_NIGHTLY_STAGE_LIMIT (default 5400); PE_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
+# Folders: JB_NIGHTLY_HOME (default ~/Library/Application Support/Jubal/nightly). Limit for one xcodebuild run in
+# seconds: JB_NIGHTLY_STAGE_LIMIT (default 5400); JB_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 # A gate agent's trial of this script never writes into the nightly folder the captain reads: under the gate it needs a folder of its own.
-if [ -n "${NO_MISTAKES_GATE:-}" ] && [ -z "${PE_NIGHTLY_HOME:-}" ]; then
-  echo "under the gate, set PE_NIGHTLY_HOME to a scratch folder; the nightly folder is the scheduled run's" >&2
+if [ -n "${NO_MISTAKES_GATE:-}" ] && [ -z "${JB_NIGHTLY_HOME:-}" ]; then
+  echo "under the gate, set JB_NIGHTLY_HOME to a scratch folder; the nightly folder is the scheduled run's" >&2
   exit 2
 fi
-home_dir=${PE_NIGHTLY_HOME:-$HOME/Library/Application Support/PlaySkillfully/nightly}
-limit=${PE_NIGHTLY_STAGE_LIMIT:-5400}
-ui_selection=${PE_NIGHTLY_UI_SELECTION:-PraiseEverywhereUITests}   # a narrower selection is for trying the script itself
+home_dir=${JB_NIGHTLY_HOME:-$HOME/Library/Application Support/Jubal/nightly}
+limit=${JB_NIGHTLY_STAGE_LIMIT:-5400}
+ui_selection=${JB_NIGHTLY_UI_SELECTION:-JubalUITests}   # a narrower selection is for trying the script itself
 mode=main
 ref=origin/main
 only=""
@@ -77,7 +77,7 @@ echo $$ > "$lock/pid"
 
 work=""
 backend_work=""
-backend_repo=${PE_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/play-skillfully-backend}
+backend_repo=${JB_BACKEND_DIR:-$HOME/Dev/github.com/rojcarranza/jubal-backend}
 spid=""
 server_url=""
 # Stops the local server, which drops its database as it goes.
@@ -100,9 +100,9 @@ finish() {
   if [ $post = 1 ]; then
     title="Jubal nightly: $overall"
     osascript -e "display notification \"$(head -n 3 "$run/summary.md" | tail -n 1 | tr -d '"')\" with title \"$title\" subtitle \"$commit\"" 2> /dev/null || true
-    if [ -n "${PE_NIGHTLY_ISSUE:-}" ]; then
-      gh issue comment "$PE_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" --body-file "$run/summary.md" > /dev/null 2>&1 \
-        || log "could not comment on issue $PE_NIGHTLY_ISSUE"
+    if [ -n "${JB_NIGHTLY_ISSUE:-}" ]; then
+      gh issue comment "$JB_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" --body-file "$run/summary.md" > /dev/null 2>&1 \
+        || log "could not comment on issue $JB_NIGHTLY_ISSUE"
     fi
   fi
 }
@@ -135,9 +135,9 @@ wd=""      # the running stage's watchdog
 dpid=""    # phase D's run, in the background while C runs
 commit=unknown
 trap cleanup EXIT
-# The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs. The timer acts
+# The whole run stops after JB_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs. The timer acts
 # only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
-( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
+( sleep "${JB_NIGHTLY_TOTAL_LIMIT:-14400}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
 # A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
 # the signal, and that stage's xcodebuild is stopped with it, and cleanup its watchdog and phase D's run, so the summary says what
@@ -176,11 +176,11 @@ elif [ -f "$backend_repo/Package.swift" ]; then
 else
   backend_src=$backend_repo
 fi
-export PE_BACKEND_DIR=$backend_src
+export JB_BACKEND_DIR=$backend_src
 commit=$(git -C "$src" rev-parse --short HEAD)
 log "testing $commit ($mode)"
 dd="$run/DerivedData"
-proj="$src/ios/PraiseEverywhere.xcodeproj"
+proj="$src/ios/Jubal.xcodeproj"
 
 # --- Simulators: a base per device kept shut down, a clone per run ---
 # A clone of a shut-down simulator starts from the base's clean state; nothing runs on a base.
@@ -194,17 +194,17 @@ clone_of() {
   xcrun simctl clone "$base" "$3"
 }
 new_sim() { # $1 label, $2 base name, $3 device type
-  id=$(clone_of "$2" "$3" "PE-nightly run $$ $1") || { log "no simulator for $1"; return 1; }
+  id=$(clone_of "$2" "$3" "JB-nightly run $$ $1") || { log "no simulator for $1"; return 1; }
   echo "$id" >> "$sims"
   echo "$id"
 }
 # Clones a cut-short run left behind: delete those whose run has gone.
-xcrun simctl list devices | sed -n 's/^ *PE-nightly run \([0-9]*\) .*(\([0-9A-F-]*\)) (.*/\1 \2/p' | while read -r pid old; do
+xcrun simctl list devices | sed -n 's/^ *JB-nightly run \([0-9]*\) .*(\([0-9A-F-]*\)) (.*/\1 \2/p' | while read -r pid old; do
   kill -0 "$pid" 2> /dev/null || { xcrun simctl shutdown "$old" 2> /dev/null; xcrun simctl delete "$old"; }
 done
 sh "$here/make_gate_simulator.sh" > /dev/null
-phone_base='PE-gate iPhone 18 Pro'
-ipad_base='PE-nightly base iPad Pro 11-inch'
+phone_base='JB-gate iPhone 18 Pro'
+ipad_base='JB-nightly base iPad Pro 11-inch'
 ipad_type='iPad Pro 11-inch (M5)'
 
 # --- Running one xcodebuild, stopped after $limit seconds; no retries ---
@@ -237,7 +237,7 @@ xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_R
   result=$1 logfile=$2 udid=$3
   shift 3
   rm -rf "$result"
-  bounded "$logfile" xcodebuild -project "$proj" -scheme PraiseEverywhere -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
+  bounded "$logfile" xcodebuild -project "$proj" -scheme Jubal -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "$result" "$@"
 }
 record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
@@ -281,19 +281,19 @@ else
   # --- The UI suites on an iPhone and an iPad ---
   if wanted phones; then
     log "UI suites on an iPhone 18 Pro"
-    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
+    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:JubalUITests/PerformanceUITests"
     record "UI suites, iPhone 18 Pro" "$run/ui-iphone.xcresult" "$run/ui-iphone.log" 0
   fi
   if wanted ipad; then
     log "UI suites on an iPad Pro 11-inch"
-    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseEverywhereUITests/PerformanceUITests"
+    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:JubalUITests/PerformanceUITests"
     record "UI suites, iPad Pro 11-inch" "$run/ui-ipad.xcresult" "$run/ui-ipad.log" 0
   fi
 
   # --- Speed: launch, memory and stage opening against the saved baseline, on an iPhone clone of its own ---
   if wanted speed; then
     log "speed on an iPhone 18 Pro"
-    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseEverywhereUITests/PerformanceUITests
+    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:JubalUITests/PerformanceUITests
     if [ -n "$save_baseline" ]; then
       if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$run/speed.xcresult" "$repo/ios/Tools/speed_baseline.json"; then
         log "saved ios/Tools/speed_baseline.json in $repo; commit it"
@@ -311,7 +311,7 @@ else
   if wanted live; then
     if [ -n "$server_url" ]; then
       log "live sync tests on an iPhone 18 Pro"
-      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$(new_sim live "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseEverywhereTests/SyncLiveTests
+      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$(new_sim live "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:JubalTests/SyncLiveTests
       record "Live sync tests, iPhone 18 Pro" "$run/live-sync.xcresult" "$run/live-sync.log" -1
     else
       printf 'Live sync tests, iPhone 18 Pro\tnot run\t0\t0\t0\tno local server\n' >> "$rows"
@@ -322,7 +322,7 @@ else
   if wanted journey && [ -z "$server_url" ]; then
     printf 'Two-person phases A to E\tnot run\t0\t0\t0\tno local server\n' >> "$rows"
   elif wanted journey; then
-    jfile="$src/ios/PraiseEverywhereUITests/TwoDeviceJourney.swift"
+    jfile="$src/ios/JubalUITests/TwoDeviceJourney.swift"
     jdir="$run/journey"
     mkdir -p "$jdir/shots"
     tag="n$(date +%m%d%H%M)"
@@ -333,7 +333,7 @@ else
     # Starts phase $1 on simulator $2 in the background or the foreground; the test name is read from the source.
     phase_args() {
       fn=$(sed -n "s/.*func \(testPhase$1[A-Za-z]*\)().*/\1/p" "$jfile" | head -n 1)
-      echo "test-without-building -only-testing:PraiseEverywhereUITests/TwoDeviceJourney/$fn"
+      echo "test-without-building -only-testing:JubalUITests/TwoDeviceJourney/$fn"
     }
     phase() { # $1 letter, $2 udid, $3 description
       log "journey phase $1"
@@ -359,7 +359,7 @@ else
       # The local server has no APNs key and sends no push. C saved the push the server would send the member for the
       # announcement; delivered to the member's clone, the open app shows its banner and fetches the feed, as D expects.
       if [ -e "$jdir/leader-posted" ]; then
-        app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dd/Build/Products/Debug-iphonesimulator/PraiseEverywhere.app/Info.plist")
+        app_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dd/Build/Products/Debug-iphonesimulator/Jubal.app/Info.plist")
         log "journey push of the announcement to the member"
         xcrun simctl push "$member" "$app_id" "$jdir/announcement-push.json" > "$jdir/push.log" 2>&1 \
           || log "the announcement's push did not reach the member's simulator; see journey/push.log"

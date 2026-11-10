@@ -5,7 +5,7 @@ Intent (PLS-175, the captain's words: "Find why the last nightly run stopped at 
 `timeout 3 nightly_ui_tests.sh --here --only tsan` stopped the build with a TERM, left stages.tsv empty, and the
 run wrote "All stages passed." under "Nightly failed" into the real nightly folder and moved `latest`. So:
 a run with no finished stage reads as failed, a stop records the stage it cut short and stops that build,
-a trial never moves `latest`, and under the gate the script refuses to start without its own PE_NIGHTLY_HOME.
+a trial never moves `latest`, and under the gate the script refuses to start without its own JB_NIGHTLY_HOME.
 
 Intent (issue #180): a nightly run whose stages all passed exits 0, records no extra failed rows, and its cleanup always
 deletes its simulator clones, checkouts and lock. On the Mac, cleanup stopped the total-limit timer's sleep before the
@@ -17,7 +17,7 @@ stage's watchdog and phase D's background run with it, so nothing of the run wri
 after the script has exited. Before, the watchdog's sleep stayed behind and, once the stage limit passed, wrote "stopped
 after N seconds" into the log and ran killtree on the old xcodebuild's pid.
 
-Everything runs in a scratch PE_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
+Everything runs in a scratch JB_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
 
@@ -35,20 +35,20 @@ SUMMARY = os.path.join(TOOLS, "nightly_summary.py")
 
 XCODEBUILD = """#!/bin/sh
 # Prints what the real build printed before the stop, then works for a minute, noting the signal that stops it.
-echo "started $$" >> "$PE_MARKS"
-trap 'echo "got TERM" >> "$PE_MARKS"; exit 143' TERM
+echo "started $$" >> "$JB_MARKS"
+trap 'echo "got TERM" >> "$JB_MARKS"; exit 143' TERM
 printf 'Resolve Package Graph\\nChecking out 5.0.1 of package ios-sdk\\n'
 i=0; while [ $i -lt 60 ]; do sleep 1; i=$((i+1)); done
 echo "** TEST BUILD SUCCEEDED **"
 """
 XCRUN = """#!/bin/sh
 case "$1 $2" in
-  "simctl list") echo "    PE-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)" ;;
+  "simctl list") echo "    JB-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)" ;;
   "simctl clone") echo "AAAAAAAA-0000-0000-0000-000000000001" ;;
 esac
 exit 0
 """
-OSASCRIPT = '#!/bin/sh\necho "notification: $*" >> "$PE_MARKS"\n'
+OSASCRIPT = '#!/bin/sh\necho "notification: $*" >> "$JB_MARKS"\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 
 
@@ -112,7 +112,7 @@ class StoppedRun(unittest.TestCase):
         self.home = os.path.join(self.tmp.name, "nightly")
         self.marks = os.path.join(self.tmp.name, "marks.txt")
         open(self.marks, "w").close()
-        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PE_NIGHTLY_HOME=self.home, PE_MARKS=self.marks)
+        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], JB_NIGHTLY_HOME=self.home, JB_MARKS=self.marks)
         self.env.pop("NO_MISTAKES_GATE", None)
 
     def run_script(self, args, stop_after=None, env=None):
@@ -157,17 +157,17 @@ class StoppedRun(unittest.TestCase):
 
     def test_under_the_gate_the_script_needs_its_own_folder(self):
         env = dict(self.env, NO_MISTAKES_GATE="1")
-        env.pop("PE_NIGHTLY_HOME")
+        env.pop("JB_NIGHTLY_HOME")
         env["HOME"] = self.tmp.name
         status, out = self.run_script(["--here", "--only", "tsan"], env=env)
         self.assertEqual(status, 2)
-        self.assertIn("PE_NIGHTLY_HOME", out)
+        self.assertIn("JB_NIGHTLY_HOME", out)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "Library")), "it wrote into the nightly folder")
 
     def test_a_stop_of_the_script_alone_ends_the_stage_watchdog_with_it(self):
         limit = 3
         proc = subprocess.Popen(["/bin/sh", SCRIPT, "--here", "--only", "tsan"], start_new_session=True,
-                                env=dict(self.env, PE_NIGHTLY_STAGE_LIMIT=str(limit)),
+                                env=dict(self.env, JB_NIGHTLY_STAGE_LIMIT=str(limit)),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.addCleanup(end_group, proc.pid)
         wait_for_mark(self, self.marks, "started", proc)
@@ -181,30 +181,30 @@ class StoppedRun(unittest.TestCase):
 
 # --- Issue #180: the end of a run whose stages all passed ---
 SIMCTL = """#!/bin/sh
-# xcrun with a device list in $PE_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
-# With PE_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
+# xcrun with a device list in $JB_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
+# With JB_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
 # xcresulttool answers with the summary of a passed journey phase (phase E of a real nightly run).
-[ "$1" = xcresulttool ] && { echo '{"devicesAndConfigurations":[{"device":{"architecture":"arm64","deviceId":"876AC43A-84E6-4AEF-B86F-B8EDAA6011A9","deviceName":"PE-nightly run 67708 leader","modelName":"iPhone 18 Pro","osBuildNumber":"24B8117","osVersion":"27.2","platform":"iOS Simulator"},"expectedFailures":0,"failedTests":0,"passedTests":1,"skippedTests":0,"testPlanConfiguration":{"configurationId":"1","configurationName":"Test Scheme Action"}}],"environmentDescription":"PraiseEverywhere · Built with macOS 27.2","expectedFailures":0,"failedTests":0,"finishTime":1794195433.144,"passedTests":1,"result":"Passed","runtimeWarnings":[],"skippedTests":0,"startTime":1794195425.926,"statistics":[],"testFailures":[],"title":"Test - PraiseEverywhere","topInsights":[],"totalTestCount":1}'; exit 0; }
+[ "$1" = xcresulttool ] && { echo '{"devicesAndConfigurations":[{"device":{"architecture":"arm64","deviceId":"876AC43A-84E6-4AEF-B86F-B8EDAA6011A9","deviceName":"JB-nightly run 67708 leader","modelName":"iPhone 18 Pro","osBuildNumber":"24B8117","osVersion":"27.2","platform":"iOS Simulator"},"expectedFailures":0,"failedTests":0,"passedTests":1,"skippedTests":0,"testPlanConfiguration":{"configurationId":"1","configurationName":"Test Scheme Action"}}],"environmentDescription":"Jubal · Built with macOS 27.2","expectedFailures":0,"failedTests":0,"finishTime":1794195433.144,"passedTests":1,"result":"Passed","runtimeWarnings":[],"skippedTests":0,"startTime":1794195425.926,"statistics":[],"testFailures":[],"title":"Test - Jubal","topInsights":[],"totalTestCount":1}'; exit 0; }
 [ "$1" = simctl ] || exit 0
 case $2 in
-  list) cat "$PE_DEVICES" ;;
-  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown)" >> "$PE_DEVICES"; echo "$id" ;;
+  list) cat "$JB_DEVICES" ;;
+  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown)" >> "$JB_DEVICES"; echo "$id" ;;
   delete)
-    if [ -n "${PE_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$PE_MARKS"; sleep 2; fi
-    grep -vF "($3)" "$PE_DEVICES" > "$PE_DEVICES.new"; mv "$PE_DEVICES.new" "$PE_DEVICES" ;;
+    if [ -n "${JB_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$JB_MARKS"; sleep 2; fi
+    grep -vF "($3)" "$JB_DEVICES" > "$JB_DEVICES.new"; mv "$JB_DEVICES.new" "$JB_DEVICES" ;;
 esac
 exit 0
 """
 BUILD_PASSES = '#!/bin/sh\necho "** TEST BUILD SUCCEEDED **"\n'
-# With PE_SLOW_PKILL set: the real pkill, then a pause, the order that lost the race on the Mac. Cleanup stops the total-limit
+# With JB_SLOW_PKILL set: the real pkill, then a pause, the order that lost the race on the Mac. Cleanup stops the total-limit
 # timer's sleep with pkill; the pause lets the timer's own shell run on before cleanup's next step does anything.
-PKILL = '#!/bin/sh\n/usr/bin/pkill "$@"; s=$?\n[ -n "${PE_SLOW_PKILL:-}" ] && sleep 1\nexit $s\n'
+PKILL = '#!/bin/sh\n/usr/bin/pkill "$@"; s=$?\n[ -n "${JB_SLOW_PKILL:-}" ] && sleep 1\nexit $s\n'
 # The tested commit's Thread Sanitizer scripts print what real passing runs print (lines from the nightly's tsan logs).
 APP_TSAN = ("#!/bin/sh\nprintf '\\t Executed 19 tests, with 0 failures (0 unexpected) in 0.174 (0.189) seconds\\n'\n"
             "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\necho '** TEST SUCCEEDED **'\n")
 SERVER_TSAN = ("#!/bin/sh\nprintf '\\t Executed 9 tests, with 0 failures (0 unexpected) in 0.013 (0.017) seconds\\n'\n"
                "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\n")
-DEVICE_BASE = "    PE-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)\n"
+DEVICE_BASE = "    JB-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)\n"
 
 
 class ScratchCheckouts(unittest.TestCase):
@@ -232,9 +232,9 @@ class ScratchCheckouts(unittest.TestCase):
         open(self.marks, "w").close()
         with open(self.devices, "w") as f:
             f.write(DEVICE_BASE)
-        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PE_NIGHTLY_HOME=self.home, PE_MARKS=self.marks,
-                        PE_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
-        for name in ("NO_MISTAKES_GATE", "PE_NIGHTLY_ISSUE", "PE_NIGHTLY_TOTAL_LIMIT", "PE_SLOW_PKILL", "PE_SLOW_DELETE"):
+        self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], JB_NIGHTLY_HOME=self.home, JB_MARKS=self.marks,
+                        JB_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
+        for name in ("NO_MISTAKES_GATE", "JB_NIGHTLY_ISSUE", "JB_NIGHTLY_TOTAL_LIMIT", "JB_SLOW_PKILL", "JB_SLOW_DELETE"):
             self.env.pop(name, None)
         tools = {}
         for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh"):
@@ -245,7 +245,7 @@ class ScratchCheckouts(unittest.TestCase):
         self.app = self.clone_of_origin("app", tools)
         self.backend = self.clone_of_origin("backend", {"Package.swift": "// swift-tools-version:6.0\n",
                                                         "scripts/test-tsan.sh": SERVER_TSAN})
-        self.env["PE_BACKEND_DIR"] = self.backend
+        self.env["JB_BACKEND_DIR"] = self.backend
 
     def git(self, cwd, *args):
         return subprocess.run(["git", *args], cwd=cwd, env=self.env, capture_output=True, text=True, check=True).stdout
@@ -302,11 +302,11 @@ class PassingRunCleansUp(ScratchCheckouts):
         self.assertEqual(sorted(os.listdir(self.home)), ["runs"], "a checkout or the lock is still in the nightly folder")
 
     def test_cleanup_stopping_the_total_limit_timer_never_fires_it(self):
-        status, out = self.finish(self.start(dict(self.env, PE_SLOW_PKILL="1")))
+        status, out = self.finish(self.start(dict(self.env, JB_SLOW_PKILL="1")))
         self.assert_passed_and_cleaned_up(status, out)
 
     def test_a_signal_while_cleanup_runs_does_not_cut_it_short(self):
-        proc = self.start(dict(self.env, PE_SLOW_DELETE="1"))
+        proc = self.start(dict(self.env, JB_SLOW_DELETE="1"))
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline and proc.poll() is None:
             with open(self.marks) as f:
@@ -325,7 +325,7 @@ class PassingRunCleansUp(ScratchCheckouts):
 # and C and D then work on until something stops them.
 JOURNEY_XCODEBUILD = """#!/bin/sh
 p=${TEST_RUNNER_PE_JOURNEY_PHASE:-build}
-echo "$p started" >> "$PE_MARKS"
+echo "$p started" >> "$JB_MARKS"
 case $p in
   build) echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
   A|B|E) echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
@@ -335,7 +335,7 @@ i=0; while [ $i -lt 60 ]; do sleep 1; i=$((i+1)); done
 """
 # The local server: the run's command with the address the real script hands it (from a real nightly run's log).
 LOCAL_SERVER = '#!/bin/sh\nexport TEST_RUNNER_PE_SYNC_SERVER=http://127.0.0.1:61786\n"$@"\n'
-with open(os.path.join(TOOLS, "..", "PraiseEverywhereUITests", "TwoDeviceJourney.swift")) as journey_source:
+with open(os.path.join(TOOLS, "..", "JubalUITests", "TwoDeviceJourney.swift")) as journey_source:
     JOURNEY_SOURCE = journey_source.read()
 
 
@@ -344,11 +344,11 @@ class StoppedJourney(ScratchCheckouts):
     only = "journey"
     xcodebuild = JOURNEY_XCODEBUILD
     app_files = {"ios/Tools/with_local_server.sh": LOCAL_SERVER,
-                 "ios/PraiseEverywhereUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE}
+                 "ios/JubalUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE}
 
     def test_a_stop_during_phase_c_ends_phase_d_with_the_run(self):
         limit = 6
-        proc = self.start(dict(self.env, PE_NIGHTLY_STAGE_LIMIT=str(limit)))
+        proc = self.start(dict(self.env, JB_NIGHTLY_STAGE_LIMIT=str(limit)))
         wait_for_mark(self, self.marks, "C started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
         self.finish(proc)

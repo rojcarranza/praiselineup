@@ -6,7 +6,7 @@
 #
 # <udid> is a simulator of your own (task_simulator.sh up prints it); harnesses are ChartStateScreenshots, SundayStageScreenshots,
 # TeamToolsScreenshots and EditorScreenshots, all four by default. Every steady state is taken at the default and the largest text
-# size, in light and dark; PE_SHOTS_ONLY=<name>,<name> narrows it to those states. PE_SHOTS_DIR=<folder> keeps the pictures that failed.
+# size, in light and dark; JB_SHOTS_ONLY=<name>,<name> narrows it to those states. JB_SHOTS_DIR=<folder> keeps the pictures that failed.
 # Approved pictures are per device (iPhone 18 Pro, iPad Pro 11-inch); a device with none fails with "no approved picture".
 set -u
 mode=${1:-}; udid=${2:-}
@@ -17,9 +17,9 @@ shift 2
 
 cd "$(dirname "$0")/../.." || exit 1
 only=""
-for harness in "$@"; do only="$only -only-testing:PraiseEverywhereUITests/$harness"; done
-[ -n "${PE_SHOTS_ONLY:-}" ] && export TEST_RUNNER_PE_SHOTS_ONLY=$PE_SHOTS_ONLY
-[ -n "${PE_SHOTS_DIR:-}" ] && export TEST_RUNNER_PE_SHOTS_DIR=$PE_SHOTS_DIR
+for harness in "$@"; do only="$only -only-testing:JubalUITests/$harness"; done
+[ -n "${JB_SHOTS_ONLY:-}" ] && export TEST_RUNNER_PE_SHOTS_ONLY=$JB_SHOTS_ONLY
+[ -n "${JB_SHOTS_DIR:-}" ] && export TEST_RUNNER_PE_SHOTS_DIR=$JB_SHOTS_DIR
 export TEST_RUNNER_PE_SHOTS_BASELINES=$mode
 # shellcheck disable=SC2086
-xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -destination "platform=iOS Simulator,id=$udid" $only test
+xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal -destination "platform=iOS Simulator,id=$udid" $only test

@@ -1,0 +1,257 @@
+import XCTest
+
+/// Intent (captain's plan PRE-9, piece 6 done-when): "pasting the Amazing Grace text from PRD 7.5 and filling the credits saves a
+/// song that search finds" (typed here, as the editor's other way in), the leader's Edit on a church song keeps its chart, and
+/// "a lineup can be built, reordered and published, and a lineup tempo leaves the song's own tempo alone".
+final class EditorUITests: UITestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    /// PRD 7.5's sample song, typed as a person would.
+    private static let amazingGrace = """
+    {title: Amazing Grace}
+    {lyricist: John Newton}
+    {key: G}
+    {tempo: 72}
+    {time: 3/4}
+    {start_of_verse}
+    A[G]mazing [G7]grace, how [C]sweet the [G]sound
+    That [G]saved a [Em]wretch like [D]me
+    {end_of_verse}
+    """
+
+    private func launch(route: String, state: String = "", reset: Bool = true, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-peRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + (reset ? ["-peResetStore"] : [])
+        if !state.isEmpty { app.launchArguments += ["-peState", state] }
+        app.launchArguments += extra
+        app.launch()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// Swipes the page until the element can be tapped (the page is longer than an iPhone, and a keyboard may cover it).
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
+        for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp() }
+        XCTAssertTrue(element.isHittable, "\(element) is not reachable")
+    }
+
+    /// Swipes the page until the whole element sits below the navigation bar. An element only partly scrolled into view under
+    /// the bar already counts as hittable, and a tap at its visible centre lands on the bar, so the field never takes the keys (issue #51).
+    /// The swipe goes by where the element is: above the bar's lower edge it is brought down, below it brought up. An element
+    /// scrolled off the top is not hittable either, so hittability alone cannot tell which way to swipe.
+    private func revealBelowTheBar(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(bar.exists, "the page has no navigation bar to clear")
+        let clear = { element.isHittable && element.frame.minY >= bar.frame.maxY }
+        for _ in 0..<swipes where !clear() {
+            if element.frame.minY < bar.frame.maxY { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTAssertTrue(clear(), "\(element) is still under the navigation bar")
+    }
+
+    private func back(_ app: XCUIApplication) {
+        let back = app.buttons["BackButton"]
+        if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+    }
+
+    func testTypingAmazingGraceAndFillingTheCreditsSavesASongSearchFinds() {
+        let app = launch(route: "song-editor")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until the chart and credits are there")
+        // The copyright line first, below the fold, so the keyboard never covers it afterwards.
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        reveal(copyright, in: app)
+        copyright.tap()
+        copyright.typeText("Public domain")
+        revealBelowTheBar(editor, in: app)
+        editor.tap()
+        editor.typeText(Self.amazingGrace)
+        // The typed directives filled the title and the writers; the live preview shows the song.
+        XCTAssertTrue(app.textFields["Amazing Grace"].waitForExistence(timeout: 5) || app.textFields.matching(NSPredicate(format: "value == 'Amazing Grace'")).firstMatch.exists,
+                      "the title field did not fill from the title directive")
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the new song's chart did not open")
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 72 BPM"].exists)
+
+        // The leader's Edit opens the same song with its revision; a tempo change saves and the chart keeps its chords.
+        app.openTextEditor()
+        XCTAssertTrue(app.staticTexts["Revision history"].waitForExistence(timeout: 10) || revealed(app, "Revision history"), "the editor did not show the saved revision")
+        let tempo = element(app, "editor-tempo")
+        reveal(tempo, in: app)
+        app.buttons["Increase"].tap()
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].waitForExistence(timeout: 10), "the edited tempo did not show on the chart")
+        XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its key")
+
+        // The Library's search and Church filter find the typed song. On an iPhone the chart covers the Library; on an iPad both show.
+        let search = app.textFields["Title, artist or key"]
+        if !search.exists { back(app) }
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library did not show")
+        app.buttons["Church"].tap()
+        search.tap()
+        search.typeText("Newton")
+        XCTAssertTrue(element(app, "song-typed-amazinggrace").waitForExistence(timeout: 5), "search did not find the typed song")
+        XCTAssertTrue(app.staticTexts["1 song"].exists, "the starter hymn of the same name is not a church song")
+        app.terminate()
+    }
+
+    /// Intent (PRD 6.1 J, piece 2): "Paste chords and lyrics ... text with chords on the line above the words ... becomes ChordPro, with a
+    /// preview to check before saving", and a list of the lines the app could not read.
+    func testPastingChordsAboveWordsShowsTheChartAndSavesIt() {
+        let app = launch(route: "paste-chords")
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Paste chords and lyrics did not open")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until there is a chart and credits")
+        let copyright = app.textFields["Public domain, or © and the publisher"]
+        reveal(copyright, in: app)
+        copyright.tap()
+        copyright.typeText("Public domain")
+        revealBelowTheBar(editor, in: app)
+        editor.tap()
+        editor.typeText("{title: Amazing Grace}\n{lyricist: John Newton}\nVerse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG  C  D  repeat\n")
+        XCTAssertTrue(element(app, "unreadable-lines").waitForExistence(timeout: 5), "the line the app could not read as chords was not listed")
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the pasted song's chart did not open")
+        XCTAssertTrue(app.staticTexts["John Newton · 4/4 · 80 BPM"].exists)
+        app.terminate()
+    }
+
+    /// Intent (PLS-46, the captain's words after scanning a sheet): "i want to change the title, i can't save to change the title of the
+    /// song". The sheet they scanned, Hosanna in the Not SongSelect folder, has no writers or copyright line. It is imported in place,
+    /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
+    func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
+        let app = launch(route: "library", extra: ["-peImport", try Self.hosanna(), "-peImportSave"])
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
+        row.tap()
+        XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
+        app.openTextEditor()
+
+        let title = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the editor did not open on the imported title")
+        // A whole song's live preview sits above the credits.
+        reveal(title, in: app, swipes: 20)
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        let typed = (title.value as? String) ?? ""
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + "Hosanna\n")
+        reveal(app.textFields["Public domain, or © and the publisher"], in: app, swipes: 20)
+        shoot("editor-renamed-credits", app)
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a song that came without writers or a copyright line")
+        app.buttons["Save"].tap()
+
+        XCTAssertTrue(app.staticTexts["Hosanna"].waitForExistence(timeout: 10), "the chart did not show the new title")
+        shoot("chart-renamed", app)
+        back(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the Library did not show")
+        XCTAssertTrue(row.label.hasPrefix("Hosanna"), "the Library row lost the song")
+        XCTAssertFalse(row.label.contains("Acoustic"), "the Library still shows the title read off the sheet")
+        app.terminate()
+    }
+
+    /// The same sheet before it is saved: the check page's Edit opens the editor on it, and the editor saves it without the credits
+    /// the sheet never had.
+    func testASheetEditedOnItsCheckPageSavesWithoutCredits() throws {
+        let app = launch(route: "import", extra: ["-peImport", try Self.hosanna()])
+        let edit = element(app, "check-edit")
+        XCTAssertTrue(edit.waitForExistence(timeout: 120), "the check page did not open on the sheet")
+        edit.tap()
+        XCTAssertTrue(app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch.waitForExistence(timeout: 10),
+                      "the editor did not open on the sheet's title")
+        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a sheet that came without writers or a copyright line")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(edit.waitForNonExistence(timeout: 10), "the check page stayed open after the editor saved the sheet")
+        app.terminate()
+    }
+
+    /// Intent (PLS-50's goal): a song with no writers shows "4/4 · 80 BPM" under its title in the Library and on its chart, with no
+    /// leading dot. The Hosanna sheet came without writers, as pictures often do.
+    func testASheetWithoutWritersShowsTimeAndTempoUnderItsTitle() throws {
+        let app = launch(route: "library", extra: ["-peImport", try Self.hosanna(), "-peImportSave"])
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
+        reveal(row, in: app) // below the starter songs
+        shoot("library-no-writers", app)
+        let rowLabel = row.label
+        row.tap()
+        XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the imported song's chart did not open")
+        shoot("chart-no-writers", app)
+        // The row's words are title, subtitle and key, in that order.
+        XCTAssertTrue(rowLabel.contains(", 4/4 · 80 BPM, "), "the Library row reads: \(rowLabel)")
+        XCTAssertFalse(rowLabel.contains("· 4/4"), "the Library row reads: \(rowLabel)")
+        XCTAssertTrue(app.staticTexts["4/4 · 80 BPM"].exists, "the chart's line under the title is not \"4/4 · 80 BPM\"")
+        app.terminate()
+    }
+
+    /// The Hosanna sheet the captain scanned, read where it is on this Mac.
+    private static func hosanna() throws -> String {
+        let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
+        guard FileManager.default.fileExists(atPath: sheet) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        return sheet
+    }
+
+    /// With JB_SHOTS_DIR set (TEST_RUNNER_PE_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
+    private func shoot(_ name: String, _ app: XCUIApplication) {
+        guard let folder = ProcessInfo.processInfo.environment["JB_SHOTS_DIR"], !folder.isEmpty else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    }
+
+    private func revealed(_ app: XCUIApplication, _ text: String) -> Bool {
+        for _ in 0..<6 where !app.staticTexts[text].exists { app.swipeUp() }
+        return app.staticTexts[text].exists
+    }
+
+    func testLeaderBuildsReordersAndPublishesTheLineup() {
+        let app = launch(route: "lineup-editor")
+        XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 10), "the lineup editor did not open on this Sunday's five songs")
+        XCTAssertTrue(app.staticTexts["Published"].exists, "the sample lineup starts published")
+        // Build: take Amazing Grace out, then add it back from the library.
+        let remove = app.buttons["Remove Amazing Grace"]
+        reveal(remove, in: app)
+        remove.tap()
+        XCTAssertTrue(app.staticTexts["Songs · 4"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Draft"].exists, "an edit makes the lineup a draft")
+        for _ in 0..<6 where !app.buttons["Add from library"].isHittable { app.swipeDown() }
+        app.buttons["Add from library"].tap()
+        let grace = element(app, "add-grace")
+        XCTAssertTrue(grace.waitForExistence(timeout: 5), "the library sheet did not show the song that is out")
+        XCTAssertFalse(element(app, "add-holy").exists, "a song already in the lineup is not offered")
+        grace.tap()
+        XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 5))
+        // Reorder: Come Thou Fount to the top.
+        // Press and hold the song, then drag it above the first one (PLS-61: drag instead of the arrows).
+        let fountRow = element(app, "lineup-fount"), firstRow = element(app, "lineup-holy")
+        fountRow.press(forDuration: 1.0, thenDragTo: firstRow, withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssertTrue(element(app, "lineup-fount").frame.minY < element(app, "lineup-holy").frame.minY, "Come Thou Fount did not move above Holy, Holy, Holy")
+        // This Sunday's tempo for Amazing Grace: 74, two steps up from its own 72.
+        let graceRow = element(app, "lineup-grace")
+        reveal(graceRow, in: app)
+        graceRow.tap()
+        XCTAssertTrue(app.buttons["Save for this Sunday"].waitForExistence(timeout: 5), "the song's sheet did not open")
+        app.buttons["Increase"].tap()
+        app.buttons["Increase"].tap()
+        app.buttons["Save for this Sunday"].tap()
+        XCTAssertTrue(app.staticTexts["74 BPM"].waitForExistence(timeout: 5), "the row did not show this Sunday's tempo")
+        // Publish.
+        let publish = app.buttons["Publish and notify the team"]
+        reveal(publish, in: app)
+        publish.tap()
+        // Intent (task PREB-24): the editor stops saying telling the team comes with a later build.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published on this' AND label ENDSWITH 'Your team is told once you create or join a church.'")).firstMatch.waitForExistence(timeout: 5), "the lineup did not publish")
+
+        // This Sunday shows the new order and tempo; the library keeps the song's own tempo.
+        back(app)
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5), "This Sunday did not come back")
+        let fount = element(app, "song-fount"), holy = element(app, "song-holy")
+        XCTAssertTrue(fount.exists && holy.exists)
+        XCTAssertTrue(fount.frame.minY < holy.frame.minY, "This Sunday does not show Come Thou Fount first")
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 74 BPM"].exists, "This Sunday does not show the lineup's tempo")
+        app.terminate()
+        let library = launch(route: "library", reset: false)
+        XCTAssertTrue(library.staticTexts["John Newton · 3/4 · 72 BPM"].waitForExistence(timeout: 10), "the library's own tempo changed")
+        library.terminate()
+    }
+}

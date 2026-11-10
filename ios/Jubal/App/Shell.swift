@@ -1,0 +1,363 @@
+import SwiftUI
+
+struct PhoneShell: View {
+    @Environment(ChurchStore.self) private var store
+    @Binding var section: AppSection
+    @Binding var settingsPath: [SettingsRoute]
+    @Binding var libraryPath: [LibraryRoute]
+    var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
+    /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack.
+    @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
+
+    var body: some View {
+        TabView(selection: $section) {
+            ForEach(AppSection.tabs) { s in
+                Tab(s.title(store), systemImage: JBIcon.symbols[s.icon] ?? s.icon, value: s) {
+                    if s == .library {
+                        NavigationStack(path: $libraryPath) {
+                            LibraryScreen { libraryPath.append($0) }
+                                .navigationDestination(for: LibraryRoute.self) { route in
+                                    switch route {
+                                    case .song(let id): SongScreen(songID: id)
+                                    case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                                    case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                                    case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
+                                    case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
+                                    }
+                                }
+                        }
+                    } else if s == .sunday && store.hasSeveralGroups {
+                        LineupTab(onStage: onStage)
+                    } else if s == .sunday && store.isJustMe {
+                        NavigationStack(path: $sundayNav) {
+                            PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups)
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
+                                            .accessibilityLabel("Settings, \(store.me.name)")
+                                    }
+                                }
+                                .navigationDestination(for: SundayRoute.self) { route in
+                                    if case .song(let id) = route { SongScreen(songID: id) }
+                                }
+                                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                        }
+                    } else if s == .sunday {
+                        NavigationStack(path: $sundayNav) {
+                            SundayScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
+                                            .accessibilityLabel("Settings, \(store.me.name)")
+                                    }
+                                }
+                                .navigationDestination(for: SundayRoute.self) { route in
+                                    switch route {
+                                    case .song(let id): SongScreen(songID: id, inLineup: true)
+                                    case .schedule: ScheduleScreen()
+                                    case .lineupEditor: LineupEditorScreen()
+                                    }
+                                }
+                                // The leader's Edit on a lineup song opens the song editor over the chart.
+                                .navigationDestination(for: LibraryRoute.self) { route in
+                                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                                }
+                                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                        }
+                    } else if s == .tools {
+                        NavigationStack { ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome) }
+                    } else if s == .team && store.hasSeveralGroups {
+                        GroupsTab(onGroups: onGroups)
+                    } else if s == .team && store.isJustMe {
+                        NavigationStack { JustMeGroupsScreen(onGroups: onGroups) }
+                    } else if s == .team {
+                        NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }
+                    } else {
+                        NavigationStack { PlaceholderScreen(section: s) }
+                    }
+                }
+            }
+        }
+        .onAppear {
+            // Settings is behind the avatar on iPhone, so a launch route to it opens it from Sunday.
+            if section == .settings {
+                section = .sunday
+                sundayNav.append(SettingsRoute.root)
+                for route in settingsPath { sundayNav.append(route) }
+            }
+        }
+    }
+}
+
+struct PadShell: View {
+    @Binding var section: AppSection
+    @Binding var settingsPath: [SettingsRoute]
+    @Binding var libraryPath: [LibraryRoute]
+    /// `.song` is the chart open beside This Sunday; `.schedule` is pushed over This Sunday in its column.
+    @Binding var sundayPath: [SundayRoute]
+    var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
+    @Environment(ChurchStore.self) private var store
+    @State private var libraryColumns: NavigationSplitViewVisibility = .all
+    @State private var sundayColumns: NavigationSplitViewVisibility = .all
+    @State private var portrait = false
+
+    /// Full screen chart hides the sidebar and the song list (design: focus).
+    private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
+        Binding(get: { columns.wrappedValue == .detailOnly }, set: { columns.wrappedValue = $0 ? .detailOnly : .all })
+    }
+
+    private var sundaySong: String? { sundayPath.compactMap { if case .song(let id) = $0 { id } else { nil } }.first }
+    private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
+    /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
+    private var columnPath: Binding<[SundayRoute]> {
+        Binding(get: { sundayPath.filter { !Self.isSong($0) } },
+                set: { new in sundayPath = sundayPath.filter(Self.isSong) + new })
+    }
+
+    var body: some View {
+        if section == .library {
+            NavigationSplitView(columnVisibility: $libraryColumns) {
+                PadSidebar(section: $section)
+            } content: {
+                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { libraryPath = [$0] }
+                    .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+            } detail: {
+                NavigationStack {
+                    Group {
+                        switch libraryPath.first {
+                        case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
+                        case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
+                        case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
+                                    case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
+                        case nil:
+                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the list to see its chart.") }
+                                .peScreenBackground(JBColor.surfaceCard)
+                        }
+                    }
+                    // The leader's Edit on a song's chart pushes the song editor over it in this column.
+                    .navigationDestination(for: LibraryRoute.self) { route in
+                        if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else if section == .sunday && store.hasSeveralGroups {
+            NavigationSplitView {
+                PadSidebar(section: $section)
+            } detail: {
+                LineupTab(onStage: onStage)
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else if section == .team && store.hasSeveralGroups {
+            NavigationSplitView {
+                PadSidebar(section: $section)
+            } detail: {
+                GroupsTab(onGroups: onGroups)
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else if section == .sunday && !store.isJustMe {
+            NavigationSplitView(columnVisibility: $sundayColumns) {
+                PadSidebar(section: $section)
+            } content: {
+                NavigationStack(path: columnPath) {
+                    SundayScreen(selection: sundaySong.map(store.currentSongID), onOpen: { route in
+                        switch route {
+                        // One song, at the front: the detail shows the first song in the path.
+                        case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }
+                        case .schedule, .lineupEditor: sundayPath.append(route)
+                        }
+                    }, onStage: onStage)
+                    .toolbar {
+                        // In portrait the sidebar, and the name card in it, tucks away beside This Sunday's two columns, so
+                        // the bar carries the avatar that opens Settings, as it does on iPhone.
+                        if portrait {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button { section = .settings } label: { ToolbarAvatar(name: store.me.name) }
+                                    .accessibilityLabel("Settings, \(store.me.name)")
+                            }
+                        }
+                    }
+                    .navigationDestination(for: SundayRoute.self) { route in
+                        switch route {
+                        case .schedule: ScheduleScreen()
+                        case .lineupEditor: LineupEditorScreen()
+                        case .song: EmptyView()
+                        }
+                    }
+                }
+                .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+            } detail: {
+                NavigationStack {
+                    Group {
+                        if let id = sundaySong {
+                            SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
+                        } else {
+                            ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
+                                .peScreenBackground(JBColor.surfaceCard)
+                        }
+                    }
+                    .navigationDestination(for: LibraryRoute.self) { route in
+                        if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+            .onGeometryChange(for: Bool.self) { $0.size.width < $0.size.height } action: { portrait = $0 }
+            .onAppear {
+                // This Sunday opens on the first song still to practise, as the design's iPad view does.
+                if sundaySong == nil, let first = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first {
+                    sundayPath.insert(.song(first.id), at: 0)
+                }
+            }
+        } else {
+            NavigationSplitView {
+                PadSidebar(section: $section)
+            } detail: {
+                NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
+                    Group {
+                        switch section {
+                        case .settings: SettingsScreen()
+                        case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome)
+                        case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
+                        case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
+                        case .sunday: PadPractice(onStage: onStage, onGroups: onGroups)
+                        default: PlaceholderScreen(section: section)
+                        }
+                    }
+                    // Inside the stack: outside it, a row's link looks for a column after the detail column, finds none and does nothing (PREB-46).
+                    .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+                }
+                .id(section)
+            }
+            .navigationSplitViewStyle(.balanced)
+        }
+    }
+}
+
+struct PadSidebar: View {
+    @Binding var section: AppSection
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(ChurchStore.self) private var store
+
+    var body: some View {
+            List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
+                Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
+                    .accessibilityLabel("Jubal").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, JBSpace.s4)
+                ForEach(AppSection.allCases) { s in
+                    sectionLabel(s)
+                        .tag(s).frame(minHeight: JBLayout.hitMin)
+                        .listRowBackground(section == s ? JBColor.accent.opacity(0.0) : Color.clear)
+                }
+                // At accessibility sizes the card scrolls after the sections instead of covering them.
+                if typeSize.isAccessibilitySize {
+                    nameCard.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, JBSpace.s5)
+                }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .safeAreaInset(edge: .bottom) {
+                if !typeSize.isAccessibilitySize { nameCard.padding(JBSpace.s5) }
+            }
+            .peScreenBackground(JBColor.surfaceSunken)
+            // Only at the largest text size does "Settings", the longest section name, need more room; every point comes off the page beside the sidebar.
+            .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
+    }
+
+    /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
+    /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
+    @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
+        let title = Text(s.title(store)).peText(.body)
+        let icon = JBIcon(name: s.icon, size: 20)
+        if typeSize >= .accessibility3 {
+            VStack(alignment: .leading, spacing: JBSpace.s3) { icon; title }
+        } else {
+            Label { title } icon: { icon }
+        }
+    }
+
+    /// The name card opens Settings, as the avatar in the bar does on iPhone.
+    private var nameCard: some View {
+        Button { section = .settings } label: {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: JBSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
+            layout {
+                if !store.isJustMe, let look = store.openLook { JBGroupMark(look: look, size: 34) } else { JBAvatar(name: store.me.name, size: 34) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(store.me.name).font(JBFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(JBColor.textPrimary)
+                    Text(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)").peText(.caption, color: JBColor.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(JBSpace.s5).background(JBColor.surfaceCard, in: RoundedRectangle(cornerRadius: JBRadius.md, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: JBRadius.md, style: .continuous))
+        }
+        .buttonStyle(JBPressStyle())
+        .accessibilityLabel("Settings, \(store.me.name)")
+        .accessibilityValue(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)")
+    }
+}
+
+/// Practice on iPad: the Just me home with a chart pushed over it.
+struct PadPractice: View {
+    var onStage: () -> Void
+    var onGroups: (FirstRunStep) -> Void
+    @State private var path: [String] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            PracticeScreen(onOpen: { path.append($0) }, onStage: onStage, onGroups: onGroups)
+                .navigationDestination(for: String.self) { SongScreen(songID: $0) }
+        }
+    }
+}
+
+/// Stands in for each tab until its own piece is built.
+struct PlaceholderScreen: View {
+    @Environment(ChurchStore.self) private var store
+    let section: AppSection
+
+    private var copy: (eyebrow: String?, message: String) {
+        switch section {
+        case .sunday: (nil, "")
+        case .library: (nil, "Your songs, search and filters arrive in a later build.")
+        case .tools: (nil, "The tuner, metronome and own-audio player arrive in a later build.")
+        case .team: (nil, "The team feed, schedule and members arrive in a later build.")
+        case .settings: (nil, "")
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: JBSpace.s6) {
+                if let eyebrow = copy.eyebrow { Text(eyebrow).peText(.overline, color: JBColor.accent) }
+                JBCard(variant: .tint) {
+                    HStack(alignment: .top, spacing: JBSpace.s5) {
+                        JBIcon(name: section.icon, size: 22, color: JBColor.accentSoftText)
+                        Text(copy.message).peText(.body)
+                    }
+                }
+                JBBanner(tone: .offline, title: "Offline", message: "Showing what is saved on this device.")
+            }
+            .padding(.horizontal, JBLayout.screenMargin)
+        }
+        .background(JBColor.bgApp)
+        .navigationTitle(section == .sunday ? store.words.homeTitle : section.title(store.words))
+    }
+}
+
+/// The avatar as a picture, for the navigation bar, whose text the system does not scale with Dynamic Type.
+struct ToolbarAvatar: View {
+    let name: String
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let renderer = ImageRenderer(content: JBAvatar(name: name, size: 32))
+        let _ = renderer.scale = displayScale
+        if let image = renderer.uiImage {
+            Image(uiImage: image).renderingMode(.original).accessibilityHidden(true)
+        }
+    }
+}

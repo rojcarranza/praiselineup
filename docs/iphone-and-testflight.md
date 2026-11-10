@@ -29,7 +29,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Version | 0.1.0, build 1 |
 | Server | The test server, `https://pe-staging-787719535233.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
 
-These come from `ios/PraiseEverywhere.xcodeproj/project.pbxproj`, `ios/PraiseEverywhere.entitlements` and `ios/PraiseEverywhere/Account/APIClient.swift`. If one of them changes, change this table too.
+These come from `ios/Jubal.xcodeproj/project.pbxproj`, `ios/Jubal.entitlements` and `ios/Jubal/Account/APIClient.swift`. If one of them changes, change this table too.
 
 ---
 
@@ -43,12 +43,12 @@ The steps are written for the iPhone. An iPad takes the same steps, in the same 
 
 1. **Sign in to Xcode.** Open Xcode, choose **Xcode > Settings > Apple Accounts**, and add the Apple Account that holds your developer membership.
 2. **Update the phone.** On the iPhone, open **Settings > General > Software Update** and install iOS 27 or later. The app does not install on an older iOS.
-3. **Open Device Hub.** In Finder, open your copy of the project (on this Mac, `~/Dev/github.com/rojcarranza/praise-everywhere`) and double-click `ios/PraiseEverywhere.xcodeproj`. In Xcode's toolbar, click the run destination menu (the device name beside the scheme name **PraiseEverywhere**) and choose **Manage Devices…**. Device Hub opens.
+3. **Open Device Hub.** In Finder, open your copy of the project (on this Mac, `~/Dev/github.com/rojcarranza/jubal`) and double-click `ios/Jubal.xcodeproj`. In Xcode's toolbar, click the run destination menu (the device name beside the scheme name **Jubal**) and choose **Manage Devices…**. Device Hub opens.
 4. **Pair the phone**, in one of two ways:
    - **Over Wi-Fi, with no cable.** Put the phone on the same Wi-Fi network as the Mac and unlock it. In Device Hub, click **+** in the toolbar, choose **Pair Nearby Device…**, choose iPhone at the top of the sheet, and follow the steps on the Mac and on the phone. Tap **Trust** on the phone when it asks. Apple's page says this needs iOS 27 or later. It has not been tried on this project.
    - **With a cable.** Plug the phone straight into the Mac, not through a hub, and unlock it. When it asks **Trust This Computer?**, tap **Trust** and enter your passcode. Select your iPhone in Device Hub's sidebar and click **Pair** if it shows. Your iPhone 16 Pro Max was paired this way on 2 November 2026.
 5. **Turn on Developer Mode.** On the iPhone, open **Settings > Privacy & Security > Developer Mode** and turn it on. Tap **Restart**. After the restart, confirm with **Enable** and your passcode. The switch only appears once pairing has started in step 4.
-6. **Check signing.** In Xcode's left sidebar, click the blue **PraiseEverywhere** project, then the **PraiseEverywhere** target, then **Signing & Capabilities**. **Automatically manage signing** should be on, with your developer team (`GS774V78F4`). If a **Register** button appears, click it: it adds your phone to your team.
+6. **Check signing.** In Xcode's left sidebar, click the blue **Jubal** project, then the **Jubal** target, then **Signing & Capabilities**. **Automatically manage signing** should be on, with your developer team (`GS774V78F4`). If a **Register** button appears, click it: it adds your phone to your team.
 7. **Add the device to your team.** Apple only lets a development build onto a device your developer team lists. The first time the script below installs on a new phone or iPad, it adds it to your team and makes a signing profile that includes it, as Xcode's first Run does; it says so as it does. Your iPad was added this way on 2 November 2026. If it does not work, the script asks you to do it in Xcode: choose the device in the run destination menu and press **Run** (▶) once.
 
 That was done for your iPhone 16 Pro Max on 2 November 2026, with Xcode's Run in step 7, and for your iPad (A16) the same day, with the script in step 7. Repeat steps 3 to 7 for a new phone or iPad, or one that was reset, and steps 3 to 5 after an iOS or iPadOS update: Apple asks you to pair again after one.
@@ -71,17 +71,17 @@ Open **Terminal** (in **Applications > Utilities**) and run the one for the devi
 
 ```sh
 # Your iPhone
-~/Dev/github.com/rojcarranza/praise-everywhere/ios/Tools/install_on_iphone.sh
+~/Dev/github.com/rojcarranza/jubal/ios/Tools/install_on_iphone.sh
 # Your iPad
-~/Dev/github.com/rojcarranza/praise-everywhere/ios/Tools/install_on_ipad.sh
+~/Dev/github.com/rojcarranza/jubal/ios/Tools/install_on_ipad.sh
 # Both, at the same time
-~/Dev/github.com/rojcarranza/praise-everywhere/ios/Tools/install_on_iphone_and_ipad.sh
+~/Dev/github.com/rojcarranza/jubal/ios/Tools/install_on_iphone_and_ipad.sh
 ```
 
 The script:
 
 1. Finds your iPhone among the phones paired with this Mac, or your iPad among the iPads, and checks that it can reach it over Wi-Fi or the cable. The script for both checks both before it builds anything.
-2. Gets the latest `main` from GitHub into a clean copy of its own, in `~/Library/Caches/PraiseEverywhere-iPhone/source`, `PraiseEverywhere-iPad` or `PraiseEverywhere-iPhone-and-iPad`. Anything Xcode or you changed in your copy is left alone and not built. Each script has its own folder, so two of them can run at once.
+2. Gets the latest `main` from GitHub into a clean copy of its own, in `~/Library/Caches/Jubal-iPhone/source`, `Jubal-iPad` or `Jubal-iPhone-and-iPad`. Anything Xcode or you changed in your copy is left alone and not built. Each script has its own folder, so two of them can run at once.
 3. Builds the app there, signed with your team as Xcode does. The first build takes a few minutes; later ones only redo what changed. One build works on both an iPhone and an iPad. A device new to your team is added to it first (step 7 above).
 4. Installs it on the device and opens it. The script for both installs on the iPhone and the iPad side by side. If a device is locked, it waits a minute for you to unlock it.
 
@@ -89,21 +89,21 @@ When something stops it, it says in plain words what to do: no paired phone or i
 
 Each run replaces the copy on the device and keeps your sign-in and data. A device holds one copy of the app, so a copy from these scripts, from Xcode and from TestFlight replace each other.
 
-- **More than one paired phone or iPad:** add `--phone` or `--ipad` and the device's name or identifier, for example `--phone "Roj's iPhone"` or `--ipad "Roj's iPad"`; the script for both takes either or both. The scripts remember your choice in `~/.config/praise-everywhere/iphone` and `~/.config/praise-everywhere/ipad`, and all three use it.
+- **More than one paired phone or iPad:** add `--phone` or `--ipad` and the device's name or identifier, for example `--phone "Roj's iPhone"` or `--ipad "Roj's iPad"`; the script for both takes either or both. The scripts remember your choice in `~/.config/jubal/iphone` and `~/.config/jubal/ipad`, and all three use it.
 - **Your own changes:** `--this-copy` builds your copy as it is, changes included, instead of `main` from GitHub.
 - `--help` lists the options of each script.
 
 The shared steps of the three scripts are in `ios/Tools/install_common.sh`. Your copy gets the scripts themselves with the latest code. Get them once with:
 
 ```sh
-git -C ~/Dev/github.com/rojcarranza/praise-everywhere pull
+git -C ~/Dev/github.com/rojcarranza/jubal pull
 ```
 
-If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project. `git -C ~/Dev/github.com/rojcarranza/praise-everywhere stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
+If git says your local changes would be overwritten, your copy has edits of its own, often ones Xcode made when it opened the project. `git -C ~/Dev/github.com/rojcarranza/jubal stash` sets them aside and keeps them, then the pull works; `git stash pop` brings them back.
 
 ### From Xcode instead
 
-1. **Get the latest code.** Open `ios/PraiseEverywhere.xcodeproj` as above, choose **Integrate > Pull…**, pick `origin/main`, and click **Pull**. Your copy should be on the `main` branch, as it is unless you changed it.
+1. **Get the latest code.** Open `ios/Jubal.xcodeproj` as above, choose **Integrate > Pull…**, pick `origin/main`, and click **Pull**. Your copy should be on the `main` branch, as it is unless you changed it.
 2. **Unlock the phone or iPad**, on the same Wi-Fi network as the Mac or plugged in.
 3. **Choose your iPhone or iPad** in the run destination menu.
 4. **Press Run**: the ▶ button, **Product > Run**, or ⌘R. Xcode builds the app, installs it and opens it on the device. Keep it unlocked until the app opens.
@@ -139,15 +139,15 @@ Find the device's identifier (the long code in the Identifier column):
 xcrun devicectl list devices
 ```
 
-Then, with `<phone>` replaced by that identifier and `~/Library/Caches/PraiseEverywhere-iPhone/source` holding a clone of the project on `main`:
+Then, with `<phone>` replaced by that identifier and `~/Library/Caches/Jubal-iPhone/source` holding a clone of the project on `main`:
 
 ```sh
-cd ~/Library/Caches/PraiseEverywhere-iPhone/source && git fetch origin main && git checkout --detach FETCH_HEAD
-xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -configuration Debug \
-  -destination generic/platform=iOS -derivedDataPath ~/Library/Caches/PraiseEverywhere-iPhone \
+cd ~/Library/Caches/Jubal-iPhone/source && git fetch origin main && git checkout --detach FETCH_HEAD
+xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal -configuration Debug \
+  -destination generic/platform=iOS -derivedDataPath ~/Library/Caches/Jubal-iPhone \
   -allowProvisioningUpdates build
 xcrun devicectl device install app --device <phone> \
-  ~/Library/Caches/PraiseEverywhere-iPhone/Build/Products/Debug-iphoneos/PraiseEverywhere.app
+  ~/Library/Caches/Jubal-iPhone/Build/Products/Debug-iphoneos/Jubal.app
 xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.jubal
 ```
 
@@ -156,8 +156,8 @@ The build is for any iPhone or iPad rather than for your phone, so it does not n
 The build signs the app with a profile that lists the devices on your team, in the app's `embedded.mobileprovision`. When the device's identifier is missing from it, the script adds the device to your team with a build for that one device, then builds for any device again:
 
 ```sh
-xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -configuration Debug \
-  -destination id=<phone> -derivedDataPath ~/Library/Caches/PraiseEverywhere-iPhone \
+xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal -configuration Debug \
+  -destination id=<phone> -derivedDataPath ~/Library/Caches/Jubal-iPhone \
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 ```
 
@@ -205,7 +205,7 @@ To make someone an internal tester you first add them as a user of your App Stor
 5. **Make an internal group.** In the TestFlight tab, click **+** next to **Internal Testing**, name the group (for example "Me"), and tick **Enable automatic distribution**, so every new build reaches it without a step from you. Add yourself.
 6. **Make an external group** when you want other people. Click **+** next to **External Testing** and name it, for example "Church musicians". An internal group has to exist first.
 
-Push notifications need no change in the project. The project's push setting says `development`, but Apple's documentation says Xcode sets it from the signing profile, and TestFlight builds use `production`. The app already tells the server it is a production build whenever it is not a debug build (`ios/PraiseEverywhere/Notifications/PushModel.swift`). Whether the test server can send pushes to TestFlight phones has not been tried.
+Push notifications need no change in the project. The project's push setting says `development`, but Apple's documentation says Xcode sets it from the signing profile, and TestFlight builds use `production`. The app already tells the server it is a production build whenever it is not a debug build (`ios/Jubal/Notifications/PushModel.swift`). Whether the test server can send pushes to TestFlight phones has not been tried.
 
 ### Each update: archive and upload
 
@@ -214,7 +214,7 @@ Push notifications need no change in the project. The project's push setting say
 3. **Choose Product > Archive.** Xcode builds the release version of the app. When it finishes, the **Organizer** window opens with the new archive selected. You can open it any time with **Window > Organizer**.
 4. **Click Distribute App**, choose **TestFlight & App Store**, and click **Distribute**. Xcode signs the build for distribution, gives it a new build number and uploads it. Choose **TestFlight Internal Only** instead for a build that must never go beyond your internal testers.
 5. **Wait for Apple's email** saying the build has finished processing. Only then does it appear in App Store Connect.
-6. **Check the compliance status.** In App Store Connect, open the app's **TestFlight** tab. The build should show a green checkmark next to Compliance; the project answers the encryption question in advance (`ITSAppUsesNonExemptEncryption` in `ios/Info.plist`), so App Store Connect should not ask for compliance details. The privacy manifest is `ios/PraiseEverywhere/PrivacyInfo.xcprivacy`. If the build says **Missing Compliance**, click it and check the answers.
+6. **Check the compliance status.** In App Store Connect, open the app's **TestFlight** tab. The build should show a green checkmark next to Compliance; the project answers the encryption question in advance (`ITSAppUsesNonExemptEncryption` in `ios/Info.plist`), so App Store Connect should not ask for compliance details. The privacy manifest is `ios/Jubal/PrivacyInfo.xcprivacy`. If the build says **Missing Compliance**, click it and check the answers.
 
 Every upload needs a build number that has not been used before, and **TestFlight & App Store** raises it for you. To give testers a new version number (now 0.1.0), change **Version** in the target's **General** tab; that is a change to the project, made like any other.
 
@@ -281,6 +281,6 @@ TestFlight:
 - [Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
 - [Provide export compliance information for beta builds](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds/): reference for compliance questions if App Store Connect asks.
 - [ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption): the encryption declaration added to `ios/Info.plist` to answer this in advance.
-- [App privacy and data use](https://developer.apple.com/app-store/app-privacy-and-data-use/): context for the privacy manifest in `ios/PraiseEverywhere/PrivacyInfo.xcprivacy`.
+- [App privacy and data use](https://developer.apple.com/app-store/app-privacy-and-data-use/): context for the privacy manifest in `ios/Jubal/PrivacyInfo.xcprivacy`.
 - [aps-environment](https://developer.apple.com/documentation/bundleresources/entitlements/aps-environment): how Xcode sets the push setting.
 - [Testing apps with TestFlight](https://testflight.apple.com/): the tester's side, iOS 16 or later for TestFlight itself, 30 devices, automatic updates.

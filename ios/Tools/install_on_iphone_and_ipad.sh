@@ -6,7 +6,7 @@
 # or identifier and save it for later runs of all three. Both have to be paired and reachable, over Wi-Fi or the cable, before it builds; if one is not,
 # it says what to do and builds nothing. The app is one build for both, so they get the same version.
 #
-# The code comes from a clean copy of main in ~/Library/Caches/PraiseEverywhere-iPhone-and-iPad/source, so changes Xcode or you made in this copy are
+# The code comes from a clean copy of main in ~/Library/Caches/Jubal-iPhone-and-iPad/source, so changes Xcode or you made in this copy are
 # left alone and not built; --this-copy builds this copy as it is instead. The build goes to the same folder, outside the project, so a later build only
 # redoes what changed, and runs of the other two scripts at the same time do not get in its way. Signing is Xcode's automatic signing: no secret passes
 # through this script. The steps are in install_common.sh.
@@ -15,7 +15,7 @@ set -eu
 
 allowed='--phone --ipad --this-copy'
 read_options "$@"
-start PraiseEverywhere-iPhone-and-iPad
+start Jubal-iPhone-and-iPad
 
 say "Looking for your iPhone and iPad..."
 list_devices "phones and iPads"

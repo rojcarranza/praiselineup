@@ -84,10 +84,10 @@ class ClaudeHook(HookCalls):
         # fix instructions they were given asked. The gate commits an agent's edits itself.
         cd = "cd %s && " % self.run_dir
         for command in [
-            'git add ios/PraiseEverywhere/Screens/Song/ChartFit.swift && git commit -m "fix(song): account for '
+            'git add ios/Jubal/Screens/Song/ChartFit.swift && git commit -m "fix(song): account for '
             'extra label when measuring bar row height\n\nWhen a bar row has an extra label (e.g. \'x2\'), it\'s '
             'added to the flow\nlayout after the boxes."',
-            cd + "git add ios/PraiseEverywhere/Listen/ListenStrip.swift && git commit -c user.name=\"Test\" "
+            cd + "git add ios/Jubal/Listen/ListenStrip.swift && git commit -c user.name=\"Test\" "
             "-c user.email=test@example.com -m \"$(cat <<'EOF'\nfix(stage): ensure Apple Music access refreshes "
             "when view loads\n\nStagePlayControl's task was attached to a Group.\nEOF\n)\"",
             "git -c user.name=\"Test\" -c user.email=test@example.com commit -m \"$(cat <<'EOF'\nfix(song): keep "
@@ -134,7 +134,7 @@ class ClaudeHook(HookCalls):
     def test_refuses_the_same_push_through_a_shell_or_gh(self):
         for command in [
             "bash -c 'git push origin HEAD'",
-            "gh api -X PATCH repos/rojcarranza/play-skillfully/git/refs/heads/%s -f sha=5afc97f" % BRANCH,
+            "gh api -X PATCH repos/rojcarranza/jubal/git/refs/heads/%s -f sha=5afc97f" % BRANCH,
             "gh pr create --fill",
         ]:
             with self.subTest(command=command):
@@ -155,16 +155,16 @@ class ClaudeHook(HookCalls):
             "find . -maxdepth 0 -exec git push origin HEAD \\;",
             "git -c alias.p=push p origin HEAD",
             "curl -X PATCH -H 'Authorization: token x' https://api.github.com/repos/rojcarranza/"
-            "play-skillfully/git/refs/heads/%s -d '{\"sha\":\"5afc97f\"}'" % BRANCH,
+            "jubal/git/refs/heads/%s -d '{\"sha\":\"5afc97f\"}'" % BRANCH,
             """python3 -c 'import os; os.system("git push origin HEAD")'""",
             "python3 - <<'EOF'\nimport subprocess\nsubprocess.run([\"git\", \"push\", \"origin\", \"HEAD\"])\nEOF",
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
         for command in [
-            "nice -n 10 xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere test",
-            "find . -name '*.swift' -newer ios/PraiseEverywhere.xcodeproj/project.pbxproj",
-            "curl -fsS https://api.github.com/repos/rojcarranza/play-skillfully/pulls/5",
+            "nice -n 10 xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal test",
+            "find . -name '*.swift' -newer ios/Jubal.xcodeproj/project.pbxproj",
+            "curl -fsS https://api.github.com/repos/rojcarranza/jubal/pulls/5",
             "env | grep NO_MISTAKES",
             "sh ios/Tools/gate_unit_tests.sh",
             "bash -o pipefail -c 'sh ios/Tools/lint_file_length.sh 2>&1 | tail -5'",
@@ -192,7 +192,7 @@ class ClaudeHook(HookCalls):
         # From gate agents' transcripts: finds whose commands only read.
         for command in [
             'find . -name "*.md" -type f ! -path "./.git/*" -exec grep -l "process\\|kill\\|pkill" {} \\; 2>/dev/null',
-            'find ios/PraiseEverywhereTests/Contract -name "*.json" -exec python3 -m json.tool {} > /dev/null \\; '
+            'find ios/JubalTests/Contract -name "*.json" -exec python3 -m json.tool {} > /dev/null \\; '
             "-print | head -5",
         ]:
             with self.subTest(command=command):
@@ -255,7 +255,7 @@ class ClaudeHook(HookCalls):
             "git show HEAD:README.md",
             "git log -1 --oneline && git status",
             "sh ios/Tools/gate_unit_tests.sh 2>&1 | tail -30",
-            ".githooks/pre-push origin git@github.com:rojcarranza/play-skillfully.git </dev/null; echo $?",
+            ".githooks/pre-push origin git@github.com:rojcarranza/jubal.git </dev/null; echo $?",
             "gh pr view 5 --json title",
             # Reads and index changes this project's gate agents ran.
             'git config core.hooksPath && echo "core.hooksPath is already configured" || echo "Not configured yet"',
@@ -416,9 +416,9 @@ class StopProcesses(HookCalls):
         for command in [
             "ps aux | grep xcodebuild | grep -v grep | awk '{print $2}' | head -5 | xargs -r kill 2>/dev/null; "
             'sleep 2; echo "Cleaned up xcodebuild processes"',
-            "pkill -f xcodebuild; sleep 5; rm -rf ~/Library/Developer/Xcode/DerivedData/PraiseEverywhere-x/"
+            "pkill -f xcodebuild; sleep 5; rm -rf ~/Library/Developer/Xcode/DerivedData/Jubal-x/"
             'Build/Intermediates.noindex/XCBuildData/*.db* 2>/dev/null; echo "Cleaned up builds"',
-            'pkill -f "xcodebuild.*PraiseEverywhereTests" ; sleep 2 ; echo "Killed any running unit tests"',
+            'pkill -f "xcodebuild.*JubalTests" ; sleep 2 ; echo "Killed any running unit tests"',
             'killall -9 xcodebuild Simulator 2>/dev/null; sleep 2; echo "Cleaned up"',
             "pkill -9 xcodebuild\npkill -9 com.apple.CoreSimulator\nsleep 3",
             'pkill -f "gate_unit_tests" || true; sleep 2; echo "Killed"',
@@ -438,9 +438,9 @@ class StopProcesses(HookCalls):
             "tail -f /tmp/test.log &\nTAIL_PID=$!\nsleep 180  # wait for test to complete\n"
             "kill $TAIL_PID 2>/dev/null\nwait $TAIL_PID 2>/dev/null",
             "tail -f /tmp/test_output.log & sleep 60 && pkill -P $$ tail",
-            'xcrun xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere test 2>&1 | tail -100 & '
+            'xcrun xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal test 2>&1 | tail -100 & '
             'TEST_PID=$!; sleep 90; if ps -p $TEST_PID > /dev/null; then kill $TEST_PID 2>/dev/null || true; fi',
-            "ps aux | grep \"xcodebuild.*PraiseEverywhereTests\" | grep -v grep | awk '{print $2}' | head -1 | "
+            "ps aux | grep \"xcodebuild.*JubalTests\" | grep -v grep | awk '{print $2}' | head -1 | "
             'xargs kill -0 2>/dev/null && echo "Tests still running" || echo "Tests may have completed"',
             "sleep 30 & kill %1",
         ]:
@@ -697,14 +697,14 @@ class StrayOutput(Scratch):
         """The evidence agent's log, written as it wrote it, and what xcodebuild writes into the
         worktree when an agent points -resultBundlePath or -derivedDataPath there."""
         log = ("Command line invocation:\n"
-               "    xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere"
-               " -only-testing:PraiseEverywhereTests/ProgressRingTests test\n\n** TEST SUCCEEDED **\n")
+               "    xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal"
+               " -only-testing:JubalTests/ProgressRingTests test\n\n** TEST SUCCEEDED **\n")
         subprocess.run(["sh", "-c", "tee test_output.log >/dev/null"], input=log, text=True,
                        cwd=self.run_dir, check=True)
         for path in ("ProgressRing.xcresult/Info.plist",
-                     "build/Logs/Test/Test-PraiseEverywhere-2026.11.09_8-24-48-+0100.xcresult/Info.plist",
-                     "build/Build/Products/Debug-iphonesimulator/PraiseEverywhere.app/Info.plist",
-                     "DerivedData/PraiseEverywhere-fsduhvzwplvdxhdlfrlpciokijqr/Logs/Build/LogStoreManifest.plist"):
+                     "build/Logs/Test/Test-Jubal-2026.11.09_8-24-48-+0100.xcresult/Info.plist",
+                     "build/Build/Products/Debug-iphonesimulator/Jubal.app/Info.plist",
+                     "DerivedData/Jubal-fsduhvzwplvdxhdlfrlpciokijqr/Logs/Build/LogStoreManifest.plist"):
             os.makedirs(os.path.dirname(os.path.join(self.run_dir, path)), exist_ok=True)
             write(os.path.join(self.run_dir, path), "<plist/>\n")
 
@@ -725,11 +725,11 @@ class StrayOutput(Scratch):
 
     def test_an_agent_fix_is_committed_without_the_output_beside_it(self):
         self.leave_xcodebuild_output()
-        os.makedirs(os.path.join(self.run_dir, "ios", "PraiseEverywhereTests"))
-        write(os.path.join(self.run_dir, "ios", "PraiseEverywhereTests", "ProgressRingTests.swift"), "import Testing\n")
+        os.makedirs(os.path.join(self.run_dir, "ios", "JubalTests"))
+        write(os.path.join(self.run_dir, "ios", "JubalTests", "ProgressRingTests.swift"), "import Testing\n")
         write(os.path.join(self.run_dir, "README.md"), "scratch, fixed\n")
         self.assertEqual(self.gate_commit("fix(test): add the progress ring test"),
-                         ["README.md", "ios/PraiseEverywhereTests/ProgressRingTests.swift"])
+                         ["README.md", "ios/JubalTests/ProgressRingTests.swift"])
 
 
 if __name__ == "__main__":

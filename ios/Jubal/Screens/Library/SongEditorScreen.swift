@@ -1,0 +1,262 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The song editor (PRD 6.1 B, wireframe screen 12): type or paste ChordPro with a live preview, fill the required credits,
+/// and save; a saved song keeps its revision history on this device, each one restorable into the editor.
+struct SongEditorScreen: View {
+    /// nil writes a new song; an id edits that song (never a starter hymn).
+    var songID: String?
+    /// A song not saved yet that the editor opens filled in with, such as one read off a picture; saving makes it a new song.
+    var starting: Song?
+    /// Paste chords and lyrics (PRD 6.1 J): the chart field takes chords-above-words text and the chart is made from it.
+    var pasting = false
+    /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
+    var onSaved: (Song) -> Void = { _ in }
+
+    @Environment(ChurchStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var draft = SongEditorDraft()
+    @State private var seeded = false
+    @State private var pastedText = ""
+    @State private var width: CGFloat = 0
+    @FocusState private var typing: Bool
+
+    /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
+    private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
+    /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
+    private var wide: Bool { sizeClass == .regular && width >= 700 }
+
+    var body: some View {
+        ScrollView {
+            if wide {
+                HStack(alignment: .top, spacing: JBSpace.s6) {
+                    VStack(alignment: .leading, spacing: JBSpace.s6) { eyebrow; chartEditor; credits; history }.frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: JBSpace.s6) { preview }.frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, JBLayout.screenMarginIPad).padding(.bottom, JBSpace.s9)
+            } else {
+                VStack(alignment: .leading, spacing: JBSpace.s6) { eyebrow; chartEditor; preview; credits; history }
+                    .padding(.horizontal, JBLayout.screenMargin).padding(.bottom, JBSpace.s9)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        .scrollDismissesKeyboard(.interactively)
+        .peScreenBackground(takesTyping: true)
+        .navigationTitle(pasting ? "Paste chords and lyrics" : "Song editor")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                JBButton(title: "Save", size: .sm, action: save).disabled(!draft.isComplete)
+                    .fixedSize() // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
+            }
+            // The design's plain green pill, not a pill inside the bar's glass capsule.
+            .sharedBackgroundVisibility(.hidden)
+        }
+        .onAppear(perform: seed)
+    }
+
+    private func seed() {
+        guard !seeded else { return }
+        seeded = true
+        if let existing {
+            draft = SongEditorDraft(song: existing)
+        } else if let starting {
+            draft = SongEditorDraft(song: starting)
+        } else if pasting, LaunchState.current["editor"] == "pasted" {
+            // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
+            pastedText = "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
+            draft.title = "Amazing Grace"; draft.writers = "John Newton"; draft.copyright = "Public domain"
+        } else if LaunchState.current["editor"] == "sample" {
+            // Pictures and tests: PRD 7.5's Amazing Grace pasted, the copyright line filled.
+            draft.paste(SongEditorDraft.sampleChordPro)
+            draft.copyright = "Public domain"
+        }
+    }
+
+    private func save() {
+        typing = false
+        let id = existing?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
+        let song = draft.song(existing: existing, id: id)
+        store.saveEdited(song)
+        if existing == nil { onSaved(song) } else { dismiss() }
+    }
+
+    // MARK: Pieces
+
+    private var eyebrow: some View {
+        Text(existing.map { "Editing · \($0.title)" } ?? (pasting ? "New song, pasted" : "New song")).peText(.overline, color: JBColor.accent)
+    }
+
+    private var chartEditor: some View {
+        VStack(alignment: .leading, spacing: JBSpace.s3) {
+            Text("Chart").peText(.footnote, color: JBColor.textSecondary)
+            JBFlowLayout(alignment: .center, spacing: 6) {
+                PasteButton(payloadType: String.self) { strings in
+                    if let pasted = strings.first { if pasting { pastedText = pasted } else { draft.paste(pasted) } }
+                }
+                    .buttonBorderShape(.capsule).tint(JBColor.accent).labelStyle(.titleAndIcon)
+                    .accessibilityIdentifier("paste-chordpro")
+                if !pasting {
+                    sectionChip("Verse") { draft.addSection("verse") }
+                    sectionChip("Chorus") { draft.addSection("chorus") }
+                    sectionChip("Bridge") { draft.addSection("bridge") }
+                }
+            }
+            TextEditor(text: pasting ? $pastedText : $draft.text)
+                .font(JBText.mono.font)
+                .foregroundStyle(JBColor.textPrimary)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .scrollContentBackground(.hidden)
+                .focused($typing)
+                .accessibilityLabel("Chart")
+                .accessibilityIdentifier("chart-editor")
+                .frame(minHeight: 220)
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(JBColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(typing ? JBColor.accent : JBColor.borderSubtle, lineWidth: typing ? 1.5 : 1)
+                }
+                .overlay(alignment: .topLeading) {
+                    if (pasting ? pastedText : draft.text).isEmpty {
+                        Text(pasting ? "Paste chords and lyrics, with the chords on the line above the words they sit over."
+                                     : "Type or paste ChordPro: chords in square brackets, like [G]grace, above the words they sit on.")
+                            .font(JBText.mono.font).foregroundStyle(JBColor.textTertiary)
+                            .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .onChange(of: draft.text) { _, _ in draft.textChanged() }
+                .onChange(of: pastedText) { _, pasted in draft.paste(replacing: ChordsAboveWords.convert(pasted).chordPro) }
+            if pasting {
+                Text("Labels such as Verse 1 and Chorus become sections. A line of chords alone stays a chord line.")
+                    .peText(.caption, color: JBColor.textSecondary)
+                if !unreadable.isEmpty {
+                    JBCard {
+                        VStack(alignment: .leading, spacing: JBSpace.s2) {
+                            Text("\(unreadable.count) lines the app could not read as chords").peText(.footnote, color: JBColor.warning)
+                            ForEach(Array(unreadable.enumerated()), id: \.offset) { _, line in Text(line).font(JBText.mono.font).foregroundStyle(JBColor.textPrimary) }
+                        }
+                    }
+                    .accessibilityIdentifier("unreadable-lines")
+                }
+            } else {
+                Text("{start_of_verse: Verse 1} and {end_of_verse} mark a section; {comment: softly here} adds a note.")
+                    .peText(.caption, color: JBColor.textSecondary)
+            }
+        }
+    }
+
+    private var unreadable: [String] { pasting ? ChordsAboveWords.convert(pastedText).unreadable : [] }
+
+    private func sectionChip(_ kind: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                JBIcon(name: "plus", size: 13, color: JBColor.textPrimary)
+                Text(kind).font(JBFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(JBColor.textPrimary)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 32).background(JBColor.surfaceSunken, in: Capsule())
+            .frame(minHeight: JBLayout.hitMin).contentShape(Capsule())
+        }
+        .buttonStyle(JBPressStyle()).accessibilityLabel("Add \(kind.lowercased())")
+    }
+
+    private var preview: some View {
+        JBCard {
+            VStack(alignment: .leading, spacing: JBSpace.s4) {
+                Text("Live preview").peText(.footnote, color: JBColor.textSecondary)
+                Text(draft.title.isEmpty ? "Untitled" : draft.title).peText(.displayS)
+                Text("Key of \(draft.key) · \(draft.time) · \(draft.bpm) BPM").peText(.footnote, color: JBColor.textSecondary)
+                if draft.hasChart {
+                    JBChordChart(sections: draft.chart.sections, size: 16, credits: previewCredits)
+                } else {
+                    Text("The chart shows here as you type.").peText(.body, color: JBColor.textSecondary)
+                }
+            }
+        }
+        .accessibilityIdentifier("live-preview")
+    }
+
+    private var previewCredits: [String] {
+        var lines = [draft.writers, draft.copyright].filter { !$0.isEmpty }
+        if !draft.ccli.isEmpty { lines.append("CCLI Song #\(draft.ccli)") }
+        return lines
+    }
+
+    private var credits: some View {
+        VStack(alignment: .leading, spacing: JBSpace.s4) {
+            Text("Required credits").font(JBFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(JBColor.textSecondary)
+                .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+            JBTextField(label: "Title", placeholder: "Amazing Grace", text: $draft.title, helper: required(draft.title))
+            JBTextField(label: "Writers", placeholder: "John Newton", text: $draft.writers, helper: required(draft.writers, draft.requiresWriters))
+            JBTextField(label: "Copyright line", placeholder: "Public domain, or © and the publisher", text: $draft.copyright,
+                        helper: required(draft.copyright, draft.requiresCopyright))
+            if !store.words.isBand {
+                JBTextField(label: "CCLI song number", placeholder: "22025", text: $draft.ccli, helper: "Leave it empty for a public domain song.")
+            }
+            HStack(alignment: .top, spacing: JBSpace.s4) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Key").peText(.footnote, color: JBColor.textSecondary)
+                    keyPicker
+                }
+                .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Time").peText(.footnote, color: JBColor.textSecondary)
+                    JBSegmentedControl(draft.timeOptions, selection: $draft.time)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tempo").peText(.footnote, color: JBColor.textSecondary)
+                JBStepper(value: $draft.bpm, unit: "BPM", range: 30...300).accessibilityIdentifier("editor-tempo")
+            }
+        }
+    }
+
+    /// An empty credit the song never had is not asked for: a chord sheet often has no writers or copyright line.
+    private func required(_ value: String, _ isRequired: Bool = true) -> String? {
+        guard value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return isRequired ? "Required" : "The song came without one. Add it if you know it."
+    }
+
+    private var keyPicker: some View {
+        Menu {
+            ForEach(KeyNames.all, id: \.self) { k in Button(k) { draft.key = k } }
+        } label: {
+            HStack(spacing: 6) {
+                Text(draft.key).peText(.subhead)
+                Spacer(minLength: 0)
+                JBIcon(name: "chevrons-up-down", size: 14, color: JBColor.textSecondary)
+            }
+            .padding(.horizontal, 12).frame(minHeight: JBLayout.hitMin)
+            .background(JBColor.surfaceCard, in: RoundedRectangle(cornerRadius: JBRadius.md, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: JBRadius.md, style: .continuous).strokeBorder(JBColor.borderSubtle))
+        }
+        .accessibilityLabel("Key, \(draft.key)")
+    }
+
+    @ViewBuilder private var history: some View {
+        if let existing {
+            let revisions = store.revisions(of: existing.id)
+            if !revisions.isEmpty {
+                JBListGroup(header: "Revision history", inset: false) {
+                    ForEach(revisions) { revision in
+                        HStack(spacing: JBSpace.s4) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(revision.date.formatted(date: .abbreviated, time: .shortened)).peText(.body)
+                                Text("\(revision.song.chart.sections.count) sections · key of \(revision.song.key) · \(revision.song.bpm) BPM")
+                                    .peText(.footnote, color: JBColor.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            JBButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") { draft = SongEditorDraft(song: revision.song) }
+                                .accessibilityLabel("Restore the version saved \(revision.date.formatted(date: .abbreviated, time: .shortened))")
+                        }
+                        .padding(.horizontal, JBSpace.s6).padding(.vertical, JBSpace.s4).frame(minHeight: JBLayout.rowHeight)
+                    }
+                }
+            }
+        }
+    }
+}

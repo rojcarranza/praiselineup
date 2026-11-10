@@ -72,7 +72,7 @@ words() {
 			things=phones
 			os=iOS
 			option=--phone
-			saved=$HOME/.config/praise-everywhere/iphone
+			saved=$HOME/.config/jubal/iphone
 			;;
 		iPad)
 			thing=iPad
@@ -80,7 +80,7 @@ words() {
 			things=iPads
 			os=iPadOS
 			option=--ipad
-			saved=$HOME/.config/praise-everywhere/ipad
+			saved=$HOME/.config/jubal/ipad
 			;;
 	esac
 }
@@ -287,7 +287,7 @@ build() {
 	log=$build_dir/build.log
 	hint=
 	compile generic/platform=iOS
-	app=$build_dir/Build/Products/Debug-iphoneos/PraiseEverywhere.app
+	app=$build_dir/Build/Products/Debug-iphoneos/Jubal.app
 	bundle_id=$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")
 
 	added=
@@ -295,7 +295,7 @@ build() {
 		use "$device"
 		in_profile && continue
 		say "$name is new to your developer team, so I am adding it, as Xcode does the first time you run an app on a device."
-		hint="Or open ios/PraiseEverywhere.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team."
+		hint="Or open ios/Jubal.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team."
 		compile "id=$udid" -allowProvisioningDeviceRegistration
 		hint=
 		added=${added:+$added and }$name
@@ -306,7 +306,7 @@ build() {
 	for device in "$@"; do
 		use "$device"
 		in_profile || fail "Your developer team still does not list $name, so it will not take the app." \
-			"Open ios/PraiseEverywhere.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team." \
+			"Open ios/Jubal.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team." \
 			"Then run this again."
 	done
 }
@@ -314,7 +314,7 @@ build() {
 compile() {
 	destination=$1
 	shift
-	if ! xcodebuild -project "$source/ios/PraiseEverywhere.xcodeproj" -scheme PraiseEverywhere -configuration Debug -destination "$destination" \
+	if ! xcodebuild -project "$source/ios/Jubal.xcodeproj" -scheme Jubal -configuration Debug -destination "$destination" \
 		-derivedDataPath "$build_dir" -allowProvisioningUpdates "$@" build > "$log" 2>&1; then
 		grep -E '(error|fatal):' "$log" | sort -u | head -n 8 >&2 || true
 		fail "The build failed. The whole log is in $log" \
