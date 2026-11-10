@@ -246,9 +246,10 @@ extension AccessibilityAuditTests {
                 XCTAssertEqual(missing(from: shownWithKeysUp), [], "at \(size), \(way), with the keys up the caption did not show these words whole; the pictures read \(shownWithKeysUp)")
 
                 app.keyboards.buttons["Hide keyboard"].tap()
-                // A simulator that boots with a hardware keyboard attached only minimizes the keys: they stay among the page's elements, below the screen.
+                // A simulator that boots with a hardware keyboard attached only minimizes the keys: they stay among the page's elements, below the screen. On a busy
+                // Mac, at the largest size, the keys once took up to four seconds to go down and one look at the page as long again, so this waits as long as the keys-up wait.
                 let keysDown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !keys.exists || keys.frame.minY >= app.frame.maxY }, object: nil)
-                XCTAssertEqual(XCTWaiter.wait(for: [keysDown], timeout: 5), .completed, "the keys did not go down")
+                XCTAssertEqual(XCTWaiter.wait(for: [keysDown], timeout: 10), .completed, "the keys did not go down")
                 // The bar the keys leave while the note holds its caret keeps the sheet short. Launched on its side, every iPad then has room under the button. Turned,
                 // an iPad mini's sheet starts lower and the caption can stay in the list at the largest size.
                 if !turned { XCTAssertTrue(captionInList.waitForNonExistence(timeout: 5), "at \(size) with the keys down the caption did not go back under the button") }
