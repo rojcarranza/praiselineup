@@ -17,6 +17,18 @@ final class JubalIdentityTests: XCTestCase {
         XCTAssertEqual(Bundle.main.bundleURL.lastPathComponent, "Jubal.app")
     }
 
+    /// Intent (PLS-213): the app talks to the Jubal test server, and the entitlements' applinks entry names that same
+    /// host, so invite links open the app. The test reads the entitlements file from the source tree.
+    func testTheTestServerIsJubalStagingAndTheApplinksEntryMatchesIt() throws {
+        XCTAssertEqual(ServerConfig.testServer.absoluteString, "https://jubal-staging-787719535233.europe-west4.run.app")
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Jubal.entitlements")
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+        let domains = try XCTUnwrap(plist["com.apple.developer.associated-domains"] as? [String])
+        XCTAssertTrue(domains.contains("applinks:" + (ServerConfig.testServer.host ?? "")), "domains: \(domains)")
+        XCTAssertFalse(domains.contains { $0.contains("pe-staging") })
+    }
+
     func testTheSharedIdsAreJubalIds() {
         XCTAssertEqual(ThisSundaySnapshot.groupID, "group.com.rojcarranza.jubal")
         XCTAssertEqual(PlusProduct.id, "com.rojcarranza.jubal.plus")
