@@ -1,0 +1,35 @@
+/* Jubal component stylesheet. The page's tokens.css declares every colour, spacing, radius, shadow and chart token and the font families; this sheet adds only what tokens.json has no place for: the iOS text styles as font shorthands, tracking, motion and the composite aliases the components read. */
+:root{
+--font-chord:var(--font-sans);
+/* Display: Newsreader Medium. The wordmark is the same face outlined in assets/Logos. */
+--type-display-xl:500 46px/1 var(--font-display);
+--type-display-l:500 34px/1.05 var(--font-display);
+--type-display-m:500 28px/1.1 var(--font-display);
+--type-display-s:500 22px/1.15 var(--font-display);
+--display-stretch:100%;
+--tracking-display:-.01em;
+/* iOS text styles: Figtree at Dynamic Type sizes */
+--type-title1:700 28px/34px var(--font-sans);
+--type-title2:700 22px/28px var(--font-sans);
+--type-title3:600 20px/25px var(--font-sans);
+--type-headline:600 17px/22px var(--font-sans);
+--type-body:400 17px/22px var(--font-sans);
+--type-callout:400 16px/21px var(--font-sans);
+--type-subhead:400 15px/20px var(--font-sans);
+--type-footnote:400 13px/18px var(--font-sans);
+--type-caption:400 12px/16px var(--font-sans);
+--type-caption2:500 11px/13px var(--font-sans);
+--type-overline:600 12px/16px var(--font-sans);
+--tracking-overline:.06em;
+--type-mono:500 13px/18px var(--font-mono);
+/* Motion: calm. ease-out for most transitions; the spring only for the ready check and the switch thumb. */
+--ease-out:cubic-bezier(.2,.8,.2,1);
+--ease-in-out:cubic-bezier(.65,0,.35,1);
+--ease-spring:cubic-bezier(.34,1.4,.64,1);
+--dur-fast:120ms;--dur-base:220ms;--dur-slow:360ms;
+--press-scale:.97;
+--blur-glass:saturate(180%) blur(20px);
+}
+html,body{margin:0}
+body{font:var(--type-body);color:var(--text-primary);background:var(--bg-app);-webkit-font-smoothing:antialiased}
+a{color:var(--text-link);text-decoration:none}

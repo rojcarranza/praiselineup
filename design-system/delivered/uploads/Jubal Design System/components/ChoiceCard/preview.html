@@ -1,0 +1,44 @@
+<!-- @dsCard group="Groups" height=220 subtitle="How will you play? Four choices" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ChoiceCard — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  const [s, setS] = React.useState('band');
+  return h("div", {
+    className: "col",
+    style: {
+      maxWidth: 460
+    }
+  }, h(J.ChoiceCard, {
+    icon: "user",
+    title: "Just me",
+    subtitle: "Your own songs, practice and stage mode. No account needed.",
+    selected: s === 'me',
+    onClick: () => setS('me'),
+    accessory: "radio"
+  }), h(J.ChoiceCard, {
+    icon: "music-2",
+    title: "With my band",
+    subtitle: "Shared songs, setlists, gigs and rehearsals.",
+    selected: s === 'band',
+    onClick: () => setS('band'),
+    accessory: "radio"
+  }), h(J.ChoiceCard, {
+    icon: "church",
+    title: "With my church team",
+    subtitle: "Sunday setlists, the rota and the team feed.",
+    selected: s === 'church',
+    onClick: () => setS('church'),
+    accessory: "radio"
+  }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

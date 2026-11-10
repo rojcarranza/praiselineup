@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, SegmentedControl, Card, BeatLights, Stepper, Button, IconButton, Icon, TempoPanel } = window.PraiseEverywhereDesignSystem_881344;
+const { NavBar, SegmentedControl, Card, BeatLights, Stepper, Button, IconButton, Icon, TempoPanel } = window.JubalDesignSystem_3c8864;
 function Metronome() {
   const PE = window.PE;
   const [mode, setMode] = React.useState('Lineup');
@@ -43,7 +43,7 @@ function Tuner() {
   const inTune = Math.abs(c) < 4;
   return (
     <Card padding={24} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <div style={{ font: '800 96px/1 var(--font-display)', color: inTune ? 'var(--accent)' : 'var(--text-primary)' }}>A</div>
+      <div style={{ font: '700 96px/1 var(--font-sans)', color: inTune ? 'var(--accent)' : 'var(--text-primary)' }}>A</div>
       <div style={{ position: 'relative', width: '100%', height: 54 }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 26, height: 2, background: 'var(--border-strong)' }} />
         {[-40, -20, 0, 20, 40].map(t => <div key={t} style={{ position: 'absolute', left: (50 + t * 1.2) + '%', top: t ? 18 : 12, width: 2, height: t ? 18 : 30, background: t ? 'var(--border-strong)' : 'var(--accent)' }} />)}

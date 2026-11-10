@@ -1,7 +1,7 @@
 (() => {
-const { Button, TextField, Icon, ChoiceCard, Card, SegmentedControl } = window.PraiseEverywhereDesignSystem_881344;
+const { Button, TextField, Icon, ChoiceCard, Card, SegmentedControl } = window.JubalDesignSystem_3c8864;
 const pageS = { height: '100%', overflow: 'auto', display: 'flex', flexDirection: 'column', padding: '64px 20px 40px', gap: 14, background: 'var(--bg-app)', boxSizing: 'border-box' };
-const h1S = { margin: '4px 0 0', font: 'var(--type-display-l)', fontStretch: 'var(--display-stretch)', letterSpacing: 'var(--tracking-display)' };
+const h1S = { margin: '4px 0 0', font: 'var(--type-display-l)', letterSpacing: 'var(--tracking-display)' };
 const pS = { margin: 0, font: 'var(--type-callout)', color: 'var(--text-secondary)', textWrap: 'pretty' };
 const apple = (label, onClick) => <button onClick={onClick} style={{ height: 54, borderRadius: 999, border: 0, background: '#000', color: '#fff', font: '600 17px/1 var(--font-sans)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icon name="apple" size={18} />{label}</button>;
 const age = <label style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--type-subhead)' }}><input type="checkbox" defaultChecked style={{ accentColor: 'var(--accent)', width: 22, height: 22 }} />I am 16 or older</label>;
@@ -80,15 +80,15 @@ function WelcomeScreen({ done, initial }) {
   );
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '112px 28px 36px', background: 'var(--green-950)', color: '#EEF1EA', boxSizing: 'border-box' }}>
-      <img src="../../assets/logo-reversed.svg" alt="Play Skillfully" style={{ width: 210, alignSelf: 'flex-start', marginLeft: -4 }} />
-      <h1 style={{ margin: '34px 0 0', font: '800 46px/1 var(--font-display)', fontStretch: '88%', letterSpacing: '-.025em', color: 'var(--sprout-400)' }}>Your songs, in your key, ready to play.</h1>
+      <img src="../../assets/logos/jubal-lockup-reversed.svg" alt="Jubal" style={{ width: 210, alignSelf: 'flex-start', marginLeft: -4 }} />
+      <p style={{ margin: '10px 0 0', font: 'var(--type-tagline)', color: '#C9D6CB' }}>Play skillfully.</p>
+      <h1 style={{ margin: '34px 0 0', font: 'var(--type-display-xl)', letterSpacing: 'var(--tracking-display)', color: 'var(--sprout-400)' }}>Your songs, in your key, ready to play.</h1>
       <p style={{ margin: '16px 0 0', font: '500 17px/1.4 var(--font-sans)', color: '#C9D6CB' }}>Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.</p>
       <div style={{ flex: 1 }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <button onClick={() => setStep('choose')} style={{ height: 56, borderRadius: 999, border: 0, background: 'var(--sprout-400)', color: 'var(--green-950)', font: '700 17px/1 var(--font-sans)', cursor: 'pointer' }}>Get started</button>
         <button onClick={() => setStep('join')} style={{ height: 48, border: 0, background: 'none', color: 'var(--sprout-300)', font: '600 16px/1 var(--font-sans)', cursor: 'pointer' }}>I have an invite code</button>
       </div>
-      <p style={{ margin: '10px 0 0', textAlign: 'center', font: 'italic 400 14px/1.3 var(--font-serif)', color: '#A3ADA5' }}>"Play skillfully, and shout for joy." Psalm 33:3</p>
     </div>
   );
 }

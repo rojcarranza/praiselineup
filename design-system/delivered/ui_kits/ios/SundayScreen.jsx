@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Badge, Icon } = window.PraiseEverywhereDesignSystem_881344;
+const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Badge, Icon } = window.JubalDesignSystem_3c8864;
 function SundayScreen({ go, ready, offline, announce, myRoles, nextMine, leader, me, back }) {
   const songs = window.PE.songs;
   const mine = songs.filter(s => ready[s.id]).length;

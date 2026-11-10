@@ -1,9 +1,9 @@
 :root{
 --space-0:0;--space-1:2px;--space-2:4px;--space-3:6px;--space-4:8px;--space-5:12px;--space-6:16px;--space-7:20px;--space-8:24px;--space-9:32px;--space-10:40px;--space-11:48px;--space-12:64px;
---screen-margin:16px;         /* iPhone content inset */
+--screen-margin:16px;
 --screen-margin-ipad:24px;
---hit-min:44px;               /* min touch target */
---hit-stage:64px;             /* stage-mode controls */
+--hit-min:44px;
+--hit-stage:64px;
 --row-height:52px;
 --tabbar-height:84px;
 --navbar-height:44px;
@@ -20,18 +20,11 @@
 --shadow-accent:0 8px 22px -8px rgba(38,113,59,.55);
 
 --blur-glass:saturate(180%) blur(20px); /* @kind other */
-
-
 --ease-out:cubic-bezier(.2,.8,.2,1); /* @kind other */
-
 --ease-in-out:cubic-bezier(.65,0,.35,1); /* @kind other */
-
 --ease-spring:cubic-bezier(.34,1.4,.64,1); /* @kind other */
-
 --dur-fast:120ms; /* @kind other */
 --dur-base:220ms; /* @kind other */
 --dur-slow:360ms; /* @kind other */
-
 --press-scale:.97; /* @kind other */
-
 }

@@ -1,8 +1,8 @@
-/* @ds-bundle: {"format":4,"namespace":"PraiseEverywhereDesignSystem_881344","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"2e17a739d4ac","components/core/IconButton.jsx":"d2f172d5e402","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"3f691ced2d65","components/groups/DateRow.jsx":"b922c6ddfb33","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"5281e07ed88f","components/groups/SetHeader.jsx":"f3f3609732a3","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"764e54517950","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"5c467ad7ffbd","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/GroupsScreen.jsx":"67bd97ebf400","ui_kits/ios/HomeScreens.jsx":"eec110867846","ui_kits/ios/IPadApp.jsx":"347fda1c98cd","ui_kits/ios/LibraryScreen.jsx":"ab2a7eb3166d","ui_kits/ios/MergeScreen.jsx":"d96c7c32adc1","ui_kits/ios/ScheduleView.jsx":"a192c9aac514","ui_kits/ios/SettingsScreen.jsx":"5bf75695a8f6","ui_kits/ios/SongScreen.jsx":"af5ffe86a5bc","ui_kits/ios/StageScreen.jsx":"4ad6cc8f34c5","ui_kits/ios/SundayScreen.jsx":"8f6e714f25ed","ui_kits/ios/TeamScreen.jsx":"44193946cf10","ui_kits/ios/ToolsScreen.jsx":"2184fe0a7717","ui_kits/ios/WelcomeScreen.jsx":"f0140104bd22","ui_kits/ios/data.js":"bdc9710c3360","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
+/* @ds-bundle: {"format":4,"namespace":"JubalDesignSystem_3c8864","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"fa27eba93a51","components/core/IconButton.jsx":"d2f172d5e402","components/core/iconData.js":"ba6cdbce378a","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"88055ee19ba2","components/groups/DateRow.jsx":"6055a3be4050","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"a3448298e19e","components/groups/SetHeader.jsx":"cf233466d2d6","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"735aacbbc0af","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"ba8474e9bfd9","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/GroupsScreen.jsx":"60395d5be551","ui_kits/ios/HomeScreens.jsx":"0150cc18220d","ui_kits/ios/IPadApp.jsx":"fc5f996963fd","ui_kits/ios/LibraryScreen.jsx":"3e476a298a1f","ui_kits/ios/MergeScreen.jsx":"616cd2d0ee25","ui_kits/ios/ScheduleView.jsx":"775590ad92da","ui_kits/ios/SettingsScreen.jsx":"521e133761d5","ui_kits/ios/SongScreen.jsx":"57078bf37039","ui_kits/ios/StageScreen.jsx":"9edad82124fe","ui_kits/ios/SundayScreen.jsx":"c5ffebbd9577","ui_kits/ios/TeamScreen.jsx":"2b3a2ece1ad1","ui_kits/ios/ToolsScreen.jsx":"4eb0fcbd3cb2","ui_kits/ios/WelcomeScreen.jsx":"ec7683b9c9f7","ui_kits/ios/data.js":"e57cfd247da7","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"iconData","sourcePath":"components/core/iconData.js"},{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
 
 (() => {
 
-const __ds_ns = (window.PraiseEverywhereDesignSystem_881344 = window.PraiseEverywhereDesignSystem_881344 || {});
+const __ds_ns = (window.JubalDesignSystem_3c8864 = window.JubalDesignSystem_3c8864 || {});
 
 const __ds_scope = {};
 
@@ -55,28 +55,321 @@ function Card({
 Object.assign(__ds_scope, { Card });
 })(); } catch (e) { __ds_ns.__errors.push({ path: "components/core/Card.jsx", error: String((e && e.message) || e) }); }
 
+// components/core/iconData.js
+try { (() => {
+// Generated from assets/icons/*.svg (Lucide 0.460.0, ISC; metronome from Tabler Icons, MIT), metadata stripped. Do not edit by hand.
+const iconData = {
+  "a-arrow-down": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M3.5 13h6\"></path><path d=\"m2 16 4.5-9 4.5 9\"></path><path d=\"M18 7v9\"></path><path d=\"m14 12 4 4 4-4\"></path>"
+  },
+  "a-arrow-up": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M3.5 13h6\"></path><path d=\"m2 16 4.5-9 4.5 9\"></path><path d=\"M18 16V7\"></path><path d=\"m14 11 4-4 4 4\"></path>"
+  },
+  "apple": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z\"></path><path d=\"M10 2c1 .5 2 2 2 5\"></path>"
+  },
+  "arrow-down-to-line": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 17V3\"></path><path d=\"m6 11 6 6 6-6\"></path><path d=\"M19 21H5\"></path>"
+  },
+  "audio-lines": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M2 10v3\"></path><path d=\"M6 6v11\"></path><path d=\"M10 3v18\"></path><path d=\"M14 8v7\"></path><path d=\"M18 5v13\"></path><path d=\"M22 10v3\"></path>"
+  },
+  "battery-full": {
+    "vb": "0 0 24 24",
+    "body": "<rect width=\"16\" height=\"10\" x=\"2\" y=\"7\" rx=\"2\" ry=\"2\"></rect><line x1=\"22\" x2=\"22\" y1=\"11\" y2=\"13\"></line><line x1=\"6\" x2=\"6\" y1=\"11\" y2=\"13\"></line><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"13\"></line><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"13\"></line>"
+  },
+  "bell": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"></path><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"></path>"
+  },
+  "book-open": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 7v14\"></path><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"></path>"
+  },
+  "calendar-check": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path><path d=\"m9 16 2 2 4-4\"></path>"
+  },
+  "calendar-x": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path><path d=\"m14 14-4 4\"></path><path d=\"m10 14 4 4\"></path>"
+  },
+  "calendar": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path>"
+  },
+  "check": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M20 6 9 17l-5-5\"></path>"
+  },
+  "chevron-down": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m6 9 6 6 6-6\"></path>"
+  },
+  "chevron-left": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m15 18-6-6 6-6\"></path>"
+  },
+  "chevron-right": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m9 18 6-6-6-6\"></path>"
+  },
+  "chevron-up": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m18 15-6-6-6 6\"></path>"
+  },
+  "church": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M10 9h4\"></path><path d=\"M12 7v5\"></path><path d=\"M14 22v-4a2 2 0 0 0-4 0v4\"></path><path d=\"M18 22V5.618a1 1 0 0 0-.553-.894l-4.553-2.277a2 2 0 0 0-1.788 0L6.553 4.724A1 1 0 0 0 6 5.618V22\"></path><path d=\"m18 7 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.618a1 1 0 0 1 .553-.894L6 7\"></path>"
+  },
+  "circle-alert": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"></line><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"></line>"
+  },
+  "circle-check": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>"
+  },
+  "circle-x": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m15 9-6 6\"></path><path d=\"m9 9 6 6\"></path>"
+  },
+  "circle": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>"
+  },
+  "clipboard-paste": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z\"></path><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10\"></path><path d=\"m17 10 4 4-4 4\"></path>"
+  },
+  "clock": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><polyline points=\"12 6 12 12 16 14\"></polyline>"
+  },
+  "cloud-off": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m2 2 20 20\"></path><path d=\"M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193\"></path><path d=\"M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07\"></path>"
+  },
+  "dot": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12.1\" cy=\"12.1\" r=\"1\"></circle>"
+  },
+  "drum": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m2 2 8 8\"></path><path d=\"m22 2-8 8\"></path><ellipse cx=\"12\" cy=\"9\" rx=\"10\" ry=\"5\"></ellipse><path d=\"M7 13.4v7.9\"></path><path d=\"M12 14v8\"></path><path d=\"M17 13.4v7.9\"></path><path d=\"M2 9v8a10 5 0 0 0 20 0V9\"></path>"
+  },
+  "ellipsis": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"1\"></circle><circle cx=\"19\" cy=\"12\" r=\"1\"></circle><circle cx=\"5\" cy=\"12\" r=\"1\"></circle>"
+  },
+  "file-down": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M12 18v-6\"></path><path d=\"m9 15 3 3 3-3\"></path>"
+  },
+  "flag": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"></path><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"></line>"
+  },
+  "guitar": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m11.9 12.1 4.514-4.514\"></path><path d=\"M20.1 2.3a1 1 0 0 0-1.4 0l-1.114 1.114A2 2 0 0 0 17 4.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 17.828 7h1.344a2 2 0 0 0 1.414-.586L21.7 5.3a1 1 0 0 0 0-1.4z\"></path><path d=\"m6 16 2 2\"></path><path d=\"M8.2 9.9C8.7 8.8 9.8 8 11 8c2.8 0 5 2.2 5 5 0 1.2-.8 2.3-1.9 2.8l-.9.4A2 2 0 0 0 12 18a4 4 0 0 1-4 4c-3.3 0-6-2.7-6-6a4 4 0 0 1 4-4 2 2 0 0 0 1.8-1.2z\"></path><circle cx=\"11.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"></circle>"
+  },
+  "hand-heart": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"></path><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\"></path><path d=\"m2 15 6 6\"></path><path d=\"M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z\"></path>"
+  },
+  "info": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\"></path>"
+  },
+  "layers": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"></path><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"></path><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"></path>"
+  },
+  "library-big": {
+    "vb": "0 0 24 24",
+    "body": "<rect width=\"8\" height=\"18\" x=\"3\" y=\"3\" rx=\"1\"></rect><path d=\"M7 3v18\"></path><path d=\"M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z\"></path>"
+  },
+  "list-music": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M21 15V6\"></path><path d=\"M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z\"></path><path d=\"M12 12H3\"></path><path d=\"M16 6H3\"></path><path d=\"M12 18H3\"></path>"
+  },
+  "lock": {
+    "vb": "0 0 24 24",
+    "body": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"></rect><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"></path>"
+  },
+  "maximize-2": {
+    "vb": "0 0 24 24",
+    "body": "<polyline points=\"15 3 21 3 21 9\"></polyline><polyline points=\"9 21 3 21 3 15\"></polyline><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>"
+  },
+  "megaphone": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m3 11 18-5v12L3 14v-3z\"></path><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"></path>"
+  },
+  "metronome": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M14.153 8.188l-.72 -3.236a2.493 2.493 0 0 0 -4.867 0l-3.025 13.614a2 2 0 0 0 1.952 2.434h7.014a2 2 0 0 0 1.952 -2.434l-.524 -2.357m-4.935 1.791l9 -13\"></path><path d=\"M20 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"></path>"
+  },
+  "mic-vocal": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"></path><path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5\"></path><circle cx=\"16\" cy=\"7\" r=\"5\"></circle>"
+  },
+  "minimize-2": {
+    "vb": "0 0 24 24",
+    "body": "<polyline points=\"4 14 10 14 10 20\"></polyline><polyline points=\"20 10 14 10 14 4\"></polyline><line x1=\"14\" x2=\"21\" y1=\"10\" y2=\"3\"></line><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"></line>"
+  },
+  "minus": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M5 12h14\"></path>"
+  },
+  "moon-star": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9\"></path><path d=\"M20 3v4\"></path><path d=\"M22 5h-4\"></path>"
+  },
+  "moon": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path>"
+  },
+  "music-2": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"8\" cy=\"18\" r=\"4\"></circle><path d=\"M12 18V2l7 4\"></path>"
+  },
+  "music": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M9 18V5l12-2v13\"></path><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><circle cx=\"18\" cy=\"16\" r=\"3\"></circle>"
+  },
+  "pause": {
+    "vb": "0 0 24 24",
+    "body": "<rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"></rect><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"></rect>"
+  },
+  "pencil-line": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 20h9\"></path><path d=\"M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z\"></path><path d=\"m15 5 3 3\"></path>"
+  },
+  "pencil": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>"
+  },
+  "piano": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M18.5 8c-1.4 0-2.6-.8-3.2-2A6.87 6.87 0 0 0 2 9v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-8.5C22 9.6 20.4 8 18.5 8\"></path><path d=\"M2 14h20\"></path><path d=\"M6 14v4\"></path><path d=\"M10 14v4\"></path><path d=\"M14 14v4\"></path><path d=\"M18 14v4\"></path>"
+  },
+  "pin": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 17v5\"></path><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"></path>"
+  },
+  "play": {
+    "vb": "0 0 24 24",
+    "body": "<polygon points=\"6 3 20 12 6 21 6 3\"></polygon>"
+  },
+  "plus": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>"
+  },
+  "presentation": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M2 3h20\"></path><path d=\"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3\"></path><path d=\"m7 21 5-5 5 5\"></path>"
+  },
+  "repeat-2": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"m2 9 3-3 3 3\"></path><path d=\"M13 18H7a2 2 0 0 1-2-2V6\"></path><path d=\"m22 15-3 3-3-3\"></path><path d=\"M11 6h6a2 2 0 0 1 2 2v10\"></path>"
+  },
+  "rotate-ccw": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>"
+  },
+  "scroll-text": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M15 12h-5\"></path><path d=\"M15 8h-5\"></path><path d=\"M19 17V5a2 2 0 0 0-2-2H4\"></path><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\"></path>"
+  },
+  "search": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"11\" cy=\"11\" r=\"8\"></circle><path d=\"m21 21-4.3-4.3\"></path>"
+  },
+  "settings": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>"
+  },
+  "share": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"></path><polyline points=\"16 6 12 2 8 6\"></polyline><line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"15\"></line>"
+  },
+  "skip-back": {
+    "vb": "0 0 24 24",
+    "body": "<polygon points=\"19 20 9 12 19 4 19 20\"></polygon><line x1=\"5\" x2=\"5\" y1=\"19\" y2=\"5\"></line>"
+  },
+  "skip-forward": {
+    "vb": "0 0 24 24",
+    "body": "<polygon points=\"5 4 15 12 5 20 5 4\"></polygon><line x1=\"19\" x2=\"19\" y1=\"5\" y2=\"19\"></line>"
+  },
+  "sparkles": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path><path d=\"M20 3v4\"></path><path d=\"M22 5h-4\"></path><path d=\"M4 17v2\"></path><path d=\"M5 18H3\"></path>"
+  },
+  "square-pen": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"></path><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"></path>"
+  },
+  "square": {
+    "vb": "0 0 24 24",
+    "body": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect>"
+  },
+  "sticky-note": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z\"></path><path d=\"M15 3v4a2 2 0 0 0 2 2h4\"></path>"
+  },
+  "sun": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path>"
+  },
+  "ticket": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"></path><path d=\"M13 5v2\"></path><path d=\"M13 17v2\"></path><path d=\"M13 11v2\"></path>"
+  },
+  "type": {
+    "vb": "0 0 24 24",
+    "body": "<polyline points=\"4 7 4 4 20 4 20 7\"></polyline><line x1=\"9\" x2=\"15\" y1=\"20\" y2=\"20\"></line><line x1=\"12\" x2=\"12\" y1=\"4\" y2=\"20\"></line>"
+  },
+  "undo-2": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M9 14 4 9l5-5\"></path><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"></path>"
+  },
+  "user-round-x": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M2 21a8 8 0 0 1 11.873-7\"></path><circle cx=\"10\" cy=\"8\" r=\"5\"></circle><path d=\"m17 17 5 5\"></path><path d=\"m22 17-5 5\"></path>"
+  },
+  "user": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"></path><circle cx=\"12\" cy=\"7\" r=\"4\"></circle>"
+  },
+  "users-round": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M18 21a8 8 0 0 0-16 0\"></path><circle cx=\"10\" cy=\"8\" r=\"5\"></circle><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"></path>"
+  },
+  "users": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"></path><circle cx=\"9\" cy=\"7\" r=\"4\"></circle><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"></path><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"></path>"
+  },
+  "wifi": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M12 20h.01\"></path><path d=\"M2 8.82a15 15 0 0 1 20 0\"></path><path d=\"M5 12.859a10 10 0 0 1 14 0\"></path><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"></path>"
+  },
+  "x": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>"
+  }
+};
+Object.assign(__ds_scope, { iconData });
+})(); } catch (e) { __ds_ns.__errors.push({ path: "components/core/iconData.js", error: String((e && e.message) || e) }); }
+
 // components/core/Icon.jsx
 try { (() => {
-const LUCIDE = 'https://unpkg.com/lucide-static@0.460.0/icons/';
-// Glyphs Lucide lacks, sourced from Tabler Icons (MIT, same 2px outline style)
-const TABLER = {
-  metronome: 'https://unpkg.com/@tabler/icons@3.19.0/icons/outline/metronome.svg'
-};
-const cache = {};
-function load(name) {
-  if (!cache[name]) {
-    cache[name] = fetch(TABLER[name] || LUCIDE + name + '.svg').then(r => r.ok ? r.text() : '').then(t => {
-      const m = t.match(/<svg[^>]*>([\s\S]*?)<\/svg>/);
-      if (!m) return '';
-      const vb = (t.match(/viewBox="([^"]+)"/) || [])[1] || '0 0 24 24';
-      return {
-        vb,
-        body: m[1].replace(/<path stroke="none"[^>]*\/>/g, '')
-      };
-    }).catch(() => '');
-  }
-  return cache[name];
-}
+// The 77 icons of the Jubal export (assets/icons/), inlined so no network is needed. SF Symbols stand-ins: Lucide + the Tabler metronome.
 function Icon({
   name,
   size = 20,
@@ -84,14 +377,7 @@ function Icon({
   label,
   style
 }) {
-  const [svg, setSvg] = React.useState(null);
-  React.useEffect(() => {
-    let on = true;
-    load(name).then(v => on && setSvg(v || null));
-    return () => {
-      on = false;
-    };
-  }, [name]);
+  const svg = __ds_scope.iconData[name];
   return /*#__PURE__*/React.createElement("svg", {
     role: label ? 'img' : undefined,
     "aria-label": label,
@@ -1096,8 +1382,7 @@ function ChoiceCard({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      font: '700 19px/1.2 var(--font-display)',
-      fontStretch: 'var(--display-stretch)',
+      font: '700 19px/1.2 var(--font-sans)',
       letterSpacing: '-.01em'
     }
   }, title), subtitle && /*#__PURE__*/React.createElement("span", {
@@ -1347,8 +1632,7 @@ function DateRow({
     }
   }, weekday), /*#__PURE__*/React.createElement("span", {
     style: {
-      font: '800 20px/1.05 var(--font-display)',
-      fontStretch: 'var(--display-stretch)'
+      font: '700 20px/1.05 var(--font-sans)'
     }
   }, day)), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -1443,8 +1727,7 @@ function SetHeader({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      font: '800 17px/22px var(--font-display)',
-      fontStretch: 'var(--display-stretch)',
+      font: '700 17px/22px var(--font-sans)',
       color: 'var(--text-primary)'
     }
   }, set != null ? 'Set ' + set : 'Setlist'), /*#__PURE__*/React.createElement("span", {
@@ -2496,7 +2779,7 @@ function TempoPanel({
     }
   }, title && /*#__PURE__*/React.createElement("div", {
     style: {
-      font: (lg ? '800 24px/1.15 ' : '700 18px/1.2 ') + 'var(--font-display)',
+      font: (lg ? '800 24px/1.15 ' : '700 18px/1.2 ') + 'var(--font-sans)',
       color: 'var(--text-primary)',
       whiteSpace: 'nowrap',
       overflow: 'hidden',
@@ -2928,7 +3211,7 @@ function PlusSheet({
   return /*#__PURE__*/React.createElement(__ds_scope.Sheet, {
     open: open,
     onClose: onClose,
-    title: "Play Skillfully Plus"
+    title: "Jubal Plus"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -2969,8 +3252,7 @@ function PlusSheet({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      font: '800 26px/1 var(--font-display)',
-      fontStretch: 'var(--display-stretch)',
+      font: '700 26px/1 var(--font-sans)',
       color: 'var(--text-primary)'
     }
   }, "$14.99"), /*#__PURE__*/React.createElement("span", {
@@ -3096,7 +3378,7 @@ try { (() => {
 (() => {
   const {
     TabBar
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   const tabsFor = M => [{
     id: 'sunday',
     label: M.tab,
@@ -3404,7 +3686,7 @@ try { (() => {
     IconButton,
     DateRow,
     LeaveSheet
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function BandScreen({
     back,
     onLeft,
@@ -3571,7 +3853,7 @@ try { (() => {
     FreeSongsMeter,
     PlusSheet,
     GroupTag
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   const avatar = go => /*#__PURE__*/React.createElement("button", {
     onClick: () => go('settings'),
     style: {
@@ -3691,8 +3973,7 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        font: '800 19px/1.2 var(--font-display)',
-        fontStretch: 'var(--display-stretch)',
+        font: '700 19px/1.2 var(--font-sans)',
         color: 'var(--accent-soft-text)'
       }
     }, "Play with others"), /*#__PURE__*/React.createElement("span", {
@@ -3905,7 +4186,7 @@ try { (() => {
   const {
     Icon,
     Avatar
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function IPadDevice({
     children,
     dark
@@ -4025,8 +4306,17 @@ try { (() => {
         borderRight: '0.5px solid var(--separator)'
       }
     }, /*#__PURE__*/React.createElement("img", {
-      src: dark ? '../../assets/logo-reversed.svg' : '../../assets/logo.svg',
-      alt: "Play Skillfully",
+      className: "jb-lockup-light",
+      src: "../../assets/logos/jubal-lockup.svg",
+      alt: "Jubal",
+      style: {
+        width: 150,
+        margin: '0 0 18px 10px'
+      }
+    }), /*#__PURE__*/React.createElement("img", {
+      className: "jb-lockup-dark",
+      src: "../../assets/logos/jubal-lockup-reversed.svg",
+      alt: "Jubal",
       style: {
         width: 150,
         margin: '0 0 18px 10px'
@@ -4266,7 +4556,7 @@ try { (() => {
     GroupTag,
     FreeSongsMeter,
     Icon
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   const KIND = {
     mine: 'Mine',
     band: 'The Wanderers',
@@ -4444,7 +4734,7 @@ try { (() => {
     Icon,
     IconButton,
     Card
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   const chipStyle = {
     height: 32,
     padding: '0 12px 0 8px',
@@ -4820,7 +5110,7 @@ try { (() => {
     Button,
     Icon,
     Sheet
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function RoleRow({
     role,
     person,
@@ -5097,7 +5387,7 @@ try { (() => {
     Switch,
     SegmentedControl,
     PlusSheet
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function SettingsScreen({
     back,
     theme,
@@ -5142,7 +5432,7 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(ListRow, {
       icon: "sparkles",
       iconBg: "var(--shout-500)",
-      title: "Play Skillfully Plus",
+      title: "Jubal Plus",
       detail: "8 of 30 songs",
       accessory: "chevron",
       onClick: () => setPlusOpen(true)
@@ -5258,7 +5548,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     ListRow,
     Card,
     Icon
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function DockButton({
     label,
     value,
@@ -5730,7 +6020,7 @@ try { (() => {
     Icon,
     TempoPanel,
     SetHeader
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function StageScreen({
     exit,
     wide
@@ -5851,7 +6141,7 @@ try { (() => {
       of: songs.length
     }), /*#__PURE__*/React.createElement("div", {
       style: {
-        font: '800 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)',
+        font: '500 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)',
         marginTop: 6
       }
     }, s.title)), /*#__PURE__*/React.createElement("div", {
@@ -6048,7 +6338,7 @@ try { (() => {
     ProgressRing,
     Badge,
     Icon
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function SundayScreen({
     go,
     ready,
@@ -6271,7 +6561,7 @@ try { (() => {
     Switch,
     Button,
     LeaveSheet
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function TeamScreen({
     initial,
     schedule,
@@ -6345,7 +6635,15 @@ try { (() => {
       verse: "\u201CBehold, I am making all things new.\u201D Revelation 21:5",
       body: "A thought for this week as we learn Be Thou My Vision together.",
       onMenu: () => {}
-    })), t === 'Schedule' && /*#__PURE__*/React.createElement(ScheduleView, {
+    }), window.PE.modeName === 'Church' && /*#__PURE__*/React.createElement("p", {
+      style: {
+        margin: '8px 16px 0',
+        textAlign: 'center',
+        font: 'var(--type-scripture)',
+        fontSize: 16,
+        color: 'var(--text-secondary)'
+      }
+    }, "\u201CSing to him a new song; play skillfully, and shout for joy.\u201D Psalm 33:3")), t === 'Schedule' && /*#__PURE__*/React.createElement(ScheduleView, {
       schedule: schedule,
       setSchedule: setSchedule,
       me: me,
@@ -6428,7 +6726,7 @@ try { (() => {
     IconButton,
     Icon,
     TempoPanel
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   function Metronome() {
     const PE = window.PE;
     const [mode, setMode] = React.useState('Lineup');
@@ -6581,7 +6879,7 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        font: '800 96px/1 var(--font-display)',
+        font: '700 96px/1 var(--font-sans)',
         color: inTune ? 'var(--accent)' : 'var(--text-primary)'
       }
     }, "A"), /*#__PURE__*/React.createElement("div", {
@@ -6772,7 +7070,7 @@ try { (() => {
     ChoiceCard,
     Card,
     SegmentedControl
-  } = window.PraiseEverywhereDesignSystem_881344;
+  } = window.JubalDesignSystem_3c8864;
   const pageS = {
     height: '100%',
     overflow: 'auto',
@@ -6786,7 +7084,6 @@ try { (() => {
   const h1S = {
     margin: '4px 0 0',
     font: 'var(--type-display-l)',
-    fontStretch: 'var(--display-stretch)',
     letterSpacing: 'var(--tracking-display)'
   };
   const pS = {
@@ -7069,19 +7366,24 @@ try { (() => {
         boxSizing: 'border-box'
       }
     }, /*#__PURE__*/React.createElement("img", {
-      src: "../../assets/logo-reversed.svg",
-      alt: "Play Skillfully",
+      src: "../../assets/logos/jubal-lockup-reversed.svg",
+      alt: "Jubal",
       style: {
         width: 210,
         alignSelf: 'flex-start',
         marginLeft: -4
       }
-    }), /*#__PURE__*/React.createElement("h1", {
+    }), /*#__PURE__*/React.createElement("p", {
+      style: {
+        margin: '10px 0 0',
+        font: 'var(--type-tagline)',
+        color: '#C9D6CB'
+      }
+    }, "Play skillfully."), /*#__PURE__*/React.createElement("h1", {
       style: {
         margin: '34px 0 0',
-        font: '800 46px/1 var(--font-display)',
-        fontStretch: '88%',
-        letterSpacing: '-.025em',
+        font: 'var(--type-display-xl)',
+        letterSpacing: 'var(--tracking-display)',
         color: 'var(--sprout-400)'
       }
     }, "Your songs, in your key, ready to play."), /*#__PURE__*/React.createElement("p", {
@@ -7121,14 +7423,7 @@ try { (() => {
         font: '600 16px/1 var(--font-sans)',
         cursor: 'pointer'
       }
-    }, "I have an invite code")), /*#__PURE__*/React.createElement("p", {
-      style: {
-        margin: '10px 0 0',
-        textAlign: 'center',
-        font: 'italic 400 14px/1.3 var(--font-serif)',
-        color: '#A3ADA5'
-      }
-    }, "\"Play skillfully, and shout for joy.\" Psalm 33:3"));
+    }, "I have an invite code")));
   }
   window.WelcomeScreen = WelcomeScreen;
 })();
@@ -7696,7 +7991,7 @@ window.PE = function () {
       groups: ['band'],
       home: 'Next gig',
       tab: 'Gigs',
-      tabIcon: 'calendar-days',
+      tabIcon: 'calendar',
       tab4: 'Band',
       eyebrow: 'Friday 6 November · 20:30',
       when: 'Friday',

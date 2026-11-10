@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: Nav bar
 
-/// A custom large-title header (eyebrow, Bricolage Grotesque title, leading and trailing controls).
+/// A custom large-title header (eyebrow, Newsreader title, leading and trailing controls).
 /// Screens inside the app's NavigationStack use the system bar styled by `JBAppearance`; this is for custom chrome.
 struct JBNavBar<Leading: View, Trailing: View>: View {
     let title: String

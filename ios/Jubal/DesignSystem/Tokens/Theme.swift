@@ -76,6 +76,10 @@ enum JBColor {
     static var live: Color { token("live") }
     static var liveSoft: Color { token("live-soft") }
     static var liveSoftText: Color { token("live-soft-text") }
+    static var brandGreen: Color { token("brand-green") }
+    static var brandInk: Color { token("brand-ink") }
+    static var brandCream: Color { token("brand-cream") }
+    static var brandString: Color { token("brand-string") }
 
     /// Every typed alias above by its CSS name, so the parity test can check each one.
     static var allAliases: [(name: String, color: Color)] {
@@ -88,7 +92,7 @@ enum JBColor {
          ("focus-ring", focusRing), ("chord", chord), ("lyric", lyric), ("note", note), ("note-bg", noteBg),
          ("section-label", sectionLabel), ("success", success), ("warning", warning), ("danger", danger),
          ("info", info), ("ready", ready), ("overlay-scrim", overlayScrim), ("warning-soft", warningSoft),
-         ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText), ("volt", volt), ("group-church", groupChurch), ("group-church-line", groupChurchLine), ("group-band", groupBand), ("group-band-line", groupBandLine), ("group-mine", groupMine), ("group-mine-line", groupMineLine), ("surface-brand", surfaceBrand), ("text-on-brand", textOnBrand), ("accent-bright", accentBright), ("live", live), ("live-soft", liveSoft), ("live-soft-text", liveSoftText)]
+         ("warning-soft-text", warningSoftText), ("danger-soft", dangerSoft), ("danger-soft-text", dangerSoftText), ("volt", volt), ("group-church", groupChurch), ("group-church-line", groupChurchLine), ("group-band", groupBand), ("group-band-line", groupBandLine), ("group-mine", groupMine), ("group-mine-line", groupMineLine), ("surface-brand", surfaceBrand), ("text-on-brand", textOnBrand), ("accent-bright", accentBright), ("live", live), ("live-soft", liveSoft), ("live-soft-text", liveSoftText), ("brand-green", brandGreen), ("brand-ink", brandInk), ("brand-cream", brandCream), ("brand-string", brandString)]
             + GroupColor.allCases.flatMap { color in GroupColor.parts.map { part in ("look-\(color.rawValue)-\(part)", token("look-\(color.rawValue)-\(part)")) } }
     }
 }

@@ -20,7 +20,7 @@ export function TempoPanel({ title, feel, bpm = 72, teamBpm, time = '4/4', subdi
     <div style={{ display: 'flex', flexDirection: 'column', gap: lg ? 16 : 10, padding: lg ? 20 : 14, borderRadius: lg ? 28 : 24, background: 'var(--surface-raised)', boxShadow: 'var(--shadow-raised), inset 0 0 0 0.5px var(--border-subtle)', ...style }}>
       {(title || accessory) && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          {title && <div style={{ font: (lg ? '800 24px/1.15 ' : '700 18px/1.2 ') + 'var(--font-display)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>}
+          {title && <div style={{ font: (lg ? '800 24px/1.15 ' : '700 18px/1.2 ') + 'var(--font-sans)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>}
           {feel && <div style={{ font: 'var(--type-footnote)', color: 'var(--text-secondary)', marginTop: 2 }}>{feel}</div>}
         </div>
         {accessory}

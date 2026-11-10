@@ -1,0 +1,58 @@
+<!-- @dsCard group="Feed" height=330 subtitle="Announcement, prayer request, devotion and a band note" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>PostCard — preview</title>
+<style>html,body{margin:0}body{padding:16px;background:var(--bg-app);color:var(--text-primary);font:var(--type-body)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}.lbl{font:600 11px/1 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary)}.dark{background:var(--bg-app);border-radius:20px;padding:14px}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+var J = window.Jubal, h = React.createElement;
+function App() {
+  const [p, setP] = React.useState(true);
+  return h("div", {
+    style: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: 14,
+      alignItems: 'start'
+    }
+  }, h("div", {
+    className: "col"
+  }, h(J.PostCard, {
+    type: "announcement",
+    pinned: true,
+    author: "Anna Visser",
+    role: "Leader",
+    time: "1h",
+    body: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week."
+  }), h(J.PostCard, {
+    type: "note",
+    author: "Sam Mulder",
+    role: "Leader",
+    time: "2h",
+    body: "New intro for Rising Sun: four bars of guitar alone, then all in."
+  })), h("div", {
+    className: "col"
+  }, h(J.PostCard, {
+    type: "prayer",
+    author: "Esther de Vries",
+    role: "Vocals",
+    time: "3h",
+    body: "Please pray for my mum's surgery on Thursday.",
+    praying: p ? 6 : 5,
+    prayed: p,
+    onPray: () => setP(!p)
+  }), h(J.PostCard, {
+    type: "devotion",
+    author: "Daniel Bakker",
+    role: "Keys",
+    time: "Yesterday",
+    verse: "\u201CBehold, I am making all things new.\u201D Revelation 21:5",
+    body: "A thought for this week as we learn Be Thou My Vision together."
+  })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

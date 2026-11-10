@@ -26,11 +26,22 @@ final class FontsAndResourcesTests: XCTestCase {
     }
 
     func testOFLTextsShipInTheApp() throws {
-        for family in ["figtree", "newsreader", "jetbrainsmono", "bricolagegrotesque"] {
+        for family in ["figtree", "newsreader", "jetbrainsmono"] {
             let url = try XCTUnwrap(Bundle.main.url(forResource: "OFL-\(family)", withExtension: "txt"), family)
             let text = try String(contentsOf: url, encoding: .utf8)
             XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"), family)
             XCTAssertTrue(text.contains("Copyright"), family)
         }
+    }
+
+    /// Intent (captain, PLS-214 piece 2): display text and the wordmark are Newsreader Medium, as `--font-display` says, not the retired Bricolage Grotesque.
+    func testDisplayStylesUseNewsreaderMediumAndNoBricolage() {
+        for style in [JBText.wordmark, .displayXL, .displayL, .displayM, .displayS] {
+            XCTAssertEqual(style.token.family, .display, style.rawValue)
+            XCTAssertEqual(style.token.weight, 500, style.rawValue)
+            XCTAssertEqual(JBFont.faceName(family: .display, weight: style.token.weight), "Newsreader-Medium", style.rawValue)
+        }
+        XCTAssertNil(UIFont(name: "BricolageGrotesque-96ptExtraBold", size: 17))
+        XCTAssertNil(Bundle.main.url(forResource: "BricolageGrotesque-Variable", withExtension: "ttf"))
     }
 }

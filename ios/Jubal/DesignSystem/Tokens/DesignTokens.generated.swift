@@ -69,6 +69,10 @@ enum DesignTokens {
 
     /// Semantic aliases in the light theme.
     static let light: [String: JBColorValue] = [
+        "brand-green": JBColorValue(38, 113, 59, 1),
+        "brand-ink": JBColorValue(23, 69, 39, 1),
+        "brand-cream": JBColorValue(251, 251, 247, 1),
+        "brand-string": JBColorValue(200, 245, 66, 1),
         "volt": JBColorValue(200, 245, 66, 1),
         "group-church": JBColorValue(38, 113, 59, 1),
         "group-church-line": JBColorValue(134, 192, 146, 1),
@@ -154,6 +158,10 @@ enum DesignTokens {
 
     /// Semantic aliases in the dark theme (`[data-theme="dark"]`), including those it inherits.
     static let dark: [String: JBColorValue] = [
+        "brand-green": JBColorValue(38, 113, 59, 1),
+        "brand-ink": JBColorValue(23, 69, 39, 1),
+        "brand-cream": JBColorValue(251, 251, 247, 1),
+        "brand-string": JBColorValue(200, 245, 66, 1),
         "volt": JBColorValue(200, 245, 66, 1),
         "group-church": JBColorValue(200, 245, 66, 1),
         "group-church-line": JBColorValue(200, 245, 66, 0.4),
@@ -302,10 +310,11 @@ enum DesignTokens {
     ]
 
     static let types: [String: JBTypeToken] = [
-        "type-display-xl": JBTypeToken(weight: 800, size: 46, lineHeight: 46, family: .display),
-        "type-display-l": JBTypeToken(weight: 800, size: 34, lineHeight: 35.7, family: .display),
-        "type-display-m": JBTypeToken(weight: 700, size: 28, lineHeight: 30.8, family: .display),
-        "type-display-s": JBTypeToken(weight: 700, size: 22, lineHeight: 25.3, family: .display),
+        "type-wordmark": JBTypeToken(weight: 500, size: 64, lineHeight: 64, family: .display),
+        "type-display-xl": JBTypeToken(weight: 500, size: 46, lineHeight: 46, family: .display),
+        "type-display-l": JBTypeToken(weight: 500, size: 34, lineHeight: 35.7, family: .display),
+        "type-display-m": JBTypeToken(weight: 500, size: 28, lineHeight: 30.8, family: .display),
+        "type-display-s": JBTypeToken(weight: 500, size: 22, lineHeight: 25.3, family: .display),
         "type-title1": JBTypeToken(weight: 700, size: 28, lineHeight: 34, family: .sans),
         "type-title2": JBTypeToken(weight: 700, size: 22, lineHeight: 28, family: .sans),
         "type-title3": JBTypeToken(weight: 600, size: 20, lineHeight: 25, family: .sans),

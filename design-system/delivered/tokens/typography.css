@@ -1,22 +1,21 @@
+/* Generated from tokens.json (type, chart). Newsreader Medium is only for wordmark and display-xl to display-s; everything else in UI is Figtree. */
 :root{
---font-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
---font-serif:"Newsreader",Georgia,serif; /* scripture lines only */
---font-sans:"Figtree",-apple-system,BlinkMacSystemFont,system-ui,sans-serif; /* Figtree: free (SIL OFL), bundled in the app */
---font-script:"Caveat Brush",cursive; /* archived logo only */
---font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace; /* free (SIL OFL) */
+--font-display:"Newsreader", Georgia, serif;
+--font-serif:"Newsreader", Georgia, serif;
+--font-sans:"Figtree", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+--font-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
 --font-chord:var(--font-sans);
-
 --weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;
-
-/* Brand display (Bricolage Grotesque, heavy, slightly condensed) — large titles, song titles, welcome */
---type-display-xl:800 46px/1 var(--font-display);
---type-display-l:800 34px/1.05 var(--font-display);
---type-display-m:700 28px/1.1 var(--font-display);
---type-display-s:700 22px/1.15 var(--font-display);
---display-stretch:88%;
---tracking-display:-.02em;
-
-/* iOS text styles (Figtree at Dynamic Type sizes) */
+--display-stretch:100%; /* @kind other */
+--tracking-display:-.01em;
+--tracking-overline:.06em;
+--type-wordmark:500 64px/1 var(--font-display);
+--type-tagline:italic 400 20px/1.3 var(--font-display);
+--type-display-xl:500 46px/1 var(--font-display);
+--type-display-l:500 34px/1.05 var(--font-display);
+--type-display-m:500 28px/1.1 var(--font-display);
+--type-display-s:500 22px/1.15 var(--font-display);
+--type-scripture:italic 400 20px/1.3 var(--font-display);
 --type-title1:700 28px/34px var(--font-sans);
 --type-title2:700 22px/28px var(--font-sans);
 --type-title3:600 20px/25px var(--font-sans);
@@ -28,13 +27,10 @@
 --type-caption:400 12px/16px var(--font-sans);
 --type-caption2:500 11px/13px var(--font-sans);
 --type-overline:600 12px/16px var(--font-sans);
---tracking-overline:.06em;
-
-/* Charts */
---chart-size:18px;            /* lyric base; fit-to-screen scales this */
---chart-size-min:14px;        /* PRD assumption 15 */
---chart-stage-size:26px;
---chord-scale:.92; /* @kind other */            /* chord glyph size relative to lyric */
---chord-weight:700;
 --type-mono:500 13px/18px var(--font-mono);
+--chart-size:18px;
+--chart-size-min:14px;
+--chart-stage-size:26px;
+--chord-scale:0.92; /* @kind other */
+--chord-weight:700;
 }

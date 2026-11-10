@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The design's text styles. Sizes and weights come from DesignTokens (`--type-*`); faces are the bundled Bricolage Grotesque (display), Figtree, JetBrains Mono and Newsreader (scripture italics only).
+/// The design's text styles. Sizes and weights come from DesignTokens (`--type-*`); faces are the bundled Newsreader Medium (display and wordmark), Figtree, JetBrains Mono and Newsreader (scripture italics only).
 enum JBText: String, CaseIterable {
-    case displayXL = "type-display-xl", displayL = "type-display-l", displayM = "type-display-m", displayS = "type-display-s"
+    case wordmark = "type-wordmark", displayXL = "type-display-xl", displayL = "type-display-l", displayM = "type-display-m", displayS = "type-display-s"
     case title1 = "type-title1", title2 = "type-title2", title3 = "type-title3", headline = "type-headline"
     case body = "type-body", callout = "type-callout", subhead = "type-subhead", footnote = "type-footnote"
     case caption = "type-caption", caption2 = "type-caption2", overline = "type-overline", mono = "type-mono"
@@ -12,7 +12,7 @@ enum JBText: String, CaseIterable {
     /// The Dynamic Type style this one scales with.
     var relativeTo: Font.TextStyle {
         switch self {
-        case .displayXL, .displayL: .largeTitle
+        case .wordmark, .displayXL, .displayL: .largeTitle
         case .displayM, .title1: .title
         case .displayS, .title2: .title2
         case .title3: .title3
@@ -32,7 +32,7 @@ enum JBText: String, CaseIterable {
 enum JBFont {
     static func faceName(family: JBTypeToken.Family, weight: Int, italic: Bool = false) -> String {
         switch family {
-        case .display: italic ? (weight >= 500 ? "Newsreader-MediumItalic" : "Newsreader-Italic") : "BricolageGrotesque-96ptExtraBold"
+        case .display: italic ? (weight >= 500 ? "Newsreader-MediumItalic" : "Newsreader-Italic") : "Newsreader-Medium"
         case .mono: "JetBrainsMono-Medium"
         case .sans:
             switch weight {
@@ -45,9 +45,8 @@ enum JBFont {
     }
 
     static func font(family: JBTypeToken.Family, weight: Int, size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .body) -> Font {
-        let font = Font.custom(faceName(family: family, weight: weight, italic: italic), size: size, relativeTo: relativeTo)
-        // Bricolage Grotesque is one variable file whose default is ExtraBold; the 700 styles ask for the Bold instance.
-        return family == .display && !italic ? font.weight(weight >= 750 ? .heavy : .bold) : font
+        // Each face is its own static file, so no weight is forced on top of it.
+        Font.custom(faceName(family: family, weight: weight, italic: italic), size: size, relativeTo: relativeTo)
     }
 
     /// Figtree at any size (for one-off sizes the design gives inside a component).
@@ -56,7 +55,7 @@ enum JBFont {
     }
 
     static func display(_ size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .title) -> Font {
-        font(family: .display, weight: italic ? 500 : 800, size: size, italic: italic, relativeTo: relativeTo)
+        font(family: .display, weight: 500, size: size, italic: italic, relativeTo: relativeTo)
     }
 }
 

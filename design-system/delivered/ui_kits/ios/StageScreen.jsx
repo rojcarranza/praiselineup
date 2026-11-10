@@ -1,5 +1,5 @@
 (() => {
-const { ChordChart, Icon, TempoPanel, SetHeader } = window.PraiseEverywhereDesignSystem_881344;
+const { ChordChart, Icon, TempoPanel, SetHeader } = window.JubalDesignSystem_3c8864;
 function StageScreen({ exit, wide }) {
   const songs = window.PE.stageSongs();
   const part = pePart();
@@ -31,7 +31,7 @@ function StageScreen({ exit, wide }) {
       <div style={{ padding: '4px ' + (wide ? 32 : 20) + 'px 12px', display: 'flex', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           {s.setNo ? <SetHeader stage set={s.setNo} song={s.setIdx} of={s.setLen} /> : <SetHeader stage song={i + 1} of={songs.length} />}
-          <div style={{ font: '800 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)', marginTop: 6 }}>{s.title}</div>
+          <div style={{ font: '500 ' + (wide ? 36 : 30) + 'px/1.1 var(--font-display)', marginTop: 6 }}>{s.title}</div>
         </div>
         <div style={{ textAlign: 'right', font: '700 28px/1 var(--font-sans)', color: drums ? 'var(--text-primary)' : 'var(--chord)' }}>{drums ? bpm : s.key}<div style={{ font: '500 12px/1.6 var(--font-sans)', color: 'var(--text-secondary)' }}>{drums ? s.time + ' · key ' + s.key : s.time + ' · ' + s.bpm}</div></div>
       </div>

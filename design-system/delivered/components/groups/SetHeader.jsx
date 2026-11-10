@@ -8,7 +8,7 @@ export function SetHeader({ set, count, duration, song, of, stage, style }) {
   );
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '0 4px', ...style }}>
-      <span style={{ font: '800 17px/22px var(--font-display)', fontStretch: 'var(--display-stretch)', color: 'var(--text-primary)' }}>{set != null ? 'Set ' + set : 'Setlist'}</span>
+      <span style={{ font: '700 17px/22px var(--font-sans)', color: 'var(--text-primary)' }}>{set != null ? 'Set ' + set : 'Setlist'}</span>
       <span style={{ font: '600 13px/18px var(--font-sans)', color: 'var(--text-secondary)' }}>{count} songs{duration ? ' · ' + duration : ''}</span>
     </div>
   );

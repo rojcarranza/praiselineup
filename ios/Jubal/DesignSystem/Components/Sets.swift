@@ -18,7 +18,7 @@ struct JBSetHeader: View {
 
     var body: some View {
         JBBesideOrUnder(spacing: JBSpace.s3, underSpacing: 2) {
-            Text(name ?? (set.map { "Set \($0)" } ?? "Setlist")).font(JBFont.display(17, relativeTo: .headline)).foregroundStyle(JBColor.textPrimary)
+            Text(name ?? (set.map { "Set \($0)" } ?? "Setlist")).font(JBFont.sans(700, 17, relativeTo: .headline)).foregroundStyle(JBColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             peLocalized(detail).font(JBFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(JBColor.textSecondary)
         }
