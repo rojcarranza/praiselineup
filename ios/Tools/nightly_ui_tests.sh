@@ -108,7 +108,7 @@ finish() {
 }
 cleanup() {
   # A signal from here on (the total limit firing late, launchd stopping the job, a second Ctrl-C) no longer ends the run: the stop
-  # trap's exit inside this exit trap would skip the rest and leave the clones, checkouts and lock behind (PLS-205). The status stays.
+  # trap's exit inside this exit trap would skip the rest and leave the clones, checkouts and lock behind (issue #180). The status stays.
   trap : HUP INT TERM
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
   finish
@@ -122,7 +122,7 @@ limit_pid=
 commit=unknown
 trap cleanup EXIT
 # The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs. The timer acts
-# only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (PLS-205).
+# only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
 ( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
 # A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming

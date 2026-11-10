@@ -7,7 +7,7 @@ run wrote "All stages passed." under "Nightly failed" into the real nightly fold
 a run with no finished stage reads as failed, a stop records the stage it cut short and stops that build,
 a trial never moves `latest`, and under the gate the script refuses to start without its own PE_NIGHTLY_HOME.
 
-Intent (PLS-205): a nightly run whose stages all passed exits 0, records no extra failed rows, and its cleanup always
+Intent (issue #180): a nightly run whose stages all passed exits 0, records no extra failed rows, and its cleanup always
 deletes its simulator clones, checkouts and lock. On the Mac, cleanup stopped the total-limit timer's sleep before the
 timer's own shell; that shell then wrote "the nightly run hit its total time limit" and sent the script a TERM, whose
 trap exited inside cleanup, so a passed journey run exited 1 and left two clones, both checkouts and the lock.
@@ -136,7 +136,7 @@ class StoppedRun(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "Library")), "it wrote into the nightly folder")
 
 
-# --- PLS-205: the end of a run whose stages all passed ---
+# --- Issue #180: the end of a run whose stages all passed ---
 SIMCTL = """#!/bin/sh
 # xcrun with a device list in $PE_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
 # With PE_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
