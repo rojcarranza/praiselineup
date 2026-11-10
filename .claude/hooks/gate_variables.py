@@ -29,10 +29,11 @@ variable set from another holds.
 
 A variable can also hold the writer's own name: c=rm; $c -f <hook> and c=rm; eval "$c -f <hook>" wrote a
 hook because the guard read $c, not rm. So _command_name_refusal puts each variable a command runs through
-back to the command name it may hold -- an assignment, a declarer, a ${name:-default}, or a set, function
-call or sh -s argument -- and checks the text again, so $c becomes rm and the write is seen. A name that
-resolves to a reader (c=cat) stays allowed; one the text does not set (an environment variable, a command's
-output) is left as before.
+back to each command name it may hold -- every value an assignment or append gives it, even one a later
+conditional assignment would overwrite (c=rm; [ -z "$X" ] && c=cat still sees rm), a declarer's, a
+${name:-default}, or a set, function call or sh -s argument -- and checks the text again, so $c becomes rm
+and the write is seen. A name that resolves only to readers (c=cat) stays allowed; one the text does not set
+(an environment variable, a command's output) is left as before.
 
 gate-agent-guard.py calls refusal() for each shell text it reads, with its simple commands, and drops a
 SHELL_KEYWORDS word that starts a command, as do does in do rm -f "$f", so the command after it is read;
@@ -163,15 +164,17 @@ def _shell_c(args):
 
 
 def _command_name_values(commands, text, names):
-    """Each variable in `names` with the command names it may hold: the value left after the assignments and
-    appends that set it (c=rm, c=r; c+=m), a declarer's (export c=rm), each word of a for or select loop's
-    list (for c in rm cp), a ${name:-default}, and, for a positional parameter, the first word set and the
-    whole list, as set -- or a function call give."""
-    scalar, extra, positional = {}, {}, []
+    """Each variable in `names` with the command names it may hold: every value its assignments and appends
+    give it (c=rm, c=r; c+=m, and both rm and cat for c=rm; [ -z "$X" ] && c=cat, since the later = may be
+    conditional), a declarer's (export c=rm), each word of a for or select loop's list (for c in rm cp), a
+    ${name:-default}, and, for a positional parameter, the first word set and the whole list, as set -- or a
+    function call give."""
+    scalar, running, extra, positional = {}, {}, {}, []
     functions = {name for pair in FUNCTION.findall(text) for name in pair if name}
 
-    def assign(name, value, append):  # the running value of a scalar across its = and += assignments
-        scalar[name] = (scalar.get(name, "") + value) if append else value
+    def assign(name, value, append):  # every value a scalar holds is a candidate: a later = may be conditional
+        running[name] = (running.get(name, "") + value) if append else value
+        scalar.setdefault(name, []).append(running[name])
 
     for argv in commands:
         words = _command_words(argv)
@@ -201,7 +204,7 @@ def _command_name_values(commands, text, names):
     for name in names:
         if name == POSITIONAL:
             continue
-        candidates = ([scalar[name]] if name in scalar else []) + extra.get(name, [])
+        candidates = scalar.get(name, []) + extra.get(name, [])
         values[name] = [value for value in dict.fromkeys(candidates) if value]
     if POSITIONAL in names and positional:
         values[POSITIONAL] = [value for value in dict.fromkeys([positional[0], " ".join(positional)]) if value]

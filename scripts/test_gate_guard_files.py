@@ -382,6 +382,12 @@ class GateFileWrites(HookCalls):
             # eval named by a variable, and an eval that builds the command from a literal $c in its string.
             'e=eval; $e "rm -f %s"' % pre_push,
             'c=rm; eval "\\$c -f %s"' % pre_push,
+            # A later assignment that may not run leaves the name its earlier value, so every value it is
+            # assigned is a candidate: c=rm; [ -z "$X" ] && c=cat; $c still runs rm when $X is empty.
+            'c=rm; [ -z "$X" ] && c=cat; $c -f %s' % pre_push,
+            'c=rm; false && c=cat; $c -f %s' % pre_push,
+            'c=rm; if [ -n "$X" ]; then c=cat; fi; $c -f %s' % pre_push,
+            'c=rm; c=cat; $c -f %s' % pre_push,
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
@@ -540,6 +546,9 @@ class GateFileWrites(HookCalls):
             "c=rm; $c -rf build",
             'c=rm; eval "$c -rf build"',
             'c=rm; sh -c "$c -rf build"',
+            # Every value the name is assigned, even across a conditional reassignment, is a reader, so it stays allowed.
+            'c=cat; [ -z "$X" ] && c=wc; $c %s' % pre_push,
+            'c=cat; c=grep; $c -n exit %s' % pre_push,
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
