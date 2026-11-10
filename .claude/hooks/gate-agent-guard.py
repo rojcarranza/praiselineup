@@ -36,7 +36,7 @@ agent's own parent stay allowed. It lets the gate's conflict resolver finish a
 merge or rebase, and a scratch repository of the agent's own (git init, commit,
 config) runs as before; a rebase the agent would start itself is refused,
 including the gate CI step's when the branch conflicts (the person who pushed it
-brings it up to date instead). It reads through shell keywords (do, then), wrappers
+brings it up to date instead). It reads through shell keywords (if, then, elif, else, while, until, do, {, !), wrappers
 (env, nice, xargs), every command a find runs with -exec, sh -c scripts with their
 positional parameters put in, heredocs, git aliases, inline code and loops. A quoted
 or escaped ;, such as the \\; that ends find's -exec, is a word, not the end of a
