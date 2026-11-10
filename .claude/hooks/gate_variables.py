@@ -25,7 +25,15 @@ so shift changes nothing), or given to a shell that reads its script from standa
 sh -s <hook>). Only words that are or hold a gate file count (gate_files.gate_items), so a loop over other
 files stays allowed, and so does one that only reads the hooks. Variables are followed within the shell text
 that sets them and, through the guard, into a shell -c script it runs, a function body it calls and what a
-variable set from another holds; a writer's name held in a variable ($c -f <hook>, or eval of one) is not.
+variable set from another holds.
+
+A variable can also hold the writer's own name: c=rm; $c -f <hook> and c=rm; eval "$c -f <hook>" wrote a
+hook because the guard read $c, not rm. So _command_name_refusal puts each variable a command runs through
+back to each command name it may hold -- every value an assignment or append gives it, even one a later
+conditional assignment would overwrite (c=rm; [ -z "$X" ] && c=cat still sees rm), a declarer's, a
+${name:-default}, or a set, function call or sh -s argument -- and checks the text again, so $c becomes rm
+and the write is seen. A name that resolves only to readers (c=cat) stays allowed; one the text does not set
+(an environment variable, a command's output) is left as before.
 
 gate-agent-guard.py calls refusal() for each shell text it reads, with its simple commands, and drops a
 SHELL_KEYWORDS word that starts a command, as do does in do rm -f "$f", so the command after it is read;
@@ -57,16 +65,24 @@ FUNCTION = re.compile(r"\bfunction\s+([A-Za-z_][\w:.-]*)|(?<![\w$:.-])([A-Za-z_]
 POSITIONAL = "@"
 ASSIGNMENT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(?:\[[^]]*\])?\+?=(.*)$", re.S)
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# A word that is only a variable reference, as a command name is in $c -f <hook>, ${c} ... or "$1" ...
+# (the tokenizer drops the quotes). ${c:-rm} matches too; its default is read with ASSIGN_OP's cousin below.
+VARREF = re.compile(r"^\$\{?(?:([A-Za-z_][A-Za-z0-9_]*)|([1-9][0-9]*)|([@*]))")
+# A scalar assignment, name=value or name+=value, as c=rm or c+=m; the + marks an append to the name.
+ASSIGN_OP = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(\+?)=(.*)$", re.S)
+# A ${name:-default} or ${name:=default}: the default is a value the name may hold when it is unset.
+DEFAULT = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*):[-=]([^}]*)\}")
 
 
 def refusal(text, commands, docs, here, run, fed=()):
-    """What shell text would write in a gate file a variable may hold, or None.
+    """What shell text would write in a gate file a variable may hold, or a command a variable names, or None.
 
     commands are the text's simple commands as the guard parsed them, each with its here-strings, the files
     it reads with < (inputs) and whether a pipe feeds it; docs are its heredocs as (text before the <<, the
     rest of that line, body); fed is what a pipe feeds the shell that runs the text. run(variant) checks a
     variant of the text as the guard checks any shell text. Each variant puts one word in place of every
-    variable that may hold a gate file, so the variant sets none that it still uses.
+    variable that may hold a gate file, so the variant sets none that it still uses. When no gate-file
+    variable writes, _command_name_refusal puts back each variable a command runs through ($c, eval of one).
     """
     hooks, cfgwt = gate_files.gate_targets(here)
     if not (hooks or cfgwt) and here:
@@ -75,18 +91,145 @@ def refusal(text, commands, docs, here, run, fed=()):
         return None
     held = {name: values for name, values in _bindings(commands, docs, here, fed, text).items()
             if values and re.search(_uses([name]), text)}
-    if not held:
+    if held:
+        use = re.compile(_uses(sorted(held, key=len, reverse=True)))
+        for i in range(max(len(values) for values in held.values())):
+            chosen = {name: values[min(i, len(values) - 1)] for name, values in held.items()}
+            found = run(use.sub(lambda match: chosen.get(match.group(1) or match.group(2), chosen.get(POSITIONAL)), text))
+            if isinstance(found, gate_files.FileWrite):  # say how, as a list file read into $f may be any gate file
+                shown = " or ".join("$" + name if name != POSITIONAL else "a positional parameter" for name in held)
+                return gate_files.FileWrite("%s, which %s may hold" % (found, shown))
+            if found:
+                return found
+    return _command_name_refusal(text, commands, run)
+
+
+def _command_name_refusal(text, commands, run):
+    """What a command a variable names would do that a gate agent may not, or None.
+
+    rm -f <hook> is refused, but c=rm; $c -f <hook> and c=rm; eval "$c -f <hook>" slipped through: the guard
+    read $c, not rm, so the command was never seen as a writer. Here each variable a command runs through --
+    its first word directly, or the first word of an eval's script -- is put back to the command name it may
+    hold (from an assignment, a declarer, a ${name:-default}, or a set, function call or sh -s argument), and
+    the text is checked again as the guard checks any other, so $c becomes rm and rm -f <hook> is refused. A
+    name that resolves to a reader (c=cat) stays allowed, since the recheck decides; a command name whose
+    value the text does not set (an environment variable, a command's output) is left as before.
+    """
+    names = _command_name_vars(commands)
+    values = {name: vals for name, vals in _command_name_values(commands, text, names).items()
+              if vals and re.search(_uses([name]), text)}
+    if not values:
         return None
-    use = re.compile(_uses(sorted(held, key=len, reverse=True)))
-    for i in range(max(len(values) for values in held.values())):
-        chosen = {name: values[min(i, len(values) - 1)] for name, values in held.items()}
+    use = re.compile(_uses(sorted(values, key=len, reverse=True)))
+    for i in range(max(len(vals) for vals in values.values())):
+        chosen = {name: vals[min(i, len(vals) - 1)] for name, vals in values.items()}
         found = run(use.sub(lambda match: chosen.get(match.group(1) or match.group(2), chosen.get(POSITIONAL)), text))
-        if isinstance(found, gate_files.FileWrite):  # say how, as a list file read into $f may be any gate file
-            shown = " or ".join("$" + name if name != POSITIONAL else "a positional parameter" for name in held)
-            return gate_files.FileWrite("%s, which %s may hold" % (found, shown))
         if found:
             return found
     return None
+
+
+def _command_name_vars(commands, depth=0):
+    """The variables a command runs through: the first word of a simple command (past leading assignments),
+    and the first word of each command of an eval's script or a shell's -c script, where it is only a
+    variable. eval and a double-quoted sh -c "$c ..." expand $c in the same shell that set it, so c=rm; eval
+    "$c ..." and c=rm; sh -c "$c ..." run rm; a single-quoted sh -c '$c ...' would not, but the quotes are
+    gone by here, and refusing the harmless form too only stops a gate agent writing a hook a stranger way."""
+    names = set()
+    for argv in commands:
+        words = _command_words(argv)
+        while words and ASSIGN_OP.match(words[0]):
+            words = words[1:]
+        if not words:
+            continue
+        match = VARREF.match(words[0])
+        if match:
+            names.add(match.group(1) or POSITIONAL)
+            continue
+        if depth >= 3:
+            continue
+        name = gate_files.command_name(words[0])
+        script = " ".join(words[1:]) if name == "eval" else _shell_c(words[1:]) if name in gate_files.SHELLS else None
+        if script:
+            names |= _command_name_vars(list(_simple_split(script)), depth + 1)
+    return names
+
+
+def _shell_c(args):
+    """A shell's -c script, as sh -c '...' holds it, or None when it reads its script elsewhere (-s, a file)."""
+    for i, word in enumerate(args):
+        if re.match(r"^-[a-zA-Z]*c[a-zA-Z]*$", word):
+            return args[i + 1] if i + 1 < len(args) else None
+    return None
+
+
+def _command_name_values(commands, text, names):
+    """Each variable in `names` with the command names it may hold: every value its assignments and appends
+    give it (c=rm, c=r; c+=m, and both rm and cat for c=rm; [ -z "$X" ] && c=cat, since the later = may be
+    conditional), a declarer's (export c=rm), each word of a for or select loop's list (for c in rm cp), a
+    ${name:-default}, and, for a positional parameter, the first word set and the whole list, as set -- or a
+    function call give."""
+    scalar, running, extra, positional = {}, {}, {}, []
+    functions = {name for pair in FUNCTION.findall(text) for name in pair if name}
+
+    def assign(name, value, append):  # every value a scalar holds is a candidate: a later = may be conditional
+        running[name] = (running.get(name, "") + value) if append else value
+        scalar.setdefault(name, []).append(running[name])
+
+    for argv in commands:
+        words = _command_words(argv)
+        head = words[0] if words else ""
+        if words and head in functions:  # f rm passes rm as the body's $1, $2 ...
+            positional += words[1:]
+        elif head == "set":  # set -- rm -f <hook> passes rm, -f, <hook>, past set's own options
+            positional += words[words.index("--") + 1:] if "--" in words else [w for w in words[1:] if not w.startswith(("-", "+"))]
+        i = 0
+        while i < len(words) and ASSIGN_OP.match(words[i]):
+            name, plus, value = ASSIGN_OP.match(words[i]).groups()
+            assign(name, value, plus == "+")
+            i += 1
+        rest = words[i:]
+        name = gate_files.command_name(rest[0]) if rest else ""
+        if name in DECLARERS:
+            for match in filter(None, (ASSIGN_OP.match(word) for word in rest[1:])):
+                assign(match.group(1), match.group(3), match.group(2) == "+")
+        elif name in ("for", "select") and len(rest) > 3 and rest[2] == "in" and NAME.match(rest[1]):
+            for word in rest[3:]:  # for c in rm cp; do $c ...: c runs each listed command name in turn
+                if "$" not in word and not re.search(r"[*?[]", word):
+                    extra.setdefault(rest[1], []).append(word)
+
+    for name, default in DEFAULT.findall(text):
+        extra.setdefault(name, []).append(default)
+    values = {}
+    for name in names:
+        if name == POSITIONAL:
+            continue
+        candidates = scalar.get(name, []) + extra.get(name, [])
+        values[name] = [value for value in dict.fromkeys(candidates) if value]
+    if POSITIONAL in names and positional:
+        values[POSITIONAL] = [value for value in dict.fromkeys([positional[0], " ".join(positional)]) if value]
+    return values
+
+
+def _simple_split(text):
+    """The word lists of the simple commands in `text`, split at ; & | and ( ), for command-name reading."""
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()")
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        tokens = list(lexer)
+    except ValueError:
+        return
+    command = []
+    for token in tokens:
+        if token and set(token) <= set(";&|()"):
+            if command:
+                yield command
+            command = []
+        else:
+            command.append(token)
+    if command:
+        yield command
 
 
 def _uses(names):
