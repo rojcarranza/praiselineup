@@ -958,7 +958,7 @@ def refusal(text, cwd, depth=0):
         if name in SHELLS:
             found = refusal(body, None if moved else cwd, depth + 1)
         elif name in INTERPRETERS:
-            found = inline_push(body, name)
+            found = inline_push(body, name) or gate_files.code_refusal(body, None if moved else cwd)
         if found:
             return found
     return None
