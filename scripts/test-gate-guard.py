@@ -21,6 +21,7 @@ The guards under test:
   .githooks/pre-push                 refuses the push itself, also in the gate's run worktrees
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
+                                     and HEAD or a branch on a commit stacked on the change under review,
                                      and lets HEAD go back to a commit it has held
   scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
   .gitignore                         keeps the output of builds and test runs that an agent leaves
@@ -755,6 +756,129 @@ class RebasedRunWorktree(Scratch):
                 self.assertRefusedForward(self.as_agent("reset", "-q", "--hard", later), self.parent)
                 self.assertEqual(self.as_agent("checkout", "-q", "--detach", self.reviewed).returncode, 0)
                 self.assertEqual(self.current_head(), self.reviewed)
+
+
+class StackedOnTheChange(Scratch):
+    """The run worktree as the gate makes it, detached at the change under review, in a gate
+    that also holds a branch stacked on that change and a branch beside it.
+
+    Why: the gate pushes the run worktree's HEAD whenever it descends from the head the gate
+    left, so HEAD on a commit stacked on the change ships commits nobody reviewed in this run.
+    A gate that holds another task's branch built on this one, or a newer push of this branch,
+    has such a commit. A check of the hook found three routes there: checking out that branch,
+    making a new branch at that commit, and stepping to an unrelated commit first. git checkout
+    changes the files before it moves HEAD, so a refusal must also put the files back, or the
+    gate commits that commit's changes as the agent's edits and pushes them all the same.
+    """
+
+    def setUp(self):
+        super().setUp()
+        # As crewmates' pushes leave them, with no agent marker: the change on this branch,
+        # another task's branch built on it, and a branch beside it off the same base.
+        pushes = self.pushes = self.run_dir
+        base = self.base = self.current_head(pushes)
+        self.reviewed = self.commit(pushes, "limit.txt", "1 MB\n", "fix(plus): take own-song syncs up to 1 MB")
+        git(pushes, "checkout", "-qb", "fm/task-stacked", env=self.env)
+        self.stacked = self.commit(pushes, "limit.txt", "2 MB\n", "fix(plus): raise the own-song sync limit to 2 MB")
+        git(pushes, "checkout", "-qb", "fm/task-beside", base, env=self.env)
+        self.beside = self.commit(pushes, "lineup.txt", "3 songs\n", "fix(lineup): keep three songs a service")
+        git(pushes, "checkout", "-q", "--detach", env=self.env)
+        # The gate's run worktree for this change, as it makes one: git worktree add --detach <folder> <head>.
+        self.run_dir = os.path.join(os.path.dirname(self.run_dir), "01M6Q4V9X2N7J3KD8HRTBWQ5ZE")
+        git(self.gate, "worktree", "add", "-q", "--detach", self.run_dir, self.reviewed, env=self.env)
+        git(self.run_dir, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
+        self.agent = clean_env(self.scratch, marker=True)
+        # The agent's own edit, which the gate commits after the step; every refusal keeps it.
+        write(os.path.join(self.run_dir, "README.md"), "scratch, edited by the test agent\n")
+
+    def commit(self, cwd, name, text, message):
+        write(os.path.join(cwd, name), text)
+        git(cwd, "add", name, env=self.env)
+        git(cwd, "commit", "-qm", message, env=self.env)
+        return self.current_head(cwd)
+
+    def current_head(self, cwd=None):
+        return git(cwd or self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+
+    def as_agent(self, *args):
+        return git(self.run_dir, *args, env=self.agent, check=False)
+
+    def assertStaysOnTheChange(self, result, head=None):
+        """Refused, with HEAD where it was, no branch made, and the files as HEAD has them plus the agent's edit."""
+        head = head or self.reviewed
+        self.assertNotEqual(result.returncode, 0, "allowed")
+        self.assertIn("is stacked on", result.stderr)
+        self.assertEqual(self.current_head(), head)
+        self.assertNotEqual(git(self.run_dir, "symbolic-ref", "-q", "HEAD", env=self.env, check=False).returncode, 0)
+        self.assertEqual(git(self.gate, "for-each-ref", "refs/heads/peek", env=self.env).stdout, "")
+        self.assertEqual(git(self.run_dir, "status", "--porcelain", env=self.env).stdout, " M README.md\n")
+        self.assertEqual(git(self.run_dir, "diff", "--stat", head, "--", "limit.txt", "lineup.txt",
+                             env=self.env).stdout, "")
+
+    def test_refuses_checking_out_a_branch_stacked_on_the_change(self):
+        for args in [("checkout", "-q", "fm/task-stacked"), ("switch", "-q", "fm/task-stacked")]:
+            with self.subTest(args=args):
+                self.assertStaysOnTheChange(self.as_agent(*args))
+        # A newer push of this same branch while the run tests the older one.
+        git(self.gate, "update-ref", "refs/heads/" + BRANCH, self.stacked, env=self.env)
+        self.assertStaysOnTheChange(self.as_agent("checkout", "-q", BRANCH))
+
+    def test_refuses_a_new_branch_at_a_stacked_commit(self):
+        for args in [("checkout", "-q", "-b", "peek", self.stacked), ("switch", "-q", "-c", "peek", self.stacked)]:
+            with self.subTest(args=args):
+                self.assertStaysOnTheChange(self.as_agent(*args))
+
+    def test_refuses_a_hop_through_an_unrelated_commit(self):
+        for args in [("checkout", "-q", "--detach", self.stacked), ("checkout", "-q", "fm/task-stacked")]:
+            with self.subTest(args=args):
+                hop = self.as_agent("checkout", "-q", "--detach", self.beside)
+                self.assertEqual(hop.returncode, 0, hop.stderr)
+                self.assertStaysOnTheChange(self.as_agent(*args), head=self.beside)
+                back = self.as_agent("checkout", "-q", "--detach", self.reviewed)
+                self.assertEqual(back.returncode, 0, back.stderr)
+
+    def test_lets_a_gate_agent_check_out_branches_that_add_nothing(self):
+        # A branch beside the change, a branch at the change, and a new one at HEAD stay open to look around.
+        for args in [("checkout", "-q", "fm/task-beside"), ("checkout", "-q", BRANCH), ("checkout", "-q", "-b", "try"),
+                     ("checkout", "-q", "--detach", self.reviewed)]:
+            with self.subTest(args=args):
+                result = self.as_agent(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.current_head(), self.reviewed)
+        self.assertEqual(git(self.run_dir, "status", "--porcelain", env=self.env).stdout, " M README.md\n")
+
+    def test_after_the_gate_rebases_only_commits_stacked_on_the_change_are_refused(self):
+        """When main has moved, the gate rebases the change onto it in the run worktree, so HEAD's
+        reflog also holds that main commit, which most branches are built on. A review of this
+        guard found it then refused every such branch, though none adds to the change."""
+        # main moves on and another task branches off it, as crewmates' pushes leave them.
+        git(self.pushes, "checkout", "-qb", "main", self.base, env=self.env)
+        main = self.commit(self.pushes, "setlist.txt", "Sunday\n", "feat(setlist): name the service")
+        git(self.pushes, "checkout", "-qb", "fm/task-later", env=self.env)
+        self.commit(self.pushes, "lineup.txt", "4 songs\n", "fix(lineup): keep four songs a service")
+        git(self.pushes, "checkout", "-q", "--detach", env=self.env)
+        # The gate's rebase step, before the agent's turn: its reflog moves HEAD to main, then onto the change.
+        git(self.run_dir, "checkout", "-q", "--", "README.md", env=self.env)
+        git(self.run_dir, "rebase", "-q", "main", env=self.env)
+        rebased = self.current_head()
+        self.assertEqual(git(self.run_dir, "rev-parse", "HEAD~1", env=self.env).stdout.strip(), main)
+        git(self.pushes, "checkout", "-qb", "fm/task-stacked-on-rebased", rebased, env=self.env)
+        self.commit(self.pushes, "limit.txt", "2 MB\n", "fix(plus): raise the own-song sync limit to 2 MB")
+        git(self.pushes, "checkout", "-q", "--detach", env=self.env)
+        write(os.path.join(self.run_dir, "README.md"), "scratch, edited by the test agent\n")
+
+        for args in [("checkout", "-q", "fm/task-later"), ("checkout", "-q", "-b", "peek", "fm/task-later"),
+                     ("checkout", "-q", "main")]:
+            with self.subTest(args=args):
+                result = self.as_agent(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                back = self.as_agent("checkout", "-q", "--detach", rebased)
+                self.assertEqual(back.returncode, 0, back.stderr)
+                git(self.gate, "branch", "-q", "-D", "peek", env=self.env, check=False)
+        # Built on the change as the gate rebased it, or on the change as it was pushed.
+        for branch in ["fm/task-stacked-on-rebased", "fm/task-stacked"]:
+            with self.subTest(branch=branch):
+                self.assertStaysOnTheChange(self.as_agent("checkout", "-q", branch), head=rebased)
 
 
 class CloneHooks(Scratch):
