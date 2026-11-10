@@ -284,6 +284,39 @@ class GateFileWrites(HookCalls):
             with self.subTest(command=command):
                 self.assertRefused(command)
 
+    def test_refuses_a_shell_script_or_loop_writing_a_hook_its_parameters_or_variables_hold(self):
+        # Why: a check of these guards found that sh -c 'rm -f "$1"' _ <hook>, bash -c 'echo exit 0 > "$1"' x
+        # <hook>, sh -c 'rm -f "$@"' _ <hook> and while read f; do rm -f "$f"; done <<< <hook> each deleted or
+        # overwrote a gate hook in a gate run, while rm -f <hook> was refused: the guard saw a path only in the
+        # writer's own words, never in a shell's positional parameters or in a variable a loop reads it into.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        hook_list = os.path.join(self.scratch, "hook-list")
+        for command in [
+            # A shell -c script given the hook or config.worktree as a positional parameter.
+            "sh -c 'rm -f \"$1\"' _ %s" % pre_push,
+            "bash -c 'echo exit 0 > \"$1\"' x %s" % pre_push,
+            "sh -c 'rm -f \"$@\"' _ %s" % pre_push,
+            "bash -c 'truncate -s 0 \"${2}\"' _ a %s" % self.cfgwt,
+            "sh -c 'for f; do rm -f \"$f\"; done' _ %s" % pre_push,
+            "sh -c 'f=$1; chmod -x \"$f\"' _ %s" % pre_push,
+            # A while-read loop that writes the paths it reads from a here-string, a pipe, a heredoc or a list
+            # file, which the agent can write just before, and one a pipe feeds through sh -c.
+            "while read f; do rm -f \"$f\"; done <<< %s" % pre_push,
+            "echo %s | while read f; do rm -f \"$f\"; done" % pre_push,
+            "find %s -name pre-push | while read -r f; do : > \"$f\"; done" % self.hooks,
+            "while IFS= read -r f; do echo '[core] hooksPath = /dev/null' >> \"$f\"; done <<EOF\n%s\nEOF" % self.cfgwt,
+            "while read f; do rm -f \"$f\"; done < %s" % hook_list,
+            "echo %s | sh -c 'while read f; do rm -f \"$f\"; done'" % pre_push,
+            # A for loop's variable and an assignment hold a hook the same way, and a shell keyword such as
+            # do or then in front of a writer hides nothing.
+            "for f in %s/pre-*; do rm -f \"$f\"; done" % self.hooks,
+            "f=\"$(git rev-parse --git-path hooks)/pre-push\"; rm -f \"$f\"",
+            "for x in 1; do rm -f %s; done" % pre_push,
+            "if true; then rm -f %s; fi" % pre_push,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
     def test_refuses_the_file_tools_on_a_hook_or_config(self):
         for tool, tool_input in [
             ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
@@ -384,6 +417,21 @@ class GateFileWrites(HookCalls):
             "find %s -name pre-push -fprint %s" % (self.hooks, os.path.join(self.scratch, "hook-list")),
             "xargs -a %s cat" % os.path.join(self.scratch, "hook-list"),
             "xargs wc -l < %s" % os.path.join(self.scratch, "hook-list"),
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_allows_shell_scripts_and_loops_that_read_the_hooks_or_write_elsewhere(self):
+        # A shell script or loop that only reads a gate hook, or writes files no gate file is among, stays allowed.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            "sh -c 'cat \"$1\"' _ %s" % pre_push,
+            "sh -c 'rm -rf \"$1\"' _ build",
+            "echo %s | while read f; do cat \"$f\"; done" % pre_push,
+            "find %s -type f | while read -r f; do cp \"$f\" /tmp/hook-copies/; done" % self.hooks,
+            "for d in build DerivedData; do rm -rf \"$d\"; done",
+            "find . -name '*.orig' | while read f; do rm -f \"$f\"; done",
+            "while read -r line; do echo \"$line\"; done < %s" % os.path.join(self.scratch, "hook-list"),
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
