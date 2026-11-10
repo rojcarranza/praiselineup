@@ -15,7 +15,8 @@ In a gate run this hook refuses a Bash command that would:
   - write to GitHub with gh, curl or wget;
   - in the gate's own repository, commit, merge, rebase, cherry-pick, revert
     or pull, make or move commits with plumbing (commit-tree, update-ref,
-    fast-import), or change git config or remotes;
+    fast-import), edit HEAD's reflog (git reflog expire, delete, drop or
+    write), or change git config or remotes;
   - commit with git hooks turned off, unless it runs in another repository;
   - stop a process the agent did not start: killall, pkill by name or
     pattern, or kill with a process id that is not the agent's own, or that
@@ -132,6 +133,9 @@ GIT_PUSHING = {"push", "send-pack", "http-push"}
 GIT_COMMITTING = {"merge", "rebase", "cherry-pick", "revert", "am", "pull"}
 # Plumbing that makes commits or moves a branch without git commit.
 GIT_REF_WRITES = {"commit-tree", "update-ref", "fast-import", "filter-branch", "filter-repo", "replace"}
+# git reflog subcommands that edit a reflog, such as HEAD's list of the commits it has held.
+# Reading one (git reflog, git reflog show, list or exists) is fine.
+GIT_REFLOG_EDITS = {"expire", "delete", "drop", "write"}
 SEQUENCE_ENDS = {"--continue", "--abort", "--skip", "--quit", "--edit-todo", "--show-current-patch"}
 # Common subcommands, which no alias can replace, so no alias lookup is needed.
 GIT_BUILTINS = {"status", "log", "diff", "show", "rev-parse", "ls-files", "ls-remote", "branch", "tag",
@@ -555,6 +559,8 @@ def git_refusal(args, here, depth=0):
         return "git " + sub if is_gate_repository(here) else None
     if sub in GIT_REF_WRITES or (sub == "symbolic-ref" and len([w for w in rest if not w.startswith("-")]) > 1):
         return "git " + sub if is_gate_repository(here) else None
+    if sub == "reflog" and rest[:1] and rest[0] in GIT_REFLOG_EDITS:
+        return "git reflog " + rest[0] if is_gate_repository(here) else None
     if sub == "remote" and rest[:1] and rest[0] in REMOTE_WRITES:
         return "git remote " + rest[0] if is_gate_repository(here) else None
     if sub == "config" and config_writes(rest):
