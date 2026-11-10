@@ -11,6 +11,7 @@ MAX=1000
 # Files over the limit that the captain has not yet had split: one path per line, relative to the repository root.
 EXEMPT="
 design-system/delivered/_ds_bundle.js
+design-system/delivered/uploads/Jubal Design System/components/bundle.js
 "
 
 cd "$(dirname "$0")/../.." || exit 1
