@@ -405,6 +405,10 @@ class GateFileWrites(HookCalls):
             "printf '%s' > %s" % (off, self.ref_sub),
             "printf '%s' > %s" % (off, self.ref_hook),
             "echo bad > `git rev-parse --git-path hooks`/pre-push",
+            # A cd (or pushd) prefix must not disable the rev-parse backstop: the agent is still in a
+            # gate run, so the write to its hooks folder is refused however the folder is reached.
+            "cd /tmp && echo bad > `git rev-parse --git-path hooks`/pre-push",
+            "pushd /tmp >/dev/null && echo bad > `git rev-parse --git-path hooks`/reference-transaction",
             # cp, mv, tee, dd and install over a hook.
             "printf '%s' > /tmp/ok && cp /tmp/ok %s" % (off, self.ref_hook),
             "printf '%s' > /tmp/ok && mv /tmp/ok %s/pre-commit" % (off, self.hooks),
@@ -464,6 +468,11 @@ class GateFileWrites(HookCalls):
             "echo note > notes.txt",
             "printf 'log\\n' > /tmp/build.log",
             "rm -rf DerivedData build",
+            # sed and cp that only read a hook are not writes: sed without -i prints to stdout, and
+            # cp with the hook as its source (not its destination) copies it out unchanged.
+            "sed -n '1p' %s" % self.ref_hook,
+            "sed 's/exit/EXIT/' %s" % self.ref_hook,
+            "cp %s /tmp/hook-backup" % self.ref_hook,
             # The project's own hook sources in the working tree are not the gate's installed hooks.
             "echo x >> .githooks/pre-commit",
             "sed -i '' 's/a/b/' .githooks/reference-transaction",
