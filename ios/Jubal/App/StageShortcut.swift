@@ -12,7 +12,7 @@ final class StageRequest {
 
     func request() { pending = true }
 
-    /// True for the address a widget opens: `jubal://stage`.
+    /// True for the address a widget opens: `praiselineup://stage`.
     static func matches(_ url: URL) -> Bool {
         url.scheme == ThisSundaySnapshot.stageURL.scheme && url.host == ThisSundaySnapshot.stageURL.host
     }
@@ -22,7 +22,7 @@ final class StageRequest {
 /// Stage button on This Sunday plays, and works offline.
 struct OpenStageIntent: AppIntent {
     static let title: LocalizedStringResource = "Open stage mode"
-    static let description = IntentDescription("Opens Jubal in stage mode with This Sunday's songs, or your setlist.")
+    static let description = IntentDescription("Opens PraiseLineup in stage mode with This Sunday's songs, or your setlist.")
     static let openAppWhenRun = true
 
     @MainActor func perform() async throws -> some IntentResult {

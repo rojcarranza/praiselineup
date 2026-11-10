@@ -3,12 +3,12 @@
 # (ContractAnswersTests). Run it after the backend records new answers (JB_RECORD_CONTRACT=1 swift test --filter SavedAnswersTests).
 #   sync_contract.sh [--check] [<backend checkout>]
 # --check changes nothing and exits 1 when the app's copy differs from the backend's. The checkout defaults to $JB_BACKEND, then to
-# a jubal-backend folder next to this repository.
+# a praiselineup-backend folder next to this repository.
 set -eu
 check=0
 if [ "${1:-}" = "--check" ]; then check=1; shift; fi
 root=$(cd "$(dirname "$0")/../.." && pwd)
-backend=${1:-${JB_BACKEND:-$root/../jubal-backend}}
+backend=${1:-${JB_BACKEND:-$root/../praiselineup-backend}}
 from="$backend/Tests/AppTests/Contract"
 to="$root/ios/JubalTests/Contract"
 [ -d "$from" ] || { echo "No saved answers at $from. Pass the backend checkout, or set JB_BACKEND." >&2; exit 2; }

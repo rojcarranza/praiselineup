@@ -27,7 +27,7 @@ struct AppleMusicListen: View {
                 JBButton(title: "Allow Apple Music", icon: "play", full: true) { Task { await apple.requestAccess(); if apple.access == .ready { begin() } } }
                     .accessibilityIdentifier("listen-apple-allow")
             case .denied:
-                Text("Apple Music is off for Jubal. Turn it on in Settings to play \(song.title) here.").peText(.callout, color: JBColor.textSecondary)
+                Text("Apple Music is off for PraiseLineup. Turn it on in Settings to play \(song.title) here.").peText(.callout, color: JBColor.textSecondary)
                 JBButton(title: "Open Settings", variant: .secondary, full: true) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
                     .accessibilityIdentifier("listen-apple-settings")
             case .noSubscription:

@@ -22,7 +22,7 @@ struct PlusSheet: View {
     }
 
     var body: some View {
-        JBSheetContent(title: "Jubal Plus", onClose: onClose) {
+        JBSheetContent(title: "PraiseLineup Plus", onClose: onClose) {
             VStack(alignment: .leading, spacing: JBSpace.s6) {
                 VStack(alignment: .leading, spacing: JBSpace.s3) {
                     ForEach(["Unlimited songs of your own", "Sync and backup on iPhone and iPad", "Group songs never count toward the 30"], id: \.self) { line in

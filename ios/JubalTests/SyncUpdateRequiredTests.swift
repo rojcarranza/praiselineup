@@ -8,7 +8,7 @@ final class SyncUpdateRequiredTests: SyncTestCase {
     func testAnAppTheServerNoLongerServesIsToldToUpdateNotOfflineAndKeepsItsQueue() async {
         let (store, _, engine) = await signedIn(role: "member")
         await engine.syncNow()
-        let tooOld: (Data) -> (Int, String) = { _ in (426, #"{"reason":"This version of Jubal is too old. Update the app to keep syncing.","minimumAppVersion":"1.2"}"#) }
+        let tooOld: (Data) -> (Int, String) = { _ in (426, #"{"reason":"This version of PraiseLineup is too old. Update the app to keep syncing.","minimumAppVersion":"1.2"}"#) }
         for key in SyncStub.routes.keys { SyncStub.routes[key] = tooOld }
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = tooOld
         store.setReady(true, for: song)

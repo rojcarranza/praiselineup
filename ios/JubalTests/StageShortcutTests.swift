@@ -19,10 +19,10 @@ final class StageShortcutTests: XCTestCase {
 
     func testOnlyTheStageAddressOpensStageMode() {
         XCTAssertTrue(StageRequest.matches(ThisSundaySnapshot.stageURL))
-        XCTAssertTrue(StageRequest.matches(URL(string: "jubal://stage")!))
-        XCTAssertFalse(StageRequest.matches(URL(string: "jubal://other")!))
+        XCTAssertTrue(StageRequest.matches(URL(string: "praiselineup://stage")!))
+        XCTAssertFalse(StageRequest.matches(URL(string: "praiselineup://other")!))
         XCTAssertFalse(StageRequest.matches(URL(string: "https://example.org/join/ABCD")!))
-        XCTAssertFalse(StageRequest.matches(URL(string: "jubal-spotify://callback")!))
+        XCTAssertFalse(StageRequest.matches(URL(string: "praiselineup-spotify://callback")!))
     }
 
     func testTheWidgetSnapshotHoldsThisSundaysLineupAndSurvivesTheSharedFile() throws {

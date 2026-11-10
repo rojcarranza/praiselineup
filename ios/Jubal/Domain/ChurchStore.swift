@@ -94,7 +94,7 @@ final class ChurchStore {
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("Jubal", isDirectory: true)
+            .appendingPathComponent("PraiseLineup", isDirectory: true)
     }()
 
     init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false) {

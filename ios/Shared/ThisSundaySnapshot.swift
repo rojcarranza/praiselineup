@@ -17,10 +17,10 @@ struct ThisSundaySnapshot: Codable, Equatable {
     var place: String
     var songs: [Song]
 
-    static let groupID = "group.com.rojcarranza.jubal"
+    static let groupID = "group.com.rojcarranza.praiselineup"
     static let fileName = "this-sunday.json"
     /// The link that opens stage mode: a tapped widget, and the same address a Shortcut or a bookmark can open.
-    static let stageURL = URL(string: "jubal://stage")!
+    static let stageURL = URL(string: "praiselineup://stage")!
 
     /// The shared folder, or nil on a build that is not signed with the app group.
     static func sharedFolder() -> URL? {

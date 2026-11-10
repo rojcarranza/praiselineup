@@ -19,7 +19,7 @@ struct PeopleWithoutAppSection: View {
                         if store.isLeader {
                             HStack(spacing: JBSpace.s3) {
                                 if let link = account.inviteLink {
-                                    ShareLink(item: link, message: Text("Join \(store.churchName) on Jubal.")) {
+                                    ShareLink(item: link, message: Text("Join \(store.churchName) on PraiseLineup.")) {
                                         Text("Invite").font(JBFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(JBColor.textPrimary)
                                             .padding(.horizontal, 12).frame(minHeight: 32).background(JBColor.surfaceSunken, in: Capsule())
                                             .frame(minHeight: JBLayout.hitMin).contentShape(Capsule())

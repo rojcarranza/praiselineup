@@ -39,7 +39,7 @@ struct TunerTool: View {
             }
             .sensoryFeedback(.impact(weight: .light), trigger: tuner.inTuneCount)
             if tuner.status == .denied {
-                JBBanner(tone: .danger, title: "Microphone is off", message: "Allow the microphone for Jubal in Settings to tune.") {
+                JBBanner(tone: .danger, title: "Microphone is off", message: "Allow the microphone for PraiseLineup in Settings to tune.") {
                     JBButton(title: "Open Settings", variant: .secondary, size: .sm) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }

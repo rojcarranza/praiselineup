@@ -53,7 +53,7 @@ struct SettingsScreen: View {
         if let at = store.lastSyncedAt { lines.append("Last synced \(at.formatted(date: .omitted, time: .shortened))") }
         if case .failed(let message) = sync.status { lines.append(message) }
         if case .updateRequired(let minimum) = sync.status {
-            lines.append(minimum.map { "This version is too old to sync. Update Jubal to \($0) or later." } ?? "This version is too old to sync. Update Jubal.")
+            lines.append(minimum.map { "This version is too old to sync. Update PraiseLineup to \($0) or later." } ?? "This version is too old to sync. Update PraiseLineup.")
         }
         if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }
         return JBListGroup(header: "Sync", footer: "Everything you change is saved on this device first, so the app works with no signal.") {
@@ -123,7 +123,7 @@ struct SettingsScreen: View {
                         })
                         .accessibilityIdentifier("restore-plus-settings")
                     } else {
-                        JBListRow(icon: "sparkles", tile: .dawn, title: "Jubal Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
+                        JBListRow(icon: "sparkles", tile: .dawn, title: "PraiseLineup Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
                             .accessibilityIdentifier("plus-row")
                         JBListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
                             Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }); if store.hasPlus == false { showPlus = true } }
@@ -184,7 +184,7 @@ struct SettingsScreen: View {
         } message: {
             // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
             if store.account?.signedInWith == .google {
-                Text("This removes you, your posts and your notes from the server, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Your Google account lists Jubal until you remove it there.")
+                Text("This removes you, your posts and your notes from the server, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Your Google account lists PraiseLineup until you remove it there.")
             } else {
                 Text("This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun).")
             }
