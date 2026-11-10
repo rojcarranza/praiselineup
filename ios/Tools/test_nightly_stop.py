@@ -12,6 +12,11 @@ deletes its simulator clones, checkouts and lock. On the Mac, cleanup stopped th
 timer's own shell; that shell then wrote "the nightly run hit its total time limit" and sent the script a TERM, whose
 trap exited inside cleanup, so a passed journey run exited 1 and left two clones, both checkouts and the lock.
 
+Intent (issue #182): a run stopped mid-stage by a signal to the script alone, as the total limit's kill $$ sends, ends the
+stage's watchdog and phase D's background run with it, so nothing of the run writes into its logs or signals a process
+after the script has exited. Before, the watchdog's sleep stayed behind and, once the stage limit passed, wrote "stopped
+after N seconds" into the log and ran killtree on the old xcodebuild's pid.
+
 Everything runs in a scratch PE_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
@@ -49,6 +54,30 @@ CAFFEINATE = "#!/bin/sh\nexit 0\n"
 
 def summary_cli(*args):
     return subprocess.run([sys.executable, "-I", SUMMARY, *args], capture_output=True, text=True, check=True).stdout
+
+
+def left_of_run(pgid):
+    """The processes still in the run's process group: the script runs without job control, so all it starts stays there."""
+    out = subprocess.run(["ps", "-A", "-o", "pgid=,pid=,command="], capture_output=True, text=True, check=True).stdout
+    return [line.strip() for line in out.splitlines() if line.split()[0] == str(pgid)]
+
+
+def end_group(pgid):
+    """Stops what a failing run left behind, so it does not run on after the test."""
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def wait_for_mark(test, marks, mark, proc):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline and proc.poll() is None:
+        with open(marks) as f:
+            if mark in f.read():
+                return
+        time.sleep(0.1)
+    test.fail(f"the run never got to {mark!r}")
 
 
 class ZeroRowSummary(unittest.TestCase):
@@ -135,11 +164,27 @@ class StoppedRun(unittest.TestCase):
         self.assertIn("PE_NIGHTLY_HOME", out)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "Library")), "it wrote into the nightly folder")
 
+    def test_a_stop_of_the_script_alone_ends_the_stage_watchdog_with_it(self):
+        limit = 3
+        proc = subprocess.Popen(["/bin/sh", SCRIPT, "--here", "--only", "tsan"], start_new_session=True,
+                                env=dict(self.env, PE_NIGHTLY_STAGE_LIMIT=str(limit)),
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(end_group, proc.pid)
+        wait_for_mark(self, self.marks, "started", proc)
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
+        proc.communicate(timeout=30)
+        time.sleep(limit + 1)    # past the watchdog's deadline: it started with the build, before the stop
+        with open(os.path.join(self.only_run(), "build.log")) as f:
+            self.assertNotIn("stopped after", f.read(), "the stage's watchdog outlived the run and wrote into its log")
+        self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
+
 
 # --- Issue #180: the end of a run whose stages all passed ---
 SIMCTL = """#!/bin/sh
 # xcrun with a device list in $PE_DEVICES: simctl clone adds a device and simctl delete removes it, so a test sees the clones left.
 # With PE_SLOW_DELETE set a delete takes two seconds, time for a test to signal the script while its cleanup runs.
+# xcresulttool answers with the summary of a passed journey phase (phase E of a real nightly run).
+[ "$1" = xcresulttool ] && { echo '{"devicesAndConfigurations":[{"device":{"architecture":"arm64","deviceId":"876AC43A-84E6-4AEF-B86F-B8EDAA6011A9","deviceName":"PE-nightly run 67708 leader","modelName":"iPhone 18 Pro","osBuildNumber":"24B8117","osVersion":"27.2","platform":"iOS Simulator"},"expectedFailures":0,"failedTests":0,"passedTests":1,"skippedTests":0,"testPlanConfiguration":{"configurationId":"1","configurationName":"Test Scheme Action"}}],"environmentDescription":"PraiseEverywhere · Built with macOS 27.2","expectedFailures":0,"failedTests":0,"finishTime":1794195433.144,"passedTests":1,"result":"Passed","runtimeWarnings":[],"skippedTests":0,"startTime":1794195425.926,"statistics":[],"testFailures":[],"title":"Test - PraiseEverywhere","topInsights":[],"totalTestCount":1}'; exit 0; }
 [ "$1" = simctl ] || exit 0
 case $2 in
   list) cat "$PE_DEVICES" ;;
@@ -162,9 +207,12 @@ SERVER_TSAN = ("#!/bin/sh\nprintf '\\t Executed 9 tests, with 0 failures (0 unex
 DEVICE_BASE = "    PE-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) (Shutdown)\n"
 
 
-class PassingRunCleansUp(unittest.TestCase):
-    """A run of --ref origin/main --only tsan, as a trial of a pushed commit runs, where every stage passes. The app and the
-    backend are scratch clones of scratch origins, so the run makes real checkouts of both with git and removes them."""
+class ScratchCheckouts(unittest.TestCase):
+    """A run of --ref origin/main --only <stage>, as a trial of a pushed commit runs. The app and the backend are scratch clones
+    of scratch origins, so the run makes real checkouts of both with git and removes them."""
+    only = "tsan"
+    xcodebuild = BUILD_PASSES
+    app_files = {}
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -175,7 +223,7 @@ class PassingRunCleansUp(unittest.TestCase):
             f.write("[user]\n\tname = Nightly test\n\temail = nightly@example.invalid\n[commit]\n\tgpgsign = false\n")
         bins = os.path.join(root, "bin")
         os.mkdir(bins)
-        for name, body in (("xcodebuild", BUILD_PASSES), ("xcrun", SIMCTL), ("pkill", PKILL), ("osascript", OSASCRIPT),
+        for name, body in (("xcodebuild", self.xcodebuild), ("xcrun", SIMCTL), ("pkill", PKILL), ("osascript", OSASCRIPT),
                            ("caffeinate", CAFFEINATE)):
             write(os.path.join(bins, name), body)
         self.home = os.path.join(root, "nightly")
@@ -193,6 +241,7 @@ class PassingRunCleansUp(unittest.TestCase):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
+        tools.update(self.app_files)
         self.app = self.clone_of_origin("app", tools)
         self.backend = self.clone_of_origin("backend", {"Package.swift": "// swift-tools-version:6.0\n",
                                                         "scripts/test-tsan.sh": SERVER_TSAN})
@@ -216,8 +265,11 @@ class PassingRunCleansUp(unittest.TestCase):
         return clone
 
     def start(self, env):
-        return subprocess.Popen(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--ref", "origin/main",
-                                 "--only", "tsan"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        proc = subprocess.Popen(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--ref", "origin/main",
+                                 "--only", self.only], env=env, start_new_session=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(end_group, proc.pid)
+        return proc
 
     def finish(self, proc):
         try:
@@ -226,6 +278,10 @@ class PassingRunCleansUp(unittest.TestCase):
             proc.kill()
             self.fail("the run did not end")
         return proc.returncode, out
+
+
+class PassingRunCleansUp(ScratchCheckouts):
+    """A run of --only tsan where every stage passes."""
 
     def assert_passed_and_cleaned_up(self, status, out):
         runs = os.listdir(os.path.join(self.home, "runs"))
@@ -262,6 +318,46 @@ class PassingRunCleansUp(unittest.TestCase):
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
         status, out = self.finish(proc)
         self.assert_passed_and_cleaned_up(status, out)
+
+
+# --- Issue #182: phase D runs in the background while phase C runs ---
+# The build and phases A, B and E pass at once, with the lines real runs end with. D says the member waits, as the real phase does,
+# and C and D then work on until something stops them.
+JOURNEY_XCODEBUILD = """#!/bin/sh
+p=${TEST_RUNNER_PE_JOURNEY_PHASE:-build}
+echo "$p started" >> "$PE_MARKS"
+case $p in
+  build) echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
+  A|B|E) echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
+esac
+[ "$p" = D ] && touch "$TEST_RUNNER_PE_JOURNEY_DIR/member-waiting"
+i=0; while [ $i -lt 60 ]; do sleep 1; i=$((i+1)); done
+"""
+# The local server: the run's command with the address the real script hands it (from a real nightly run's log).
+LOCAL_SERVER = '#!/bin/sh\nexport TEST_RUNNER_PE_SYNC_SERVER=http://127.0.0.1:61786\n"$@"\n'
+with open(os.path.join(TOOLS, "..", "PraiseEverywhereUITests", "TwoDeviceJourney.swift")) as journey_source:
+    JOURNEY_SOURCE = journey_source.read()
+
+
+class StoppedJourney(ScratchCheckouts):
+    """A run of --only journey stopped while phase C runs and phase D waits in the background."""
+    only = "journey"
+    xcodebuild = JOURNEY_XCODEBUILD
+    app_files = {"ios/Tools/with_local_server.sh": LOCAL_SERVER,
+                 "ios/PraiseEverywhereUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE}
+
+    def test_a_stop_during_phase_c_ends_phase_d_with_the_run(self):
+        limit = 6
+        proc = self.start(dict(self.env, PE_NIGHTLY_STAGE_LIMIT=str(limit)))
+        wait_for_mark(self, self.marks, "C started", proc)
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
+        self.finish(proc)
+        time.sleep(limit + 1)    # past the deadline of D's watchdog, which started before C
+        journey = os.path.join(self.home, "runs", os.listdir(os.path.join(self.home, "runs"))[0], "journey")
+        for phase in ("C", "D"):
+            with open(os.path.join(journey, phase + ".log")) as f:
+                self.assertNotIn("stopped after", f.read(), f"phase {phase}'s watchdog outlived the run and wrote into its log")
+        self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
 
 
 def write(path, body):
