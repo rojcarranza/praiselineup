@@ -3,7 +3,7 @@ import Foundation
 /// Where the app talks to. The test server until the live one exists (backend piece 4); `-peServer <url>` overrides it
 /// for tests and local runs.
 enum ServerConfig {
-    static let testServer = URL(string: "https://pe-staging-787719535233.europe-west4.run.app")!
+    static let testServer = URL(string: "https://jubal-staging-787719535233.europe-west4.run.app")!
 
     static var baseURL: URL {
         UserDefaults.standard.string(forKey: "peServer").flatMap(URL.init(string:)) ?? testServer
