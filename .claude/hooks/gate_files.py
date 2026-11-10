@@ -385,16 +385,19 @@ def _awk_refusal(args, stdin, here, hooks, cfgwt):
     from a hook's name, as in awk 'BEGIN{print "exit 0" > "<hooks>/pre-push"}'.
 
     The code is every word after awk, with the value of each -v name=value or name=value operand read as
-    a path, and a program it reads with -f - from a pipe, here-string or heredoc. A file awk reads counts
-    only when the code names its input files with FILENAME or ARGV, as print > FILENAME writes the file
-    it reads. awk that only reads, as awk 'NR<3' <hook> does, is allowed.
+    a path, and a program it reads with -f - from a pipe, here-string or heredoc. What a pipe or
+    here-string feeds awk counts too, since code such as print > $0 or system($0) writes to or runs the
+    lines it reads: printf '<hook>\n' | awk '{print "exit 0" > $0}'. A file awk reads counts only when
+    the code names its input files with FILENAME or ARGV, as print > FILENAME writes the file it reads.
+    awk that only reads, as awk 'NR<3' <hook> does, is allowed.
     """
     program = list(stdin) if _script_from_stdin(args) else []
-    if not AWK_WRITE.search("\n".join(list(args) + program)):
+    code = "\n".join(list(args) + program)
+    if not AWK_WRITE.search(code):
         return None
-    inputs = set() if AWK_INPUT_NAMES.search("\n".join(list(args) + program)) else _awk_inputs(args)
+    inputs = set() if AWK_INPUT_NAMES.search(code) else _awk_inputs(args)
     words = [AWK_ASSIGNMENT.sub("", word) for i, word in enumerate(args) if i not in inputs]
-    return _inline_refusal(words, program, here, hooks, cfgwt, AWK_WRITE)
+    return _inline_refusal(words + list(stdin), program, here, hooks, cfgwt, AWK_WRITE)
 
 
 def _awk_inputs(args):
@@ -431,7 +434,8 @@ def _sed_refusal(args, stdin, here, hooks, cfgwt):
 
     sed writes the file its w or W command, or its s command's w flag, names, and empties it as it reads
     the script, even with no input: sed -n 'w <hooks>/pre-push' /dev/null. GNU sed's e command, and its
-    s command's e flag, run a command: the text after e, or each line sed reads. sed that only prints,
+    s command's e flag, run a command: the text after e, or each line sed reads, after the substitution
+    for s///e, so the s command's text and what a pipe feeds sed both count. sed that only prints,
     substitutes or reads a file with r stays allowed.
     """
     files, commands = [], []
@@ -445,8 +449,8 @@ def _sed_refusal(args, stdin, here, hooks, cfgwt):
             return found
     if files and GIT_PATH_QUERY.search(" ".join(args)):
         return FileWrite("a protected gate file")  # a w file built across words: w`git rev-parse ... hooks`/x
-    for command in commands:
-        text = command or "\n".join(stdin)  # a bare e or s///e runs the lines sed reads as commands
+    for command, runs_input in commands:  # a bare e or s///e runs the lines sed reads as commands
+        text = "\n".join([command] + (list(stdin) if runs_input else []))
         found = _inline_refusal(_shell_words(text), (), here, hooks, cfgwt, ANYTHING)
         if found:
             return found
@@ -497,8 +501,10 @@ def _sed_scripts(args, stdin):
 
 
 def _sed_parts(script):
-    """The files a sed script writes (w, W and the s command's w flag) and the commands it runs (e, and
-    the s command's e flag, which runs the pattern space and comes back as ""), as (files, commands).
+    """The files a sed script writes (w, W and the s command's w flag) and the commands it runs, as
+    (files, commands). Each command is (text, runs_input): an e command's text, with runs_input when a
+    bare e runs the line sed read, or an s command's replacement when its e flag runs the line the
+    substitution made.
 
     Each command may start with an address (a line number, $, /regex/ or \\cregexc, two of them with a
     comma between, and ! to invert it). The text of a, i and c, the file of r, R, w and W, and the
@@ -535,7 +541,7 @@ def _sed_parts(script):
             files.append(target)
         elif c == "e":
             command, i = line_end(i)
-            commands.append(command)
+            commands.append((command, not command))
         elif c in "aicrR":
             text, i = line_end(i)
             while text.endswith("\\") and i < n:
@@ -545,14 +551,16 @@ def _sed_parts(script):
                 i += 1
         elif c in "sy" and i < n:
             delimiter = script[i]
-            i = past(past(i + 1, delimiter), delimiter)
+            middle = past(i + 1, delimiter)
+            i = past(middle, delimiter)
+            replacement = script[middle:i - 1].replace("\\" + delimiter, delimiter)
             while c == "s" and i < n and script[i] in "gpiImMe0123456789w":
                 if script[i] == "w":
                     target, i = line_end(i + 1)
                     files.append(target)
                     break
                 if script[i] == "e":
-                    commands.append("")
+                    commands.append((replacement, True))
                 i += 1
     return files, commands
 

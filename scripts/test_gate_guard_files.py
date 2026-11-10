@@ -178,6 +178,11 @@ class GateFileWrites(HookCalls):
             # A hook's name joined to a folder the code only learns as it runs.
             """H=%s awk 'BEGIN{print "exit 0" > (ENVIRON["H"] "/pre-push")}'""" % self.hooks,
             """awk 'BEGIN{print "[core]\\n\\thooksPath = /dev/null" >> "%s"}'""" % self.cfgwt,
+            # A target or command awk reads from a pipe or here-string, as print > $0 and system($0) use
+            # the line awk read: the gate's review of this guard found printf '<hook>' | awk writing it.
+            """printf '%%s\\n' %s | awk '{print "exit 0" > $0}'""" % self.ref_hook,
+            """awk '{print "exit 0" > $0}' <<< %s""" % self.ref_hook,
+            """echo 'rm -f %s' | awk '{system($0)}'""" % self.ref_hook,
             # Behind a wrapper.
             """env awk 'BEGIN{print "exit 0" > "%s"}'""" % self.ref_hook,
         ]:
@@ -202,6 +207,7 @@ class GateFileWrites(HookCalls):
             "gsed -n '1W %s' /dev/null" % self.ref_hook,
             "gsed -n '1e printf exit > %s' /dev/null" % self.ref_hook,
             "printf 'rm -f %s\\n' | gsed 's/^//e'" % self.ref_hook,
+            "printf 'x\\n' | gsed 's|x|rm -f %s|e'" % self.ref_hook,
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
