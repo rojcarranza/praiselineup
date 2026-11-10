@@ -13,40 +13,39 @@ config. In the backend project a test agent pushed straight to GitHub.
 In a gate run this hook refuses a Bash command that would:
   - push, from any folder;
   - write to GitHub with gh, curl or wget;
-  - in the gate's own repository, commit, merge, rebase, cherry-pick, revert
-    or pull, make or move commits with plumbing (commit-tree, update-ref,
-    fast-import), edit HEAD's reflog (git reflog expire, delete, drop or
-    write), or change git config or remotes;
-  - run git with the gate's git hooks turned off, as git -c core.hooksPath=/dev/null
-    checkout does, unless the command only reads or runs in another repository:
-    the git hooks below cannot refuse a command that turns them off;
+  - in the gate's own repository, commit, merge, rebase, cherry-pick, revert or pull, make or move
+    commits with plumbing (commit-tree, update-ref, fast-import), edit HEAD's reflog (git reflog
+    expire, delete, drop or write), or change git config or remotes;
+  - run git with the gate's git hooks turned off, as git -c core.hooksPath=/dev/null checkout
+    does, unless the command only reads or runs in another repository (the git hooks cannot
+    refuse a command that turns them off);
   - stop a process the agent did not start: killall, pkill by name or
     pattern, or kill with a process id that is not the agent's own, or that
     comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill;
   - build, install, test or run anything on a simulator that is not its own
-    run's: .claude/hooks/gate_simulators.py says which commands it reads.
-Several gate runs and tasks build and test on this Mac at the same time. A
-test agent here ran ps aux | grep xcodebuild | ... | xargs kill and then
-pkill -f xcodebuild to clean up, and the unit tests of three other runs ended
-with exit 143. A process is the agent's own when it descends from the agent
-(the program that runs this hook) or works in the agent's run worktree, as a
-build started in the background does after its shell has gone. kill $!, kill
-%1, a variable set from $! in the same command, signal 0, and pkill -P with
-the agent's own parent stay allowed.
-It lets the gate's conflict resolver finish a merge or rebase, and work in a
-scratch repository of the agent's own (git init, commit, config) runs as
-before. A rebase the agent would start itself is refused, including the one
-the gate's CI step asks for when the pull request conflicts with the base
-branch: the person who pushed the branch brings it up to date instead. It
-reads through wrappers (env, nice, xargs), every command a find runs with
--exec, sh -c scripts, heredocs, git aliases and inline code. A quoted or
-escaped ;, such as the \\; that ends find's -exec, is a word, not the end of
-a command. Outside a gate run it allows everything.
+    run's: .claude/hooks/gate_simulators.py says which commands it reads;
+  - write, replace, empty, delete or chmod one of the gate's own git hook files
+    or the run worktree's config.worktree, however it writes: gate_files.py.
+Several gate runs and tasks build and test on this Mac at the same time (a test
+agent here ran ps aux | grep xcodebuild | ... | xargs kill, and three other runs'
+unit tests ended with exit 143). A process is the agent's own when it descends
+from the agent (the program that runs this hook) or works in the agent's run
+worktree, as a background build does after its shell has gone. kill $!, kill %1,
+a variable set from $! in the same command, signal 0, and pkill -P with the
+agent's own parent stay allowed. It lets the gate's conflict resolver finish a
+merge or rebase, and a scratch repository of the agent's own (git init, commit,
+config) runs as before; a rebase the agent would start itself is refused,
+including the gate CI step's when the branch conflicts (the person who pushed it
+brings it up to date instead). It reads through wrappers (env, nice, xargs),
+every command a find runs with -exec, sh -c scripts, heredocs, git aliases and
+inline code. A quoted or escaped ;, such as the \\; that ends find's -exec, is a
+word, not the end of a command. Outside a gate run it allows everything.
 
 Three git hooks back it up in the gate's hooks folder, where
 scripts/install-gate-guard.sh puts them: .githooks/pre-push refuses a gate
 agent's push, and .githooks/pre-commit and .githooks/reference-transaction
-refuse its commits, plumbing included, however they start.
+refuse its commits, plumbing included, however they start. gate_files.py keeps
+an agent from writing those hook files to turn the guards off.
 
 A gate run is recognised by NO_MISTAKES_GATE, which the gate sets for every
 agent it starts, or by a working directory under the gate's worktrees folder.
@@ -65,6 +64,7 @@ import sys
 sys.dont_write_bytecode = True  # no __pycache__ in the run worktree, which the gate commits from
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_simulators  # noqa: E402
+import gate_files  # noqa: E402
 
 REFUSAL = (
     "Refused by .claude/hooks/gate-agent-guard.py: no-mistakes gate agents may not "
@@ -234,9 +234,8 @@ class Word(str):
 def tokenize(text):
     """Split shell text into words and operators; newlines end a command.
 
-    shlex returns the escaped \\; or quoted ';' that ends find's -exec as the same ; as a
-    real separator. So each quoted or escaped operator character goes through shlex as its
-    stand-in, and the word that holds it comes back as a Word, never an operator.
+    shlex returns the escaped \\; or quoted ';' that ends find's -exec as the same ; as a real separator,
+    so each quoted or escaped operator goes through shlex as its stand-in and comes back as a Word.
     """
     lexer = shlex.shlex(hide_quoted_operators(text), posix=True, punctuation_chars=OPERATORS)
     lexer.whitespace = " \t\r"
@@ -252,10 +251,9 @@ def tokenize(text):
 def hide_quoted_operators(text):
     """The shell text with each quoted or escaped operator character replaced by its stand-in.
 
-    It reads quotes and backslashes as shlex does: a backslash escapes the next character
-    outside quotes and inside double quotes, and nothing inside single quotes. A backslash
-    escapes a backslash, so after an even run of them, as in echo \\\\; git push, the ; still
-    ends the command. A backslash before a newline joins the two lines, as in the shell.
+    It reads quotes and backslashes as shlex does: a backslash escapes the next character outside quotes
+    and inside double quotes, nothing inside single quotes, and a backslash itself (so after an even run,
+    echo \\\\; git push, the ; still ends the command); one before a newline joins the lines.
     """
     out, quote, j = [], None, 0
     while j < len(text):
@@ -348,8 +346,7 @@ def simple_commands(text):
             try:
                 yield from simple_commands_from(tokenize(line))
             except ValueError:
-                # A quote the line leaves open runs on to a later line, as in
-                # git -c user.name="A B" commit -m "$(cat <<'EOF' whose message holds a quote.
+                # A quote the line leaves open runs on to a later line (git ... -m "$(cat <<'EOF' ...).
                 # Read the words before that quote, and the rest of the line as one word.
                 start = open_quote_at(line)
                 try:
@@ -379,18 +376,22 @@ def open_quote_at(line):
 
 
 class Argv(list):
-    """A simple command's words, with the text of any here-string (<<<) it reads."""
-    def __init__(self, words=(), herestrings=()):
+    """A simple command's words, with the text of any here-string (<<<) and write redirection (>) it has."""
+    def __init__(self, words=(), herestrings=(), redirects=()):
         super().__init__(words)
         self.herestrings = list(herestrings)
+        self.redirects = list(redirects)
 
 
 def simple_commands_from(tokens):
     argv = Argv()
-    skip_next = herestring_next = False
+    skip_next = herestring_next = redirect_next = False
     for token in tokens:
         if skip_next:
             skip_next = False
+            if redirect_next:
+                argv.redirects.append(token)  # the target of a > or >> write redirection
+                redirect_next = False
             continue
         if herestring_next:
             herestring_next = False
@@ -408,6 +409,7 @@ def simple_commands_from(tokens):
         if operator and set(token) <= set("<>&"):
             if argv and argv[-1].isdigit():
                 argv.pop()  # the file descriptor of 2>&1 or 2>/dev/null
+            redirect_next = ">" in token  # a write redirection has a > ; a lone < only reads
             skip_next = True  # the redirection target
             continue
         if token.startswith("`"):
@@ -430,11 +432,10 @@ def command_name(word):
 def strip_wrappers(argv):
     """Drop leading VAR=value words and wrappers such as env, nice or xargs.
 
-    A wrapper's own options can take values (nice -n 10, stdbuf -o L), so the
-    command it runs is taken to be the first later word that names a command
-    this hook reads, or find. A wrapper that runs none of them leaves nothing to read.
-    kill, pkill, killall and find also turn up as words a command reads, as in
-    xargs grep -l pkill, so they count only where the wrapper runs them.
+    A wrapper's own options can take values (nice -n 10, stdbuf -o L), so the command it runs is
+    taken to be the first later word that names a command this hook reads, or find; a wrapper that
+    runs none of them leaves nothing to read. kill, pkill, killall and find also turn up as words a
+    command reads (xargs grep -l pkill), so they count only where the wrapper runs them.
     """
     while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
         argv = argv[1:]
@@ -450,8 +451,8 @@ def strip_wrappers(argv):
 def run_commands(argv):
     """The commands one simple command runs, each without its wrappers; none when it is empty.
 
-    find runs the command after each -exec, -execdir, -ok and -okdir, up to the ; or {} +
-    that ends it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two.
+    find runs the command after each -exec, -execdir, -ok and -okdir, up to the ; or {} + that ends
+    it, so find . -exec git status \\; -exec git push origin HEAD \\; runs two.
     """
     argv = strip_wrappers(argv)
     if not argv or command_name(argv[0]) != "find":
@@ -471,10 +472,9 @@ def run_commands(argv):
 def wrapper_runs(argv, i):
     """True when argv[i] is the command the wrapper argv[0] runs, not a word another command reads.
 
-    Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is
-    read with the table of the wrapper it belongs to. timeout, flock and script
-    read an argument of their own before the command, and -- ends a wrapper's
-    options.
+    Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is read with the table
+    of the wrapper it belongs to. timeout, flock and script read an argument of their own before the
+    command, and -- ends a wrapper's options.
     """
     wrapper, after_option = os.path.basename(argv[0]), False
     arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
@@ -555,9 +555,8 @@ def git_refusal(args, here, depth=0):
         return "git " + sub
     if sub in {"subtree", "lfs"} and rest[:1] == ["push"]:
         return "git %s push" % sub
-    # git checkout, switch or reset with the hooks turned off moves HEAD where .githooks/reference-transaction
-    # would refuse it, such as onto another task's branch built on the change. Where the folder is
-    # unknown, a command that names core.hooksPath itself is taken to be in the gate's repository.
+    # checkout, switch or reset with the hooks off moves HEAD where reference-transaction would refuse
+    # it. Where the folder is unknown, a command that names core.hooksPath is taken to be in the gate.
     if sub not in GIT_READS:
         gate = is_gate_repository(here)
         if (hooks_off and gate is not False) or (gate and hooks_moved(settings, here)):
@@ -602,9 +601,9 @@ def git_refusal(args, here, depth=0):
 
 
 def hooks_moved(settings, here):
-    """True when git would not run the gate's hooks for this command. The run worktree's own config points
-    core.hooksPath at the gate's hooks folder; config on the command line wins over it: -c or --config-env,
-    directly or through an included file, and GIT_CONFIG_* variables the call sets. git says where it looks."""
+    """True when git would not run the gate's hooks for this command. The run worktree's config points
+    core.hooksPath at the gate's hooks folder; command-line config wins over it (-c, --config-env, an
+    included file, GIT_CONFIG_* variables), so git itself is asked where it looks."""
     try:
         result = subprocess.run(["git", *settings, "rev-parse", "--path-format=absolute", "--git-common-dir",
                                  "--git-path", "hooks"], cwd=here, env=dict(os.environ, **CALL["git_config"]),
@@ -716,9 +715,8 @@ class Stop(str):
     """What a command would stop that the agent did not start; refused with STOP_REFUSAL."""
 
 
-# Set by main for the call being checked: its working folder, the variables it sets
-# only from $! or $$, as in SERVER_PID=$! ... kill $SERVER_PID, and the GIT_CONFIG_*
-# variables it sets, which add git config as -c does.
+# Set by main for the call being checked: its working folder, the variables it sets only from $! or
+# $$ (SERVER_PID=$! ... kill $SERVER_PID), and the GIT_CONFIG_* variables it sets, which add config.
 CALL = {"cwd": None, "own_vars": set(), "processes": None, "simulators": None, "git_config": {}}
 
 
@@ -747,8 +745,7 @@ def read(args):
     """A command's output, or "" when it cannot start.
 
     ps and lsof -b always finish, only slower on a busy Mac, so there is no time limit here:
-    whose process it is must not depend on how busy the Mac is. .claude/settings.json gives
-    this hook ten minutes.
+    whose process it is must not depend on how busy the Mac is (the hook has ten minutes).
     """
     try:
         return subprocess.run(args, capture_output=True, text=True).stdout
@@ -892,6 +889,9 @@ def refusal(text, cwd, depth=0):
     """Return what the shell text would do that a gate agent may not, or None."""
     if depth > 4:
         return None
+    found = gate_files.rawtext_refusal(text, cwd)  # a write whose target git rev-parse builds
+    if found:
+        return found
     shell_text, docs = split_heredocs(text)
     commands = []
     for argv in simple_commands(shell_text):
@@ -899,9 +899,14 @@ def refusal(text, cwd, depth=0):
         if found:
             return found
         herestrings = getattr(argv, "herestrings", ())
-        commands += [Argv(command, herestrings) for command in run_commands(argv)] or [Argv((), herestrings)]
+        redirects = getattr(argv, "redirects", ())
+        commands += ([Argv(command, herestrings, redirects) for command in run_commands(argv)]
+                     or [Argv((), herestrings, redirects)])
     here = cwd  # the folder the next command runs in, or None when unknown
     for argv in commands:
+        found = gate_files.writes_protected(argv, here)
+        if found:
+            return found
         if not argv:
             continue
         name = command_name(argv[0])
@@ -964,7 +969,15 @@ def main():
         event = json.load(sys.stdin)
     except ValueError:
         return 0
-    if event.get("tool_name") != "Bash" or not in_gate_run(event):
+    if not in_gate_run(event):
+        return 0
+    if event.get("tool_name") in gate_files.FILE_TOOLS:
+        found = gate_files.file_tool_refusal(event)  # a Write/Edit/etc. pointed at a gate hook or config.worktree
+        if found:
+            print(gate_files.FILE_REFUSAL.format(what=found), file=sys.stderr)
+            return 2
+        return 0
+    if event.get("tool_name") != "Bash":
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
     run = gate_simulators.run_id(run_root(event.get("cwd")) or run_root(os.environ.get("CLAUDE_PROJECT_DIR")))
@@ -975,7 +988,9 @@ def main():
         print(gate_simulators.REFUSAL.format(what=found, name=gate_simulators.own_name(run)), file=sys.stderr)
         return 2
     if found:
-        print((STOP_REFUSAL if isinstance(found, Stop) else REFUSAL).format(what=found), file=sys.stderr)
+        message = gate_files.FILE_REFUSAL if isinstance(found, gate_files.FileWrite) else (
+            STOP_REFUSAL if isinstance(found, Stop) else REFUSAL)
+        print(message.format(what=found), file=sys.stderr)
         return 2
     return 0
 

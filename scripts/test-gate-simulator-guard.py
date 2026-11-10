@@ -220,7 +220,7 @@ class GateSimulators(unittest.TestCase):
         hooks = os.path.join(clone, ".claude", "hooks")
         os.makedirs(tools)
         os.makedirs(hooks)
-        for name in ("gate-agent-guard.py", "gate_simulators.py"):
+        for name in ("gate-agent-guard.py", "gate_simulators.py", "gate_files.py"):
             shutil.copy(os.path.join(REPO, ".claude", "hooks", name), hooks)
         clone_udid = "7F8A9B1C-2D3E-4F5A-6B7C-8D9E0F1A2B3C"
         self.record(clone_udid, "JB-run clone iPhone 18 Pro")
