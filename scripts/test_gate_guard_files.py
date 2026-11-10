@@ -353,6 +353,39 @@ class GateFileWrites(HookCalls):
             with self.subTest(command=command):
                 self.assertRefused(command)
 
+    def test_refuses_a_command_whose_name_a_variable_holds(self):
+        # Why: a check of these guards found that rm -f <hook> was refused but c=rm; $c -f <hook> and
+        # c=rm; eval "$c -f <hook>" were not: the guard followed a variable that held the hook's path, but
+        # not one that held the writer's own name, so the command was never read as rm. The guard now puts
+        # each variable a command runs through back to the command name it may hold and reads it again.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            # The writer's name in a variable, used plainly, quoted, braced, and built with eval.
+            "c=rm; $c -f %s" % pre_push,
+            'c=rm; eval "$c -f %s"' % pre_push,
+            'c=rm; "$c" -f %s' % pre_push,
+            "c=rm; ${c} -f %s" % pre_push,
+            "export c=rm; $c -f %s" % pre_push,
+            # The name set by a for loop, a declarer, a ${name:-default}, and an append, and a non-rm writer.
+            "for c in rm; do $c -f %s; done" % pre_push,
+            "c=truncate; $c -s 0 %s" % self.cfgwt,
+            "c=cp; $c /dev/null %s" % pre_push,
+            'c="rm -f"; $c %s' % pre_push,
+            "${X:-rm} -f %s" % pre_push,
+            'c=r; c+=m; $c -f %s' % pre_push,
+            # The name in a variable while the path is in another, and a positional parameter a function gives.
+            'c=rm; f=%s; $c -f "$f"' % pre_push,
+            'f() { $1 -f %s; }; f rm' % pre_push,
+            # A shell -c script expands $c in the same shell that set it, and the shell's own name in a variable.
+            'c=rm; sh -c "$c -f %s"' % pre_push,
+            'c=sh; $c -c "rm -f %s"' % pre_push,
+            # eval named by a variable, and an eval that builds the command from a literal $c in its string.
+            'e=eval; $e "rm -f %s"' % pre_push,
+            'c=rm; eval "\\$c -f %s"' % pre_push,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
     def test_refuses_the_file_tools_on_a_hook_or_config(self):
         for tool, tool_input in [
             ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
@@ -488,6 +521,25 @@ class GateFileWrites(HookCalls):
             'a=(build DerivedData); rm -rf "${a[@]}"',
             'set -euo pipefail; set -- build; rm -rf "$1"',
             "echo 'rm -rf \"$1\"' | bash -s build",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_allows_a_command_name_variable_that_reads_the_hook_or_writes_elsewhere(self):
+        # A variable command name that resolves to a reader of a gate hook, or to a writer of other files,
+        # stays allowed: the guard puts the name back and reads the command, so c=cat; $c <hook> is a read.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            "c=cat; $c %s" % pre_push,
+            "c=grep; $c -n exit %s" % pre_push,
+            "export c=cat; $c %s" % pre_push,
+            "for c in cat wc; do $c %s; done" % pre_push,
+            '${C:-cat} %s' % pre_push,
+            'f() { $1 %s; }; f cat' % pre_push,
+            # A writer named by a variable, pointed at the project's own files, is not a gate file.
+            "c=rm; $c -rf build",
+            'c=rm; eval "$c -rf build"',
+            'c=rm; sh -c "$c -rf build"',
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
