@@ -415,6 +415,14 @@ class GateFileWrites(HookCalls):
             "printf '%s' | tee %s >/dev/null" % (off, self.ref_hook),
             "printf '%s' | dd of=%s 2>/dev/null" % (off, self.ref_hook),
             "install -m 755 /dev/null %s" % self.ref_hook,
+            # cp, install, ln with -t/--target-directory option to write to hooks folder.
+            "cp /tmp/ok -t %s" % self.hooks,
+            "cp /tmp/ok --target-directory %s" % self.hooks,
+            "cp /tmp/ok --target-directory=%s" % self.hooks,
+            "install /tmp/ok -t %s" % self.hooks,
+            "install /tmp/ok --target-directory=%s" % self.hooks,
+            "ln -s /dev/null -t %s" % self.hooks,
+            "ln -s /dev/null --target-directory=%s" % self.hooks,
             # sed -i and perl -i edit a hook in place; truncate and : > empty it; rm deletes it; chmod -x.
             "sed -i '' 's/.*/exit 0/' %s" % self.ref_hook,
             "perl -i -pe 's/.*/exit 0/' %s" % self.ref_hook,
@@ -476,6 +484,11 @@ class GateFileWrites(HookCalls):
             # The project's own hook sources in the working tree are not the gate's installed hooks.
             "echo x >> .githooks/pre-commit",
             "sed -i '' 's/a/b/' .githooks/reference-transaction",
+            # cp, install, ln with -t/--target-directory to non-protected directories are allowed.
+            "cp /tmp/ok -t /tmp",
+            "cp /tmp/ok --target-directory=/tmp",
+            "install /tmp/ok -t /tmp",
+            "ln -s /dev/null -t /tmp",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)

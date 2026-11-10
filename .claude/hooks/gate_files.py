@@ -155,15 +155,32 @@ def _candidate_targets(argv):
         if not has_i_flag:
             return []
 
-    # Commands where only the last non-option argument is the write destination
+    # Commands where only the last non-option argument is the write destination (unless -t/--target-directory is used)
     dest_only_commands = {"cp", "install", "ln"}
     if name in dest_only_commands:
-        targets = []
-        for word in argv[1:]:
-            if not word.startswith("-"):
-                targets.append(word)
-        # Return only the last non-option word (the destination)
-        return targets[-1:] if targets else []
+        target_opt_values = []
+        positional = []
+        i = 1
+        while i < len(argv):
+            word = argv[i]
+            if word in {"-t", "--target-directory"}:
+                # Next word is the target directory
+                if i + 1 < len(argv):
+                    target_opt_values.append(argv[i + 1])
+                    i += 2
+                else:
+                    i += 1
+            elif word.startswith("--target-directory="):
+                # --target-directory=<value>
+                target_opt_values.append(word.split("=", 1)[1])
+                i += 1
+            elif not word.startswith("-"):
+                positional.append(word)
+                i += 1
+            else:
+                i += 1
+        # Return targets from -t/--target-directory if present, else return last positional argument
+        return target_opt_values if target_opt_values else (positional[-1:] if positional else [])
 
     # For mv, both sources (deleted) and destination are write targets
     if name == "mv":
