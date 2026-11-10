@@ -297,6 +297,20 @@ class GateRunSimulator(ScratchSimulators):
         for untouched in (TASK_UDID, LIVE_UDID):
             self.assertNotIn(untouched, self.changes())
 
+    def test_up_keeps_the_simulator_of_a_run_of_another_clones_gate(self):
+        # A review of this change: a run of another clone's gate has its worktree under another repository's folder of
+        # the gate, and up took it for finished and deleted its simulator while idle between two of its agent's commands.
+        runs = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(self.script))))
+        other_clone = os.path.join(os.path.dirname(runs), "5be1c0de9f42")
+        os.makedirs(other_clone)
+        shutil.move(os.path.join(runs, LIVE_RUN), other_clone)
+        self.reads(LIST_GATE)
+        result = self.run_gate("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"simctl delete {FINISHED_UDID}", self.changes())
+        for untouched in (TASK_UDID, LIVE_UDID):
+            self.assertNotIn(untouched, self.changes())
+
     def test_down_and_delete_act_on_the_runs_own_simulator_only(self):
         self.reads(LIST_GATE_WITH_OWN)
         self.assertEqual(self.run_gate("down").returncode, 0)

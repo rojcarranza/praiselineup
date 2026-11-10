@@ -135,13 +135,17 @@ device_type_id() {
     match($0, / \([^ ()]+\)$/) && substr($0, 1, RSTART - 1) == n { print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
-# Deletes the simulators of gate runs that have finished: a PE-run <run id> simulator whose run worktree, beside this
-# run's, is gone and that no build or test run is using. Another run's simulator stays while that run lasts.
+# Deletes the simulators of gate runs that have finished: a PE-run <run id> simulator whose run worktree is gone from
+# every repository's folder of this gate, <gate home>/worktrees/*/<run id>, and that no build or test run is using.
+# Another run's simulator stays while that run lasts, also when the run is of another clone's gate on this Mac.
 prune_finished_runs() {
   printf '%s\n' "$list" | awk '
     /^    PE-run [^ ]+ / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
       split($0, words, " "); print words[2], substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r run old; do
-    [ "$run" != "$gate_run" ] && [ ! -d "$(dirname "$root")/$run" ] || continue
+    [ "$run" != "$gate_run" ] || continue
+    for dir in "$(dirname "$(dirname "$root")")"/*/"$run"; do
+      [ -d "$dir" ] && continue 2
+    done
     if shut_down "$old" 2> /dev/null && xcrun simctl delete "$old"; then
       echo "deleted the simulator of finished gate run $run" >&2
     fi
