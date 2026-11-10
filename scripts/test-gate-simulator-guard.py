@@ -41,13 +41,13 @@ GATE_UDID = "834A1AC5-C8C5-4557-BAE7-C074F6A24F18"
 OWN_UDID = "4C0E2F61-5B7D-4E8A-9D3C-2A6F1B8E7D45"
 OTHER_RUN_UDID = "9E3B5A12-7C4D-4F6E-8A1B-3D5C7E9F0A24"
 SIMULATORS = {
-    TASK_UDID: "PE-1be30764 iPhone 18 Pro",
+    TASK_UDID: "JB-1be30764 iPhone 18 Pro",
     STOCK_UDID: "iPhone 18 Pro",
-    GATE_UDID: "PE-gate iPhone 18 Pro",
-    OWN_UDID: "PE-run %s iPhone 18 Pro" % RUN_ID,
-    OTHER_RUN_UDID: "PE-run %s iPhone 18 Pro" % OTHER_RUN_ID,
+    GATE_UDID: "JB-gate iPhone 18 Pro",
+    OWN_UDID: "JB-run %s iPhone 18 Pro" % RUN_ID,
+    OTHER_RUN_UDID: "JB-run %s iPhone 18 Pro" % OTHER_RUN_ID,
 }
-XCODEBUILD = "xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere"
+XCODEBUILD = "xcodebuild -project ios/Jubal.xcodeproj -scheme Jubal"
 DEVELOPER_DIR = "export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer && "
 
 
@@ -91,7 +91,7 @@ class GateSimulators(unittest.TestCase):
         result = self.hook(command, **kwargs)
         self.assertEqual(result.returncode, 2, "allowed: %r" % command)
         self.assertIn(REFUSED, result.stderr)
-        self.assertIn("PE-run %s <device>" % RUN_ID, result.stderr)
+        self.assertIn("JB-run %s <device>" % RUN_ID, result.stderr)
 
     def assertAllowed(self, command, **kwargs):
         result = self.hook(command, **kwargs)
@@ -102,12 +102,12 @@ class GateSimulators(unittest.TestCase):
         for command in [
             cd + "sh ios/Tools/task_simulator.sh up --task 1be30764",
             cd + "timeout 600 %s -destination 'platform=iOS Simulator,id=%s' "
-                 "-only-testing:PraiseEverywhereUITests/FirstRunUITests test 2>&1 | tail -100" % (XCODEBUILD, TASK_UDID),
+                 "-only-testing:JubalUITests/FirstRunUITests test 2>&1 | tail -100" % (XCODEBUILD, TASK_UDID),
             cd + "sh ios/Tools/with_local_server.sh %s -destination 'platform=iOS Simulator,id=%s' -only-testing:"
-                 "PraiseEverywhereUITests/FirstRunUITests/testSigningInWithGoogleFromTheSheetAndSettingsSaysGoogle "
+                 "JubalUITests/FirstRunUITests/testSigningInWithGoogleFromTheSheetAndSettingsSaysGoogle "
                  "test 2>&1 | tail -150" % (XCODEBUILD, TASK_UDID),
-            cd + "%s -destination 'platform=iOS Simulator,id=%s' -only-testing:PraiseEverywhereTests/AccountTests,"
-                 "PraiseEverywhereTests/GoogleSignInTests test 2>&1 | tail -80" % (XCODEBUILD, TASK_UDID),
+            cd + "%s -destination 'platform=iOS Simulator,id=%s' -only-testing:JubalTests/AccountTests,"
+                 "JubalTests/GoogleSignInTests test 2>&1 | tail -80" % (XCODEBUILD, TASK_UDID),
             cd + "sh ios/Tools/task_simulator.sh down --task 1be30764",
         ]:
             with self.subTest(command=command):
@@ -118,9 +118,9 @@ class GateSimulators(unittest.TestCase):
         for command in [
             cd + "xcrun simctl terminate %s com.rojcarranza.jubal 2>&1 && sleep 2" % TASK_UDID,
             cd + "sh ios/Tools/with_local_server.sh xcrun simctl install %s /tmp/pe_build/Build/Products/"
-                 "Debug-iphonesimulator/PraiseEverywhere.app 2>&1 | tail -20" % TASK_UDID,
+                 "Debug-iphonesimulator/Jubal.app 2>&1 | tail -20" % TASK_UDID,
             "xcrun simctl uninstall %s com.rojcarranza.jubal 2>&1 && xcrun simctl install %s "
-            "/tmp/pe_build/Build/Products/Debug-iphonesimulator/PraiseEverywhere.app 2>&1" % (TASK_UDID, TASK_UDID),
+            "/tmp/pe_build/Build/Products/Debug-iphonesimulator/Jubal.app 2>&1" % (TASK_UDID, TASK_UDID),
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
@@ -130,17 +130,17 @@ class GateSimulators(unittest.TestCase):
         # simulator's id, and an id read from a list or a file.
         for command in [
             DEVELOPER_DIR + "%s -destination 'platform=iOS Simulator,name=iPhone 18 Pro' "
-                            "-only-testing:PraiseEverywhereUITests/SettingsRowsUITests test" % XCODEBUILD,
+                            "-only-testing:JubalUITests/SettingsRowsUITests test" % XCODEBUILD,
             "xcrun simctl io %s screenshot /tmp/01-app-launch.png 2>&1 | grep -E \"Wrote|error\"" % STOCK_UDID,
-            "xcrun simctl launch iPhone\\ 18\\ Pro com.roj.PraiseEverywhere 2>&1",
+            "xcrun simctl launch iPhone\\ 18\\ Pro com.roj.Jubal 2>&1",
             "xcrun simctl install iPhone\\ 18\\ Pro \"$(find ~/Library/Developer/Xcode/DerivedData -name "
-            "PraiseEverywhere.app -type d | head -1)\" 2>&1 && echo \"App installed\"",
-            "UDID=$(xcrun simctl list devices | grep 'PE-1be30764' | sed 's/.*(\\([A-F0-9-]*\\)).*/\\1/') && "
+            "Jubal.app -type d | head -1)\" 2>&1 && echo \"App installed\"",
+            "UDID=$(xcrun simctl list devices | grep 'JB-1be30764' | sed 's/.*(\\([A-F0-9-]*\\)).*/\\1/') && "
             "xcrun simctl boot $UDID",
             "SIM=$(cat /tmp/sim_id.txt) && timeout 300 %s -destination \"platform=iOS Simulator,id=$SIM\" test" % XCODEBUILD,
             "xcrun simctl terminate booted com.rojcarranza.jubal",
             "xcrun simctl shutdown all",
-            "xcrun simctl create PE-verify com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
+            "xcrun simctl create JB-verify com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
             "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
             "xcrun simctl io %s screenshot /tmp/other-run.png" % OTHER_RUN_UDID,
             "sh ios/Tools/close_pasteboard_link.sh %s" % TASK_UDID,
@@ -162,15 +162,15 @@ class GateSimulators(unittest.TestCase):
             DEVELOPER_DIR + "sh ios/Tools/task_simulator.sh up",
             "sh ios/Tools/task_simulator.sh up --device \"iPad Pro 11-inch (M4)\"",
             "udid=$(sh ios/Tools/task_simulator.sh up) && %s -destination \"platform=iOS Simulator,id=$udid\" "
-            "-only-testing:PraiseEverywhereUITests/FirstRunUITests test 2>&1 | tail -100" % XCODEBUILD,
+            "-only-testing:JubalUITests/FirstRunUITests test 2>&1 | tail -100" % XCODEBUILD,
             "UDID=\"$(sh ios/Tools/task_simulator.sh up --device \"iPad Pro 11-inch (M4)\" 2>/dev/null | tail -1)\"\n"
             "xcrun simctl privacy \"$UDID\" reset microphone com.rojcarranza.jubal",
             "sh ios/Tools/with_local_server.sh %s -destination 'platform=iOS Simulator,id=%s' "
-            "-only-testing:PraiseEverywhereUITests/FirstRunUITests test" % (XCODEBUILD, OWN_UDID),
+            "-only-testing:JubalUITests/FirstRunUITests test" % (XCODEBUILD, OWN_UDID),
             "UDID=%s\nxcrun simctl io \"$UDID\" screenshot /tmp/welcome.png" % OWN_UDID,
             "xcrun simctl terminate %s com.rojcarranza.jubal" % OWN_UDID,
             "sh ios/Tools/close_pasteboard_link.sh %s && sh ios/Tools/keep_keys_on_screen.sh %s" % (OWN_UDID, OWN_UDID),
-            "xcrun simctl create \"PE-run %s iPad Pro 11-inch (M4)\" \"iPad Pro 11-inch (M4)\"" % RUN_ID,
+            "xcrun simctl create \"JB-run %s iPad Pro 11-inch (M4)\" \"iPad Pro 11-inch (M4)\"" % RUN_ID,
             "%s -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -5" % XCODEBUILD,
             "xcrun simctl list devices available",
             "sh ios/Tools/task_simulator.sh list",
@@ -201,10 +201,10 @@ class GateSimulators(unittest.TestCase):
                 self.assertAllowed(command)
 
     def test_leaves_crewmates_tasks_as_they_were(self):
-        # A crewmate's task uses its own PE-<task id> simulator through the same commands.
+        # A crewmate's task uses its own JB-<task id> simulator through the same commands.
         for command in [
             "sh ios/Tools/task_simulator.sh up --task 1be30764",
-            "%s -destination 'platform=iOS Simulator,id=%s' -only-testing:PraiseEverywhereUITests/FirstRunUITests "
+            "%s -destination 'platform=iOS Simulator,id=%s' -only-testing:JubalUITests/FirstRunUITests "
             "test" % (XCODEBUILD, TASK_UDID),
             "xcrun simctl terminate %s com.rojcarranza.jubal" % TASK_UDID,
             "sh ios/Tools/task_simulator.sh sweep",
@@ -223,7 +223,7 @@ class GateSimulators(unittest.TestCase):
         for name in ("gate-agent-guard.py", "gate_simulators.py", "gate_files.py"):
             shutil.copy(os.path.join(REPO, ".claude", "hooks", name), hooks)
         clone_udid = "7F8A9B1C-2D3E-4F5A-6B7C-8D9E0F1A2B3C"
-        self.record(clone_udid, "PE-run clone iPhone 18 Pro")
+        self.record(clone_udid, "JB-run clone iPhone 18 Pro")
         hook = os.path.join(hooks, "gate-agent-guard.py")
         own = "%s -destination 'platform=iOS Simulator,id=%s' test" % (XCODEBUILD, clone_udid)
         self.assertAllowed(DEVELOPER_DIR + own, cwd=tools, hook=hook)
@@ -231,7 +231,7 @@ class GateSimulators(unittest.TestCase):
         result = self.hook(DEVELOPER_DIR + task, cwd=tools, hook=hook)
         self.assertEqual(result.returncode, 2, "allowed: %r" % task)
         self.assertIn(REFUSED, result.stderr)
-        self.assertIn("PE-run clone <device>", result.stderr)
+        self.assertIn("JB-run clone <device>", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()

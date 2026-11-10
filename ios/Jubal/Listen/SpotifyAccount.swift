@@ -1,0 +1,237 @@
+import Foundation
+import CryptoKit
+import Security
+
+/// PKCE for Spotify's sign-in (PLS-64 piece two): the app proves itself with a one-time verifier instead of a client secret, so nothing secret ships in the app.
+enum SpotifyPKCE {
+    /// 64 characters from the unreserved set RFC 7636 allows (43 to 128 are valid).
+    static func makeVerifier() -> String {
+        let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        var generator = SystemRandomNumberGenerator()
+        return String((0..<64).map { _ in alphabet.randomElement(using: &generator)! })
+    }
+
+    /// base64url(SHA-256(verifier)) with no padding.
+    static func challenge(for verifier: String) -> String {
+        Data(SHA256.hash(data: Data(verifier.utf8))).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+}
+
+/// What Spotify's sign-in gave this device. It lives in the Keychain, marked this device only, and never reaches the Jubal server.
+struct SpotifyTokens: Codable, Equatable {
+    var accessToken: String
+    var refreshToken: String
+    var expiresAt: Date
+    /// When the person signed in: the refresh token lasts six months from then.
+    var signedInAt: Date
+    var displayName: String
+
+    /// Spotify refreshes keep the six months counted from this sign-in, so the month to sign in again is fixed by it.
+    var signInAgainBy: Date { Calendar.current.date(byAdding: .month, value: 6, to: signedInAt) ?? signedInAt }
+    func isExpired(at now: Date = Date()) -> Bool { now >= expiresAt.addingTimeInterval(-60) }
+}
+
+protocol SpotifyTokenStorage: AnyObject {
+    var tokens: SpotifyTokens? { get set }
+}
+
+final class KeychainSpotifyStorage: SpotifyTokenStorage {
+    static let keychainService = "com.rojcarranza.jubal.spotify"
+    private let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                        kSecAttrService as String: KeychainSpotifyStorage.keychainService, kSecAttrAccount as String: "tokens"]
+    var tokens: SpotifyTokens? {
+        get {
+            var q = query
+            q[kSecReturnData as String] = true
+            q[kSecMatchLimit as String] = kSecMatchLimitOne
+            var out: CFTypeRef?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+            return try? JSONDecoder().decode(SpotifyTokens.self, from: data)
+        }
+        set {
+            SecItemDelete(query as CFDictionary)
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else { return }
+            var q = query
+            q[kSecValueData as String] = data
+            // This device only: not in iCloud Keychain, not in a backup restored on another device.
+            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(q as CFDictionary, nil)
+        }
+    }
+}
+
+final class MemorySpotifyStorage: SpotifyTokenStorage {
+    var tokens: SpotifyTokens?
+    init(tokens: SpotifyTokens? = nil) { self.tokens = tokens }
+}
+
+/// The requests Spotify's sign-in and Web API take. Pure, so the tests read exactly what is sent.
+enum SpotifyRequests {
+    static let redirectURI = "jubal-spotify://callback"
+    static let callbackScheme = "jubal-spotify"
+    /// app-remote-control lets the Spotify app take play, pause and seek; user-read-private says whether the account is Premium.
+    static let scopes = "app-remote-control user-read-private"
+
+    static func authorizeURL(clientID: String, challenge: String, state: String) -> URL {
+        var c = URLComponents(string: "https://accounts.spotify.com/authorize")!
+        c.queryItems = [
+            .init(name: "client_id", value: clientID), .init(name: "response_type", value: "code"),
+            .init(name: "redirect_uri", value: redirectURI), .init(name: "scope", value: scopes),
+            .init(name: "code_challenge_method", value: "S256"), .init(name: "code_challenge", value: challenge),
+            .init(name: "state", value: state),
+        ]
+        return c.url!
+    }
+
+    private static func form(_ fields: [(String, String)]) -> URLRequest {
+        var r = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
+        r.httpMethod = "POST"
+        r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        r.httpBody = Data(fields.map { "\($0.0)=\($0.1.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }.joined(separator: "&").utf8)
+        return r
+    }
+
+    static func exchange(code: String, verifier: String, clientID: String) -> URLRequest {
+        form([("grant_type", "authorization_code"), ("code", code), ("redirect_uri", redirectURI), ("client_id", clientID), ("code_verifier", verifier)])
+    }
+
+    static func refresh(token: String, clientID: String) -> URLRequest {
+        form([("grant_type", "refresh_token"), ("refresh_token", token), ("client_id", clientID)])
+    }
+
+    static func bearer(_ url: URL, token: String) -> URLRequest {
+        var r = URLRequest(url: url)
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return r
+    }
+
+    static func me(token: String) -> URLRequest { bearer(URL(string: "https://api.spotify.com/v1/me")!, token: token) }
+}
+
+enum SpotifyFailure: Error, Equatable {
+    case notConfigured, cancelled, notOnList, notPremium, signedOut, network(String)
+
+    /// What a person reads, in plain words.
+    var message: String {
+        switch self {
+        case .notConfigured: "Spotify is not set up in this build."
+        case .cancelled: "Spotify sign-in was cancelled."
+        case .notOnList: "This Spotify account is not on the list that can use Spotify here yet. Listen still opens the Spotify app."
+        case .notPremium: "Playing songs from inside the app needs Spotify Premium. Listen still opens the Spotify app."
+        case .signedOut: "Spotify needs you to sign in again."
+        case .network(let m): m
+        }
+    }
+}
+
+/// Connect Spotify (Settings): a device-only PKCE sign-in, token refresh and sign-out. One person's own Spotify, kept on their device.
+@MainActor @Observable
+final class SpotifyAccount {
+    typealias Transport = (URLRequest) async throws -> (Data, Int)
+    /// Opens Spotify's sign-in sheet for the address and returns the address it came back to.
+    typealias Authenticate = (URL) async throws -> URL
+
+    let clientID: String
+    private(set) var tokens: SpotifyTokens?
+    private(set) var problem: SpotifyFailure?
+    private(set) var isConnecting = false
+    private let storage: SpotifyTokenStorage
+    private let transport: Transport
+    private let now: () -> Date
+
+    /// The client id this build was given (Info.plist, from Infisical through the git-ignored xcconfig); empty when the build has none.
+    nonisolated static var buildClientID: String { (Bundle.main.object(forInfoDictionaryKey: "JBSpotifyClientID") as? String)?.trimmingCharacters(in: .whitespaces) ?? "" }
+
+    init(clientID: String = SpotifyAccount.buildClientID, storage: SpotifyTokenStorage = KeychainSpotifyStorage(),
+         transport: @escaping Transport = SpotifyAccount.liveTransport, now: @escaping () -> Date = Date.init) {
+        self.clientID = clientID
+        self.storage = storage
+        self.transport = transport
+        self.now = now
+        tokens = storage.tokens
+    }
+
+    nonisolated static func liveTransport(_ request: URLRequest) async throws -> (Data, Int) {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+
+    var isAvailable: Bool { !clientID.isEmpty }
+    var isConnected: Bool { tokens != nil }
+
+    func connect(authenticate: Authenticate) async {
+        guard isAvailable else { problem = .notConfigured; return }
+        isConnecting = true; problem = nil
+        defer { isConnecting = false }
+        do {
+            let verifier = SpotifyPKCE.makeVerifier()
+            let state = UUID().uuidString
+            let url = SpotifyRequests.authorizeURL(clientID: clientID, challenge: SpotifyPKCE.challenge(for: verifier), state: state)
+            let back: URL
+            do { back = try await authenticate(url) } catch { throw SpotifyFailure.cancelled }
+            let items = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            guard items.first(where: { $0.name == "state" })?.value == state, let code = items.first(where: { $0.name == "code" })?.value else {
+                throw SpotifyFailure.cancelled
+            }
+            let granted = try await token(SpotifyRequests.exchange(code: code, verifier: verifier, clientID: clientID))
+            // Who this is, and whether the account may play: Spotify refuses an account that is not on this app's list, and Free cannot choose a track.
+            let (data, status) = try await send(SpotifyRequests.me(token: granted.accessToken))
+            if status == 403 { throw SpotifyFailure.notOnList }
+            guard status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) else { throw SpotifyFailure.network("Spotify did not answer. Try again.") }
+            if me.product != "premium" { throw SpotifyFailure.notPremium }
+            // Without a refresh token the sign-in would end after an hour, so it is not kept.
+            guard let refresh = granted.refreshToken, !refresh.isEmpty else { throw SpotifyFailure.network("Spotify did not give a lasting sign-in. Try again.") }
+            let value = SpotifyTokens(accessToken: granted.accessToken, refreshToken: refresh, expiresAt: now().addingTimeInterval(granted.expiresIn),
+                                      signedInAt: now(), displayName: me.displayName ?? me.id)
+            tokens = value; storage.tokens = value
+        } catch let failure as SpotifyFailure {
+            problem = failure
+        } catch {
+            problem = .network("Could not reach Spotify. Check your connection and try again.")
+        }
+    }
+
+    func disconnect() {
+        tokens = nil; storage.tokens = nil; problem = nil
+    }
+
+    /// An access token that is good now, refreshed when the hour is up. Signs the person out when Spotify refuses the refresh (the six months are over).
+    func validAccessToken() async throws -> String {
+        guard var current = tokens else { throw SpotifyFailure.signedOut }
+        if !current.isExpired(at: now()) { return current.accessToken }
+        let (data, status) = try await send(SpotifyRequests.refresh(token: current.refreshToken, clientID: clientID))
+        // Only Spotify saying the refresh token is no longer good (revoked, or the six months are over) signs the person out.
+        if status == 400 || status == 401, String(decoding: data, as: UTF8.self).contains("invalid_grant") { disconnect(); problem = .signedOut; throw SpotifyFailure.signedOut }
+        guard status == 200, let granted = try? JSONDecoder().decode(Granted.self, from: data) else { throw SpotifyFailure.network("Spotify did not answer. Try again.") }
+        current.accessToken = granted.accessToken
+        current.expiresAt = now().addingTimeInterval(granted.expiresIn)
+        if let r = granted.refreshToken, !r.isEmpty { current.refreshToken = r }
+        tokens = current; storage.tokens = current
+        return current.accessToken
+    }
+
+    private struct Granted: Decodable {
+        var accessToken: String, expiresIn: TimeInterval, refreshToken: String?
+        enum CodingKeys: String, CodingKey { case accessToken = "access_token", expiresIn = "expires_in", refreshToken = "refresh_token" }
+    }
+    private struct Me: Decodable {
+        var id: String, displayName: String?, product: String?
+        enum CodingKeys: String, CodingKey { case id, displayName = "display_name", product }
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, Int) {
+        do { return try await transport(request) } catch { throw SpotifyFailure.network("Could not reach Spotify. Check your connection and try again.") }
+    }
+
+    private func token(_ request: URLRequest) async throws -> Granted {
+        let (data, status) = try await send(request)
+        guard status == 200, let granted = try? JSONDecoder().decode(Granted.self, from: data) else {
+            // In development mode Spotify can refuse a sign-in itself when the account is not on the list.
+            throw status == 403 ? SpotifyFailure.notOnList : SpotifyFailure.network("Spotify did not accept the sign-in. Try again.")
+        }
+        return granted
+    }
+}

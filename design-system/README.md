@@ -1,8 +1,8 @@
-# Play Skillfully design system
+# Jubal design system
 
-The design team's design system for the Play Skillfully iPhone and iPad app. Everything in [`delivered/`](delivered/) is exactly as the team delivered it; this README is the only file added.
+The design team's design system for the Jubal iPhone and iPad app. Everything in [`delivered/`](delivered/) is exactly as the team delivered it; this README is the only file added.
 
-- Source: `Play Skillfully Design System.zip`, received 2 November 2026 (253 files, 5.44 MB unpacked). It replaces the 28 October Praise Everywhere delivery, which is kept by the team in `delivered/archive/praise-everywhere/`.
+- Source: `Play Skillfully Design System.zip`, received 2 November 2026 (253 files, 5.44 MB unpacked). It replaces the 28 October delivery, then named Praise Everywhere, which is kept by the team in `delivered/archive/praise-everywhere/`.
 - Zip SHA-256: `59a08a26e9495e46531e57d091f79877a0b52918f4156ee11618015053739853`
 - Start with the team's own guide, [`delivered/readme.md`](delivered/readme.md): brand, voice, visual rules, iconography and the UX decisions that differ from the [PRD](../docs/PRD.md).
 

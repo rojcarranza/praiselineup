@@ -203,10 +203,10 @@ class SecretScanTests(unittest.TestCase):
 
     def test_lines_this_project_really_has_do_not_trip_it(self):
         lines = [
-            "PE_SPOTIFY_CLIENT_ID = ",
+            "JB_SPOTIFY_CLIENT_ID = ",
             "TEST_DATABASE_URL=\"postgres://pe:pe@localhost:55432/$DB\" swift test",
             "let token = try await session.refreshToken()",
-            "static let secretKey = ProcessInfo.processInfo.environment[\"PE_JWT_SECRET\"]",
+            "static let secretKey = ProcessInfo.processInfo.environment[\"JB_JWT_SECRET\"]",
             "func revokeToken(appleRefreshToken: String)",
             "var password: String = \"\"",
             "let apiKey = Secrets.apiKey",
