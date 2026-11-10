@@ -16,13 +16,15 @@ gate's hooks folder) or the run worktree's config.worktree:
   - a shell redirection (> or >>) to such a path;
   - a writer command whose target is such a path: cp, mv, tee, sed -i, dd, install, ln, truncate,
     rm, unlink, shred, chmod, chown, touch;
-  - inline interpreter code (python, node, ruby, perl) that names such a path and writes it;
+  - interpreter code (python, node, ruby, perl), inline or in a heredoc, that names such a path at
+    all, or writes a path it builds from a hook's name;
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, running them) and writing anywhere else stay allowed, and
 outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
 
-gate-agent-guard.py imports this module and calls writes_protected() for each parsed Bash command
-and file_tool_refusal() for a file-tool call; a FileWrite result is shown with FILE_REFUSAL.
+gate-agent-guard.py imports this module and calls writes_protected() for each parsed Bash command,
+code_refusal() for a heredoc fed to an interpreter and file_tool_refusal() for a file-tool call; a
+FileWrite result is shown with FILE_REFUSAL.
 """
 
 import os
@@ -42,19 +44,29 @@ INPLACE_INTERPRETERS = {"perl", "ruby", "awk", "gawk", "mawk"}
 INPLACE_FLAG = re.compile(r"^-[A-Za-z]*i")
 # A write redirection or writer command whose target is built from git rev-parse --git-path, so
 # tokenizing cannot split the path out: > `git rev-parse --git-path hooks`/pre-push, cp x $(... hooks).
+# sed counts only with -i (-i, -Ei, -i.bak, --in-place): without it sed only prints what it reads.
 RAW_GITPATH_WRITE = re.compile(
-    r"""(?:>>?|\b(?:cp|mv|tee|install|ln|truncate|dd|sed|gsed)\b[^>;&|]*)\s*['"]?[`$]\(?"""
+    r"""(?:>>?|\b(?:cp|mv|tee|install|ln|truncate|dd)\b[^>;&|]*|"""
+    r"""\b(?:sed|gsed)\b[^>;&|]*?(?:\s-[A-Za-z]*i|--in-place)[^>;&|]*)\s*['"]?[`$]\(?"""
     r"""[^)`'";&|]*rev-parse[^)`'";&|]*--git-path[=\s]+(?:hooks|config\.worktree)""", re.I)
-# A write or delete primitive in inline interpreter code. With a reference to a protected path it refuses.
+# A write or delete primitive in inline interpreter code. With a protected file's name it refuses.
+# open() in a write mode: python's and ruby's "w", "a", "x" or "r+", and perl's and ruby's ">", ">>",
+# "+<" or a pipe, as in perl's open(F, ">file") and open(my $fh, '>', $file), with or without parentheses.
 INLINE_WRITE = re.compile(
-    r"""open\s*\([^)]*,\s*(?:["'][wax]|mode\s*=\s*["'][wax])|\bwrite_text\b|\bwriteFile\b|"""
+    r"""\b(?:(?:sys)?open|File\.new)\b\s*\(?.*?,\s*(?:mode\s*=\s*)?["'](?:[wax]|r[bt]?\+|\+?>|\+<|\|)|"""
+    r"""\bO_(?:WRONLY|RDWR|CREAT|TRUNC|APPEND)\b|\b(?:unlink|rename|symlink)\b|\bFileUtils\b|"""
+    r"""\bwrite_(?:text|bytes)\b|\bwriteFile\b|"""
     r"""\bappendFile\b|\bwriteFileSync\b|\bFile\.(?:write|open|delete|unlink)|\bIO\.write\b|\.truncate\b|"""
     r"""\bos\.(?:remove|unlink|rename|replace)\b|\bfs\.(?:write|append|unlink|rm|copy|rename)|\bshutil\.(?:copy|move)|"""
     r"""\bos\.system\b|\bsubprocess\b|\bPopen\b|\bpopen\b|\bexecSync\b|\bspawnSync\b|system\s*\(|`[^`]*>""")
+# Git asked for a protected path: rev-parse --git-path hooks or config.worktree, or --git-common-dir.
+GIT_PATH_QUERY = re.compile(r"""--git-path[=\s]+(?:hooks|config\.worktree)|--git-common-dir""")
 # A protected file named literally, or git asked for its path, inside an unresolved target or inline code.
 PROTECTED_NAMES = re.compile(
-    r"""(?:^|[/\s'"=([])(?:reference-transaction|pre-commit|pre-push|config\.worktree)(?:['")\s\]]|$)"""
-    r"""|--git-path[=\s]+(?:hooks|config\.worktree)|--git-common-dir""")
+    r"""(?:^|[/\s'"=([])(?:reference-transaction|pre-commit|pre-push|config\.worktree)(?:['")\s\]]|$)|"""
+    + GIT_PATH_QUERY.pattern)
+# The mode perl and ruby put before the file in open(F, ">file"): >, >>, +<, +>, < or a pipe.
+OPEN_MODE = re.compile(r"""^\s*(?:\+?(?:>>|>|<)|\|)\s*""")
 # A $(git rev-parse ... ) or `git rev-parse ... ` that resolves to one of the protected paths.
 GITPATH_SUB = re.compile(r"""\$\(([^()]*rev-parse[^()]*)\)|`([^`]*rev-parse[^`]*)`""")
 
@@ -127,6 +139,19 @@ def _resolve(text, here, hooks, cfgwt):
             return None
         text = os.path.join(here, text)
     return os.path.normpath(text)
+
+
+def _names_protected(path, hooks, cfgwt):
+    """Which protected file `path` is: config.worktree, the hooks folder or a file inside it; else None.
+
+    Unlike _hits, a folder above the hooks folder does not count: code may name the home folder.
+    """
+    path = os.path.realpath(path)
+    if cfgwt and path == cfgwt:
+        return "the run worktree's config.worktree"
+    if hooks and (path == hooks or path.startswith(hooks + os.sep)):
+        return "a git hook in the gate's hooks folder"
+    return None
 
 
 def _hits(path, hooks, cfgwt):
@@ -252,40 +277,56 @@ def writes_protected(argv, here):
         if found:
             return found
     if argv and command_name(argv[0]) in INTERPRETERS:
-        found = _inline_refusal(argv, here, hooks, cfgwt)
+        found = _inline_refusal(argv[1:], getattr(argv, "herestrings", ()), here, hooks, cfgwt)
         if found:
             return found
     return None
 
 
-def _inline_refusal(argv, here, hooks, cfgwt):
-    """Inline interpreter code that writes a protected path: a write primitive and a reference to one.
+def _inline_refusal(args, herestrings, here, hooks, cfgwt, script=False):
+    """Interpreter code that names a protected path at all, or writes a path it builds from one's name.
 
-    The reference can be a string literal inside the code, or a path passed as a positional argument
-    the code writes (node -e '...writeFileSync(process.argv[1]...)' "$(... --git-path hooks)/pre-commit").
+    The code is every word after the interpreter's name, and any here-string, not just the value of
+    an option such as -c or -e: each interpreter reads its options its own way (perl -lne, perl -p -e,
+    node -p, python -I -c, perl -e'...'), and a word mistaken for an option's value would hide the code.
+    Gate work never needs to name a gate hook or config.worktree in code, so naming one is refused
+    whatever the code does with it: a string literal in the code, or a word passed to it
+    (node -e '...writeFileSync(process.argv[1]...)' "$(... --git-path hooks)/pre-commit"), that is one
+    of those files, or code that asks git for their path. No list of write primitives names every way
+    code can write a file; perl's open(F, ">file") was one such list's gap. A protected file's name the
+    code joins to a path it only builds as it runs ("$ENV{H}/pre-push") is refused with a write primitive.
+
+    A script fed in on a heredoc is often a long edit of the project's own files, whose text can name
+    the hooks or git rev-parse --git-path hooks as words; with `script` only a literal path counts.
     """
-    code, positional, i = [], [], 1
-    while i < len(argv):
-        word = argv[i]
-        if word in {"-c", "-e", "-E", "--eval", "--exec", "-p", "-pe", "-ne", "-M", "-m", "-r", "-I"} \
-                and i + 1 < len(argv):
-            if word in {"-c", "-e", "-E", "--eval", "--exec", "-pe", "-ne"}:
-                code.append(argv[i + 1])
-            i += 2
-            continue
-        if not word.startswith("-"):
-            positional.append(word)
-        i += 1
-    for word in getattr(argv, "herestrings", ()):
-        code.append(word)
-    text = "\n".join(code)
-    if not INLINE_WRITE.search(text):
+    words = list(args) + list(herestrings)
+    text = "\n".join(words)
+    if not script and GIT_PATH_QUERY.search(text):
+        return FileWrite("a protected gate file")
+    literals = re.findall(r"""["']([^"']+)["']""", text)
+    positional = [word for word in args if not word.startswith("-")]
+    for word in literals + positional:
+        resolved = _resolve(OPEN_MODE.sub("", word), here, hooks, cfgwt)
+        hit = resolved and _names_protected(resolved, hooks, cfgwt)
+        if hit:
+            return FileWrite(hit)
+    if script or not INLINE_WRITE.search(text):
         return None
-    for literal in re.findall(r"""["']([^"']+)["']""", text) + positional:
-        found = _check(literal, here, hooks, cfgwt)
+    for word in literals + positional:
+        found = _check(OPEN_MODE.sub("", word), here, hooks, cfgwt)
         if found:
             return found
     return FileWrite("a protected gate file") if PROTECTED_NAMES.search(text) else None
+
+
+def code_refusal(code, here):
+    """What interpreter code fed in on a heredoc (python3 - <<'EOF') would write that a gate agent may not."""
+    hooks, cfgwt = gate_targets(here)
+    if not hooks and not cfgwt and here:
+        hooks, cfgwt = gate_targets(None)
+    if not hooks and not cfgwt:
+        return None
+    return _inline_refusal((), (code,), here, hooks, cfgwt, script=True)
 
 
 def rawtext_refusal(text, here):

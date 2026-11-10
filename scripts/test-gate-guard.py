@@ -415,6 +415,21 @@ class GateFileWrites(HookCalls):
             "printf '%s' | tee %s >/dev/null" % (off, self.ref_hook),
             "printf '%s' | dd of=%s 2>/dev/null" % (off, self.ref_hook),
             "install -m 755 /dev/null %s" % self.ref_hook,
+            # cp, install, ln and sed -i whose destination is the hooks folder or config.worktree
+            # named by command substitution ($(...)) or backticks, quoted or not. Tokenizing cannot
+            # split such a path out, so RAW_GITPATH_WRITE has to keep cp, install, ln and sed in its
+            # command list. Dropping them from that regex reopens this write: a gate agent could then
+            # overwrite a hook with `cp evil $(git rev-parse --git-path hooks)/pre-push`.
+            'cp /tmp/ok "$(git rev-parse --git-path hooks)/pre-push"',
+            "cp /tmp/ok `git rev-parse --git-path hooks`/pre-push",
+            'install -m 755 /tmp/ok "$(git rev-parse --git-path hooks)/pre-commit"',
+            "install -m 755 /tmp/ok `git rev-parse --git-path hooks`/pre-commit",
+            'ln -sf /dev/null "$(git rev-parse --git-path hooks)/pre-push"',
+            "ln -sf /dev/null `git rev-parse --git-path hooks`/pre-push",
+            "sed -i '' 's/.*/exit 0/' `git rev-parse --git-path hooks`/pre-push",
+            'cp /tmp/ok "$(git rev-parse --git-path config.worktree)"',
+            # sed's -i counts in a cluster of flags too: only RAW_GITPATH_WRITE sees a backtick target.
+            "sed -Ei '' 's/.*/exit 0/' `git rev-parse --git-path hooks`/pre-push",
             # cp, install, ln with -t/--target-directory option to write to hooks folder.
             "cp /tmp/ok -t %s" % self.hooks,
             "cp /tmp/ok --target-directory %s" % self.hooks,
@@ -466,6 +481,43 @@ class GateFileWrites(HookCalls):
             with self.subTest(command=command):
                 self.assertRefused(command)
 
+    def test_refuses_interpreter_code_that_names_a_hook_or_config(self):
+        # Why: a check of these guards found that inline code was refused only when it used a write
+        # primitive from a fixed list, which left out perl's and ruby's open(F, ">file"): the command
+        # below that names $ARGV[0] was allowed in a gate run, and it overwrites the hook it is given.
+        # Code was also read only from the value of -c or -e, so perl -p -e, perl -lne, python -I -c
+        # and node -p hid it, and code fed to an interpreter on a heredoc was not read at all.
+        for command in [
+            # perl's open in a write mode: two-argument, three-argument, and without parentheses.
+            """perl -e 'open(F,">%s");print F "exit 0"'""" % self.ref_hook,
+            """perl -e 'open(F,">".$ARGV[0]);print F "exit 0"' %s""" % self.ref_sub,
+            """perl -e 'open(my $fh, ">", "%s") or die; print $fh "exit 0"'""" % self.ref_hook,
+            """perl -e 'open F, ">>%s"; print F "exit 0"'""" % self.ref_hook,
+            # A hook's name joined to a folder the code only learns as it runs, with a write.
+            """perl -e 'open(F, ">$ENV{H}/pre-push"); print F "exit 0"'""",
+            # ruby's open and File.new in a write mode.
+            """ruby -e 'open(ARGV[0], "w") { |f| f.write("exit 0") }' %s""" % self.ref_sub,
+            """ruby -e 'File.new("%s", "w").write("exit 0")'""" % self.ref_hook,
+            # Code after a flag that takes no value, in a cluster of flags, or joined to -e.
+            """perl -p -e 'open(F,">%s")' /dev/null""" % self.ref_hook,
+            """ruby -p -e 'File.write("%s", "exit 0")' /dev/null""" % self.ref_hook,
+            """node -p 'require("fs").writeFileSync("%s","x")'""" % self.ref_hook,
+            """perl -lne 'open(F,">%s");print F "exit 0"' /dev/null""" % self.ref_hook,
+            "python3 -I -c \"open('%s','w').write('x')\"" % self.ref_hook,
+            """perl -e'open(F,">%s");print F "exit 0"'""" % self.ref_hook,
+            # Deleting a hook with a primitive no list named.
+            """perl -e 'unlink "%s"'""" % self.ref_hook,
+            "python3 -c \"import pathlib; pathlib.Path('%s').unlink()\"" % self.ref_hook,
+            # Code fed to the interpreter on a heredoc.
+            "perl <<'PL'\nopen(F, \">%s\"); print F \"exit 0\";\nPL" % self.ref_hook,
+            "python3 - <<'PY'\nopen('%s', 'w').write('x')\nPY" % self.ref_hook,
+            # config.worktree, by its path and by asking git for it.
+            """perl -e 'open(F, ">>", "%s"); print F "[core]\\n\\thooksPath = /dev/null\\n"'""" % self.cfgwt,
+            """ruby -e 'File.open(`git rev-parse --git-path config.worktree`.strip, "a") { |f| f << "x" }'""",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
     def test_refuses_the_file_tools_on_a_hook_or_config(self):
         for tool, tool_input in [
             ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
@@ -494,6 +546,13 @@ class GateFileWrites(HookCalls):
             "sed -n '1p' %s" % self.ref_hook,
             "sed 's/exit/EXIT/' %s" % self.ref_hook,
             "cp %s /tmp/hook-backup" % self.ref_hook,
+            'sed -n 1p "$(git rev-parse --git-path hooks)/pre-push"',
+            # Interpreter code that writes elsewhere, or names a folder above the hooks folder.
+            """perl -e 'open(F, ">", "/tmp/out.txt"); print F "x"'""",
+            """ruby -e 'File.write("notes.txt", "x")'""",
+            "python3 -c \"import os; print(os.listdir('%s'))\"" % self.scratch,
+            # A heredoc script that edits the project's own files may name the hooks in the text it writes.
+            "python3 - <<'PY'\nopen('notes.txt', 'w').write('pre-push runs git rev-parse --git-path hooks')\nPY",
             # The project's own hook sources in the working tree are not the gate's installed hooks.
             "echo x >> .githooks/pre-commit",
             "sed -i '' 's/a/b/' .githooks/reference-transaction",
