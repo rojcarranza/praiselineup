@@ -111,6 +111,11 @@ cleanup() {
   # trap's exit inside this exit trap would skip the rest and leave the clones, checkouts and lock behind (issue #180). The status stays.
   trap : HUP INT TERM
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
+  # What a stop cut short still runs ends here, before the summary and before its simulator goes: the stage's watchdog, and phase D's
+  # run in the background while C runs. Left alone they would run on after the script and, at the stage limit, write into a log and
+  # signal an old pid (issue #182).
+  stop_child "$wd"
+  stop_child "$dpid"
   finish
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
   stop_server
@@ -118,7 +123,16 @@ cleanup() {
   [ -n "$backend_work" ] && git -C "$backend_repo" worktree remove --force "$backend_work" 2> /dev/null
   rm -rf "$lock"
 }
+# Stops a child of this script and everything it started, and waits for it. A process that ended on its own may have handed its pid
+# to an unrelated one, so only a pid whose parent is this script is stopped.
+stop_child() {
+  [ -n "$1" ] && [ "$(ps -o ppid= -p "$1" 2> /dev/null | tr -d ' ')" = "$$" ] || return 0
+  killtree "$1"
+  wait "$1" 2> /dev/null
+}
 limit_pid=
+wd=""      # the running stage's watchdog
+dpid=""    # phase D's run, in the background while C runs
 commit=unknown
 trap cleanup EXIT
 # The whole run stops after PE_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs. The timer acts
@@ -126,7 +140,8 @@ trap cleanup EXIT
 ( sleep "${PE_NIGHTLY_TOTAL_LIMIT:-14400}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
 # A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
-# the signal, and that stage's xcodebuild is stopped with it, so the summary says what happened and nothing runs on after the night.
+# the signal, and that stage's xcodebuild is stopped with it, and cleanup its watchdog and phase D's run, so the summary says what
+# happened and nothing runs on after the night.
 running=""
 xpid=""
 stopped() { # $1 the signal's name
@@ -215,6 +230,7 @@ bounded() {
   running="" xpid=""
   killtree "$wd"
   wait "$wd" 2> /dev/null
+  wd=""
   return 0
 }
 xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_RUNNER_* come from the environment
@@ -349,6 +365,7 @@ else
           || log "the announcement's push did not reach the member's simulator; see journey/push.log"
       fi
       wait $dpid
+      dpid=""
       status_of_last=$(cat "$jdir/D.status" 2> /dev/null || echo 1)
       record "Two-person phase D, the member sees the push banner" "$jdir/D.xcresult" "$jdir/D.log" 1
     else
