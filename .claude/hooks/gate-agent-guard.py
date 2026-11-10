@@ -17,7 +17,9 @@ In a gate run this hook refuses a Bash command that would:
     or pull, make or move commits with plumbing (commit-tree, update-ref,
     fast-import), edit HEAD's reflog (git reflog expire, delete, drop or
     write), or change git config or remotes;
-  - commit with git hooks turned off, unless it runs in another repository;
+  - run git with the gate's git hooks turned off, as git -c core.hooksPath=/dev/null
+    checkout does, unless the command only reads or runs in another repository:
+    the git hooks below cannot refuse a command that turns them off;
   - stop a process the agent did not start: killall, pkill by name or
     pattern, or kill with a process id that is not the agent's own, or that
     comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill;
@@ -136,6 +138,12 @@ GIT_REF_WRITES = {"commit-tree", "update-ref", "fast-import", "filter-branch", "
 # git reflog subcommands that edit a reflog, such as HEAD's list of the commits it has held.
 # Reading one (git reflog, git reflog show, list or exists) is fine.
 GIT_REFLOG_EDITS = {"expire", "delete", "drop", "write"}
+# Subcommands that never update a ref, so no git hook guards them and they may run with hooks turned off.
+GIT_READS = {"status", "log", "diff", "show", "rev-parse", "ls-files", "ls-tree", "blame", "grep", "describe",
+             "cat-file", "for-each-ref", "rev-list", "shortlog", "merge-base", "config", "add", "rm", "mv", "help"}
+# Variables that add git config to a command as -c does, as in GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath.
+GIT_CONFIG_VARIABLES = re.compile(r"""(?<![\w$])(GIT_CONFIG_(?:PARAMETERS|COUNT|KEY_\d+|VALUE_\d+))="""
+                                  r"""("(?:[^"\\]|\\.)*"|'[^']*'|[^\s;&|)]*)""")
 SEQUENCE_ENDS = {"--continue", "--abort", "--skip", "--quit", "--edit-todo", "--show-current-patch"}
 # Common subcommands, which no alias can replace, so no alias lookup is needed.
 GIT_BUILTINS = {"status", "log", "diff", "show", "rev-parse", "ls-files", "ls-remote", "branch", "tag",
@@ -524,15 +532,17 @@ def git_refusal(args, here, depth=0):
     """Return what a git command would do that a gate agent may not, or None."""
     inline_aliases = {}
     hooks_off = False
+    settings = []  # the -c and --config-env options, which can point core.hooksPath away from the gate's hooks
     i = 0
     while i < len(args) and args[i].startswith("-"):
         word = args[i]
         value = args[i + 1] if i + 1 < len(args) else ""
-        if word == "-c":
-            key, _, setting = value.partition("=")
-            if key.lower().startswith("alias."):
+        if word in {"-c", "--config-env"} or word.startswith("--config-env="):
+            key, _, setting = (word.split("=", 1)[1] if "=" in word else value).partition("=")
+            if word == "-c" and key.lower().startswith("alias."):
                 inline_aliases[key[len("alias."):].lower()] = setting
             hooks_off = hooks_off or key.lower() == "core.hookspath"
+            settings += [word] if "=" in word else [word, value]
         elif word in {"-C", "--git-dir", "--work-tree"}:
             here = changed_dir(here, [value])
         elif word.startswith(("--git-dir=", "--work-tree=")):
@@ -545,10 +555,17 @@ def git_refusal(args, here, depth=0):
         return "git " + sub
     if sub in {"subtree", "lfs"} and rest[:1] == ["push"]:
         return "git %s push" % sub
+    # git checkout, switch or reset with the hooks turned off moves HEAD where .githooks/reference-transaction
+    # would refuse it, such as onto another task's branch built on the change. Where the folder is
+    # unknown, a command that names core.hooksPath itself is taken to be in the gate's repository.
+    if sub not in GIT_READS:
+        gate = is_gate_repository(here)
+        if (hooks_off and gate is not False) or (gate and hooks_moved(settings, here)):
+            return "git %s with its hooks turned off; run it with them on, so the gate's hooks can check it" % sub
     if sub == "commit":
         no_verify = any(w == "--no-verify" or (re.match(r"^-[a-zA-Z]*n", w) and not w.startswith("--"))
                         for w in rest)
-        if hooks_off or no_verify:
+        if no_verify:
             return None if is_gate_repository(here) is False else "git commit with its hooks turned off"
         if is_gate_repository(here) and not sequence_in_progress(here):
             return "git commit"
@@ -582,6 +599,29 @@ def git_refusal(args, here, depth=0):
             words = alias.split()
         return git_refusal(words + rest, here, depth + 1)
     return None
+
+
+def hooks_moved(settings, here):
+    """True when git would not run the gate's hooks for this command. The run worktree's own config points
+    core.hooksPath at the gate's hooks folder; config on the command line wins over it: -c or --config-env,
+    directly or through an included file, and GIT_CONFIG_* variables the call sets. git says where it looks."""
+    try:
+        result = subprocess.run(["git", *settings, "rev-parse", "--path-format=absolute", "--git-common-dir",
+                                 "--git-path", "hooks"], cwd=here, env=dict(os.environ, **CALL["git_config"]),
+                                capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    paths = result.stdout.splitlines()
+    return (result.returncode != 0 or len(paths) != 2 or
+            os.path.realpath(paths[1]) != os.path.realpath(os.path.join(paths[0], "hooks")))
+
+
+def git_config_variables(text):
+    """The GIT_CONFIG_* variables shell text sets, each to the last value it is given."""
+    found = {}
+    for name, value in GIT_CONFIG_VARIABLES.findall(text):
+        found[name] = value[1:-1] if len(value) > 1 and value[0] in "\"'" and value[-1] == value[0] else value
+    return found
 
 
 def git_alias(sub, here):
@@ -676,9 +716,10 @@ class Stop(str):
     """What a command would stop that the agent did not start; refused with STOP_REFUSAL."""
 
 
-# Set by main for the call being checked: its working folder and the variables
-# it sets only from $! or $$, as in SERVER_PID=$! ... kill $SERVER_PID.
-CALL = {"cwd": None, "own_vars": set(), "processes": None, "simulators": None}
+# Set by main for the call being checked: its working folder, the variables it sets
+# only from $! or $$, as in SERVER_PID=$! ... kill $SERVER_PID, and the GIT_CONFIG_*
+# variables it sets, which add git config as -c does.
+CALL = {"cwd": None, "own_vars": set(), "processes": None, "simulators": None, "git_config": {}}
 
 
 def own_variables(text):
@@ -927,7 +968,7 @@ def main():
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
     run = gate_simulators.run_id(run_root(event.get("cwd")) or run_root(os.environ.get("CLAUDE_PROJECT_DIR")))
-    CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command),
+    CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command), git_config=git_config_variables(command),
                 simulators=gate_simulators.Context(command, run, WRAPPERS))
     found = refusal(command, event.get("cwd"))
     if isinstance(found, gate_simulators.Refusal):
