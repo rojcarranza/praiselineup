@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **For** | The design team that delivered the Praise Everywhere design system on 28 October 2026 |
+| **For** | The design team that delivered the design system on 28 October 2026 (then named Praise Everywhere) |
 | **From** | Roj Carranza, owner |
 | **Date** | 2026-11-02 |
 | **Read with** | [PRD.md](PRD.md) sections 6.2, 7 and 9; the wireframe [redesign/wireframe.html](redesign/wireframe.html); your own system in [`design-system/`](../design-system/) |
@@ -15,7 +15,7 @@ Please draw the new design on top of your existing system. The structure is sett
 
 ## What to deliver
 
-1. **Name and mark.** A logo, an app icon and a wordmark for Jubal. Today's mark, "Praise" in Caveat Brush with "EVERYWHERE" under it, no longer fits. Treat the mark as provisional until a trademark search is done (PRD risk 13).
+1. **Name and mark.** A logo, an app icon and a wordmark for Jubal. Today's mark, "Praise" in Caveat Brush with "EVERYWHERE" under it, no longer fits. Treat the mark as provisional until a full trademark clearance search is done (PRD risk 13; only a knockout search has run).
 2. **A short home-screen name.** iOS cuts long names under the icon, so "Jubal" may show as abbreviated. Confirm the name that sits under the icon (PRD risk 8).
 3. **Voice for three audiences.** A solo player, a band and a church team read the same app. Faith words appear only inside a church group (PRD 7.1). Your brand line, "green, new life feel for worshipping the Lord", keeps its green; widen what it means.
 4. **The UI kit, redrawn for direction B.** Every screen marked New or Changed in the screen table below, on iPhone and iPad, in light and dark.

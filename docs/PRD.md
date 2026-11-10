@@ -1,4 +1,4 @@
-# Play Skillfully: Product Requirements Document (v2)
+# Jubal: Product Requirements Document (v2)
 
 | | |
 |---|---|
@@ -7,7 +7,7 @@
 | **Owner** | Roj Carranza |
 | **Status** | Draft, round 10. The owner renamed the app to Jubal and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Jubal changes, built in six pieces; piece 1, Just me, is built and the code renamed to Jubal (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
-| **Repositories** | `rojcarranza/play-skillfully`: the iOS app (frontend) and this PRD. `rojcarranza/play-skillfully-backend` (Q14): the Swift server. The owner renamed both on GitHub on 2 November 2026; they were `Praise-Everywhere` and `praise-everywhere-backend`. |
+| **Repositories** | `rojcarranza/jubal`: the iOS app (frontend) and this PRD. `rojcarranza/jubal-backend` (Q14): the Swift server. The owner renamed both on GitHub: until the Jubal rename they were `play-skillfully` and `play-skillfully-backend`, and until 2 November 2026 `Praise-Everywhere` and `praise-everywhere-backend`. |
 | **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
 | **Relation to Worship Lineup** | Built from scratch. The Worship Lineup web app and its database stay untouched and keep serving the owner's church until this app replaces them. |
 | **Next use** | The design team draws the Jubal design from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), section 7 and the wireframe. |
@@ -22,7 +22,7 @@ Labels used in this document:
 
 ## 1. Summary
 
-Play Skillfully is the app where a musician **practises the songs they play next, in the right key and tempo**, plays them from an offline stage view, and stays in step with the people they play with. A person starts in one of three ways:
+Jubal is the app where a musician **practises the songs they play next, in the right key and tempo**, plays them from an offline stage view, and stays in step with the people they play with. A person starts in one of three ways:
 
 - **Just me:** your own songs, charts, a click, a tuner and stage mode. No account needed.
 - **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements and notes.
@@ -104,7 +104,7 @@ What the competition does (Fact unless marked, sources 2 to 9 and 38 to 44):
 
 The gap (Inference): one app for your own songs and every group you play in, with team practice on the group's own songs in any key; free for churches, and paid once.
 
-What Play Skillfully is **not**:
+What Jubal is **not**:
 
 - Not a public chord library of current songs, worship or otherwise (licensing, section 8).
 - Not a lessons app. It holds the songs you play; it does not teach an instrument (risk 12).
@@ -136,7 +136,7 @@ All targets below are proposed (Inference). The benchmarks behind them are Facts
 - [ ] At least 70% of scheduled members at the owner's church mark every song in the setlist "ready" before Sunday.
 - [ ] At least 30% of active members in all churches open a practice tool in a typical week.
 
-**Play Skillfully: 6 months after piece 6 ships (section 12)**
+**Jubal: 6 months after piece 6 ships (section 12)**
 
 - [ ] 10 bands play a gig from stage mode.
 - [ ] 3% of Just me players with 20 or more songs of their own buy Plus. Benchmark: free-first apps convert 2.1% of downloads by day 35 (Fact, source 10).
@@ -148,7 +148,7 @@ All targets below are proposed (Inference). The benchmarks behind them are Facts
 
 ## 6. Scope
 
-Requirements A to H are version 1 for church teams: scope A, the practice core (owner's answer, Q1), shipped in three releases because of the 5-hour week (decision Q11, section 12). Requirements I to N add the Play Skillfully shape, one per build piece (6.2, section 12). Where I to N change A to H, the later requirement wins. Requirements are P0 unless marked. Churches and joining stay free; Plus is the one purchase (section 9).
+Requirements A to H are version 1 for church teams: scope A, the practice core (owner's answer, Q1), shipped in three releases because of the 5-hour week (decision Q11, section 12). Requirements I to N add the Jubal shape, one per build piece (6.2, section 12). Where I to N change A to H, the later requirement wins. Requirements are P0 unless marked. Churches and joining stay free; Plus is the one purchase (section 9).
 
 ### 6.1 Version 1: church teams
 
@@ -170,13 +170,13 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 **B. Song library**
 
 - Each church has a **private library**. Copyrighted songs never leave it. Each person also has songs of their own, and every other group has its own library (I, L).
-- A **starter library** of 30 public-domain hymns, charted by the owner, is visible to every user (owner's answer, Q4; section 8). Play Skillfully adds traditional folk songs (I).
+- A **starter library** of 30 public-domain hymns, charted by the owner, is visible to every user (owner's answer, Q4; section 8). Jubal adds traditional folk songs (I).
 - **Add song**, one button in the Library tab, offers three ways:
   1. Type or paste the song in the chord editor, with a live preview of the chart.
   2. Import song files from the Files app: SongSelect chord-sheet PDFs and ChordPro files (SongSelect Premium exports ChordPro, source 14), one file, several or a whole folder. A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
   3. The owner's church songs come from the church's own SongSelect chord sheets (its Worship Chords folder: 193 files and 140 songs when the import was built; the church keeps adding sheets), imported with item 2. Nothing in Worship Lineup changes and nothing is read from it (decision Q12).
 - Starter hymns are off by default. A **Starter songs** switch in Settings, in a Library group, turns them on: they then appear in the library with a "Starter" badge. The switch follows the sign-in, so flipping it once changes every device. A Sunday or setlist that already uses a starter song still plays it with the switch off.
-- Play Skillfully adds a fourth way, Paste chords and lyrics (J), and asks where a new song goes: your own songs or one of your groups (L).
+- Jubal adds a fourth way, Paste chords and lyrics (J), and asks where a new song goes: your own songs or one of your groups (L).
 - Leaders and church admins add and edit songs; members read them (recommended answer, Q15).
 - Every song keeps its credits: title, writers, copyright line, CCLI song number. Charts show the church's CCLI licence number.
 - Search by title, artist and key. Archive instead of delete when a setlist uses the song. Revision history with restore.
@@ -295,13 +295,13 @@ Song chart, practice song and stage mode share one toolbar.
 - Feature switches, global and per church, so a feature can go to one church first.
 - Usage counts only: groups by kind, active groups per week, Just me players, setlists published, practice sessions, Plus purchases.
 
-### 6.2 Play Skillfully: Just me, bands and several groups
+### 6.2 Jubal: Just me, bands and several groups
 
 Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one build piece in section 12 and none is built yet. Screen numbers point to 7.3.
 
 **I. Start as Just me (piece 1)**
 
-- The name Play Skillfully shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is a later task.
+- The name Jubal shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is a later task.
 - Welcome offers Get started, I have an invite code and I already have an account (screen 1); the last signs in with Apple or Google and brings the person's groups back, creating nothing. Creating a church or band right after a sign-in that found groups opens them instead of making a new one. Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
 - Just me opens Practice (screen 25) with no sign-in, no age question and no network. Its songs stay on the device.
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
@@ -419,14 +419,14 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 
 ## 7. Screens and flows (for design)
 
-This section lists every screen so the design team can draw Play Skillfully. Start with [DESIGN-BRIEF.md](DESIGN-BRIEF.md), which says what to deliver, and tap through the wireframe at [redesign/wireframe.html](redesign/wireframe.html). The rest of the PRD gives the reasons.
+This section lists every screen so the design team can draw Jubal. Start with [DESIGN-BRIEF.md](DESIGN-BRIEF.md), which says what to deliver, and tap through the wireframe at [redesign/wireframe.html](redesign/wireframe.html). The rest of the PRD gives the reasons.
 
 Screen numbers are stable, because the app's code and tests refer to them. New screens take new numbers (24 to 34); removed screens keep their gap. Each screen is marked **New**, **Changed** or **As today**.
 
 ### 7.1 Design principles
 
-- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10). The green system stays for Play Skillfully. Until a logo is drawn, the name shows as text in the app's title type (assumption 16).
-- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup. Play Skillfully keeps these; only the first and fourth tab names now follow the group (7.2).
+- **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10). The green system stays for Jubal. Until a logo is drawn, the name shows as text in the app's title type (assumption 16).
+- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup. Jubal keeps these; only the first and fourth tab names now follow the group (7.2).
 - **Three audiences, one app.** The words follow the group (7.7). Faith words appear only inside a church group; a Just me player or a band never reads them.
 - **The whole song at a glance.** Song screens fit the whole song on one screen where possible, in one or two columns, because hands are busy on instruments.
 - **Stage first.** Stage mode is dark by default, with large type readable on a music stand. Chords stand out from lyrics by colour and weight and sit above the syllable they belong to.
@@ -469,7 +469,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **First run**
 
-1. **Welcome** (Changed) †. The name Play Skillfully, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code; I already have an account (the sign-in sheet, Apple or Google, for a returning person on a new phone). No other sign-in here. State: no network (Just me still starts).
+1. **Welcome** (Changed) †. The name Jubal, the promise "Your songs, in your key, ready to play." and the line "Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team." Actions: Get started; I have an invite code; I already have an account (the sign-in sheet, Apple or Google, for a returning person on a new phone). No other sign-in here. State: no network (Just me still starts).
 2. **How will you play?** (Changed; was Create or join) †. Four choices: **Just me** ("Your own songs, practice and stage mode. No account needed."); **With my band** ("Shared songs, setlists, gigs and rehearsals."); **With my church team** ("Sunday setlists, the rota and the team feed."); **Join with a code or link**. A line under the title: "You can add a band or a church team later."
 3. **Create a church** (Changed) †. Church name, country, CCLI licence number (optional), first team name, "I am 16 or older". Action: Sign in and create (the sign-in sheet, Apple or Google), moved here from Welcome. Next: invite.
 4. **Join a group** (Changed; was Join a church) †. A code field, or opened from a link; the group's name and kind and who invited you ("The Wanderers, Band. Sam Mulder invited you."); display name; "I am 16 or older". Action: Sign in and join (the sign-in sheet, Apple or Google), or Join for a person already signed in. Joining is free. States: invite expired; already a member; joining a second group (opened from Groups).
@@ -517,7 +517,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 22. **Settings** (Changed). Account: for Just me, "Not signed in" with a sign-in (Apple or Google) to join or sync; signed in, Sign out says "Signed in with Apple" or "Signed in with Google"; display name; Plus (Buy, or "Plus bought" with Restore purchase); notifications by kind; "Add my dates to Calendar"; Stage Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand a group to another member, for each group I lead; delete my account; contact and privacy.
 23. **Owner admin** (Changed; owner only). Announcements, maintenance message, minimum app version, feature switches, blocked groups, usage counts (groups by kind, Just me players, Plus purchases).
-34. **Plus** (New sheet) †. "Play Skillfully Plus": Unlimited songs of your own; Sync and backup on iPhone and iPad; Group songs never count toward the 30. The price, "$14.99 once", with "Yours to keep, no renewals". Buy Plus opens Apple's purchase sheet; Restore purchase; "Churches stay free. Anyone joins any group free." States: buying; bought; restore found nothing; no network.
+34. **Plus** (New sheet) †. "Jubal Plus": Unlimited songs of your own; Sync and backup on iPhone and iPad; Group songs never count toward the 30. The price, "$14.99 once", with "Yours to keep, no renewals". Buy Plus opens Apple's purchase sheet; Restore purchase; "Churches stay free. Anyone joins any group free." States: buying; bought; restore found nothing; no network.
 
 ### 7.4 Key flows
 
@@ -571,7 +571,7 @@ That [G]saved a [Em]wretch like [D]me
 
 ### 7.6 Wireframes
 
-- **The Play Skillfully wireframe** (current): [redesign/wireframe.html](redesign/wireframe.html). It draws direction B, which the owner approved on 2 November 2026 (round 10), in the design system's colours and type: the screens marked † in 7.3. Switch who is using it (Just me, a band, a church, band and church), tap through the phone, or jump to a screen. It opens in any browser from a clone, uses the app's own font files and needs no network. Pictures of every screen it draws are in [DESIGN-BRIEF.md](DESIGN-BRIEF.md).
+- **The Jubal wireframe** (current): [redesign/wireframe.html](redesign/wireframe.html). It draws direction B, which the owner approved on 2 November 2026 (round 10), in the design system's colours and type: the screens marked † in 7.3. Switch who is using it (Just me, a band, a church, band and church), tap through the phone, or jump to a screen. It opens in any browser from a clone, uses the app's own font files and needs no network. Pictures of every screen it draws are in [DESIGN-BRIEF.md](DESIGN-BRIEF.md).
 - **The earlier grayscale prototype**: `prototype/index.html`, defined by [PROTOTYPE.md](PROTOTYPE.md). It shows the round 7 app, named Praise Everywhere, with five tabs including Practice. It is kept for its song chart, stage mode and Tools states, which have not changed; where it differs from this section, this section wins.
 
 ### 7.7 Words
@@ -636,7 +636,7 @@ Rules the app enforces:
   - App Store guideline 3.1.1 asks for a way to restore restorable purchases, hence Restore purchase (source 13).
   - Round 9 first priced Plus at $0.99 a month, $7.99 a year or $14.99 once. Round 10 kept only the one-time price.
 - **Band:** free until the Android app ships, because a band needs every member in (round 9). Round 9 priced it, for up to 10 people with everyone getting Plus, at $2.99 a month, $24.99 a year or $49.99 once. With no subscriptions now, this PRD assumes one $49.99 purchase per band (Q18). Selling it is a later task.
-- **Where the prices sit** (Fact, read on 2 November 2026 from makers' pricing pages and US App Store pages, sources 2 and 38 to 44). Each Play Skillfully price is below the cheapest paid rival of its kind, except SongbookPro's $5.99 one-time unlock (round 9).
+- **Where the prices sit** (Fact, read on 2 November 2026 from makers' pricing pages and US App Store pages, sources 2 and 38 to 44). Each Jubal price is below the cheapest paid rival of its kind, except SongbookPro's $5.99 one-time unlock (round 9).
 
 | Rival | Price |
 |---|---|
@@ -685,8 +685,8 @@ Rules the app enforces:
 ## 11. Constraints
 
 - One developer with AI help, about **5 hours a week** (owner's answer, Q8).
-- Built in steps: requirements A to H for the owner's church first, then the six Play Skillfully pieces (section 12).
-- Built from scratch: a native iOS app in `play-skillfully` and a new backend in its own repository (owner's decision). **The Worship Lineup web app, its code and its database are not changed.**
+- Built in steps: requirements A to H for the owner's church first, then the six Jubal pieces (section 12).
+- Built from scratch: a native iOS app in `jubal` and a new backend in its own repository, `jubal-backend` (owner's decision). **The Worship Lineup web app, its code and its database are not changed.**
 - No GPL code in the app. Chord logic is written new in Swift (ChordSheetJS, used by the web app, is GPL-2.0-only, source 30).
 - Budget: Apple Developer Program ($99 a year). Hosting stays at $0 a month until users outgrow the free allowances (owner's answer, Q13). Selling Plus needs the owner to accept Apple's Paid Apps agreement (piece 6).
 - The backend is written in Swift, the same language as the app (owner's answer, Q13).
@@ -711,7 +711,7 @@ Effort is in focused weeks of about 40 hours, so one focused week is about 8 cal
 - Fit to one screen with columns, text size and light or dark add about 1 to 1.5 focused weeks to R1; song notes add about 0.5 to 1 (Inference).
 - Gate before R2: the pilot criteria in section 5 pass, and 5 leaders outside the owner's church say they would use the app.
 
-### 12.1 Play Skillfully, in six pieces
+### 12.1 Jubal, in six pieces
 
 Each piece gives people something they can use on its own, and the risky parts get their own review (round 10). A piece starts once the pieces it needs have merged. Pieces 1 and 2 can start now, side by side. Effort is not estimated yet (section 16).
 
@@ -741,12 +741,12 @@ Each piece gives people something they can use on its own, and the risky parts g
 | 5 | Hosting costs with no income | Free allowances on Cloud Run and Neon; a 1 euro budget alert; pay only when use grows |
 | 6 | Charging later disappoints churches | Churches stay free (round 9); the only purchase is Plus, for a person's own songs |
 | 7 | Demand unproven | Interviews before R2 |
-| 8 | The home screen may cut the name to "Play Skillf…" under the icon | A short home-screen name chosen with the logo (DESIGN-BRIEF.md) |
+| 8 | The home screen may cut the name under the icon | Jubal is short; check the label on a device after the rename |
 | 9 | A Swift server is more code than a hosted backend | One API contract generates the server and app code; Supabase's free plan stays the fallback (source 32) |
 | 10 | Free hosting is slow after idle time or changes its terms | The app shows stored data at once; nightly backups; a database that can move to any Postgres host |
-| 11 | British English spells it "skilfully", which splits search | The App Store keywords carry both spellings (Inference) |
+| 11 | The name Jubal says nothing about chords or setlists | The App Store title carries the search words, "Jubal: Chord Charts & Setlists" (Inference, checklist step 8) |
 | 12 | The name can sound like a lessons app | Welcome and the store page say what it is: charts, a click and a stage view |
-| 13 | No trademark search was done for Play Skillfully. playskillfully.com is registered, with no site; playskillfully.app looked free on 2 November 2026 | A trademark search before the App Store release under the new name |
+| 13 | A knockout search on 9 November 2026 (TMview, WIPO Global Brand Database, UK, EU and Benelux registers) found a UK word mark, UK00003197501, for app software (class 9), whose owner was dissolved in 2019; it is due to lapse on 18 November 2026. An EU logo mark, 013650791, runs to 2035 for instrument accessories, retail and rental (classes 15, 35, 41): not software, but close. No live US mark for software was found; JUBAL HOUSE (US 77483295) is music publishing (class 41). The Philippine office's search would not load. This is not a full clearance search | File Jubal in the EU for classes 9 and 42 before the App Store release (about €900 in office fees; the owner's decision), and run a full clearance search before filing |
 | 14 | Bands have no licence like CCLI, and songs they add may be copyrighted | Private group libraries; no copyrighted songs shipped; a published takedown address (section 8) |
 | 15 | A band signs up as a church to stay free | Accepted while Band is free; band-only words and gigs make a church a poor fit for a band (round 9) |
 | 16 | Pay-once buyers never pay again, and a low price is hard to raise | Text-only songs keep sync cheap; call $14.99 a launch price (round 9) |
@@ -762,7 +762,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 - Name: Play Skillfully (round 8). It replaces Praise Everywhere, the name until round 7.
 - Prayer and devotions: inside this app, team members only.
 - Build from scratch; do not touch the Worship Lineup web app.
-- A separate backend repository; `play-skillfully` (formerly `Praise-Everywhere`) holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
+- A separate backend repository; `jubal` (formerly `play-skillfully`, and before that `Praise-Everywhere`) holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
 - Free for now, with no limits. This replaced the round 1 answer to Q7; rounds 9 and 10 keep churches free and add Plus, bought once.
 - Not building yet: finalize this PRD, store it in `Praise-Everywhere` as `docs/PRD.md`, then use it to generate the design in Claude Design.
 - Free monthly bill until there are many users; the backend in Swift, like the app (round 4, Q13).
@@ -823,7 +823,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 |---|---|---|
 | Q11 | What ships first at 5 hours a week? | Three releases: your church on TestFlight, then the App Store, then practice tools and the feed |
 | Q12 | Do the owner's church songs move from Worship Lineup? | No. They are imported from the church's own SongSelect chord sheets (PDF), which hold the same songs; nothing in Worship Lineup changes or is read |
-| Q14 | What is the backend repository called? | `play-skillfully-backend`, renamed from `praise-everywhere-backend` on 2 November 2026 |
+| Q14 | What is the backend repository called? | `jubal-backend`, renamed from `play-skillfully-backend` in the Jubal rename (before that `praise-everywhere-backend`, renamed on 2 November 2026) |
 | Q15 | Who can add songs to a church's library? | Leaders and church admins; members ask for songs through song requests in v1.1 |
 | Q16 | While the metronome plays, how does the chart follow the beat? | Beat lights and auto-scroll in v1. Lighting up each chord on its beat comes in v1.1 with the backing band, which needs the same beats per chord |
 | Q17 | Who sees a note added to a song? | Only its author; a leader can share a note with the team on a setlist song |
@@ -833,7 +833,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 
 ## 15. Assumptions
 
-1. The App Store subtitle carries the search words the name lacks. The round 7 subtitle, "Worship team chords & practice" (30 characters, the limit), fits only churches, so the Play Skillfully listing replaces it in a later task (assumption 25).
+1. The App Store subtitle carries the search words the name lacks. The round 7 subtitle, "Worship team chords & practice" (30 characters, the limit), fits only churches, so the Jubal listing replaces it in a later task (assumption 25).
 2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
 3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
 4. Posts never expire; the author or a leader removes them (task PLS-7).
@@ -842,7 +842,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 7. The church's songs come from its SongSelect chord sheets, not from the old app, so nothing of the old app is read or touched (Q12).
 8. Chord code is written from scratch. The old web app's chord tests may be read as a checklist; no code is copied.
 9. Effort figures rebuild the technical research's 20 to 30 focused weeks for a fresh app and backend.
-10. The design follows the design team's system in `design-system/` (delivered 28 October 2026). The Play Skillfully redesign builds on it (DESIGN-BRIEF.md).
+10. The design follows the design team's system in `design-system/` (delivered 28 October 2026). The Jubal redesign builds on it (DESIGN-BRIEF.md).
 11. Sign in with Apple is enough for every iPhone and iPad user, who has an Apple Account; Sign in with Google is offered beside it for people who would rather use their Google account. The two are separate accounts for now. Email codes need an email-sending service, so they come with Android.
 12. The free hosts are Google Cloud Run (server, Netherlands) and Neon (database, Frankfurt). A card on file with Google is acceptable. Another free Swift host would change only the backend plan.
 13. A key change in the library is personal. In a setlist the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
@@ -866,8 +866,8 @@ Each piece gives people something they can use on its own, and the risky parts g
 - Whether solo players pay $14.99 for Plus, and whether bands will pay for Band once Android ships.
 - Whether solo players and bands want one app that also serves churches; no interviews yet.
 - What the Dutch CCLI licence covers for chord charts.
-- Trademark availability for "Play Skillfully": no search was done. playskillfully.com is registered, with no site; playskillfully.app looked free on 2 November 2026. An App Store title search found no app named Praise Everywhere (source 31); none has been run for Play Skillfully.
-- Effort for the six Play Skillfully pieces.
+- Trademark availability for "Jubal": a knockout search was run on 9 November 2026 (risk 13). It found a UK word mark that should lapse, and a live EU logo mark in instrument accessories and retail that does not cover software but is close. It is not a full clearance search, and the Philippine office's search would not load. The App Store title search (source 31) found no app named Praise Everywhere; none has been run for Jubal.
+- Effort for the six Jubal pieces.
 - Which traditional folk songs pass the copyright check of their words.
 - Whether songs bought from the iTunes Store can be loaded into the own-audio player from the Music library, or only as files.
 - How a backing band generated from a chart sounds for worship styles.
