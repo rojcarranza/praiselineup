@@ -686,7 +686,9 @@ def selected_refusal(argv, here, stdin, run):
     So each command they run is checked again with each gate file they may select or read in its words,
     by run(words, folder), which checks a command as the guard checks any other: a writer, a shell's
     script, interpreter code. A shell's positional parameters ($1, "$@") count as the words after its
-    script. stdin is what a pipe or heredoc feeds the command; argv.herestrings counts too.
+    script. stdin is what a pipe or heredoc feeds the command; argv.herestrings counts too. Items xargs
+    reads from a file (xargs -a <list>, xargs rm < <list>), and starting points find reads from one
+    (-files0-from), may be any gate file: the file can be written just before, so it is not read.
     """
     hooks, cfgwt = _gate_targets_from(here)
     if not (hooks or cfgwt) or not argv:
@@ -695,7 +697,8 @@ def selected_refusal(argv, here, stdin, run):
     found = None
     if xargs:
         items = list(stdin) + list(getattr(argv, "herestrings", ()))
-        found = _xargs_refusal(xargs, list(argv), items, here, hooks, cfgwt, run)
+        from_file = any(path != "/dev/null" for path in getattr(argv, "inputs", ()))  # xargs rm < list
+        found = _xargs_refusal(xargs, list(argv), items, here, hooks, cfgwt, run, from_file)
     if not found and command_name(argv[0]) in FINDS:
         found = _find_refusal(list(argv[1:]), here, hooks, cfgwt, run)
     return found
@@ -718,14 +721,15 @@ def printed(command, here):
     return words
 
 
-def _xargs_refusal(words, command, items, here, hooks, cfgwt, run):
+def _xargs_refusal(words, command, items, here, hooks, cfgwt, run, from_file=False):
     """The command xargs runs, checked with each item it reads that is or holds a gate file in its words:
-    appended, or in place of -I's, -i's or --replace's string, or of a word that is -J's string."""
-    mode = _xargs_mode(words)
-    if mode is None:
-        return None  # xargs -a reads its items from a file this module cannot see
-    replace, whole = mode
-    for item in [part for item in items for part in re.split(r"[\s\x00]+", item) if part]:
+    appended, or in place of -I's, -i's or --replace's string, or of a word that is -J's string. When it
+    reads its items from a file (from_file, -a, --arg-file), each gate file is an item it may read."""
+    replace, whole, arg_file = _xargs_mode(words)
+    candidates = [part for item in items for part in re.split(r"[\s\x00]+", item) if part]
+    if from_file or arg_file:
+        candidates += _gate_files(hooks, cfgwt)
+    for item in candidates:
         resolved = _resolve(item, here, hooks, cfgwt)
         if not (_hits(resolved, hooks, cfgwt) if resolved else PROTECTED_NAMES.search(item)):
             continue
@@ -742,10 +746,10 @@ def _xargs_refusal(words, command, items, here, hooks, cfgwt, run):
 
 
 def _xargs_mode(words):
-    """How xargs passes its items, from its words: (replace, whole), replace being the string -I, -i,
-    --replace or -J replaces with each item (None to append them), whole True for -J, which replaces only
-    a word that is the string. None when xargs reads its items from a file (-a, --arg-file)."""
-    replace, whole, i = None, False, 1
+    """How xargs passes its items, from its words: (replace, whole, arg_file), replace being the string -I,
+    -i, --replace or -J replaces with each item (None to append them), whole True for -J, which replaces
+    only a word that is the string, arg_file True when it reads its items from a file (-a, --arg-file)."""
+    replace, whole, arg_file, i = None, False, False, 1
     while i < len(words):
         word = words[i]
         i += 1
@@ -756,7 +760,8 @@ def _xargs_mode(words):
             if option == "--replace":
                 replace, whole = value if has_value else "{}", False
             elif option == "--arg-file":
-                return None
+                arg_file = True
+                i += 0 if has_value else 1
             elif option in XARGS_VALUE_LONG and not has_value:
                 i += 1
             continue
@@ -770,9 +775,9 @@ def _xargs_mode(words):
                 elif letter == "i":
                     replace, whole = value or "{}", False
                 elif letter == "a":
-                    return None
+                    arg_file = True
                 break
-    return replace, whole
+    return replace, whole, arg_file
 
 
 def _positional(words):
@@ -818,7 +823,8 @@ def _find_actions(args, here, hooks, cfgwt):
     The gate files are those find could reach from its starting points within -maxdepth and -mindepth,
     narrowed by each -name, -iname, -path, -ipath, -wholename, -iwholename and -type test before the
     action when the tests are only joined by and; with !, -o, a comma or parentheses, every reachable
-    gate file counts. An -exec and every other test are taken to pass. With no action, find prints.
+    gate file counts, and every gate file is a starting point -files0-from may read. An -exec and every
+    other test are taken to pass. With no action, find prints.
     """
     starts, expression = _find_parts(args)
     least, most = 0, float("inf")
@@ -830,6 +836,8 @@ def _find_actions(args, here, hooks, cfgwt):
                 most = int(expression[i + 1])
     entries = [entry for start in starts for entry in _find_reach(start, here, hooks, cfgwt)
                if least <= entry[2] <= most]
+    if "-files0-from" in expression[:-1]:  # starting points read from a file may be any gate file
+        entries += [(path, path, 0) for path in _gate_files(hooks, cfgwt) if least == 0]
     narrows = not any(word in FIND_OPERATORS for word in expression)
     actions, i = [], 0
     while i < len(expression):

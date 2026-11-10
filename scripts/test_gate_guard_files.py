@@ -244,6 +244,7 @@ class GateFileWrites(HookCalls):
         # guard read the words of the command, and a path xargs reads from a pipe, or a file find selects by
         # name, is never one of them. Each command below writes or deletes the gate file when it runs.
         pre_push = os.path.join(self.hooks, "pre-push")
+        hook_list = os.path.join(self.scratch, "hook-list")
         for command in [
             # A path xargs reads from a pipe, a here-string or a heredoc, appended or in place of -I's {}.
             "echo %s | xargs rm -f" % pre_push,
@@ -272,6 +273,13 @@ class GateFileWrites(HookCalls):
             % os.path.dirname(self.hooks),
             # What find prints, fed to xargs.
             "find %s -name pre-push -print0 | xargs -0 rm -f" % self.hooks,
+            # A list file xargs or find reads, which the agent can write just before, as the gate's PR-Agent
+            # review of this guard found: xargs -a, --arg-file, a < redirection and find -files0-from.
+            "printf '%%s\\n' %s > %s && xargs rm -f < %s" % (pre_push, hook_list, hook_list),
+            "xargs -a %s rm -f" % hook_list,
+            "xargs --arg-file=%s truncate -s 0" % hook_list,
+            "< %s xargs -I{} rm -f {}" % hook_list,
+            "find -files0-from %s -delete" % hook_list,
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)
@@ -372,6 +380,10 @@ class GateFileWrites(HookCalls):
             "find %s -name '*.log' -delete" % self.scratch,
             "find %s -name '*.log' | xargs rm -f" % self.scratch,
             "printf '%s\\n' build DerivedData | xargs rm -rf",
+            # A list file that may name a gate hook: find -fprint writes it, and these commands only read it.
+            "find %s -name pre-push -fprint %s" % (self.hooks, os.path.join(self.scratch, "hook-list")),
+            "xargs -a %s cat" % os.path.join(self.scratch, "hook-list"),
+            "xargs wc -l < %s" % os.path.join(self.scratch, "hook-list"),
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)

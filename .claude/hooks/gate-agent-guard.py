@@ -379,19 +379,24 @@ def open_quote_at(line):
 class Argv(list):
     """A simple command's words, its here-strings (<<<), write redirections (>) and whether a pipe feeds it.
 
-    xargs is the xargs words before the command when xargs runs it (gate_files.Run)."""
-    def __init__(self, words=(), herestrings=(), redirects=(), piped=False):
+    xargs is the xargs words before the command when xargs runs it (gate_files.Run); inputs are the files
+    its < redirections read, as xargs rm < list reads its items."""
+    def __init__(self, words=(), herestrings=(), redirects=(), piped=False, inputs=()):
         super().__init__(words)
         self.herestrings, self.redirects, self.piped = list(herestrings), list(redirects), piped
+        self.inputs = list(inputs)
         self.xargs = getattr(words, "xargs", None)
 
 
 def simple_commands_from(tokens):
     argv = Argv()
-    skip_next = herestring_next = redirect_next = False
+    skip_next = herestring_next = input_next = redirect_next = False
     for token in tokens:
         if skip_next:
             skip_next = False
+            if input_next:
+                argv.inputs.append(token)  # the file a < redirection reads
+                input_next = False
             if redirect_next:
                 argv.redirects.append(token)  # the target of a > or >> write redirection
                 redirect_next = False
@@ -413,6 +418,7 @@ def simple_commands_from(tokens):
             if argv and argv[-1].isdigit():
                 argv.pop()  # the file descriptor of 2>&1 or 2>/dev/null
             redirect_next = ">" in token  # a write redirection has a > ; a lone < only reads
+            input_next = token == "<"
             skip_next = True  # the redirection target
             continue
         if token.startswith("`"):
@@ -908,7 +914,8 @@ def refusal(text, cwd, depth=0):
             return found
         herestrings = getattr(argv, "herestrings", ())
         redirects = getattr(argv, "redirects", ())
-        commands += ([Argv(command, herestrings, redirects, getattr(argv, "piped", False))
+        commands += ([Argv(command, herestrings, redirects, getattr(argv, "piped", False),
+                           getattr(argv, "inputs", ()))
                       for command in run_commands(argv)] or [Argv((), herestrings, redirects)])
     here = cwd  # the folder the next command runs in, or None when unknown
     for index, argv in enumerate(commands):  # a pipe feeds a command the words before it, as in printf | perl
