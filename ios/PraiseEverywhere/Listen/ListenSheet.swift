@@ -125,7 +125,7 @@ struct ListenSheet: View {
         PEButton(title: "Open in Spotify", icon: "play", full: true) { openURL(openTarget) }
             .accessibilityIdentifier("listen-open")
         if spotify.isAvailable {
-            Text("Connect Spotify in Settings to play it inside Play Skillfully, with the chart on screen.").peText(.footnote, color: PEColor.textSecondary)
+            Text("Connect Spotify in Settings to play it inside Jubal, with the chart on screen.").peText(.footnote, color: PEColor.textSecondary)
         }
         if let remembered {
             HStack(spacing: 10) {

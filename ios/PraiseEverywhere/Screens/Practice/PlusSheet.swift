@@ -22,7 +22,7 @@ struct PlusSheet: View {
     }
 
     var body: some View {
-        PESheetContent(title: "Play Skillfully Plus", onClose: onClose) {
+        PESheetContent(title: "Jubal Plus", onClose: onClose) {
             VStack(alignment: .leading, spacing: PESpace.s6) {
                 VStack(alignment: .leading, spacing: PESpace.s3) {
                     ForEach(["Unlimited songs of your own", "Sync and backup on iPhone and iPad", "Group songs never count toward the 30"], id: \.self) { line in

@@ -39,7 +39,7 @@ struct TunerTool: View {
             }
             .sensoryFeedback(.impact(weight: .light), trigger: tuner.inTuneCount)
             if tuner.status == .denied {
-                PEBanner(tone: .danger, title: "Microphone is off", message: "Allow the microphone for Play Skillfully in Settings to tune.") {
+                PEBanner(tone: .danger, title: "Microphone is off", message: "Allow the microphone for Jubal in Settings to tune.") {
                     PEButton(title: "Open Settings", variant: .secondary, size: .sm) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }

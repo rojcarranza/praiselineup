@@ -116,7 +116,7 @@ struct AppleMusicSettingsGroup: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        PEListGroup(header: "Apple Music", footer: "Plays the recording of the song you practise from your own Apple Music subscription, with the chart on screen. Apple keeps your account; nothing about it is sent to Play Skillfully.") {
+        PEListGroup(header: "Apple Music", footer: "Plays the recording of the song you practise from your own Apple Music subscription, with the chart on screen. Apple keeps your account; nothing about it is sent to Jubal.") {
             switch apple.access {
             case .unknown:
                 PEListRow(icon: "music-2", tile: .red, title: "Apple Music")
@@ -147,7 +147,7 @@ struct SpotifySettingsGroup: View {
 
     var body: some View {
         if spotify.isAvailable {
-            PEListGroup(header: "Spotify", footer: "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to Play Skillfully.") {
+            PEListGroup(header: "Spotify", footer: "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to Jubal.") {
                 if let tokens = spotify.tokens {
                     PEListRow(icon: "music-2", tile: .sky, title: "Connected as \(tokens.displayName)",
                               subtitle: "Sign in again by \(tokens.signInAgainBy.formatted(.dateTime.month(.wide).year()))")

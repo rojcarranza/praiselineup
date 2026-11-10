@@ -37,7 +37,7 @@ struct SundayScreen: View {
                     Text(service.whenLine).peText(.overline, color: PEColor.accent)
                     if service.kind != .service { DateFacts(service: service) }
                     if case .updateRequired = sync.status {
-                        PEBanner(tone: .danger, title: "Update the app", message: "This version is too old to sync. Your songs and setlist stay on this \(device); update Play Skillfully to share changes again.")
+                        PEBanner(tone: .danger, title: "Update the app", message: "This version is too old to sync. Your songs and setlist stay on this \(device); update Jubal to share changes again.")
                             .accessibilityIdentifier("update-required-banner")
                     } else if connectivity.isOffline {
                         PEBanner(tone: .offline, title: "Offline", message: "Showing the setlist saved on this \(device).")

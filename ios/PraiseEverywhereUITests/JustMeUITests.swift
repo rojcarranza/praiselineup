@@ -66,7 +66,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["add-song-free-count"].label, "30 of 30 free songs used")
         shoot(app, "8-add-song-30")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
-        XCTAssertTrue(app.otherElements["plus-sheet"].waitForExistence(timeout: 5) || app.staticTexts["Play Skillfully Plus"].waitForExistence(timeout: 5), "Plus is offered")
+        XCTAssertTrue(app.otherElements["plus-sheet"].waitForExistence(timeout: 5) || app.staticTexts["Jubal Plus"].waitForExistence(timeout: 5), "Plus is offered")
         XCTAssertFalse(app.navigationBars["Paste chords and lyrics"].exists, "the editor did not open")
         shoot(app, "9-plus")
     }

@@ -246,7 +246,7 @@ struct PadSidebar: View {
     var body: some View {
             List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
-                    .accessibilityLabel("Play Skillfully").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PESpace.s4)
+                    .accessibilityLabel("Jubal").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PESpace.s4)
                 ForEach(AppSection.allCases) { s in
                     sectionLabel(s)
                         .tag(s).frame(minHeight: PELayout.hitMin)

@@ -64,7 +64,7 @@ final class PlusUITests: UITestCase {
 
     func testSettingsHasThePlusRowAndRestoreBringsPlusBack() {
         let app = launch(store: "ok", route: "settings", state: "justMe=1")
-        XCTAssertTrue(app.buttons["plus-row"].waitForExistence(timeout: 10) || app.staticTexts["Play Skillfully Plus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["plus-row"].waitForExistence(timeout: 10) || app.staticTexts["Jubal Plus"].waitForExistence(timeout: 5))
         shoot(app, "plus-6-settings")
         app.buttons["restore-plus-settings"].tap()
         XCTAssertTrue(app.staticTexts["Plus bought"].waitForExistence(timeout: 5), "Restore purchase in Settings turns Plus on")

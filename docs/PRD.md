@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Product** | Play Skillfully, named after Psalm 33:3, "play skillfully". Formerly Praise Everywhere, and before that "WT Lineup 2.0". |
+| **Product** | Jubal (formerly Play Skillfully, named after Psalm 33:3, "play skillfully"; and before that Praise Everywhere and "WT Lineup 2.0"). |
 | **Platforms** | iPhone and iPad, native. Android later. |
 | **Owner** | Roj Carranza |
-| **Status** | Draft, round 10. The owner renamed the app and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Play Skillfully changes, built in six pieces; piece 1, Just me, is built (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). The app's code still says Praise Everywhere until piece 1 renames it. |
+| **Status** | Draft, round 10. The owner renamed the app to Jubal and widened it from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the Jubal changes, built in six pieces; piece 1, Just me, is built and the code renamed to Jubal (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
 | **Repositories** | `rojcarranza/play-skillfully`: the iOS app (frontend) and this PRD. `rojcarranza/play-skillfully-backend` (Q14): the Swift server. The owner renamed both on GitHub on 2 November 2026; they were `Praise-Everywhere` and `praise-everywhere-backend`. |
 | **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
 | **Relation to Worship Lineup** | Built from scratch. The Worship Lineup web app and its database stay untouched and keep serving the owner's church until this app replaces them. |
-| **Next use** | The design team draws the Play Skillfully design from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), section 7 and the wireframe. |
+| **Next use** | The design team draws the Jubal design from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), section 7 and the wireframe. |
 
 Labels used in this document:
 

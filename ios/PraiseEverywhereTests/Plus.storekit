@@ -9,11 +9,11 @@
       "localizations" : [
         {
           "description" : "Unlimited songs of your own, and sync between iPhone and iPad. Bought once.",
-          "displayName" : "Play Skillfully Plus",
+          "displayName" : "Jubal Plus",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.rojcarranza.praiseeverywhere.plus",
+      "productID" : "com.rojcarranza.jubal.plus",
       "referenceName" : "Plus",
       "type" : "NonConsumable"
     }

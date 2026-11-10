@@ -1,4 +1,4 @@
-# Put Play Skillfully on an iPhone or iPad
+# Put Jubal on an iPhone or iPad
 
 There are two ways to get the app onto a phone or an iPad:
 
@@ -21,7 +21,7 @@ There are two ways to get the app onto a phone or an iPad:
 
 | What | Value |
 |---|---|
-| Bundle ID | `com.rojcarranza.praiseeverywhere` |
+| Bundle ID | `com.rojcarranza.jubal` |
 | Signing team | `GS774V78F4`, your individual Apple Developer Program membership |
 | Signing | Automatic: Xcode makes and renews the certificates and profiles |
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
@@ -128,7 +128,7 @@ The script tries the first steps itself and says which to do. Otherwise, try the
 ### How long your copy keeps working
 
 - A **free** Apple Account (a "Personal Team" in Xcode) makes copies that stop opening after **7 days**.
-- Play Skillfully is signed with your **paid** membership team, `GS774V78F4`, so that 7-day limit does not apply. Apple's pages do not say how long a paid team's copy lasts. If the app ever stops opening, run the script again: the build renews the signing and installs again.
+- Jubal is signed with your **paid** membership team, `GS774V78F4`, so that 7-day limit does not apply. Apple's pages do not say how long a paid team's copy lasts. If the app ever stops opening, run the script again: the build renews the signing and installs again.
 
 <details>
 <summary>What the scripts run</summary>
@@ -148,7 +148,7 @@ xcodebuild -project ios/PraiseEverywhere.xcodeproj -scheme PraiseEverywhere -con
   -allowProvisioningUpdates build
 xcrun devicectl device install app --device <phone> \
   ~/Library/Caches/PraiseEverywhere-iPhone/Build/Products/Debug-iphoneos/PraiseEverywhere.app
-xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.praiseeverywhere
+xcrun devicectl device process launch --device <phone> --terminate-existing com.rojcarranza.jubal
 ```
 
 The build is for any iPhone or iPad rather than for your phone, so it does not need the phone until the install, and the script for both installs the same build on both devices. The scripts tell the two apart by the device type in `xcrun devicectl list devices --json-output`.
@@ -173,7 +173,7 @@ pkill -f CoreDeviceService
 
 ## Part 2: TestFlight, for you and other testers
 
-> **Not tried on this project yet.** Nothing in this part has been done for Play Skillfully: no App Store Connect record is confirmed, nothing has been uploaded, and there are no testers. The steps and rules come from Apple's documentation, listed at the end and read on 2 November 2026. Expect small differences the first time, and correct this guide once you have done it.
+> **Not tried on this project yet.** Nothing in this part has been done for Jubal: no App Store Connect record is confirmed, nothing has been uploaded, and there are no testers. The steps and rules come from Apple's documentation, listed at the end and read on 2 November 2026. Expect small differences the first time, and correct this guide once you have done it.
 
 TestFlight is Apple's way to hand out test copies. You upload a build to App Store Connect; testers install Apple's free TestFlight app and get your build through it. Each build works for 90 days.
 
@@ -194,10 +194,10 @@ To make someone an internal tester you first add them as a user of your App Stor
 2. **Accept the latest agreement.** In [App Store Connect](https://appstoreconnect.apple.com), open **Business** and accept any agreement waiting there. Apple does not let you add an app until the Account Holder, you, has signed the latest one.
 3. **Create the app record.** In App Store Connect, open **Apps**, click **+**, choose **New App**, and fill in:
    - Platform: **iOS**.
-   - Name: **Play Skillfully**. If another app already uses it, App Store Connect says so and you choose another.
+   - Name: **Jubal**. If another app already uses it, App Store Connect says so and you choose another.
    - Primary language: the language of the app's text.
-   - Bundle ID: **com.rojcarranza.praiseeverywhere**. It should be in the list, because Xcode registered it for the cable install; that is not confirmed.
-   - SKU: a label of your own that you will not reuse, for example `praiseeverywhere`.
+   - Bundle ID: **com.rojcarranza.jubal**. It should be in the list, because Xcode registered it for the cable install; that is not confirmed.
+   - SKU: a label of your own that you will not reuse, for example `jubal`.
    - User Access: **Full Access**.
 
    If you skip this step, Xcode asks for the same details and creates the record during your first upload.
@@ -234,10 +234,10 @@ Apple's reviewer has to be able to use the app. Anyone can sign in with Apple an
 
 Send your testers these steps:
 
-1. Make sure your iPhone or iPad runs **iOS 27 or later** (**Settings > General > Software Update**). Play Skillfully needs it.
+1. Make sure your iPhone or iPad runs **iOS 27 or later** (**Settings > General > Software Update**). Jubal needs it.
 2. Install **TestFlight** from the App Store.
 3. On the phone, open the invitation email and tap **View in TestFlight**, or tap the public link.
-4. Tap **Accept**, then **Install**. Play Skillfully appears on the home screen.
+4. Tap **Accept**, then **Install**. Jubal appears on the home screen.
 5. Open it and sign in with Apple. The app uses a test server, so everything you enter is test data.
 6. When a new build arrives, TestFlight sends a notification: open TestFlight and tap **Update**. You can also turn on automatic updates in TestFlight.
 7. To send feedback, take a screenshot while in the app and share it as beta feedback, or send it from the TestFlight app.
@@ -252,7 +252,7 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 - **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when `ios/Tools/write_google_config.sh` ran on this Mac before the archive (it reads the app's Google id from Infisical); without it, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://pe-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiseeverywhere`. Not tried on a phone yet.
+- **Invite links.** A link such as `https://pe-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.jubal`. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---

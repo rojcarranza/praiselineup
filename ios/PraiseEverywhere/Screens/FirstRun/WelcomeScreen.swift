@@ -54,7 +54,7 @@ struct WelcomeScreen: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -10)
-                .accessibilityLabel("Play Skillfully")
+                .accessibilityLabel("Jubal")
             Text("Your songs, in your key, ready to play.").font(PEFont.display(PEText.displayXL.token.size, relativeTo: .largeTitle)).tracking(-0.9)
                 .foregroundStyle(PEColor.palette("sprout-400")).padding(.top, 28).accessibilityAddTraits(.isHeader)
             Text("Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.")

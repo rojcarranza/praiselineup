@@ -18,7 +18,7 @@ enum SpotifyPKCE {
     }
 }
 
-/// What Spotify's sign-in gave this device. It lives in the Keychain, marked this device only, and never reaches the Play Skillfully server.
+/// What Spotify's sign-in gave this device. It lives in the Keychain, marked this device only, and never reaches the Jubal server.
 struct SpotifyTokens: Codable, Equatable {
     var accessToken: String
     var refreshToken: String
@@ -37,8 +37,9 @@ protocol SpotifyTokenStorage: AnyObject {
 }
 
 final class KeychainSpotifyStorage: SpotifyTokenStorage {
+    static let keychainService = "com.rojcarranza.jubal.spotify"
     private let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                        kSecAttrService as String: "com.rojcarranza.praiseeverywhere.spotify", kSecAttrAccount as String: "tokens"]
+                                        kSecAttrService as String: KeychainSpotifyStorage.keychainService, kSecAttrAccount as String: "tokens"]
     var tokens: SpotifyTokens? {
         get {
             var q = query
@@ -67,8 +68,8 @@ final class MemorySpotifyStorage: SpotifyTokenStorage {
 
 /// The requests Spotify's sign-in and Web API take. Pure, so the tests read exactly what is sent.
 enum SpotifyRequests {
-    static let redirectURI = "praiseeverywhere-spotify://callback"
-    static let callbackScheme = "praiseeverywhere-spotify"
+    static let redirectURI = "jubal-spotify://callback"
+    static let callbackScheme = "jubal-spotify"
     /// app-remote-control lets the Spotify app take play, pause and seek; user-read-private says whether the account is Premium.
     static let scopes = "app-remote-control user-read-private"
 

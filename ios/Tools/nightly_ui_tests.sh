@@ -98,7 +98,7 @@ finish() {
   overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
-    title="Play Skillfully nightly: $overall"
+    title="Jubal nightly: $overall"
     osascript -e "display notification \"$(head -n 3 "$run/summary.md" | tail -n 1 | tr -d '"')\" with title \"$title\" subtitle \"$commit\"" 2> /dev/null || true
     if [ -n "${PE_NIGHTLY_ISSUE:-}" ]; then
       gh issue comment "$PE_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" --body-file "$run/summary.md" > /dev/null 2>&1 \

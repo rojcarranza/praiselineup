@@ -1,7 +1,7 @@
 import XCTest
 
 /// Intent (captain's plan PRE-9, piece 4 done-when): the tuner "asks for the microphone only when it opens".
-/// Run with the permission reset (`xcrun simctl privacy <device> reset microphone com.rojcarranza.praiseeverywhere`), as
+/// Run with the permission reset (`xcrun simctl privacy <device> reset microphone com.rojcarranza.jubal`), as
 /// the gate does first: the question appears only once Tuner is tapped. It answers Don't allow, so no sound is taken
 /// from the Mac, and checks the page says the microphone is off. With the permission already decided the question
 /// does not appear and the page is checked as it stands.

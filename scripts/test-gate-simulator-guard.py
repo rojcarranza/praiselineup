@@ -116,10 +116,10 @@ class GateSimulators(unittest.TestCase):
     def test_refuses_what_the_next_gate_run_did_on_the_tasks_simulator(self):
         cd = "cd %s && " % os.path.join(os.path.dirname(self.run_dir), OTHER_RUN_ID)
         for command in [
-            cd + "xcrun simctl terminate %s com.rojcarranza.praiseeverywhere 2>&1 && sleep 2" % TASK_UDID,
+            cd + "xcrun simctl terminate %s com.rojcarranza.jubal 2>&1 && sleep 2" % TASK_UDID,
             cd + "sh ios/Tools/with_local_server.sh xcrun simctl install %s /tmp/pe_build/Build/Products/"
                  "Debug-iphonesimulator/PraiseEverywhere.app 2>&1 | tail -20" % TASK_UDID,
-            "xcrun simctl uninstall %s com.rojcarranza.praiseeverywhere 2>&1 && xcrun simctl install %s "
+            "xcrun simctl uninstall %s com.rojcarranza.jubal 2>&1 && xcrun simctl install %s "
             "/tmp/pe_build/Build/Products/Debug-iphonesimulator/PraiseEverywhere.app 2>&1" % (TASK_UDID, TASK_UDID),
         ]:
             with self.subTest(command=command):
@@ -138,7 +138,7 @@ class GateSimulators(unittest.TestCase):
             "UDID=$(xcrun simctl list devices | grep 'PE-1be30764' | sed 's/.*(\\([A-F0-9-]*\\)).*/\\1/') && "
             "xcrun simctl boot $UDID",
             "SIM=$(cat /tmp/sim_id.txt) && timeout 300 %s -destination \"platform=iOS Simulator,id=$SIM\" test" % XCODEBUILD,
-            "xcrun simctl terminate booted com.rojcarranza.praiseeverywhere",
+            "xcrun simctl terminate booted com.rojcarranza.jubal",
             "xcrun simctl shutdown all",
             "xcrun simctl create PE-verify com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro "
             "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
@@ -150,7 +150,7 @@ class GateSimulators(unittest.TestCase):
             "sh ios/Tools/task_simulator.sh sweep",
             "sh ios/Tools/task_simulator.sh delete --task 1be30764",
             # A wrapper or a shell in front hides nothing.
-            "bash -c 'xcrun simctl terminate %s com.rojcarranza.praiseeverywhere'" % TASK_UDID,
+            "bash -c 'xcrun simctl terminate %s com.rojcarranza.jubal'" % TASK_UDID,
             "find /tmp -maxdepth 0 -exec xcrun simctl shutdown %s \\;" % TASK_UDID,
             "env -u NO_MISTAKES_GATE nice -n 5 %s -destination 'platform=iOS Simulator,id=%s' test" % (XCODEBUILD, TASK_UDID),
         ]:
@@ -164,11 +164,11 @@ class GateSimulators(unittest.TestCase):
             "udid=$(sh ios/Tools/task_simulator.sh up) && %s -destination \"platform=iOS Simulator,id=$udid\" "
             "-only-testing:PraiseEverywhereUITests/FirstRunUITests test 2>&1 | tail -100" % XCODEBUILD,
             "UDID=\"$(sh ios/Tools/task_simulator.sh up --device \"iPad Pro 11-inch (M4)\" 2>/dev/null | tail -1)\"\n"
-            "xcrun simctl privacy \"$UDID\" reset microphone com.rojcarranza.praiseeverywhere",
+            "xcrun simctl privacy \"$UDID\" reset microphone com.rojcarranza.jubal",
             "sh ios/Tools/with_local_server.sh %s -destination 'platform=iOS Simulator,id=%s' "
             "-only-testing:PraiseEverywhereUITests/FirstRunUITests test" % (XCODEBUILD, OWN_UDID),
             "UDID=%s\nxcrun simctl io \"$UDID\" screenshot /tmp/welcome.png" % OWN_UDID,
-            "xcrun simctl terminate %s com.rojcarranza.praiseeverywhere" % OWN_UDID,
+            "xcrun simctl terminate %s com.rojcarranza.jubal" % OWN_UDID,
             "sh ios/Tools/close_pasteboard_link.sh %s && sh ios/Tools/keep_keys_on_screen.sh %s" % (OWN_UDID, OWN_UDID),
             "xcrun simctl create \"PE-run %s iPad Pro 11-inch (M4)\" \"iPad Pro 11-inch (M4)\"" % RUN_ID,
             "%s -destination 'generic/platform=iOS Simulator' build 2>&1 | tail -5" % XCODEBUILD,
@@ -206,7 +206,7 @@ class GateSimulators(unittest.TestCase):
             "sh ios/Tools/task_simulator.sh up --task 1be30764",
             "%s -destination 'platform=iOS Simulator,id=%s' -only-testing:PraiseEverywhereUITests/FirstRunUITests "
             "test" % (XCODEBUILD, TASK_UDID),
-            "xcrun simctl terminate %s com.rojcarranza.praiseeverywhere" % TASK_UDID,
+            "xcrun simctl terminate %s com.rojcarranza.jubal" % TASK_UDID,
             "sh ios/Tools/task_simulator.sh sweep",
         ]:
             with self.subTest(command=command):
