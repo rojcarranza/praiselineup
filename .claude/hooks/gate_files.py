@@ -22,11 +22,11 @@ gate's hooks folder) or the run worktree's config.worktree:
     such a path, or builds one from a hook's name;
   - interpreter code (python, node, ruby, perl) inline, in a here-string or heredoc, or piped in on
     standard input, that names such a path at all, or writes a path it builds from a hook's name;
-  - a find that selects such a path, by its starting points and its -name, -path and -type tests, and
-    deletes it (-delete), writes it (-fprint, -fprint0, -fprintf, -fls), or runs a command on it
-    (-exec, -execdir, -ok, -okdir); also -files0-from reading starting points from a file;
-  - a command xargs runs that writes such a path it reads from a pipe, here-string, heredoc, a file
-    (-a, --arg-file, < redirect), or as a shell's $1 or "$@";
+  - a find that selects such a path, by its starting points (a -files0-from list included) and its
+    -name, -path and -type tests, and deletes it (-delete) or runs a command on it that writes it
+    (-exec rm {} \\;, -execdir, -ok), or that writes such a path with -fprint, -fprintf or -fls;
+  - a command xargs runs that writes such a path it reads from a pipe, here-string, heredoc or list
+    file (echo <hook> | xargs rm -f, xargs rm < <list>, xargs -a <list>), a shell's $1 or "$@" included;
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, sed -n, awk, running them) and writing anywhere else stay allowed,
 and outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
@@ -322,14 +322,15 @@ def writes_protected(argv, here, stdin=()):
     return _program_refusal(argv, here, stdin, hooks, cfgwt)
 
 
-def program_refusal(commands, here, stdin):
+def program_refusal(commands, here, stdin, run=None):
     """What the program of any of these interpreter, sed or awk commands would write that a gate agent may
     not, or None: its code inline, in a here-string, or in stdin, the text a pipe or heredoc feeds it, as
     a heredoc's body feeds sed -n -f - <<EOF. Unlike writes_protected it leaves the commands' redirections
-    and file arguments alone, which the caller already checked in the folder each command runs in."""
+    and file arguments alone, which the caller already checked in the folder each command runs in. With
+    run, a find or xargs among them is checked too (selected_refusal), as xargs rm <<EOF reads its items."""
     hooks, cfgwt = _gate_targets_from(here)
     for argv in commands if hooks or cfgwt else ():
-        found = _program_refusal(argv, here, stdin, hooks, cfgwt)
+        found = _program_refusal(argv, here, stdin, hooks, cfgwt) or (run and selected_refusal(argv, here, stdin, run))
         if found:
             return found
     return None
