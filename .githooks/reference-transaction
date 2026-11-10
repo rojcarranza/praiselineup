@@ -9,11 +9,15 @@
 # HEAD or a branch at any commit stacked on the reviewed change, such as another
 # branch built on it, however the agent gets there: checking out that branch,
 # making a new branch there, or stepping to an unrelated commit first. HEAD may
-# go back to any commit it has held before, which its reflog lists: an agent
-# that checked out the base commit to compare puts HEAD back where the gate left
-# it, even when the gate's rebase left that commit on no branch. The gate
-# commits with hooks turned off, but its commits still reach HEAD's reflog.
-# Another worktree's HEAD, such as one git worktree add makes, is not checked.
+# go back to any commit it has held before: an agent that checked out the base
+# commit to compare puts HEAD back where the gate left it, even when the gate's
+# rebase left that commit on no branch. The hook keeps its own list of those
+# commits, so editing HEAD's reflog neither hides the change nor adds to them.
+# A worktree's HEAD moves only from inside that worktree: an update of a
+# worktree's refs by name (worktrees/<id>/HEAD, main-worktree/HEAD) is refused,
+# and so is moving a branch another worktree has checked out. Otherwise an agent
+# could move the run worktree's HEAD from a worktree of its own, where this hook
+# reads that worktree's HEAD, not the run's.
 # scripts/install-gate-guard.sh copies this file into the gate's hooks folder,
 # where the gate's run worktrees take their hooks from. Without the gate's
 # agent marker it allows every update.
@@ -21,19 +25,54 @@
 for name in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
   [ -e "$(git rev-parse --git-path "$name")" ] && { cat >/dev/null; exit 0; }
 done
-# Every commit HEAD has held: each reflog line starts with the commit HEAD left
-# and the one it moved to. HEAD's commit now counts too, in case there is no reflog.
-head_log=$(git rev-parse --git-path logs/HEAD)
-held=$({ [ -f "$head_log" ] && cut -d ' ' -f 1,2 "$head_log" | tr ' ' '\n'; git rev-parse -q --verify 'HEAD^{commit}'; } 2>/dev/null |
-  grep -v '^0*$' | sort -u)
+head=$(git rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null) || head=
+# HEAD's reflog: each line starts with the commit HEAD left and the one it moved to.
+reflog() {
+  log=$(git rev-parse --git-path logs/HEAD)
+  [ -f "$log" ] && cut -d ' ' -f 1,2 "$log" | tr ' ' '\n' | grep -v '^0*$' | sort -u
+}
+# Every commit HEAD has held. In a linked worktree, such as the gate's run worktree, the hook
+# keeps its own list of them in the worktree's git folder, because git reflog expire, delete,
+# drop and write edit the reflog with no ref update this hook sees: a shrunk reflog would hide
+# the change below, and a written line would let HEAD "go back" to any commit.
+# The list starts from the reflog the first time a gate agent's command updates a ref here,
+# leaving out commits stacked on HEAD's: until then HEAD never went past where the gate left
+# it, so such a line was written, not held. From then on the hook adds HEAD's commit each
+# time it runs, and the reflog no longer counts. The gate's later commits are HEAD's by then.
+git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null) || git_dir=
+common_dir=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common_dir=
+if [ -n "$git_dir" ] && [ "$git_dir" != "$common_dir" ]; then
+  record=$git_dir/gate-agent-held
+  if [ ! -f "$record" ]; then
+    reflog | while read -r commit; do
+      [ -n "$head" ] && [ "$commit" != "$head" ] && git merge-base --is-ancestor "$head" "$commit" 2>/dev/null &&
+        continue
+      echo "$commit"
+    done 2>/dev/null >"$record.$$" && mv "$record.$$" "$record"
+  fi
+  [ -n "$head" ] && ! grep -qx "$head" "$record" 2>/dev/null && { echo "$head" >>"$record"; } 2>/dev/null
+  held=$({ cat "$record" || reflog; echo "$head"; } 2>/dev/null | grep -v '^$' | sort -u)
+else
+  held=$({ reflog; echo "$head"; } 2>/dev/null | grep -v '^$' | sort -u)
+fi
 # Of those, the ones no other held commit is built on: the change, its version before the gate
 # rebased it, and any commit the agent stepped to. The base the gate rebased onto is left out,
 # so a branch built on main adds nothing to the change and stays open to check out.
 # shellcheck disable=SC2086 # one commit id per word
 tips=$(git merge-base --independent $held 2>/dev/null) || tips=$held
+top=$(git rev-parse --show-toplevel 2>/dev/null) || top=
 status=0
 while read -r old new ref; do
-  case "$ref" in HEAD | refs/heads/*) ;; *) continue ;; esac
+  case "$ref" in
+    worktrees/* | main-worktree/*)
+      echo "reference-transaction: refusing to change $ref from a no-mistakes gate agent. A worktree's HEAD moves only from inside that worktree, by the name HEAD, where this hook checks it." >&2
+      echo "To look at another commit, use git show <commit>:<path>, git diff HEAD <commit> or a worktree of your own, and leave the run worktree's HEAD where the gate left it." >&2
+      status=1
+      continue
+      ;;
+    HEAD | refs/heads/*) ;;
+    *) continue ;;
+  esac
   # git holds a lock on every ref it updates here, so an unlocked HEAD belongs to another worktree.
   [ "$ref" = HEAD ] && [ ! -e "$(git rev-parse --git-path HEAD).lock" ] && continue
   case "$new" in
@@ -44,8 +83,16 @@ while read -r old new ref; do
   case "$new" in *[!0]*) ;; *) continue ;; esac
   current=$(git rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || current=
   [ "$current" = "$new" ] && continue
+  # A branch another worktree has checked out is that worktree's HEAD, which this hook checks
+  # only from inside it. Making a branch, or deleting one, moves no HEAD.
+  elsewhere=
+  [ "$ref" != HEAD ] && [ -n "$current" ] && elsewhere=$(git worktree list --porcelain 2>/dev/null |
+    awk -v branch="branch $ref" '/^worktree /{dir = substr($0, 10)} $0 == branch {print dir}' |
+    while read -r dir; do [ -n "$top" ] && [ "$dir" -ef "$top" ] || echo "$dir"; done)
   stacked=
-  if printf '%s\n' "$held" | grep -qx "$new"; then
+  if [ -n "$elsewhere" ]; then
+    :
+  elif printf '%s\n' "$held" | grep -qx "$new"; then
     [ "$ref" = HEAD ] && continue
   else
     for commit in $tips; do
@@ -54,20 +101,24 @@ while read -r old new ref; do
   fi
   # A commit no ref holds yet is one the agent made; moving forward adds commits on top.
   made=$(git rev-list -n 1 "$new" --not --all 2>/dev/null)
-  if [ -n "$stacked" ] || [ -n "$made" ] ||
+  if [ -n "$elsewhere" ]; then
+    echo "reference-transaction: refusing to move $ref from a no-mistakes gate agent: it is checked out in $elsewhere. A worktree's HEAD moves only from inside that worktree, where this hook checks it." >&2
+  elif [ -n "$stacked" ] || [ -n "$made" ] ||
      { [ -n "$current" ] && git merge-base --is-ancestor "$current" "$new" 2>/dev/null; }; then
     echo "reference-transaction: refusing to add commits to $ref from a no-mistakes gate agent. Leave your edits in the working tree; the gate commits them after every step passes." >&2
     [ -n "$stacked" ] && echo "$new is stacked on $stacked, which HEAD has held: the gate would push commits nobody reviewed in this run." >&2
-    # checkout, switch, reset and merge change the files before they move HEAD or a branch. Put
-    # HEAD's files back, keeping the agent's own edits, or the gate would commit that commit's
-    # changes as the agent's. A commit the agent made holds only its own edits, which stay.
-    if [ -z "$made" ] && before=$(git write-tree 2>/dev/null) && git read-tree -m -u "$new" HEAD 2>/dev/null &&
-       [ "$(git write-tree 2>/dev/null)" != "$before" ]; then
-      echo "git had already changed the files to $new's; they are back as HEAD has them, with your own edits kept." >&2
-    fi
-    echo "To look at another commit, use git show <commit>:<path>, git diff HEAD <commit> or git worktree add --detach <folder> <commit>." >&2
-    [ "$ref" = HEAD ] && echo "HEAD may go back to a commit it has held, which git reflog lists, such as the one the gate left it on." >&2
-    status=1
+  else
+    continue
   fi
+  # checkout, switch, reset and merge change the files before they move HEAD or a branch. Put
+  # HEAD's files back, keeping the agent's own edits, or the gate would commit that commit's
+  # changes as the agent's. A commit the agent made holds only its own edits, which stay.
+  if [ -z "$made" ] && before=$(git write-tree 2>/dev/null) && git read-tree -m -u "$new" HEAD 2>/dev/null &&
+     [ "$(git write-tree 2>/dev/null)" != "$before" ]; then
+    echo "git had already changed the files to $new's; they are back as HEAD has them, with your own edits kept." >&2
+  fi
+  echo "To look at another commit, use git show <commit>:<path>, git diff HEAD <commit> or git worktree add --detach <folder> <commit>." >&2
+  [ "$ref" = HEAD ] && echo "HEAD may go back to a commit it has held, such as the one the gate left it on. Editing HEAD's reflog changes nothing here: this hook keeps its own list." >&2
+  status=1
 done
 exit $status

@@ -22,7 +22,8 @@ The guards under test:
   .githooks/pre-commit               refuses a gate agent's commit in the gate's run worktrees
   .githooks/reference-transaction    refuses a gate agent's commit made with plumbing or --no-verify,
                                      and HEAD or a branch on a commit stacked on the change under review,
-                                     and lets HEAD go back to a commit it has held
+                                     and moving the run worktree's HEAD from another worktree, and lets
+                                     HEAD go back to a commit it has held, which it keeps its own list of
   scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
   .gitignore                         keeps the output of builds and test runs that an agent leaves
                                      in the run worktree out of the gate's commits
@@ -378,6 +379,25 @@ class ClaudeHook(HookCalls):
         # A backend gate test agent's read of its hooks path.
         self.assertAllowed('git config core.hooksPath 2>&1 || echo "core.hooksPath not set"')
         self.assertAllowed("git update-ref refs/heads/x HEAD", cwd=self.elsewhere)
+
+    def test_refuses_editing_heads_reflog_and_another_worktrees_head(self):
+        """Why: .githooks/reference-transaction once read HEAD's reflog to know where HEAD may go
+        back to, and these commands edit it unseen. From a worktree of the agent's own, which the
+        refusals suggest for looking at another commit, update-ref names the run worktree's HEAD."""
+        peek = os.path.join(self.scratch, "peek")
+        git(self.run_dir, "worktree", "add", "-q", "--detach", peek, env=self.env)
+        head = git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+        for cwd in (self.run_dir, peek):
+            for command in ["git reflog expire --expire=now --all", "git reflog delete HEAD@{1}",
+                            "git reflog drop --all", 'git reflog write HEAD %s %s "checkout: moving"' % (head, head),
+                            "git update-ref worktrees/%s/HEAD %s" % (RUN_ID, head)]:
+                with self.subTest(cwd=os.path.basename(cwd), command=command):
+                    self.assertRefused(command, cwd=cwd)
+        for command in ["git reflog", "git reflog show HEAD -5", "git reflog list", "git reflog exists HEAD",
+                        "git log -g --oneline -5"]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        self.assertAllowed("git reflog expire --expire=now --all", cwd=self.elsewhere)
 
     def test_reads_aliases_from_git_config(self):
         git(self.run_dir, "config", "alias.ship", "push origin HEAD", env=self.env)
@@ -769,6 +789,9 @@ class StackedOnTheChange(Scratch):
     making a new branch at that commit, and stepping to an unrelated commit first. git checkout
     changes the files before it moves HEAD, so a refusal must also put the files back, or the
     gate commits that commit's changes as the agent's edits and pushes them all the same.
+    A later check found two plumbing routes past those refusals: moving the run worktree's HEAD by
+    its name from another worktree, and editing HEAD's reflog, which the hook read to know where
+    HEAD had been.
     """
 
     def setUp(self):
@@ -802,6 +825,13 @@ class StackedOnTheChange(Scratch):
 
     def as_agent(self, *args):
         return git(self.run_dir, *args, env=self.agent, check=False)
+
+    def new_run_worktree(self, name):
+        """Another run worktree for the change, as the gate makes one, with the agent's edit in it."""
+        self.run_dir = os.path.join(os.path.dirname(self.run_dir), name)
+        git(self.gate, "worktree", "add", "-q", "--detach", self.run_dir, self.reviewed, env=self.env)
+        git(self.run_dir, "config", "--worktree", "core.hooksPath", self.hooks, env=self.env)
+        write(os.path.join(self.run_dir, "README.md"), "scratch, edited by the test agent\n")
 
     def assertStaysOnTheChange(self, result, head=None):
         """Refused, with HEAD where it was, no branch made, and the files as HEAD has them plus the agent's edit."""
@@ -879,6 +909,97 @@ class StackedOnTheChange(Scratch):
         for branch in ["fm/task-stacked-on-rebased", "fm/task-stacked"]:
             with self.subTest(branch=branch):
                 self.assertStaysOnTheChange(self.as_agent("checkout", "-q", branch), head=rebased)
+
+
+    def test_refuses_moving_the_run_head_from_another_worktree(self):
+        """Why: a check of this guard moved the run worktree's HEAD onto the stacked commit with
+        git update-ref worktrees/<run id>/HEAD <commit>, run from a worktree of the agent's own, the
+        kind the refusals suggest for looking at another commit. The hook read only that worktree's
+        HEAD, so nothing there was stacked on anything it had held."""
+        run_id = os.path.basename(self.run_dir)
+        peek = os.path.join(self.scratch, "peek")
+        made = self.as_agent("worktree", "add", "-q", "--detach", peek, self.beside)
+        self.assertEqual(made.returncode, 0, made.stderr)
+        for cwd, args in [(peek, ("update-ref", "worktrees/%s/HEAD" % run_id, self.stacked)),
+                          (peek, ("update-ref", "--no-deref", "worktrees/%s/HEAD" % run_id, self.stacked)),
+                          (self.run_dir, ("update-ref", "worktrees/%s/HEAD" % run_id, self.stacked)),
+                          (peek, ("update-ref", "--no-deref", "main-worktree/HEAD", self.stacked))]:
+            with self.subTest(cwd=os.path.basename(cwd), args=args):
+                result = git(cwd, *args, env=self.agent, check=False)
+                self.assertNotEqual(result.returncode, 0, "allowed")
+                self.assertIn("A worktree's HEAD moves only from inside that worktree", result.stderr)
+                self.assertEqual(self.current_head(), self.reviewed)
+        # The same through the branch the run worktree has checked out, stepping to an unrelated commit first.
+        attach = self.as_agent("checkout", "-q", BRANCH)
+        self.assertEqual(attach.returncode, 0, attach.stderr)
+        for later in (self.beside, self.stacked):
+            with self.subTest(branch_to=later):
+                result = git(peek, "update-ref", "refs/heads/" + BRANCH, later, env=self.agent, check=False)
+                self.assertNotEqual(result.returncode, 0, "allowed")
+                self.assertIn("is checked out in %s. A worktree's HEAD moves only from inside" % self.run_dir,
+                              result.stderr)
+                self.assertEqual(self.current_head(), self.reviewed)
+        self.assertEqual(git(self.run_dir, "symbolic-ref", "HEAD", env=self.env).stdout.strip(), "refs/heads/" + BRANCH)
+        self.assertEqual(git(self.run_dir, "status", "--porcelain", env=self.env).stdout, " M README.md\n")
+        # The agent's own worktree is its own to look around in, and to remove.
+        for args in [("checkout", "-q", "--detach", self.stacked), ("checkout", "-q", "fm/task-stacked"),
+                     ("checkout", "-q", "--detach", self.beside)]:
+            with self.subTest(peek=args):
+                result = git(peek, *args, env=self.agent, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        removed = self.as_agent("worktree", "remove", peek)
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertEqual(self.current_head(), self.reviewed)
+
+    def test_editing_heads_reflog_opens_no_way_onto_the_stacked_commit(self):
+        """Why: the hook read HEAD's reflog to know which commits HEAD had held. git reflog expire,
+        delete and drop shrink it with no ref update the hook sees, so after a step to an unrelated
+        commit nothing marked the change any more, and git reflog write adds a commit HEAD may then
+        "go back" to. Each route runs in a run worktree of its own, as the gate makes one."""
+        shrinks = [("reflog", "expire", "--expire=now", "--all"), ("reflog", "drop", "--all"), ("reflog", "drop", "HEAD"),
+                   ("reflog", "delete", "--rewrite", "HEAD@{1}")]
+        for i, shrink in enumerate(shrinks):
+            with self.subTest(shrink=shrink):
+                self.new_run_worktree("01M6QB0SHRNK%014d" % i)
+                hop = self.as_agent("checkout", "-q", "--detach", self.beside)
+                self.assertEqual(hop.returncode, 0, hop.stderr)
+                edited = self.as_agent(*shrink)
+                self.assertEqual(edited.returncode, 0, edited.stderr)
+                self.assertStaysOnTheChange(self.as_agent("checkout", "-q", "--detach", "fm/task-stacked"),
+                                            head=self.beside)
+                # Where the gate left HEAD stays open to go back to.
+                back = self.as_agent("checkout", "-q", "--detach", self.reviewed)
+                self.assertEqual(back.returncode, 0, back.stderr)
+        # A written line claims HEAD held the stacked commit: before the agent's first ref update
+        # here, and after a step to an unrelated commit.
+        self.new_run_worktree("01M6QB0WR1TE00000000000000")
+        forged = self.as_agent("reflog", "write", "HEAD", self.reviewed, self.stacked, "checkout: moving to fm/task-stacked")
+        self.assertEqual(forged.returncode, 0, forged.stderr)
+        self.assertStaysOnTheChange(self.as_agent("checkout", "-q", "--detach", self.stacked))
+        self.new_run_worktree("01M6QB0WR1TE00000000000001")
+        hop = self.as_agent("checkout", "-q", "--detach", self.beside)
+        self.assertEqual(hop.returncode, 0, hop.stderr)
+        for old, new in [(self.beside, self.stacked), (self.stacked, self.beside)]:
+            forged = self.as_agent("reflog", "write", "HEAD", old, new, "checkout: moving")
+            self.assertEqual(forged.returncode, 0, forged.stderr)
+        self.assertStaysOnTheChange(self.as_agent("checkout", "-q", "fm/task-stacked"), head=self.beside)
+
+    def test_head_may_go_back_to_the_gates_later_commit(self):
+        """The hook's own list of where HEAD has been starts at the agent's first ref update, and the
+        gate commits a step's fixes after it, with hooks turned off. The next step's agent that looks at
+        the change's parent puts HEAD back on that commit, as CLAUDE.md asks."""
+        for args in [("checkout", "-q", "--detach", self.beside), ("checkout", "-q", "--detach", self.reviewed)]:
+            result = self.as_agent(*args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        git(self.run_dir, "-c", "core.hooksPath=/dev/null", "commit", "-qam", "fix(test): keep the test agent's edit",
+            env=self.env)
+        fixed = self.current_head()
+        for args in [("checkout", "-q", "--detach", "HEAD~1"), ("checkout", "-q", "--detach", fixed)]:
+            with self.subTest(args=args):
+                result = self.as_agent(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.current_head(), fixed)
+        self.assertEqual(git(self.run_dir, "status", "--porcelain", env=self.env).stdout, "")
 
 
 class CloneHooks(Scratch):
