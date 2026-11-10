@@ -911,7 +911,8 @@ def _find_reach(start, here, hooks, cfgwt, expand=True):
         return [(path, start, 0) for path in _gate_files(hooks, cfgwt)] if PROTECTED_NAMES.search(start) else []
     shown = os.path.expanduser(_substitute_gitpaths(start.strip("'\""), hooks, cfgwt))
     if expand and re.search(r"[*?[]", shown):
-        matches = glob.glob(shown, root_dir=None if os.path.isabs(shown) else here)
+        base = "" if os.path.isabs(shown) or not here else os.path.join(here, "")  # root_dir needs 3.10
+        matches = [match[len(base):] for match in glob.glob(glob.escape(base) + shown)]
         if matches:
             return [entry for match in matches for entry in _find_reach(match, here, hooks, cfgwt, False)]
     real = os.path.realpath(resolved).rstrip(os.sep)
