@@ -1,6 +1,6 @@
 # Vision
 
-`Play Skillfully` exists so that a musician practises the songs they play next, in the right key and tempo, and plays them from a stage view that works offline.
+`Jubal` exists so that a musician practises the songs they play next, in the right key and tempo, and plays them from a stage view that works offline.
 It serves a person playing alone, a band, and a church team, and it turns their own songs and their group's dates into charts, a click, a tuner and a lineup.
 It owns exactly one thing: the path from "what do I play next" to a chart ready on the music stand.
 

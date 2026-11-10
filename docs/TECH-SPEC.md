@@ -1,11 +1,11 @@
-# Play Skillfully iOS app: Technical Specification (v1)
+# Jubal iOS app: Technical Specification (v1)
 
 | | |
 |---|---|
 | **Repository** | `rojcarranza/play-skillfully` (the frontend), named `Praise-Everywhere` until 2 November 2026 |
 | **Backend** | `rojcarranza/play-skillfully-backend` (PRD Q14), named `praise-everywhere-backend` until 2 November 2026, described in its own `docs/TECH-SPEC.md` |
 | **Owner** | Roj Carranza |
-| **Name** | Play Skillfully since PRD round 8 (2 November 2026), formerly Praise Everywhere. Piece 1 changes the name people see; the code and the targets keep the old name (section 22). The owner renamed both repositories on GitHub on 2 November 2026. |
+| **Name** | Jubal since piece 1 (formerly Play Skillfully from PRD round 8, and before that Praise Everywhere). The bundle identifier changed to `com.rojcarranza.jubal` with piece 1; the Xcode targets and project names keep `PraiseEverywhere`. The owner renamed both repositories on GitHub on 2 November 2026. |
 | **Status** | Draft, round 7, with as-built notes. Round 10 (2 November 2026) adds Just me, bands, several groups and Plus; section 22 lists what that changes, none of it built yet. Round 7 said: The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
 | **Companion** | [PRD.md](PRD.md) |
@@ -56,7 +56,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pl
 
 ```
 +--------------------------------------+        +--------------------------------------+
-| Play Skillfully (iPhone, iPad)       |        | play-skillfully-backend              |
+| Jubal (iPhone, iPad)                 |        | play-skillfully-backend              |
 | repo: play-skillfully                |        | Swift server (Vapor)                 |
 |                                      |  HTTPS |  Google Cloud Run, Netherlands       |
 |  Features: Sunday, Library,          | <----> |                                      |
@@ -220,7 +220,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Page turns: swipe, tap zones, and hardware keys through SwiftUI key handling. Bluetooth page turners send arrow or page keys.
 - Leaving stage mode takes a deliberate gesture, so a bumped screen never exits (PRD section 7.3).
 - **Focus filter:** a `SetFocusFilterIntent` named "Stage" (named "Worship" until PRD round 10). When the person's Stage Focus is on, the app opens to stage mode and hides feed badges. Apps cannot turn a Focus on (source 4).
-- **One-time guided setup:** a screen walks the person through a Shortcuts personal automation, "When Play Skillfully is opened, set the Stage Focus on" (Inference: uses the standard Shortcuts app trigger and Set Focus action).
+- **One-time guided setup:** a screen walks the person through a Shortcuts personal automation, "When Jubal is opened, set the Stage Focus on" (Inference: uses the standard Shortcuts app trigger and Set Focus action).
 - **Shortcut:** an App Intent, `OpenStageIntent` ("Open stage mode"), is also an App Shortcut, so it shows in Shortcuts, Spotlight, Siri and the Action button with no setup. It opens the app and asks for stage mode; stage mode plays the same songs as the Stage button on This Sunday (the church's lineup, or a Just me player's setlist) and needs no network. A person still on first run has no songs, so the request ends there.
 - **This Sunday widget:** the `PlaySkillfullyWidget` extension (small and medium) shows the date and the lineup's songs with their keys. It reads one file, `this-sunday.json`, in the app group `group.com.rojcarranza.jubal`, which the app rewrites whenever This Sunday changes (`ThisSundaySnapshot`, shared by both targets) and then asks WidgetKit to reload. The widget has no sign-in and no network. A tap opens `jubal://stage`, which asks for stage mode like the Shortcut. A member sees the songs only once the leader has published the lineup.
 
@@ -358,11 +358,11 @@ For how to build and run tests, see `CLAUDE.md`.
 
 ---
 
-## 22. Play Skillfully: what the plan changes
+## 22. Jubal: what the plan changes
 
-The owner approved the plan on 2 November 2026 (PRD round 10, plan PRE-98). Nothing in this section is built yet. Each item names the build piece in PRD section 12.1 that does it. The backend repository's own `docs/TECH-SPEC.md` still describes one church per person and no purchases; pieces 3, 5 and 6 update it with their server work.
+The owner approved the plan on 2 November 2026 (PRD round 10, plan PRE-98). Piece 1 (Just me) is built. Each item names the build piece in PRD section 12.1 that does it. The backend repository's own `docs/TECH-SPEC.md` still describes one church per person and no purchases; pieces 3, 5 and 6 update it with their server work.
 
-- **Name (piece 1).** The display name becomes Play Skillfully, with a shorter home-screen name if the design team proposes one. The bundle identifier, the Xcode target and type names such as `ChurchStore` stay, so TestFlight builds and existing installs carry on (Inference). The repositories already carry the new name. The Focus filter becomes "Stage" (section 10).
+- **Name (piece 1).** The display name is now Jubal. The bundle identifier changed to `com.rojcarranza.jubal`; the Xcode target and type names such as `ChurchStore` stay, so TestFlight builds and existing installs carry on (Inference). The repositories already carry the new name. The Focus filter is "Stage" (section 10).
 - **Just me (piece 1).** A person with no account gets a store for their own songs and setlists that lives only on the device. First run stops waiting for an account (today `App/RootView.swift:36` holds it until there is one). Up to 30 songs of your own; group songs and starter songs do not count. Traditional folk songs join the bundled starter hymns once their words pass a copyright check.
 - **Paste (piece 2).** ChordKit gains a parser for chords-above-words text: a line of chord names alone sits over the next lyric line, each chord placed at its column; labels such as "Chorus" become section directives. Tests use public-domain chord sheets.
 - **Two kinds of group (piece 3, server and app; built in task PLS-11 with the tables keeping their church names, migration M010 adding `churches.kind` and `memberships.part`, `GET /churches` returning each group's kind, and push texts New note and Setlist published).** The server's church becomes a group with a kind, church or band. Existing rows become churches through a migration that keeps them. Words, feed kinds and push texts follow the kind (PRD 7.7): a band gets announcements and notes, and "Lineup published" (backend `Push.swift:38`) becomes "Setlist published". `/me` returns every group the person is in, with its kind and the person's role, and whether they own Plus; today it returns only id, name and the age check.
