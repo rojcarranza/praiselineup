@@ -5,8 +5,8 @@
   "v": 1,
   "at": "2026-11-09T21:20:25Z"
  },
- "title": "Jubal",
- "namespace": "Jubal",
+ "title": "Praise Lineup",
+ "namespace": "Praise Lineup",
  "libraries": [
   {
    "name": "react",
@@ -31,50 +31,50 @@
    "tile": "l",
    "order": [
     "app-icon.svg",
-    "jubal-mark.svg",
-    "jubal-lockup.svg",
-    "jubal-wordmark.svg",
-    "jubal-mark-reversed.svg",
-    "jubal-lockup-reversed.svg",
-    "jubal-wordmark-reversed.svg",
+    "praise-lineup-mark.svg",
+    "praise-lineup-lockup.svg",
+    "praise-lineup-wordmark.svg",
+    "praise-lineup-mark-reversed.svg",
+    "praise-lineup-lockup-reversed.svg",
+    "praise-lineup-wordmark-reversed.svg",
     "app-icon-square.svg",
     "app-icon-dark.svg",
     "app-icon-tinted.svg",
     "app-icon-1024.png"
    ],
    "files": {
-    "jubal-mark.svg": {
-     "name": "jubal-mark.svg",
+    "praise-lineup-mark.svg": {
+     "name": "praise-lineup-mark.svg",
      "blob": "34fa7434ac082f830d3b0b44ffb356e7",
      "size": 904,
      "type": "image/svg+xml"
     },
-    "jubal-mark-reversed.svg": {
-     "name": "jubal-mark-reversed.svg",
+    "praise-lineup-mark-reversed.svg": {
+     "name": "praise-lineup-mark-reversed.svg",
      "blob": "66043509a27ec2884ef3c39186434e79",
      "size": 904,
      "type": "image/svg+xml"
     },
-    "jubal-wordmark.svg": {
-     "name": "jubal-wordmark.svg",
+    "praise-lineup-wordmark.svg": {
+     "name": "praise-lineup-wordmark.svg",
      "blob": "75fefcb05e5bc9faa5df25e1bce3d3ba",
      "size": 9855,
      "type": "image/svg+xml"
     },
-    "jubal-wordmark-reversed.svg": {
-     "name": "jubal-wordmark-reversed.svg",
+    "praise-lineup-wordmark-reversed.svg": {
+     "name": "praise-lineup-wordmark-reversed.svg",
      "blob": "dacb9b87c3c581017b7355947e1924b3",
      "size": 9855,
      "type": "image/svg+xml"
     },
-    "jubal-lockup.svg": {
-     "name": "jubal-lockup.svg",
+    "praise-lineup-lockup.svg": {
+     "name": "praise-lineup-lockup.svg",
      "blob": "8600a929dcbfe7ce29050f0aa08246cb",
      "size": 10713,
      "type": "image/svg+xml"
     },
-    "jubal-lockup-reversed.svg": {
-     "name": "jubal-lockup-reversed.svg",
+    "praise-lineup-lockup-reversed.svg": {
+     "name": "praise-lineup-lockup-reversed.svg",
      "blob": "043a19ec6c584e3250791c408b35b5f4",
      "size": 10713,
      "type": "image/svg+xml"
@@ -121,6 +121,6 @@
   "by": "Roj Carranza",
   "at": "2026-11-09T21:20:25Z",
   "via": "Infinitary crewmate",
-  "note": "Jubal design system created from the Play Skillfully system: new lyre mark, wordmark, app icon, Newsreader display face."
+  "note": "Praise Lineup design system created from the Play Skillfully system: new mark, wordmark, app icon, Newsreader display face."
  }
 }

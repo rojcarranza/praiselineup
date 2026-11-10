@@ -1,6 +1,6 @@
 ---
-name: jubal-design
-description: Use this skill to generate well-branded interfaces and assets for Jubal (formerly Play Skillfully), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for protoyping.
+name: praise-lineup-design
+description: Use this skill to generate well-branded interfaces and assets for Praise Lineup (formerly Play Skillfully), either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for protoyping.
 user-invocable: true
 ---
 

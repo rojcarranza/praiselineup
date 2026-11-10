@@ -4,7 +4,7 @@ The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). Project and target 
 
 Before you judge or build a change, read `VISION.md`: it says what Jubal accepts and resists.
 
-The design lives in Claude Design: https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194. Design and UI changes start there; its export is `design-system/delivered/` (see `design-system/README.md`).
+The design lives in the PraiseLineup design system in Claude Design: https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194?via=share. Design and UI changes start there; its export is `design-system/delivered/` (see `design-system/README.md`).
 
 ## Build and test
 

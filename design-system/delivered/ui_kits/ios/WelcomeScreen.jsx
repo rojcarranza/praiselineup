@@ -1,5 +1,5 @@
 (() => {
-const { Button, TextField, Icon, ChoiceCard, Card, SegmentedControl } = window.JubalDesignSystem_3c8864;
+const { Button, TextField, Icon, ChoiceCard, Card, SegmentedControl } = window.PraiseLineupDesignSystem_3c8864;
 const pageS = { height: '100%', overflow: 'auto', display: 'flex', flexDirection: 'column', padding: '64px 20px 40px', gap: 14, background: 'var(--bg-app)', boxSizing: 'border-box' };
 const h1S = { margin: '4px 0 0', font: 'var(--type-display-l)', letterSpacing: 'var(--tracking-display)' };
 const pS = { margin: 0, font: 'var(--type-callout)', color: 'var(--text-secondary)', textWrap: 'pretty' };
@@ -18,8 +18,8 @@ function WelcomeScreen({ done, initial }) {
       <h1 style={h1S}>How will you play?</h1>
       <p style={pS}>You can add a band or a church team later.</p>
       <ChoiceCard icon="user" title="Just me" subtitle="Your own songs, practice and stage mode. No account needed." onClick={() => finish('Just me')} />
-      <ChoiceCard icon="music-2" title="With my band" subtitle="Shared songs, setlists, gigs and rehearsals." onClick={() => setStep('band-new')} />
-      <ChoiceCard icon="church" title="With my church team" subtitle="Sunday setlists, the rota and the team feed." onClick={() => setStep('church-new')} />
+      <ChoiceCard icon="music-2" title="With my band" subtitle="Shared songs, lineups, gigs and rehearsals." onClick={() => setStep('band-new')} />
+      <ChoiceCard icon="church" title="With my church team" subtitle="Sunday lineups, the rota and the team feed." onClick={() => setStep('church-new')} />
       <ChoiceCard icon="ticket" title="Join with a code or link" subtitle="Your leader sent you an invite." onClick={() => setStep('join')} />
     </div>
   );
@@ -80,9 +80,9 @@ function WelcomeScreen({ done, initial }) {
   );
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '112px 28px 36px', background: 'var(--green-950)', color: '#EEF1EA', boxSizing: 'border-box' }}>
-      <img src="../../assets/logos/jubal-lockup-reversed.svg" alt="Jubal" style={{ width: 210, alignSelf: 'flex-start', marginLeft: -4 }} />
-      <p style={{ margin: '10px 0 0', font: 'var(--type-tagline)', color: '#C9D6CB' }}>Play skillfully.</p>
-      <h1 style={{ margin: '34px 0 0', font: 'var(--type-display-xl)', letterSpacing: 'var(--tracking-display)', color: 'var(--sprout-400)' }}>Your songs, in your key, ready to play.</h1>
+      <img src="../../assets/logos/praise-lineup-lockup-reversed.svg" alt="Praise Lineup" style={{ width: 220, alignSelf: 'flex-start', marginLeft: -4 }} />
+      <p style={{ margin: '10px 0 0', font: 'var(--type-tagline)', color: '#C9D6CB' }}>Make a joyful noise.</p>
+      <h1 style={{ margin: '34px 0 0', font: 'var(--type-display-xl)', letterSpacing: 'var(--tracking-display)', color: 'var(--sprout-400)' }}>Your lineup, in your key, ready to play.</h1>
       <p style={{ margin: '16px 0 0', font: '500 17px/1.4 var(--font-sans)', color: '#C9D6CB' }}>Charts, a click and a stage view that works without Wi-Fi. For you, your band or your church team.</p>
       <div style={{ flex: 1 }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

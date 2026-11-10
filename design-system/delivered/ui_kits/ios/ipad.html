@@ -1,5 +1,5 @@
-<!-- @dsCard group="iOS App" viewport="1240x880" name="Jubal iPad" subtitle="iPad landscape: sidebar, set list + song chart in two columns, two-column stage mode" -->
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Jubal · iPad UI kit</title><link rel="stylesheet" href="../../styles.css">
+<!-- @dsCard group="iOS App" viewport="1240x880" name="Praise Lineup iPad" subtitle="iPad landscape: sidebar, set list + song chart in two columns, two-column stage mode" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Praise Lineup · iPad UI kit</title><link rel="stylesheet" href="../../styles.css">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
@@ -34,7 +34,7 @@ const [sc,setSc]=React.useState(()=>{try{return JSON.parse(localStorage.getItem(
 React.useEffect(()=>{localStorage.setItem('pe-scenario',JSON.stringify(sc))},[sc]);
 const device=window.PE_FORCE_DEVICE||sc.device||'iPhone';
 const part=sc.part||'Chords';window.PE.part=part;window.PE.leader=sc.viewAs!=='Member';window.PE.setPart=v=>setSc(o=>({...o,part:v}));const mode=sc.mode||'Church';window.PE.modeName=mode;window.PE.setMode=v=>setSc(o=>({...o,mode:v}));
-return <><nav className="jump"><div className="h"><img src="../../assets/logos/jubal-lockup.svg" style={{width:170}}/></div>{device!=='iPad'&&JUMPS.map(([s,l,a])=><button key={l} aria-current={route.screen===s&&(route.arg||null)===(s==='team'?(a||null):route.arg||null)?'true':'false'} onClick={()=>setRoute({screen:s,arg:a})}>{l}</button>)}<div style={{height:1,background:'var(--linen-200)',margin:'14px 0 2px'}}/>{SCEN.filter(([k])=>!(window.PE_FORCE_DEVICE&&k==='device')).map(([k,l,o])=><Seg key={k} label={l} opts={o} val={sc[k]} set={v=>setSc({...sc,[k]:v})}/>)}</nav>
+return <><nav className="jump"><div className="h"><img src="../../assets/logos/praise-lineup-lockup.svg" style={{width:170}}/></div>{device!=='iPad'&&JUMPS.map(([s,l,a])=><button key={l} aria-current={route.screen===s&&(route.arg||null)===(s==='team'?(a||null):route.arg||null)?'true':'false'} onClick={()=>setRoute({screen:s,arg:a})}>{l}</button>)}<div style={{height:1,background:'var(--linen-200)',margin:'14px 0 2px'}}/>{SCEN.filter(([k])=>!(window.PE_FORCE_DEVICE&&k==='device')).map(([k,l,o])=><Seg key={k} label={l} opts={o} val={sc[k]} set={v=>setSc({...sc,[k]:v})}/>)}</nav>
 {device==='iPad'?<IPadFit><IPadDevice><IPadApp key={sc.viewAs+part+mode} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IPadDevice></IPadFit>:<IOSDevice dark={route.screen==='stage'||route.screen==='welcome'}><PraiseApp key={part+mode} route={route} setRoute={setRoute} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IOSDevice>}</>}
 ReactDOM.createRoot(document.getElementById('root')).render(<Host/>);
 </script></body></html>

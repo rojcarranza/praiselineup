@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, IconButton, Badge, ChordChart, ChordDiagram, KeyPicker, MetronomeBar, TempoPanel, ReadyCheck, Sheet, Stepper, Switch, SegmentedControl, ListGroup, ListRow, Card, Icon } = window.JubalDesignSystem_3c8864;
+const { NavBar, IconButton, Badge, ChordChart, ChordDiagram, KeyPicker, MetronomeBar, TempoPanel, ReadyCheck, Sheet, Stepper, Switch, SegmentedControl, ListGroup, ListRow, Card, Icon } = window.PraiseLineupDesignSystem_3c8864;
 function DockButton({ label, value, icon, active, onClick }) {
   return (
     <button type="button" onClick={onClick} style={{ flex: 1, height: 50, border: 0, borderRadius: 999, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,

@@ -6,7 +6,7 @@ export function PlusSheet({ open, onClose, state = 'idle', onBuy, onRestore }) {
   const bought = state === 'bought';
   const items = ['Unlimited songs of your own', 'Sync and backup on iPhone and iPad', 'Group songs never count toward the 30'];
   return (
-    <Sheet open={open} onClose={onClose} title="Jubal Plus">
+    <Sheet open={open} onClose={onClose} title="Praise Lineup Plus">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 4px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{items.map(t => <span key={t} style={{ display: 'flex', gap: 10, alignItems: 'center', font: 'var(--type-body)' }}><span style={{ color: 'var(--accent)' }}><Icon name="check" size={20} /></span>{t}</span>)}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 16, background: 'var(--accent-soft)', boxShadow: 'inset 0 0 0 1.5px var(--accent)' }}>

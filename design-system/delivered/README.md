@@ -1,22 +1,22 @@
-# Jubal Design System
+# Praise Lineup Design System
 
-Jubal is a native iPhone and iPad app for musicians, and the new name of Play Skillfully: **practise the exact set, in its key and tempo, then play it from an offline stage view.** It works three ways, picked at sign-up:
+Praise Lineup is a native iPhone and iPad app for musicians, and the new name of Play Skillfully: **practise the exact set, in its key and tempo, then play it from an offline stage view.** It works three ways, picked at sign-up:
 
 - **Just me**: your own songs and practice set. No account, no team.
 - **Band**: setlists, gigs, rehearsals.
 - **Church**: a worship team: Sunday setlists, rota, announcements, devotions and prayer.
 
-The line under the mark: **Play skillfully.** It comes from Psalm 33:3, "Sing to him a new song; play skillfully, and shout for joy.", and the brand is organised around that verse's three verbs (see Three verbs below). Jubal is "was the father of all who play the lyre and the pipe" (Genesis 4:21), so the lyre mark names the app as plainly as the word does. The faith side stays subtle: no verse on the welcome screen; scripture, devotions and prayer only inside a church group.
+The line under the mark: **Make a joyful noise.** (Psalm 100:1). The brand itself is built on Psalm 33:3, "Sing to him a new song; play skillfully, and shout for joy.", and the brand is organised around that verse's three verbs (see Three verbs below). The name says what the app does: praise, and the lineup of songs a team brings to it. The mark draws both halves: the lineup as a setlist, and the note that breaks out of it. The faith side stays subtle: no verse on the welcome screen; scripture, devotions and prayer only inside a church group.
 
-Jubal builds on the Play Skillfully Design System (same tokens, same 35 components) and changes four things: the **name**, the **mark** (a lyre inside a ring: two scrolled arms, a yoke, five strings and a foot, with the ring standing for the team gathered around the music), the **app icon** and the **display face** (Newsreader Medium replaces Bricolage Grotesque).
+Praise Lineup builds on the Play Skillfully Design System (same tokens, same 35 components) and changes four things: the **name**, the **mark** (a setlist and a note: a solid card with four songs cut out as lines, and a note breaking out of its corner, where the list becomes music), the **app icon** and the **display face** (Newsreader Medium replaces Bricolage Grotesque).
 
 ## Sources
 
-- GitHub: https://github.com/rojcarranza/jubal (branch `main`). Explore it for anything not drawn here.
+- GitHub: https://github.com/rojcarranza/praiselineup (branch `main`). Explore it for anything not drawn here.
   - `design-system/delivered/`: the Play Skillfully delivery this system is built from (tokens, components, guidelines, iOS UI kit).
   - `docs/DESIGN-BRIEF.md`, `docs/PRD.md` (sections 6.2, 7, 9: screens 1–34, flows, words per group), `docs/redesign/wireframe.html`, `VISION.md`.
   - `ios/PraiseEverywhere/DesignSystem/`: the SwiftUI app's tokens (`Tokens/DesignTokens.generated.swift`, generated from the CSS tokens by `ios/Tools/generate_tokens.py`), fonts and components.
-- Uploaded Jubal export (`uploads/Jubal Design System/`): the brand book `README.md`, `tokens.json`, `design-system.json`, 35 component previews and READMEs, 77 icons, and the final logo set (lyre mark, lockups, outlined wordmark, app icons light/dark/tinted/square/1024), eight font files with OFL licences, a logo README, and two unchosen icon explorations.
+- Uploaded files: the brand book, `tokens.json` and `design-system.json` (now at the project root), 76 icons (now in `assets/icons/`) and the font files (now in `fonts/`).
 
 ## Products
 
@@ -48,15 +48,19 @@ Plain and calm, like a good band leader: clear, warm, never hype. The brand mome
 - **Spelling:** "practise" (verb), "practice" (noun).
 - **Sample content:** public-domain songs only (Amazing Grace, Wayfaring Stranger, Scarborough Fair, Be Thou My Vision). Invented people: Riverside Church led by Anna Visser; The Wanderers led by Sam Mulder; Ruth Jansen drums in both.
 
+## Lineup as the product word
+
+The name gives the app its noun. A **lineup** is the songs a group plays on one date, in order, each in its key and tempo. Use "lineup" where the UI used "setlist": "Lineup · 5 songs", "Lineup published", "Lineups" on Practice, "Sunday lineups" on Welcome. A band lineup can hold **sets** (Set 1, Set 2) split by a break; "set" stays for those. "Setlist" no longer appears in UI copy.
+
 ## Three verbs
 
 Psalm 33:3 gives the brand its structure without being quoted in the UI. Use the verbs to order onboarding, store screenshots and any brand writing.
 
 - **Sing a new song**: the Library. Adding a song, pasting a chart, the starter hymns. Linen grounds.
-- **Play skillfully**: practice. The exact set in its key and tempo, the click, the ready check. Evergreen. Also the tagline.
+- **Play skillfully**: practice. The exact set in its key and tempo, the click, the ready check. Evergreen.
 - **Shout for joy**: the stage. Stage mode, count-in, now playing. Volt on night, and the only place shout orange appears.
 
-The name stays Jubal (the person, Genesis 4:21); the verse is the mission.
+The name is the product (praise, and the lineup); the verse is the mission.
 
 ## VISUAL FOUNDATIONS
 
@@ -77,17 +81,17 @@ The name stays Jubal (the person, Genesis 4:21); the verse is the mission.
 
 ## ICONOGRAPHY
 
-- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Jubal export in `assets/icons/` (76 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
+- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (76 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
 - **Metronome** comes from Tabler Icons (MIT), `assets/icons/metronome.svg`.
 - Use the `Icon` component. It reads `components/core/iconData.js`, generated from `assets/icons/*.svg`, so it needs no network and tints with `currentColor`. Only those names render. Sizes: 20 in rows/buttons, 23–24 in tab bars, 12–14 in badges.
 - Core set: sun, library-big, audio-lines, users, metronome, guitar, mic-vocal, type, music-2, play/pause, check, hand-heart (pray), book-open (devotion), megaphone, cloud-off, repeat-2, calendar, bell, chevron-left/right, plus, minus, x, ellipsis.
 - No emoji, no unicode glyphs as icons, except real accidentals ♯ ♭ and × for muted strings in chord diagrams.
 - Chord diagrams are drawn by `ChordDiagram` from data.
-- **Logo** (`assets/logos/`, see its README): the lyre mark, lockups and outlined wordmark (Newsreader Medium, opsz 48, outlined, so no font is needed). Light ink: frame `green-800`, strings `green-500`, word `linen-900`, for linen and white. Reversed: frame and word `linen-25`, strings `sprout-400`, for `green-600`, `green-950` and night. App icon: cream lyre and volt strings inside a volt ring, on `green-600` deepening to `green-900` (the one permitted gradient) (`app-icon.svg` rounded, `app-icon-square.svg` for Xcode, `app-icon-1024.png` master); `app-icon-dark.svg` on `green-950`; `app-icon-tinted.svg` white on black for the tinted icon. Rules: strings lighter than the frame; never orange; clear space = 3× the yoke stroke; mark ≥ 20pt, lockup ≥ 24pt tall.
+- **Logo** (`assets/logos/`, see its README): the setlist-and-note mark, lockups and outlined wordmark (Newsreader Medium, opsz 48, outlined, so no font is needed). Light ink: card `green-800`, note `green-500`, word `linen-900`, for linen and white. Reversed: frame and word `linen-25`, note `sprout-400`, for `green-600`, `green-950` and night. App icon: cream setlist card with a volt note, on `green-600` deepening to `green-900` (the one permitted gradient) (`app-icon.svg` rounded, `app-icon-square.svg` for Xcode, `app-icon-1024.png` master); `app-icon-dark.svg` on `green-950`; `app-icon-tinted.svg` white on black for the tinted icon. Rules: strings lighter than the frame; never orange; clear space = 3× the yoke stroke; mark ≥ 20pt, lockup ≥ 24pt tall.
 
 ## Index
 
-- `tokens.json`, `design-system.json`: the token source and manifest from the Jubal export; `tokens/colors.css` and `tokens/typography.css` are generated from `tokens.json`
+- `tokens.json`, `design-system.json`: the token source and manifest from the Praise Lineup export; `tokens/colors.css` and `tokens/typography.css` are generated from `tokens.json`
 - `styles.css`: entry point (imports only)
 - `tokens/`: `fonts.css`, `colors.css` (incl. dark), `typography.css`, `spacing.css` (spacing, radii, shadows, motion), `base.css`
 - `fonts/`: Newsreader Medium, Italic, Medium Italic; Figtree Regular, Medium, SemiBold, Bold; JetBrains Mono Medium; OFL texts

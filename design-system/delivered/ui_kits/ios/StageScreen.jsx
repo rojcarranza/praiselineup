@@ -1,5 +1,5 @@
 (() => {
-const { ChordChart, Icon, TempoPanel, SetHeader } = window.JubalDesignSystem_3c8864;
+const { ChordChart, Icon, TempoPanel, SetHeader } = window.PraiseLineupDesignSystem_3c8864;
 function StageScreen({ exit, wide }) {
   const songs = window.PE.stageSongs();
   const part = pePart();

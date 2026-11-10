@@ -1,8 +1,8 @@
-/* @ds-bundle: {"format":4,"namespace":"JubalDesignSystem_3c8864","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"fa27eba93a51","components/core/IconButton.jsx":"d2f172d5e402","components/core/iconData.js":"ba6cdbce378a","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"88055ee19ba2","components/groups/DateRow.jsx":"6055a3be4050","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"a3448298e19e","components/groups/SetHeader.jsx":"cf233466d2d6","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"735aacbbc0af","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"ba8474e9bfd9","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/GroupsScreen.jsx":"60395d5be551","ui_kits/ios/HomeScreens.jsx":"0150cc18220d","ui_kits/ios/IPadApp.jsx":"fc5f996963fd","ui_kits/ios/LibraryScreen.jsx":"3e476a298a1f","ui_kits/ios/MergeScreen.jsx":"616cd2d0ee25","ui_kits/ios/ScheduleView.jsx":"775590ad92da","ui_kits/ios/SettingsScreen.jsx":"521e133761d5","ui_kits/ios/SongScreen.jsx":"57078bf37039","ui_kits/ios/StageScreen.jsx":"9edad82124fe","ui_kits/ios/SundayScreen.jsx":"c5ffebbd9577","ui_kits/ios/TeamScreen.jsx":"2b3a2ece1ad1","ui_kits/ios/ToolsScreen.jsx":"4eb0fcbd3cb2","ui_kits/ios/WelcomeScreen.jsx":"ec7683b9c9f7","ui_kits/ios/data.js":"e57cfd247da7","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"iconData","sourcePath":"components/core/iconData.js"},{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
+/* @ds-bundle: {"format":4,"namespace":"PraiseLineupDesignSystem_3c8864","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"1a077db57be5","components/core/IconButton.jsx":"d2f172d5e402","components/core/iconData.js":"ba6cdbce378a","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"88055ee19ba2","components/groups/DateRow.jsx":"6055a3be4050","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"80648405289f","components/groups/SetHeader.jsx":"cf233466d2d6","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"735aacbbc0af","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"ba8474e9bfd9","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/GroupsScreen.jsx":"60395d5be551","ui_kits/ios/HomeScreens.jsx":"6163af942912","ui_kits/ios/IPadApp.jsx":"fe1e386f2e8f","ui_kits/ios/LibraryScreen.jsx":"3e476a298a1f","ui_kits/ios/MergeScreen.jsx":"616cd2d0ee25","ui_kits/ios/ScheduleView.jsx":"775590ad92da","ui_kits/ios/SettingsScreen.jsx":"8eb8f6b372b7","ui_kits/ios/SongScreen.jsx":"57078bf37039","ui_kits/ios/StageScreen.jsx":"9edad82124fe","ui_kits/ios/SundayScreen.jsx":"514f62c48547","ui_kits/ios/TeamScreen.jsx":"2b3a2ece1ad1","ui_kits/ios/ToolsScreen.jsx":"4eb0fcbd3cb2","ui_kits/ios/WelcomeScreen.jsx":"67e93fcbaf55","ui_kits/ios/data.js":"e57cfd247da7","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"iconData","sourcePath":"components/core/iconData.js"},{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
 
 (() => {
 
-const __ds_ns = (window.JubalDesignSystem_3c8864 = window.JubalDesignSystem_3c8864 || {});
+const __ds_ns = (window.PraiseLineupDesignSystem_3c8864 = window.PraiseLineupDesignSystem_3c8864 || {});
 
 const __ds_scope = {};
 
@@ -369,7 +369,7 @@ Object.assign(__ds_scope, { iconData });
 
 // components/core/Icon.jsx
 try { (() => {
-// The 77 icons of the Jubal export (assets/icons/), inlined so no network is needed. SF Symbols stand-ins: Lucide + the Tabler metronome.
+// The 77 icons of the Praise Lineup export (assets/icons/), inlined so no network is needed. SF Symbols stand-ins: Lucide + the Tabler metronome.
 function Icon({
   name,
   size = 20,
@@ -3211,7 +3211,7 @@ function PlusSheet({
   return /*#__PURE__*/React.createElement(__ds_scope.Sheet, {
     open: open,
     onClose: onClose,
-    title: "Jubal Plus"
+    title: "Praise Lineup Plus"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: 'flex',
@@ -3378,7 +3378,7 @@ try { (() => {
 (() => {
   const {
     TabBar
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   const tabsFor = M => [{
     id: 'sunday',
     label: M.tab,
@@ -3686,7 +3686,7 @@ try { (() => {
     IconButton,
     DateRow,
     LeaveSheet
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function BandScreen({
     back,
     onLeft,
@@ -3853,7 +3853,7 @@ try { (() => {
     FreeSongsMeter,
     PlusSheet,
     GroupTag
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   const avatar = go => /*#__PURE__*/React.createElement("button", {
     onClick: () => go('settings'),
     style: {
@@ -4036,7 +4036,7 @@ try { (() => {
       header: "Keep practising"
     }, ['wayfaring', 'scarborough', 'grace'].map(songRow(go, ready))), /*#__PURE__*/React.createElement(ListGroup, {
       inset: false,
-      header: "Setlists"
+      header: "Lineups"
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         padding: 16,
@@ -4186,7 +4186,7 @@ try { (() => {
   const {
     Icon,
     Avatar
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function IPadDevice({
     children,
     dark
@@ -4307,19 +4307,19 @@ try { (() => {
       }
     }, /*#__PURE__*/React.createElement("img", {
       className: "jb-lockup-light",
-      src: "../../assets/logos/jubal-lockup.svg",
-      alt: "Jubal",
+      src: "../../assets/logos/praise-lineup-lockup.svg",
+      alt: "Praise Lineup",
       style: {
-        width: 150,
-        margin: '0 0 18px 10px'
+        width: 160,
+        margin: '0 0 18px 6px'
       }
     }), /*#__PURE__*/React.createElement("img", {
       className: "jb-lockup-dark",
-      src: "../../assets/logos/jubal-lockup-reversed.svg",
-      alt: "Jubal",
+      src: "../../assets/logos/praise-lineup-lockup-reversed.svg",
+      alt: "Praise Lineup",
       style: {
-        width: 150,
-        margin: '0 0 18px 10px'
+        width: 160,
+        margin: '0 0 18px 6px'
       }
     }), window.PE.mode().groups.length > 0 && null, navFor(window.PE.mode()).map(([id, l, ic]) => {
       const on = nav === id;
@@ -4556,7 +4556,7 @@ try { (() => {
     GroupTag,
     FreeSongsMeter,
     Icon
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   const KIND = {
     mine: 'Mine',
     band: 'The Wanderers',
@@ -4734,7 +4734,7 @@ try { (() => {
     Icon,
     IconButton,
     Card
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   const chipStyle = {
     height: 32,
     padding: '0 12px 0 8px',
@@ -5110,7 +5110,7 @@ try { (() => {
     Button,
     Icon,
     Sheet
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function RoleRow({
     role,
     person,
@@ -5387,7 +5387,7 @@ try { (() => {
     Switch,
     SegmentedControl,
     PlusSheet
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function SettingsScreen({
     back,
     theme,
@@ -5432,7 +5432,7 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(ListRow, {
       icon: "sparkles",
       iconBg: "var(--shout-500)",
-      title: "Jubal Plus",
+      title: "Praise Lineup Plus",
       detail: "8 of 30 songs",
       accessory: "chevron",
       onClick: () => setPlusOpen(true)
@@ -5548,7 +5548,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     ListRow,
     Card,
     Icon
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function DockButton({
     label,
     value,
@@ -6020,7 +6020,7 @@ try { (() => {
     Icon,
     TempoPanel,
     SetHeader
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function StageScreen({
     exit,
     wide
@@ -6338,7 +6338,7 @@ try { (() => {
     ProgressRing,
     Badge,
     Icon
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function SundayScreen({
     go,
     ready,
@@ -6496,7 +6496,7 @@ try { (() => {
       }
     }, "Start stage mode")), /*#__PURE__*/React.createElement(ListGroup, {
       inset: false,
-      header: "Setlist \xB7 5 songs"
+      header: "Lineup \xB7 5 songs"
     }, songs.map((s, i) => /*#__PURE__*/React.createElement(SongRow, {
       key: s.id,
       index: i + 1,
@@ -6561,7 +6561,7 @@ try { (() => {
     Switch,
     Button,
     LeaveSheet
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function TeamScreen({
     initial,
     schedule,
@@ -6726,7 +6726,7 @@ try { (() => {
     IconButton,
     Icon,
     TempoPanel
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   function Metronome() {
     const PE = window.PE;
     const [mode, setMode] = React.useState('Lineup');
@@ -7070,7 +7070,7 @@ try { (() => {
     ChoiceCard,
     Card,
     SegmentedControl
-  } = window.JubalDesignSystem_3c8864;
+  } = window.PraiseLineupDesignSystem_3c8864;
   const pageS = {
     height: '100%',
     overflow: 'auto',
@@ -7177,12 +7177,12 @@ try { (() => {
     }), /*#__PURE__*/React.createElement(ChoiceCard, {
       icon: "music-2",
       title: "With my band",
-      subtitle: "Shared songs, setlists, gigs and rehearsals.",
+      subtitle: "Shared songs, lineups, gigs and rehearsals.",
       onClick: () => setStep('band-new')
     }), /*#__PURE__*/React.createElement(ChoiceCard, {
       icon: "church",
       title: "With my church team",
-      subtitle: "Sunday setlists, the rota and the team feed.",
+      subtitle: "Sunday lineups, the rota and the team feed.",
       onClick: () => setStep('church-new')
     }), /*#__PURE__*/React.createElement(ChoiceCard, {
       icon: "ticket",
@@ -7366,10 +7366,10 @@ try { (() => {
         boxSizing: 'border-box'
       }
     }, /*#__PURE__*/React.createElement("img", {
-      src: "../../assets/logos/jubal-lockup-reversed.svg",
-      alt: "Jubal",
+      src: "../../assets/logos/praise-lineup-lockup-reversed.svg",
+      alt: "Praise Lineup",
       style: {
-        width: 210,
+        width: 220,
         alignSelf: 'flex-start',
         marginLeft: -4
       }
@@ -7379,14 +7379,14 @@ try { (() => {
         font: 'var(--type-tagline)',
         color: '#C9D6CB'
       }
-    }, "Play skillfully."), /*#__PURE__*/React.createElement("h1", {
+    }, "Make a joyful noise."), /*#__PURE__*/React.createElement("h1", {
       style: {
         margin: '34px 0 0',
         font: 'var(--type-display-xl)',
         letterSpacing: 'var(--tracking-display)',
         color: 'var(--sprout-400)'
       }
-    }, "Your songs, in your key, ready to play."), /*#__PURE__*/React.createElement("p", {
+    }, "Your lineup, in your key, ready to play."), /*#__PURE__*/React.createElement("p", {
       style: {
         margin: '16px 0 0',
         font: '500 17px/1.4 var(--font-sans)',

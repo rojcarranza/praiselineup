@@ -1,5 +1,5 @@
 (() => {
-const { NavBar, SegmentedControl, PostCard, IconButton, ListGroup, ListRow, Avatar, Badge, Sheet, TextField, Switch, Button, LeaveSheet } = window.JubalDesignSystem_3c8864;
+const { NavBar, SegmentedControl, PostCard, IconButton, ListGroup, ListRow, Avatar, Badge, Sheet, TextField, Switch, Button, LeaveSheet } = window.PraiseLineupDesignSystem_3c8864;
 function TeamScreen({ initial, schedule, setSchedule, me, leader, back, onLeft }) {
   const [leave, setLeave] = React.useState(false);
   const [t, setT] = React.useState(initial || 'Feed');
