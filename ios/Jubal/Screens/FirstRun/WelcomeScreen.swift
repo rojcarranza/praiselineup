@@ -62,8 +62,9 @@ struct WelcomeScreen: View {
             Spacer(minLength: JBSpace.s8)
             VStack(spacing: 10) {
                 Button { chosen = .choose } label: {
-                    Text("Get started").font(JBFont.sans(600, 17, relativeTo: .body))
-                        .foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 56).background(.white, in: Capsule()).contentShape(Capsule())
+                    Text("Get started").font(JBFont.sans(700, 17, relativeTo: .body))
+                        .foregroundStyle(JBColor.palette(WelcomeGetStartedStyle.text)).frame(maxWidth: .infinity, minHeight: 56)
+                        .background(JBColor.palette(WelcomeGetStartedStyle.fill), in: Capsule()).contentShape(Capsule())
                 }
                 .buttonStyle(JBPressStyle(dims: false))
                 Button { chosen = .join } label: {
@@ -93,6 +94,12 @@ struct WelcomeScreen: View {
         .background(JBColor.palette("green-950"))
         .environment(\.colorScheme, .dark)
     }
+}
+
+/// Welcome's Get started button, as the Jubal design draws it (ui_kits/ios/WelcomeScreen.jsx): lime fill, dark green words.
+enum WelcomeGetStartedStyle {
+    static let fill = "sprout-400"
+    static let text = "green-950"
 }
 
 /// The shared look of a first-run page after Welcome: a back button, a title and a column that scrolls under a bottom button.
