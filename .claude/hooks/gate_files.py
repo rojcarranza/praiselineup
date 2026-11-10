@@ -27,6 +27,9 @@ gate's hooks folder) or the run worktree's config.worktree:
     (-exec rm {} \\;, -execdir, -ok), or that writes such a path with -fprint, -fprintf or -fls;
   - a command xargs runs that writes such a path it reads from a pipe, here-string, heredoc or list
     file (echo <hook> | xargs rm -f, xargs rm < <list>, xargs -a <list>), a shell's $1 or "$@" included;
+  - a shell -c script that writes such a path it is given as a positional parameter (sh -c 'rm "$1"' _
+    <hook>), and a write through a variable a while-read or for loop or an assignment sets to one
+    (while read f; do rm "$f"; done <<< <hook>), which gate_variables.py reads;
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, sed -n, awk, running them) and writing anywhere else stay allowed,
 and outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
@@ -34,8 +37,8 @@ and outside the gate's repository -- a crewmate's own clone, a scratch repositor
 gate-agent-guard.py imports this module and calls writes_protected() for each parsed Bash command,
 with the words a pipe may feed it, code_refusal() for a heredoc fed to an interpreter,
 program_refusal() for the commands a heredoc feeds, selected_refusal() for a find or a command xargs
-runs, and file_tool_refusal() for a file-tool call; a FileWrite result is shown with FILE_REFUSAL. It also
-reads every command in COMMANDS behind a wrapper such as env, nice or xargs.
+runs, positional() for a shell's -c script, and file_tool_refusal() for a file-tool call; a FileWrite result
+is shown with FILE_REFUSAL. It also reads every command in COMMANDS behind a wrapper such as env, nice or xargs.
 """
 
 import fnmatch
@@ -700,7 +703,7 @@ def selected_refusal(argv, here, stdin, run):
     if xargs:
         items = list(stdin) + list(getattr(argv, "herestrings", ()))
         from_file = any(path != "/dev/null" for path in getattr(argv, "inputs", ()))  # xargs rm < list
-        found = _xargs_refusal(xargs, list(argv), items, here, hooks, cfgwt, run, from_file)
+        found = _xargs_refusal(xargs, list(argv), items, here, run, from_file)
     if not found and command_name(argv[0]) in FINDS:
         found = _find_refusal(list(argv[1:]), here, hooks, cfgwt, run)
     return found
@@ -723,25 +726,19 @@ def printed(command, here):
     return words
 
 
-def _xargs_refusal(words, command, items, here, hooks, cfgwt, run, from_file=False):
+def _xargs_refusal(words, command, items, here, run, from_file=False):
     """The command xargs runs, checked with each item it reads that is or holds a gate file in its words:
     appended, or in place of -I's, -i's or --replace's string, or of a word that is -J's string. When it
     reads its items from a file (from_file, -a, --arg-file), each gate file is an item it may read."""
     replace, whole, arg_file = _xargs_mode(words)
-    candidates = [part for item in items for part in re.split(r"[\s\x00]+", item) if part]
-    if from_file or arg_file:
-        candidates += _gate_files(hooks, cfgwt)
-    for item in candidates:
-        resolved = _resolve(item, here, hooks, cfgwt)
-        if not (_hits(resolved, hooks, cfgwt) if resolved else PROTECTED_NAMES.search(item)):
-            continue
+    for item in gate_items(items, here, from_file or arg_file):
         if replace is None:
             variant = command + [item]
         elif whole:
             variant = [item if word == replace else word for word in command]
         else:
             variant = [word.replace(replace, item) for word in command]
-        found = variant != command and run(_positional(variant), here)
+        found = variant != command and run(positional(variant), here)
         if found:
             return found
     return None
@@ -782,15 +779,17 @@ def _xargs_mode(words):
     return replace, whole, arg_file
 
 
-def _positional(words):
+def positional(words):
     """A shell's -c script with its positional parameters ($0, $1, ${2}, "$@", $*) replaced by the words
-    after the script, as sh -c 'rm "$1"' _ <file> runs rm on <file>. Any other command is unchanged."""
+    after the script, as sh -c 'rm "$1"' _ <file> runs rm on <file>, and a for loop with no list (for f; do)
+    given "$@" as its list. Any other command is unchanged."""
     if not words or command_name(words[0]) not in SHELLS:
         return words
     for i, word in enumerate(words[1:-1], 1):
         if re.match(r"^-[a-zA-Z]*c[a-zA-Z]*$", word):
             script, params = words[i + 1], words[i + 2:]
             rest = params[1:]
+            script = re.sub(r"\bfor\s+([A-Za-z_][A-Za-z0-9_]*)\s*[;\n]?\s*(?=do\b)", r'for \1 in "$@"; ', script)
             script = re.sub(r'"\$(?:@|\{@\})"', lambda m: " ".join(shlex.quote(p) for p in rest), script)
             script = re.sub(r"\$(?:[@*]|\{[@*]\})", lambda m: " ".join(rest), script)
             script = re.sub(r"(?<![\\$])\$(?:\{(\d+)\}|(\d))", lambda m: (
@@ -812,7 +811,7 @@ def _find_refusal(args, here, hooks, cfgwt, run):
         if action in FIND_RUNS and words:
             in_folder = action in ("-execdir", "-okdir")
             for path, _, _ in entries if in_folder or any("{}" in word for word in words) else ():
-                variant = _positional([word.replace("{}", path) for word in words])
+                variant = positional([word.replace("{}", path) for word in words])
                 found = run(variant, os.path.dirname(path) if in_folder else here)
                 if found:
                     return found
@@ -898,6 +897,20 @@ def _gate_files(hooks, cfgwt):
     if cfgwt and os.path.lexists(cfgwt):
         files.append(cfgwt)
     return files
+
+
+def gate_items(items, here, from_file=False):
+    """The items, and the words in them, that are or hold a gate file: each that resolves to one, or names one
+    while it cannot be resolved, as "$(git rev-parse --git-path hooks)/pre-push" does. Items read from a list
+    file (from_file) may be any gate file, as the agent can write the file just before, so each is one then."""
+    hooks, cfgwt = _gate_targets_from(here)
+    words = [word for item in items for word in [item] + re.split(r"[\s\x00]+", item) if word]
+    held = []
+    for word in dict.fromkeys(words + (_gate_files(hooks, cfgwt) if from_file else [])):
+        resolved = _resolve(word, here, hooks, cfgwt)
+        if _hits(resolved, hooks, cfgwt) if resolved else PROTECTED_NAMES.search(word):
+            held.append(word)
+    return held
 
 
 def _find_reach(start, here, hooks, cfgwt, expand=True):

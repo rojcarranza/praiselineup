@@ -24,8 +24,8 @@ In a gate run this hook refuses a Bash command that would:
     comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill;
   - build, install, test or run anything on a simulator that is not its own
     run's: .claude/hooks/gate_simulators.py says which commands it reads;
-  - write, replace, empty, delete or chmod one of the gate's own git hook files or the run
-    worktree's config.worktree, however it writes, sed w, piped code, find and xargs included: gate_files.py.
+  - write, replace, empty, delete or chmod one of the gate's own git hook files or the run worktree's
+    config.worktree, however it writes (sed w, piped code, find, xargs, a loop): gate_files.py, gate_variables.py.
 Several gate runs and tasks build and test on this Mac at the same time (a test
 agent here ran ps aux | grep xcodebuild | ... | xargs kill, and three other runs'
 unit tests ended with exit 143). A process is the agent's own when it descends
@@ -36,10 +36,11 @@ agent's own parent stay allowed. It lets the gate's conflict resolver finish a
 merge or rebase, and a scratch repository of the agent's own (git init, commit,
 config) runs as before; a rebase the agent would start itself is refused,
 including the gate CI step's when the branch conflicts (the person who pushed it
-brings it up to date instead). It reads through wrappers (env, nice, xargs),
-every command a find runs with -exec, sh -c scripts, heredocs, git aliases and
-inline code. A quoted or escaped ;, such as the \\; that ends find's -exec, is a
-word, not the end of a command. Outside a gate run it allows everything.
+brings it up to date instead). It reads through shell keywords (do, then), wrappers
+(env, nice, xargs), every command a find runs with -exec, sh -c scripts with their
+positional parameters put in, heredocs, git aliases, inline code and loops. A quoted
+or escaped ;, such as the \\; that ends find's -exec, is a word, not the end of a
+command. Outside a gate run it allows everything.
 
 Three git hooks back it up in the gate's hooks folder, where
 scripts/install-gate-guard.sh puts them: .githooks/pre-push refuses a gate
@@ -65,6 +66,7 @@ sys.dont_write_bytecode = True  # no __pycache__ in the run worktree, which the 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_simulators  # noqa: E402
 import gate_files  # noqa: E402
+import gate_variables  # noqa: E402
 
 REFUSAL = (
     "Refused by .claude/hooks/gate-agent-guard.py: no-mistakes gate agents may not "
@@ -423,9 +425,7 @@ def simple_commands_from(tokens):
         yield argv
 
 
-def command_name(word):
-    """git for /usr/bin/git, python for python3.12."""
-    return re.sub(r"[0-9.]+$", "", os.path.basename(word)) or os.path.basename(word)
+command_name = gate_files.command_name  # git for /usr/bin/git, python for python3.12
 
 
 def strip_wrappers(argv):
@@ -434,9 +434,10 @@ def strip_wrappers(argv):
     A wrapper's own options can take values (nice -n 10, stdbuf -o L), so the command it runs is
     taken to be the first later word that names a command this hook reads, or find; a wrapper that
     runs none of them leaves nothing to read. kill, pkill, killall and find also turn up as words a
-    command reads (xargs grep -l pkill), so they count only where the wrapper runs them.
+    command reads (xargs grep -l pkill), so they count only where the wrapper runs them. A shell
+    keyword that starts a command, as do in for f in a; do rm "$f"; done, is dropped too.
     """
-    while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
+    while argv and (argv[0] in gate_variables.SHELL_KEYWORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0])):
         argv = argv[1:]
     if argv and os.path.basename(argv[0]) in WRAPPERS:
         for i, word in enumerate(argv[1:], 1):
@@ -884,8 +885,8 @@ def pkill_refusal(args):
     return None
 
 
-def refusal(text, cwd, depth=0):
-    """Return what the shell text would do that a gate agent may not, or None."""
+def refusal(text, cwd, depth=0, fed=()):
+    """What the shell text would do that a gate agent may not, or None; fed is what a pipe feeds its shell."""
     if depth > 4:
         return None
     recheck = lambda words, where: refusal(shlex.join(words), where, depth + 1)  # noqa: E731
@@ -893,17 +894,16 @@ def refusal(text, cwd, depth=0):
     if found:
         return found
     shell_text, docs = split_heredocs(text)
-    commands = []
-    for argv in simple_commands(shell_text):
+    commands, simple = [], list(simple_commands(shell_text))
+    for argv in simple:
         found = CALL["simulators"] and gate_simulators.refusal(argv, CALL["simulators"], command_name)
         if found:
             return found
-        herestrings, redirects, inputs = (getattr(argv, name, ()) for name in ("herestrings", "redirects", "inputs"))
-        commands += ([Argv(command, herestrings, redirects, getattr(argv, "piped", False), inputs)
-                      for command in run_commands(argv)] or [Argv((), herestrings, redirects)])
+        commands += ([Argv(command, argv.herestrings, argv.redirects, argv.piped, argv.inputs)
+                      for command in run_commands(argv)] or [Argv((), argv.herestrings, argv.redirects)])
     here = cwd  # the folder the next command runs in, or None when unknown
     for index, argv in enumerate(commands):  # a pipe feeds a command the words before it, as in printf | perl
-        stdin = [word for other in commands[:index] for word in gate_files.printed(other, here)] if argv.piped else ()
+        stdin = list(fed) + [w for other in commands[:index] if argv.piped for w in gate_files.printed(other, here)]
         found = gate_files.writes_protected(argv, here, stdin) or gate_files.selected_refusal(argv, here, stdin, recheck)
         if found:
             return found
@@ -916,9 +916,9 @@ def refusal(text, cwd, depth=0):
         elif name == "popd":
             here = None
         elif name in SHELLS:
-            script = shell_script(argv[1:])
+            script = shell_script(gate_files.positional(argv)[1:])  # sh -c 'rm "$1"' _ <file> runs rm <file>
             if script:
-                found = refusal(script, here, depth + 1)
+                found = refusal(script, here, depth + 1, stdin)
             elif script is None:
                 # The shell reads its script from a here-string, as in sh <<< "git push",
                 # or from a pipe, as in echo "git push" | sh.
@@ -962,7 +962,7 @@ def refusal(text, cwd, depth=0):
         found = found or gate_files.program_refusal(feeding + piped, None if moved else cwd, (body,), recheck)
         if found:
             return found
-    return None
+    return gate_variables.refusal(text, simple, docs, cwd, lambda variant: refusal(variant, cwd, depth + 1, fed), fed)
 
 
 def main():
