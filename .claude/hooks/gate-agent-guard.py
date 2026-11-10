@@ -19,7 +19,9 @@ In a gate run this hook refuses a Bash command that would:
   - commit with git hooks turned off, unless it runs in another repository;
   - stop a process the agent did not start: killall, pkill by name or
     pattern, or kill with a process id that is not the agent's own, or that
-    comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill.
+    comes from ps, pgrep or a file, as in ps aux | grep xcodebuild | xargs kill;
+  - build, install, test or run anything on a simulator that is not its own
+    run's: .claude/hooks/gate_simulators.py says which commands it reads.
 Several gate runs and tasks build and test on this Mac at the same time. A
 test agent here ran ps aux | grep xcodebuild | ... | xargs kill and then
 pkill -f xcodebuild to clean up, and the unit tests of three other runs ended
@@ -56,6 +58,10 @@ import re
 import shlex
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True  # no __pycache__ in the run worktree, which the gate commits from
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gate_simulators  # noqa: E402
 
 REFUSAL = (
     "Refused by .claude/hooks/gate-agent-guard.py: no-mistakes gate agents may not "
@@ -666,7 +672,7 @@ class Stop(str):
 
 # Set by main for the call being checked: its working folder and the variables
 # it sets only from $! or $$, as in SERVER_PID=$! ... kill $SERVER_PID.
-CALL = {"cwd": None, "own_vars": set(), "processes": None}
+CALL = {"cwd": None, "own_vars": set(), "processes": None, "simulators": None}
 
 
 def own_variables(text):
@@ -842,6 +848,9 @@ def refusal(text, cwd, depth=0):
     shell_text, docs = split_heredocs(text)
     commands = []
     for argv in simple_commands(shell_text):
+        found = CALL["simulators"] and gate_simulators.refusal(argv, CALL["simulators"], command_name)
+        if found:
+            return found
         herestrings = getattr(argv, "herestrings", ())
         commands += [Argv(command, herestrings) for command in run_commands(argv)] or [Argv((), herestrings)]
     here = cwd  # the folder the next command runs in, or None when unknown
@@ -911,8 +920,13 @@ def main():
     if event.get("tool_name") != "Bash" or not in_gate_run(event):
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
-    CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command))
+    run = gate_simulators.run_id(run_root(event.get("cwd")) or run_root(os.environ.get("CLAUDE_PROJECT_DIR")))
+    CALL.update(cwd=event.get("cwd"), own_vars=own_variables(command),
+                simulators=gate_simulators.Context(command, run, WRAPPERS))
     found = refusal(command, event.get("cwd"))
+    if isinstance(found, gate_simulators.Refusal):
+        print(gate_simulators.REFUSAL.format(what=found, name=gate_simulators.own_name(run)), file=sys.stderr)
+        return 2
     if found:
         print((STOP_REFUSAL if isinstance(found, Stop) else REFUSAL).format(what=found), file=sys.stderr)
         return 2

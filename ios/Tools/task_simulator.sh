@@ -10,13 +10,32 @@
 # --task defaults to the id in this working copy's branch (fm/task-<id>). --device is a device type name as
 # `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PE_SIM_RUNTIME overrides the runtime (default iOS 27.0).
 # Only PE-<8 hex digits> simulators are touched, so PE-gate, the stock simulators and other names stay as they are.
+#
+# In a no-mistakes gate run, whose agents work in a run worktree on no branch, up, down and delete act on the run's own
+# simulator, PE-run <run id> <type>, and in a run worktree up first deletes the PE-run simulators of runs that have finished.
+# There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
+# task's app mid-test.
 # A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
 # simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator".
 set -e
 
 here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
 runtime=${PE_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
+
+# The run id when this working copy is a gate run's worktree, <gate home>/worktrees/<repository id>/<run id>, or when the gate's
+# agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
+gate_run=""
+run_dir=""
+case "$root/" in
+  */.no-mistakes/worktrees/*/*/ | "${NM_HOME:-$HOME/.no-mistakes}"/worktrees/*/*/) gate_run=$(basename "$root"); run_dir=1 ;;
+esac
+if [ -z "$gate_run" ] && [ -n "${NO_MISTAKES_GATE:-}" ]; then
+  gate_run=$(basename "$root")
+  # The marker-only case does not prune, because the folder beside the working copy then holds no run worktrees
+  # and every other run's simulator would look finished.
+fi
 
 usage() {
   cat >&2 <<'EOF'
@@ -116,8 +135,28 @@ device_type_id() {
     match($0, / \([^ ()]+\)$/) && substr($0, 1, RSTART - 1) == n { print substr($0, RSTART + 2, RLENGTH - 3); exit }'
 }
 
+# Deletes the simulators of gate runs that have finished: a PE-run <run id> simulator whose run worktree is gone from
+# every repository's folder of this gate, <gate home>/worktrees/*/<run id>, and that no build or test run is using.
+# Another run's simulator stays while that run lasts, also when the run is of another clone's gate on this Mac.
+prune_finished_runs() {
+  printf '%s\n' "$list" | awk '
+    /^    PE-run [^ ]+ / && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
+      split($0, words, " "); print words[2], substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r run old; do
+    [ "$run" != "$gate_run" ] || continue
+    for dir in "$(dirname "$(dirname "$root")")"/*/"$run"; do
+      [ -d "$dir" ] && continue 2
+    done
+    if shut_down "$old" 2> /dev/null && xcrun simctl delete "$old"; then
+      echo "deleted the simulator of finished gate run $run" >&2
+    fi
+  done
+}
+
 cmd_up() {
   find_named
+  if [ -n "$run_dir" ]; then
+    prune_finished_runs
+  fi
   new=""
   if [ -z "$udid" ]; then
     type_id=$(device_type_id)
@@ -184,16 +223,27 @@ case $cmd in
 esac
 
 task=""
+task_given=""
 device="iPhone 18 Pro"
 while [ $# -gt 0 ]; do
   case $1 in
-    --task) task=$2; shift 2 ;;
+    --task) task=$2; task_given=1; shift 2 ;;
     --device) device=$2; shift 2 ;;
     *) usage ;;
   esac
 done
 
-if [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
+if [ -n "$gate_run" ]; then
+  if [ -n "$task_given" ] || [ "$cmd" = sweep ]; then
+    echo "refused in gate run $gate_run: a gate run's agent uses only its run's own simulator, PE-run $gate_run <device>." >&2
+    echo "PE-<task id> simulators belong to crewmates' tasks, and an install, a test or a shutdown there ends their app mid-test." >&2
+    echo "Run task_simulator.sh up, down or delete without --task (add --device \"<type>\" for another device)." >&2
+    exit 2
+  fi
+  if [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
+    name="PE-run $gate_run $device"
+  fi
+elif [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
   if [ -z "$task" ]; then
     task=$(git -C "$here" rev-parse --abbrev-ref HEAD 2>/dev/null | sed -n 's#^fm/task-\([0-9a-f]\{8\}\)$#\1#p')
   fi
