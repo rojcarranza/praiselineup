@@ -23,9 +23,10 @@ gate's hooks folder) or the run worktree's config.worktree:
   - interpreter code (python, node, ruby, perl) inline, in a here-string or heredoc, or piped in on
     standard input, that names such a path at all, or writes a path it builds from a hook's name;
   - a find that selects such a path, by its starting points and its -name, -path and -type tests, and
-    deletes it (-delete) or runs a command on it that writes it (-exec rm {} \\;, -execdir, -ok);
-  - a command xargs runs that writes such a path it reads from a pipe, here-string or heredoc
-    (echo <hook> | xargs rm -f, xargs -I{} ... {}/pre-push), a shell's $1 or "$@" included;
+    deletes it (-delete), writes it (-fprint, -fprint0, -fprintf, -fls), or runs a command on it
+    (-exec, -execdir, -ok, -okdir); also -files0-from reading starting points from a file;
+  - a command xargs runs that writes such a path it reads from a pipe, here-string, heredoc, a file
+    (-a, --arg-file, < redirect), or as a shell's $1 or "$@";
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, sed -n, awk, running them) and writing anywhere else stay allowed,
 and outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
