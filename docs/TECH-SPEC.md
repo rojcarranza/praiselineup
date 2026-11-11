@@ -24,7 +24,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 3. **Sunday never breaks.** Stage mode reads only the local store. No network is needed on Sunday.
 4. **No silent destructive operations.** Revisions on every chart save; archive instead of delete; "your version or theirs" on conflicts.
 5. **No GPL in the app.** ChordKit is new Swift code; ChordSheetJS is GPL-2.0-only (source 1).
-6. **One door to the backend.** Features call `ChurchStore`. Only `Packages/Backend` imports the generated API client.
+6. **One door to the backend.** Features call `ChurchStore`. Only the account and sync code call `APIClient`.
 7. **One purchase, no subscriptions.** Plus is a single non-consumable StoreKit 2 product (PRD section 9, section 22). No subscription, trial or paywall code, and a church member never meets a purchase screen unless they open Plus. Round 7 had no StoreKit at all.
 
 ---
@@ -64,8 +64,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 |                                      |        |  Access checks on every route        |
 |  ChurchStore (interface)             |        |  Apple and Google sign-in, sessions  |
 |   Backend: APIClient                 |        |  /changes feed, song versions        |
-|     (generated from openapi.yaml)    |        |  Daily cleanup of old invites       |
-|   SyncStore: GRDB + outbox           |        |                                      |
+|   SyncStore: GRDB + outbox           |        |  Daily cleanup of old invites       |
 |  ChordKit | PracticeAudio            |        |  Postgres: Neon, Frankfurt           |
 +--------------------------------------+        +--------------------------------------+
      |           |            |              ^               |
@@ -114,7 +113,7 @@ Rule: views and features call `ChurchStore`. Only the account and sync code call
 | PracticeAudio.Metronome | Lookahead scheduling on the audio clock, accents, count-in, tempo map per lineup, background audio |
 | PracticeAudio.Tuner | Microphone input tap, YIN pitch detection, cents display |
 | PracticeAudio.Player | Owned audio file, key change -12 to +12 semitones, tempo 50% to 150%, A-B loop (source 2) |
-| Backend | `ChurchStore` methods over the generated client; session token handling; maps server errors to messages |
+| Backend | `ChurchStore` methods over APIClient; session token handling; maps server errors to messages |
 | SyncStore | Local tables, outbox, one-call change fetch from `/changes?since=`, conflict prompts |
 | Stage | Full-screen lineup, idle timer off, page turns by swipe and keyboard, long press for a chord diagram, Focus filter |
 | Feed | Posts and announcements, report, block |
@@ -334,7 +333,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 ## 19. Technical risks
 
 1. **Long calendar time at 5 hours a week.** Mitigation: three releases; R1 replaces the web app for the owner's church first.
-2. **App and backend drift apart.** Mitigation: both are generated from one `openapi.yaml`; the app pins a client release tag.
+2. **App and backend drift apart.** Mitigation: additive-only server changes and the server's minimum app version (a `426` answer).
 3. **Audio timing on older iPads.** Mitigation: buffer scheduling on the audio clock; test on the team's oldest iPad.
 4. **Offline edits collide.** Mitigation: song versions, a 409 answer and revisions.
 5. **Slow first request after idle time.** Mitigation: stored data shows at once; sync runs in the background.
