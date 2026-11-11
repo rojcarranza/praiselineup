@@ -74,7 +74,11 @@ extension ChurchStore {
         }
         if !own {
             mutate { state in state.sync?.outbox.removeAll { $0 == .song(id) || $0 == .prefs(id) || $0 == .ink(id) } }
-            if ChurchState.isServerID(id) { enqueue(used ? .song(id) : .removeSong(id)) }
+            if ChurchState.isServerID(id) {
+                enqueue(used ? .song(id) : .removeSong(id))
+            } else if !used {
+                finishRemovingSong(id)
+            }
         }
         return used
     }
