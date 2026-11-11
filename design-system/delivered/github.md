@@ -6,7 +6,7 @@ path: design-system/delivered
 date: 2026-11-10T05:26:20Z
 
 ### Updated in this project
-- Renamed to Praise Lineup; new setlist-and-note mark, lockups and app icons
+- Renamed to Praise Lineup; new songbook-in-raised-hands mark, lockups and app icons
 - Display face is Newsreader Medium; tokens from tokens.json; 76 icons copied in
 - Tagline "Make a joyful noise." (Psalm 100:1); "lineup" replaces "setlist" in UI copy
 
