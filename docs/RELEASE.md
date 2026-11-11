@@ -36,7 +36,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 1. In Xcode choose **Any iOS Device**, then **Product > Archive**.
 2. In the Organizer choose **Distribute App > TestFlight & App Store**. Xcode signs, numbers and uploads the build.
 3. Wait for Apple's processing email. Check the build shows no *Missing Compliance* notice.
-4. Internal group (the owner's church): builds arrive by automatic distribution. Install and run the manual checks from `docs/TECH-SPEC.md` section 16: two accounts in one church, and a real Sunday.
+4. Internal group (the owner's church): builds arrive by automatic distribution. Install and run the manual checks from `docs/TECH-SPEC.md` section 16: two accounts in one church; a Bluetooth pedal; a real Sunday.
 5. External group (interview churches): add the build, write *What to Test*, submit for TestFlight App Review. The first build of a version gets a full review.
 6. A TestFlight build stops opening after **90 days**. While testers are active, upload a new build before then.
 
