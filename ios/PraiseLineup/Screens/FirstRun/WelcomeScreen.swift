@@ -29,6 +29,8 @@ struct WelcomeScreen: View {
         steps
             .signInSheet(signInRequest)
             .environment(signInRequest)
+            // The account was signed out or deleted from a first-run step: Welcome shows again, as on a new install.
+            .onChange(of: account.snapshot == nil) { _, gone in if gone, close == nil { chosen = nil } }
     }
 
     @ViewBuilder private var steps: some View {
@@ -45,7 +47,7 @@ struct WelcomeScreen: View {
     /// Signing in from Welcome: a person with groups lands in the app (RootView ends first run); one with none goes on to choose.
     private func signIn() {
         Task {
-            if await signInRequest.signIn(account, authorization) {
+            if await signInRequest.signIn(account, authorization, existingOnly: true) {
                 if account.hasChurch { close?() } else { chosen = .choose }
             }
         }
@@ -109,6 +111,32 @@ private struct StepPage<Content: View, Bottom: View>: View {
     var back: (() -> Void)?
     @ViewBuilder var content: () -> Content
     @ViewBuilder var bottom: () -> Bottom
+    @Environment(AccountModel.self) private var account
+    @Environment(SignInRequest.self) private var signInRequest
+    @Environment(\.authorizationController) private var authorization
+    @State private var deleting = false
+
+    /// Who is signed in, when a sign-in found no group (PLS-265): the way out of an account made by mistake.
+    private var signedInStrip: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(account.snapshot?.signedInWith == .google ? "Signed in with Google" : "Signed in with Apple")
+                .plText(.subhead, color: PLColor.textSecondary).accessibilityIdentifier("first-run-signed-in")
+            HStack(spacing: 16) {
+                Button { signOutHere() } label: { Text("Sign out").plText(.subhead, color: PLColor.accent).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle()) }
+                    .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-sign-out")
+                Button { deleting = true } label: { Text("Delete this account").plText(.subhead, color: PLColor.danger).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle()) }
+                    .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-delete")
+            }
+        }
+    }
+
+    /// Sign out deletes nothing here: the person is signed out and the sign-in sheet opens for the other account.
+    private func signOutHere() {
+        Task {
+            await account.signOut(.keepSongs)
+            _ = await signInRequest.signIn(account, authorization, existingOnly: true)
+        }
+    }
 
     var body: some View {
         // The bottom button stays above the keyboard; the rest of the page scrolls under it.
@@ -121,6 +149,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
                     }
                     .buttonStyle(PLPressStyle())
                 }
+                if back != nil, account.isSignedIn, !account.hasChurch { signedInStrip }
                 content()
             }
             .frame(maxWidth: 560).padding(.horizontal, 24).padding(.top, 60)
@@ -134,6 +163,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
                 .background(PLColor.bgApp)
         }
         .background(PLColor.bgApp)
+        .accountExitDialogs(signingOut: .constant(false), deleting: $deleting)
     }
 }
 
@@ -170,7 +200,7 @@ private struct ChooseStep: View {
     var body: some View {
         StepPage(back: back) {
             Text("How will you play?").plText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("You can add a church team later.").plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            Text("You can add a band or a church team later.").plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 12) {
                 ChoiceRow(icon: "user", title: "Just me", detail: "Your own songs, practice and stage mode. No account needed.", id: "choice-just-me", action: justMe)
                 ChoiceRow(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "choice-band") { go(.band) }
@@ -251,7 +281,7 @@ private struct JoinStep: View {
             // A returning person on a new phone has no code to enter: signing in brings their church back.
             if !account.isSignedIn {
                 PLButton(title: "Sign in", variant: .plain, full: true) {
-                    Task { if await signInRequest.signIn(account, authorization) { onSignedIn(account.hasChurch) } }
+                    Task { if await signInRequest.signIn(account, authorization, existingOnly: true) { onSignedIn(account.hasChurch) } }
                 }
                 .disabled(account.busy)
             }

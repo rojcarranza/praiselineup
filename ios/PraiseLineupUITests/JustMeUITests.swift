@@ -60,6 +60,43 @@ final class JustMeUITests: UITestCase {
         shoot(groups, "7-groups")
     }
 
+    /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):
+    /// with nobody signed in, Settings says so, offers Sign in, has no Delete my account, and Start over erases this iPhone and shows Welcome.
+    func testStartOverFromSettingsWhenNobodyIsSignedIn() {
+        let app = launch(state: "justMe=1", route: "settings", extra: ["-plDesignSystem", "0"])
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-sign-in"].exists, "Settings offers Sign in to a Just me player")
+        XCTAssertTrue(app.staticTexts["Not signed in"].exists)
+        let startOver = app.buttons["start-over"]
+        for _ in 0..<8 where !startOver.isHittable { app.swipeUp() }
+        XCTAssertTrue(startOver.exists, "nobody is signed in: Start over is offered")
+        XCTAssertFalse(app.buttons["delete-account"].exists, "and there is no account to delete")
+        shoot(app, "start-over-settings")
+        startOver.tap()
+        let confirm = app.buttons.matching(identifier: "start-over-confirm").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Start over asks first")
+        shoot(app, "start-over-confirm")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "erasing shows Welcome")
+        XCTAssertTrue(app.buttons["Get started"].exists && app.buttons["I have an invite code"].exists && app.buttons["I already have an account"].exists)
+    }
+
+    /// Intent (PLS-265, "I meant to start a band"): a Just me player starts or joins a group from Settings; Back returns with nothing changed.
+    func testStartOrJoinAGroupFromSettingsAndBack() {
+        let app = launch(state: "justMe=1", route: "settings")
+        let row = app.buttons["start-or-join-group"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["choice-band"].exists && app.buttons["choice-church"].exists)
+        XCTAssertTrue(app.staticTexts["You can add a band or a church team later."].exists)
+        shoot(app, "start-or-join")
+        app.buttons["Back"].tap()
+        // Settings is a sheet over Practice on iPhone, so Back lands on Practice; the person is still a Just me player and nothing changed.
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 5), "Back leaves first run with nothing changed")
+        XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
+    }
+
     func testTheThirtyFirstSongOffersPlusInsteadOfSaving() {
         let app = launch(state: "justMe=1,own=30", route: "library")
         app.buttons["Add song"].tap()

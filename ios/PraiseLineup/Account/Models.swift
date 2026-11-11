@@ -25,10 +25,12 @@ enum GroupKind: String, Codable, Hashable {
     }
 }
 
-struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String?; var nonce: String?; var authorizationCode: String? }
-struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String? }
+struct AppleSignInBody: Encodable { var identityToken: String; var displayName: String?; var nonce: String?; var authorizationCode: String?
+    /// false: the server makes no account for a sign-in it does not know ("I already have an account"); left out, it makes one.
+    var createAccount: Bool? }
+struct TestSignInBody: Encodable { var appleUserID: String; var displayName: String?; var createAccount: Bool? }
 /// `POST /auth/google`: Google's ID token and the nonce string whose SHA-256 hex went into Google's request. The server takes the name from the token.
-struct GoogleSignInBody: Encodable { var identityToken: String; var nonce: String }
+struct GoogleSignInBody: Encodable { var identityToken: String; var nonce: String; var createAccount: Bool? }
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
 /// `showStarterSongs` is the Starter songs switch kept with the sign-in; nil from a server that does not send it yet.
 struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool? }

@@ -130,8 +130,26 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "settings-leader")
         // Delete my account: the sole admin of an empty church may leave, and first run shows again.
         app.buttons["delete-account"].tap()
-        app.buttons.matching(NSPredicate(format: "label == 'Delete my account' AND identifier != 'delete-account'")).firstMatch.tap()
+        app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "after deleting the account first run shows")
+    }
+
+    /// Intent (PLS-265, "Signed in on any first-run step, the page says Signed in with ..., with Sign out and Delete this account"): a person
+    /// whose sign-in found no group is not stuck: first run names the sign-in, Sign out opens the sign-in sheet, and Delete asks what to keep.
+    func testFirstRunShowsWhoIsSignedInWithSignOutAndDelete() {
+        let id = "ui-stuck-\(UUID().uuidString.prefix(8))"
+        let app = launch(id, name: "Gerrit Stuck")
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 20), "a sign-in with no group goes on to choose")
+        XCTAssertTrue(app.staticTexts["first-run-signed-in"].exists, "first run says who is signed in")
+        shoot(app, "first-run-signed-in")
+        app.buttons["first-run-delete"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "delete-keep").firstMatch.waitForExistence(timeout: 5), "Delete offers to keep the songs")
+        XCTAssertTrue(app.buttons["Delete and erase this iPhone"].exists)
+        shoot(app, "first-run-delete-options")
+        app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
     }
 
     /// Intent (PLS-11, PRD K acceptance): "A UI test starts a band, invites a member and posts a note" and "A band never shows CCLI,

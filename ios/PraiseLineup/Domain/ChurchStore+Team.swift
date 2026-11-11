@@ -45,6 +45,26 @@ extension ChurchStore {
     /// Signing out: this device forgets who signed in, and first run shows again. Songs and settings stay.
     func clearAccount() { mutate { $0.account = nil; $0.memberName = nil } }
 
+    /// Signing out for good, or deleting an account but keeping the songs: every group's rows, dates, feed and unsent changes leave this
+    /// device; this person's own songs, setlist and settings stay. A person who was in a group sees Welcome next; a Just me player stays on Practice.
+    func dropGroups() {
+        mutate { state in
+            let hadGroup = state.account?.church != nil || state.parked?.isEmpty == false
+            state.forgetOpenGroup()
+            let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
+            state.customSongs.removeAll { $0.own != true }
+            state.ink = state.ink?.filter { ownIDs.contains($0.key) }
+            state.sharedInk = nil
+            state.parked = nil
+            state.sync = nil
+            state.account = nil
+            state.memberName = nil
+            state.services = nil; state.lineups = nil; state.ready = []; state.teamBpm = [:]; state.dismissedAnnouncement = nil
+            state.team = TeamState(posts: SampleTeam.posts(now: .now))
+            if hadGroup { state.justMe = nil }
+        }
+    }
+
     /// Delete my account: nothing of the church or the person stays on this device.
     func wipe() {
         mutate { $0 = ChurchState(); $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }

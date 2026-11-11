@@ -9,15 +9,18 @@ import SwiftUI
 final class SignInRequest {
     fileprivate(set) var isPresented = false
     private var waiting: CheckedContinuation<Bool, Never>?
+    /// "I already have an account": a sign-in the server does not know makes no account and says so.
+    fileprivate(set) var existingOnly = false
 
     /// Google is offered when this build has a Google client id. A test run (`-plTestSignIn`) offers both, each through the test server's sign-in.
     static var offersGoogle: Bool { !GoogleSignIn.buildClientID.isEmpty || LaunchState.testSignIn != nil }
 
     /// True once the person is signed in; false when they closed the sheet or the sign-in failed (the account model says why).
     /// Already signed in, it returns at once. A build with no Google client id opens Apple's sheet straight away.
-    func signIn(_ account: AccountModel, _ authorization: AuthorizationController) async -> Bool {
+    func signIn(_ account: AccountModel, _ authorization: AuthorizationController, existingOnly: Bool = false) async -> Bool {
         if account.isSignedIn { return true }
-        guard Self.offersGoogle else { return await Self.apple(account, authorization) }
+        self.existingOnly = existingOnly
+        guard Self.offersGoogle else { return await Self.apple(account, authorization, existingOnly: existingOnly) }
         waiting?.resume(returning: false)
         return await withCheckedContinuation { continuation in
             waiting = continuation
@@ -33,13 +36,13 @@ final class SignInRequest {
     }
 
     /// Apple's sheet, then the server. A test run uses the test server's sign-in instead of Apple's sheet.
-    static func apple(_ account: AccountModel, _ authorization: AuthorizationController) async -> Bool {
+    static func apple(_ account: AccountModel, _ authorization: AuthorizationController, existingOnly: Bool = false) async -> Bool {
         if let test = LaunchState.testSignIn {
-            await account.signInForTest(id: test.id, name: test.name, provider: .apple)
+            await account.signInForTest(id: test.id, name: test.name, provider: .apple, existingOnly: existingOnly)
         } else {
             do {
                 guard let credential = try await AppleSignIn.request(using: authorization) else { return false }
-                await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode)
+                await account.signIn(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode, existingOnly: existingOnly)
             } catch {
                 account.failure = error.localizedDescription
                 return false
@@ -49,9 +52,9 @@ final class SignInRequest {
     }
 
     /// Google's page in the system's web sign-in sheet, then the server. A test run uses the test server's sign-in instead.
-    static func google(_ account: AccountModel, _ web: WebAuthenticationSession) async -> Bool {
+    static func google(_ account: AccountModel, _ web: WebAuthenticationSession, existingOnly: Bool = false) async -> Bool {
         if let test = LaunchState.testSignIn {
-            await account.signInForTest(id: test.id, name: test.name, provider: .google)
+            await account.signInForTest(id: test.id, name: test.name, provider: .google, existingOnly: existingOnly)
         } else {
             let clientID = GoogleSignIn.buildClientID
             do {
@@ -59,7 +62,7 @@ final class SignInRequest {
                     try await web.authenticate(using: url, callback: .customScheme(GoogleSignIn.callbackScheme(clientID: clientID)), additionalHeaderFields: [:])
                 }
                 guard let credential else { return false }
-                await account.signIn(google: credential)
+                await account.signIn(google: credential, existingOnly: existingOnly)
             } catch {
                 account.failure = error.localizedDescription
                 return false
@@ -122,8 +125,8 @@ private struct SignInSheet: View {
             working = true
             defer { working = false }
             let signedIn = switch provider {
-            case .apple: await SignInRequest.apple(account, authorization)
-            case .google: await SignInRequest.google(account, webAuthentication)
+            case .apple: await SignInRequest.apple(account, authorization, existingOnly: request.existingOnly)
+            case .google: await SignInRequest.google(account, webAuthentication, existingOnly: request.existingOnly)
             }
             if signedIn { request.finish(true) }
         }

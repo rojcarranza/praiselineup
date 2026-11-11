@@ -171,6 +171,66 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(store.post("mine"), "nothing of the person stays on the device")
     }
 
+    private func song(_ id: String, own: Bool) -> Song {
+        var song = Song(id: id, title: id, artist: "A", key: "D", time: "4/4", bpm: 70, chordPro: "{title: \(id)}\n[D]La")
+        song.own = own ? true : nil
+        return song
+    }
+
+    /// Intent (PLS-265, "Their own songs, setlist and settings; every group's songs, dates and feed leave", and the server session ends):
+    /// signing out keeping songs leaves the person's own songs, drops the group's rows, and tells the server.
+    func testSigningOutKeepingSongsKeepsOwnSongsDropsTheGroupAndEndsTheServerSession() async {
+        stubLeaderServer()
+        StubServer.routes["DELETE me/session"] = (204, "")
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate { $0.customSongs += [song("mine", own: true), song("groups", own: false)] }
+        await account.signOut(.keepSongs)
+        XCTAssertNil(storage.token)
+        XCTAssertNil(store.account)
+        XCTAssertNil(store.identity, "a group member sees Welcome")
+        XCTAssertEqual(store.state.customSongs.map(\.id), ["mine"], "own songs stay, the group's go")
+        XCTAssertTrue(StubServer.log.contains("DELETE me/session"), "the server ends this sign-in")
+        XCTAssertFalse(StubServer.log.contains("DELETE me"), "nothing is deleted")
+    }
+
+    /// Intent (PLS-265, "Sign out and erase this iPhone"): erasing leaves nothing of the person on the device.
+    func testSigningOutAndErasingWipesTheDevice() async {
+        stubLeaderServer()
+        StubServer.routes["DELETE me/session"] = (204, "")
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate { $0.customSongs.append(song("mine", own: true)) }
+        await account.signOut(.erase)
+        XCTAssertTrue(store.state.customSongs.isEmpty)
+    }
+
+    /// Intent (PLS-265, "Delete but keep my songs here"): the account goes, the person's own songs stay.
+    func testDeletingButKeepingSongsKeepsOwnSongsOnly() async {
+        stubLeaderServer()
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate { $0.customSongs += [song("mine", own: true), song("groups", own: false)] }
+        let deleted = await account.deleteAccount(.keepSongs)
+        XCTAssertTrue(deleted)
+        XCTAssertNil(storage.token)
+        XCTAssertEqual(store.state.customSongs.map(\.id), ["mine"])
+        XCTAssertNil(store.identity)
+    }
+
+    /// Intent (PLS-265 question 8, "Make nothing; say so"): "I already have an account" asks the server to make no account,
+    /// and a sign-in it does not know ends with words and no account.
+    func testAnUnknownSignInMakesNoAccountAndSaysSo() async {
+        StubServer.routes = ["POST auth/test": (404, #"{"error":true,"reason":"No account"}"#)]
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "nobody", name: nil, existingOnly: true)
+        let sent = try? JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["POST auth/test"])) as? [String: Any]
+        XCTAssertEqual(sent?["createAccount"] as? Bool, false)
+        XCTAssertEqual(account.failure, "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started.")
+        XCTAssertNil(store.account)
+        XCTAssertNil(storage.token)
+    }
+
     func testDeletingIsRefusedForTheLastAdminWithTheServersWords() async {
         stubLeaderServer()
         StubServer.routes["DELETE me"] = (409, #"{"error":true,"reason":"Hand over your church before deleting your account"}"#)
