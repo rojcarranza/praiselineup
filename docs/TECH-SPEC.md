@@ -36,7 +36,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Language and UI | Swift 6, SwiftUI, Observation; iOS and iPadOS 27.0 minimum, built with Xcode 27.1; Liquid Glass through `glassEffect` with no older fallback | Native performance and Apple frameworks. Assumption: the team's devices run 27.0 or later |
 | Type | Figtree (text) and Newsreader (large titles), static TTF files with their OFL texts in the app bundle (`ios/PraiseLineup/DesignSystem/Fonts`) | The design system's choice (PRE-9). Figtree is generated from its OFL variable source, because the delivered woff2 held a single weight |
 | Design tokens | `ios/Tools/generate_tokens.py` turns `design-system/delivered/tokens/*.css` into `DesignTokens.generated.swift`; a unit test re-reads the CSS and fails on any difference | One source for colours, sizes and timings |
-| Backend client | `PraiseAPIClient`, generated from the backend's `openapi.yaml` by Apple's Swift OpenAPI Generator, with its URLSession transport (sources 6 and 11) | The app and the server share the same generated types |
+| Backend client | `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`), written by hand over URLSession | The app does not use a generated client; see section 17 |
 | Local store | SQLite through GRDB (Inference) | Explicit SQL for the offline store and the outbox |
 | Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
 | Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
@@ -97,7 +97,7 @@ praiselineup/
   docs/                         # PRD.md, TECH-SPEC.md
 ```
 
-Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`, pinned to a backend release tag.
+Rule: views and features call `ChurchStore`. Only the account and sync code call `APIClient`.
 
 ---
 
@@ -310,10 +310,12 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 
 ## 17. CI and release
 
-- Every pull request goes through the no-mistakes gate on the owner's Mac, which runs the checks and unit tests before it pushes the branch. There is no Xcode Cloud; TestFlight builds are archived and uploaded from the same Mac (PLS-311 plan A).
+- Every pull request goes through the no-mistakes gate on the owner's Mac (`CLAUDE.md`), which runs the checks and unit tests before it pushes the branch. There is no Xcode Cloud; releases are archived in Xcode and uploaded from the same Mac (PLS-311 plan A).
 - The app has a version and a build number that rises with every upload, a `CHANGELOG.md`, What's New text in English and Dutch, and release tags. `docs/RELEASING.md` has the steps; `ios/Tools/release.py` does them.
-- Releases: TestFlight internal (the owner's church), then external TestFlight (interview churches), then the App Store.
+- The app talks to the backend through its own `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`). There is no generated client or pinned package tag; the app and server stay compatible through additive-only server changes and the server's minimum app version (a `426` answer).
+- Releases: TestFlight internal (the owner's church, on the live server), then external TestFlight (interview churches), then the App Store with a phased release.
 - Feature switches ship code dark, then switch on per church.
+- Versions, change log, TestFlight, submission, phased release and rollback are in [RELEASE.md](RELEASE.md) (the runbook) and `docs/RELEASING.md` (versions).
 
 ---
 
@@ -344,7 +346,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 - Read `docs/PRD.md` and `docs/TECH-SPEC.md` first. They are the source of truth for scope.
 - The backend lives in `praiselineup-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
 - Never change the Worship Lineup repository or its database.
-- Features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`.
+- Features call `ChurchStore`. Only the account and sync code call `APIClient`.
 - Keep the session token in the Keychain only.
 - No GPL dependencies. ChordKit must pass its fixtures before any chord change merges.
 - Stage mode must work with networking off. Run its UI test before every TestFlight.
