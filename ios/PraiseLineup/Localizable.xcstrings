@@ -3692,11 +3692,12 @@
       }
     },
     "Open stage mode": {
+      "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podiummodus openen"
+            "value": "Open podiummodus"
           }
         }
       }
@@ -5444,17 +5445,6 @@
         }
       }
     },
-    "Stage Focus comes in a later update.": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podiumfocus komt in een latere update."
-          }
-        }
-      }
-    },
     "Stage Focus setup": {
       "extractionState": "manual",
       "localizations": {
@@ -6688,6 +6678,226 @@
           "stringUnit": {
             "state": "translated",
             "value": "“Zing hem een nieuw lied; speel kunstig en juich van vreugde.” Psalm 33:3"
+          }
+        }
+      }
+    },
+    "Stage Focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podiumfocus"
+          }
+        }
+      }
+    },
+    "Hide feed badges": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verberg badges van de feed"
+          }
+        }
+      }
+    },
+    "Stage mode, no badges": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podiummodus, geen badges"
+          }
+        }
+      }
+    },
+    "No badges": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen badges"
+          }
+        }
+      }
+    },
+    "No changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen wijzigingen"
+          }
+        }
+      }
+    },
+    "iOS does not let an app turn a Focus on by itself, so this takes one time of three steps. Stage mode works with no signal, and so does this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS laat een app geen Focus zelf aanzetten, dus dit kost eenmalig drie stappen. Podiummodus werkt zonder bereik, en dit ook."
+          }
+        }
+      }
+    },
+    "Stage Focus is on": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podiumfocus staat aan"
+          }
+        }
+      }
+    },
+    "Stage Focus is off": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podiumfocus staat uit"
+          }
+        }
+      }
+    },
+    "PraiseLineup is in stage mode and hides new-post badges": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PraiseLineup staat in podiummodus en verbergt nieuwe-berichtbadges"
+          }
+        }
+      }
+    },
+    "Turns on when you start it, or from step 3 when PraiseLineup opens": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaat aan als je het start, of via stap 3 zodra PraiseLineup opent"
+          }
+        }
+      }
+    },
+    "Set up": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instellen"
+          }
+        }
+      }
+    },
+    "Make a Stage Focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak een Podiumfocus"
+          }
+        }
+      }
+    },
+    "In the Settings app, open Focus, tap +, choose Custom and name it Stage. Silence calls and notifications the way you want on stage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in de Instellingen-app Focus, tik op +, kies Aangepast en noem hem Stage. Demp gesprekken en meldingen zoals je het op het podium wilt."
+          }
+        }
+      }
+    },
+    "Add PraiseLineup's filter": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg het filter van PraiseLineup toe"
+          }
+        }
+      }
+    },
+    "Turn it on when PraiseLineup opens": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet hem aan zodra PraiseLineup opent"
+          }
+        }
+      }
+    },
+    "In the Shortcuts app, open Automation, tap +, choose App, pick PraiseLineup and Is Opened, then add Set Focus, choose Stage and Turn On. Choose Run Immediately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in de Opdrachten-app Automatisering, tik op +, kies App, kies PraiseLineup en Is geopend, voeg dan Zet Focus toe, kies Stage en Zet aan. Kies Voer direct uit."
+          }
+        }
+      }
+    },
+    "Open Shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Opdrachten"
+          }
+        }
+      }
+    },
+    "To undo it, delete the automation in Shortcuts. Turning Stage off in Control Center ends it for now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijder de automatisering in Opdrachten om het ongedaan te maken. Stage uitzetten in het Bedieningspaneel beëindigt het voor nu."
+          }
+        }
+      }
+    },
+    "While this Focus is on, PraiseLineup can open in stage mode and hide new-post badges.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zolang deze Focus aan staat kan PraiseLineup in podiummodus openen en nieuwe-berichtbadges verbergen."
+          }
+        }
+      }
+    },
+    "In the Stage Focus, under Focus Filters, tap Add Filter, choose PraiseLineup, and switch Open stage mode and Hide feed badges on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik in de Stage-Focus onder Focusfilters op Voeg filter toe, kies PraiseLineup en zet Open podiummodus en Verberg badges van de feed aan."
           }
         }
       }

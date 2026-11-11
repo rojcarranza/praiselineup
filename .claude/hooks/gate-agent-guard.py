@@ -918,6 +918,12 @@ def refusal(text, cwd, depth=0, fed=()):
     return gate_variables.refusal(text, simple, docs, cwd, lambda variant: refusal(variant, cwd, depth + 1, fed), fed)
 
 
+BACKGROUND_TOOLS = ("Monitor", "ScheduleWakeup", "CronCreate")
+BACKGROUND_REFUSAL = (
+    "Refused by .claude/hooks/gate-agent-guard.py: nothing may keep running after your result in a gate run, so do not start background "
+    "work (run_in_background, Monitor, wake-ups, cron). Run the command in the foreground and wait for it.")
+
+
 def main():
     try:
         event = json.load(sys.stdin)
@@ -925,6 +931,11 @@ def main():
         return 0
     if not in_gate_run(event):
         return 0
+    tool_input = event.get("tool_input") or {}
+    if event.get("tool_name") in BACKGROUND_TOOLS or (event.get("tool_name") == "Bash" and tool_input.get("run_in_background")):
+        # no-mistakes fails a step when claude is still running work 10 s after its result.
+        print(BACKGROUND_REFUSAL, file=sys.stderr)
+        return 2
     if event.get("tool_name") in gate_files.FILE_TOOLS:
         found = gate_files.file_tool_refusal(event)  # a Write/Edit/etc. pointed at a gate hook or config.worktree
         if found:

@@ -31,6 +31,8 @@ struct SongScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var currentID: String
+    @State private var removing: Song?
+    @Environment(\.dismiss) private var dismiss
     @State private var sheet: SongSheet?
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State private var drawing = false
@@ -82,7 +84,7 @@ struct SongScreen: View {
 
     var body: some View {
         if let song = current {
-            content(song)
+            content(song).removeSongDialog($removing, store: store) { dismiss() }
         } else {
             ContentUnavailableView("Song not found", systemImage: "music.note")
         }
@@ -222,6 +224,18 @@ struct SongScreen: View {
                             .background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
                     }
                     .accessibilityLabel("Add to a group").accessibilityIdentifier("song-add-to-group")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+            if edit == nil, store.canRemove(song.id) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
+                    } label: {
+                        PLIcon(name: "ellipsis", size: 17, color: PLColor.textPrimary).frame(width: 34, height: 34)
+                            .background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
+                    }
+                    .accessibilityLabel("More").accessibilityIdentifier("song-more")
                 }
                 .sharedBackgroundVisibility(.hidden)
             }

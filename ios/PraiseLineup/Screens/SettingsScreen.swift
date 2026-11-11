@@ -1,12 +1,13 @@
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-    case root, notifications, gallery, group(GalleryGroup)
+    case root, notifications, stageFocus, gallery, group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
         case .root: SettingsScreen()
         case .notifications: NotificationsScreen()
+        case .stageFocus: StageFocusSetupScreen()
         case .gallery: GalleryScreen()
         case .group(let g): GalleryGroupScreen(group: g)
         }
@@ -117,8 +118,12 @@ struct SettingsScreen: View {
                     }
                     .accessibilityIdentifier("starter-songs")
                 }
-                PLListGroup(header: "Sunday", footer: "Stage Focus comes in a later update.") {
-                    PLListRow(icon: "moon-star", tile: .sky, title: "Stage Focus setup", accessory: .chevron, action: { comingWithSignIn = "Stage Focus" })
+                PLListGroup(header: "Sunday") {
+                    NavigationLink(value: SettingsRoute.stageFocus) {
+                        PLListRow(icon: "moon-star", tile: .sky, title: "Stage Focus setup", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle())
+                    .accessibilityIdentifier("stage-focus-setup")
                     PLListRow(icon: "calendar", tile: .dawn, title: "Add my services to Calendar", subtitle: calendar.problem) {
                         PLSwitch(isOn: Binding(get: { calendar.isOn }, set: { on in
                             if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
