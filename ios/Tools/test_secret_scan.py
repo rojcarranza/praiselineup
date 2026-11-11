@@ -69,7 +69,7 @@ class SecretScanTests(unittest.TestCase):
         self.assertNotIn(secret[:8], result.stdout + result.stderr)
 
     def test_clean_branch_passes(self):
-        self.commit({"a.swift": "let name = \"Play Skillfully\"\n"}, "clean")
+        self.commit({"a.swift": "let name = \"Worship Lineup\"\n"}, "clean")
         result = self.scan()
         self.assertEqual(result.returncode, 0, result.stdout)
 

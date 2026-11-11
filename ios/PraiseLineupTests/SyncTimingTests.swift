@@ -12,7 +12,7 @@ private final class Armed: @unchecked Sendable { nonisolated(unsafe) var value =
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(1)))
 final class SyncTimingTests {
-    private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-timing-\(UUID().uuidString)", isDirectory: true)
+    private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-timing-\(UUID().uuidString)", isDirectory: true)
     private let clock = ManualClock()
     private let church = "E880D9ED-9385-4F35-9923-A58B20F4C554"
     private let me = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6"

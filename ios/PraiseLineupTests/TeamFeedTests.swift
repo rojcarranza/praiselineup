@@ -10,7 +10,7 @@ final class TeamFeedTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_761_739_200) // 29 October 2025, 12:00 UTC
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-team-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-team-\(UUID().uuidString)", isDirectory: true)
     }
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }

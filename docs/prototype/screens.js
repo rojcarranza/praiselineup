@@ -1,4 +1,4 @@
-/* Praise Everywhere wireframe prototype: data, state and the 23 screens + 8 concept pages.
+/* PraiseLineup wireframe prototype: data, state and the 23 screens + 8 concept pages.
    Sample content comes only from PRD 7.5. Everything is fake except key spelling, capo shapes,
    Nashville numbers, tap tempo and the ready counts. Nothing is saved. */
 
@@ -198,7 +198,7 @@ function sheet() {
   } else if (t === 'post') {
     h += `<h6>Post options<button data-a="close">Done</button></h6>${b('toast:Reported to the leaders. They see it in the review queue.', 'Report post', 'pw-btn2" style="display:block;margin-bottom:6px')}${b('toast:Blocked. You no longer see this person.', 'Block this person', 'pw-btn2" style="display:block')}`;
   } else if (t === 'wf') {
-    const st = ['Open Settings, then Focus.', 'Add a Worship Focus and allow Praise Everywhere.', 'Choose the apps that may still notify you.'];
+    const st = ['Open Settings, then Focus.', 'Add a Worship Focus and allow PraiseLineup.', 'Choose the apps that may still notify you.'];
     h += `<h6>Worship Focus · step ${S.wfs + 1} of 3<button data-a="close">Close</button></h6><p style="margin:4px 0 10px">${st[S.wfs]}</p>${ph('Picture of the iOS step', 80)}<div style="margin-top:8px">${b('wf', S.wfs < 2 ? 'Next step' : 'Done', 'pw-btn')}</div>`;
   } else if (t === 'del') {
     h += `<h6>Delete my account?<button data-a="close">Cancel</button></h6><p class="pw-sub" style="margin-bottom:8px">Your notes and ready marks are removed. Your church keeps its songs. This is a sample: nothing is deleted.</p>${b('close', 'Delete my account', 'pw-btn')}`;
@@ -235,7 +235,7 @@ function diagram(c) {
 /* ---------- the 23 screens ---------- */
 const V = {};
 V.welcome = () => `${status()}<div class="pw-main" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px 28px">`
-  + `<div><h5 class="pw-lt" style="font-size:28px;margin-top:28px">Praise Everywhere</h5><p class="pw-sub" style="font-size:14px">Practice this Sunday's lineup, together.</p></div>${ph('Picture of a lineup', 230)}`
+  + `<div><h5 class="pw-lt" style="font-size:28px;margin-top:28px">PraiseLineup</h5><p class="pw-sub" style="font-size:14px">Practice this Sunday's lineup, together.</p></div>${ph('Picture of a lineup', 230)}`
   + `<div>${S.off ? '<p class="pw-sub" style="text-align:center;margin-bottom:8px">No connection. Signing in needs the internet; your songs open without it later.</p>' : ''}${b('signin', '&#63743; Sign in with Apple', `pw-btn${S.off ? ' pw-no' : ''}`)}<p class="pw-sub" style="text-align:center;margin-top:10px;font-size:11px">Got an invite? ${b('go:join', 'Open its link', 'pw-lk')}</p></div></div>`;
 
 V.choose = () => page(`${lead('Welcome, ' + who()[0], 'Your team is one step away.')}<div style="margin-top:24px;display:flex;flex-direction:column;gap:12px">`
@@ -258,7 +258,7 @@ V.invite = () => page(`${nb('go:create', 'Back')}${lead('Invite your team', 'Sha
 
 V.sunday = () => {
   const st = S.sv.sunday || 'normal', ldr = L();
-  let h = status() + (S.notif ? `<button class="pw-notif" data-a="notif"><b>Praise Everywhere · now</b><br>Anna published Sunday's lineup. Tap to practice.</button>` : '') + '<div class="pw-main">';
+  let h = status() + (S.notif ? `<button class="pw-notif" data-a="notif"><b>PraiseLineup · now</b><br>Anna published Sunday's lineup. Tap to practice.</button>` : '') + '<div class="pw-main">';
   if (st === 'nochurch') return h + `${lead('This Sunday', 'No church yet')}${ph('No church yet', 150, 'margin:14px 0')}${b('go:choose', 'Create or join a church', 'pw-btn')}</div>${tabs()}`;
   h += `<p class="pw-sub">Sunday 1 November · 10:00</p>${lead('This Sunday')}<p class="pw-sub">Sunday band · ${ldr ? 'You lead · acoustic guitar' : 'You sing · vocals'}</p>`;
   if (st === 'none') {

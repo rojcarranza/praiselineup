@@ -13,7 +13,7 @@ final class PlusTests: XCTestCase {
     private var models: [PlusModel] = []
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-plus-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-plus-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
         SyncStub.reset()
         let url = try XCTUnwrap(Bundle(for: PlusTests.self).url(forResource: "Plus", withExtension: "storekit"))

@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class JustMeTests: XCTestCase {
     private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pe-justme-\(UUID().uuidString)"))
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-justme-\(UUID().uuidString)"))
     }
 
     private func song(_ n: Int) -> Song {
@@ -40,7 +40,7 @@ final class JustMeTests: XCTestCase {
     }
 
     func testJustMeSongsStayOnTheDeviceAndSurviveStartingAChurch() {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-justme-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-justme-\(UUID().uuidString)")
         let store = ChurchStore(directory: dir)
         store.startJustMe()
         XCTAssertEqual(store.identity?.name, "You", "Just me has an identity with no sign-in")

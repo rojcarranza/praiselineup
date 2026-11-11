@@ -4,7 +4,7 @@ import XCTest
 final class DisplaySettingsTests: XCTestCase {
     // Intent: Settings keeps Appearance, stage appearance, smallest text size and My part on the device.
     func testDisplaySettingsPersistAndClamp() {
-        let suite = UserDefaults(suiteName: "pe-test-\(UUID().uuidString)")!
+        let suite = UserDefaults(suiteName: "pl-test-\(UUID().uuidString)")!
         let first = DisplaySettings(defaults: suite)
         XCTAssertEqual(first.appearance, .automatic)
         XCTAssertEqual(first.stageAppearance, .dark)

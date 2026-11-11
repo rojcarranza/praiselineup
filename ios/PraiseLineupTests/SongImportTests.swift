@@ -35,7 +35,7 @@ final class SongImportTests: XCTestCase {
     }
 
     private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)"))
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)"))
     }
 
     func testEverySongSelectFileInPlaceBecomesACompleteChart() throws {
@@ -156,7 +156,7 @@ final class SongImportTests: XCTestCase {
     }
 
     func testAFileTheAppCannotReadFullyIsNamedAndNotSaved() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let noChords = dir.appendingPathComponent("words-only.cho")
         try "{title: Words only}\n{artist: Someone}\nJust words on a line\n".write(to: noChords, atomically: true, encoding: .utf8)
@@ -169,7 +169,7 @@ final class SongImportTests: XCTestCase {
     }
 
     func testImportedChordProFileKeepsTitleWritersCopyrightAndCCLINumber() throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).cho")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).cho")
         let text = """
         {title: Morning Song}
         {artist: Jane Writer}
@@ -217,7 +217,7 @@ final class SongImportTests: XCTestCase {
     """
 
     private func write(_ name: String, _ text: String) throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(name)
         try text.write(to: url, atomically: true, encoding: .utf8)
@@ -252,11 +252,11 @@ final class SongImportTests: XCTestCase {
         let font = PlatformFontForTests.monospacedSystemFont(ofSize: 12, weight: .regular)
         let body = NSAttributedString(string: Self.amazingGrace, attributes: [.font: font])
         let all = NSRange(location: 0, length: body.length)
-        let rtf = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).rtf")
+        let rtf = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).rtf")
         try body.data(from: all, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]).write(to: rtf)
         try assertAmazingGrace(SongImport.candidate(for: rtf))
         // A small .docx written the way Word does: a deflated zip holding word/document.xml, one paragraph per line.
-        let docx = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).docx")
+        let docx = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).docx")
         try XCTUnwrap(Data(base64Encoded: "UEsDBBQAAAAIADW6Yl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIADW6Yl2on6WZFQEAAFUDAAARAAAAd29yZC9kb2N1bWVudC54bWydk0tPAyEUhf/KDWstbRfWTDrTGB+TaOKqusfhtkwcuIRLi/XXyzSduHFhYHF4ng+Sc1lvvuwARwzck6vFYjYXgK4j3bt9Ld62T9e3Ajgqp9VADmtxQhabZp0qTd3BoouQAY6rVAsTo6+k5M6gVTwjjy7v7ShYFfM07GWioH2gDpkz3w5yOZ/fSKt6J0bkB+nT2PtRwihnesVedflqH5AxHFE0d1Z9ZwC0IW+sZT7XjBrO6v+FeCbj4BVTJFcGeMFTBW2Zd4vWUwWrZZm9zPWeQ0ZYlJlbmFq7mkb3l4Uy4pThfszwCgwl4IQYIRoEpoPTZdxHe3neQ2E2RkVgdUQNClLA2BkY+k8E+1elyalq5e+PaH4AUEsBAhQDFAAAAAgANbpiXea4dGtcAAAAYgAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAA1umJdqJ+lmRUBAABVAwAAEQAAAAAAAAAAAAAAgAGNAAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAA0QEAAAAA")).write(to: docx)
         XCTAssertEqual(SongImport.kind(of: docx), .document)
         try assertAmazingGrace(SongImport.candidate(for: docx))
@@ -273,11 +273,11 @@ final class SongImportTests: XCTestCase {
                 y += 16
             }
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString).pdf")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString).pdf")
         try data.write(to: url)
         try assertAmazingGrace(SongImport.candidate(for: url))
 
-        let blank = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-blank.pdf")
+        let blank = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)-blank.pdf")
         try renderer.pdfData { $0.beginPage() }.write(to: blank)
         let c = SongImport.candidate(for: blank)
         XCTAssertNil(c.song)
@@ -331,14 +331,14 @@ final class SongImportTests: XCTestCase {
             context.beginPage()
             image.draw(in: bounds)
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-picture.pdf")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)-picture.pdf")
         try pdf.write(to: url)
         XCTAssertEqual(PDFDocument(url: url)?.string?.trimmingCharacters(in: .whitespacesAndNewlines), "", "the PDF has no text layer")
         let c = SongImport.candidate(for: url)
         XCTAssertTrue(c.isComplete, c.problems.joined(separator: ", "))
         XCTAssertEqual(c.song?.chart.sections.first?.chords.prefix(3), ["G", "G7", "C"], "the chords sit over their words in the picture")
 
-        let png = FileManager.default.temporaryDirectory.appendingPathComponent("pe-import-\(UUID().uuidString)-photo.png")
+        let png = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)-photo.png")
         try XCTUnwrap(image.pngData()).write(to: png)
         XCTAssertEqual(SongImport.kind(of: png), .picture)
         XCTAssertTrue(SongImport.candidate(for: png).isComplete)

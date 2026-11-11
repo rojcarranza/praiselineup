@@ -18,7 +18,7 @@ final class GroupsTests: XCTestCase {
     private var band: String { #"{"name":"The Wanderers","id":"\#(bandID)","role":"member","country":"","kind":"band"}"# }
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-groups-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-groups-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }

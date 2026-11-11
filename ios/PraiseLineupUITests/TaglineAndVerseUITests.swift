@@ -1,6 +1,6 @@
 import XCTest
 
-/// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome shows "Play skillfully." under the lockup and no Psalm 33:3;
+/// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome shows "Make a joyful noise." under the lockup and no Psalm 33:3;
 /// the full verse is at the foot of a church group's Team feed.
 final class TaglineAndVerseUITests: UITestCase {
     func testWelcomeShowsTheTaglineAndNoPsalm() {
@@ -8,7 +8,7 @@ final class TaglineAndVerseUITests: UITestCase {
         app.launchArguments = ["-plResetStore", "-plRoute", "welcome", "-appearance", "Dark"]
         app.launch()
         XCTAssertTrue(app.staticTexts["welcome-tagline"].waitForExistence(timeout: 8))
-        XCTAssertEqual(app.staticTexts["welcome-tagline"].label, "Play skillfully.")
+        XCTAssertEqual(app.staticTexts["welcome-tagline"].label, "Make a joyful noise.")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Psalm 33:3'")).firstMatch.exists)
     }
 

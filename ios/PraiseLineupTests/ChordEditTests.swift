@@ -10,7 +10,7 @@ import XCTest
 @MainActor
 final class ChordEditTests: XCTestCase {
     private func makeStore() -> (ChurchStore, URL) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-edit-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-edit-\(UUID().uuidString)")
         return (ChurchStore(directory: dir), dir)
     }
 

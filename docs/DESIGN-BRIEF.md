@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **For** | The design team that delivered the design system on 28 October 2026 (then named Praise Everywhere) |
+| **For** | The design team that delivered the design system on 28 October 2026 |
 | **From** | Roj Carranza, owner |
 | **Date** | 2026-11-02 |
 | **Read with** | [PRD.md](PRD.md) sections 6.2, 7 and 9; the wireframe [redesign/wireframe.html](redesign/wireframe.html); your own system in [`design-system/`](../design-system/) |

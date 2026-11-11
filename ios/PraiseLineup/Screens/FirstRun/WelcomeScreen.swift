@@ -56,7 +56,7 @@ struct WelcomeScreen: View {
             Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -10)
                 .accessibilityLabel("PraiseLineup")
             // The design's line under the mark (type-tagline, #C9D6CB); the full verse lives in a church group's Team feed.
-            Text("Play skillfully.").font(PLFont.display(20, italic: true, relativeTo: .title3))
+            Text("Make a joyful noise.").font(PLFont.display(20, italic: true, relativeTo: .title3))
                 .foregroundStyle(Color(red: 0xC9 / 255, green: 0xD6 / 255, blue: 0xCB / 255)).padding(.top, 10)
                 .accessibilityIdentifier("welcome-tagline")
             Text("Your songs, in your key, ready to play.").font(PLFont.display(PLText.displayXL.token.size, relativeTo: .largeTitle)).tracking(-0.9)

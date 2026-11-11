@@ -1,7 +1,6 @@
 import XCTest
 
-/// Intent (task PREB-14, the captain's words: "do the integration for praise-everywhere which is the frontend and
-/// praise-everywhere-backend", on plan PREB-4): the app on two simulators against the test server, end to end. A leader on
+/// Intent (task PREB-14, the captain's words: "do the integration for" the frontend and the backend, on plan PREB-4): the app on two simulators against the test server, end to end. A leader on
 /// one creates a church, builds and publishes a lineup and turns on notifications; a member on the other joins by the
 /// invite link, sees the lineup, marks it ready, posts and turns on notifications; the leader sees the ready mark and the
 /// post and posts an announcement; the member sees the announcement and the push banner. Since PLS-7 a prayer request is a

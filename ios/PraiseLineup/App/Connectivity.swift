@@ -22,7 +22,7 @@ final class Connectivity {
             let down = path.status != .satisfied
             Task { @MainActor in self.pathIsDown = down }
         }
-        monitor.start(queue: DispatchQueue(label: "pe.connectivity"))
+        monitor.start(queue: DispatchQueue(label: "praiselineup.connectivity"))
         self.monitor = monitor
     }
 }

@@ -117,10 +117,10 @@ class GateSimulators(unittest.TestCase):
         cd = "cd %s && " % os.path.join(os.path.dirname(self.run_dir), OTHER_RUN_ID)
         for command in [
             cd + "xcrun simctl terminate %s com.rojcarranza.praiselineup 2>&1 && sleep 2" % TASK_UDID,
-            cd + "sh ios/Tools/with_local_server.sh xcrun simctl install %s /tmp/pe_build/Build/Products/"
+            cd + "sh ios/Tools/with_local_server.sh xcrun simctl install %s /tmp/pl_build/Build/Products/"
                  "Debug-iphonesimulator/PraiseLineup.app 2>&1 | tail -20" % TASK_UDID,
             "xcrun simctl uninstall %s com.rojcarranza.praiselineup 2>&1 && xcrun simctl install %s "
-            "/tmp/pe_build/Build/Products/Debug-iphonesimulator/PraiseLineup.app 2>&1" % (TASK_UDID, TASK_UDID),
+            "/tmp/pl_build/Build/Products/Debug-iphonesimulator/PraiseLineup.app 2>&1" % (TASK_UDID, TASK_UDID),
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)

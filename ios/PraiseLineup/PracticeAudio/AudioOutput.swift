@@ -24,7 +24,7 @@ final class SilentAudioEngine: AVAudioEngine, @unchecked Sendable {
     /// How often the output is pulled: a live output asks for about this much at a time.
     static let interval: TimeInterval = 0.01
 
-    private let queue = DispatchQueue(label: "pe.silent-audio-output", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "praiselineup.silent-audio-output", qos: .userInitiated)
     private var timer: DispatchSourceTimer?
 
     override init() {
