@@ -88,7 +88,7 @@ struct PLTabBar: View {
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background { if on { Capsule().fill(PLColor.accentSoft) } }
                     .overlay(alignment: .topTrailing) {
-                        if t.badge > 0 {
+                        if StageFocusState.shared.badge(t.badge) > 0 {
                             Text("\(t.badge)").font(PLFont.sans(700, 10, relativeTo: .caption)).foregroundStyle(.white)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
                                 .background(PLColor.danger, in: Capsule()).padding(.top, 5).padding(.trailing, 18)
