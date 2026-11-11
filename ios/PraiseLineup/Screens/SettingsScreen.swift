@@ -79,7 +79,7 @@ struct SettingsScreen: View {
                 }
                 if store.account == nil {
                     // A Just me player has no account (PLS-265): signing in brings back their groups and Plus sync; an unknown sign-in makes nothing.
-                    PLListGroup(header: "Sign in", footer: "Signing in brings back your groups and syncs your own songs with Plus. It makes no new account.") {
+                    PLListGroup(header: "Sign in", footer: "Signing in brings back your groups and syncs your own songs. It makes no new account.") {
                         PLListRow(icon: "user", tile: .sky, title: "Not signed in", subtitle: "Sign in with Apple or Google", accessory: .chevron, action: {
                             Task { _ = await signInRequest.signIn(account, authorization, existingOnly: true) }
                         })
@@ -137,7 +137,7 @@ struct SettingsScreen: View {
                 SpotifySettingsGroup()
                 AppleMusicSettingsGroup()
                 if store.isSynced { syncGroup }
-                PLListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
+                if Payments.enabled { PLListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
                     if store.hasPlus {
                         PLListRow(icon: "check", tile: .sky, title: "Plus bought",
                                   subtitle: plus.needsSignIn ? "Sign in to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
@@ -154,7 +154,7 @@ struct SettingsScreen: View {
                         })
                         .accessibilityIdentifier("restore-plus-settings")
                     }
-                }
+                } }
                 PLListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
                     if let id = store.account?.church?.id {
                         PLListRow(look: store.look(of: id), title: "Icon and color", subtitle: "How \(store.churchName) looks to you", accessory: .chevron, action: { changingLook = true })

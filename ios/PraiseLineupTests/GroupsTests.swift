@@ -156,6 +156,8 @@ final class GroupsTests: XCTestCase {
     }
 
     func testAddSongAsksWhereItGoesMineCountsTowardThirtyAGroupsDoesNot() async throws {
+        Payments.enabled = true   // the 30-song limit exists only while payment is on (PLS-320)
+        defer { Payments.enabled = false }
         let (_, store) = try await twoGroups()
         store.mutate { $0.account?.church?.role = .leader; $0.parked?[churchID]?.church.role = .leader }
         XCTAssertEqual(store.groupsToAddTo.map(\.church.name), ["Riverside Church", "The Wanderers"])

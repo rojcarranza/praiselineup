@@ -1,7 +1,7 @@
 import Foundation
 
 /// Just me (PRD 6.2 I, screens 25 and 32): a person who plays alone, with no account. Their own songs stay on this device
-/// and the first 30 are free.
+/// and, while payment is on (`Payments`), the first 30 are free. With payment off there is no limit.
 extension ChurchStore {
     static let freeSongLimit = 30
 
@@ -16,10 +16,10 @@ extension ChurchStore {
     var freeSongsLeft: Int { max(0, Self.freeSongLimit - ownSongCount) }
 
     /// A Just me player on the free tier with all 30 used gets the Plus offer instead of a new song.
-    var canAddOwnSong: Bool { !isJustMe || hasPlus || ownSongCount < Self.freeSongLimit }
+    var canAddOwnSong: Bool { !Payments.enabled || !isJustMe || hasPlus || ownSongCount < Self.freeSongLimit }
 
     /// Songs of this person's own past the free limit need Plus, in a group or not (PRD L: group songs never count).
-    var canAddMine: Bool { hasPlus || ownSongCount < Self.freeSongLimit }
+    var canAddMine: Bool { !Payments.enabled || hasPlus || ownSongCount < Self.freeSongLimit }
 
     /// Just me: this device is the whole app, no sign-in, no network.
     func startJustMe() { mutate { $0.justMe = true } }

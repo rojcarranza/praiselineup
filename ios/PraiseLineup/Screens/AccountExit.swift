@@ -26,7 +26,7 @@ struct AccountExitDialogs: ViewModifier {
                 Button("Sign out and erase this iPhone", role: .destructive) { Task { await account.signOut(.erase) } }
                     .accessibilityIdentifier("sign-out-erase")
             } message: {
-                Text((waiting > 0 ? "\(waiting) changes are not sent yet and are lost if you sign out now. " : "") + "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server. Plus stays on this iPhone.")
+                Text((waiting > 0 ? "\(waiting) changes are not sent yet and are lost if you sign out now. " : "") + "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server.\(Payments.enabled ? " Plus stays on this iPhone." : "")")
             }
             .confirmationDialog("Delete your account?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete and erase this iPhone", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
@@ -36,12 +36,12 @@ struct AccountExitDialogs: ViewModifier {
                 let removed = account.snapshot?.signedInWith == .google
                     ? "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there."
                     : "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app."
-                Text("\(removed) \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Erasing this iPhone also removes \(songs). Plus stays with your Apple Account and can be restored.")
+                Text("\(removed) \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Erasing this iPhone also removes \(songs).\(Payments.enabled ? " Plus stays with your Apple Account and can be restored." : "")")
             }
             .confirmationDialog("Start over?", isPresented: $startingOver, titleVisibility: .visible) {
                 Button("Erase this iPhone and start over", role: .destructive) { store.wipe() }.accessibilityIdentifier("start-over-confirm")
             } message: {
-                Text("This erases \(songs), your setlist and your settings from this iPhone and shows Welcome. Plus comes back by itself if the App Store holds it.")
+                Text("This erases \(songs), your setlist and your settings from this iPhone and shows Welcome.\(Payments.enabled ? " Plus comes back by itself if the App Store holds it." : "")")
             }
             .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK") {}

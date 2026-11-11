@@ -14,7 +14,20 @@ final class JustMeTests: XCTestCase {
         Song(id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
     }
 
+    /// Intent (PLS-320, the captain: "let's remove for payment for the app or purchase option"): PraiseLineup is free for now, so
+    /// with the payment switch off nobody is stopped at 30 songs, in Just me or in a group.
+    func testWithPaymentOffThereIsNoSongLimit() {
+        Payments.enabled = false
+        let store = makeStore()
+        store.startJustMe()
+        for n in 1...31 { XCTAssertTrue(store.add(song(n))) }
+        XCTAssertEqual(store.ownSongCount, 31)
+        XCTAssertTrue(store.canAddOwnSong && store.canAddMine, "no limit, no Plus needed")
+    }
+
     func testTheThirtyFirstOwnSongIsRefusedAndEditingStillSaves() {
+        Payments.enabled = true
+        defer { Payments.enabled = false }
         let store = makeStore()
         store.startJustMe()
         XCTAssertEqual(store.ownSongCount, 0, "the starter songs never count")

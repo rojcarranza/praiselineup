@@ -49,7 +49,9 @@ struct PracticeScreen: View {
     // MARK: Free songs
 
     @ViewBuilder private var freeSongs: some View {
-        if store.hasPlus {
+        if !Payments.enabled {
+            EmptyView()
+        } else if store.hasPlus {
             PLCard {
                 Text("Plus: unlimited songs of your own").plText(.headline).accessibilityIdentifier("free-songs-count")
             }
