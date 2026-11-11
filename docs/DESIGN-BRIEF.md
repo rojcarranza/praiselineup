@@ -133,7 +133,7 @@ PRD section 7.4 lists all 17. The new ones matter most:
 
 Use only public-domain songs and invented people (PRD 7.5). In short:
 
-- Riverside Church's Sunday band, led by Anna Visser.
+- New Life Church's Sunday band, led by Anna Visser.
 - The Wanderers, a band led by Sam Mulder.
 - Ruth Jansen plays drums in both groups.
 - Traditional songs such as Wayfaring Stranger and Scarborough Fair, and hymns such as Amazing Grace.

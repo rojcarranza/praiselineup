@@ -45,7 +45,7 @@ Plain and calm, like a good band leader: clear, warm, never hype. The brand mome
 - **Emoji:** never in UI. Users may type them in posts.
 - **Numbers:** keys with real accidentals (B♭, F♯), "72 BPM", "3/4". Dates day-first: "Sun 1 Nov", "Sunday 1 November".
 - **Spelling:** "practise" (verb), "practice" (noun).
-- **Sample content:** public-domain songs only (Amazing Grace, Wayfaring Stranger, Scarborough Fair, Be Thou My Vision). Invented people: Riverside Church led by Anna Visser; The Wanderers led by Sam Mulder; Ruth Jansen drums in both.
+- **Sample content:** public-domain songs only (Amazing Grace, Wayfaring Stranger, Scarborough Fair, Be Thou My Vision). Invented people: New Life Church led by Anna Visser; The Wanderers led by Sam Mulder; Ruth Jansen drums in both.
 
 ## Lineup as the product word
 
