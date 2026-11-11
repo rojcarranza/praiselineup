@@ -1,6 +1,6 @@
 # PraiseLineup design system
 
-The design team's design system for the PraiseLineup iPhone and iPad app. Everything in [`delivered/`](delivered/) is as the team delivered it, with one mechanical edit: Claude Design still generates the component namespace `JubalDesignSystem_3c8864`, so every use is renamed to `PraiseLineupDesignSystem_3c8864`. This README is the only file added.
+The design team's design system for the PraiseLineup iPhone and iPad app. Everything in [`delivered/`](delivered/) is as the team delivered it. This README is the only file added.
 
 - Live design: [PraiseLineup design system in Claude Design](https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194?via=share), the source of truth. Design and UI changes start on that page; export it and replace `delivered/` as below.
 - Source: `Praise Lineup Design System.zip`, exported 11 November 2026 (293 files; 275 are committed). It replaces the earlier delivery, which stays in this project's git history. The design system has no `window.PE` helpers (now `window.PL`), no old folder or repo paths, and one "formerly named" line, in its README and SKILL.md. The zip's `uploads/` folder (duplicate fonts and pasted reference screenshots, one a stock image of unknown licence) is left out.
