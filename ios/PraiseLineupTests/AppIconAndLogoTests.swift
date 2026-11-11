@@ -14,8 +14,8 @@ final class AppIconAndLogoTests: XCTestCase {
     func testBothLockupsAreTheWidePraiseLineupLockup() throws {
         for name in ["Logo", "LogoReversed"] {
             let image = try XCTUnwrap(UIImage(named: name, in: .main, compatibleWith: nil), name)
-            // The PraiseLineup lockup is 365 x 124; the old Play Skillfully logo was not this shape.
-            XCTAssertEqual(image.size.width / image.size.height, 365.0 / 124.0, accuracy: 0.02, name)
+            // The delivered Praise Lineup lockup is 682 x 124; the old one-word lockups were not this shape.
+            XCTAssertEqual(image.size.width / image.size.height, 682.0 / 124.0, accuracy: 0.02, name)
         }
     }
 
@@ -41,11 +41,10 @@ final class AppIconAndLogoTests: XCTestCase {
 
     /// Intent (captain, PLS-214 piece 2): the logos in the app are the ones the design system delivers, so a new export cannot leave them behind.
     func testAppLogosAreByteIdenticalToTheDeliveredLockups() throws {
-        try XCTSkipIf(true, "PLS-243 puts the delivered Praise Lineup lockups (praise-lineup-lockup.svg) into the app and turns this check back on")
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let delivered = root.appendingPathComponent("design-system/delivered/assets/logos")
         let catalog = root.appendingPathComponent("ios/PraiseLineup/Assets.xcassets")
-        let pairs = [("Logo.imageset/logo.svg", "jubal-lockup.svg"), ("LogoReversed.imageset/logo-reversed.svg", "jubal-lockup-reversed.svg")]
+        let pairs = [("Logo.imageset/logo.svg", "praise-lineup-lockup.svg"), ("LogoReversed.imageset/logo-reversed.svg", "praise-lineup-lockup-reversed.svg")]
         for (app, design) in pairs {
             XCTAssertEqual(try Data(contentsOf: catalog.appendingPathComponent(app)), try Data(contentsOf: delivered.appendingPathComponent(design)), app)
         }
