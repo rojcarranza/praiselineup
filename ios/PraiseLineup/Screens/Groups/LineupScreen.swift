@@ -126,10 +126,12 @@ struct LineupDateRow: View {
                 .background(highlight ? look.color.solid : look.color.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
+                    let tagName = store.tagName(of: date.group.id)
+                    let displayTagName = tagName.isEmpty ? date.group.church.name : tagName
                     let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
                     titleLine {
                         Text(date.title).plText(.headline)
-                        PLGroupTag(look: look, name: store.tagName(of: date.group.id), spoken: date.group.church.name)
+                        PLGroupTag(look: look, name: displayTagName, spoken: date.group.church.name)
                     }
                     Text("\(date.subtitle) · \(service.time)").plText(.subhead, color: PLColor.textSecondary)
                 }
