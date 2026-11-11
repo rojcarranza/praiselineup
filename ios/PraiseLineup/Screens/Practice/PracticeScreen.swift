@@ -106,7 +106,8 @@ struct PracticeScreen: View {
         PLCard(variant: .tint) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Play with others").plText(.headline)
-                Text("Start a church team, or join one with a code. Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
+                Text("Start a band or a church team, or join one with a code. Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
+                PLButton(title: "Start a band", variant: .tinted, full: true) { onGroups(.band) }
                 PLButton(title: "Start a church team", variant: .tinted, full: true) { onGroups(.create) }
                 PLButton(title: "Join with a code", variant: .plain, full: true) { onGroups(.join) }
             }

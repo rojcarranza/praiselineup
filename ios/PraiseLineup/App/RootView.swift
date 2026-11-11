@@ -59,6 +59,7 @@ struct RootView: View {
             StageView(songs: store.stageSongs, places: store.stageSets, start: stageStart) { stage = false; store.stageDateID = nil }
         }
         .environment(\.startStage, startDate)
+        .environment(\.openFirstRun, { groupStep = $0 })
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.

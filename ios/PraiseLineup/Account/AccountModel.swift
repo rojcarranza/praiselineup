@@ -1,6 +1,9 @@
 import Foundation
 import Observation
 
+/// What stays on this iPhone when a person signs out or deletes their account.
+enum LeaveChoice { case keepSongs, erase }
+
 /// Who is signed in and which church they belong to, kept in step with the server. Every change goes to the server first;
 /// what comes back is saved in the church store (`AccountSnapshot`), so the app opens signed in and shows the church offline.
 @Observable
@@ -41,29 +44,38 @@ final class AccountModel {
     // MARK: Sign in
 
     /// Sends Apple's identity token, with the nonce and authorization code the server checks and keeps for deleting the account, and keeps the session it returns.
-    func signIn(identityToken: String, displayName: String?, nonce: String? = nil, authorizationCode: String? = nil) async {
+    func signIn(identityToken: String, displayName: String?, nonce: String? = nil, authorizationCode: String? = nil, existingOnly: Bool = false) async {
         await perform {
-            let body = AppleSignInBody(identityToken: identityToken, displayName: displayName, nonce: nonce, authorizationCode: authorizationCode)
-            let session: SessionDTO = try await self.client.value(.post, "auth/apple", body: body)
+            let body = AppleSignInBody(identityToken: identityToken, displayName: displayName, nonce: nonce, authorizationCode: authorizationCode, createAccount: existingOnly ? false : nil)
+            let session: SessionDTO = try await self.signInRequest("auth/apple", body, existingOnly: existingOnly)
             try await self.start(session, with: .apple)
         }
     }
 
     /// Sends Google's ID token and the nonce it was made with (PLS-172). A Google sign-in is its own account, apart from an Apple one.
-    func signIn(google credential: GoogleSignIn.Credential) async {
+    func signIn(google credential: GoogleSignIn.Credential, existingOnly: Bool = false) async {
         await perform {
-            let body = GoogleSignInBody(identityToken: credential.idToken, nonce: credential.nonce)
-            let session: SessionDTO = try await self.client.value(.post, "auth/google", body: body)
+            let body = GoogleSignInBody(identityToken: credential.idToken, nonce: credential.nonce, createAccount: existingOnly ? false : nil)
+            let session: SessionDTO = try await self.signInRequest("auth/google", body, existingOnly: existingOnly)
             try await self.start(session, with: .google)
         }
     }
 
     /// The test server's sign-in, for tests and local runs; the server refuses it in production. `provider` is the button the
     /// test tapped: the test server knows one kind of account, and this device records the button so Settings can be checked.
-    func signInForTest(id: String, name: String?, provider: SignInProvider = .apple) async {
+    func signInForTest(id: String, name: String?, provider: SignInProvider = .apple, existingOnly: Bool = false) async {
         await perform {
-            let session: SessionDTO = try await self.client.value(.post, "auth/test", body: TestSignInBody(appleUserID: id, displayName: name))
+            let session: SessionDTO = try await self.signInRequest("auth/test", TestSignInBody(appleUserID: id, displayName: name, createAccount: existingOnly ? false : nil), existingOnly: existingOnly)
             try await self.start(session, with: provider)
+        }
+    }
+
+    /// "I already have an account" asks the server to make nothing: a sign-in it does not know answers 404, and the person is told so
+    /// instead of being given an empty account. A server that does not know the request yet signs the person in as before.
+    private func signInRequest(_ path: String, _ body: some Encodable & Sendable, existingOnly: Bool) async throws -> SessionDTO {
+        do { return try await client.value(.post, path, body: body) }
+        catch let error as APIError where existingOnly && error.isNotFound {
+            throw APIError(status: 404, message: "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started.")
         }
     }
 
@@ -113,13 +125,36 @@ final class AccountModel {
     var onSignOut: ((APIClient) -> Void)?
 
     func signOut() {
-        if let old = storage.token {
+        forgetToken()
+        store.clearAccount()
+    }
+
+    /// Stops push for this person and drops the saved sign-in; returns the old session so the server can be told.
+    @discardableResult
+    private func forgetToken() -> String? {
+        let old = storage.token
+        if let old {
             var ending = client
             ending.token = { old }
             onSignOut?(ending)
         }
         storage.token = nil
-        store.clearAccount()
+        return old
+    }
+
+    /// Sign out from a person's own tap: the device forgets the sign-in at once, and the server is told to end that session (offline, it runs out on its own).
+    /// Keeping songs, their own songs, setlist and settings stay and every group's rows leave; erasing, the iPhone goes back to a new install.
+    func signOut(_ leaving: LeaveChoice) async {
+        let old = forgetToken()
+        switch leaving {
+        case .keepSongs: store.dropGroups()
+        case .erase: store.wipe()
+        }
+        if let old {
+            var ending = client
+            ending.token = { old }
+            try? await ending.run(.delete, "me/session")
+        }
     }
 
     // MARK: Church
@@ -341,11 +376,18 @@ final class AccountModel {
         }
     }
 
-    /// Delete my account: the server removes the person and revokes their Apple sign-in, then this device forgets everything.
+    /// Delete my account: the server removes the person and revokes their Apple sign-in, then this device forgets everything,
+    /// or, keeping songs, only the account and every group's rows (the person's own songs stay).
     @discardableResult
-    func deleteAccount() async -> Bool {
+    func deleteAccount(_ leaving: LeaveChoice = .erase) async -> Bool {
         let done = await perform { try await self.client.run(.delete, "me") }
-        if done { storage.token = nil; store.wipe() }
+        if done {
+            storage.token = nil
+            switch leaving {
+            case .keepSongs: store.dropGroups()
+            case .erase: store.wipe()
+            }
+        }
         return done
     }
 

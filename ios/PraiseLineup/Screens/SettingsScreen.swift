@@ -29,14 +29,18 @@ struct SettingsScreen: View {
     @State private var renaming = false
     @State private var changingLook = false
     @State private var removing = false
+    @State private var signingOut = false
     @State private var confirmingDelete = false
-    @State private var problem: String?
+    @State private var startingOver = false
+    @Environment(\.openFirstRun) private var openFirstRun
     @State private var signInRequest = SignInRequest()
 
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
             ? "Handing over makes another member the \(store.words.isBand ? "band's leader" : "church admin") and you a leader. Deleting your account needs a \(store.words.noun) you lead to have another admin first."
-            : "Contact and privacy comes in a later update. Deleting your account removes you from the server."
+            : store.account == nil
+                ? "Contact and privacy comes in a later update. You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome."
+                : "Contact and privacy comes in a later update. Deleting your account removes you from the server."
     }
 
     private var syncGroup: some View {
@@ -71,6 +75,21 @@ struct SettingsScreen: View {
                     PLListRow(look: store.isJustMe ? nil : store.openLook, title: store.me.name,
                               subtitle: store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)")
                         .accessibilityIdentifier("settings-profile")
+                }
+                if store.account == nil {
+                    // A Just me player has no account (PLS-265): signing in brings back their groups and Plus sync; an unknown sign-in makes nothing.
+                    PLListGroup(header: "Sign in", footer: "Signing in brings back your groups and syncs your own songs with Plus. It makes no new account.") {
+                        PLListRow(icon: "user", tile: .sky, title: "Not signed in", subtitle: "Sign in with Apple or Google", accessory: .chevron, action: {
+                            Task { _ = await signInRequest.signIn(account, authorization, existingOnly: true) }
+                        })
+                        .accessibilityIdentifier("settings-sign-in")
+                    }
+                }
+                if store.isJustMe {
+                    PLListGroup(header: "Groups", footer: "A band, a church team or a code. Your own songs stay on this iPhone.") {
+                        PLListRow(icon: "users", tile: .sky, title: "Start or join a group", accessory: .chevron, action: { openFirstRun(.choose) })
+                            .accessibilityIdentifier("start-or-join-group")
+                    }
                 }
                 PLListGroup(header: "My part", footer: "Sets what song screens and stage mode show you. Drums: tempo first, lyrics only. Vocals: lyrics only, bigger text.") {
                     PLSegmentedControl(options: PLPart.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.myPart, compact: true)
@@ -148,11 +167,16 @@ struct SettingsScreen: View {
                     if let signedIn = store.account {
                         // A device signed in before Google sign-in existed could only have used Apple.
                         PLListRow(title: "Sign out", subtitle: (signedIn.signedInWith ?? .apple) == .google ? "Signed in with Google" : "Signed in with Apple",
-                                  action: { account.signOut() })
+                                  action: { signingOut = true })
                             .accessibilityIdentifier("sign-out")
                     }
-                    PLListRow(title: "Delete my account", destructive: true, action: { if store.account == nil { comingWithSignIn = "Deleting your account" } else { confirmingDelete = true } })
-                        .accessibilityIdentifier("delete-account")
+                    if store.account == nil {
+                        PLListRow(title: "Start over", destructive: true, action: { startingOver = true })
+                            .accessibilityIdentifier("start-over")
+                    } else {
+                        PLListRow(title: "Delete my account", destructive: true, action: { confirmingDelete = true })
+                            .accessibilityIdentifier("delete-account")
+                    }
                 }
                 // The component gallery is for the accessibility tests: only a run launched with `-plDesignSystem 1` lists it.
                 if UserDefaults.standard.bool(forKey: "plDesignSystem") {
@@ -177,21 +201,7 @@ struct SettingsScreen: View {
         .plSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
-        .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete my account", role: .destructive) {
-                Task { if !(await account.deleteAccount()) { problem = account.failure } }
-            }
-        } message: {
-            // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
-            if store.account?.signedInWith == .google {
-                Text("This removes you, your posts and your notes from the server, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Your Google account lists PraiseLineup until you remove it there.")
-            } else {
-                Text("This removes you, your posts and your notes from the server, ends your Sign in with Apple link to this app, and clears this device. \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun).")
-            }
-        }
-        .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK") {}
-        } message: { Text(problem ?? "") }
+        .accountExitDialogs(signingOut: $signingOut, deleting: $confirmingDelete, startingOver: $startingOver)
         .alert("Comes later", isPresented: Binding(get: { comingWithSignIn != nil }, set: { if !$0 { comingWithSignIn = nil } }), presenting: comingWithSignIn) { _ in
             Button("OK") {}
         } message: { item in
