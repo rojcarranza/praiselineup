@@ -1,10 +1,10 @@
 # PraiseLineup design system
 
-The design team's design system for the PraiseLineup iPhone and iPad app. Everything in [`delivered/`](delivered/) is as the team delivered it, with two mechanical edits: the component namespace is `PraiseLineupDesignSystem_3c8864`, and the GitHub repository link in `README.md`, `github.md` and `ui_kits/ios/README.md` names `rojcarranza/praiselineup`. This README is the only file added.
+The design team's design system for the PraiseLineup iPhone and iPad app. Everything in [`delivered/`](delivered/) is as the team delivered it, with one mechanical edit: Claude Design still generates the component namespace `JubalDesignSystem_3c8864`, so every use is renamed to `PraiseLineupDesignSystem_3c8864`. This README is the only file added.
 
 - Live design: [PraiseLineup design system in Claude Design](https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194?via=share), the source of truth. Design and UI changes start on that page; export it and replace `delivered/` as below.
-- Source: `Praise Lineup Design System.zip`, exported 10 November 2026 (292 files; 275 are committed). It replaces the earlier delivery of the same day, which stays in this project's git history. The zip's `uploads/` folder (duplicate fonts and pasted reference screenshots, one a stock image of unknown licence) is left out.
-- Zip SHA-256: `bd7df887ac42e6667f93417be347849c8c2379e03e4fdad47aec99e21b4d29bd`
+- Source: `Praise Lineup Design System.zip`, exported 11 November 2026 (293 files; 275 are committed). It replaces the earlier delivery, which stays in this project's git history. The design system has no `window.PE` helpers (now `window.PL`), no old folder or repo paths, and one "formerly named" line, in its README and SKILL.md. The zip's `uploads/` folder (duplicate fonts and pasted reference screenshots, one a stock image of unknown licence) is left out.
+- Zip SHA-256: `af0fce79d1984379b4c16147624e4112e6ea78e75232752d076e2cd861a3544d`
 - Start with the team's own guide, [`delivered/README.md`](delivered/README.md): brand, voice, visual rules, iconography and the UX decisions that differ from the [PRD](../docs/PRD.md).
 
 The delivered files sit one folder down so that this README stays the project's own.
@@ -15,7 +15,7 @@ The delivered files sit one folder down so that this README stays the project's 
 - Display text and the wordmark are Newsreader Medium (static files, bundled with their OFL texts); UI text is Figtree; ChordPro and codes are JetBrains Mono; Newsreader italic is for scripture lines only. The width axis (88%) is not applied: SwiftUI loads the file at its default width.
 - The app icon has light, dark and tinted versions in `AppIcon.appiconset`, built from `delivered/assets/logos/app-icon-square.svg`, `app-icon-dark.svg` and `app-icon-tinted.svg` with no alpha channel. The app displays the Praise Lineup lockup and reversed versions from `delivered/assets/logos/praise-lineup-lockup.svg` and `praise-lineup-lockup-reversed.svg`.
 - Icons are Lucide stand-ins for SF Symbols; the app uses the SF Symbol.
-- The component gallery (Design system) is not in Settings; it shows only when a run is launched with `-peDesignSystem 1`, which the accessibility tests do.
+- The component gallery (Design system) is not in Settings; it shows only when a run is launched with `-plDesignSystem 1`, which the accessibility tests do.
 - The generator skips italic type styles, so `type-tagline` and `type-scripture` have no `JBText` case; the app draws them with `JBFont.display(_, italic: true)`.
 - No keys, tokens, passwords or email addresses are in any text file of the zip.
 

@@ -5,7 +5,7 @@
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 <script src="../../_ds_bundle.js"></script>
 <script src="data.js"></script>
-<script>window.PE_FORCE_DEVICE='iPad'</script>
+<script>window.PL_FORCE_DEVICE='iPad'</script>
 <style>.jb-lockup-dark{display:none}[data-theme="dark"] .jb-lockup-light{display:none}[data-theme="dark"] .jb-lockup-dark{display:block}body{margin:0;min-height:100vh;background:var(--linen-100);display:flex;align-items:center;justify-content:center;gap:40px;padding:32px;font-family:var(--font-sans)}nav.jump{display:flex;flex-direction:column;gap:4px;width:200px}nav.jump .h{display:flex;align-items:center;gap:10px;margin-bottom:14px;font:700 20px/1.1 var(--font-sans);color:var(--green-800)}nav.jump button{text-align:left;border:0;background:none;padding:9px 12px;border-radius:10px;font:500 15px/1 var(--font-sans);color:var(--text-primary);cursor:pointer}nav.jump button[aria-current="true"]{background:var(--surface-card);color:var(--accent);font-weight:600;box-shadow:var(--shadow-xs)}</style>
 </head><body><div id="root" style="display:contents"></div>
 <script type="text/babel" src="ios-frame.jsx"></script>
@@ -32,9 +32,9 @@ function Host(){const [route,setRoute]=React.useState(()=>{try{return JSON.parse
 React.useEffect(()=>{localStorage.setItem('pe-route',JSON.stringify(route))},[route]);
 const [sc,setSc]=React.useState(()=>{try{return JSON.parse(localStorage.getItem('pe-scenario'))||{device:'iPhone',viewAs:'Leader',announce:'On',scheduled:'Yes'}}catch(e){return {device:'iPhone',viewAs:'Leader',announce:'On',scheduled:'Yes'}}});
 React.useEffect(()=>{localStorage.setItem('pe-scenario',JSON.stringify(sc))},[sc]);
-const device=window.PE_FORCE_DEVICE||sc.device||'iPhone';
-const part=sc.part||'Chords';window.PE.part=part;window.PE.leader=sc.viewAs!=='Member';window.PE.setPart=v=>setSc(o=>({...o,part:v}));const mode=sc.mode||'Church';window.PE.modeName=mode;window.PE.setMode=v=>setSc(o=>({...o,mode:v}));
-return <><nav className="jump"><div className="h"><img src="../../assets/logos/praise-lineup-lockup.svg" style={{width:170}}/></div>{device!=='iPad'&&JUMPS.map(([s,l,a])=><button key={l} aria-current={route.screen===s&&(route.arg||null)===(s==='team'?(a||null):route.arg||null)?'true':'false'} onClick={()=>setRoute({screen:s,arg:a})}>{l}</button>)}<div style={{height:1,background:'var(--linen-200)',margin:'14px 0 2px'}}/>{SCEN.filter(([k])=>!(window.PE_FORCE_DEVICE&&k==='device')).map(([k,l,o])=><Seg key={k} label={l} opts={o} val={sc[k]} set={v=>setSc({...sc,[k]:v})}/>)}</nav>
+const device=window.PL_FORCE_DEVICE||sc.device||'iPhone';
+const part=sc.part||'Chords';window.PL.part=part;window.PL.leader=sc.viewAs!=='Member';window.PL.setPart=v=>setSc(o=>({...o,part:v}));const mode=sc.mode||'Church';window.PL.modeName=mode;window.PL.setMode=v=>setSc(o=>({...o,mode:v}));
+return <><nav className="jump"><div className="h"><img src="../../assets/logos/praise-lineup-lockup.svg" style={{width:170}}/></div>{device!=='iPad'&&JUMPS.map(([s,l,a])=><button key={l} aria-current={route.screen===s&&(route.arg||null)===(s==='team'?(a||null):route.arg||null)?'true':'false'} onClick={()=>setRoute({screen:s,arg:a})}>{l}</button>)}<div style={{height:1,background:'var(--linen-200)',margin:'14px 0 2px'}}/>{SCEN.filter(([k])=>!(window.PL_FORCE_DEVICE&&k==='device')).map(([k,l,o])=><Seg key={k} label={l} opts={o} val={sc[k]} set={v=>setSc({...sc,[k]:v})}/>)}</nav>
 {device==='iPad'?<IPadFit><IPadDevice><IPadApp key={sc.viewAs+part+mode} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IPadDevice></IPadFit>:<IOSDevice dark={route.screen==='stage'||route.screen==='welcome'}><PraiseApp key={part+mode} route={route} setRoute={setRoute} viewAs={sc.viewAs} announce={sc.announce==='On'} scheduled={sc.scheduled==='Yes'}/></IOSDevice>}</>}
 ReactDOM.createRoot(document.getElementById('root')).render(<Host/>);
 </script></body></html>

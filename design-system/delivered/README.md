@@ -1,6 +1,6 @@
 # Praise Lineup Design System
 
-Praise Lineup is a native iPhone and iPad app for musicians, and the new name of Play Skillfully: **practise the exact set, in its key and tempo, then play it from an offline stage view.** It works three ways, picked at sign-up:
+Praise Lineup (formerly Play Skillfully) is a native iPhone and iPad app for musicians: **practise the exact set, in its key and tempo, then play it from an offline stage view.** It works three ways, picked at sign-up:
 
 - **Just me**: your own songs and practice set. No account, no team.
 - **Band**: setlists, gigs, rehearsals.
@@ -8,14 +8,13 @@ Praise Lineup is a native iPhone and iPad app for musicians, and the new name of
 
 The line under the mark: **Make a joyful noise.** (Psalm 100:1). The brand itself is built on Psalm 33:3, "Sing to him a new song; play skillfully, and shout for joy.", and the brand is organised around that verse's three verbs (see Three verbs below). The name says what the app does: praise, and the lineup of songs a team brings to it. The mark draws both halves: the lineup as a setlist, and the note that breaks out of it. The faith side stays subtle: no verse on the welcome screen; scripture, devotions and prayer only inside a church group.
 
-Praise Lineup builds on the Play Skillfully Design System (same tokens, same 35 components) and changes four things: the **name**, the **mark** (a setlist and a note: a solid card with four songs cut out as lines, and a note breaking out of its corner, where the list becomes music), the **app icon** and the **display face** (Newsreader Medium replaces Bricolage Grotesque).
 
 ## Sources
 
 - GitHub: https://github.com/rojcarranza/praiselineup (branch `main`). Explore it for anything not drawn here.
-  - `design-system/delivered/`: the Play Skillfully delivery this system is built from (tokens, components, guidelines, iOS UI kit).
+  - `design-system/delivered/`: the design system delivery this system is built from (tokens, components, guidelines, iOS UI kit).
   - `docs/DESIGN-BRIEF.md`, `docs/PRD.md` (sections 6.2, 7, 9: screens 1–34, flows, words per group), `docs/redesign/wireframe.html`, `VISION.md`.
-  - `ios/PraiseEverywhere/DesignSystem/`: the SwiftUI app's tokens (`Tokens/DesignTokens.generated.swift`, generated from the CSS tokens by `ios/Tools/generate_tokens.py`), fonts and components.
+  - `ios/PraiseLineup/DesignSystem/`: the SwiftUI app's tokens (`Tokens/DesignTokens.generated.swift`, generated from the CSS tokens by `ios/Tools/generate_tokens.py`), fonts and components.
 - Uploaded files: the brand book, `tokens.json` and `design-system.json` (now at the project root), 76 icons (now in `assets/icons/`) and the font files (now in `fonts/`).
 
 ## Products
@@ -103,7 +102,7 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## Components
 
-The 35 components carried over from Play Skillfully:
+The 35 components:
 
 - **core:** Icon, Button, IconButton, Badge, Card, Avatar
 - **forms:** Switch, SegmentedControl, TextField, SearchField, Stepper

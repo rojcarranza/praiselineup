@@ -1,8 +1,8 @@
 (() => {
 const { ChordChart, Icon, TempoPanel, SetHeader } = window.PraiseLineupDesignSystem_3c8864;
 function StageScreen({ exit, wide }) {
-  const songs = window.PE.stageSongs();
-  const part = pePart();
+  const songs = window.PL.stageSongs();
+  const part = plPart();
   const drums = part === 'Drums';
   const [i, setI] = React.useState(0);
   const [hold, setHold] = React.useState(0);

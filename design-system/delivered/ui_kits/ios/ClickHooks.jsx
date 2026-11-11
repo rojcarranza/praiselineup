@@ -21,6 +21,6 @@ function useTap(setBpm) {
     }
   };
 }
-const part = () => (window.PE && window.PE.part) || 'Chords';
-Object.assign(window, { useClick, useTap, pePart: part });
+const part = () => (window.PL && window.PL.part) || 'Chords';
+Object.assign(window, { useClick, useTap, plPart: part });
 })();

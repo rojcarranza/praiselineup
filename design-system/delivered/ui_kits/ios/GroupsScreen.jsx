@@ -20,7 +20,7 @@ function BandScreen({ back, onLeft, initial }) {
         </ListGroup>}
         {t === 'Members' && <>
           <ListGroup inset={false} header="4 members" footer="Invite with a link or the code K7Q-4MD.">
-            {window.PE.bandPeople.map(p => <ListRow key={p.name} title={p.name + (p.name === 'Ruth Jansen' ? ' (you)' : '')} subtitle={p.role} accessory={<Avatar name={p.name} size={32} />} />)}
+            {window.PL.bandPeople.map(p => <ListRow key={p.name} title={p.name + (p.name === 'Ruth Jansen' ? ' (you)' : '')} subtitle={p.role} accessory={<Avatar name={p.name} size={32} />} />)}
           </ListGroup>
           <Button variant="plain" full style={{ color: 'var(--danger)' }} onClick={() => setLeave(true)}>Leave The Wanderers</Button>
         </>}
@@ -30,12 +30,12 @@ function BandScreen({ back, onLeft, initial }) {
   );
 }
 function GroupsScreen({ go, open }) {
-  const M = window.PE.mode();
+  const M = window.PL.mode();
   return (
     <div>
       <NavBar safeTop={54} title="Groups" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 16px 120px' }}>
-        {M.groups.map(g => { const G = window.PE.GROUPS[g]; return <ChoiceCard key={g} icon={G.icon} title={G.name} subtitle={G.sub} onClick={() => open(g)} />; })}
+        {M.groups.map(g => { const G = window.PL.GROUPS[g]; return <ChoiceCard key={g} icon={G.icon} title={G.name} subtitle={G.sub} onClick={() => open(g)} />; })}
         {!M.groups.length && <p style={{ margin: '0 4px 4px', font: 'var(--type-callout)', color: 'var(--text-secondary)' }}>You're playing on your own. Start or join a band or church team any time.</p>}
         <PlayWithOthers go={go} />
       </div>

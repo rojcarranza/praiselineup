@@ -2,12 +2,11 @@
 const { TabBar } = window.PraiseLineupDesignSystem_3c8864;
 const tabsFor = M => [{ id: 'sunday', label: M.tab, icon: M.tabIcon }, { id: 'library', label: 'Library', icon: 'library-big' }, { id: 'tools', label: 'Tools', icon: 'audio-lines' }, { id: 'team', label: M.tab4, icon: M.groups.length === 1 ? 'users' : 'users-round', badge: M.groups.length ? 2 : undefined }];
 function usePraiseState(viewAs, scheduled) {
-  const PE = window.PE;
   const leader = viewAs === 'Leader';
   const me = leader ? 'Anna Visser' : 'Daniel Bakker';
   const [ready, setReadyMap] = React.useState({ holy: true, fount: true, river: true, wayfaring: true });
   const [theme, setTheme] = React.useState('Automatic');
-  const [scheduleState, setSchedule] = React.useState(PE.schedule);
+  const [scheduleState, setSchedule] = React.useState(PL.schedule);
   const setReady = (id, v) => setReadyMap(r => ({ ...r, [id]: v }));
   const schedule = scheduleState.map((s, i) => i === 0 && !scheduled ? { ...s, assign: Object.fromEntries(Object.entries(s.assign).map(([r, p]) => [r, p === me ? (r === 'Leader' ? 'Daniel Bakker' : 'Sam Mulder') : p])) } : s);
   const myRoles = Object.entries(schedule[0].assign).filter(([, p]) => p === me).map(([r]) => r);
@@ -16,7 +15,7 @@ function usePraiseState(viewAs, scheduled) {
   return { leader, me, ready, setReady, theme, setTheme, schedule, setSchedule, myRoles, nextMine };
 }
 function HomeFor({ go, st, announce }) {
-  const id = window.PE.mode().id;
+  const id = window.PL.mode().id;
   if (id === 'Just me') return <PracticeScreen go={go} ready={st.ready} />;
   if (id === 'Band') return <NextGigScreen go={go} ready={st.ready} announce={announce} />;
   if (id === 'Band + church') return <LineupScreen go={go} ready={st.ready} />;
@@ -37,9 +36,9 @@ function PraiseApp({ route, setRoute, viewAs = 'Leader', announce = true, schedu
     case 'library': body = <LibraryScreen go={go} />; break;
     case 'tools': body = <ToolsScreen />; break;
     case 'team': {
-      const M = window.PE.mode();
+      const M = window.PL.mode();
       const g = M.groups.length === 1 ? M.groups[0] : (route.arg === 'band' || route.arg === 'church' ? route.arg : null);
-      const left = k => { const rest = M.groups.filter(x => x !== k); window.PE.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me'); setRoute({ screen: 'sunday' }); };
+      const left = k => { const rest = M.groups.filter(x => x !== k); window.PL.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me'); setRoute({ screen: 'sunday' }); };
       const toList = M.groups.length > 1 ? () => setRoute({ screen: 'team' }) : undefined;
       body = g === 'band' ? <BandScreen key="band" back={toList} onLeft={left} />
         : g === 'church' ? <TeamScreen key={'church' + (route.arg || '')} initial={route.arg === 'Schedule' ? 'Schedule' : undefined} schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} back={toList} onLeft={left} />
@@ -51,7 +50,7 @@ function PraiseApp({ route, setRoute, viewAs = 'Leader', announce = true, schedu
   return (
     <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%', background: route.screen === 'song' ? 'var(--surface-card)' : 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', overflow: 'hidden' }}>
       <div style={{ height: '100%', overflow: 'auto' }}>{body}</div>
-      {tab && <TabBar tabs={tabsFor(window.PE.mode())} active={tab} onChange={id => setRoute({ screen: id })} style={{ position: 'absolute', left: 14, right: 14, bottom: 22, zIndex: 20 }} />}
+      {tab && <TabBar tabs={tabsFor(window.PL.mode())} active={tab} onChange={id => setRoute({ screen: id })} style={{ position: 'absolute', left: 14, right: 14, bottom: 22, zIndex: 20 }} />}
     </div>
   );
 }

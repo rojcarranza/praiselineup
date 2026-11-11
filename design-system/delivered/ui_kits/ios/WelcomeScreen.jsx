@@ -11,7 +11,7 @@ function WelcomeScreen({ done, initial }) {
   const [code, setCode] = React.useState('K7Q-4MD');
   const [part, setPart] = React.useState('Drums');
   const [joinState, setJoinState] = React.useState('ok');
-  const finish = m => { window.PE.setMode && window.PE.setMode(m); done(); };
+  const finish = m => { window.PL.setMode && window.PL.setMode(m); done(); };
   if (step === 'choose') return (
     <div style={pageS}>
       <Back to={() => setStep('welcome')} />
