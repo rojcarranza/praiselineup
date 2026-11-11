@@ -3398,7 +3398,6 @@ try { (() => {
     badge: M.groups.length ? 2 : undefined
   }];
   function usePraiseState(viewAs, scheduled) {
-    const PE = window.PL;
     const leader = viewAs === 'Leader';
     const me = leader ? 'Anna Visser' : 'Daniel Bakker';
     const [ready, setReadyMap] = React.useState({
@@ -4566,8 +4565,7 @@ try { (() => {
   function LibraryScreen({
     go
   }) {
-    const PE = window.PL,
-      M = PL.mode();
+    const M = PL.mode();
     const [q, setQ] = React.useState('');
     const [chip, setChip] = React.useState('All');
     const [add, setAdd] = React.useState(false);
@@ -4797,7 +4795,6 @@ try { (() => {
     onSaved,
     wide
   }) {
-    const PE = window.PL;
     const find = id => PL.songs.find(s => s.id === id);
     const [a, setA] = React.useState('grace');
     const [b, setB] = React.useState('well');
@@ -5178,7 +5175,6 @@ try { (() => {
     onClose,
     onSave
   }) {
-    const PE = window.PL;
     const [assign, setAssign] = React.useState(service ? service.assign : {});
     const [open, setOpen] = React.useState(null);
     React.useEffect(() => {
@@ -5265,7 +5261,6 @@ try { (() => {
     me,
     leader
   }) {
-    const PE = window.PL;
     const [editing, setEditing] = React.useState(null);
     const mineCount = schedule.filter(s => Object.values(s.assign).includes(me)).length;
     return /*#__PURE__*/React.createElement("div", {
@@ -5597,7 +5592,6 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     focus,
     onFocus
   }) {
-    const PE = window.PL;
     const part = plPart();
     const [cur, setCur] = React.useState(songId);
     const song = PL.findSong(cur) || PL.songs[4];
@@ -6728,7 +6722,6 @@ try { (() => {
     TempoPanel
   } = window.PraiseLineupDesignSystem_3c8864;
   function Metronome() {
-    const PE = window.PL;
     const [mode, setMode] = React.useState('Lineup');
     const [i, setI] = React.useState(0);
     const [on, setOn] = React.useState(false);
@@ -7830,7 +7823,6 @@ window.PL = function () {
   };
 }();
 (() => {
-  const PE = window.PL;
   const L = t => t;
   PL.bandSongs = [{
     id: 'river',
@@ -7917,7 +7909,7 @@ window.PL = function () {
     const st = PL.stageSet;
     if (!st) return PL.songs;
     if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({
-      ...PE.findSong(id),
+      ...PL.findSong(id),
       setNo: si + 1,
       setIdx: k + 1,
       setLen: set.length
