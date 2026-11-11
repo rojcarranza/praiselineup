@@ -14,6 +14,7 @@ struct LibraryScreen: View {
     @State private var filter = "All"
     @State private var showAdd = false
     @State private var showPlus = false
+    @State private var removing: Song?
     /// Files read so far while an import is being prepared; nil when none is.
     @State private var reading: ImportProgress?
 
@@ -58,6 +59,10 @@ struct LibraryScreen: View {
     }
 
     var body: some View {
+        list.removeSongDialog($removing, store: store)
+    }
+
+    private var list: some View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query, placeholder: "Title, artist or key")
@@ -72,6 +77,11 @@ struct LibraryScreen: View {
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
                             .background(selection == song.id ? PLColor.surfaceTint : .clear)
                             .accessibilityIdentifier("song-\(song.id)")
+                            .contextMenu {
+                                if store.canRemove(song.id) {
+                                    Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
+                                }
+                            }
                     }
                     if songs.isEmpty {
                         Text(query.isEmpty ? "No songs here yet." : "No songs match “\(query)”.").plText(.body, color: PLColor.textSecondary)

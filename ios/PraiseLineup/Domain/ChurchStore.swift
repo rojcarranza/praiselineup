@@ -29,6 +29,8 @@ struct SongPrefs: Codable, Hashable {
 /// the schedule, the leader's lineups and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
 struct ChurchState: Codable {
     var customSongs: [Song] = []
+    /// Own songs deleted on this device, with when: Plus sync sends these so a deleted song does not come back from another device. Optional so a store saved earlier still reads.
+    var deletedOwnSongs: [String: Date]?
     var prefs: [String: SongPrefs] = [:]
     var ready: Set<String> = []
     var teamBpm: [String: Int] = [:]
