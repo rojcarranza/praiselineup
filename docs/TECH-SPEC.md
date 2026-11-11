@@ -17,7 +17,7 @@ Labels: **Fact** comes from a source in section 23. **Inference** is a design ju
 
 ## 1. Overview and principles
 
-A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `jubal-backend`, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
+A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `praiselineup-backend`, a Swift server on Vapor (PRD Q13), which owns the data, the access rules and notifications.
 
 1. **The backend is the security boundary.** The app hides what a role cannot do, but the server's access checks decide.
 2. **ChordPro is the single source of truth.** A song is stored once; every view (key, capo, Nashville, lyrics only, arrangement) is computed on the device.
@@ -85,7 +85,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `ju
 ## 4. Repository layout
 
 ```
-jubal/
+praiselineup/
   App/                          # app target, entry, navigation (tab bar, iPad sidebar)
   Packages/
     Domain/                     # models, roles, rules as pure functions
@@ -332,7 +332,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 ## 20. Project constraints
 
 - Read `docs/PRD.md` and `docs/TECH-SPEC.md` first. They are the source of truth for scope.
-- The backend lives in `jubal-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
+- The backend lives in `praiselineup-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
 - Never change the Worship Lineup repository or its database.
 - Features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`.
 - Keep the session token in the Keychain only.
