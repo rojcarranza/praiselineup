@@ -365,6 +365,7 @@ class ClaudeHook(HookCalls):
         self.assertRefused("xcodebuild test", extra={"run_in_background": True})
         self.assertRefused("echo hi", tool="Monitor")
         self.assertRefused("echo hi", tool="ScheduleWakeup")
+        self.assertRefused("echo hi", tool="CronCreate")
         self.assertAllowed("xcodebuild test")
         self.assertAllowed("xcodebuild test", marker=False, cwd=self.elsewhere, extra={"run_in_background": True})
 
