@@ -1,6 +1,6 @@
 # PraiseLineup privacy policy
 
-The same words are in the app (Settings > Contact and privacy > Privacy policy, `PrivacyPolicyScreen.sections`). Publish this text at a public web address for the App Store listing's privacy policy link.
+The same words are in the app (Settings > Contact and privacy > Privacy policy, `PrivacyPolicyScreen.sections`). Publish this text at a public web address for the App Store listing's privacy policy link. The contact address in this document must match `PLContact.contactAddress` in `ios/PraiseLineup/Screens/ContactPrivacyScreen.swift` and be updated together with it.
 
 ## Just me stays on your phone
 
