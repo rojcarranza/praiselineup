@@ -13,26 +13,21 @@ Some steps depend on work that is planned but not built yet. Each is marked **(p
 
 There is no hosted CI for releases. Changes reach `main` only through the no-mistakes gate (see `CLAUDE.md`); a release is cut from a `main` that has passed it.
 
-## Versions
+## Versions, change log and What's New
 
-- **Version** (`MARKETING_VERSION`, for example `0.2.0`): what people and the App Store see. Set it in the project's build settings for both configurations. Use `major.minor.patch`: raise minor for a release with new things, patch for a fix-only release.
-- **Build number** (`CURRENT_PROJECT_VERSION`): must be higher than every build already uploaded for this app. **Distribute App** from Xcode's Organizer raises it automatically. Do not edit it by hand for an upload.
+[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`bump`, `changelog`, `notes-check`, `tag`). Do not type the version or build number by hand, and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
+
 - The app sends its version to the server as `X-App-Version`. The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message. Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
-- Tag every released commit `v<version>` (for example `v0.2.0`) and push the tag. The tag marks what was archived, so the change log and a rollback can name it.
-- Server versions are tagged in the server repository. Record in the change log which server version a release needs; keep server changes to the database additive (new columns and tables, nothing dropped or renamed in the same release), so the previous server revision still works with the new schema and a rollback stays possible.
-
-## Change log and What's New
-
-- Keep `CHANGELOG.md` at the repository root **(planned: the version and change log task creates it and the first entry)**. One section per released version, newest first, with the date and short plain sentences under *New*, *Fixed* and *Changed*. Write for church musicians, not developers.
-- The App Store **What's New** text is taken from that section, in English and Dutch, written for the same people. Keep it to what a person will notice. Both languages are required for each release that has the Dutch localization on the listing.
-- TestFlight's **What to Test** text for external testers is a shorter, task-style version of the same section.
+- `release.py tag` tags the commit; pushing the tag is a separate step you do after the upload succeeds.
+- Server versions are tagged in the server repository. Note in `CHANGELOG.md` which server version a release needs. Keep server changes to the database additive (new columns and tables, nothing dropped or renamed in the same release), so the previous server revision still works with the new schema and a rollback stays possible.
+- The App Store **What's New** text comes from `docs/release-notes/<version>/en.txt` and `nl.txt`. TestFlight's **What to Test** uses the same text (shortened if you like) for external testers.
 
 ## Before any build goes out
 
 1. `main` is up to date and the working copy is clean.
 2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`); the gate already ran them for each merged change.
 3. Run the two tests `CLAUDE.md` requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
-4. Raise the version if this build starts a new release (see above) and add the change log section.
+4. Run the release steps in [RELEASING.md](RELEASING.md): bump, change log, notes, commit through the gate and merge.
 5. Write the Google client id into the build with `ios/Tools/write_google_config.sh` (it reads Infisical). Secrets stay in Infisical; never commit them.
 6. Confirm which server the build talks to. Until the live server exists every build uses the test server. **(planned)** Release builds use the live server; Debug builds keep the test server. Never upload a build that points at the test server once the church pilot has moved to the live server.
 
@@ -87,6 +82,5 @@ Order for a release that needs both: deploy the server first (it must keep servi
 
 ## After the release
 
-1. Tag the commit and push the tag.
-2. Move the change log entry's date to the release date.
-3. Check the first crash reports and the server's alerts the next day, and again before phased release reaches 50%.
+1. Run `release.py tag` (with `--release` for the App Store build) and push the tag it prints.
+2. Check the first crash reports and the server's alerts the next day, and again before phased release reaches 50%.
