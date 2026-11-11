@@ -15,7 +15,7 @@ The delivered files sit one folder down so that this README stays the project's 
 - Display text and the wordmark are Newsreader Medium (static files, bundled with their OFL texts); UI text is Figtree; ChordPro and codes are JetBrains Mono; Newsreader italic is for scripture lines only. The width axis (88%) is not applied: SwiftUI loads the file at its default width.
 - The app icon has light, dark and tinted versions in `AppIcon.appiconset`, built from `delivered/assets/logos/app-icon-square.svg`, `app-icon-dark.svg` and `app-icon-tinted.svg` with no alpha channel. The app displays the Praise Lineup lockup and reversed versions from `delivered/assets/logos/praise-lineup-lockup.svg` and `praise-lineup-lockup-reversed.svg`.
 - Icons are Lucide stand-ins for SF Symbols; the app uses the SF Symbol.
-- The component gallery (Design system) is not in Settings; it shows only when a run is launched with `-peDesignSystem 1`, which the accessibility tests do.
+- The component gallery (Design system) is not in Settings; it shows only when a run is launched with `-plDesignSystem 1`, which the accessibility tests do.
 - The generator skips italic type styles, so `type-tagline` and `type-scripture` have no `JBText` case; the app draws them with `JBFont.display(_, italic: true)`.
 - No keys, tokens, passwords or email addresses are in any text file of the zip.
 
