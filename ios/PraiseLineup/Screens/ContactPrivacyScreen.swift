@@ -1,0 +1,81 @@
+import SwiftUI
+
+/// Where people write to the app's owner. App Store rules 1.2 and 5.1.1 ask for a published contact and privacy policy; PRD section 8 rule 6 asks for a takedown address.
+enum PLContact {
+    static let contactAddress = "rojjamescarranza@gmail.com"
+    static let takedownAddress = "rojjamescarranza@gmail.com"
+}
+
+/// Settings > Contact and privacy (PRD 7.3 screen 22): the contact address, the song takedown address and the privacy policy.
+struct ContactPrivacyScreen: View {
+    @Environment(\.openURL) private var openURL
+
+    private func mail(_ address: String, subject: String) -> URL? {
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = address
+        parts.queryItems = [URLQueryItem(name: "subject", value: subject)]
+        return parts.url
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 22) {
+                PLListGroup(header: "Contact", footer: "Questions, problems, and reports about a post or a person.") {
+                    PLListRow(icon: "envelope", tile: .sky, title: "Write to us", subtitle: PLContact.contactAddress, accessory: .chevron,
+                              action: { if let url = mail(PLContact.contactAddress, subject: "PraiseLineup") { openURL(url) } })
+                        .accessibilityIdentifier("contact-address")
+                }
+                PLListGroup(header: "Songs", footer: "If a song in PraiseLineup is yours and you did not agree to it being shared, write to this address and we remove it.") {
+                    PLListRow(icon: "envelope", tile: .red, title: "Song takedown", subtitle: PLContact.takedownAddress, accessory: .chevron,
+                              action: { if let url = mail(PLContact.takedownAddress, subject: "PraiseLineup song takedown") { openURL(url) } })
+                        .accessibilityIdentifier("takedown-address")
+                }
+                PLListGroup(header: "Privacy") {
+                    NavigationLink(value: SettingsRoute.privacyPolicy) {
+                        PLListRow(icon: "lock", tile: .dawn, title: "Privacy policy", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle())
+                    .accessibilityIdentifier("privacy-policy")
+                }
+            }
+            .padding(.vertical, PLSpace.s4).padding(.bottom, PLSpace.s9)
+        }
+        .plScreenBackground()
+        .navigationTitle("Contact and privacy")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The privacy policy, kept in the app so it reads offline. `docs/PRIVACY-POLICY.md` carries the same words for the App Store listing.
+struct PrivacyPolicyScreen: View {
+    static let sections: [(title: String, body: String)] = [
+        ("Just me stays on your phone", "If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Nothing is sent to us."),
+        ("What we keep when you sign in", "When you sign in to start or join a team, or to buy Plus, we keep your display name, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices."),
+        ("Where it is kept", "Our server and database are in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider."),
+        ("Who sees it", "Your team sees what you add to the team. A note or drawing is private to you until a leader shares it. We do not sell your data and do not show ads."),
+        ("Analytics", "We count anonymous usage on the server. We never put song titles, post text, names or notes in logs or analytics."),
+        ("Age", "You must be 16 or older to start or join a team."),
+        ("Removing your data", "Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this phone."),
+        ("Safety", "You can report a post, block a member, and a leader can remove posts. Write to the contact address if something is wrong."),
+        ("Contact", "Write to \(PLContact.contactAddress) with any question about your data.")
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: PLSpace.s6) {
+                ForEach(Self.sections, id: \.title) { section in
+                    VStack(alignment: .leading, spacing: PLSpace.s3) {
+                        Text(section.title).plText(.headline)
+                        Text(section.body).plText(.body)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(PLSpace.s6).padding(.bottom, PLSpace.s9)
+        }
+        .plScreenBackground()
+        .navigationTitle("Privacy policy")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
