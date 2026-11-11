@@ -624,15 +624,15 @@ Rules the app enforces:
 5. The same rule holds for a traditional folk song: many well-known versions have newer, copyrighted words or arrangements, so each one's words get a check before it joins the starter library (Inference).
 6. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
 
-**Copyright check of the traditional songs.** The starter library bundles only the traditional songs below whose words passed this check. The check reads the earliest printed words that sources give (sources 36 to 40) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the three passes before public release.
+**Copyright check of the traditional songs.** The starter library bundles only the traditional songs below whose words passed this check. The check reads the earliest printed words that sources give (sources 45 to 49) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the three passes before public release.
 
 | Song (bundled version) | Earliest printed words | Result |
 |---|---|---|
-| Wayfaring Stranger (Em) | 1858, in Bever's *Christian Songster* (source 36) | Passed. Words public domain; the text is the traditional verses. |
-| Scarborough Fair (Am) | 1891, Kidson's *Traditional Tunes* (source 37) | Passed. Words public domain. Sharp's arrangements and the 1966 recording's arrangement are not used; the chords are the owner's own. |
-| Down to the River to Pray (D) | 1867, *Slave Songs of the United States* (source 38) | Passed. Words and tune public domain. |
-| House of the Rising Sun (Am) | Earliest recording 1933, Ashley and Foster (source 39) | Not cleared, removed. The text is traditional, but the best-known arrangement (the 1964 Animals recording) is copyrighted, and the bundled chord pattern could not be shown independent of it. |
-| When the Saints Go Marching In (F) | The 1896 hymn is a different song; the traditional text dates from the early 1900s (source 40) | Not cleared, removed. The earliest printing of the bundled text was not found. |
+| Wayfaring Stranger (Em) | 1858, in Bever's *Christian Songster* (source 45) | Passed. Words public domain; the text is the traditional verses. |
+| Scarborough Fair (Am) | 1891, Kidson's *Traditional Tunes* (source 46) | Passed. Words public domain. Sharp's arrangements and the 1966 recording's arrangement are not used; the chords are the owner's own. |
+| Down to the River to Pray (D) | 1867, *Slave Songs of the United States* (source 47) | Passed. Words and tune public domain. |
+| House of the Rising Sun (Am) | Earliest recording 1933, Ashley and Foster (source 48) | Not cleared, removed. The text is traditional, but the best-known arrangement (the 1964 Animals recording) is copyrighted, and the bundled chord pattern could not be shown independent of it. |
+| When the Saints Go Marching In (F) | The 1896 hymn is a different song; the traditional text dates from the early 1900s (source 49) | Not cleared, removed. The earliest printing of the bundled text was not found. |
 
 A removed song can come back only after its words pass this check again, with the bundled version and its earliest printing named in this table.
 
@@ -940,11 +940,6 @@ Members on Android, which Idea.md does not name, come after v1 (6.4).
 33. Apple Human Interface Guidelines, Accessibility (minimum control size 28 by 28 pt on iOS and iPadOS; text that can enlarge to at least 200%): https://developer.apple.com/design/human-interface-guidelines/accessibility
 34. Google Cloud Free Tier, Cloud Run (2 million requests, 180,000 vCPU-seconds and 360,000 GB-seconds a month; a billing account is required; free outbound data from North America only): https://docs.cloud.google.com/free/docs/free-cloud-features
 35. Neon pricing, Free plan (1 GB per project, 100 compute-hours a month, sleeps after 5 minutes idle, no credit card): https://neon.com/pricing ; Neon regions (Frankfurt): https://neon.com/docs/introduction/regions
-36. Wayfaring Stranger, 1858 in Joseph Bever's Christian Songster, as cited in Steel and Hulan, The Makers of the Sacred Harp (secondary, via Wikipedia): https://en.wikipedia.org/wiki/The_Wayfaring_Stranger_(song)
-37. Scarborough Fair, words printed by Frank Kidson in Traditional Tunes (1891), as cited on Wikipedia (secondary): https://en.wikipedia.org/wiki/Scarborough_Fair_(ballad)
-38. Down in the River to Pray, first published in Slave Songs of the United States (1867), as cited on Wikipedia and Hymnary (secondary): https://en.wikipedia.org/wiki/Down_to_the_River_to_Pray ; https://hymnary.org/hymn/BB2020/644
-39. House of the Rising Sun, earliest recording 6 September 1933 (Ashley and Foster, Vocalion, as "Rising Sun Blues"), and the copyright question for the 1964 Animals arrangement, as summarised on Wikipedia (secondary; the arrangement point was not settled by the source): https://en.wikipedia.org/wiki/The_House_of_the_Rising_Sun
-40. When the Saints Go Marching In: the 1896 hymn "When the Saints Are Marching In" (Purvis, music James Milton Black, Songs of the Soul No. 2) is a different song, per Hymnary; the traditional text developed in the early 1900s, per Wikipedia (secondary): https://hymnary.org/hymn/CYBER/7651 ; https://en.wikipedia.org/wiki/When_The_Saints_Go_Marching_In
 36. Cloud Run locations (`europe-west4`, Netherlands): https://docs.cloud.google.com/run/docs/locations
 37. Vapor, a Swift server framework; JWT guide with Sign in with Apple token checks: https://docs.vapor.codes/security/jwt/
 38. BandHelper pricing, read 2026-11-02: https://www.bandhelper.com/main/pricing.html
@@ -954,3 +949,8 @@ Members on Android, which Idea.md does not name, come after v1 (6.4).
 42. MultiTracks pricing (ChartBuilder, RehearsalMix), read 2026-11-02: https://www.multitracks.com/pricing/
 43. Worship Online pricing, read 2026-11-02: https://worshiponline.com/pricing
 44. US App Store pages for OnSong, Moises, Ultimate Guitar, forScore, iReal Pro, Set List Maker and SongbookPro, read 2026-11-02 (pricing research, PRE-96).
+45. Wayfaring Stranger, 1858 in Joseph Bever's Christian Songster, as cited in Steel and Hulan, The Makers of the Sacred Harp (secondary, via Wikipedia): https://en.wikipedia.org/wiki/The_Wayfaring_Stranger_(song)
+46. Scarborough Fair, words printed by Frank Kidson in Traditional Tunes (1891), as cited on Wikipedia (secondary): https://en.wikipedia.org/wiki/Scarborough_Fair_(ballad)
+47. Down in the River to Pray, first published in Slave Songs of the United States (1867), as cited on Wikipedia and Hymnary (secondary): https://en.wikipedia.org/wiki/Down_to_the_River_to_Pray ; https://hymnary.org/hymn/BB2020/644
+48. House of the Rising Sun, earliest recording 6 September 1933 (Ashley and Foster, Vocalion, as "Rising Sun Blues"), and the copyright question for the 1964 Animals arrangement, as summarised on Wikipedia (secondary; the arrangement point was not settled by the source): https://en.wikipedia.org/wiki/The_House_of_the_Rising_Sun
+49. When the Saints Go Marching In: the 1896 hymn "When the Saints Are Marching In" (Purvis, music James Milton Black, Songs of the Soul No. 2) is a different song, per Hymnary; the traditional text developed in the early 1900s, per Wikipedia (secondary): https://hymnary.org/hymn/CYBER/7651 ; https://en.wikipedia.org/wiki/When_The_Saints_Go_Marching_In
