@@ -29,4 +29,18 @@ final class OriginalKeyTests: XCTestCase {
         let url = Song.originalKeySearch(title: "Holy Forever", writers: "Chris Tomlin")
         XCTAssertTrue(url?.absoluteString.contains("Holy") == true && url?.absoluteString.contains("original") == true)
     }
+
+    func testOriginalKeyTrimsWhitespaceBeforeValidationAndNormalization() {
+        let withLeadingSpace = song("{title: Holy Forever}\n{key: G}\n{original_key:  Eb}\n\n[G]Holy")
+        XCTAssertEqual(withLeadingSpace.originalKey, "E♭")
+
+        let withTrailingSpace = song("{title: Holy Forever}\n{key: G}\n{original_key: F# }\n\n[G]Holy")
+        XCTAssertEqual(withTrailingSpace.originalKey, "F♯")
+
+        let withBothSpaces = song("{title: Holy Forever}\n{key: G}\n{original_key:  Am  }\n\n[G]Holy")
+        XCTAssertEqual(withBothSpaces.originalKey, "Am")
+
+        let invalidAfterTrim = song("{title: Holy Forever}\n{key: G}\n{original_key:  X  }\n\n[G]Holy")
+        XCTAssertNil(invalidAfterTrim.originalKey)
+    }
 }
