@@ -48,7 +48,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Focus | App Intents `SetFocusFilterIntent` | The only Focus hook apps get (source 4) |
 | Session token storage | Keychain | Never in user defaults or files |
 | Android later | Skip (free and open source since January 2026, source 5) | Reuses SwiftUI code on the same backend |
-| CI | Xcode Cloud (Inference) | Included hours with the developer membership |
+| CI | no-mistakes gate on the owner's Mac (`.no-mistakes.yaml`) | Checks and unit tests before push; TestFlight builds from the same Mac |
 
 ---
 
@@ -300,8 +300,8 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 
 ## 17. CI and release
 
-- Xcode Cloud builds and tests every pull request and sends a TestFlight build from `main` (Inference).
-- Each TestFlight build pins the `PraiseAPIClient` release tag it was tested against in `Package.resolved`.
+- Every pull request goes through the no-mistakes gate on the owner's Mac, which runs the checks and unit tests before it pushes the branch. There is no Xcode Cloud; TestFlight builds are archived and uploaded from the same Mac (PLS-311 plan A).
+- The app has a version and a build number that rises with every upload, a `CHANGELOG.md`, What's New text in English and Dutch, and release tags. `docs/RELEASING.md` has the steps; `ios/Tools/release.py` does them.
 - Releases: TestFlight internal (the owner's church), then external TestFlight (interview churches), then the App Store.
 - Feature switches ship code dark, then switch on per church.
 
