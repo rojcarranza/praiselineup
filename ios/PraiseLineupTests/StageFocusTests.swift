@@ -41,4 +41,24 @@ final class StageFocusTests: XCTestCase {
         _ = try await StageFocusFilter().perform()
         XCTAssertFalse(shared.isOn, "iOS runs the filter with its default values when the Focus ends, and that turns the Stage Focus off")
     }
+
+    func testASavedOnOlderThanTwelveHoursReadsAsOff() {
+        let (state, defaults) = makeState()
+        var now = Date()
+        state.turnOn(opensStage: true, hidesBadges: true)
+        let thirteenHoursAgo = now.addingTimeInterval(-13 * 60 * 60)
+        defaults.set(thirteenHoursAgo, forKey: "stageFocusOnTime")
+        let reread = StageFocusState(defaults: defaults, clock: { now })
+        XCTAssertFalse(reread.isOn, "a saved on time older than 12 hours reads as off")
+    }
+
+    func testARecentSavedOnReadsAsOn() {
+        let (state, defaults) = makeState()
+        let now = Date()
+        state.turnOn(opensStage: true, hidesBadges: true)
+        let elevenHoursAgo = now.addingTimeInterval(-11 * 60 * 60)
+        defaults.set(elevenHoursAgo, forKey: "stageFocusOnTime")
+        let reread = StageFocusState(defaults: defaults, clock: { now })
+        XCTAssertTrue(reread.isOn, "a recent on time reads as on")
+    }
 }

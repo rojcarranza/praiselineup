@@ -10,7 +10,10 @@ final class StageFocusState {
     static let shared = StageFocusState()
 
     private let defaults: UserDefaults
+    private let clock: () -> Date
     private static let key = "stageFocus"
+    private static let onTimeKey = "stageFocusOnTime"
+    private static let staleThreshold: TimeInterval = 12 * 60 * 60
 
     /// True while the person's Stage Focus is on.
     private(set) var isOn: Bool
@@ -19,10 +22,22 @@ final class StageFocusState {
     /// What the person chose on the filter: hide the feed's new-post badges.
     private(set) var hidesBadges: Bool
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, clock: @escaping () -> Date = Date.init) {
         self.defaults = defaults
+        self.clock = clock
         let saved = defaults.dictionary(forKey: Self.key)
-        isOn = saved?["on"] as? Bool ?? false
+        var shouldBeOn = saved?["on"] as? Bool ?? false
+        if shouldBeOn {
+            if let onTime = defaults.object(forKey: Self.onTimeKey) as? Date {
+                let age = clock().timeIntervalSince(onTime)
+                if age > Self.staleThreshold {
+                    shouldBeOn = false
+                }
+            } else {
+                shouldBeOn = false
+            }
+        }
+        isOn = shouldBeOn
         opensStage = saved?["opensStage"] as? Bool ?? true
         hidesBadges = saved?["hidesBadges"] as? Bool ?? true
     }
@@ -37,6 +52,7 @@ final class StageFocusState {
         isOn = true
         self.opensStage = opensStage
         self.hidesBadges = hidesBadges
+        defaults.set(clock(), forKey: Self.onTimeKey)
         save()
         return opensStage && !wasOn
     }
@@ -44,6 +60,7 @@ final class StageFocusState {
     func turnOff() {
         guard isOn else { return }
         isOn = false
+        defaults.removeObject(forKey: Self.onTimeKey)
         save()
     }
 
