@@ -11,7 +11,7 @@ extension ChurchStore {
     var hasPlus: Bool { state.plus == true }
 
     /// Songs this person added for themselves; starter songs and group songs never count.
-    var ownSongCount: Int { state.customSongs.filter { $0.own == true }.count }
+    var ownSongCount: Int { state.customSongs.filter { $0.own == true && $0.archived != true }.count }
 
     var freeSongsLeft: Int { max(0, Self.freeSongLimit - ownSongCount) }
 
@@ -34,20 +34,71 @@ extension ChurchStore {
 
     /// The own songs the server should hold. A song saved before sync existed has no time and loses to any real edit.
     func ownSongsForSync() -> [OwnSongDTO] {
-        state.customSongs.filter { $0.own == true }.compactMap { song in
+        let kept = state.customSongs.filter { $0.own == true }.compactMap { song -> OwnSongDTO? in
             guard let body = try? JSONEncoder().encode(song) else { return nil }
             return OwnSongDTO(id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false)
         }
+        let gone = (state.deletedOwnSongs ?? [:]).map { OwnSongDTO(id: $0.key, body: "{}", updatedAt: $0.value, deleted: true) }
+        return kept + gone.sorted { $0.id < $1.id }
     }
+
+    // MARK: Deleting a song
+
+    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
+    func canRemove(_ id: String) -> Bool {
+        guard let song = state.customSongs.first(where: { $0.id == id }), !song.starter else { return false }
+        return song.own == true || isLeader
+    }
+
+    /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
+    func isUsed(_ id: String) -> Bool { state.isUsed(id) }
+
+    /// Deletes a song, or archives it when a setlist uses it: archived, it leaves every list but still plays there.
+    /// An own song frees its slot under the 30 free songs, and with Plus the deletion syncs to the other devices.
+    /// A group song goes to the server through the outbox. Answers whether the song was archived rather than deleted.
+    @discardableResult
+    func removeSong(_ id: String) -> Bool? {
+        guard canRemove(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return nil }
+        let own = state.customSongs[i].own == true
+        let used = isUsed(id)
+        mutate { state in
+            if used || !own {
+                // A group song stays on this device, hidden, until the server has answered: a 409 turns the delete into an archive.
+                state.customSongs[i].archived = true
+                if own { state.customSongs[i].changedAt = Self.now() }
+            } else {
+                state.customSongs.remove(at: i)
+                state.prefs[id] = nil
+                if own { state.deletedOwnSongs = (state.deletedOwnSongs ?? [:]).merging([id: Self.now()]) { _, new in new } }
+            }
+        }
+        if !own {
+            mutate { state in state.sync?.outbox.removeAll { $0 == .song(id) || $0 == .prefs(id) || $0 == .ink(id) } }
+            if ChurchState.isServerID(id) { enqueue(used ? .song(id) : .removeSong(id)) }
+        }
+        return used
+    }
+
+    /// The server has the group song's removal: it leaves this device for good.
+    func finishRemovingSong(_ id: String) {
+        mutate { state in
+            state.customSongs.removeAll { $0.id == id }
+            state.sync?.songVersions[id] = nil
+        }
+    }
+
+    private static func now() -> Date { Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
 
     /// Takes the server's songs that are newer than ours, or that this device has never seen. Plus has no limit, so none is refused.
     func mergeOwnSongs(_ remote: [OwnSongDTO]) {
         mutate { state in
             for item in remote {
                 let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
-                let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
+                let deletedHere = state.deletedOwnSongs?[item.id]
+                let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
                 if item.deleted { if let local { state.customSongs.remove(at: local) }; continue }
+                state.deletedOwnSongs?[item.id] = nil
                 guard var song = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
                 song.own = true
                 song.changedAt = item.updatedAt

@@ -163,6 +163,7 @@ final class SyncEngine {
             guard let uid = store.userID(of: name) else { return }
             try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
         case .ink(let id): try await sendInk(id)
+        case .removeSong(let id): try await sendRemoveSong(id)
         }
     }
 
@@ -213,6 +214,24 @@ final class SyncEngine {
             }
             let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) }, body: body, shared: shared))
             store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+        }
+    }
+
+    /// Deletes a group song on the server. A song a date's lineup uses answers 409: it is archived instead, so it leaves the library and keeps playing there.
+    private func sendRemoveSong(_ id: String) async throws {
+        guard ChurchState.isServerID(id) else { store.finishRemovingSong(id); return }
+        do {
+            try await api.run(.delete, "\(churchPath)/songs/\(id)")
+            store.finishRemovingSong(id)
+        } catch let error as APIError where error.status == 404 {
+            store.finishRemovingSong(id)
+        } catch let error as APIError where error.isConflict {
+            guard var song = store.song(id), let version = store.state.sync?.songVersions[id] else { store.finishRemovingSong(id); return }
+            song.archived = true
+            do {
+                let dto: SongDTO = try await api.value(.put, "\(churchPath)/songs/\(id)", body: store.state.songBody(song, baseVersion: version))
+                store.applySaved(dto, replacing: id)
+            } catch let again as APIError where again.isConflict { store.finishRemovingSong(id) }
         }
     }
 

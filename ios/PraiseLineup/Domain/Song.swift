@@ -27,6 +27,8 @@ struct Song: Identifiable, Hashable, Codable {
     var own: Bool?
     /// When a Just me player last saved this own song, to the second; Plus sync keeps the newest copy across devices.
     var changedAt: Date?
+    /// Taken out of the library but still used by a setlist or lineup, which keeps playing it. Hidden from lists; never counts toward the 30 free songs.
+    var archived: Bool?
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }

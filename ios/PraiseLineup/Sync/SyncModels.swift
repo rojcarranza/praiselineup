@@ -17,6 +17,8 @@ struct SongBody: Encodable {
     var stageNote: String?
     var feel: String?
     var countIn: Bool?
+    /// Set when a song a lineup uses is taken out of the library: the server hides it and the lineup keeps playing it.
+    var archived: Bool?
     var baseVersion: Int?
     /// A new song's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.songClientIDs`).
     var clientID: String?
@@ -286,6 +288,8 @@ enum OutboxOp: Codable, Hashable {
     case block(String)
     /// The drawings on a song, sent as song notes, one a layer (PLS-110).
     case ink(String)
+    /// A group song a leader deleted: sent as a delete; a song a lineup on another device still uses is archived instead.
+    case removeSong(String)
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").

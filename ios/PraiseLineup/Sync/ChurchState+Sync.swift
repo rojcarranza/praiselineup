@@ -78,7 +78,7 @@ extension ChurchState {
     }
 
     /// What lists offer: the library without the starter songs while the Starter songs switch is off.
-    var listedSongs: [Song] { showStarterSongs == true ? library : library.filter { !$0.starter } }
+    var listedSongs: [Song] { (showStarterSongs == true ? library : library.filter { !$0.starter }).filter { $0.archived != true } }
 
     func song(_ id: String) -> Song? { library.first { $0.id == id } }
 
@@ -94,7 +94,7 @@ extension ChurchState {
         return SongBody(title: song.title, artist: song.artist, writers: meta["lyricist"] ?? meta["artist"] ?? meta["composer"] ?? song.artist,
                         copyright: copyright, ccliSongNumber: ccli, source: publicDomain ? "public_domain" : "church_licensed",
                         chordpro: song.chordPro, key: song.key, tempo: song.bpm, timeSignature: song.time, stageNote: song.stageNote ?? "",
-                        feel: song.feel ?? "", countIn: song.countInBars > 0, baseVersion: baseVersion)
+                        feel: song.feel ?? "", countIn: song.countInBars > 0, archived: song.archived == true ? true : nil, baseVersion: baseVersion)
     }
 
     func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
@@ -107,9 +107,15 @@ extension ChurchState {
                     subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0)
     }
 
+    /// Whether a date's lineup or the Just me setlist plays this song.
+    func isUsed(_ id: String) -> Bool {
+        (lineups ?? [:]).values.contains { $0.contains(id) } || (setlist?.songIDs.contains(id) ?? false)
+    }
+
     mutating func upsertSong(_ dto: SongDTO) {
         let id = dto.id.uuidString
-        let song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
+        var song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
+        if dto.archived { song.archived = true }
         if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song } else { customSongs.append(song) }
         sync?.songVersions[id] = dto.version
     }
@@ -316,9 +322,9 @@ extension ChurchState {
     /// Merges one `/changes` answer. Anything this device still has queued wins over the server's copy of the same thing.
     mutating func applyChanges(_ c: ChangesDTO) {
         applyPeople(c.people ?? [])
-        for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) {
+        for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) && !hasPending(.removeSong(dto.id.uuidString)) {
             let id = dto.id.uuidString
-            if dto.deletedAt != nil || dto.archived {
+            if dto.deletedAt != nil || (dto.archived && !isUsed(id)) {
                 customSongs.removeAll { $0.id == id }
                 sync?.songVersions[id] = nil
             } else {

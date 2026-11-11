@@ -1,0 +1,120 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-277 / PRD 6.1 B): "A leader can delete a group song, and anyone can delete their own song, from Library or the song page; a song a
+/// setlist uses is archived instead (hidden from Library, still playing in that setlist); deleting an own song frees a slot under the 30 free
+/// songs and syncs through Plus."
+@MainActor
+final class RemoveSongTests: SyncTestCase {
+    private var unusedChanges: String {
+        #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(songJSON)]}"#
+    }
+    private var songPath: String { "churches/\(church)/songs/\(song)" }
+    private func calls(_ key: String) -> Int { SyncStub.log.filter { $0.key == key }.count }
+
+    func testALeaderDeletesAGroupSongNobodyUses() async {
+        let (store, _, engine) = await signedIn(changes: unusedChanges)
+        await engine.syncNow()
+        XCTAssertNotNil(store.song(song))
+        SyncStub.routes["DELETE \(songPath)"] = { _ in (204, "") }
+        XCTAssertEqual(store.removeSong(song), false, "deleted, not archived")
+        XCTAssertFalse(store.songs.contains { $0.id == song }, "gone from the Library at once")
+        XCTAssertEqual(store.outbox, [.removeSong(song)])
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.unusedChanges.replacingOccurrences(of: #""archived":false"#, with: #""archived":true,"deletedAt":"2026-10-30T11:00:00Z""#)) }
+        await engine.syncNow()
+        XCTAssertEqual(calls("DELETE \(songPath)"), 1)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.song(song), "a later pull does not bring it back")
+    }
+
+    func testAGroupSongASetlistUsesIsArchivedNotDeleted() async {
+        let (store, _, engine) = await signedIn()   // the published Sunday plays this song
+        await engine.syncNow()
+        nonisolated(unsafe) var put: [String: Any] = [:]
+        SyncStub.routes["PUT \(songPath)"] = { body in
+            put = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            return (200, self.songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#).replacingOccurrences(of: #""version":1"#, with: #""version":2"#))
+        }
+        XCTAssertEqual(store.removeSong(song), true)
+        XCTAssertFalse(store.songs.contains { $0.id == song }, "hidden from the Library")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song })
+        XCTAssertNotNil(store.song(song), "the setlist still finds it")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changesJSON().replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)) }
+        await engine.syncNow()
+        XCTAssertEqual(put["archived"] as? Bool, true)
+        XCTAssertEqual(calls("DELETE \(songPath)"), 0)
+        XCTAssertNotNil(store.song(song), "the server's archived copy does not drop it from the setlist")
+        XCTAssertFalse(store.songs.contains { $0.id == song })
+    }
+
+    func testTheServerRefusingTheDeleteBecauseADateUsesItArchivesTheSong() async {
+        let (store, _, engine) = await signedIn(changes: unusedChanges)
+        await engine.syncNow()
+        SyncStub.routes["DELETE \(songPath)"] = { _ in (409, #"{"error":true,"reason":"In a lineup"}"#) }
+        nonisolated(unsafe) var put: [String: Any] = [:]
+        SyncStub.routes["PUT \(songPath)"] = { body in
+            put = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            return (200, self.songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#))
+        }
+        store.removeSong(song)
+        await engine.syncNow()
+        XCTAssertEqual(put["archived"] as? Bool, true)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.lastRefusal)
+    }
+
+    func testAMemberCannotDeleteAGroupSong() async {
+        let (store, _, engine) = await signedIn(role: "member", changes: unusedChanges)
+        await engine.syncNow()
+        XCTAssertFalse(store.canRemove(song))
+        XCTAssertNil(store.removeSong(song))
+        XCTAssertNotNil(store.song(song))
+    }
+
+    // MARK: Own songs
+
+    private func own(_ n: Int) -> Song {
+        Song(id: "mine-\(n)", title: "Song \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
+    }
+    private func makeStore() -> ChurchStore {
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-remove-\(UUID().uuidString)"))
+    }
+
+    func testDeletingAnOwnSongFreesASlotAtThirtyOfThirty() {
+        let store = makeStore()
+        store.startJustMe()
+        for n in 1...30 { store.add(own(n)) }
+        XCTAssertFalse(store.add(own(31)))
+        XCTAssertEqual(store.removeSong("mine-5"), false)
+        XCTAssertEqual(store.ownSongCount, 29)
+        XCTAssertTrue(store.add(own(31)), "the freed slot takes a new song")
+    }
+
+    func testAnOwnSongInTheSetlistIsArchivedKeepsPlayingAndFreesItsSlot() {
+        let store = makeStore()
+        store.startJustMe()
+        for n in 1...30 { store.add(own(n)) }
+        store.saveSetlist(PersonalSetlist(name: "Set", songIDs: ["mine-1", "mine-2"]))
+        XCTAssertEqual(store.removeSong("mine-1"), true)
+        XCTAssertEqual(store.setlistSongs.map(\.id), ["mine-1", "mine-2"], "the setlist still plays it")
+        XCTAssertFalse(store.songs.contains { $0.id == "mine-1" }, "hidden from the Library")
+        XCTAssertEqual(store.ownSongCount, 29)
+    }
+
+    func testAnOwnSongDeletedHereIsDeletedOnTheOtherDeviceAndDoesNotComeBack() {
+        let store = makeStore()
+        store.startJustMe(); store.grantPlus()
+        store.add(own(1)); store.add(own(2))
+        let before = store.ownSongsForSync().first { $0.id == "mine-1" }!
+        store.removeSong("mine-1")
+        let sent = store.ownSongsForSync()
+        XCTAssertEqual(sent.first { $0.id == "mine-1" }?.deleted, true, "the deletion goes to the server")
+        XCTAssertEqual(sent.first { $0.id == "mine-2" }?.deleted, false)
+        // The server still holds the older copy of the song: it must not return.
+        store.mergeOwnSongs([before])
+        XCTAssertNil(store.song("mine-1"))
+        // The other device deletes a song that this one still has.
+        store.mergeOwnSongs([OwnSongDTO(id: "mine-2", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
+        XCTAssertNil(store.song("mine-2"))
+    }
+}
