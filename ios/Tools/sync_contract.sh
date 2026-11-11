@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copies the answers the server's tests saved (backend Tests/AppTests/Contract/*.json) into the app's unit tests, which decode them
-# (ContractAnswersTests). Run it after the backend records new answers (PL_RECORD_CONTRACT=1 swift test --filter SavedAnswersTests).
+# (ContractAnswersTests). Run it after the backend records new answers (RECORD_CONTRACT=1 swift test --filter SavedAnswersTests).
 #   sync_contract.sh [--check] [<backend checkout>]
 # --check changes nothing and exits 1 when the app's copy differs from the backend's. The checkout defaults to $PL_BACKEND, then to
 # a praiselineup-backend folder next to this repository.
