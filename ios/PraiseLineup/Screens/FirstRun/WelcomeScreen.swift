@@ -53,7 +53,23 @@ struct WelcomeScreen: View {
         }
     }
 
+    /// The page scrolls where its words do not fit the screen, as at the largest text sizes on an iPhone, so every word stays whole
+    /// (issue #256); where they fit, the column is the screen's height and the buttons sit at its foot.
     private var welcome: some View {
+        GeometryReader { screen in
+            ScrollView {
+                welcomeColumn
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 28).padding(.top, 72).padding(.bottom, PLSpace.s8)
+                    .frame(maxWidth: .infinity, minHeight: screen.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(PLColor.palette("green-950"))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var welcomeColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
             // The songbook mark starts about 3pt inside the lockup's box, so -3 lines its left edge up with the text below.
             Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -3)
@@ -69,19 +85,21 @@ struct WelcomeScreen: View {
             Spacer(minLength: PLSpace.s8)
             VStack(spacing: 10) {
                 Button { chosen = .choose } label: {
-                    Text("Get started").font(PLFont.sans(700, 17, relativeTo: .body))
-                        .foregroundStyle(PLColor.palette(WelcomeGetStartedStyle.text)).frame(maxWidth: .infinity, minHeight: 56)
+                    // A label that needs a second line centres it, here clear of the capsule's round ends.
+                    Text("Get started").font(PLFont.sans(700, 17, relativeTo: .body)).multilineTextAlignment(.center)
+                        .foregroundStyle(PLColor.palette(WelcomeGetStartedStyle.text))
+                        .padding(.horizontal, PLSpace.s5).padding(.vertical, PLSpace.s2).frame(maxWidth: .infinity, minHeight: 56)
                         .background(PLColor.palette(WelcomeGetStartedStyle.fill), in: Capsule()).contentShape(Capsule())
                 }
                 .buttonStyle(PLPressStyle(dims: false))
                 Button { chosen = .join } label: {
-                    Text("I have an invite code").font(PLFont.sans(600, 16, relativeTo: .callout)).foregroundStyle(PLColor.palette("sprout-300"))
+                    Text("I have an invite code").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(PLColor.palette("sprout-300"))
                         .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle())
                 // A returning person (a new phone, a reinstall) signs in here and their groups come back; nothing is created.
                 Button { signIn() } label: {
-                    Text("I already have an account").font(PLFont.sans(600, 16, relativeTo: .callout)).foregroundStyle(PLColor.palette("sprout-300"))
+                    Text("I already have an account").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(PLColor.palette("sprout-300"))
                         .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle())
@@ -92,11 +110,6 @@ struct WelcomeScreen: View {
                 }
             }
         }
-        .frame(maxWidth: 560)
-        .padding(.horizontal, 28).padding(.top, 72).padding(.bottom, PLSpace.s8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(PLColor.palette("green-950"))
-        .environment(\.colorScheme, .dark)
     }
 }
 

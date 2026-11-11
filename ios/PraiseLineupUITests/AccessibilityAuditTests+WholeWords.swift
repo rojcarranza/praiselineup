@@ -274,6 +274,27 @@ extension AccessibilityAuditTests {
         }
     }
 
+    /// Issue #256: "At the largest accessibility text size, Welcome shows its headline, description and all three buttons with every word whole,
+    /// scrolling if needed." Before, the page did not scroll and cut them to fit the screen: "Your son…", "…stage view that works wit…",
+    /// "I have an invite…" and "I already have…". Each holds every word whatever the screen shows, so the test reads pictures of them,
+    /// each scrolled into view first, and the last button has to be within reach of a tap there. "Wi-Fi" is left out, since a line may end at its hyphen,
+    /// and so is the word after a button's "I", which recognition can read as one word with it ("Ialready" on the iPad).
+    func testWelcomeShowsEveryWordWhole() throws {
+        continueAfterFailure = true
+        let app = launch(route: "welcome", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let headline = app.staticTexts["Your songs, in your key, ready to play."]
+        XCTAssertTrue(headline.waitForExistence(timeout: 10), "Welcome did not open")
+        try assertShowsWhole(["Your", "songs", "your", "key", "ready", "play"], in: headline, of: app)
+        let description = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Charts, a click'")).firstMatch
+        try assertShowsWhole(["Charts", "click", "stage", "view", "works", "without", "your", "band", "church", "team"], in: description, of: app)
+        try assertShowsWhole(["Get", "started"], in: app.buttons["Get started"], of: app)
+        try assertShowsWhole(["invite", "code"], in: app.buttons["I have an invite code"], of: app)
+        let signIn = app.buttons["welcome-sign-in"]
+        try assertShowsWhole(["have", "account"], in: signIn, of: app)
+        XCTAssertTrue(signIn.isHittable, "I already have an account is out of reach")
+    }
+
     /// PLS-172: at the largest text size the sign-in sheet opens at full height and its words and both its buttons show whole, where the
     /// audit's text-clipped check, which the sheet skips, reads them as cut. Each holds every word whatever the screen shows, so the test
     /// reads pictures of them. The words and Sign in with Apple show as the sheet opens; Sign in with Google is a scroll below. "sign-in"
