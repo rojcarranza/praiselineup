@@ -18,6 +18,7 @@ final class JustMeTests: XCTestCase {
     /// with the payment switch off nobody is stopped at 30 songs, in Just me or in a group.
     func testWithPaymentOffThereIsNoSongLimit() {
         Payments.enabled = false
+        defer { Payments.enabled = false }
         let store = makeStore()
         store.startJustMe()
         for n in 1...31 { XCTAssertTrue(store.add(song(n))) }
