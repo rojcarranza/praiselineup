@@ -13,7 +13,6 @@ function SongPick({ title, value, onChange, exclude }) {
   );
 }
 function MergeScreen({ back, onSaved, wide }) {
-  const PE = window.PL;
   const find = id => PL.songs.find(s => s.id === id);
   const [a, setA] = React.useState('grace');
   const [b, setB] = React.useState('well');

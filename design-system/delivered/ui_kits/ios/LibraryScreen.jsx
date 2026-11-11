@@ -2,7 +2,7 @@
 const { NavBar, IconButton, SearchField, ListGroup, SongRow, ListRow, Sheet, Badge, GroupChips, GroupTag, FreeSongsMeter, Icon } = window.PraiseLineupDesignSystem_3c8864;
 const KIND = { mine: 'Mine', band: 'The Wanderers', church: 'Riverside', starter: 'Starter' };
 function LibraryScreen({ go }) {
-  const PE = window.PL, M = PL.mode();
+  const M = PL.mode();
   const [q, setQ] = React.useState('');
   const [chip, setChip] = React.useState('All');
   const [add, setAdd] = React.useState(false);

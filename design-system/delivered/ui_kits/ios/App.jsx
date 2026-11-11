@@ -2,7 +2,6 @@
 const { TabBar } = window.PraiseLineupDesignSystem_3c8864;
 const tabsFor = M => [{ id: 'sunday', label: M.tab, icon: M.tabIcon }, { id: 'library', label: 'Library', icon: 'library-big' }, { id: 'tools', label: 'Tools', icon: 'audio-lines' }, { id: 'team', label: M.tab4, icon: M.groups.length === 1 ? 'users' : 'users-round', badge: M.groups.length ? 2 : undefined }];
 function usePraiseState(viewAs, scheduled) {
-  const PE = window.PL;
   const leader = viewAs === 'Leader';
   const me = leader ? 'Anna Visser' : 'Daniel Bakker';
   const [ready, setReadyMap] = React.useState({ holy: true, fount: true, river: true, wayfaring: true });

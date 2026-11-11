@@ -88,7 +88,6 @@ window.PL = (function () {
 })();
 
 (() => {
-  const PE = window.PL;
   const L = (t) => t;
   PL.bandSongs = [
     { id: 'river', title: 'Down to the River to Pray', artist: 'Traditional', key: 'D', time: '4/4', bpm: 80, group: 'band', feel: 'Gospel shuffle, brushes', stageNote: 'A cappella first verse, band in on the chorus.',
@@ -105,7 +104,7 @@ window.PL = (function () {
   PL.findSong = id => PL.songs.find(s => s.id === id) || PL.bandSongs.find(s => s.id === id) || (PL.custom || []).find(s => s.id === id);
   PL.gig = { title: 'De Kroeg', place: 'De Kroeg, Utrecht', eyebrow: 'Friday 6 November · 20:30', ann: 'Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes.', sets: [['river', 'rising', 'wayfaring'], ['saints', 'scarborough']] };
   PL.openMic = ['wayfaring', 'scarborough', 'fount', 'grace', 'rising'];
-  PL.stageSongs = () => { const st = PL.stageSet; if (!st) return PL.songs; if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({ ...PE.findSong(id), setNo: si + 1, setIdx: k + 1, setLen: set.length }))); return st.ids.map(PL.findSong); };
+  PL.stageSongs = () => { const st = PL.stageSet; if (!st) return PL.songs; if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({ ...PL.findSong(id), setNo: si + 1, setIdx: k + 1, setLen: set.length }))); return st.ids.map(PL.findSong); };
   PL.lineup = [
     { weekday: 'Sun', day: '8', title: 'This Sunday', kind: 'Service', sub: 'Riverside Church · drums · 3 of 5 ready', group: 'church' },
     { weekday: 'Tue', day: '10', title: 'Rehearsal', kind: 'Rehearsal', sub: 'Studio 3 · you: drums', group: 'band', groupName: 'The Wanderers' },

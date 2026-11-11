@@ -10,7 +10,6 @@ function DockButton({ label, value, icon, active, onClick }) {
   );
 }
 function SongScreen({ songId, back, ready, setReady, wide, focus, onFocus }) {
-  const PE = window.PL;
   const part = plPart();
   const [cur, setCur] = React.useState(songId);
   const song = PL.findSong(cur) || PL.songs[4];

@@ -13,7 +13,6 @@ function RoleRow({ role, person, me, onClick, last }) {
   );
 }
 function EditSheet({ service, onClose, onSave }) {
-  const PE = window.PL;
   const [assign, setAssign] = React.useState(service ? service.assign : {});
   const [open, setOpen] = React.useState(null);
   React.useEffect(() => { if (service) { setAssign(service.assign); setOpen(null); } }, [service && service.id]);
@@ -41,7 +40,6 @@ function EditSheet({ service, onClose, onSave }) {
   );
 }
 function ScheduleView({ schedule, setSchedule, me, leader }) {
-  const PE = window.PL;
   const [editing, setEditing] = React.useState(null);
   const mineCount = schedule.filter(s => Object.values(s.assign).includes(me)).length;
   return (

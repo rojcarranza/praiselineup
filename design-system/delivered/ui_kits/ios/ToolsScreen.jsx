@@ -1,7 +1,6 @@
 (() => {
 const { NavBar, SegmentedControl, Card, BeatLights, Stepper, Button, IconButton, Icon, TempoPanel } = window.PraiseLineupDesignSystem_3c8864;
 function Metronome() {
-  const PE = window.PL;
   const [mode, setMode] = React.useState('Lineup');
   const [i, setI] = React.useState(0);
   const [on, setOn] = React.useState(false);
