@@ -252,7 +252,7 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 
 ## 12. Feed moderation in the app
 
-- A word filter before posting.
+- A word filter before posting (`Domain/WordFilter.swift`, PLS-277): the New post sheet holds back a post or announcement with a filtered word (English and Dutch, whole words, look-alike symbols and stretched letters included) and shows a plain message that names no word. The server refusing one that slips past the app is a backend task.
 - Report and block from each post's menu.
 - The leader's review queue in Members and teams.
 - A contact address in Settings and on the App Store page (rule 1.2, source 6).

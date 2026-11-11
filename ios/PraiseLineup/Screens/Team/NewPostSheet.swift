@@ -7,6 +7,7 @@ struct NewPostSheet: View {
     let onDone: () -> Void
     @State private var kind: PostKind = .post
     @State private var text = ""
+    @State private var held = false
     @State private var keyboardTop: CGFloat?
     @FocusState private var focused: Bool
 
@@ -24,9 +25,10 @@ struct NewPostSheet: View {
         PLSheetContent(title: store.words.isBand ? "New note" : "New post", onClose: onDone, footerInTitleRow: postInTitleRow) {
             VStack(alignment: .leading, spacing: postInTitleRow ? PLSpace.s4 : PLSpace.s5) {
                 if kinds.count > 1 { PLSegmentedControl(options: kinds.map { PLOption(value: $0, label: store.words.title(of: $0)) }, selection: $kind) }
-                PLTextField(placeholder: store.words.postPrompt, text: $text, multiline: true, rows: rows)
+                PLTextField(placeholder: store.words.postPrompt, text: $text, error: held ? WordFilter.message : nil, multiline: true, rows: rows)
                     .focused($focused)
                     .accessibilityIdentifier("post-text")
+                    .onChange(of: text) { held = false }
             }
         } footer: {
             if postInTitleRow {
@@ -45,6 +47,8 @@ struct NewPostSheet: View {
 
     private func postButton(_ title: String, size: PLButtonSize, full: Bool = false) -> some View {
         PLButton(title: title, size: size, full: full) {
+            // PRD 6.1 G: a post with a filtered word is held back with a plain message, never sent.
+            guard !WordFilter.isFiltered(text) else { held = true; return }
             store.post(kind, body: text.trimmingCharacters(in: .whitespacesAndNewlines))
             onDone()
         }
