@@ -40,7 +40,17 @@ struct PLOption<Value: Hashable>: Identifiable {
     let label: String
     /// A group's icon, drawn in its colour before the label (Library's group chips, PLS-89).
     var look: GroupLook?
+    /// What VoiceOver reads when the label is a short form: a church's full name.
+    var spoken: String?
     var id: Value { value }
+}
+
+/// Reads a full name aloud when the button shows its short form; otherwise the button keeps its own words.
+private struct SpokenLabel: ViewModifier {
+    let spoken: String?
+    func body(content: Content) -> some View {
+        if let spoken { content.accessibilityLabel(Text(verbatim: spoken)) } else { content }
+    }
 }
 
 struct PLSegmentedControl<Value: Hashable>: View {
@@ -62,10 +72,29 @@ struct PLSegmentedControl<Value: Hashable>: View {
         }
     }
 
+    /// Options at the width their words need, the row scrolling sideways when they do not all fit.
+    var scrolls = false
+
     var body: some View {
+        if scrolls {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) { buttons(fixed: true) }.padding(2)
+            }
+            .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        } else {
+            equalRow
+        }
+    }
+
+    private var equalRow: some View {
         // The design sets one line of equal widths: at the default text size a long option ("Announcement" in a third of an
         // iPhone) shrinks a little instead of breaking. Larger text sizes give each option the room its label needs.
-        PLFitRow(alwaysEqual: typeSize <= .large) {
+        PLFitRow(alwaysEqual: typeSize <= .large) { buttons(fixed: false) }
+        .padding(2)
+        .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    @ViewBuilder private func buttons(fixed: Bool) -> some View {
             ForEach(options) { o in
                 let on = o.value == selection
                 Button { selection = o.value } label: {
@@ -83,10 +112,9 @@ struct PLSegmentedControl<Value: Hashable>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
+                .modifier(SpokenLabel(spoken: o.spoken))
+                .fixedSize(horizontal: fixed, vertical: false)
             }
-        }
-        .padding(2)
-        .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

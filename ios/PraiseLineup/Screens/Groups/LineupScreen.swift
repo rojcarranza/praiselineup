@@ -129,7 +129,7 @@ struct LineupDateRow: View {
                     let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
                     titleLine {
                         Text(date.title).plText(.headline)
-                        PLGroupTag(look: look, name: date.group.church.name)
+                        PLGroupTag(look: look, name: store.tagName(of: date.group.id), spoken: date.group.church.name)
                     }
                     Text("\(date.subtitle) · \(service.time)").plText(.subhead, color: PLColor.textSecondary)
                 }

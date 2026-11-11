@@ -49,7 +49,7 @@ final class JustMeTests: XCTestCase {
         XCTAssertEqual(ChurchStore(directory: dir).ownSongCount, 1, "the song survives a relaunch")
 
         let user = UserDTO(id: UUID(), displayName: "Daniel Bakker", ageConfirmed16: true)
-        let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin)
+        let church = ChurchDTO(id: UUID(), name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .churchAdmin)
         store.setAccount(AccountSnapshot(user: user, church: church))
         XCTAssertFalse(store.isJustMe, "a church replaces Just me")
         XCTAssertNotNil(store.song("mine-1"), "the player keeps their song")

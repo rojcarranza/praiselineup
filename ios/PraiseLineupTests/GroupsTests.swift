@@ -4,7 +4,7 @@ import XCTest
 /// Intent (PLS-12, PRD L "Several groups, one Lineup, joining and leaving"): one person in any number of groups; the app keeps each
 /// group's songs, dates and feed apart; Lineup lists every group's dates soonest first; Add song asks where the song goes; leaving
 /// keeps your own songs and takes the group's songs, dates and feed off the device. The server is replaced by canned answers in the shape
-/// of the real one (a person already in Riverside Church joins The Wanderers with a code, PRD journey 12).
+/// of the real one (a person already in New Life Church joins The Wanderers with a code, PRD journey 12).
 @MainActor
 final class GroupsTests: XCTestCase {
     private var dir: URL!
@@ -14,7 +14,7 @@ final class GroupsTests: XCTestCase {
     private let churchTeam = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let bandTeam = "7E0481C8-C4FA-45E4-A5F3-32083E14130E"
     private var user: String { #"{"ageConfirmed16":true,"displayName":"Ruth Jansen","id":"\#(userID)"}"# }
-    private var church: String { #"{"name":"Riverside Church","id":"\#(churchID)","role":"member","country":"NL","kind":"church"}"# }
+    private var church: String { #"{"name":"New Life Church","id":"\#(churchID)","role":"member","country":"NL","kind":"church"}"# }
     private var band: String { #"{"name":"The Wanderers","id":"\#(bandID)","role":"member","country":"","kind":"band"}"# }
 
     override func setUp() async throws {
@@ -36,7 +36,7 @@ final class GroupsTests: XCTestCase {
         StubServer.routes["GET churches/\(id)/teams"] = (200, #"[{"name":"\#(name)","archived":false,"memberIDs":["\#(userID)"],"id":"\#(team)"}]"#)
     }
 
-    /// Ruth is in Riverside Church, signed in; then she joins The Wanderers with a code.
+    /// Ruth is in New Life Church, signed in; then she joins The Wanderers with a code.
     private func twoGroups() async throws -> (AccountModel, ChurchStore) {
         StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
         StubServer.routes["GET churches"] = (200, "[\(church)]")
@@ -45,7 +45,7 @@ final class GroupsTests: XCTestCase {
         let (account, store) = model()
         await account.signInForTest(id: "ruth", name: "Ruth Jansen")
         XCTAssertEqual(store.groups.count, 1)
-        // A song Riverside's leader added, so the two groups' libraries differ.
+        // A song New Life's leader added, so the two groups' libraries differ.
         store.mutate {
             $0.customSongs.append(Song(id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Chisholm", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Great is Thy [G]faithfulness"))
             $0.sync?.songVersions["11111111-1111-1111-1111-111111111111"] = 1
@@ -59,7 +59,7 @@ final class GroupsTests: XCTestCase {
 
     func testJoiningASecondGroupKeepsTheFirstAndTheTabsBecomeLineupAndGroups() async throws {
         let (_, store) = try await twoGroups()
-        XCTAssertEqual(store.groups.map(\.church.name), ["Riverside Church", "The Wanderers"])
+        XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church", "The Wanderers"])
         XCTAssertEqual(store.churchName, "The Wanderers", "the group just joined is the open one")
         XCTAssertEqual(store.kind, .band)
         XCTAssertEqual([AppSection.sunday, .library, .tools, .team].map { $0.title(store) }, ["Lineup", "Library", "Tools", "Groups"])
@@ -69,11 +69,11 @@ final class GroupsTests: XCTestCase {
     func testNothingFromOneGroupShowsInTheOther() async throws {
         let (_, store) = try await twoGroups()
         let songID = "11111111-1111-1111-1111-111111111111"
-        XCTAssertNil(store.state.customSongs.first { $0.id == songID }, "Riverside's song is not in The Wanderers' open songs")
+        XCTAssertNil(store.state.customSongs.first { $0.id == songID }, "New Life's song is not in The Wanderers' open songs")
         XCTAssertEqual(store.post(.post, body: "New intro for Rising Sun").author, "Ruth Jansen")
         XCTAssertEqual(store.feed().count, 1)
         store.open(group: UUID(uuidString: churchID)!)
-        XCTAssertEqual(store.churchName, "Riverside Church")
+        XCTAssertEqual(store.churchName, "New Life Church")
         XCTAssertNotNil(store.state.customSongs.first { $0.id == songID })
         XCTAssertTrue(store.feed().isEmpty, "the band's note is not in the church feed")
         XCTAssertEqual(store.state.sync?.churchID.uuidString, churchID)
@@ -99,7 +99,7 @@ final class GroupsTests: XCTestCase {
 
     /// Intent (bug: GroupsUITests' Lineup test failed on every Friday and Saturday, because the seed put the gig after that week's Sunday;
     /// PRD journey 12: "Lineup shows Friday's gig above Sunday's service"): the two-group state the UI tests and pictures launch with
-    /// (`-plState groups=2`) lists the band's Friday gig first and Riverside's Sunday service second, whatever day it is today.
+    /// (`-plState groups=2`) lists the band's Friday gig first and New Life's Sunday service second, whatever day it is today.
     func testTheTwoGroupSeedListsFridaysGigAboveSundaysServiceOnEveryDayOfTheWeek() {
         let calendar = Calendar.current
         let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))!
@@ -110,7 +110,7 @@ final class GroupsTests: XCTestCase {
                 let store = ChurchStore(directory: dir.appendingPathComponent("\(offset)-\(hour)", isDirectory: true))
                 store.seedTwoGroups(now: now)
                 let dates = store.lineupDates(now: now)
-                XCTAssertEqual(dates.count, 5, "three Wanderers dates and two Riverside Sundays, \(today)")
+                XCTAssertEqual(dates.count, 5, "three Wanderers dates and two New Life Sundays, \(today)")
                 XCTAssertEqual(dates.prefix(2).map(\.date.id), ["gig-1", "sun-1"], "the gig comes before Sunday, \(today)")
                 XCTAssertEqual(dates.prefix(2).map(\.kindTag), ["Band", "Church"], today)
                 XCTAssertEqual(dates.prefix(2).map { calendar.component(.weekday, from: $0.date.date) }, [6, 1], "a Friday, then a Sunday, \(today)")
@@ -124,7 +124,7 @@ final class GroupsTests: XCTestCase {
         StubServer.routes["GET churches/\(churchID)/sundays"] = (200, #"[{"id":"D1D1D1D1-4019-42AF-B2B2-5CA463ED2D9A","teamID":"\#(churchTeam)","serviceAt":"\#(sunday)","title":"","notes":"","scriptNote":"","songs":[],"roles":[{"userID":"\#(userID)","roleName":"Drums"}]}]"#)
         await account.refreshGroups()
         let dates = store.lineupDates()
-        XCTAssertEqual(dates.map(\.group.church.name), ["Riverside Church"])
+        XCTAssertEqual(dates.map(\.group.church.name), ["New Life Church"])
         XCTAssertEqual(dates.first?.date.myPart, "Drums")
     }
 
@@ -137,12 +137,12 @@ final class GroupsTests: XCTestCase {
         StubServer.routes["GET churches"] = (200, "[\(church)]")
         let left = await account.leaveChurch()
         XCTAssertTrue(left, account.failure ?? "")
-        XCTAssertEqual(store.groups.map(\.church.name), ["Riverside Church"])
-        XCTAssertEqual(store.churchName, "Riverside Church", "the other group opens")
+        XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church"])
+        XCTAssertEqual(store.churchName, "New Life Church", "the other group opens")
         XCTAssertFalse(store.hasSeveralGroups)
         XCTAssertEqual([AppSection.sunday, .team].map { $0.title(store) }, ["Sunday", "Team"])
         XCTAssertEqual(store.song("mine-1")?.title, "Wayfaring Stranger")
-        XCTAssertNotNil(store.song("11111111-1111-1111-1111-111111111111"), "Riverside's songs came back")
+        XCTAssertNotNil(store.song("11111111-1111-1111-1111-111111111111"), "New Life's songs came back")
         XCTAssertTrue(store.feed().isEmpty, "the band's feed is gone from this device")
     }
 
@@ -158,10 +158,10 @@ final class GroupsTests: XCTestCase {
     func testAddSongAsksWhereItGoesMineCountsTowardThirtyAGroupsDoesNot() async throws {
         let (_, store) = try await twoGroups()
         store.mutate { $0.account?.church?.role = .leader; $0.parked?[churchID]?.church.role = .leader }
-        XCTAssertEqual(store.groupsToAddTo.map(\.church.name), ["Riverside Church", "The Wanderers"])
+        XCTAssertEqual(store.groupsToAddTo.map(\.church.name), ["New Life Church", "The Wanderers"])
         store.addTarget = .group(UUID(uuidString: churchID)!)
         XCTAssertTrue(store.add(Song(id: "church-song", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")))
-        XCTAssertEqual(store.churchName, "Riverside Church", "the song went to the group picked")
+        XCTAssertEqual(store.churchName, "New Life Church", "the song went to the group picked")
         XCTAssertNil(store.song("church-song")?.own)
         XCTAssertEqual(store.ownSongCount, 0, "a group's song never counts")
         XCTAssertTrue(store.outbox.contains(.song("church-song")), "and it goes to the server")
@@ -192,7 +192,7 @@ final class GroupsTests: XCTestCase {
         XCTAssertNil(store.librarySongs.first { $0.song.id == "wayfaring" }, "Starter songs is off until the person turns it on")
         store.setShowStarterSongs(true)
         let owners = Dictionary(uniqueKeysWithValues: store.librarySongs.map { ($0.song.id, $0.owner) })
-        XCTAssertEqual(owners["11111111-1111-1111-1111-111111111111"], .group("Riverside Church"), "a parked group's songs are listed too")
+        XCTAssertEqual(owners["11111111-1111-1111-1111-111111111111"], .group("New Life Church"), "a parked group's songs are listed too")
         XCTAssertEqual(owners["wayfaring"], .starter)
     }
 
@@ -209,7 +209,7 @@ final class GroupsTests: XCTestCase {
         StubServer.routes["GET churches"] = (200, "[\(church)]")
         StubServer.routes["GET churches/\(churchID)"] = (200, church)
         await account.restore()
-        XCTAssertEqual(store.groups.map(\.church.name), ["Riverside Church"])
-        XCTAssertEqual(store.churchName, "Riverside Church")
+        XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church"])
+        XCTAssertEqual(store.churchName, "New Life Church")
     }
 }

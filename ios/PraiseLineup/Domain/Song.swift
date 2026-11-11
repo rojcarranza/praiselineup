@@ -36,9 +36,9 @@ struct Song: Identifiable, Hashable, Codable {
     var subtitle: String { [artist, time, "\(bpm) BPM"].filter { !$0.isEmpty }.joined(separator: " · ") }
 }
 
-/// Riverside Church's starter songs: the five public-domain hymns charted in the design (PRD 7.5, PRE-9 assumption).
+/// New Life Church's starter songs: the five public-domain hymns charted in the design (PRD 7.5, PRE-9 assumption).
 enum SampleChurch {
-    static let churchName = "Riverside Church"
+    static let churchName = "New Life Church"
     static let ccliLicence = "CCLI Licence 1234567"
 
     static let songs: [Song] = [

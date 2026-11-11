@@ -199,6 +199,8 @@ struct PLSongRow: View {
     var owner: String?
     /// The owning group's look, when the owner is a group: its tag then shows the icon in the group's colour (PLS-89).
     var ownerLook: GroupLook?
+    /// The owner's full name for VoiceOver, when `owner` is its short form.
+    var ownerSpoken: String?
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
@@ -230,7 +232,7 @@ struct PLSongRow: View {
                         if starter { PLBadge(text: "Starter", tone: .starter, compact: true) }
                         if combined { PLBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                         if let owner {
-                            if let ownerLook { PLGroupTag(look: ownerLook, name: owner) } else { PLBadge(text: owner, tone: .neutral, compact: true) }
+                            if let ownerLook { PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken) } else { PLBadge(text: owner, tone: .neutral, compact: true) }
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)

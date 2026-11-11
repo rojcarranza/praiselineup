@@ -117,7 +117,7 @@ final class LineupServerChurchUITests: UITestCase {
         app.buttons["Get started"].tap()
         app.buttons["choice-church"].tap()
         wait(app.staticTexts["Create a church"], 30, "signing in leads to Create a church")
-        for (name, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
+        for (name, text) in [("church-name", "New Life Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[name]
             f.tap()
             if let old = f.value as? String, !old.isEmpty, old != name { f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }

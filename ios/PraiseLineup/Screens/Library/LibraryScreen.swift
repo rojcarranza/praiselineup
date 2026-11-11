@@ -35,7 +35,7 @@ struct LibraryScreen: View {
         return (store.isJustMe ? ["All", "Mine"] : ["All", store.words.libraryChip]) + starter
     }
 
-    private func chipLabel(_ chip: String) -> String { UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }?.church.name } ?? chip }
+    private func chipLabel(_ chip: String) -> String { UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
 
     private var rows: [LibrarySong] {
         if several {
@@ -66,13 +66,14 @@ struct LibraryScreen: View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query, placeholder: "Title, artist or key")
-                PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil) }, selection: $filter, compact: true)
+                PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }) }, selection: $filter, compact: true, scrolls: true)
                 let songs = rows.map(\.song)
                 PLListGroup(header: String(localized: "\(songs.count) songs"), inset: false) {
                     ForEach(rows) { entry in
                         let song = entry.song
                         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined, owner: several ? entry.owner.tag : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
+                                  starter: song.starter, combined: song.combined, owner: several ? (entry.groupID.map(store.tagName(of:)) ?? entry.owner.tag) : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
+                                  ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil,
                                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
                             .background(selection == song.id ? PLColor.surfaceTint : .clear)

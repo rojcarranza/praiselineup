@@ -3,7 +3,7 @@ import XCTest
 /// Intent (PLS-12, PRD L "Several groups"): "With two or more groups the first tab is Lineup and lists every group's coming dates soonest
 /// first, each tagged with its group's kind; Groups lists your groups and offers Start a band, Create a church team and Join with a code;
 /// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." Ruth Jansen, a drummer
-/// in Riverside Church and The Wanderers, is seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the
+/// in New Life Church and The Wanderers, is seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the
 /// journey also photographs each step, for the pictures that go with the change.
 final class GroupsUITests: UITestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false) -> XCUIApplication {
@@ -37,7 +37,7 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "This week")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 3))
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'"))
-        XCTAssertEqual(rows.count, 5, "three Wanderers dates and two Riverside Sundays")
+        XCTAssertEqual(rows.count, 5, "three Wanderers dates and two New Life Sundays")
         let labels = (0..<rows.count).map { rows.element(boundBy: $0).label }
         XCTAssertTrue(labels[0].contains("Band") && labels[0].contains("The Wanderers"), "the Friday gig is first: \(labels[0])")
         XCTAssertTrue(labels[1].contains("Church"), "Sunday comes after Friday: \(labels[1])")
@@ -101,12 +101,12 @@ final class GroupsUITests: UITestCase {
 
     func testLibraryHasAChipForEachGroupAndAddSongAsksWhereItGoes() {
         let app = launch("library")
-        for chip in ["All", "Mine", "Riverside Church", "The Wanderers", "Starter"] {
+        for chip in ["All", "Mine", "New Life Church", "The Wanderers", "Starter"] {
             XCTAssertTrue(app.buttons[chip].waitForExistence(timeout: 8), "chip \(chip)")
         }
         app.buttons["The Wanderers"].tap()
         XCTAssertTrue(app.staticTexts["House of the Rising Sun"].waitForExistence(timeout: 3), "the band's song shows under its chip")
-        XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "Riverside's song does not")
+        XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "New Life's song does not")
         shoot("library-band")
         app.buttons["All"].tap()
         XCTAssertTrue(app.staticTexts["Great Is Thy Faithfulness"].waitForExistence(timeout: 3))

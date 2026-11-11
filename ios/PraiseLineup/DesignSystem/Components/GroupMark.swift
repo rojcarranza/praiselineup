@@ -48,6 +48,8 @@ struct PLGroupMark: View {
 struct PLGroupTag: View {
     var look: GroupLook
     var name: String
+    /// What VoiceOver reads when `name` is a short form.
+    var spoken: String?
     var compact = true
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
 
@@ -63,7 +65,7 @@ struct PLGroupTag: View {
         .frame(minHeight: minHeight)
         .background(look.color.soft, in: RoundedRectangle(cornerRadius: minHeight / 2 * max(textScale, 1), style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name)
+        .accessibilityLabel(spoken ?? name)
     }
 }
 

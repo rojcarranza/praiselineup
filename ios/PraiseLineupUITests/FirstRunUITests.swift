@@ -75,8 +75,8 @@ final class FirstRunUITests: UITestCase {
         return Session(token: json?["token"] as? String ?? "", userID: user?["id"] as? String ?? "")
     }
 
-    /// A church on the server (Riverside Church unless named) with this person as its admin, its one team and a live invite code.
-    private func makeChurch(for leader: Session, named name: String = "Riverside Church") -> (id: String, teamID: String, code: String) {
+    /// A church on the server (New Life Church unless named) with this person as its admin, its one team and a live invite code.
+    private func makeChurch(for leader: Session, named name: String = "New Life Church") -> (id: String, teamID: String, code: String) {
         _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
         let (_, church) = api("POST", "churches", token: leader.token, body: ["name": name, "country": "Netherlands", "firstTeamName": "Sunday band"])
         let churchID = church?["id"] as? String ?? ""
@@ -107,7 +107,7 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "create-church")
         let create = app.buttons["Sign in and create"]
         XCTAssertFalse(create.isEnabled, "nothing is created before the form is filled in")
-        for (field, text) in [("church-name", "Riverside Church"), ("church-country", "Netherlands")] {
+        for (field, text) in [("church-name", "New Life Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[field]
             f.tap()
             if let old = f.value as? String, !old.isEmpty, old != field { f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
@@ -126,7 +126,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "creating a church lands on This Sunday")
         XCTAssertTrue(app.buttons["Settings, Anna Visser"].exists, "you are the signed-in person")
         app.buttons["Settings, Anna Visser"].tap()
-        XCTAssertTrue(app.staticTexts["Riverside Church · Leader"].waitForExistence(timeout: 3), "the church and role come from the server")
+        XCTAssertTrue(app.staticTexts["New Life Church · Leader"].waitForExistence(timeout: 3), "the church and role come from the server")
         shoot(app, "settings-leader")
         // Delete my account: the sole admin of an empty church may leave, and first run shows again.
         app.buttons["delete-account"].tap()
@@ -245,7 +245,7 @@ final class FirstRunUITests: UITestCase {
         app.chooseSignIn()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
         app.buttons["Settings, Daniel Bakker"].tap()
-        XCTAssertTrue(app.staticTexts["Riverside Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
+        XCTAssertTrue(app.staticTexts["New Life Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
         XCTAssertFalse(app.buttons["hand-over"].exists, "only the church admin hands a church over")
         app.terminate()
 

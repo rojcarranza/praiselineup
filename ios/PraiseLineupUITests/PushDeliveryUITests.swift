@@ -66,7 +66,7 @@ final class PushDeliveryUITests: UITestCase {
         let leader = signIn(leaderID, name: "Anna Visser")
         addTeardownBlock { [self] in api("DELETE", "me", token: leader.token) }
         api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
-        let church = api("POST", "churches", token: leader.token, body: ["name": "Riverside Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1 as? [String: Any]
+        let church = api("POST", "churches", token: leader.token, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1 as? [String: Any]
         let churchID = church?["id"] as? String ?? ""
         let teams = api("GET", "churches/\(churchID)/teams", token: leader.token).1 as? [[String: Any]]
         let teamID = teams?.first?["id"] as? String ?? ""
