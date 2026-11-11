@@ -360,6 +360,15 @@ class ClaudeHook(HookCalls):
     def test_a_run_worktree_folder_counts_as_a_gate_run(self):
         self.assertRefused("git push origin HEAD 2>&1 | head -20", marker=False)
 
+    def test_refuses_background_work_that_would_outlive_the_result(self):
+        # PLS-323: no-mistakes fails a step when claude runs work 10 s after its result.
+        self.assertRefused("xcodebuild test", extra={"run_in_background": True})
+        self.assertRefused("echo hi", tool="Monitor")
+        self.assertRefused("echo hi", tool="ScheduleWakeup")
+        self.assertRefused("echo hi", tool="CronCreate")
+        self.assertAllowed("xcodebuild test")
+        self.assertAllowed("xcodebuild test", marker=False, cwd=self.elsewhere, extra={"run_in_background": True})
+
     def test_allows_everything_outside_a_gate_run(self):
         # A crewmate's own clone: the gate recipe in CLAUDE.md commits there.
         self.assertAllowed('git add README.md && git commit -m "fix: x" && git push no-mistakes HEAD',

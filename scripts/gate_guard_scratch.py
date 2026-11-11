@@ -113,9 +113,9 @@ class HookCalls(Scratch):
         super().setUp()
         self.elsewhere = make_repo(os.path.join(self.scratch, "elsewhere"), self.env)
 
-    def hook(self, command, marker=True, cwd=None, tool="Bash"):
+    def hook(self, command, marker=True, cwd=None, tool="Bash", extra=None):
         cwd = cwd or self.run_dir
-        event = {"tool_name": tool, "tool_input": {"command": command}, "cwd": cwd,
+        event = {"tool_name": tool, "tool_input": {"command": command, **(extra or {})}, "cwd": cwd,
                  "hook_event_name": "PreToolUse"}
         return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
                               text=True, env=clean_env(self.scratch, marker), cwd=cwd)
