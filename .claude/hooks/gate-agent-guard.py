@@ -67,6 +67,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_simulators  # noqa: E402
 import gate_files  # noqa: E402
 import gate_variables  # noqa: E402
+import gate_wrappers  # noqa: E402
 
 REFUSAL = (
     "Refused by .claude/hooks/gate-agent-guard.py: no-mistakes gate agents may not "
@@ -91,31 +92,11 @@ INTERPRETERS = {"python", "node", "ruby", "perl", "osascript", "swift"}
 HTTP_CLIENTS = {"curl", "wget", "http", "https", "xh"}
 # Commands that stop processes.
 STOPPERS = {"kill", "pkill", "killall"}
-# Wrappers whose remaining arguments are another command.
-WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "nice", "caffeinate", "stdbuf", "env",
-            "sudo", "doas", "xargs", "timeout", "gtimeout", "ionice", "taskpolicy", "arch", "chronic",
-            "watch", "parallel", "flock", "unbuffer", "script"}
+# Wrappers whose remaining arguments are another command, shared with gate_variables.py.
+WRAPPERS = gate_wrappers.WRAPPERS
 # The commands this hook reads, gate_files' writers too; a wrapper runs the first of them among its arguments.
 CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS | gate_files.COMMANDS
-# Wrapper options that take no value, as in xargs -0 grep. Any other option of a wrapper is taken
-# to have a value, so a flag missing here can only refuse a harmless command, never let a stop through.
-WRAPPER_FLAGS = {
-    "xargs": {"-0", "-o", "-p", "-r", "-t", "-x", "--null", "--no-run-if-empty", "--verbose", "--interactive", "--open-tty", "--exit"},
-    "sudo": {"-A", "-B", "-b", "-E", "-e", "-H", "-i", "-K", "-k", "-l", "-N", "-n", "-P", "-S", "-s", "-V", "-v"},
-    "env": {"-i", "-0", "-v", "-", "--ignore-environment", "--null"},
-    "timeout": {"-f", "-p", "-v", "--foreground", "--preserve-status", "--verbose"},
-    "time": {"-a", "-l", "-p", "-v"},
-    "caffeinate": {"-d", "-i", "-m", "-s", "-u"},
-    "command": {"-p", "-v", "-V"},
-    "exec": {"-c", "-l"},
-    "flock": {"-s", "-x", "-e", "-u", "-n", "-o", "-F", "--shared", "--exclusive", "--unlock", "--nonblock",
-              "--close", "--no-fork", "--verbose"},
-    "script": {"-a", "-d", "-e", "-k", "-p", "-q", "-r"},
-    "nohup": set(),
-}
-# Arguments a wrapper reads before the command it runs: timeout's duration, flock's lock file, script's
-# output file. A count one too high can only refuse a harmless command; one too low lets a stop through.
-WRAPPER_ARGUMENTS = {"timeout": 1, "gtimeout": 1, "flock": 1, "script": 1}
+WRAPPER_FLAGS, WRAPPER_ARGUMENTS = gate_wrappers.WRAPPER_FLAGS, gate_wrappers.WRAPPER_ARGUMENTS
 # find options that run the command after them, up to the ; or {} + that ends it. find runs each one,
 # as in find . -exec true \; -exec git push origin HEAD \;.
 FIND_RUNS = {"-exec", "-execdir", "-ok", "-okdir"}
@@ -469,35 +450,7 @@ def run_commands(argv):
     return commands
 
 
-def wrapper_runs(argv, i):
-    """True when argv[i] is the command the wrapper argv[0] runs, not a word another command reads.
-
-    Wrappers can run wrappers (sudo timeout -s KILL 5 pkill), so each option is read with the table
-    of the wrapper it belongs to. timeout, flock and script read an argument of their own before the
-    command, and -- ends a wrapper's options.
-    """
-    wrapper, after_option = os.path.basename(argv[0]), False
-    arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
-    for j in range(1, i):
-        word = argv[j]
-        if word.startswith("-"):
-            if wrapper == "command" and word in ("-v", "-V"):
-                return False  # command -v and -V only say what a name is
-            after_option = word != "--" and "=" not in word and word not in WRAPPER_FLAGS.get(wrapper, ())
-        elif os.path.basename(word) in WRAPPERS:
-            # Another wrapper, with options and arguments of its own, even where an option's
-            # value could stand, so a flag missing from WRAPPER_FLAGS never hides it.
-            wrapper, after_option = os.path.basename(word), False
-            arguments = WRAPPER_ARGUMENTS.get(wrapper, 0)
-        elif after_option:
-            after_option = False  # an option's value
-        elif arguments:
-            arguments -= 1  # an argument of the wrapper's own, as in timeout 5s
-        elif "=" in word or word.isdigit() or word == "{}":
-            pass  # a setting, a number or xargs' {}
-        else:
-            return False
-    return True
+wrapper_runs = gate_wrappers.wrapper_runs  # whether a word is the command a wrapper runs
 
 
 def changed_dir(here, args):

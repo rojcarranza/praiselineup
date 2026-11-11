@@ -27,10 +27,12 @@ files stays allowed, and so does one that only reads the hooks. Variables are fo
 that sets them and, through the guard, into a shell -c script it runs, a function body it calls and what a
 variable set from another holds.
 
-A variable can also hold the writer's own name: c=rm; $c -f <hook> and c=rm; eval "$c -f <hook>" wrote a
-hook because the guard read $c, not rm. So _command_name_refusal puts each variable a command runs through
-back to each command name it may hold -- every value an assignment or append gives it, even one a later
-conditional assignment would overwrite (c=rm; [ -z "$X" ] && c=cat still sees rm), a declarer's, a
+A variable can also hold the writer's own name: c=rm; $c -f <hook>, c=rm; eval "$c -f <hook>" and, behind a
+wrapper (env, nice, command, exec, timeout, sudo, xargs), c=rm; env $c -f <hook> wrote a hook because the
+guard read $c, not rm. So _command_name_refusal puts each variable a command runs through -- its first word,
+the command a wrapper runs, whose options gate_wrappers.wrapper_runs reads as gate-agent-guard.py does, or an
+eval's -- back to each command name it may hold -- every value an assignment or append gives it, even one a
+later conditional assignment would overwrite (c=rm; [ -z "$X" ] && c=cat still sees rm), a declarer's, a
 ${name:-default}, or a set, function call or sh -s argument -- and checks the text again, so $c becomes rm
 and the write is seen. A name that resolves only to readers (c=cat) stays allowed; one the text does not set
 (an environment variable, a command's output) is left as before.
@@ -46,6 +48,7 @@ import re
 import shlex
 
 import gate_files
+import gate_wrappers
 
 # Shell keywords that can start a simple command, before the command they run or test. function is followed
 # by the name it defines, which the guard drops with it: function f { rm -f "$1"; } runs rm -f "$1".
@@ -109,9 +112,9 @@ def _command_name_refusal(text, commands, run):
 
     rm -f <hook> is refused, but c=rm; $c -f <hook> and c=rm; eval "$c -f <hook>" slipped through: the guard
     read $c, not rm, so the command was never seen as a writer. Here each variable a command runs through --
-    its first word directly, or the first word of an eval's script -- is put back to the command name it may
-    hold (from an assignment, a declarer, a ${name:-default}, or a set, function call or sh -s argument), and
-    the text is checked again as the guard checks any other, so $c becomes rm and rm -f <hook> is refused. A
+    its first word directly, the command a wrapper runs, or the first word of an eval's script -- is put back
+    to the command name it may hold (from an assignment, a declarer, a ${name:-default}, or a set, function
+    call or sh -s argument), and the text is checked again as the guard checks any other, so $c becomes rm and rm -f <hook> is refused. A
     name that resolves to a reader (c=cat) stays allowed, since the recheck decides; a command name whose
     value the text does not set (an environment variable, a command's output) is left as before.
     """
@@ -131,28 +134,40 @@ def _command_name_refusal(text, commands, run):
 
 def _command_name_vars(commands, depth=0):
     """The variables a command runs through: the first word of a simple command (past leading assignments),
-    and the first word of each command of an eval's script or a shell's -c script, where it is only a
-    variable. eval and a double-quoted sh -c "$c ..." expand $c in the same shell that set it, so c=rm; eval
-    "$c ..." and c=rm; sh -c "$c ..." run rm; a single-quoted sh -c '$c ...' would not, but the quotes are
-    gone by here, and refusing the harmless form too only stops a gate agent writing a hook a stranger way."""
+    the command a wrapper runs (env $c, sudo -u x $c, echo <hook> | xargs $c), and the first word of each
+    command of an eval's script or a shell's -c script, where it is only a variable. eval and a double-quoted
+    sh -c "$c ..." expand $c in the same shell that set it, so c=rm; eval "$c ..." and c=rm; sh -c "$c ..."
+    run rm; a single-quoted sh -c '$c ...' would not, but the quotes are gone by here, and refusing the
+    harmless form too only stops a gate agent writing a hook a stranger way."""
     names = set()
     for argv in commands:
         words = _command_words(argv)
         while words and ASSIGN_OP.match(words[0]):
             words = words[1:]
-        if not words:
-            continue
-        match = VARREF.match(words[0])
-        if match:
-            names.add(match.group(1) or POSITIONAL)
-            continue
-        if depth >= 3:
-            continue
-        name = gate_files.command_name(words[0])
-        script = " ".join(words[1:]) if name == "eval" else _shell_c(words[1:]) if name in gate_files.SHELLS else None
-        if script:
-            names |= _command_name_vars(list(_simple_split(script)), depth + 1)
+        for run in _wrapped(words):
+            match = VARREF.match(run[0])
+            if match:
+                names.add(match.group(1) or POSITIONAL)
+                continue
+            if depth >= 3:
+                continue
+            name = gate_files.command_name(run[0])
+            script = " ".join(run[1:]) if name == "eval" else _shell_c(run[1:]) if name in gate_files.SHELLS else None
+            if script:
+                names |= _command_name_vars(list(_simple_split(script)), depth + 1)
     return names
+
+
+def _wrapped(words):
+    """The command `words` runs, and behind a wrapper (env, nice, command, exec, timeout 5, sudo -u x, xargs)
+    each later command the wrapper may run, as gate_wrappers.wrapper_runs reads its options: c=rm; env $c -f
+    <hook> runs $c. Where an option's value could be the command, it counts too, so a doubt only rechecks."""
+    if not words:
+        return []
+    if os.path.basename(words[0]) not in gate_wrappers.WRAPPERS:
+        return [words]
+    return [words] + [words[i:] for i in range(1, len(words))
+                      if not words[i].startswith("-") and gate_wrappers.wrapper_runs(words, i)]
 
 
 def _shell_c(args):
