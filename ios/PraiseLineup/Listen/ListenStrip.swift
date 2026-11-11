@@ -3,7 +3,11 @@ import SwiftUI
 /// The strip that floats above the dock while a recording plays: track, position, play or pause, Change recording, Open in Spotify.
 struct ListenStrip: View {
     let song: Song
+    /// The key the chart shows now.
+    var chartKey: String
     var onChange: () -> Void
+    /// Moves the chart into the song's original key; the strip offers it and never does it by itself.
+    var onPlayInOriginal: () -> Void
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
     @Environment(\.openURL) private var openURL
@@ -51,6 +55,10 @@ struct ListenStrip: View {
                 HStack {
                     Button("Change recording", action: onChange).accessibilityIdentifier("strip-change")
                     Spacer()
+                    if let original = song.originalKey, original != chartKey {
+                        Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
+                        Spacer()
+                    }
                     Button("Open in Spotify") { if let link = now.openLink { openURL(link) } }.accessibilityIdentifier("strip-open")
                 }
                 .font(PLFont.sans(600, 13, relativeTo: .footnote))

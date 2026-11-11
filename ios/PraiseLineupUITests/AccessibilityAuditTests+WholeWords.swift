@@ -101,7 +101,7 @@ extension AccessibilityAuditTests {
         for (name, oneLine) in [("D♭", "C"), ("E♭", "C"), ("F♯", "B"), ("A♭", "B"), ("B♭", "B")] {
             XCTAssertEqual(key.buttons[name].frame.height, key.buttons[oneLine].frame.height, accuracy: 2, "\(name) broke across lines")
         }
-        XCTAssertEqual(key.buttons["Original"].frame.height, key.buttons["½ step up"].frame.height, accuracy: 2, "Original broke across lines")
+        XCTAssertEqual(key.buttons["Chart"].frame.height, key.buttons["½ step up"].frame.height, accuracy: 2, "Chart broke across lines")
         key.terminate()
 
         let team = launch(route: "team", extra: largest)

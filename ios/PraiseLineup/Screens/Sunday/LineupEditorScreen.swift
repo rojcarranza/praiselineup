@@ -385,7 +385,7 @@ private struct LineupSongSheet: View {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     Text("Key this Sunday").plText(.footnote, color: PLColor.textSecondary)
-                    PLKeyPicker(value: $key, original: song.key)
+                    PLKeyPicker(value: $key, original: song.key, recording: song.originalKey)
                 }
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     Text("Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)

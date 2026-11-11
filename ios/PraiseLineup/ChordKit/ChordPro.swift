@@ -224,7 +224,7 @@ struct ChordProSong: Hashable {
 enum ChordPro {
     static let metaDirectives: [String: String] = [
         "title": "title", "t": "title", "subtitle": "subtitle", "st": "subtitle", "artist": "artist", "composer": "composer",
-        "lyricist": "lyricist", "copyright": "copyright", "ccli": "ccli", "key": "key", "tempo": "tempo", "time": "time",
+        "lyricist": "lyricist", "copyright": "copyright", "ccli": "ccli", "key": "key", "original_key": "original_key", "tempo": "tempo", "time": "time",
     ]
     private static let sectionShortNames: [String: String] = ["sov": "verse", "soc": "chorus", "sob": "bridge", "sot": "tab", "sog": "grid"]
     private static let sectionEnds: Set<String> = ["eov", "eoc", "eob", "eot", "eog"]
@@ -320,7 +320,7 @@ enum ChordPro {
     /// Writes a song back out as ChordPro, with notes as comments.
     static func write(_ song: ChordProSong) -> String {
         var out: [String] = []
-        for key in ["title", "subtitle", "artist", "composer", "lyricist", "copyright", "ccli", "key", "tempo", "time"] {
+        for key in ["title", "subtitle", "artist", "composer", "lyricist", "copyright", "ccli", "key", "original_key", "tempo", "time"] {
             if let v = song.meta[key] { out.append("{\(key): \(v)}") }
         }
         if !out.isEmpty { out.append("") }

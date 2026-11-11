@@ -32,6 +32,19 @@ struct Song: Identifiable, Hashable, Codable {
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }
+    /// The key of the recording people play along with, when a leader has set it (`{original_key: ...}` in the chart, so it syncs with the song).
+    /// `key` stays the written key of the chart.
+    var originalKey: String? {
+        guard let raw = chart.meta["original_key"], Note.parse(raw.trimmingCharacters(in: .whitespaces)) != nil else { return nil }
+        return KeyNames.normalized(raw)
+    }
+    /// A web search for the song's original key, for the leader to read off and set by hand.
+    var originalKeySearch: URL? { Self.originalKeySearch(title: title, writers: artist) }
+    static func originalKeySearch(title: String, writers: String) -> URL? {
+        var c = URLComponents(string: "https://duckduckgo.com/")
+        c?.queryItems = [URLQueryItem(name: "q", value: [title, writers, "original key"].filter { !$0.isEmpty }.joined(separator: " "))]
+        return c?.url
+    }
     /// "John Newton · 3/4 · 72 BPM"; a song without writers reads "4/4 · 80 BPM" (PLS-50).
     var subtitle: String { [artist, time, "\(bpm) BPM"].filter { !$0.isEmpty }.joined(separator: " · ") }
 }

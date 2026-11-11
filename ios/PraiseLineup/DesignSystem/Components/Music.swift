@@ -70,16 +70,19 @@ struct PLChordDiagram: View {
 
 struct PLKeyPicker: View {
     @Binding var value: String
+    /// The key the song leader's chart is written in (the "Chart" tag).
     var original: String
+    /// The key of the recording, when a leader has set it: one tap plays the chart in it.
+    var recording: String?
     static let keys = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// Six keys to a row at every text size, each name on one line, scaled down if its share is too narrow (PREB-42). "Orig" sits inside the
+    /// Six keys to a row at every text size, each name on one line, scaled down if its share is too narrow (PREB-42). "Chart" sits inside the
     /// key's bottom edge; at the accessibility text sizes it would cover the name, so there it takes its own line and its row grows to match.
     private func keyLabel(_ k: String, on: Bool, orig: Bool) -> some View {
         let name = Text(k).font(PLFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.4)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
-        let origTag = Text("Orig").font(PLFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).lineLimit(1).minimumScaleFactor(0.4)
+        let origTag = Text("Chart").font(PLFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).lineLimit(1).minimumScaleFactor(0.4)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.accent)
         return Group {
             if typeSize.isAccessibilitySize {
@@ -108,14 +111,27 @@ struct PLKeyPicker: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(PLPressStyle(scale: PLLayout.pressScale, dims: false))
-                    .accessibilityLabel(orig ? "\(k), original key" : k)
+                    .accessibilityLabel(orig ? "\(k), chart key" : k)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             PLFitRow(spacing: PLSpace.s4) {
                 step("minus", "½ step down") { value = Self.keys[(i + 11) % 12] }
-                step("rotate-ccw", "Original", tint: true) { value = original }.disabled(value == original)
+                step("rotate-ccw", "Chart", tint: true) { value = original }.disabled(value == original)
                 step("plus", "½ step up") { value = Self.keys[(i + 1) % 12] }
+            }
+            if let recording {
+                Button { value = recording } label: {
+                    Text("Play in \(recording)").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.textOnAccent)
+                        .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
+                        .background(PLColor.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PLPressStyle(scale: PLLayout.pressScale))
+                .disabled(value == recording)
+                .opacity(value == recording ? 0.5 : 1)
+                .accessibilityLabel("Play in \(recording), the original key")
+                .accessibilityIdentifier("key-play-in-original")
             }
         }
     }
@@ -124,7 +140,7 @@ struct PLKeyPicker: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 PLIcon(name: icon, size: 16, color: tint ? PLColor.accent : PLColor.textPrimary)
-                Text(icon == "rotate-ccw" ? "Original" : "½ step").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(tint ? PLColor.accent : PLColor.textPrimary)
+                Text(icon == "rotate-ccw" ? "Chart" : "½ step").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(tint ? PLColor.accent : PLColor.textPrimary)
             }
             .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
             .background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
