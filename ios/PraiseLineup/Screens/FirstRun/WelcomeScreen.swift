@@ -53,7 +53,8 @@ struct WelcomeScreen: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -10)
+            // The songbook mark starts about 3pt inside the lockup's box, so -3 lines its left edge up with the text below.
+            Image("LogoReversed").resizable().scaledToFit().frame(width: 200).padding(.leading, -3)
                 .accessibilityLabel("PraiseLineup")
             // The design's line under the mark (type-tagline, #C9D6CB); the full verse lives in a church group's Team feed.
             Text("Make a joyful noise.").font(PLFont.display(20, italic: true, relativeTo: .title3))
