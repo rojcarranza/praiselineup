@@ -63,7 +63,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 |  Practice, Team, Settings, Admin     |  JSON  |  openapi.yaml: one contract          |
 |                                      |        |  Access checks on every route        |
 |  ChurchStore (interface)             |        |  Apple and Google sign-in, sessions  |
-|   Backend: PraiseAPIClient           |        |  /changes feed, song versions        |
+|   Backend: APIClient                 |        |  /changes feed, song versions        |
 |     (generated from openapi.yaml)    |        |  Daily cleanup of old invites       |
 |   SyncStore: GRDB + outbox           |        |                                      |
 |  ChordKit | PracticeAudio            |        |  Postgres: Neon, Frankfurt           |
@@ -91,7 +91,7 @@ praiselineup/
     Domain/                     # models, roles, rules as pure functions
     ChordKit/                   # parse, transpose, capo, Nashville, arrangement
     PracticeAudio/              # metronome, tuner, own-audio player
-    Backend/                    # ChurchStore over the generated PraiseAPIClient; session token in Keychain
+    Backend/                    # ChurchStore over APIClient; session token in Keychain
     SyncStore/                  # GRDB schema, outbox, change fetch
   Features/                     # Sunday, Library, Practice, Team, Settings, Admin, Onboarding
   docs/                         # PRD.md, TECH-SPEC.md
