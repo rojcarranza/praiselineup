@@ -13,7 +13,7 @@ The delivered files sit one folder down so that this README stays the project's 
 
 - The tokens and components are web references. The SwiftUI app re-creates them; it does not ship the CSS or JSX. `python3 ios/Tools/generate_tokens.py` turns `delivered/tokens/*.css` into the app's tokens.
 - Display text and the wordmark are Newsreader Medium (static files, bundled with their OFL texts); UI text is Figtree; ChordPro and codes are JetBrains Mono; Newsreader italic is for scripture lines only. The width axis (88%) is not applied: SwiftUI loads the file at its default width.
-- The app icon has light, dark and tinted versions in `AppIcon.appiconset`, built from `delivered/assets/logos/app-icon-square.svg`, `app-icon-dark.svg` and `app-icon-tinted.svg` with no alpha channel. The new setlist-and-note logo set (`praise-lineup-lockup.svg` and its reversed, mark and wordmark versions) is delivered here; the app still carries the earlier logo until PLS-243 adopts it.
+- The app icon has light, dark and tinted versions in `AppIcon.appiconset`, built from `delivered/assets/logos/app-icon-square.svg`, `app-icon-dark.svg` and `app-icon-tinted.svg` with no alpha channel. The app displays the Praise Lineup lockup and reversed versions from `delivered/assets/logos/praise-lineup-lockup.svg` and `praise-lineup-lockup-reversed.svg`.
 - Icons are Lucide stand-ins for SF Symbols; the app uses the SF Symbol.
 - The component gallery (Design system) is not in Settings; it shows only when a run is launched with `-peDesignSystem 1`, which the accessibility tests do.
 - The generator skips italic type styles, so `type-tagline` and `type-scripture` have no `JBText` case; the app draws them with `JBFont.display(_, italic: true)`.
