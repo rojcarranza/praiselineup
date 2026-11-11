@@ -13,7 +13,7 @@ final class WordFilterTests: XCTestCase {
     }
 
     func testOrdinaryPostsAreNotHeldBack() {
-        for text in ["Please pray for Thursday.", "Soundcheck at 9, bring a capo", "Scunthorpe and Essex have a class", "Psalm 23 in G", "Assist the bass player", "Hello! World"] {
+        for text in ["Please pray for Thursday.", "Soundcheck at 9, bring a capo", "Scunthorpe and Essex have a class", "Psalm 23 in G", "Assist the bass player", "Hello! World", "a lull in the service", "sleet on Sunday"] {
             XCTAssertFalse(WordFilter.isFiltered(text), text)
         }
     }

@@ -23,9 +23,11 @@ enum WordFilter {
     static func isFiltered(_ text: String) -> Bool {
         for token in tokens(of: text) {
             if words.contains(token) { return true }
-            // A word stretched out to dodge the filter ("fuuuck") is the word.
-            let squeezed = squeeze(token)
-            if squeezed != token, squeezedWords.contains(squeezed) { return true }
+            // A word stretched out to dodge the filter ("fuuuck") is the word, but only if it contains 3+ identical letters.
+            if hasTripleLetters(token) {
+                let squeezed = squeeze(token)
+                if squeezedWords.contains(squeezed) { return true }
+            }
         }
         return false
     }
@@ -41,6 +43,22 @@ enum WordFilter {
         }
         if !current.isEmpty { out.append(current) }
         return out
+    }
+
+    /// True when the token contains a run of three or more identical letters.
+    private static func hasTripleLetters(_ token: String) -> Bool {
+        var count = 1
+        var lastChar: Character?
+        for ch in token {
+            if ch == lastChar {
+                count += 1
+                if count >= 3 { return true }
+            } else {
+                count = 1
+                lastChar = ch
+            }
+        }
+        return false
     }
 
     /// Runs of the same letter cut to one, then each filtered word cut the same way is compared.
