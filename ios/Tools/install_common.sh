@@ -276,6 +276,18 @@ get_code() {
 				"Check that this Mac is online, or run this again with --this-copy to build the copy this script is in."
 		fi
 	fi
+	write_client_ids
+}
+
+# Writes the Google and Spotify client ids from Infisical into the code to build. A clean copy of main has neither git-ignored file, and without them the
+# app offers no Sign in with Google and no in-app Spotify player. The ids go straight from Infisical into the files and are never printed.
+write_client_ids() {
+	for config in google spotify; do
+		if ! "$source/ios/Tools/write_${config}_config.sh" > /dev/null 2> "$work/$config.log"; then
+			say "I could not read the $config client id from Infisical, so this build leaves out $config features. What it said: $(tail -n 1 "$work/$config.log")" \
+				"Sign in to Infisical (infisical login) and run this again."
+		fi
+	done
 }
 
 # Builds the app for any iPhone or iPad and puts its path in $app. A device that is new to your developer team is missing from the app's signing
