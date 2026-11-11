@@ -13,7 +13,7 @@ struct PracticeScreen: View {
 
     /// Their own songs first, then the traditional starter songs, then the hymns, up to five.
     private var practising: [Song] {
-        let folk: Set = ["wayfaring", "scarborough", "river-pray", "rising-sun", "saints"]
+        let folk: Set = ["wayfaring", "scarborough", "river-pray"]
         let rest = store.songs.filter { $0.own != true }
         return Array((store.songs.filter { $0.own == true } + rest.filter { folk.contains($0.id) } + rest.filter { !folk.contains($0.id) }).prefix(5))
     }

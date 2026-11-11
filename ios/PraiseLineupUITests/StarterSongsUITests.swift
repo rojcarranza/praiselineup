@@ -34,7 +34,7 @@ final class StarterSongsUITests: UITestCase {
         openSettings()
         app.switches["Starter songs"].tap()
         openLibrary()
-        for id in ["holy", "fount", "vision", "well", "grace", "wayfaring", "scarborough", "river-pray", "rising-sun", "saints"] {
+        for id in ["holy", "fount", "vision", "well", "grace", "wayfaring", "scarborough", "river-pray"] {
             let row = app.buttons["song-\(id)"]
             if !row.exists { app.swipeUp() }
             XCTAssertTrue(row.exists, "\(id) is listed")

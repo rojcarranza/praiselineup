@@ -5810,13 +5810,13 @@
         }
       }
     },
-    "Ten songs that come with the app. They stay hidden until you turn this on, and they follow your sign-in. A Sunday or setlist that already uses one still plays it.": {
+    "Eight songs that come with the app. They stay hidden until you turn this on, and they follow your sign-in. A Sunday or setlist that already uses one still plays it.": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tien nummers die bij de app horen. Ze blijven verborgen totdat je dit aanzet en volgen je inlog. Een zondag of setlist die er al een gebruikt, speelt het nog steeds."
+            "value": "Acht nummers die bij de app horen. Ze blijven verborgen totdat je dit aanzet en volgen je inlog. Een zondag of setlist die er al een gebruikt, speelt het nog steeds."
           }
         }
       }

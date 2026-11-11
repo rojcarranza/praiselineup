@@ -308,7 +308,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 - Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
 - A Just me player keeps their songs when they later start or join a group.
 - Starting a church and joining with an invite work as today, with signing in (Apple or Google) moved from Welcome to the step that starts or joins (screens 3 and 4).
-- Built (piece 1): Welcome has no sign-in; How will you play? offers Just me, With my church team and Join with a code, and the band choice joins it with piece 3. Joining shows the group's name only after sign-in, because the server answers an invite code only to a signed-in person. A returning person signs in with Apple from the Join with a code step. Just me gets Practice (one setlist, the free count, More with Plus) and Groups; the Plus sheet's Buy Plus waits for piece 6 of section 12. The five traditional songs are bundled for everyone and still need their copyright check.
+- Built (piece 1): Welcome has no sign-in; How will you play? offers Just me, With my church team and Join with a code, and the band choice joins it with piece 3. Joining shows the group's name only after sign-in, because the server answers an invite code only to a signed-in person. A returning person signs in with Apple from the Join with a code step. Just me gets Practice (one setlist, the free count, More with Plus) and Groups; the Plus sheet's Buy Plus waits for piece 6 of section 12. Three traditional songs passed the copyright check of their words (section 8) and are bundled for everyone; House of the Rising Sun and When the Saints Go Marching In did not pass and were removed from the starter library.
 - Acceptance:
   - [ ] A first-run UI test for each start: Just me, church and invite now, band once piece 3 ships.
   - [ ] Just me reaches Practice with airplane mode on and no Apple Account signed in to the app.
@@ -551,7 +551,7 @@ Use public-domain songs and invented people, never real copyrighted songs.
 - Invite code: K7Q-4MD, valid for a week.
 - Announcements: Anna, "Run-through at 9:15. Ruth, the click is on in-ears this week." Sam, "Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes."
 - Setlist for Sunday: Holy, Holy, Holy (D, 4/4, 92 BPM); Come Thou Fount (D, 3/4, 90 BPM); Be Thou My Vision (D, 3/4, 84 BPM); It Is Well with My Soul (C, 4/4, 76 BPM); Amazing Grace (G, 3/4, 72 BPM). Keys and tempos are examples.
-- Traditional songs for the band and Just me: Wayfaring Stranger (Em, 4/4, 72 BPM); Scarborough Fair (Am, 3/4, 96 BPM); Down to the River to Pray (D, 4/4, 80 BPM); House of the Rising Sun (Am, 6/8, 76 BPM); When the Saints Go Marching In (F, 4/4, 160 BPM). They are drawing examples; each needs the copyright check of its words before it ships as a starter song (section 8).
+- Traditional songs for the band and Just me: Wayfaring Stranger (Em, 4/4, 72 BPM); Scarborough Fair (Am, 3/4, 96 BPM); Down to the River to Pray (D, 4/4, 80 BPM); House of the Rising Sun (Am, 6/8, 76 BPM); When the Saints Go Marching In (F, 4/4, 160 BPM). They are drawing examples. Wayfaring Stranger, Scarborough Fair and Down to the River to Pray passed the copyright check of their words (section 8); House of the Rising Sun and When the Saints Go Marching In did not, so the app no longer bundles them.
 - Chart excerpt:
 
 ```
@@ -623,6 +623,18 @@ Rules the app enforces:
 4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27).
 5. The same rule holds for a traditional folk song: many well-known versions have newer, copyrighted words or arrangements, so each one's words get a check before it joins the starter library (Inference).
 6. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
+
+**Copyright check of the traditional songs.** The starter library bundles only the traditional songs below whose words passed this check. The check reads the earliest printed words that sources give (sources 36 to 40) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the three passes before public release.
+
+| Song (bundled version) | Earliest printed words | Result |
+|---|---|---|
+| Wayfaring Stranger (Em) | 1858, in Bever's *Christian Songster* (source 36) | Passed. Words public domain; the text is the traditional verses. |
+| Scarborough Fair (Am) | 1891, Kidson's *Traditional Tunes* (source 37) | Passed. Words public domain. Sharp's arrangements and the 1966 recording's arrangement are not used; the chords are the owner's own. |
+| Down to the River to Pray (D) | 1867, *Slave Songs of the United States* (source 38) | Passed. Words and tune public domain. |
+| House of the Rising Sun (Am) | Earliest recording 1933, Ashley and Foster (source 39) | Not cleared, removed. The text is traditional, but the best-known arrangement (the 1964 Animals recording) is copyrighted, and the bundled chord pattern could not be shown independent of it. |
+| When the Saints Go Marching In (F) | The 1896 hymn is a different song; the traditional text dates from the early 1900s (source 40) | Not cleared, removed. The earliest printing of the bundled text was not found. |
+
+A removed song can come back only after its words pass this check again, with the bundled version and its earliest printing named in this table.
 
 ---
 
@@ -868,7 +880,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 - What the Dutch CCLI licence covers for chord charts.
 - Trademark availability for "PraiseLineup": a knockout search was run on 9 November 2026 (risk 13). It found a UK word mark that should lapse, and a live EU logo mark in instrument accessories and retail that does not cover software but is close. It is not a full clearance search, and the Philippine office's search would not load. The App Store title search (source 31) found no app with the round 7 name; none has been run for PraiseLineup.
 - Effort for the six PraiseLineup pieces.
-- Which traditional folk songs pass the copyright check of their words.
+- Whether the three bundled traditional songs that passed the section 8 check (Wayfaring Stranger, Scarborough Fair, Down to the River to Pray) hold up against the original scans; the check used secondary sources. House of the Rising Sun and When the Saints Go Marching In are not cleared and are not bundled.
 - Whether songs bought from the iTunes Store can be loaded into the own-audio player from the Music library, or only as files.
 - How a backing band generated from a chart sounds for worship styles.
 - Whether the owner, as server operator, is a controller or a processor of church data under GDPR (legal check).
@@ -928,6 +940,11 @@ Members on Android, which Idea.md does not name, come after v1 (6.4).
 33. Apple Human Interface Guidelines, Accessibility (minimum control size 28 by 28 pt on iOS and iPadOS; text that can enlarge to at least 200%): https://developer.apple.com/design/human-interface-guidelines/accessibility
 34. Google Cloud Free Tier, Cloud Run (2 million requests, 180,000 vCPU-seconds and 360,000 GB-seconds a month; a billing account is required; free outbound data from North America only): https://docs.cloud.google.com/free/docs/free-cloud-features
 35. Neon pricing, Free plan (1 GB per project, 100 compute-hours a month, sleeps after 5 minutes idle, no credit card): https://neon.com/pricing ; Neon regions (Frankfurt): https://neon.com/docs/introduction/regions
+36. Wayfaring Stranger, 1858 in Joseph Bever's Christian Songster, as cited in Steel and Hulan, The Makers of the Sacred Harp (secondary, via Wikipedia): https://en.wikipedia.org/wiki/The_Wayfaring_Stranger_(song)
+37. Scarborough Fair, words printed by Frank Kidson in Traditional Tunes (1891), as cited on Wikipedia (secondary): https://en.wikipedia.org/wiki/Scarborough_Fair_(ballad)
+38. Down in the River to Pray, first published in Slave Songs of the United States (1867), as cited on Wikipedia and Hymnary (secondary): https://en.wikipedia.org/wiki/Down_to_the_River_to_Pray ; https://hymnary.org/hymn/BB2020/644
+39. House of the Rising Sun, earliest recording 6 September 1933 (Ashley and Foster, Vocalion, as "Rising Sun Blues"), and the copyright question for the 1964 Animals arrangement, as summarised on Wikipedia (secondary; the arrangement point was not settled by the source): https://en.wikipedia.org/wiki/The_House_of_the_Rising_Sun
+40. When the Saints Go Marching In: the 1896 hymn "When the Saints Are Marching In" (Purvis, music James Milton Black, Songs of the Soul No. 2) is a different song, per Hymnary; the traditional text developed in the early 1900s, per Wikipedia (secondary): https://hymnary.org/hymn/CYBER/7651 ; https://en.wikipedia.org/wiki/When_The_Saints_Go_Marching_In
 36. Cloud Run locations (`europe-west4`, Netherlands): https://docs.cloud.google.com/run/docs/locations
 37. Vapor, a Swift server framework; JWT guide with Sign in with Apple token checks: https://docs.vapor.codes/security/jwt/
 38. BandHelper pricing, read 2026-11-02: https://www.bandhelper.com/main/pricing.html
