@@ -48,7 +48,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Focus | App Intents `SetFocusFilterIntent` | The only Focus hook apps get (source 4) |
 | Session token storage | Keychain | Never in user defaults or files |
 | Android later | Skip (free and open source since January 2026, source 5) | Reuses SwiftUI code on the same backend |
-| CI | Xcode Cloud (Inference) | Included hours with the developer membership |
+| CI | no-mistakes gate on the owner's Mac (`.no-mistakes.yaml`) | Checks and unit tests before push; TestFlight builds from the same Mac |
 
 ---
 
