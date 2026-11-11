@@ -35,8 +35,10 @@ struct Song: Identifiable, Hashable, Codable {
     /// The key of the recording people play along with, when a leader has set it (`{original_key: ...}` in the chart, so it syncs with the song).
     /// `key` stays the written key of the chart.
     var originalKey: String? {
-        guard let raw = chart.meta["original_key"], Note.parse(raw.trimmingCharacters(in: .whitespaces)) != nil else { return nil }
-        return KeyNames.normalized(raw)
+        guard let raw = chart.meta["original_key"] else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespaces)
+        guard Note.parse(trimmed) != nil else { return nil }
+        return KeyNames.normalized(trimmed)
     }
     /// A web search for the song's original key, for the leader to read off and set by hand.
     var originalKeySearch: URL? { Self.originalKeySearch(title: title, writers: artist) }

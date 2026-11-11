@@ -106,7 +106,10 @@ struct SongEditorDraft: Equatable {
         take(&copyright, meta["copyright"])
         take(&ccli, meta["ccli"])
         if let k = meta["key"], Note.parse(k) != nil { key = SongImport.libraryKey(k) }
-        if let k = meta["original_key"], Note.parse(k) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(k) }
+        if let k = meta["original_key"] {
+            let trimmed = k.trimmingCharacters(in: .whitespaces)
+            if Note.parse(trimmed) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(trimmed) }
+        }
         if let t = meta["tempo"].flatMap(Int.init), (30...300).contains(t) { bpm = t }
         if let t = meta["time"], t.contains("/") { time = t }
     }
