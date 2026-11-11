@@ -42,6 +42,34 @@ final class AccountTests: XCTestCase {
         ]
     }
 
+    // Intent: PLS-265, "link Google and Apple in Settings": both sign-ins open one account, shown in Settings.
+    func testLinkingAddsTheSignInToTheSameAccountAndKeepsTheChurch() async {
+        stubLeaderServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser", provider: .google)
+        XCTAssertEqual(store.account?.isLinked(.google), true, "an older server's answer falls back to the sign-in used")
+        XCTAssertEqual(store.account?.isLinked(.apple), false)
+        let linked = #"{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)","signIns":["apple","google"]}"#
+        StubServer.routes["POST me/links/test"] = (200, linked)
+        let linkedOK = await account.linkForTest(id: "anna-apple", provider: .apple)
+        XCTAssertTrue(linkedOK)
+        XCTAssertEqual(store.account?.isLinked(.apple), true)
+        XCTAssertEqual(store.account?.user.signIns, ["apple", "google"])
+        XCTAssertEqual(store.churchName, "Riverside Church", "linking leaves the group and the person where they were")
+    }
+
+    func testASignInThatOpensAnotherAccountIsExplainedAndDoesNotSignThePersonOut() async {
+        stubLeaderServer()
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        StubServer.routes["POST me/links/test"] = (409, #"{"error":true,"reason":"That Google sign-in already opens another account"}"#)
+        let linkedOK = await account.linkForTest(id: "other", provider: .google)
+        XCTAssertFalse(linkedOK)
+        XCTAssertTrue(account.failure?.contains("already opens another PraiseLineup account") == true)
+        XCTAssertEqual(storage.token, "tok")
+        XCTAssertEqual(store.account?.isLinked(.google), false)
+    }
+
     func testSigningInLoadsTheChurchMembersAndInviteAndSurvivesARelaunch() async {
         stubLeaderServer()
         let (account, store, storage) = model()

@@ -72,6 +72,38 @@ final class SignInRequest {
     }
 }
 
+extension SignInRequest {
+    /// Apple's sheet, then the server adds that sign-in to the account that is signed in (Settings, Sign-ins).
+    static func linkApple(_ account: AccountModel, _ authorization: AuthorizationController) async {
+        account.failure = nil
+        if let test = LaunchState.testSignIn {
+            await account.linkForTest(id: test.id, provider: .apple)
+        } else {
+            do {
+                guard let credential = try await AppleSignIn.request(using: authorization) else { return }
+                await account.link(apple: credential)
+            } catch { account.failure = error.localizedDescription }
+        }
+    }
+
+    /// Google's page, then the server adds that sign-in to the account that is signed in.
+    static func linkGoogle(_ account: AccountModel, _ web: WebAuthenticationSession) async {
+        account.failure = nil
+        if let test = LaunchState.testSignIn {
+            await account.linkForTest(id: test.id, provider: .google)
+        } else {
+            let clientID = GoogleSignIn.buildClientID
+            do {
+                let credential = try await GoogleSignIn.request(clientID: clientID) { url in
+                    try await web.authenticate(using: url, callback: .customScheme(GoogleSignIn.callbackScheme(clientID: clientID)), additionalHeaderFields: [:])
+                }
+                guard let credential else { return }
+                await account.link(google: credential)
+            } catch { account.failure = error.localizedDescription }
+        }
+    }
+}
+
 extension View {
     /// Shows the sign-in sheet while `request` asks for it. Closing the sheet answers the request with no sign-in.
     func signInSheet(_ request: SignInRequest) -> some View { modifier(SignInSheetPresenter(request: request)) }
@@ -103,7 +135,7 @@ private struct SignInSheet: View {
         PLSheetContent(title: "Sign in", onClose: { request.finish(false) }) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 // Apple and Google sign-ins are separate accounts on the server, so the sheet says so before the person picks one.
-                Text("Use the same sign-in on each of your devices. An Apple sign-in and a Google sign-in are two separate accounts.")
+                Text("Use the same sign-in on each of your devices. An Apple sign-in and a Google sign-in are separate accounts until you link them in Settings.")
                     .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: PLSpace.s4) {
                     AppleButton { go(.apple) }.accessibilityIdentifier("sign-in-apple")

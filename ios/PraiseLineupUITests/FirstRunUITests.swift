@@ -365,6 +365,32 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "settings-signed-in-with-google")
     }
 
+    /// Intent (PLS-265, "link Google and Apple in Settings"): a signed-in person adds their other sign-in, and Settings then lists both
+    /// as linked. The local server's test-only link stands in for Apple's and Google's own pages, which are checked by hand.
+    func testLinkingTheOtherSignInInSettings() {
+        let leaderID = "ui-link-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(leaderID, name: "Anna Visser")
+        _ = makeChurch(for: leader)
+        defer { _ = api("DELETE", "me", token: leader.token) }
+
+        let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
+        app.buttons["I have an invite code"].tap()
+        app.buttons["Sign in"].tap()
+        app.buttons["sign-in-apple"].tap()
+        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
+        let link = app.buttons["link-google"]
+        for _ in 0..<8 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable, "Settings offers to link the sign-in that is not linked yet")
+        XCTAssertEqual(link.label, "Link Google sign-in")
+        XCTAssertTrue(app.descendants(matching: .any)["link-apple"].label.contains("Linked"), "the sign-in used is shown as linked")
+        shoot(app, "settings-sign-ins-before")
+        link.tap()
+        let linked = app.descendants(matching: .any)["link-google"]
+        let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Linked'"), object: linked)
+        XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: 15), .completed, "after linking, Google reads Linked")
+        shoot(app, "settings-sign-ins-after")
+    }
+
     /// Intent (PREB-23): "In a church on the server with no leader set for this Sunday, the empty lineup card reads 'The leader
     /// hasn't published this Sunday's songs yet.'" It read "The hasn't published"; the script note's title read "The's script note".
     /// Once a leader is set, both name them by first name.

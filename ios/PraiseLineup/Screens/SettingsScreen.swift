@@ -35,6 +35,8 @@ struct SettingsScreen: View {
     @State private var startingOver = false
     @Environment(\.openFirstRun) private var openFirstRun
     @State private var signInRequest = SignInRequest()
+    @Environment(\.webAuthenticationSession) private var webAuthentication
+    @State private var linkProblem: String?
 
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
@@ -183,6 +185,12 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("delete-account")
                     }
                 }
+                if let signedIn = store.account {
+                    PLListGroup(header: "Sign-ins", footer: "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts.") {
+                        linkRow(.apple, signedIn)
+                        if SignInRequest.offersGoogle || signedIn.isLinked(.google) { linkRow(.google, signedIn) }
+                    }
+                }
                 // The component gallery is for the accessibility tests: only a run launched with `-plDesignSystem 1` lists it.
                 if UserDefaults.standard.bool(forKey: "plDesignSystem") {
                     PLListGroup(header: "Test builds") {
@@ -207,10 +215,38 @@ struct SettingsScreen: View {
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
         .accountExitDialogs(signingOut: $signingOut, deleting: $confirmingDelete, startingOver: $startingOver)
+        .alert("Could not link the sign-in", isPresented: Binding(get: { linkProblem != nil }, set: { if !$0 { linkProblem = nil; account.failure = nil } }), presenting: linkProblem) { _ in
+            Button("OK") {}
+        } message: { text in
+            Text(text)
+        }
         .alert("Comes later", isPresented: Binding(get: { comingWithSignIn != nil }, set: { if !$0 { comingWithSignIn = nil } }), presenting: comingWithSignIn) { _ in
             Button("OK") {}
         } message: { item in
             Text("\(item) comes in a later update.")
+        }
+    }
+}
+
+extension SettingsScreen {
+    /// One sign-in of the signed-in account: linked, or a row that links it.
+    @ViewBuilder fileprivate func linkRow(_ provider: SignInProvider, _ signedIn: AccountSnapshot) -> some View {
+        let id = "link-\(provider.rawValue)"
+        if signedIn.isLinked(provider) {
+            PLListRow(title: "Sign in with \(provider.name)", detail: "Linked", accessory: .check)
+                .accessibilityElement(children: .combine).accessibilityIdentifier(id)
+        } else {
+            PLListRow(title: "Link \(provider.name) sign-in", accessory: .chevron, action: {
+                Task {
+                    switch provider {
+                    case .apple: await SignInRequest.linkApple(account, authorization)
+                    case .google: await SignInRequest.linkGoogle(account, webAuthentication)
+                    }
+                    linkProblem = account.failure
+                }
+            })
+            .disabled(account.busy)
+            .accessibilityIdentifier(id)
         }
     }
 }

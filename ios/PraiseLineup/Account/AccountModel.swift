@@ -79,6 +79,37 @@ final class AccountModel {
         }
     }
 
+    // MARK: Link sign-ins (PLS-265)
+
+    /// Adds Apple's sign-in to this account, so both sign-ins open it. The server never merges two accounts: one that already
+    /// opens another account answers 409, and the person is told so in words.
+    @discardableResult
+    func link(apple credential: AppleSignIn.Credential) async -> Bool {
+        await link("apple", AppleSignInBody(identityToken: credential.identityToken, displayName: credential.displayName, nonce: credential.nonce, authorizationCode: credential.authorizationCode), as: .apple)
+    }
+
+    @discardableResult
+    func link(google credential: GoogleSignIn.Credential) async -> Bool {
+        await link("google", GoogleSignInBody(identityToken: credential.idToken, nonce: credential.nonce), as: .google)
+    }
+
+    /// The test server's stand-in sign-in of this kind, for tests and local runs.
+    @discardableResult
+    func linkForTest(id: String, provider: SignInProvider) async -> Bool {
+        await link("test", TestLinkBody(provider: provider.rawValue, id: id), as: provider)
+    }
+
+    private func link(_ path: String, _ body: some Encodable & Sendable, as provider: SignInProvider) async -> Bool {
+        await perform {
+            do {
+                let user: UserDTO = try await self.client.value(.post, "me/links/\(path)", body: body)
+                if var s = self.snapshot { s.user = user; self.store.setAccount(s) }
+            } catch let error as APIError where error.status == 409 {
+                throw APIError(status: 409, message: "That \(provider.name) sign-in already opens another PraiseLineup account, so it cannot be added to this one. Sign out and sign in with it to use that account instead.")
+            }
+        }
+    }
+
     private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
         storage.token = session.token
         store.setAccount(AccountSnapshot(user: session.user, signedInWith: provider))
