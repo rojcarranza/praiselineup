@@ -104,7 +104,7 @@ extension ChurchState {
                     key: KeyNames.normalized(dto.key), time: dto.timeSignature, bpm: dto.tempo ?? local?.bpm ?? 80, starter: dto.starter,
                     combined: local?.combined ?? false, credits: credits, chordPro: dto.chordpro,
                     stageNote: dto.stageNote.isEmpty ? nil : dto.stageNote, feel: dto.feel.isEmpty ? nil : dto.feel,
-                    subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0)
+                    subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0, archived: dto.archived ? true : nil)
     }
 
     /// Whether a date's lineup or the Just me setlist plays this song.
