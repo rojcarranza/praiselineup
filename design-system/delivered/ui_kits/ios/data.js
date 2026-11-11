@@ -1,4 +1,4 @@
-window.PE = (function () {
+window.PL = (function () {
   const KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const FLAT_KEYS = ['F', 'B♭', 'E♭', 'A♭', 'D♭'];
   const people = [
@@ -88,9 +88,9 @@ window.PE = (function () {
 })();
 
 (() => {
-  const PE = window.PE;
+  const PE = window.PL;
   const L = (t) => t;
-  PE.bandSongs = [
+  PL.bandSongs = [
     { id: 'river', title: 'Down to the River to Pray', artist: 'Traditional', key: 'D', time: '4/4', bpm: 80, group: 'band', feel: 'Gospel shuffle, brushes', stageNote: 'A cappella first verse, band in on the chorus.',
       sections: [{ label: 'Verse', lines: ['[D]As I went [G]down in the [D]river to pray,', '[D]Studying a[A]bout that good old way,', 'And [D]who shall [G]wear the [D]starry crown?', '[D]Good Lord, [A]show me the [D]way!'] }, { label: 'Chorus', lines: ['O [D]sisters, let\'s go [G]down,', '[D]Let\'s go down, [A]come on down,'] }] },
     { id: 'rising', title: 'House of the Rising Sun', artist: 'Traditional', key: 'Am', time: '6/8', bpm: 76, group: 'band', feel: 'Slow 6/8, arpeggios', stageNote: 'Four bars of guitar alone, then all in.',
@@ -102,24 +102,24 @@ window.PE = (function () {
     { id: 'scarborough', title: 'Scarborough Fair', artist: 'Traditional', key: 'Am', time: '3/4', bpm: 96, group: 'mine', feel: 'Waltz, light',
       sections: [{ label: 'Verse 1', lines: ['[Am]Are you going to [G]Scarborough [Am]Fair?', '[C]Parsley, [Am]sage, rose[D]mary and [Am]thyme,', 'Re[Am]member me to [C]one who lives [G]there,', '[Am]She once [G]was a true love of [Am]mine.'] }] }
   ];
-  PE.findSong = id => PE.songs.find(s => s.id === id) || PE.bandSongs.find(s => s.id === id) || (PE.custom || []).find(s => s.id === id);
-  PE.gig = { title: 'De Kroeg', place: 'De Kroeg, Utrecht', eyebrow: 'Friday 6 November · 20:30', ann: 'Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes.', sets: [['river', 'rising', 'wayfaring'], ['saints', 'scarborough']] };
-  PE.openMic = ['wayfaring', 'scarborough', 'fount', 'grace', 'rising'];
-  PE.stageSongs = () => { const st = PE.stageSet; if (!st) return PE.songs; if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({ ...PE.findSong(id), setNo: si + 1, setIdx: k + 1, setLen: set.length }))); return st.ids.map(PE.findSong); };
-  PE.lineup = [
+  PL.findSong = id => PL.songs.find(s => s.id === id) || PL.bandSongs.find(s => s.id === id) || (PL.custom || []).find(s => s.id === id);
+  PL.gig = { title: 'De Kroeg', place: 'De Kroeg, Utrecht', eyebrow: 'Friday 6 November · 20:30', ann: 'Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes.', sets: [['river', 'rising', 'wayfaring'], ['saints', 'scarborough']] };
+  PL.openMic = ['wayfaring', 'scarborough', 'fount', 'grace', 'rising'];
+  PL.stageSongs = () => { const st = PL.stageSet; if (!st) return PL.songs; if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({ ...PE.findSong(id), setNo: si + 1, setIdx: k + 1, setLen: set.length }))); return st.ids.map(PL.findSong); };
+  PL.lineup = [
     { weekday: 'Sun', day: '8', title: 'This Sunday', kind: 'Service', sub: 'Riverside Church · drums · 3 of 5 ready', group: 'church' },
     { weekday: 'Tue', day: '10', title: 'Rehearsal', kind: 'Rehearsal', sub: 'Studio 3 · you: drums', group: 'band', groupName: 'The Wanderers' },
     { weekday: 'Sun', day: '15', title: 'Service', kind: 'Service', sub: 'Riverside Church · not scheduled', group: 'church' },
     { weekday: 'Sat', day: '21', title: 'A wedding', kind: 'Gig', sub: 'Amersfoort · 1 set', group: 'band', groupName: 'The Wanderers' }
   ];
-  PE.bandPeople = [{ name: 'Sam Mulder', role: 'Leader · Guitar' }, { name: 'Lotte Smit', role: 'Vocals' }, { name: 'Bram de Wit', role: 'Bass' }, { name: 'Ruth Jansen', role: 'Drums' }];
+  PL.bandPeople = [{ name: 'Sam Mulder', role: 'Leader · Guitar' }, { name: 'Lotte Smit', role: 'Vocals' }, { name: 'Bram de Wit', role: 'Bass' }, { name: 'Ruth Jansen', role: 'Drums' }];
   const MODES = {
     'Just me': { id: 'Just me', solo: true, groups: [], home: 'Practice', tab: 'Practice', tabIcon: 'guitar', tab4: 'Groups', eyebrow: 'Your songs', when: 'today', group: 'Just me', groupWord: null, team: null, events: 'practice reminders', settingsHead: 'Practice', me: 'Ruth Jansen' },
     'Band': { id: 'Band', groups: ['band'], home: 'Next gig', tab: 'Gigs', tabIcon: 'calendar', tab4: 'Band', eyebrow: 'Friday 6 November · 20:30', when: 'Friday', group: 'The Wanderers', groupWord: 'band', team: 'The Wanderers', events: 'gigs and rehearsals', settingsHead: 'Gigs', me: 'Ruth Jansen' },
     'Church': { id: 'Church', groups: ['church'], home: 'This Sunday', tab: 'Sunday', tabIcon: 'sun', tab4: 'Team', eyebrow: 'Sunday 8 November · 10:00', when: 'Sunday', group: 'Riverside Church', groupWord: 'church', team: 'Sunday band', events: 'services', ann: 'Run-through at 9:15. Ruth, the click is on in-ears this week.', noteTitle: "Anna's run sheet", note: 'Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.', settingsHead: 'Sundays' },
     'Band + church': { id: 'Band + church', groups: ['band', 'church'], home: 'Lineup', tab: 'Lineup', tabIcon: 'list-music', tab4: 'Groups', eyebrow: 'This week', when: 'Friday', group: 'Two groups', groupWord: 'group', team: null, events: 'dates', settingsHead: 'Dates', me: 'Ruth Jansen' }
   };
-  PE.GROUPS = { band: { id: 'band', name: 'The Wanderers', kind: 'Band', icon: 'music-2', sub: 'Band · 4 people · drums', code: 'K7Q-4MD' }, church: { id: 'church', name: 'Riverside Church', kind: 'Church', icon: 'church', sub: 'Church · Sunday band · drums', code: 'RVS-4K2' } };
-  PE.MODES = MODES;
-  PE.mode = () => MODES[PE.modeName] || MODES.Church;
+  PL.GROUPS = { band: { id: 'band', name: 'The Wanderers', kind: 'Band', icon: 'music-2', sub: 'Band · 4 people · drums', code: 'K7Q-4MD' }, church: { id: 'church', name: 'Riverside Church', kind: 'Church', icon: 'church', sub: 'Church · Sunday band · drums', code: 'RVS-4K2' } };
+  PL.MODES = MODES;
+  PL.mode = () => MODES[PL.modeName] || MODES.Church;
 })();

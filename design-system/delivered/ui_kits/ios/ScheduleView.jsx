@@ -13,16 +13,16 @@ function RoleRow({ role, person, me, onClick, last }) {
   );
 }
 function EditSheet({ service, onClose, onSave }) {
-  const PE = window.PE;
+  const PE = window.PL;
   const [assign, setAssign] = React.useState(service ? service.assign : {});
   const [open, setOpen] = React.useState(null);
   React.useEffect(() => { if (service) { setAssign(service.assign); setOpen(null); } }, [service && service.id]);
-  const people = PE.people.map(p => p.name).concat(PE.extra);
+  const people = PL.people.map(p => p.name).concat(PL.extra);
   return (
     <Sheet open={!!service} detent="large" title={service ? service.long : ''} onClose={onClose}
       footer={<div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><Button full onClick={() => onSave(assign)}>Save and notify team</Button><span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)', textAlign: 'center' }}>Changes show in each member's calendar the next time their app syncs.</span></div>}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {PE.roles.map(r => (
+        {PL.roles.map(r => (
           <div key={r.id}>
             <RoleRow role={r} person={assign[r.id]} onClick={() => setOpen(open === r.id ? null : r.id)} />
             {open === r.id && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '6px 12px 12px 52px' }}>
@@ -41,7 +41,7 @@ function EditSheet({ service, onClose, onSave }) {
   );
 }
 function ScheduleView({ schedule, setSchedule, me, leader }) {
-  const PE = window.PE;
+  const PE = window.PL;
   const [editing, setEditing] = React.useState(null);
   const mineCount = schedule.filter(s => Object.values(s.assign).includes(me)).length;
   return (
@@ -52,7 +52,7 @@ function ScheduleView({ schedule, setSchedule, me, leader }) {
       </div>
       {schedule.map(s => {
         const mine = Object.entries(s.assign).filter(([, p]) => p === me).map(([r]) => r);
-        const gaps = PE.roles.filter(r => !s.assign[r.id]).length;
+        const gaps = PL.roles.filter(r => !s.assign[r.id]).length;
         return (
           <Card key={s.id} padding={14} style={{ display: 'flex', flexDirection: 'column', gap: 8, boxShadow: mine.length ? 'inset 0 0 0 1.5px var(--accent), var(--shadow-card)' : undefined }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '2px 4px 4px' }}>
@@ -69,7 +69,7 @@ function ScheduleView({ schedule, setSchedule, me, leader }) {
               {leader ? <Button size="sm" variant="secondary" icon="pencil" onClick={() => setEditing(s)}>Edit</Button>
                 : mine.length ? <Badge tone="solid" icon="check">You're on</Badge> : null}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>{PE.roles.map(r => <RoleRow key={r.id} role={r} person={s.assign[r.id]} me={me} />)}</div>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>{PL.roles.map(r => <RoleRow key={r.id} role={r} person={s.assign[r.id]} me={me} />)}</div>
             {!leader && mine.length > 0 && <Button size="sm" variant="plain" style={{ alignSelf: 'center' }}>Can't make it? Tell Anna</Button>}
           </Card>
         );

@@ -2,16 +2,16 @@
 const { NavBar, IconButton, SearchField, ListGroup, SongRow, ListRow, Sheet, Badge, GroupChips, GroupTag, FreeSongsMeter, Icon } = window.PraiseLineupDesignSystem_3c8864;
 const KIND = { mine: 'Mine', band: 'The Wanderers', church: 'Riverside', starter: 'Starter' };
 function LibraryScreen({ go }) {
-  const PE = window.PE, M = PE.mode();
+  const PE = window.PL, M = PL.mode();
   const [q, setQ] = React.useState('');
   const [chip, setChip] = React.useState('All');
   const [add, setAdd] = React.useState(false);
   const [to, setTo] = React.useState('Mine');
   const kinds = ['mine'].concat(M.groups).concat(['starter']);
-  const all = (PE.custom || []).map(s => ({ ...s, g: 'mine' }))
-    .concat(PE.bandSongs.map(s => ({ ...s, g: s.group })))
-    .concat(PE.songs.map(s => ({ ...s, g: 'church' })))
-    .concat(PE.library.filter(s => !PE.songs.some(x => x.id === s.id)).map(s => ({ ...s, g: s.starter ? 'starter' : 'church' })))
+  const all = (PL.custom || []).map(s => ({ ...s, g: 'mine' }))
+    .concat(PL.bandSongs.map(s => ({ ...s, g: s.group })))
+    .concat(PL.songs.map(s => ({ ...s, g: 'church' })))
+    .concat(PL.library.filter(s => !PL.songs.some(x => x.id === s.id)).map(s => ({ ...s, g: s.starter ? 'starter' : 'church' })))
     .filter(s => kinds.includes(s.g) || (s.g === 'church' && M.solo && false));
   const want = Object.keys(KIND).find(k => KIND[k] === chip);
   const list = all.filter(s => (!want || s.g === want) && (s.title + s.artist + s.key).toLowerCase().includes(q.toLowerCase()));

@@ -7,14 +7,14 @@ function SongPick({ title, value, onChange, exclude }) {
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
       <span style={{ font: 'var(--type-footnote)', fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</span>
       <select value={value} onChange={e => onChange(e.target.value)} style={{ height: 44, borderRadius: 12, border: 0, padding: '0 10px', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)', font: 'var(--type-subhead)', color: 'var(--text-primary)', minWidth: 0 }}>
-        {window.PE.songs.filter(s => s.id !== exclude).map(s => <option key={s.id} value={s.id}>{s.title} · {s.key}</option>)}
+        {window.PL.songs.filter(s => s.id !== exclude).map(s => <option key={s.id} value={s.id}>{s.title} · {s.key}</option>)}
       </select>
     </label>
   );
 }
 function MergeScreen({ back, onSaved, wide }) {
-  const PE = window.PE;
-  const find = id => PE.songs.find(s => s.id === id);
+  const PE = window.PL;
+  const find = id => PL.songs.find(s => s.id === id);
   const [a, setA] = React.useState('grace');
   const [b, setB] = React.useState('well');
   const [arr, setArr] = React.useState([{ id: 'grace', si: 0 }, { id: 'well', si: 1 }, { id: 'grace', si: 1 }, { id: 'well', si: 1 }]);
@@ -23,16 +23,16 @@ function MergeScreen({ back, onSaved, wide }) {
   const sa = find(a), sb = find(b);
   const keys = Array.from(new Set([sa.key, sb.key]));
   const k = keys.includes(key) ? key : sa.key;
-  const flats = PE.FLAT_KEYS.includes(k);
+  const flats = PL.FLAT_KEYS.includes(k);
   const items = arr.map(it => ({ ...it, song: find(it.id), sec: find(it.id).sections[it.si] })).filter(x => x.sec && x.sec.lines);
   const move = (i, dd) => { const n = arr.slice(), j = i + dd; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setArr(n); };
   const moved = [sa, sb].filter(s => s.key !== k && items.some(x => x.id === s.id));
   const save = () => {
     const titles = Array.from(new Set(items.map(x => x.song.title)));
     const song = { id: 'mix-' + Date.now(), title: name || 'Combined song', artist: Array.from(new Set(items.map(x => x.song.artist))).join(' / '), key: k, time: items[0].song.time, bpm: items[0].song.bpm, combined: true,
-      sections: items.map(x => ({ label: x.sec.label, note: x.sec.note, lines: x.sec.lines.map(l => PE.transposeLine(l, PE.ki(k) - PE.ki(x.song.key), flats)) })),
+      sections: items.map(x => ({ label: x.sec.label, note: x.sec.note, lines: x.sec.lines.map(l => PL.transposeLine(l, PL.ki(k) - PL.ki(x.song.key), flats)) })),
       credits: ['Combined from ' + titles.join(' and ')].concat(Array.from(new Set(items.flatMap(x => x.song.credits || [])))) };
-    PE.custom.unshift(song);
+    PL.custom.unshift(song);
     onSaved(song.id);
   };
   const editor = (
@@ -85,7 +85,7 @@ function MergeScreen({ back, onSaved, wide }) {
         {items.map((x, i) => (
           <div key={i}>
             <div style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)', marginBottom: 2 }}>from {x.song.title}</div>
-            <ChordChart sections={[{ label: x.sec.label, note: x.sec.note, lines: x.sec.lines }]} transpose={PE.ki(k) - PE.ki(x.song.key)} flats={flats} size={16} />
+            <ChordChart sections={[{ label: x.sec.label, note: x.sec.note, lines: x.sec.lines }]} transpose={PL.ki(k) - PL.ki(x.song.key)} flats={flats} size={16} />
           </div>
         ))}
       </Card>

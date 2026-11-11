@@ -10,11 +10,11 @@ function DockButton({ label, value, icon, active, onClick }) {
   );
 }
 function SongScreen({ songId, back, ready, setReady, wide, focus, onFocus }) {
-  const PE = window.PE;
-  const part = pePart();
+  const PE = window.PL;
+  const part = plPart();
   const [cur, setCur] = React.useState(songId);
-  const song = PE.findSong(cur) || PE.songs[4];
-  const li = PE.songs.indexOf(song);
+  const song = PL.findSong(cur) || PL.songs[4];
+  const li = PL.songs.indexOf(song);
   const [key, setKey] = React.useState(song.key);
   const [capo, setCapo] = React.useState(0);
   const [sheet, setSheet] = React.useState(null);
@@ -37,11 +37,11 @@ function SongScreen({ songId, back, ready, setReady, wide, focus, onFocus }) {
     const id = setInterval(() => { b = (b + 1) % beats; setBeat(b); if (autoScroll && scroller.current) scroller.current.scrollTop += 6; }, 60000 / bpm);
     return () => clearInterval(id);
   }, [playing, bpm, autoScroll, beats]);
-  const transpose = PE.ki(key) - PE.ki(song.key);
-  const shapeKey = PE.shift(key, -capo);
-  const flats = PE.FLAT_KEYS.includes(capo ? shapeKey : key);
+  const transpose = PL.ki(key) - PL.ki(song.key);
+  const shapeKey = PL.shift(key, -capo);
+  const flats = PL.FLAT_KEYS.includes(capo ? shapeKey : key);
   const notTeam = key !== song.key;
-  const diagram = chord && PE.chords[chord.replace('♯', '#')];
+  const diagram = chord && PL.chords[chord.replace('♯', '#')];
   const close = () => setSheet(null);
   return (
     <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--surface-card)' }}>
@@ -64,9 +64,9 @@ function SongScreen({ songId, back, ready, setReady, wide, focus, onFocus }) {
       </div>
       <div style={{ position: 'absolute', left: wide ? 'calc(50% - 250px)' : 12, right: wide ? 'calc(50% - 250px)' : 12, bottom: wide ? 22 : 26, display: 'flex', flexDirection: 'column', gap: 8, zIndex: 5 }}>
         {part === 'Drums' ? <TempoPanel feel={song.feel} bpm={bpm} teamBpm={song.bpm} time={song.time} subdivision={song.sub} countIn={song.countIn} playing={playing} beat={beat}
-          onToggle={() => setPlaying(!playing)} onTempo={setBpm} onTap={tap} onSaveTeam={PE.leader ? () => {} : undefined}
-          onPrev={li > 0 ? () => setCur(PE.songs[li - 1].id) : (li === 0 ? null : undefined)} onNext={li >= 0 && li < PE.songs.length - 1 ? () => setCur(PE.songs[li + 1].id) : (li >= 0 ? null : undefined)}
-          nextLabel={li >= 0 && PE.songs[li + 1] ? PE.songs[li + 1].title + ' · ' + PE.songs[li + 1].bpm + ' · ' + PE.songs[li + 1].time : undefined}
+          onToggle={() => setPlaying(!playing)} onTempo={setBpm} onTap={tap} onSaveTeam={PL.leader ? () => {} : undefined}
+          onPrev={li > 0 ? () => setCur(PL.songs[li - 1].id) : (li === 0 ? null : undefined)} onNext={li >= 0 && li < PL.songs.length - 1 ? () => setCur(PL.songs[li + 1].id) : (li >= 0 ? null : undefined)}
+          nextLabel={li >= 0 && PL.songs[li + 1] ? PL.songs[li + 1].title + ' · ' + PL.songs[li + 1].bpm + ' · ' + PL.songs[li + 1].time : undefined}
           accessory={<div style={{ display: 'flex', gap: 6 }}><IconButton icon="music-2" label="Show chords" variant="secondary" size={34} active={!lyricsOnly} onClick={() => setLyricsOnly(!lyricsOnly)} /><IconButton icon="type" label="Display" variant="secondary" size={34} onClick={() => setSheet('display')} /></div>}
           style={{ background: 'var(--surface-glass)', backdropFilter: 'var(--blur-glass)', WebkitBackdropFilter: 'var(--blur-glass)' }} /> : <>
         {playing && <MetronomeBar bpm={bpm} teamBpm={song.bpm} time={song.time} playing beat={beat} onToggle={() => setPlaying(false)} onTempo={setBpm} onTap={() => {}} autoScroll={autoScroll} onAutoScroll={() => setAutoScroll(!autoScroll)} />}

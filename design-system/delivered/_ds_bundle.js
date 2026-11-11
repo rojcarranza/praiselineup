@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"PraiseLineupDesignSystem_3c8864","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"1a077db57be5","components/core/IconButton.jsx":"d2f172d5e402","components/core/iconData.js":"ba6cdbce378a","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"88055ee19ba2","components/groups/DateRow.jsx":"6055a3be4050","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"80648405289f","components/groups/SetHeader.jsx":"cf233466d2d6","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"735aacbbc0af","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"ba8474e9bfd9","ui_kits/ios/ClickHooks.jsx":"022cfba16b4e","ui_kits/ios/GroupsScreen.jsx":"60395d5be551","ui_kits/ios/HomeScreens.jsx":"6163af942912","ui_kits/ios/IPadApp.jsx":"fe1e386f2e8f","ui_kits/ios/LibraryScreen.jsx":"3e476a298a1f","ui_kits/ios/MergeScreen.jsx":"616cd2d0ee25","ui_kits/ios/ScheduleView.jsx":"775590ad92da","ui_kits/ios/SettingsScreen.jsx":"8eb8f6b372b7","ui_kits/ios/SongScreen.jsx":"57078bf37039","ui_kits/ios/StageScreen.jsx":"9edad82124fe","ui_kits/ios/SundayScreen.jsx":"514f62c48547","ui_kits/ios/TeamScreen.jsx":"2b3a2ece1ad1","ui_kits/ios/ToolsScreen.jsx":"4eb0fcbd3cb2","ui_kits/ios/WelcomeScreen.jsx":"67e93fcbaf55","ui_kits/ios/data.js":"e57cfd247da7","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"iconData","sourcePath":"components/core/iconData.js"},{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
+/* @ds-bundle: {"format":4,"namespace":"PraiseLineupDesignSystem_3c8864","components":[{"name":"Avatar","sourcePath":"components/core/Avatar.jsx"},{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Icon","sourcePath":"components/core/Icon.jsx"},{"name":"IconButton","sourcePath":"components/core/IconButton.jsx"},{"name":"PostCard","sourcePath":"components/feed/PostCard.jsx"},{"name":"Banner","sourcePath":"components/feedback/Banner.jsx"},{"name":"ProgressRing","sourcePath":"components/feedback/ProgressRing.jsx"},{"name":"SearchField","sourcePath":"components/forms/SearchField.jsx"},{"name":"SegmentedControl","sourcePath":"components/forms/SegmentedControl.jsx"},{"name":"Stepper","sourcePath":"components/forms/Stepper.jsx"},{"name":"Switch","sourcePath":"components/forms/Switch.jsx"},{"name":"TextField","sourcePath":"components/forms/TextField.jsx"},{"name":"ChoiceCard","sourcePath":"components/groups/ChoiceCard.jsx"},{"name":"DateRow","sourcePath":"components/groups/DateRow.jsx"},{"name":"FreeSongsMeter","sourcePath":"components/groups/FreeSongsMeter.jsx"},{"name":"GroupChips","sourcePath":"components/groups/GroupChips.jsx"},{"name":"GroupTag","sourcePath":"components/groups/GroupTag.jsx"},{"name":"LeaveSheet","sourcePath":"components/groups/LeaveSheet.jsx"},{"name":"PlusSheet","sourcePath":"components/groups/PlusSheet.jsx"},{"name":"SetHeader","sourcePath":"components/groups/SetHeader.jsx"},{"name":"ListGroup","sourcePath":"components/lists/ListGroup.jsx"},{"name":"ListRow","sourcePath":"components/lists/ListRow.jsx"},{"name":"SongRow","sourcePath":"components/lists/SongRow.jsx"},{"name":"BeatLights","sourcePath":"components/music/BeatLights.jsx"},{"name":"ChordChart","sourcePath":"components/music/ChordChart.jsx"},{"name":"ChordDiagram","sourcePath":"components/music/ChordDiagram.jsx"},{"name":"KeyPicker","sourcePath":"components/music/KeyPicker.jsx"},{"name":"MetronomeBar","sourcePath":"components/music/MetronomeBar.jsx"},{"name":"ReadyCheck","sourcePath":"components/music/ReadyCheck.jsx"},{"name":"TempoPanel","sourcePath":"components/music/TempoPanel.jsx"},{"name":"NavBar","sourcePath":"components/navigation/NavBar.jsx"},{"name":"Sheet","sourcePath":"components/navigation/Sheet.jsx"},{"name":"TabBar","sourcePath":"components/navigation/TabBar.jsx"}],"sourceHashes":{"components/core/Avatar.jsx":"3bccdd31b9d7","components/core/Badge.jsx":"1fd027e57de6","components/core/Button.jsx":"2e53c2866083","components/core/Card.jsx":"1ee1f181bc8b","components/core/Icon.jsx":"1a077db57be5","components/core/IconButton.jsx":"d2f172d5e402","components/core/iconData.js":"ba6cdbce378a","components/feed/PostCard.jsx":"135f304fb4d0","components/feedback/Banner.jsx":"b9b71e8247e7","components/feedback/ProgressRing.jsx":"ba44b55dce76","components/forms/SearchField.jsx":"6aea76dd3253","components/forms/SegmentedControl.jsx":"8b173bb40558","components/forms/Stepper.jsx":"27c6d9fc141a","components/forms/Switch.jsx":"0b2395c8c4cb","components/forms/TextField.jsx":"3b25ba333707","components/groups/ChoiceCard.jsx":"88055ee19ba2","components/groups/DateRow.jsx":"6055a3be4050","components/groups/FreeSongsMeter.jsx":"c5879a00665f","components/groups/GroupChips.jsx":"b71cae770b6e","components/groups/GroupTag.jsx":"1e1cd5d72f0e","components/groups/LeaveSheet.jsx":"c5eb0efb7196","components/groups/PlusSheet.jsx":"80648405289f","components/groups/SetHeader.jsx":"cf233466d2d6","components/lists/ListGroup.jsx":"d0e61a3f3887","components/lists/ListRow.jsx":"148cef02898c","components/lists/SongRow.jsx":"4c3e920ba0fd","components/music/BeatLights.jsx":"6c95ec1c46aa","components/music/ChordChart.jsx":"4299ea9b7cb5","components/music/ChordDiagram.jsx":"ead6e295aef0","components/music/KeyPicker.jsx":"0938dab6af72","components/music/MetronomeBar.jsx":"4de4fb60c146","components/music/ReadyCheck.jsx":"e2ff2e485ea5","components/music/TempoPanel.jsx":"735aacbbc0af","components/navigation/NavBar.jsx":"520bc510b3e6","components/navigation/Sheet.jsx":"64a626a1b432","components/navigation/TabBar.jsx":"ce5cce8937ae","ui_kits/ios/App.jsx":"9e0182fe4596","ui_kits/ios/ClickHooks.jsx":"264383293602","ui_kits/ios/GroupsScreen.jsx":"471a50467403","ui_kits/ios/HomeScreens.jsx":"e968a149cdbb","ui_kits/ios/IPadApp.jsx":"eaf72646e71b","ui_kits/ios/LibraryScreen.jsx":"fd1101f55611","ui_kits/ios/MergeScreen.jsx":"7502164cd068","ui_kits/ios/ScheduleView.jsx":"8b0fadb5e694","ui_kits/ios/SettingsScreen.jsx":"c255f103217b","ui_kits/ios/SongScreen.jsx":"a27de627c008","ui_kits/ios/StageScreen.jsx":"052b544162db","ui_kits/ios/SundayScreen.jsx":"cd9d74b9cb0a","ui_kits/ios/TeamScreen.jsx":"17914b3d72d0","ui_kits/ios/ToolsScreen.jsx":"eff8a5a7beae","ui_kits/ios/WelcomeScreen.jsx":"d6d65b98fd7c","ui_kits/ios/data.js":"f8db57222b00","ui_kits/ios/ios-frame.jsx":"24642b887be3"},"inlinedExternals":[],"unexposedExports":[{"name":"iconData","sourcePath":"components/core/iconData.js"},{"name":"tempoName","sourcePath":"components/music/TempoPanel.jsx"}]} */
 
 (() => {
 
@@ -3398,7 +3398,7 @@ try { (() => {
     badge: M.groups.length ? 2 : undefined
   }];
   function usePraiseState(viewAs, scheduled) {
-    const PE = window.PE;
+    const PE = window.PL;
     const leader = viewAs === 'Leader';
     const me = leader ? 'Anna Visser' : 'Daniel Bakker';
     const [ready, setReadyMap] = React.useState({
@@ -3408,7 +3408,7 @@ try { (() => {
       wayfaring: true
     });
     const [theme, setTheme] = React.useState('Automatic');
-    const [scheduleState, setSchedule] = React.useState(PE.schedule);
+    const [scheduleState, setSchedule] = React.useState(PL.schedule);
     const setReady = (id, v) => setReadyMap(r => ({
       ...r,
       [id]: v
@@ -3438,7 +3438,7 @@ try { (() => {
     st,
     announce
   }) {
-    const id = window.PE.mode().id;
+    const id = window.PL.mode().id;
     if (id === 'Just me') return /*#__PURE__*/React.createElement(PracticeScreen, {
       go: go,
       ready: st.ready
@@ -3539,11 +3539,11 @@ try { (() => {
         break;
       case 'team':
         {
-          const M = window.PE.mode();
+          const M = window.PL.mode();
           const g = M.groups.length === 1 ? M.groups[0] : route.arg === 'band' || route.arg === 'church' ? route.arg : null;
           const left = k => {
             const rest = M.groups.filter(x => x !== k);
-            window.PE.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me');
+            window.PL.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me');
             setRoute({
               screen: 'sunday'
             });
@@ -3607,7 +3607,7 @@ try { (() => {
         overflow: 'auto'
       }
     }, body), tab && /*#__PURE__*/React.createElement(TabBar, {
-      tabs: tabsFor(window.PE.mode()),
+      tabs: tabsFor(window.PL.mode()),
       active: tab,
       onChange: id => setRoute({
         screen: id
@@ -3662,11 +3662,11 @@ try { (() => {
       }
     };
   }
-  const part = () => window.PE && window.PE.part || 'Chords';
+  const part = () => window.PL && window.PL.part || 'Chords';
   Object.assign(window, {
     useClick,
     useTap,
-    pePart: part
+    plPart: part
   });
 })();
 })(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/ClickHooks.jsx", error: String((e && e.message) || e) }); }
@@ -3769,7 +3769,7 @@ try { (() => {
       inset: false,
       header: "4 members",
       footer: "Invite with a link or the code K7Q-4MD."
-    }, window.PE.bandPeople.map(p => /*#__PURE__*/React.createElement(ListRow, {
+    }, window.PL.bandPeople.map(p => /*#__PURE__*/React.createElement(ListRow, {
       key: p.name,
       title: p.name + (p.name === 'Ruth Jansen' ? ' (you)' : ''),
       subtitle: p.role,
@@ -3798,7 +3798,7 @@ try { (() => {
     go,
     open
   }) {
-    const M = window.PE.mode();
+    const M = window.PL.mode();
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
       safeTop: 54,
       title: "Groups"
@@ -3810,7 +3810,7 @@ try { (() => {
         padding: '0 16px 120px'
       }
     }, M.groups.map(g => {
-      const G = window.PE.GROUPS[g];
+      const G = window.PL.GROUPS[g];
       return /*#__PURE__*/React.createElement(ChoiceCard, {
         key: g,
         icon: G.icon,
@@ -3867,7 +3867,7 @@ try { (() => {
     size: 34
   }));
   const songRow = (go, ready) => (id, i) => {
-    const s = window.PE.findSong(id);
+    const s = window.PL.findSong(id);
     return /*#__PURE__*/React.createElement(SongRow, {
       key: id + i,
       index: i + 1,
@@ -4061,8 +4061,8 @@ try { (() => {
         marginTop: 10
       },
       onClick: () => {
-        window.PE.stageSet = {
-          ids: window.PE.openMic
+        window.PL.stageSet = {
+          ids: window.PL.openMic
         };
         go('stage');
       }
@@ -4078,11 +4078,11 @@ try { (() => {
     ready,
     announce = true
   }) {
-    const g = window.PE.gig,
+    const g = window.PL.gig,
       all = g.sets.flat(),
       left = all.filter(id => !ready[id]).length;
     const stage = () => {
-      window.PE.stageSet = {
+      window.PL.stageSet = {
         sets: g.sets
       };
       go('stage');
@@ -4129,7 +4129,7 @@ try { (() => {
     go,
     ready
   }) {
-    const g = window.PE.gig,
+    const g = window.PL.gig,
       left = g.sets.flat().filter(id => !ready[id]).length;
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
       safeTop: 54,
@@ -4150,7 +4150,7 @@ try { (() => {
       left: left,
       total: g.sets.flat().length,
       onStage: () => {
-        window.PE.stageSet = {
+        window.PL.stageSet = {
           sets: g.sets
         };
         go('stage');
@@ -4158,7 +4158,7 @@ try { (() => {
     }), /*#__PURE__*/React.createElement(ListGroup, {
       inset: false,
       header: "Coming up"
-    }, window.PE.lineup.map((d, i) => /*#__PURE__*/React.createElement(DateRow, {
+    }, window.PL.lineup.map((d, i) => /*#__PURE__*/React.createElement(DateRow, {
       key: i,
       weekday: d.weekday,
       day: d.day,
@@ -4240,7 +4240,7 @@ try { (() => {
       size: 22
     }))), children));
   }
-  const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines']].concat(M.groups.map(g => ['group:' + g, window.PE.GROUPS[g].name, window.PE.GROUPS[g].icon]));
+  const navFor = M => [['sunday', M.groups.length > 1 ? 'Lineup' : M.tab, M.tabIcon], ['library', 'Library', 'library-big'], ['tools', 'Tools', 'audio-lines']].concat(M.groups.map(g => ['group:' + g, window.PL.GROUPS[g].name, window.PL.GROUPS[g].icon]));
   function IPadApp({
     viewAs = 'Leader',
     announce = true,
@@ -4251,7 +4251,7 @@ try { (() => {
     const [teamTab, setTeamTab] = React.useState(null);
     const [detail, setDetail] = React.useState({
       screen: 'song',
-      id: window.PE.mode().groups.includes('church') && window.PE.mode().groups.length === 1 ? 'well' : 'river'
+      id: window.PL.mode().groups.includes('church') && window.PL.mode().groups.length === 1 ? 'well' : 'river'
     });
     const [stage, setStage] = React.useState(false);
     const [focus, setFocus] = React.useState(false);
@@ -4263,15 +4263,15 @@ try { (() => {
       });else if (screen === 'merge') setDetail({
         screen: 'merge'
       });else if (screen === 'stage') setStage(true);else if (screen === 'team') {
-        const M = window.PE.mode();
+        const M = window.PL.mode();
         setTeamTab(null);
         setNav(arg === 'band' || arg === 'church' ? 'group:' + arg : M.groups.length === 1 ? 'group:' + M.groups[0] : 'groups');
       } else if (screen === 'church-home') setNav('group:church');else if (screen === 'welcome') setNav('welcome:' + (arg || ''));else setNav(screen);
     };
     const dark = st.theme === 'Dark';
     const left = k => {
-      const rest = window.PE.mode().groups.filter(x => x !== k);
-      window.PE.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me');
+      const rest = window.PL.mode().groups.filter(x => x !== k);
+      window.PL.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me');
     };
     const split = nav === 'sunday' || nav === 'library';
     const hideCols = split && focus && detail.screen === 'song';
@@ -4321,7 +4321,7 @@ try { (() => {
         width: 160,
         margin: '0 0 18px 6px'
       }
-    }), window.PE.mode().groups.length > 0 && null, navFor(window.PE.mode()).map(([id, l, ic]) => {
+    }), window.PL.mode().groups.length > 0 && null, navFor(window.PL.mode()).map(([id, l, ic]) => {
       const on = nav === id;
       return /*#__PURE__*/React.createElement("button", {
         key: id,
@@ -4363,7 +4363,7 @@ try { (() => {
       style: {
         flex: 1
       }
-    }), !window.PE.mode().groups.length && /*#__PURE__*/React.createElement("button", {
+    }), !window.PL.mode().groups.length && /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => setNav('groups'),
       style: {
@@ -4399,7 +4399,7 @@ try { (() => {
         background: nav === 'settings' ? 'var(--accent-soft)' : 'var(--surface-card)'
       }
     }, /*#__PURE__*/React.createElement(Avatar, {
-      name: window.PE.mode().me || st.me,
+      name: window.PL.mode().me || st.me,
       size: 34
     }), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4409,7 +4409,7 @@ try { (() => {
       style: {
         font: '600 14px/18px var(--font-sans)'
       }
-    }, window.PE.mode().me || st.me), /*#__PURE__*/React.createElement("div", {
+    }, window.PL.mode().me || st.me), /*#__PURE__*/React.createElement("div", {
       style: {
         font: 'var(--type-caption)',
         color: 'var(--text-secondary)'
@@ -4566,23 +4566,23 @@ try { (() => {
   function LibraryScreen({
     go
   }) {
-    const PE = window.PE,
-      M = PE.mode();
+    const PE = window.PL,
+      M = PL.mode();
     const [q, setQ] = React.useState('');
     const [chip, setChip] = React.useState('All');
     const [add, setAdd] = React.useState(false);
     const [to, setTo] = React.useState('Mine');
     const kinds = ['mine'].concat(M.groups).concat(['starter']);
-    const all = (PE.custom || []).map(s => ({
+    const all = (PL.custom || []).map(s => ({
       ...s,
       g: 'mine'
-    })).concat(PE.bandSongs.map(s => ({
+    })).concat(PL.bandSongs.map(s => ({
       ...s,
       g: s.group
-    }))).concat(PE.songs.map(s => ({
+    }))).concat(PL.songs.map(s => ({
       ...s,
       g: 'church'
-    }))).concat(PE.library.filter(s => !PE.songs.some(x => x.id === s.id)).map(s => ({
+    }))).concat(PL.library.filter(s => !PL.songs.some(x => x.id === s.id)).map(s => ({
       ...s,
       g: s.starter ? 'starter' : 'church'
     }))).filter(s => kinds.includes(s.g) || s.g === 'church' && M.solo && false);
@@ -4787,7 +4787,7 @@ try { (() => {
         color: 'var(--text-primary)',
         minWidth: 0
       }
-    }, window.PE.songs.filter(s => s.id !== exclude).map(s => /*#__PURE__*/React.createElement("option", {
+    }, window.PL.songs.filter(s => s.id !== exclude).map(s => /*#__PURE__*/React.createElement("option", {
       key: s.id,
       value: s.id
     }, s.title, " \xB7 ", s.key))));
@@ -4797,8 +4797,8 @@ try { (() => {
     onSaved,
     wide
   }) {
-    const PE = window.PE;
-    const find = id => PE.songs.find(s => s.id === id);
+    const PE = window.PL;
+    const find = id => PL.songs.find(s => s.id === id);
     const [a, setA] = React.useState('grace');
     const [b, setB] = React.useState('well');
     const [arr, setArr] = React.useState([{
@@ -4820,7 +4820,7 @@ try { (() => {
       sb = find(b);
     const keys = Array.from(new Set([sa.key, sb.key]));
     const k = keys.includes(key) ? key : sa.key;
-    const flats = PE.FLAT_KEYS.includes(k);
+    const flats = PL.FLAT_KEYS.includes(k);
     const items = arr.map(it => ({
       ...it,
       song: find(it.id),
@@ -4847,11 +4847,11 @@ try { (() => {
         sections: items.map(x => ({
           label: x.sec.label,
           note: x.sec.note,
-          lines: x.sec.lines.map(l => PE.transposeLine(l, PE.ki(k) - PE.ki(x.song.key), flats))
+          lines: x.sec.lines.map(l => PL.transposeLine(l, PL.ki(k) - PL.ki(x.song.key), flats))
         })),
         credits: ['Combined from ' + titles.join(' and ')].concat(Array.from(new Set(items.flatMap(x => x.song.credits || []))))
       };
-      PE.custom.unshift(song);
+      PL.custom.unshift(song);
       onSaved(song.id);
     };
     const editor = /*#__PURE__*/React.createElement("div", {
@@ -5065,7 +5065,7 @@ try { (() => {
         note: x.sec.note,
         lines: x.sec.lines
       }],
-      transpose: PE.ki(k) - PE.ki(x.song.key),
+      transpose: PL.ki(k) - PL.ki(x.song.key),
       flats: flats,
       size: 16
     })))));
@@ -5178,7 +5178,7 @@ try { (() => {
     onClose,
     onSave
   }) {
-    const PE = window.PE;
+    const PE = window.PL;
     const [assign, setAssign] = React.useState(service ? service.assign : {});
     const [open, setOpen] = React.useState(null);
     React.useEffect(() => {
@@ -5187,7 +5187,7 @@ try { (() => {
         setOpen(null);
       }
     }, [service && service.id]);
-    const people = PE.people.map(p => p.name).concat(PE.extra);
+    const people = PL.people.map(p => p.name).concat(PL.extra);
     return /*#__PURE__*/React.createElement(Sheet, {
       open: !!service,
       detent: "large",
@@ -5215,7 +5215,7 @@ try { (() => {
         flexDirection: 'column',
         gap: 2
       }
-    }, PE.roles.map(r => /*#__PURE__*/React.createElement("div", {
+    }, PL.roles.map(r => /*#__PURE__*/React.createElement("div", {
       key: r.id
     }, /*#__PURE__*/React.createElement(RoleRow, {
       role: r,
@@ -5265,7 +5265,7 @@ try { (() => {
     me,
     leader
   }) {
-    const PE = window.PE;
+    const PE = window.PL;
     const [editing, setEditing] = React.useState(null);
     const mineCount = schedule.filter(s => Object.values(s.assign).includes(me)).length;
     return /*#__PURE__*/React.createElement("div", {
@@ -5293,7 +5293,7 @@ try { (() => {
       icon: "plus"
     }, "Add service")), schedule.map(s => {
       const mine = Object.entries(s.assign).filter(([, p]) => p === me).map(([r]) => r);
-      const gaps = PE.roles.filter(r => !s.assign[r.id]).length;
+      const gaps = PL.roles.filter(r => !s.assign[r.id]).length;
       return /*#__PURE__*/React.createElement(Card, {
         key: s.id,
         padding: 14,
@@ -5349,7 +5349,7 @@ try { (() => {
           display: 'flex',
           flexDirection: 'column'
         }
-      }, PE.roles.map(r => /*#__PURE__*/React.createElement(RoleRow, {
+      }, PL.roles.map(r => /*#__PURE__*/React.createElement(RoleRow, {
         key: r.id,
         role: r,
         person: s.assign[r.id],
@@ -5396,7 +5396,7 @@ try { (() => {
   }) {
     const [plusOpen, setPlusOpen] = React.useState(false);
     const [cal, setCal] = React.useState(true);
-    const M = window.PE.mode();
+    const M = window.PL.mode();
     return /*#__PURE__*/React.createElement("div", {
       style: {
         height: '100%',
@@ -5424,7 +5424,7 @@ try { (() => {
       accessory: "chevron"
     })) : /*#__PURE__*/React.createElement(ListGroup, null, /*#__PURE__*/React.createElement(ListRow, {
       title: M.me || 'Anna Visser',
-      subtitle: M.groups.map(g => window.PE.GROUPS[g].name).join(' · '),
+      subtitle: M.groups.map(g => window.PL.GROUPS[g].name).join(' · '),
       accessory: "chevron"
     })), /*#__PURE__*/React.createElement(ListGroup, {
       header: "Plus",
@@ -5441,10 +5441,10 @@ try { (() => {
       footer: "Add a band or church team any time. Joining is always free."
     }, M.groups.map(g => /*#__PURE__*/React.createElement(ListRow, {
       key: g,
-      icon: window.PE.GROUPS[g].icon,
+      icon: window.PL.GROUPS[g].icon,
       iconBg: g === 'band' ? 'var(--dawn-500)' : 'var(--green-600)',
-      title: window.PE.GROUPS[g].name,
-      subtitle: window.PE.GROUPS[g].sub,
+      title: window.PL.GROUPS[g].name,
+      subtitle: window.PL.GROUPS[g].sub,
       accessory: "chevron"
     })), /*#__PURE__*/React.createElement(ListRow, {
       icon: "plus",
@@ -5461,8 +5461,8 @@ try { (() => {
     }, /*#__PURE__*/React.createElement(SegmentedControl, {
       size: "sm",
       options: ['Chords', 'Drums', 'Vocals'],
-      value: pePart(),
-      onChange: v => window.PE.setPart && window.PE.setPart(v)
+      value: plPart(),
+      onChange: v => window.PL.setPart && window.PL.setPart(v)
     }))), /*#__PURE__*/React.createElement(ListGroup, {
       header: "Appearance",
       footer: "Stage mode stays dark unless you choose light."
@@ -5597,11 +5597,11 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     focus,
     onFocus
   }) {
-    const PE = window.PE;
-    const part = pePart();
+    const PE = window.PL;
+    const part = plPart();
     const [cur, setCur] = React.useState(songId);
-    const song = PE.findSong(cur) || PE.songs[4];
-    const li = PE.songs.indexOf(song);
+    const song = PL.findSong(cur) || PL.songs[4];
+    const li = PL.songs.indexOf(song);
     const [key, setKey] = React.useState(song.key);
     const [capo, setCapo] = React.useState(0);
     const [sheet, setSheet] = React.useState(null);
@@ -5635,11 +5635,11 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }, 60000 / bpm);
       return () => clearInterval(id);
     }, [playing, bpm, autoScroll, beats]);
-    const transpose = PE.ki(key) - PE.ki(song.key);
-    const shapeKey = PE.shift(key, -capo);
-    const flats = PE.FLAT_KEYS.includes(capo ? shapeKey : key);
+    const transpose = PL.ki(key) - PL.ki(song.key);
+    const shapeKey = PL.shift(key, -capo);
+    const flats = PL.FLAT_KEYS.includes(capo ? shapeKey : key);
     const notTeam = key !== song.key;
-    const diagram = chord && PE.chords[chord.replace('♯', '#')];
+    const diagram = chord && PL.chords[chord.replace('♯', '#')];
     const close = () => setSheet(null);
     return /*#__PURE__*/React.createElement("div", {
       style: {
@@ -5768,10 +5768,10 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       onToggle: () => setPlaying(!playing),
       onTempo: setBpm,
       onTap: tap,
-      onSaveTeam: PE.leader ? () => {} : undefined,
-      onPrev: li > 0 ? () => setCur(PE.songs[li - 1].id) : li === 0 ? null : undefined,
-      onNext: li >= 0 && li < PE.songs.length - 1 ? () => setCur(PE.songs[li + 1].id) : li >= 0 ? null : undefined,
-      nextLabel: li >= 0 && PE.songs[li + 1] ? PE.songs[li + 1].title + ' · ' + PE.songs[li + 1].bpm + ' · ' + PE.songs[li + 1].time : undefined,
+      onSaveTeam: PL.leader ? () => {} : undefined,
+      onPrev: li > 0 ? () => setCur(PL.songs[li - 1].id) : li === 0 ? null : undefined,
+      onNext: li >= 0 && li < PL.songs.length - 1 ? () => setCur(PL.songs[li + 1].id) : li >= 0 ? null : undefined,
+      nextLabel: li >= 0 && PL.songs[li + 1] ? PL.songs[li + 1].title + ' · ' + PL.songs[li + 1].bpm + ' · ' + PL.songs[li + 1].time : undefined,
       accessory: /*#__PURE__*/React.createElement("div", {
         style: {
           display: 'flex',
@@ -6025,8 +6025,8 @@ try { (() => {
     exit,
     wide
   }) {
-    const songs = window.PE.stageSongs();
-    const part = pePart();
+    const songs = window.PL.stageSongs();
+    const part = plPart();
     const drums = part === 'Drums';
     const [i, setI] = React.useState(0);
     const [hold, setHold] = React.useState(0);
@@ -6350,13 +6350,13 @@ try { (() => {
     me,
     back
   }) {
-    const songs = window.PE.songs;
+    const songs = window.PL.songs;
     const mine = songs.filter(s => ready[s.id]).length;
     const teamReady = [true, true, false, true, false];
-    const M = window.PE.MODES.Church;
+    const M = window.PL.MODES.Church;
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(NavBar, {
       safeTop: 54,
-      eyebrow: window.PE.MODES.Church.eyebrow,
+      eyebrow: window.PL.MODES.Church.eyebrow,
       title: "This Sunday",
       backLabel: back ? "Lineup" : undefined,
       onBack: back,
@@ -6455,7 +6455,7 @@ try { (() => {
       style: {
         display: 'flex'
       }
-    }, window.PE.people.map((p, i) => /*#__PURE__*/React.createElement(Avatar, {
+    }, window.PL.people.map((p, i) => /*#__PURE__*/React.createElement(Avatar, {
       key: p.name,
       name: p.name,
       size: 30,
@@ -6491,7 +6491,7 @@ try { (() => {
       icon: "play",
       full: true,
       onClick: () => {
-        window.PE.stageSet = null;
+        window.PL.stageSet = null;
         go('stage');
       }
     }, "Start stage mode")), /*#__PURE__*/React.createElement(ListGroup, {
@@ -6502,10 +6502,10 @@ try { (() => {
       index: i + 1,
       title: s.title,
       artist: s.artist,
-      keyName: pePart() === 'Drums' ? String(s.bpm) : s.key,
+      keyName: plPart() === 'Drums' ? String(s.bpm) : s.key,
       time: s.time,
-      tempo: pePart() === 'Drums' ? null : s.bpm,
-      artist: pePart() === 'Drums' ? s.feel : s.artist,
+      tempo: plPart() === 'Drums' ? null : s.bpm,
+      artist: plPart() === 'Drums' ? s.feel : s.artist,
       ready: !!ready[s.id],
       onClick: () => go('song', s.id)
     }))), /*#__PURE__*/React.createElement(Card, {
@@ -6635,7 +6635,7 @@ try { (() => {
       verse: "\u201CBehold, I am making all things new.\u201D Revelation 21:5",
       body: "A thought for this week as we learn Be Thou My Vision together.",
       onMenu: () => {}
-    }), window.PE.modeName === 'Church' && /*#__PURE__*/React.createElement("p", {
+    }), window.PL.modeName === 'Church' && /*#__PURE__*/React.createElement("p", {
       style: {
         margin: '8px 16px 0',
         textAlign: 'center',
@@ -6652,7 +6652,7 @@ try { (() => {
       inset: false,
       header: "5 members",
       footer: "Invite with a link or the code RVS-4K2."
-    }, window.PE.people.map(p => /*#__PURE__*/React.createElement(ListRow, {
+    }, window.PL.people.map(p => /*#__PURE__*/React.createElement(ListRow, {
       key: p.name,
       title: p.name,
       subtitle: p.role,
@@ -6728,7 +6728,7 @@ try { (() => {
     TempoPanel
   } = window.PraiseLineupDesignSystem_3c8864;
   function Metronome() {
-    const PE = window.PE;
+    const PE = window.PL;
     const [mode, setMode] = React.useState('Lineup');
     const [i, setI] = React.useState(0);
     const [on, setOn] = React.useState(false);
@@ -6737,8 +6737,8 @@ try { (() => {
       bpm: 72,
       time: '4/4'
     });
-    const s = PE.songs[i],
-      next = PE.songs[i + 1];
+    const s = PL.songs[i],
+      next = PL.songs[i + 1];
     const lineup = mode === 'Lineup';
     const bpm = lineup ? tempos[s.id] || s.bpm : free.bpm;
     const time = lineup ? s.time : free.time;
@@ -6761,7 +6761,7 @@ try { (() => {
       size: "sm",
       options: [{
         value: 'Lineup',
-        label: window.PE.mode().home
+        label: window.PL.mode().home
       }, {
         value: 'Free',
         label: 'Free'
@@ -6781,7 +6781,7 @@ try { (() => {
       onToggle: () => setOn(!on),
       onTempo: setBpm,
       onTap: tap,
-      onSaveTeam: lineup && PE.leader ? () => {} : undefined,
+      onSaveTeam: lineup && PL.leader ? () => {} : undefined,
       onPrev: lineup ? i > 0 ? () => setI(i - 1) : null : undefined,
       onNext: lineup ? next ? () => setI(i + 1) : null : undefined,
       accessory: lineup ? null : /*#__PURE__*/React.createElement("div", {
@@ -6809,9 +6809,9 @@ try { (() => {
         font: '600 13px/18px var(--font-sans)',
         color: 'var(--text-secondary)'
       }
-    }, window.PE.mode().eyebrow.split(' · ')[0], " \xB7 tap a song to load it")), /*#__PURE__*/React.createElement(Card, {
+    }, window.PL.mode().eyebrow.split(' · ')[0], " \xB7 tap a song to load it")), /*#__PURE__*/React.createElement(Card, {
       padding: 6
-    }, PE.songs.map((x, k) => {
+    }, PL.songs.map((x, k) => {
       const cur = k === i;
       const t = tempos[x.id] || x.bpm;
       return /*#__PURE__*/React.createElement("button", {
@@ -7158,7 +7158,7 @@ try { (() => {
     const [part, setPart] = React.useState('Drums');
     const [joinState, setJoinState] = React.useState('ok');
     const finish = m => {
-      window.PE.setMode && window.PE.setMode(m);
+      window.PL.setMode && window.PL.setMode(m);
       done();
     };
     if (step === 'choose') return /*#__PURE__*/React.createElement("div", {
@@ -7431,7 +7431,7 @@ try { (() => {
 
 // ui_kits/ios/data.js
 try { (() => {
-window.PE = function () {
+window.PL = function () {
   const KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const FLAT_KEYS = ['F', 'B♭', 'E♭', 'A♭', 'D♭'];
   const people = [{
@@ -7830,9 +7830,9 @@ window.PE = function () {
   };
 }();
 (() => {
-  const PE = window.PE;
+  const PE = window.PL;
   const L = t => t;
-  PE.bandSongs = [{
+  PL.bandSongs = [{
     id: 'river',
     title: 'Down to the River to Pray',
     artist: 'Traditional',
@@ -7904,27 +7904,27 @@ window.PE = function () {
       lines: ['[Am]Are you going to [G]Scarborough [Am]Fair?', '[C]Parsley, [Am]sage, rose[D]mary and [Am]thyme,', 'Re[Am]member me to [C]one who lives [G]there,', '[Am]She once [G]was a true love of [Am]mine.']
     }]
   }];
-  PE.findSong = id => PE.songs.find(s => s.id === id) || PE.bandSongs.find(s => s.id === id) || (PE.custom || []).find(s => s.id === id);
-  PE.gig = {
+  PL.findSong = id => PL.songs.find(s => s.id === id) || PL.bandSongs.find(s => s.id === id) || (PL.custom || []).find(s => s.id === id);
+  PL.gig = {
     title: 'De Kroeg',
     place: 'De Kroeg, Utrecht',
     eyebrow: 'Friday 6 November · 20:30',
     ann: 'Load-in at 19:00 at De Kroeg, Utrecht. Two sets of 45 minutes.',
     sets: [['river', 'rising', 'wayfaring'], ['saints', 'scarborough']]
   };
-  PE.openMic = ['wayfaring', 'scarborough', 'fount', 'grace', 'rising'];
-  PE.stageSongs = () => {
-    const st = PE.stageSet;
-    if (!st) return PE.songs;
+  PL.openMic = ['wayfaring', 'scarborough', 'fount', 'grace', 'rising'];
+  PL.stageSongs = () => {
+    const st = PL.stageSet;
+    if (!st) return PL.songs;
     if (st.sets) return st.sets.flatMap((set, si) => set.map((id, k) => ({
       ...PE.findSong(id),
       setNo: si + 1,
       setIdx: k + 1,
       setLen: set.length
     })));
-    return st.ids.map(PE.findSong);
+    return st.ids.map(PL.findSong);
   };
-  PE.lineup = [{
+  PL.lineup = [{
     weekday: 'Sun',
     day: '8',
     title: 'This Sunday',
@@ -7955,7 +7955,7 @@ window.PE = function () {
     group: 'band',
     groupName: 'The Wanderers'
   }];
-  PE.bandPeople = [{
+  PL.bandPeople = [{
     name: 'Sam Mulder',
     role: 'Leader · Guitar'
   }, {
@@ -8037,7 +8037,7 @@ window.PE = function () {
       me: 'Ruth Jansen'
     }
   };
-  PE.GROUPS = {
+  PL.GROUPS = {
     band: {
       id: 'band',
       name: 'The Wanderers',
@@ -8055,8 +8055,8 @@ window.PE = function () {
       code: 'RVS-4K2'
     }
   };
-  PE.MODES = MODES;
-  PE.mode = () => MODES[PE.modeName] || MODES.Church;
+  PL.MODES = MODES;
+  PL.mode = () => MODES[PL.modeName] || MODES.Church;
 })();
 })(); } catch (e) { __ds_ns.__errors.push({ path: "ui_kits/ios/data.js", error: String((e && e.message) || e) }); }
 

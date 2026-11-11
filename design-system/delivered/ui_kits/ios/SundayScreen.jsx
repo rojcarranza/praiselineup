@@ -1,13 +1,13 @@
 (() => {
 const { NavBar, Avatar, Banner, Card, Button, ListGroup, SongRow, ProgressRing, Badge, Icon } = window.PraiseLineupDesignSystem_3c8864;
 function SundayScreen({ go, ready, offline, announce, myRoles, nextMine, leader, me, back }) {
-  const songs = window.PE.songs;
+  const songs = window.PL.songs;
   const mine = songs.filter(s => ready[s.id]).length;
   const teamReady = [true, true, false, true, false];
-  const M = window.PE.MODES.Church;
+  const M = window.PL.MODES.Church;
   return (
     <div>
-      <NavBar safeTop={54} eyebrow={window.PE.MODES.Church.eyebrow} title="This Sunday" backLabel={back ? "Lineup" : undefined} onBack={back}
+      <NavBar safeTop={54} eyebrow={window.PL.MODES.Church.eyebrow} title="This Sunday" backLabel={back ? "Lineup" : undefined} onBack={back}
         trailing={<button onClick={() => go('settings')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}><Avatar name={me} size={34} /></button>} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '0 16px 120px' }}>
         {offline && <Banner tone="offline" title="Offline">Showing the lineup saved on this iPhone.</Banner>}
@@ -23,14 +23,14 @@ function SundayScreen({ go, ready, offline, announce, myRoles, nextMine, leader,
             </div>
           </div>
           {!M.solo && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ display: 'flex' }}>{window.PE.people.map((p, i) => <Avatar key={p.name} name={p.name} size={30} ring ready={teamReady[i]} style={{ marginLeft: i ? -6 : 0 }} />)}</div>
+            <div style={{ display: 'flex' }}>{window.PL.people.map((p, i) => <Avatar key={p.name} name={p.name} size={30} ring ready={teamReady[i]} style={{ marginLeft: i ? -6 : 0 }} />)}</div>
             <span style={{ flex: 1, font: 'var(--type-footnote)', color: 'var(--text-secondary)' }}>3 of 5 teammates ready</span>
             {leader && <button onClick={() => go('team', 'Schedule')} style={{ border: 0, background: 'none', padding: 0, color: 'var(--accent)', font: '600 14px/1 var(--font-sans)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="pencil" size={14} />Edit team</button>}
           </div>}
-          <Button size="lg" icon="play" full onClick={() => { window.PE.stageSet = null; go('stage'); }}>Start stage mode</Button>
+          <Button size="lg" icon="play" full onClick={() => { window.PL.stageSet = null; go('stage'); }}>Start stage mode</Button>
         </Card>
         <ListGroup inset={false} header="Lineup · 5 songs">
-          {songs.map((s, i) => <SongRow key={s.id} index={i + 1} title={s.title} artist={s.artist} keyName={pePart() === 'Drums' ? String(s.bpm) : s.key} time={s.time} tempo={pePart() === 'Drums' ? null : s.bpm} artist={pePart() === 'Drums' ? s.feel : s.artist} ready={!!ready[s.id]} onClick={() => go('song', s.id)} />)}
+          {songs.map((s, i) => <SongRow key={s.id} index={i + 1} title={s.title} artist={s.artist} keyName={plPart() === 'Drums' ? String(s.bpm) : s.key} time={s.time} tempo={plPart() === 'Drums' ? null : s.bpm} artist={plPart() === 'Drums' ? s.feel : s.artist} ready={!!ready[s.id]} onClick={() => go('song', s.id)} />)}
         </ListGroup>
         <Card variant="tint" padding={16} style={{ display: 'flex', gap: 12 }}>
           <span style={{ color: 'var(--accent)' }}><Icon name="scroll-text" size={20} /></span>
