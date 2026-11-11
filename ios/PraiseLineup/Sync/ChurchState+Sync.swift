@@ -115,7 +115,6 @@ extension ChurchState {
     mutating func upsertSong(_ dto: SongDTO) {
         let id = dto.id.uuidString
         var song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
-        if dto.archived { song.archived = true }
         if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song } else { customSongs.append(song) }
         sync?.songVersions[id] = dto.version
     }
