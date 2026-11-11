@@ -72,7 +72,7 @@ words() {
 			things=phones
 			os=iOS
 			option=--phone
-			saved=$HOME/.config/jubal/iphone
+			saved=$HOME/.config/praiselineup/iphone
 			;;
 		iPad)
 			thing=iPad
@@ -80,7 +80,7 @@ words() {
 			things=iPads
 			os=iPadOS
 			option=--ipad
-			saved=$HOME/.config/jubal/ipad
+			saved=$HOME/.config/praiselineup/ipad
 			;;
 	esac
 }
@@ -287,7 +287,7 @@ build() {
 	log=$build_dir/build.log
 	hint=
 	compile generic/platform=iOS
-	app=$build_dir/Build/Products/Debug-iphoneos/Jubal.app
+	app=$build_dir/Build/Products/Debug-iphoneos/PraiseLineup.app
 	bundle_id=$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")
 
 	added=
@@ -295,7 +295,7 @@ build() {
 		use "$device"
 		in_profile && continue
 		say "$name is new to your developer team, so I am adding it, as Xcode does the first time you run an app on a device."
-		hint="Or open ios/Jubal.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team."
+		hint="Or open ios/PraiseLineup.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team."
 		compile "id=$udid" -allowProvisioningDeviceRegistration
 		hint=
 		added=${added:+$added and }$name
@@ -306,7 +306,7 @@ build() {
 	for device in "$@"; do
 		use "$device"
 		in_profile || fail "Your developer team still does not list $name, so it will not take the app." \
-			"Open ios/Jubal.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team." \
+			"Open ios/PraiseLineup.xcodeproj in Xcode, choose $name in the run destination menu and press Run once. Xcode adds it to your team." \
 			"Then run this again."
 	done
 }
@@ -314,7 +314,7 @@ build() {
 compile() {
 	destination=$1
 	shift
-	if ! xcodebuild -project "$source/ios/Jubal.xcodeproj" -scheme Jubal -configuration Debug -destination "$destination" \
+	if ! xcodebuild -project "$source/ios/PraiseLineup.xcodeproj" -scheme PraiseLineup -configuration Debug -destination "$destination" \
 		-derivedDataPath "$build_dir" -allowProvisioningUpdates "$@" build > "$log" 2>&1; then
 		grep -E '(error|fatal):' "$log" | sort -u | head -n 8 >&2 || true
 		fail "The build failed. The whole log is in $log" \
@@ -348,7 +348,7 @@ install_and_open() {
 	if launch; then
 		launched=yes
 	elif locked; then
-		say "$name is locked. Unlock it and Jubal opens; I wait a minute for that."
+		say "$name is locked. Unlock it and PraiseLineup opens; I wait a minute for that."
 		tries=0
 		while [ "$tries" -lt 20 ] && locked; do
 			sleep 3
@@ -359,10 +359,10 @@ install_and_open() {
 			tries=$((tries + 1))
 		done
 	fi
-	[ "$launched" = yes ] || fail "Jubal is on $name now but did not open. Unlock the $thing and tap Jubal on its home screen." \
+	[ "$launched" = yes ] || fail "PraiseLineup is on $name now but did not open. Unlock the $thing and tap PraiseLineup on its home screen." \
 		"If the $thing says Untrusted Developer, open Settings > General > VPN & Device Management, tap your developer account and trust it." \
 		"What the Mac said: $(mac_said "$work/launch-$udid.log")"
-	say "Jubal is open on $name."
+	say "PraiseLineup is open on $name."
 }
 
 install_app() {

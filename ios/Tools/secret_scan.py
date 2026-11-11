@@ -3,7 +3,7 @@
 
 Why it exists: a test server password was printed once already (PLS-56), and a pushed secret
 stays in GitHub's history after it is deleted. The gate's lint step runs this before the branch
-leaves this Mac. The same file lives in jubal and jubal-backend; keep them equal.
+leaves this Mac. The same file lives in praiselineup and praiselineup-backend; keep them equal.
 
 What it reads: the lines each commit of the push adds (default branch..HEAD, commit by commit, so a
 secret added in one commit and removed in the next is still found), and the names of added files.

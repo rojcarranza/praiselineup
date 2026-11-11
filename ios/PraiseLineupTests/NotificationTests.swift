@@ -1,0 +1,288 @@
+import EventKit
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (captain's backend plan, piece 7): notification settings with each kind muted on its own, push that reaches the server,
+/// and Add my services to Calendar writing one event per Sunday with the person's part and keeping it right after a rota change.
+/// The push payloads are the shapes the server's `PushPayload` encodes (backend repository, `Push.swift`).
+@MainActor
+final class NotificationTests: XCTestCase {
+    private var suite: UserDefaults!
+    private let suiteName = "pe-notification-tests"
+    private var dir: URL!
+
+    override func setUp() async throws {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
+        suite = UserDefaults(suiteName: suiteName)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-notification-\(UUID().uuidString)", isDirectory: true)
+        StubServer.reset()
+    }
+    override func tearDown() async throws {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    private func payload(_ json: String) -> [AnyHashable: Any] {
+        try! JSONSerialization.jsonObject(with: Data(json.utf8)) as! [AnyHashable: Any]
+    }
+
+    // MARK: Muting
+
+    private let announcement = #"{"aps":{"alert":{"body":"New announcement in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","teamID":"3B0481C8","postID":"A1"}"#
+    private let post = #"{"aps":{"alert":{"body":"New post in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","postKind":"post","teamID":"3B0481C8","postID":"A2"}"#
+
+    func testEachKindIsMutedOnItsOwnAndTheChoiceSurvivesARelaunch() {
+        let settings = NotificationSettings(defaults: suite)
+        XCTAssertTrue(settings.allows(userInfo: payload(announcement)))
+        settings.setMuted(.announcement, true)
+        XCTAssertFalse(settings.allows(userInfo: payload(announcement)), "a muted announcement is not shown")
+        XCTAssertTrue(settings.allows(userInfo: payload(post)), "a post is a different kind")
+        XCTAssertTrue(settings.allows(userInfo: payload(#"{"kind":"lineup"}"#)))
+        let again = NotificationSettings(defaults: suite)
+        XCTAssertEqual(again.muted, [.announcement])
+        again.setMuted(.announcement, false)
+        XCTAssertTrue(NotificationSettings(defaults: suite).allows(userInfo: payload(announcement)))
+        // PLS-7: a devotion, a prayer request or anything else is a post, silenced by Team posts and not by Announcements.
+        again.setMuted(.teamPost, true)
+        XCTAssertFalse(again.allows(userInfo: payload(post)), "a muted post is not shown")
+        XCTAssertTrue(again.allows(userInfo: payload(announcement)))
+    }
+
+    func testAPushIsPlacedByItsKindAndWhatIsNotUnderstoodIsNeverMuted() {
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(announcement)), .announcement)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(post)), .teamPost)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"post","postKind":"announcement"}"#)), .announcement)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"post","postKind":"devotion"}"#)), .teamPost)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"lineup"}"#)), .lineup)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"rota"}"#)), .rota)
+        XCTAssertNil(NotificationKind.of(userInfo: payload(#"{"kind":"something-new"}"#)))
+        let all = NotificationSettings(defaults: suite)
+        NotificationKind.allCases.forEach { all.setMuted($0, true) }
+        XCTAssertTrue(all.allows(userInfo: payload(#"{"kind":"something-new"}"#)))
+    }
+
+    func testATappedPushOpensSundayOrTeam() {
+        XCTAssertEqual(PushModel.section(for: payload(#"{"kind":"lineup"}"#)), .sunday)
+        XCTAssertEqual(PushModel.section(for: payload(#"{"kind":"rota"}"#)), .sunday)
+        XCTAssertEqual(PushModel.section(for: payload(announcement)), .team)
+    }
+
+    // MARK: Telling the server
+
+    private func api() -> APIClient {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubServer.self]
+        return APIClient(baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config), token: { "tok" })
+    }
+
+    func testThePhoneIsGivenToTheServerWithItsMutedKindsAgainWhenTheyChangeAndRemovedOnSignOut() async throws {
+        let token = String(repeating: "ab", count: 32)
+        StubServer.routes = ["PUT devices/\(token)": (204, ""), "DELETE devices/\(token)": (204, "")]
+        let settings = NotificationSettings(defaults: suite)
+        let push = PushModel(settings: settings)
+        await push.register(using: api())
+        XCTAssertEqual(StubServer.log, [], "no token yet, nothing to send")
+
+        push.didRegister(deviceToken: Data(repeating: 0xab, count: 32))
+        XCTAssertEqual(push.deviceToken, token)
+        await push.register(using: api())
+        await push.register(using: api())
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(token)"], "the same token and mutes go once")
+        let first = try JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT devices/\(token)"])) as? [String: Any]
+        XCTAssertEqual(first?["environment"] as? String, "sandbox")
+        XCTAssertEqual(first?["muted"] as? [String], [])
+
+        settings.setMuted(.rota, true)
+        settings.setMuted(.announcement, true)
+        await push.register(using: api())
+        XCTAssertEqual(StubServer.log.count, 2)
+        let second = try JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT devices/\(token)"])) as? [String: Any]
+        XCTAssertEqual(second?["muted"] as? [String], ["announcement", "rota"])
+
+        push.unregister(using: api())
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(StubServer.log.last, "DELETE devices/\(token)")
+    }
+
+    func testSigningOutStopsPushForThePersonWhoWasSignedIn() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-push-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubServer.self]
+        let account = AccountModel(store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: "old-session"), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let push = PushModel(settings: NotificationSettings(defaults: suite))
+        push.didRegister(deviceToken: Data(repeating: 0xcd, count: 32))
+        StubServer.routes = ["DELETE devices/\(String(repeating: "cd", count: 32))": (204, "")]
+        var ended: String?
+        account.onSignOut = { api in ended = api.token(); push.unregister(using: api) }
+        account.signOut()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(ended, "old-session", "the request still carries the session that is ending")
+        XCTAssertEqual(StubServer.log, ["DELETE devices/\(String(repeating: "cd", count: 32))"])
+    }
+
+    // MARK: Calendar
+
+    private func sunday(_ day: Int, _ assignments: [String: String]) -> Service {
+        Service(id: "s\(day)", date: Service.sunday(year: 2026, month: 11, day: day), assignments: assignments)
+    }
+    private let now = Service.sunday(year: 2026, month: 10, day: 30)
+
+    private final class RecordingCalendar: CalendarWriting {
+        var allows = true
+        var events: [String: CalendarEntry] = [:]
+        var saves = 0
+        func requestAccess() async -> Bool { allows }
+        func save(_ entry: CalendarEntry, replacing id: String?) throws -> String {
+            saves += 1
+            let key = id ?? "event-\(events.count + saves)"
+            events[key] = entry
+            return key
+        }
+        func remove(_ id: String) { events[id] = nil }
+    }
+
+    func testOneEventPerUpcomingServiceWithThePersonsPartsAndNothingForOthersOrThePast() {
+        let anna = SampleChurch.schedule
+        let plan = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: now)
+        XCTAssertEqual(Set(plan.keys), ["n1", "n8", "n22"], "the 15 November Sunday has Anna on no part")
+        XCTAssertEqual(plan["n1"]?.title, "Sunday band · Leader, Acoustic guitar")
+        XCTAssertEqual(plan["n1"]?.start, Service.sunday(year: 2026, month: 11, day: 1))
+        XCTAssertEqual(plan["n1"]?.end, Service.sunday(year: 2026, month: 11, day: 1).addingTimeInterval(90 * 60))
+        let past = CalendarPlan.entries(services: anna, me: "Anna Visser", team: "Sunday band", now: Service.sunday(year: 2026, month: 11, day: 10))
+        XCTAssertEqual(Set(past.keys), ["n22"])
+    }
+
+    func testCalendarFollowsTheRotaAndTurningItOffRemovesWhatItWrote() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertTrue(writer.events.isEmpty, "off writes nothing")
+
+        await calendar.turnOn()
+        XCTAssertTrue(calendar.isOn)
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(writer.events.values.map(\.title).sorted(), ["Sunday band · Keys", "Sunday band · Keys"])
+        XCTAssertEqual(writer.saves, 2)
+
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(writer.saves, 2, "nothing changed, nothing written")
+
+        // The leader gives 1 November's bass to Daniel as well and takes him off the 8th.
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker", "Bass": "Daniel Bakker"]), sunday(8, ["Keys": "Lotte Smit"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(writer.events.values.map(\.title), ["Sunday band · Keys, Bass"], "changed in place, and the 8th taken away")
+        XCTAssertEqual(writer.saves, 3)
+
+        let relaunched = CalendarSync(writer: writer, defaults: suite)
+        XCTAssertTrue(relaunched.isOn)
+        relaunched.turnOff()
+        XCTAssertTrue(writer.events.isEmpty)
+        XCTAssertFalse(CalendarSync(writer: writer, defaults: suite).isOn)
+    }
+
+    func testCalendarStaysOffWithTheReasonWhenAccessIsRefused() async {
+        let writer = RecordingCalendar()
+        writer.allows = false
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        XCTAssertFalse(calendar.isOn)
+        XCTAssertNotNil(calendar.problem)
+    }
+
+    // MARK: Calendar, once the person has gone
+
+    /// A member of a church on the server with Calendar on, in the live test server's answer shapes (as in `AccountTests` and
+    /// `SyncTests`). Their team is not named like the sample team, so a real event and a sample one cannot be mistaken.
+    private func signedInWithCalendarOn(name: String) async -> (ChurchStore, AccountModel, CalendarSync, RecordingCalendar) {
+        let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
+        let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
+        let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+        let user = #"{"ageConfirmed16":true,"displayName":"\#(name)","id":"\#(userID)"}"#
+        let sunday = #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"userID":"\#(userID)","roleName":"Keys"}],"teamID":"\#(teamID)","id":"14F4D73A-BD66-42E5-A0E4-0F10380D4F0E","title":"","serviceAt":"2036-11-09T09:00:00Z","scriptNote":"","publishedAt":"2026-10-30T10:56:00Z","songs":[]}"#
+        StubServer.routes = [
+            "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
+            "GET me": (200, user),
+            "GET churches": (200, #"[{"name":"Grace Chapel","id":"\#(churchID)","role":"member","country":"NL"}]"#),
+            "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"member","displayName":"\#(name)","userID":"\#(userID)"}]"#),
+            "GET churches/\(churchID)/teams": (200, #"[{"name":"Morning band","archived":false,"memberIDs":["\#(userID)"],"id":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/changes": (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#),
+            "GET starter-songs": (200, "[]"),
+            "GET churches/\(churchID)/teams/\(teamID)/posts": (200, "[]"),
+            "GET blocks": (200, "[]"),
+            "POST churches/\(churchID)/leave": (204, ""),
+            "DELETE me": (204, ""),
+        ]
+        let store = ChurchStore(directory: dir)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubServer.self]
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        await account.signInForTest(id: "person", name: name)
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        return (store, account, calendar, writer)
+    }
+
+    /// Intent (PREB-29): "After Delete my account, Sign out or leaving a church, Add my services to Calendar never writes the sample
+    /// church's Sundays to the person's real calendar." The sample schedule ends on 22 November 2026, so these tests keep `now` before it.
+    func testDeletingTheAccountTakesTheRealSundayAwayAndWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Jonas Meijer")
+        await SyncEngine(store: store, account: account).syncNow()
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events.values.map(\.title), ["Morning band · Keys"], "while signed in the real Sunday is written")
+        let deleted = await account.deleteAccount()
+        XCTAssertTrue(deleted)
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    func testSigningOutBeforeTheFirstSyncRoundWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Jonas Meijer")
+        account.signOut()
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    /// The sample leader's name is the one a person can share with the sample schedule's parts once they have left.
+    func testLeavingAChurchTakesTheRealSundayAwayAndWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Anna Visser")
+        await SyncEngine(store: store, account: account).syncNow()
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events.values.map(\.title), ["Morning band · Keys"], "while in the church the real Sunday is written")
+        let left = await account.leaveChurch()
+        XCTAssertTrue(left, account.failure ?? "")
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    func testTheServerSayingThePersonHasNoChurchWritesNoSampleSundays() async {
+        let (store, account, calendar, writer) = await signedInWithCalendarOn(name: "Anna Visser")
+        StubServer.routes["GET churches"] = (200, "[]")
+        await account.restore()
+        XCTAssertNil(store.identity, "first run shows")
+        calendar.refresh(from: store, now: now)
+        XCTAssertEqual(writer.events, [:])
+    }
+
+    /// The real calendar on the simulator, when it was allowed first: `xcrun simctl privacy <device> grant calendar com.rojcarranza.praiselineup`.
+    func testTheRealCalendarGetsTheEventAndTheRotaChangeUpdatesIt() async throws {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { throw XCTSkip("Calendar access was not granted to the app.") }
+        let team = "Sunday band \(UUID().uuidString.prefix(6))"
+        let calendar = CalendarSync(writer: EventKitCalendar(), defaults: suite)
+        await calendar.turnOn()
+        let start = Date().addingTimeInterval(3 * 86_400)
+        func service(_ roles: [String: String]) -> Service { Service(id: "live", date: start, assignments: roles) }
+        func found() -> [EKEvent] {
+            let store = EKEventStore()
+            return store.events(matching: store.predicateForEvents(withStart: start.addingTimeInterval(-3600), end: start.addingTimeInterval(7200), calendars: nil)).filter { $0.title.hasPrefix(team) }
+        }
+        defer { calendar.turnOff() }
+        calendar.refresh(services: [service(["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: team)
+        XCTAssertEqual(found().map(\.title), ["\(team) · Keys"])
+        XCTAssertEqual(try XCTUnwrap(found().first).startDate.timeIntervalSince(start), 0, accuracy: 1)
+        calendar.refresh(services: [service(["Keys": "Daniel Bakker", "Bass": "Daniel Bakker"])], me: "Daniel Bakker", team: team)
+        XCTAssertEqual(found().map(\.title), ["\(team) · Keys, Bass"], "updated, not duplicated")
+        calendar.refresh(services: [service(["Keys": "Lotte Smit"])], me: "Daniel Bakker", team: team)
+        XCTAssertEqual(found().count, 0)
+    }
+}

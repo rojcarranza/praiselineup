@@ -1,7 +1,7 @@
 """The simulator part of .claude/hooks/gate-agent-guard.py: a no-mistakes gate agent builds,
 installs and tests only on its own run's simulator.
 
-Crewmates' tasks test on their own simulators, JB-<task id> <device>, and gate runs test at the
+Crewmates' tasks test on their own simulators, PL-<task id> <device>, and gate runs test at the
 same time on this Mac. A gate run's test agent here ran task_simulator.sh up, was told to pass
 --task, found the task's branch among the gate's branches and passed that task's id. It then
 built, installed and tested on the task's simulator while the task's own UI tests ran there,
@@ -9,7 +9,7 @@ and the install ended the task's app mid-test ("Application is not running"). Ot
 passed a task's id to task_simulator.sh up, down and delete, and pointed xcodebuild at
 name=iPhone 18 Pro, a name several simulators share.
 
-A gate run's own simulators are named JB-run <run id> <device>; task_simulator.sh up makes and
+A gate run's own simulators are named PL-run <run id> <device>; task_simulator.sh up makes and
 boots one and prints its id. In a gate run the hook refuses a command that would:
   - point xcodebuild's -destination at a simulator by any name but the run's own, or by the id
     of any other simulator, or at no particular simulator;
@@ -33,7 +33,7 @@ import plistlib
 import re
 import shlex
 
-PREFIX = "JB-run"
+PREFIX = "PL-run"
 UDID = re.compile(r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
 VARIABLE = re.compile(r"^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$")
 # simctl subcommands that name no simulator.

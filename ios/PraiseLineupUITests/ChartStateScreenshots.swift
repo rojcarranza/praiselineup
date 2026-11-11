@@ -1,0 +1,107 @@
+import XCTest
+
+/// Intent (captain's plan PRE-9, piece 2 done-when): "screenshots of each PRD 7.3 chart state on iPhone and iPad".
+/// A harness rather than a check: it photographs each state through the app's `-plRoute` / `-plState` launch arguments
+/// into the folder PL_SHOTS_DIR names (pass it as TEST_RUNNER_PL_SHOTS_DIR to xcodebuild) and is skipped without one,
+/// so the ordinary gate never runs it. With TEST_RUNNER_PL_SHOTS_BASELINES=check it instead compares every steady state, at the
+/// default and the largest text size in light and dark, with the approved pictures in ios/ShotBaselines (see ShotRun). Landscape and iPad-only states run on an iPad. PL_SHOTS_ONLY, a comma-separated
+/// list of shot names, retakes only those. PL_IMPORT_FILES, paths joined by `|`, feeds the import shots (PRE-9 piece 5):
+/// the review of those files and the charts of the songs they hold.
+final class ChartStateScreenshots: UITestCase {
+    private struct Shot {
+        var name: String
+        var route = "song-grace"
+        var state = ""
+        var extra: [String] = []
+        var dark = false
+        var landscape = false
+        var padOnly = false
+        /// Buttons to tap in turn after launch, matched by the start of their label.
+        var tap: String?
+        var tap2: String?
+        var delay: TimeInterval = 1.5
+        /// Launches with `-plImport` and the PL_IMPORT_FILES paths; `save` adds `-plImportSave` so the route can open an imported song.
+        var imports = false
+        var save = false
+        /// False for a state that moves or depends on a file or the Files app, so an approved picture would not hold still.
+        var steady = true
+    }
+
+    private static let shots: [Shot] = [
+        Shot(name: "chart"),
+        Shot(name: "chart-dark", dark: true),
+        Shot(name: "capo", state: "key=A,capo=2"),
+        Shot(name: "not-team-key", state: "key=A"),
+        Shot(name: "lyrics-only", state: "lyricsOnly=1"),
+        Shot(name: "chord-sheet", state: "sheet=chord:G"),
+        Shot(name: "chord-sheet-dark", state: "sheet=chord:G", dark: true),
+        Shot(name: "key-sheet", state: "sheet=key"),
+        Shot(name: "capo-sheet", state: "key=A,capo=2,sheet=capo"),
+        Shot(name: "display-sheet", state: "sheet=display"),
+        Shot(name: "playing-auto-scroll", state: "playing=1,autoScroll=1", delay: 2, steady: false),
+        Shot(name: "playing-dark", state: "playing=1,autoScroll=1", dark: true, delay: 2, steady: false),
+        Shot(name: "playing-bar-hidden", state: "playing=1", delay: 8, steady: false),
+        Shot(name: "practice-tempo", state: "playing=1,practice=60", delay: 3, steady: false),
+        Shot(name: "count-in", route: "song-well", state: "playing=1", delay: 2, steady: false),
+        Shot(name: "notes-hidden", state: "notes=0"),
+        Shot(name: "pages", route: "song-holy", state: "smallest=20"),
+        Shot(name: "pages-page-2", route: "song-holy", state: "smallest=20,page=1", delay: 2.5),
+        Shot(name: "fit-off", state: "fit=0,size=24"),
+        Shot(name: "columns-2", state: "columns=2", padOnly: true),
+        Shot(name: "focus", state: "focus=1", padOnly: true, delay: 2.5),
+        Shot(name: "drums", extra: ["-myPart", "Drums"]),
+        Shot(name: "drums-playing", state: "playing=1", extra: ["-myPart", "Drums"], delay: 8, steady: false),
+        Shot(name: "holy", route: "song-holy"),
+        Shot(name: "library", route: "library"),
+        Shot(name: "library-dark", route: "library", dark: true),
+        Shot(name: "add-song", route: "library", tap: "Add song"),
+        Shot(name: "import-picker", route: "library", tap: "Add song", tap2: "Import song files", delay: 8, steady: false), // the Files picker takes a while to draw
+        Shot(name: "combine", route: "combine"),
+        Shot(name: "import-review", route: "import", delay: 2.5, imports: true, steady: false),
+        Shot(name: "import-review-dark", route: "import", dark: true, delay: 2.5, imports: true, steady: false),
+        Shot(name: "import-10000-reasons", route: "song-ccli-6016351", imports: true, save: true, steady: false),
+        Shot(name: "import-gratitude", route: "song-ccli-7158417", imports: true, save: true, steady: false),
+        Shot(name: "import-our-god", route: "song-ccli-5677416", imports: true, save: true, steady: false),
+        Shot(name: "import-reckless-love", route: "song-ccli-7089641", imports: true, save: true, steady: false),
+        Shot(name: "import-living-hope", route: "song-ccli-7106807", imports: true, save: true, steady: false),
+        Shot(name: "import-library", route: "library", imports: true, save: true, steady: false),
+        Shot(name: "landscape-chart", landscape: true, padOnly: true),
+        Shot(name: "landscape-columns-2", state: "columns=2", landscape: true, padOnly: true),
+        Shot(name: "landscape-holy", route: "song-holy", landscape: true, padOnly: true),
+        Shot(name: "landscape-focus", state: "focus=1", landscape: true, padOnly: true, delay: 2.5),
+        Shot(name: "landscape-playing", state: "playing=1,autoScroll=1", landscape: true, padOnly: true, delay: 2, steady: false),
+        Shot(name: "landscape-dark", dark: true, landscape: true, padOnly: true),
+    ]
+
+    func testPhotographEveryChartState() throws {
+        let run = try ShotRun.start()
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let importFiles = ProcessInfo.processInfo.environment["PL_IMPORT_FILES"] ?? ""
+        for shot in Self.shots where (isPad || !shot.padOnly) && run.wants(shot.name) && (!shot.imports || !importFiles.isEmpty) {
+            for variant in run.variants(dark: shot.dark, steady: shot.steady) {
+                XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
+                let app = XCUIApplication()
+                var args = ["-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords"]
+                    + run.arguments(dark: shot.dark, variant: variant) + shot.extra
+                if !shot.state.isEmpty { args += ["-plState", shot.state] }
+                if shot.imports { args += ["-plImport", importFiles] + (shot.save ? ["-plImportSave"] : []) }
+                app.launchArguments = args
+                app.launch()
+                let landmark = shot.route == "library" ? app.buttons["Add song"] : shot.route == "combine" ? app.buttons["Save"]
+                    : shot.route == "import" ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save'")).firstMatch : app.buttons["Display"]
+                _ = landmark.waitForExistence(timeout: 30)
+                for tap in [shot.tap, shot.tap2].compactMap({ $0 }) {
+                    let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tap)).firstMatch
+                    _ = button.waitForExistence(timeout: 5)
+                    // A tap while the sheet is still sliding in is dropped (seen on iPad), so wait until the button can be hit.
+                    for _ in 0..<20 where !button.isHittable { Thread.sleep(forTimeInterval: 0.25) }
+                    button.tap()
+                }
+                Thread.sleep(forTimeInterval: shot.delay)
+                try run.take(self, name: shot.name, harness: "chart", legacyName: "\(isPad ? "ipad" : "iphone")-\(shot.name)", variant: variant)
+                app.terminate()
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+}

@@ -1,0 +1,166 @@
+import SwiftUI
+
+enum AppSection: String, CaseIterable, Identifiable, Hashable {
+    case sunday, library, tools, team, settings
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .sunday: String(localized: "Sunday"); case .library: String(localized: "Library"); case .tools: String(localized: "Tools")
+        case .team: String(localized: "Team"); case .settings: String(localized: "Settings")
+        }
+    }
+    /// The first and fourth tab follow who is using the app (PRD 7.2): a Just me player sees Practice and Groups.
+    func title(justMe: Bool) -> String {
+        switch self { case .sunday where justMe: String(localized: "Practice"); case .team where justMe: String(localized: "Groups"); default: title }
+    }
+    var icon: String {
+        switch self { case .sunday: "sun"; case .library: "library-big"; case .tools: "audio-lines"; case .team: "users"; case .settings: "settings" }
+    }
+    /// The four tabs of the design; Settings sits behind the avatar on iPhone and in the sidebar on iPad.
+    static let tabs: [AppSection] = [.sunday, .library, .tools, .team]
+}
+
+/// iPhone: four tabs. iPad: sidebar with the same sections plus Settings. Both start where `-plRoute` says (used for screenshots and tests).
+/// Stage mode covers either shell full screen.
+struct RootView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+    @Environment(SpotifyPlayback.self) private var playback
+    @Environment(SyncEngine.self) private var sync
+    @Environment(PlusModel.self) private var plus
+    @Environment(PushModel.self) private var push
+    @Environment(CalendarSync.self) private var calendar
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var section: AppSection = LaunchRoute.current.section
+    @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
+    @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
+    @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
+    @State private var stage = LaunchRoute.current.stage
+    /// A Just me player who chose to start or join a group: first run opens again on that step.
+    @State private var groupStep: FirstRunStep?
+    @State private var stageStart = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
+
+    var body: some View {
+        let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
+        let startDate = StartStageAction { id in store.stageDateID = id; startStage() }
+        Group {
+            if store.identity == nil || account.invitingAfterCreate || groupStep != nil {
+                // First run: Welcome, then Just me, or sign in to join or create a church.
+                WelcomeScreen(start: groupStep ?? LaunchRoute.current.firstRun, close: groupStep == nil ? nil : { groupStep = nil })
+            } else if sizeClass == .compact {
+                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { groupStep = $0 })
+            } else {
+                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { groupStep = $0 })
+            }
+        }
+        .background(PLColor.bgApp)
+        .fullScreenCover(isPresented: $stage) {
+            StageView(songs: store.stageSongs, places: store.stageSets, start: stageStart) { stage = false; store.stageDateID = nil }
+        }
+        .environment(\.startStage, startDate)
+        // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
+        // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
+        // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
+        .onChange(of: store.account?.church?.id) { _, id in
+            if id != nil, !account.invitingAfterCreate { groupStep = nil }
+            if id != nil, store.isSynced { Task { await sync.syncNow() } }
+        }
+        // A tapped invite link while already in a group joins a second one.
+        .onChange(of: account.pendingInviteCode) { _, code in if code != nil, account.hasChurch, groupStep == nil { groupStep = .join } }
+        .onChange(of: account.invitingAfterCreate) { _, inviting in if !inviting { groupStep = nil } }
+        .onOpenURL {
+            if StageRequest.matches($0) { StageRequest.shared.request() } else if !account.open($0) { playback.handle(url: $0) }
+        }
+        // A Shortcut, Siri or a tapped widget asks for stage mode. A person still on first run has no songs to play, so the request ends there.
+        .onChange(of: StageRequest.shared.pending, initial: true) { _, pending in
+            guard pending else { return }
+            StageRequest.shared.pending = false
+            if store.identity != nil, !stage { startStage() }
+        }
+        .keepsWidgetCurrent()
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
+        // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            guard !LaunchState.current.seedsGroups else { return }
+            await account.restore()
+            await sync.run()
+        }
+        // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
+        .task(id: PlusKey(phase: scenePhase, signedIn: account.isSignedIn)) {
+            // Unit tests run inside this app and drive their own PlusModel; two listeners would split StoreKit's updates between them.
+            guard scenePhase == .active, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+            await plus.start()
+        }
+        // No auto-lock while the app is on screen; it comes back in the background.
+        .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
+        // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
+        .task(id: scenePhase) { if scenePhase == .active { await push.refreshAccess() } }
+        .task(id: PushKey(token: push.deviceToken, muted: push.settings.muted, signedIn: account.isSignedIn)) {
+            if account.isSignedIn { await push.register(using: account.api) }
+        }
+        // A tapped push opens the part of the app it is about.
+        .onChange(of: push.opened) { _, opened in
+            if let opened { section = opened; push.opened = nil }
+        }
+        // Add my services to Calendar: written again whenever the schedule or this person's parts change.
+        .task(id: CalendarKey(services: store.services, synced: store.isSynced, me: store.me.name, team: store.teamName, isOn: calendar.isOn, phase: scenePhase)) {
+            calendar.refresh(from: store)
+        }
+        .songConflictAlert()
+    }
+}
+
+private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
+private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
+private struct CalendarKey: Equatable { var services: [Service]; var synced: Bool; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
+
+/// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
+/// settings|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
+/// `lineup-song-<id>` opens the song from This Sunday, as the lineup plays it, with Mark ready and the leader's Share drawing switch.
+struct LaunchRoute {
+    /// The review of the files `-plImport` named, read by the app at launch before the route is built.
+    nonisolated(unsafe) static var importReview: ImportReview?
+
+    var section: AppSection = .sunday
+    var settingsPath: [SettingsRoute] = []
+    var libraryPath: [LibraryRoute] = []
+    var sundayPath: [SundayRoute] = []
+    var stage = false
+    var toolSegment: ToolSegment?
+    var teamSegment: TeamSegment?
+    /// `welcome` or `join` opens first run even when the store already knows who this person is.
+    var firstRun: FirstRunStep?
+
+    var songID: String? {
+        if case .song(let id)? = libraryPath.first { return id }
+        if case .song(let id)? = sundayPath.first { return id }
+        return nil
+    }
+    static var isRouted: Bool { UserDefaults.standard.string(forKey: "plRoute") != nil }
+
+    static let current: LaunchRoute = {
+        guard let raw = UserDefaults.standard.string(forKey: "plRoute") else { return LaunchRoute() }
+        if raw == "schedule" { return LaunchRoute(section: .sunday, sundayPath: [.schedule]) }
+        if raw == "stage" { return LaunchRoute(section: .sunday, stage: true) }
+        if raw == "welcome" { return LaunchRoute(firstRun: .welcome) }
+        if raw == "join" { return LaunchRoute(firstRun: .join) }
+        if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment.allCases.first { $0.route == String(raw.dropFirst(6)) }) }
+        if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
+        if raw == "notifications" { return LaunchRoute(section: .settings, settingsPath: [.notifications]) }
+        if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }
+        if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
+            return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
+        }
+        if raw == "lineup-editor" { return LaunchRoute(section: .sunday, sundayPath: [.lineupEditor]) }
+        if raw == "paste-chords" { return LaunchRoute(section: .library, libraryPath: [.pasteChords]) }
+        if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
+        if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
+        if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .sunday, sundayPath: [.song(String(raw.dropFirst(12)))]) }
+        if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
+        if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
+        if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review)]) }
+        return LaunchRoute(section: AppSection(rawValue: raw) ?? .sunday)
+    }()
+}
