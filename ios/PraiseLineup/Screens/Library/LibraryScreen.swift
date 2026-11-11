@@ -71,8 +71,12 @@ struct LibraryScreen: View {
                 PLListGroup(header: String(localized: "\(songs.count) songs"), inset: false) {
                     ForEach(rows) { entry in
                         let song = entry.song
+                        let ownerName = entry.groupID.map {
+                            let tagName = store.tagName(of: $0)
+                            return tagName.isEmpty ? entry.owner.tag : tagName
+                        } ?? entry.owner.tag
                         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined, owner: several ? (entry.groupID.map(store.tagName(of:)) ?? entry.owner.tag) : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
+                                  starter: song.starter, combined: song.combined, owner: several ? ownerName : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
                                   ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil,
                                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
