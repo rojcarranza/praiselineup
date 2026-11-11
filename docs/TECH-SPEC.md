@@ -152,7 +152,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Every place that signs in (Welcome, Join, Create a church, Start your band, Restore purchase and the Plus sheet) opens one sign-in sheet (`SignInSheet.swift`): Sign in with Apple first, Sign in with Google under it, each in its company's own look, and one line saying the two are separate accounts. The device remembers which one it used (`AccountSnapshot.signedInWith`), and Settings says it under Sign out. Delete my account for a Google sign-in says that Google lists the app in the person's Google account until they remove it there.
 - Email one-time codes come with Android (backend spec section 9). Apple and Google are enough for iPhone and iPad.
 - Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6). From piece 1, How will you play? offers Just me with no sign-in, a band, a church team, or join; only starting or joining a group (or buying Plus) signs in and asks the age (section 22).
-- Delete my account calls `DELETE /me`, then clears the local store and the Keychain (App Store rule 5.1.1(v), source 7).
+- Sign out and Delete my account each ask what stays: keep songs (own songs, setlist and settings stay; every group's songs, dates and feed leave) or erase (clears the local store and the Keychain, App Store rule 5.1.1(v), source 7). Delete also calls `DELETE /me` to remove the person and revoke their Apple sign-in on the server (source 7). Sign out tells the server to end the session with `DELETE me/session` (the session runs out on its own offline). Just me players with nobody signed in have Start over, which erases the device and shows Welcome again.
 
 ---
 
