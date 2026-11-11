@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Tests for ios/Tools/release.py (PLS-311 plan A, task 2).
+
+Intent (PLS-311, the captain's words: "how about the plan for Production application release, versioning, change log
+and infrastructure for production?"): the app carries a real version and a build number that only rises, a change log
+drafted from commit subjects, What's New text in English and Dutch, and release tags. The fixtures are throwaway git
+repositories with the Xcode project's real version lines and this project's real commit subjects.
+Run with: python3 ios/Tools/test_release.py
+"""
+
+import os
+import subprocess
+import tempfile
+import unittest
+
+import release
+
+PBX = """\
+\t\t\tbuildSettings = {
+\t\t\t\tMARKETING_VERSION = 0.1.0;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t};
+\t\t\t\tMARKETING_VERSION = 0.1.0;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+"""
+SUBJECTS = [
+    "feat(account): start over, sign out and delete with keep-or-erase choices",
+    "fix(install): write the Google and Spotify client ids into device builds",
+    "feat(design): use the updated Praise Lineup logo in the app and design system",
+    "refactor: point the app at the PraiseLineup test server and remove the last old names",
+    "fix(gate): refuse hook writes whose variable command name sits behind a wrapper",
+    "fix(tuner): fix the tuner",
+    "docs: name the backend and repo folder praiselineup in the tech spec",
+    "feat!: drop the old sign-in",
+]
+
+
+class Repo:
+    def __init__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "T")
+        self.write(release.PBXPROJ, PBX)
+        self.commit("chore: start")
+
+    def git(self, *a):
+        return subprocess.run(["git", *a], cwd=self.root, capture_output=True, text=True, check=True).stdout
+
+    def commit(self, subject):
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", subject)
+
+    def write(self, rel, text):
+        path = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.tmp.cleanup)
+        self.root = self.repo.root
+
+    def test_bump_sets_both_values_everywhere_and_the_build_always_rises(self):
+        for s in SUBJECTS:
+            self.repo.commit(s)
+        self.assertEqual(release.cmd_bump(self.root, "1.0.0", None), ("1.0.0", 9))
+        self.assertEqual(release.read_version(self.root), ("1.0.0", 9))
+        with self.assertRaises(release.ReleaseError):
+            release.cmd_bump(self.root, "1.0.1", 9)  # not above the current build
+        with self.assertRaises(release.ReleaseError):
+            release.cmd_bump(self.root, "1.0", None)  # not a version
+
+    def test_bump_never_goes_backwards_when_the_commit_count_is_lower(self):
+        release.write_version(self.root, "0.1.0", 50)
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", None)[1], 51)
+
+    def test_changelog_keeps_user_visible_commits_and_drops_chores(self):
+        for s in SUBJECTS:
+            self.repo.commit(s)
+        section = release.cmd_changelog(self.root, "1.0.0", "2026-12-01")
+        self.assertIn("## [1.0.0] - 2026-12-01", section)
+        self.assertIn("### Added\n\n- use the updated Praise Lineup logo in the app and design system\n- start over, sign out and delete with keep-or-erase choices\n", section)
+        self.assertIn("### Fixed\n\n- fix the tuner", section)
+        self.assertIn("### Changed (breaking)\n\n- drop the old sign-in", section)
+        for dropped in ("tech spec", "test server", "wrapper", "Google and Spotify"):
+            self.assertNotIn(dropped, section)
+        text = release.read(os.path.join(self.root, release.CHANGELOG))
+        self.assertTrue(text.index("[Unreleased]") < text.index("[1.0.0]"))
+        with self.assertRaises(release.ReleaseError):
+            release.cmd_changelog(self.root, "1.0.0", "2026-12-01")
+
+    def test_changelog_starts_after_the_last_release_tag_not_a_build_tag(self):
+        self.repo.commit("feat: old thing")
+        self.repo.git("tag", "-a", "v1.0.0", "-m", "x")
+        self.repo.commit("feat: shipped later")
+        self.repo.git("tag", "-a", "v1.0.0-b9", "-m", "x")
+        self.repo.commit("fix: newest fix")
+        self.assertEqual(release.last_release_tag(self.root), "v1.0.0")
+        section = release.cmd_changelog(self.root, "1.0.1", "2026-12-02")
+        self.assertIn("shipped later", section)
+        self.assertIn("newest fix", section)
+        self.assertNotIn("old thing", section)
+
+    def test_whats_new_needs_english_and_dutch_within_the_store_limit(self):
+        self.assertEqual(len(release.check_notes(self.root, "1.0.0")), 2)
+        self.repo.write("docs/release-notes/1.0.0/en.txt", "New: lineups.\n")
+        self.repo.write("docs/release-notes/1.0.0/nl.txt", "x" * 4001)
+        problems = release.check_notes(self.root, "1.0.0")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("nl.txt is 4001 characters", problems[0])
+        self.repo.write("docs/release-notes/1.0.0/nl.txt", "Nieuw: lineups.\n")
+        self.assertEqual(release.check_notes(self.root, "1.0.0"), [])
+
+    def test_tag_refuses_until_notes_changelog_and_a_clean_tree_are_ready(self):
+        release.cmd_bump(self.root, "1.0.0", 9)
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.cmd_tag(self.root, True)
+        self.assertIn("en.txt is missing", str(raised.exception))
+        self.assertIn("no section for 1.0.0", str(raised.exception))
+        self.assertIn("uncommitted", str(raised.exception))
+        self.repo.write("docs/release-notes/1.0.0/en.txt", "New: lineups.\n")
+        self.repo.write("docs/release-notes/1.0.0/nl.txt", "Nieuw: lineups.\n")
+        release.cmd_changelog(self.root, "1.0.0", "2026-12-01")
+        self.repo.commit("chore(release): 1.0.0 (9)")
+        self.assertEqual(release.cmd_tag(self.root, True), ["v1.0.0-b9", "v1.0.0"])
+        self.assertIn("v1.0.0-b9", self.repo.git("tag"))
+        with self.assertRaises(release.ReleaseError):
+            release.cmd_tag(self.root, False)  # same build again
+
+
+if __name__ == "__main__":
+    unittest.main()

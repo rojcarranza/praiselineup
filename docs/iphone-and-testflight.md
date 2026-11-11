@@ -26,7 +26,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Signing | Automatic: Xcode makes and renews the certificates and profiles |
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
 | Devices | iPhone and iPad. On an iPad the app has its own layout, with a sidebar in place of the iPhone's tabs. |
-| Version | 0.1.0, build 1 |
+| Version | 0.1.0, build 1, set by `ios/Tools/release.py bump` (see `docs/RELEASING.md`) |
 | Server | The test server, `https://praiselineup-staging-640068272088.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
 
 These come from `ios/PraiseLineup.xcodeproj/project.pbxproj`, `ios/PraiseLineup.entitlements` and `ios/PraiseLineup/Account/APIClient.swift` (project and target names are `PraiseLineup`). If one of them changes, change this table too.
