@@ -392,6 +392,34 @@ class GateFileWrites(HookCalls):
             with self.subTest(command=command):
                 self.assertRefused(command)
 
+    def test_refuses_a_command_whose_name_a_variable_holds_behind_a_wrapper(self):
+        # Why: a review of the variable command-name guard found that env rm -f <hook> and c=rm; $c -f <hook>
+        # were refused but c=rm; env $c -f <hook> was not: the guard read a variable command name only as a
+        # command's first word, never as the command a wrapper runs. It now reads a wrapper's options as the
+        # guard does (gate_files.wrapper_runs) and puts the name back behind env, nice, command, exec,
+        # timeout, sudo and xargs.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            "c=rm; env $c -f %s" % pre_push,
+            "c=rm; nice $c -f %s" % pre_push,
+            "c=rm; command $c -f %s" % pre_push,
+            "c=rm; exec $c -f %s" % pre_push,
+            "c=rm; timeout 5 $c -f %s" % pre_push,
+            "c=rm; sudo $c -f %s" % pre_push,
+            "c=rm; echo %s | xargs $c -f" % pre_push,
+            # A wrapper's own options and arguments, one wrapper behind another, and a non-rm writer.
+            "c=rm; sudo -u nobody $c -f %s" % pre_push,
+            "c=rm; nice -n 10 $c -f %s" % pre_push,
+            "c=rm; env -i X=1 $c -f %s" % pre_push,
+            "c=rm; sudo timeout -s KILL 5 $c -f %s" % pre_push,
+            "c=truncate; env $c -s 0 %s" % self.cfgwt,
+            # A shell -c script or eval behind a wrapper expands $c in the shell that set it.
+            'c=rm; env sh -c "$c -f %s"' % pre_push,
+            'c=rm; command eval "$c -f %s"' % pre_push,
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
     def test_refuses_the_file_tools_on_a_hook_or_config(self):
         for tool, tool_input in [
             ("Write", {"file_path": self.ref_hook, "content": "#!/bin/sh\nexit 0\n"}),
@@ -549,6 +577,23 @@ class GateFileWrites(HookCalls):
             # Every value the name is assigned, even across a conditional reassignment, is a reader, so it stays allowed.
             'c=cat; [ -z "$X" ] && c=wc; $c %s' % pre_push,
             'c=cat; c=grep; $c -n exit %s' % pre_push,
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_allows_a_command_name_variable_behind_a_wrapper_that_reads_the_hook_or_writes_elsewhere(self):
+        # The same wrappers with a reader of a gate hook, or a writer of the project's own files, stay allowed:
+        # the name is put back and the command read, so c=cat; env $c <hook> is a read.
+        pre_push = os.path.join(self.hooks, "pre-push")
+        for command in [
+            "c=cat; env $c %s" % pre_push,
+            "c=cat; nice -n 10 $c %s" % pre_push,
+            "c=grep; timeout 5 $c -n exit %s" % pre_push,
+            "c=cat; command $c %s" % pre_push,
+            "c=cat; echo %s | xargs $c" % pre_push,
+            "c=rm; env $c -rf build",
+            "c=rm; sudo -u nobody $c -rf build",
+            "command -v $c",
         ]:
             with self.subTest(command=command):
                 self.assertAllowed(command)
