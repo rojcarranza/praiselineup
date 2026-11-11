@@ -27,7 +27,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
 | Devices | iPhone and iPad. On an iPad the app has its own layout, with a sidebar in place of the iPhone's tabs. |
 | Version | 0.1.0, build 1 |
-| Server | The test server, `https://praiselineup-staging-787719535233.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
+| Server | The test server, `https://praiselineup-staging-640068272088.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
 
 These come from `ios/PraiseLineup.xcodeproj/project.pbxproj`, `ios/PraiseLineup.entitlements` and `ios/PraiseLineup/Account/APIClient.swift` (project and target names are `PraiseLineup`). If one of them changes, change this table too.
 
@@ -252,7 +252,7 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 - **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when `ios/Tools/write_google_config.sh` ran on this Mac before the archive (it reads the app's Google id from Infisical); without it, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://praiselineup-staging-787719535233.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. Not tried on a phone yet.
+- **Invite links.** A link such as `https://praiselineup-staging-640068272088.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---

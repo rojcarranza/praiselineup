@@ -1,8 +1,8 @@
-# PraiseLineup (formerly Jubal, then Praise Everywhere): wireframe prototype (scope)
+# PraiseLineup: wireframe prototype (scope)
 
-> **Frozen and superseded (2 November 2026).** The app is now PraiseLineup, and its design comes from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), PRD section 7 and the wireframe [redesign/wireframe.html](redesign/wireframe.html). This prototype shows the round 7 app: the name Praise Everywhere, five tabs including Practice, and church teams only. It is kept for its song chart, stage mode and Tools states, which have not changed. Where it differs from the PRD, the PRD wins, and it is no longer updated when the PRD changes.
+> **Frozen and superseded (2 November 2026).** The app is now PraiseLineup, and its design comes from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), PRD section 7 and the wireframe [redesign/wireframe.html](redesign/wireframe.html). This prototype shows the round 7 app: its round 7 name, five tabs including Practice, and church teams only. It is kept for its song chart, stage mode and Tools states, which have not changed. Where it differs from the PRD, the PRD wins, and it is no longer updated when the PRD changes.
 
-This file defines the clickable wireframe prototype of the app, then named Praise Everywhere. It belongs to the [PRD](PRD.md), section 7.6, and used PRD sections 7.3 (screens), 7.4 (flows) and 7.5 (sample content) of round 7 as its only source.
+This file defines the clickable wireframe prototype of the app, then in its round 7 form. It belongs to the [PRD](PRD.md), section 7.6, and used PRD sections 7.3 (screens), 7.4 (flows) and 7.5 (sample content) of round 7 as its only source.
 
 It is a scope document and a way to try the product on paper. It is **not** a design and **not** iOS code. It exists so that screens, concepts and user flows can be reviewed, clicked through and argued about before any Swift is written or any visual design is drawn.
 

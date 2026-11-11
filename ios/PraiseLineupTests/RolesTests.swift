@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class RolesTests: XCTestCase {
     private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pe-roles-\(UUID().uuidString)"))
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-roles-\(UUID().uuidString)"))
     }
 
     func testAddedRoleShowsOnEveryDateAndUnassigned() {
@@ -18,7 +18,7 @@ final class RolesTests: XCTestCase {
     }
 
     func testAddedRoleSurvivesARelaunch() {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-roles-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-roles-\(UUID().uuidString)")
         XCTAssertTrue(ChurchStore(directory: dir).addRole("Devotion"))
         XCTAssertEqual(ChurchStore(directory: dir).parts.last, "Devotion")
     }

@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class SongEditorTests: XCTestCase {
     private func makeStore() -> (ChurchStore, URL) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-editor-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-editor-\(UUID().uuidString)")
         return (ChurchStore(directory: dir), dir)
     }
 
@@ -115,7 +115,7 @@ final class SongEditorTests: XCTestCase {
     /// The same intent wherever the captain's folder is absent: PRD 7.5's Amazing Grace as a ChordPro file names its lyricist but has no
     /// copyright line. Imported and renamed, it saves; the writers it came with stay required.
     func testAChordProFileWithoutACopyrightLineSavesANewTitle() throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pe-editor-\(UUID().uuidString).cho")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pl-editor-\(UUID().uuidString).cho")
         try SongEditorDraft.sampleChordPro.write(to: file, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: file) }
         let song = try XCTUnwrap(SongImport.candidate(for: file).song, "the file did not import")

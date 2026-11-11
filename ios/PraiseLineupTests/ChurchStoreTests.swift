@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class ChurchStoreTests: XCTestCase {
     private func makeStore() -> (ChurchStore, URL) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-store-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-store-\(UUID().uuidString)")
         return (ChurchStore(directory: dir), dir)
     }
 

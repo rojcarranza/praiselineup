@@ -16,7 +16,7 @@ class SyncTestCase: XCTestCase {
     let lineupSong = "913C3D93-A2A2-43B3-A868-71696569F56C"
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-sync-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-sync-\(UUID().uuidString)", isDirectory: true)
         SyncStub.reset()
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }

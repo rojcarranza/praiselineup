@@ -14,7 +14,7 @@ final class AccountTests: XCTestCase {
     private let otherID = "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-account-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-account-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }

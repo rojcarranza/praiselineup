@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class LineupTests: XCTestCase {
     private func makeStore() -> (ChurchStore, URL) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-lineup-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-lineup-\(UUID().uuidString)")
         return (ChurchStore(directory: dir), dir)
     }
 

@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class StageShortcutTests: XCTestCase {
     private func makeStore() -> ChurchStore {
-        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pe-shortcut-\(UUID().uuidString)"))
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-shortcut-\(UUID().uuidString)"))
     }
 
     func testTheShortcutAsksForStageModeAndTheAppTakesTheRequest() async throws {
@@ -34,7 +34,7 @@ final class StageShortcutTests: XCTestCase {
         XCTAssertEqual(snapshot.songs.map(\.key), store.lineup.map(\.key))
         XCTAssertFalse(snapshot.songs.isEmpty, "the sample church has a lineup")
 
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pe-widget-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-widget-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         XCTAssertNil(ThisSundaySnapshot.read(in: folder), "nothing is written yet")
         try snapshot.write(in: folder)

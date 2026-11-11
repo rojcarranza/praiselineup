@@ -33,7 +33,7 @@ final class SyncLiveTests: XCTestCase {
     override func tearDown() async throws { dirs.forEach { try? FileManager.default.removeItem(at: $0) } }
 
     private func person(_ tag: String) -> Person {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-live-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
         let store = ChurchStore(directory: dir)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)

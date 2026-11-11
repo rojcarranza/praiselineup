@@ -8,13 +8,13 @@ import XCTest
 @MainActor
 final class NotificationTests: XCTestCase {
     private var suite: UserDefaults!
-    private let suiteName = "pe-notification-tests"
+    private let suiteName = "pl-notification-tests"
     private var dir: URL!
 
     override func setUp() async throws {
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
         suite = UserDefaults(suiteName: suiteName)
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-notification-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-notification-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
     override func tearDown() async throws {
@@ -105,7 +105,7 @@ final class NotificationTests: XCTestCase {
     }
 
     func testSigningOutStopsPushForThePersonWhoWasSignedIn() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-push-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-push-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]

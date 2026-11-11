@@ -10,7 +10,7 @@ final class GroupLookTests: XCTestCase {
     private var dir: URL!
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-look-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-look-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }

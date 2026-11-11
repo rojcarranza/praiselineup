@@ -16,15 +16,6 @@ label=com.rojcarranza.praiselineup.nightly
 plist="$HOME/Library/LaunchAgents/$label.plist"
 logs="$HOME/Library/Logs/PraiseLineup"
 
-# The job was com.playskillfully.nightly, then com.rojcarranza.jubal.nightly, before the PraiseLineup rename; take both off
-# launchd so it never runs twice.
-retire_old_label() {
-  for old in com.playskillfully.nightly com.rojcarranza.jubal.nightly; do
-    launchctl bootout "gui/$(id -u)/$old" 2> /dev/null || true
-    rm -f "$HOME/Library/LaunchAgents/$old.plist"
-  done
-}
-
 case ${1:-} in
   install)
     time=${2:-02:30}
@@ -46,13 +37,11 @@ case ${1:-} in
 </dict></plist>
 PLIST
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
-    retire_old_label
     launchctl bootstrap "gui/$(id -u)" "$plist"
     echo "scheduled at $time every night; results in ~/Library/Application Support/PraiseLineup/nightly/latest/summary.md"
     ;;
   uninstall)
     launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true
-    retire_old_label
     rm -f "$plist"
     echo "nightly run removed"
     ;;

@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Product** | PraiseLineup (formerly Jubal, Play Skillfully, named after Psalm 33:3, "play skillfully"; and before that Praise Everywhere and "WT Lineup 2.0"). |
+| **Product** | PraiseLineup (formerly named Jubal, Play Skillfully, Praise Everywhere and "WT Lineup 2.0"). |
 | **Platforms** | iPhone and iPad, native. Android later. |
 | **Owner** | Roj Carranza |
 | **Status** | Draft, round 10. The owner widened the app from church worship teams to three ways to start: Just me, a band and a church team (rounds 8 to 10, section 14). Requirements A to H are the church app that is being built (6.1). Requirements I to N are the PraiseLineup changes, built in six pieces; piece 1, Just me, is built and the code renamed to PraiseLineup (6.2, section 12). Free download; Plus is one $14.99 purchase with no subscriptions; churches and joining stay free (section 9). |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
-| **Repositories** | `rojcarranza/praiselineup`: the iOS app (frontend) and this PRD. `rojcarranza/praiselineup-backend` (Q14): the Swift server. The owner renamed both on GitHub: until the Jubal rename they were `play-skillfully` and `play-skillfully-backend`, and until 2 November 2026 `Praise-Everywhere` and `praise-everywhere-backend`. |
+| **Repositories** | `rojcarranza/praiselineup`: the iOS app (frontend) and this PRD. `rojcarranza/praiselineup-backend` (Q14): the Swift server. The owner renamed both on GitHub. |
 | **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
 | **Relation to Worship Lineup** | Built from scratch. The Worship Lineup web app and its database stay untouched and keep serving the owner's church until this app replaces them. |
 | **Next use** | The design team draws the PraiseLineup design from [DESIGN-BRIEF.md](DESIGN-BRIEF.md), section 7 and the wireframe. |
@@ -572,7 +572,7 @@ That [G]saved a [Em]wretch like [D]me
 ### 7.6 Wireframes
 
 - **The PraiseLineup wireframe** (current): [redesign/wireframe.html](redesign/wireframe.html). It draws direction B, which the owner approved on 2 November 2026 (round 10), in the design system's colours and type: the screens marked † in 7.3. Switch who is using it (Just me, a band, a church, band and church), tap through the phone, or jump to a screen. It opens in any browser from a clone, uses the app's own font files and needs no network. Pictures of every screen it draws are in [DESIGN-BRIEF.md](DESIGN-BRIEF.md).
-- **The earlier grayscale prototype**: `prototype/index.html`, defined by [PROTOTYPE.md](PROTOTYPE.md). It shows the round 7 app, named Praise Everywhere, with five tabs including Practice. It is kept for its song chart, stage mode and Tools states, which have not changed; where it differs from this section, this section wins.
+- **The earlier grayscale prototype**: `prototype/index.html`, defined by [PROTOTYPE.md](PROTOTYPE.md). It shows the round 7 app, with the name it had then, and five tabs including Practice. It is kept for its song chart, stage mode and Tools states, which have not changed; where it differs from this section, this section wins.
 
 ### 7.7 Words
 
@@ -593,7 +593,7 @@ Renamed everywhere:
 
 | Before | After | Why |
 |---|---|---|
-| Praise Everywhere | Play Skillfully | Round 8 |
+| The app's round 7 name | The app's round 8 name | Round 8 |
 | Next up (proposed tab name) | Lineup | Round 10 |
 | Lineup (a service's songs), lineup editor | Setlist, setlist editor | Round 10: "Lineup" is the tab, so one word never means two things |
 | Rota (screen title) | Schedule | Bands have no rota (Inference) |
@@ -759,12 +759,12 @@ Each piece gives people something they can use on its own, and the risky parts g
 
 **Taken by the owner**
 
-- Name: Play Skillfully (round 8). It replaces Praise Everywhere, the name until round 7.
+- Name: the app was renamed in round 8, replacing its round 7 name. It is now PraiseLineup.
 - Prayer and devotions: inside this app, team members only.
 - Build from scratch; do not touch the Worship Lineup web app.
-- A separate backend repository; `praiselineup` (formerly `jubal`, `play-skillfully`, and before that `Praise-Everywhere`) holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
+- A separate backend repository; `praiselineup` holds the iOS app (frontend). This replaces the round 2 question about iCloud (Q10).
 - Free for now, with no limits. This replaced the round 1 answer to Q7; rounds 9 and 10 keep churches free and add Plus, bought once.
-- This PRD is now stored in `praiselineup` as `docs/PRD.md` (formerly `jubal`, `play-skillfully` and `Praise-Everywhere`). Use it to generate the design.
+- This PRD is now stored in `praiselineup` as `docs/PRD.md`. Use it to generate the design.
 - Free monthly bill until there are many users; the backend in Swift, like the app (round 4, Q13).
 
 **Round 1 answers**
@@ -779,7 +779,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | Q6 | Minimum age? | 16 and over; younger members after a legal check |
 | Q7 | What does a church get before and after paying? | Replaced in round 3: free for now, no limits |
 | Q8 | Hours a week for the build? | About 5 |
-| Q9 | What should the vault hold? | Rename "WT Lineup 2.0" to "Praise Everywhere" and keep copies of the documents there; Idea.md unchanged |
+| Q9 | What should the vault hold? | Rename "WT Lineup 2.0" to the app's round 7 name and keep copies of the documents there; Idea.md unchanged |
 
 **Round 4 answer**
 
@@ -791,7 +791,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 
 | Question | Owner's answer |
 |---|---|
-| What is the app called? | Play Skillfully, after Psalm 33:3. The owner asked for a name "related in the bible but can be applicable to others" |
+| What is the app called? | Named in round 8 after Psalm 33:3 (now PraiseLineup). The owner asked for a name "related in the bible but can be applicable to others" |
 | Who is it for? | One app with three ways to start: Just me, a band, a church team |
 
 **Round 9 answers: prices (PRE-96, 2 November 2026)**
@@ -823,7 +823,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 |---|---|---|
 | Q11 | What ships first at 5 hours a week? | Three releases: your church on TestFlight, then the App Store, then practice tools and the feed |
 | Q12 | Do the owner's church songs move from Worship Lineup? | No. They are imported from the church's own SongSelect chord sheets (PDF), which hold the same songs; nothing in Worship Lineup changes or is read |
-| Q14 | What is the backend repository called? | `praiselineup-backend`, renamed from `jubal-backend` (before that `play-skillfully-backend`, and earlier `praise-everywhere-backend`) |
+| Q14 | What is the backend repository called? | `praiselineup-backend` |
 | Q15 | Who can add songs to a church's library? | Leaders and church admins; members ask for songs through song requests in v1.1 |
 | Q16 | While the metronome plays, how does the chart follow the beat? | Beat lights and auto-scroll in v1. Lighting up each chord on its beat comes in v1.1 with the backing band, which needs the same beats per chord |
 | Q17 | Who sees a note added to a song? | Only its author; a leader can share a note with the team on a setlist song |
@@ -866,7 +866,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 - Whether solo players pay $14.99 for Plus, and whether bands will pay for Band once Android ships.
 - Whether solo players and bands want one app that also serves churches; no interviews yet.
 - What the Dutch CCLI licence covers for chord charts.
-- Trademark availability for "PraiseLineup": a knockout search was run on 9 November 2026 (risk 13). It found a UK word mark that should lapse, and a live EU logo mark in instrument accessories and retail that does not cover software but is close. It is not a full clearance search, and the Philippine office's search would not load. The App Store title search (source 31) found no app named Praise Everywhere; none has been run for PraiseLineup.
+- Trademark availability for "PraiseLineup": a knockout search was run on 9 November 2026 (risk 13). It found a UK word mark that should lapse, and a live EU logo mark in instrument accessories and retail that does not cover software but is close. It is not a full clearance search, and the Philippine office's search would not load. The App Store title search (source 31) found no app with the round 7 name; none has been run for PraiseLineup.
 - Effort for the six PraiseLineup pieces.
 - Which traditional folk songs pass the copyright check of their words.
 - Whether songs bought from the iTunes Store can be loaded into the own-audio player from the Music library, or only as files.

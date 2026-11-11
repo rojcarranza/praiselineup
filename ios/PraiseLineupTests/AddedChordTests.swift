@@ -88,7 +88,7 @@ final class AddedChordTests: XCTestCase {
         XCTAssertEqual(AddedChords.transposed(added, from: "A", to: "A"), added)
         XCTAssertEqual(AddedChords.transposed(added, from: "A", to: "B").first?.chord, "G#m")
 
-        let store = ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pe-added-\(UUID().uuidString)"))
+        let store = ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-added-\(UUID().uuidString)"))
         var prefs = SongPrefs(); prefs.addedChords = added
         XCTAssertEqual(store.state.prefBody(prefs).addedChords, added)
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(added[0])) as? [String: Any]
@@ -110,7 +110,7 @@ final class AddedChordTests: XCTestCase {
     }
 
     func testEditChartOpensOnTheSideUsedLastOnThisDevice() {
-        let suite = UserDefaults(suiteName: "pe-added-\(UUID().uuidString)")!
+        let suite = UserDefaults(suiteName: "pl-added-\(UUID().uuidString)")!
         XCTAssertEqual(DisplaySettings(defaults: suite).lastEditScope, .me, "a fresh device opens on Just for me")
         DisplaySettings(defaults: suite).lastEditScope = .all
         XCTAssertEqual(DisplaySettings(defaults: suite).lastEditScope, .all)

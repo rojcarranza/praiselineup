@@ -5,7 +5,7 @@
 # and the two-device journey (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
 # runs must never meet. So this script starts the backend's server (its checkout is PL_BACKEND_DIR, default
 # ~/Dev/github.com/rojcarranza/praiselineup-backend) on a free port of 127.0.0.1, against a database made for this run alone in the
-# backend's test Postgres (docker container pe-test-pg, started if it is not running). It runs the command with the server's
+# backend's test Postgres (docker container praiselineup-test-pg, started if it is not running). It runs the command with the server's
 # address in TEST_RUNNER_PL_SYNC_SERVER, TEST_RUNNER_PL_FIRSTRUN_SERVER, TEST_RUNNER_PL_LINEUP_SERVER and TEST_RUNNER_PL_JOURNEY_SERVER,
 # then stops the server and drops the database, whatever the command did, and exits with the command's status.
 #
@@ -21,12 +21,12 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 export PATH="$HOME/.rd/bin:$PATH"
 command -v docker > /dev/null || { echo "docker is not installed, so there is no Postgres to make a database in." >&2; exit 1; }
 
-db="pe_live_$$_$(date +%s)"
-log="$(mktemp -t pe-local-server)"
+db="pl_live_$$_$(date +%s)"
+log="$(mktemp -t pl-local-server)"
 pid=""
 cleanup() {
   [ -z "$pid" ] || { kill "$pid" 2> /dev/null; wait "$pid" 2> /dev/null; }
-  docker exec pe-test-pg dropdb -U pe --if-exists "$db" > /dev/null 2>&1
+  docker exec praiselineup-test-pg dropdb -U pl --if-exists "$db" > /dev/null 2>&1
   rm -f "$log"
 }
 trap cleanup EXIT
@@ -34,19 +34,19 @@ trap 'exit 130' HUP INT TERM
 
 sh "$backend/scripts/test-db.sh" > /dev/null 2>&1
 tries=0
-until docker exec pe-test-pg pg_isready -q -h localhost -U pe; do
+until docker exec praiselineup-test-pg pg_isready -q -h localhost -U pl; do
   tries=$((tries + 1))
   [ "$tries" -lt 30 ] || { echo "The test Postgres did not start." >&2; exit 1; }
   sleep 1
 done
-docker exec pe-test-pg createdb -U pe "$db" || exit 1
+docker exec praiselineup-test-pg createdb -U pl "$db" || exit 1
 
 (cd "$backend" && swift build --product Run) > "$log" 2>&1 || { cat "$log" >&2; echo "The server did not build." >&2; exit 1; }
 bin="$(cd "$backend" && swift build --product Run --show-bin-path)/Run"
 
 # A free port, asked of the system, so two runs never share one. --env staging is the one that has the test-only sign-in.
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-DATABASE_URL="postgres://pe:pe@localhost:55432/$db" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" > "$log" 2>&1 &
+DATABASE_URL="postgres://pl:pl@localhost:55432/$db" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" > "$log" 2>&1 &
 pid=$!
 url="http://127.0.0.1:$port"
 tries=0

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Repository** | `rojcarranza/praiselineup` (the frontend), named `Praise-Everywhere` until 2 November 2026, then `Jubal` until the code rename |
-| **Backend** | `rojcarranza/praiselineup-backend` (PRD Q14), named `praise-everywhere-backend` until 2 November 2026, then `jubal-backend`, described in its own `docs/TECH-SPEC.md` |
+| **Repository** | `rojcarranza/praiselineup` (the frontend) |
+| **Backend** | `rojcarranza/praiselineup-backend` (PRD Q14), described in its own `docs/TECH-SPEC.md` |
 | **Owner** | Roj Carranza |
-| **Name** | PraiseLineup since the code rename (formerly Jubal, Play Skillfully from PRD round 8, and before that Praise Everywhere). The bundle identifier is `com.rojcarranza.praiselineup`; the Xcode project, module and targets are now `PraiseLineup` and the design-system prefix is `PL` (previously `JB`). The owner renamed both repositories on GitHub on 2 November 2026 and renamed the code on the same day. |
+| **Name** | PraiseLineup (formerly named Jubal, Play Skillfully and Praise Everywhere). The bundle identifier is `com.rojcarranza.praiselineup`; the Xcode project, module and targets are now `PraiseLineup` and the design-system prefix is `PL`. |
 | **Status** | Draft, round 7, with as-built notes. Round 10 (2 November 2026) adds Just me, bands, several groups and Plus; section 22 lists what that changes, none of it built yet. Round 7 said: The backend is a Swift server (Vapor) on free hosting. Song toolbar and chord diagrams spelled out (section 9); metronome on every song screen (section 8); fit to one screen, columns, appearance and song notes (section 9). Parked while the PRD is finalized. Not built yet. |
 | **Date** | 2026-11-02 (round 7: 2026-10-27) |
 | **Companion** | [PRD.md](PRD.md) |

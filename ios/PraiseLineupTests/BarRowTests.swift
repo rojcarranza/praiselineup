@@ -64,7 +64,7 @@ final class BarRowTests: XCTestCase {
                 y += 16
             }
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pe-bars-\(UUID().uuidString).pdf")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pl-bars-\(UUID().uuidString).pdf")
         try data.write(to: url)
         return url
     }

@@ -5,7 +5,7 @@ import XCTest
 /// a lineup's songs sit in those sets; stage mode says "Set 1 · Song 1 of 5"; older stores and servers without these fields still read.
 @MainActor
 final class GigTests: XCTestCase {
-    private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-gig-\(UUID().uuidString)")
+    private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-gig-\(UUID().uuidString)")
     private func makeStore() -> ChurchStore { ChurchStore(directory: dir) }
     private let twoSets = [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)]
 

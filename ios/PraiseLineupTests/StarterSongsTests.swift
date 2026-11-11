@@ -10,7 +10,7 @@ final class StarterSongsTests: XCTestCase {
     private let starterIDs = SampleChurch.songs.map(\.id)
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-starter-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-starter-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
@@ -72,7 +72,7 @@ final class StarterSongsTests: XCTestCase {
         XCTAssertFalse(store.starterSongsUnsent)
 
         // A second device that never turned it on signs in as the same person and restores.
-        let other = FileManager.default.temporaryDirectory.appendingPathComponent("pe-starter-\(UUID().uuidString)", isDirectory: true)
+        let other = FileManager.default.temporaryDirectory.appendingPathComponent("pl-starter-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: other) }
         let secondStore = ChurchStore(directory: other)
         let config = URLSessionConfiguration.ephemeral

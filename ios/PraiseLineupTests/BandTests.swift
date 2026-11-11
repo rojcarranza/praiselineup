@@ -12,7 +12,7 @@ final class BandTests: XCTestCase {
     private let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
 
     override func setUp() async throws {
-        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pe-band-\(UUID().uuidString)", isDirectory: true)
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-band-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }

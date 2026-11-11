@@ -1,7 +1,7 @@
 import XCTest
 @testable import PraiseLineup
 
-/// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome says "Play skillfully." under the lockup and no longer
+/// Intent (PLS-214 piece 3, the captain's "Follow the design"): Welcome says "Make a joyful noise." under the lockup and no longer
 /// carries Psalm 33:3; the full verse sits at the foot of a church group's Team feed, in English and Dutch. A band has no faith words (VISION.md).
 final class FeedVerseTests: XCTestCase {
     private let english = "\u{201C}Sing to him a new song; play skillfully, and shout for joy.\u{201D} Psalm 33:3"
@@ -16,6 +16,6 @@ final class FeedVerseTests: XCTestCase {
         let dutch = try XCTUnwrap(Bundle(path: path))
         XCTAssertEqual(dutch.localizedString(forKey: english, value: nil, table: nil),
                        "\u{201C}Zing hem een nieuw lied; speel kunstig en juich van vreugde.\u{201D} Psalm 33:3")
-        XCTAssertEqual(dutch.localizedString(forKey: "Play skillfully.", value: nil, table: nil), "Speel kunstig.")
+        XCTAssertEqual(dutch.localizedString(forKey: "Make a joyful noise.", value: nil, table: nil), "Juich vrolijk.")
     }
 }

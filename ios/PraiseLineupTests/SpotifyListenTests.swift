@@ -30,7 +30,7 @@ final class SpotifyListenTests: XCTestCase {
 
     // Intent: the pick is remembered per song, on this device, and can be forgotten.
     func testRememberedPerSong() {
-        let suite = UserDefaults(suiteName: "pe-test-\(UUID().uuidString)")!
+        let suite = UserDefaults(suiteName: "pl-test-\(UUID().uuidString)")!
         let recordings = RememberedRecordings(defaults: suite)
         let a = URL(string: "https://open.spotify.com/track/aaa")!
         recordings.set(a, for: "song-a")
