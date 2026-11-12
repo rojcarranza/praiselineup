@@ -22,6 +22,7 @@ final class WelcomeStatusBarUITests: UITestCase {
             app.buttons["Get started"].tap()
             let back = app.buttons["Back"]
             XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5), "Get started did not open How will you play?")
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "How will you play? shows no Back button")
             try expectClockReads(above: back.frame.minY, on: "How will you play?", look: look, in: app)
             back.tap()
             XCTAssertTrue(logo.waitForExistence(timeout: 5), "Back did not return to Welcome")
@@ -33,12 +34,22 @@ final class WelcomeStatusBarUITests: UITestCase {
     /// Reads the status bar's clock against the page under it until it reads at 4.5:1 or better, the contrast WCAG asks of body text, for up
     /// to three seconds, since the bar fades between its dark and light looks as a page changes. A failure attaches the last picture.
     private func expectClockReads(above top: CGFloat, on page: String, look: String, in app: XCUIApplication) throws {
+        XCTAssertGreaterThan(top, 20, "the page's first element sits under the status bar")
         let deadline = Date().addingTimeInterval(3)
         var picture = XCUIScreen.main.screenshot()
-        var reading = try StatusBarClockReading(picture, above: top, of: app)
-        while reading.ratio < 4.5, Date() < deadline {
-            picture = XCUIScreen.main.screenshot()
+        var reading: StatusBarClockReading
+        do {
             reading = try StatusBarClockReading(picture, above: top, of: app)
+            while reading.ratio < 4.5, Date() < deadline {
+                picture = XCUIScreen.main.screenshot()
+                reading = try StatusBarClockReading(picture, above: top, of: app)
+            }
+        } catch {
+            let attachment = XCTAttachment(screenshot: picture)
+            attachment.name = "\(page), \(look)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            throw error
         }
         if let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             let name = "status-bar \(page) \(look)".lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
@@ -77,7 +88,6 @@ struct StatusBarClockReading {
         func rgb(_ x: Int, _ y: Int) -> [Int] { let i = (y * width + x) * 4; return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])] }
         let scale = CGFloat(width) / app.frame.width
         let (columns, rows) = (width / 3, min(height, Int(top * scale)))
-        XCTAssertGreaterThan(rows, Int(20 * scale), "the page's first element sits under the status bar")
         var counts: [Int: Int] = [:]
         for y in 0..<rows { for x in 0..<columns { let c = rgb(x, y); counts[c[0] << 16 | c[1] << 8 | c[2], default: 0] += 1 } }
         let packed = try XCTUnwrap(counts.max { $0.value < $1.value }?.key)
