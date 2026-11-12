@@ -149,7 +149,7 @@ private struct ServiceRow: View {
                     Text(service.shortDate).font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.textPrimary)
                     Text(service.time).plText(.subhead, color: PLColor.textSecondary)
                 }
-                PLFlowLayout(alignment: .center, spacing: 6) {
+                PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 6) {
                     if open > 0 { PLBadge(text: "\(open) open", tone: .warning, compact: true) }
                     if !away.isEmpty { PLBadge(text: String(localized: "\(away.count) can't make it"), tone: .warning, compact: true) }
                     if !marked.isEmpty { PLBadge(text: String(localized: "\(marked.count) away"), tone: .warning, compact: true) }
@@ -203,7 +203,7 @@ private struct ServiceCard: View {
                             }
                         }
                         .buttonStyle(PLPressStyle(dims: false)).accessibilityLabel("Fold \(service.longDate)")
-                        PLFlowLayout(alignment: .center, spacing: 6) {
+                        PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 6) {
                             PLBadge(text: service.time, icon: "clock")
                             if let loadIn = service.loadInTime { PLBadge(text: "Load-in \(loadIn)", icon: "truck") }
                             if service.sets.count > 0 { PLBadge(text: String(localized: "\(service.sets.count) sets"), icon: "list-music") }

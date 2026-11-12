@@ -63,9 +63,10 @@ struct AwayRange: Codable, Hashable, Identifiable, Comparable {
             f.calendar = calendar
             f.timeZone = calendar.timeZone
             f.dateFormat = calendar.component(.year, from: date) == thisYear ? "EEE d MMM" : "EEE d MMM yyyy"
-            return f.string(from: date)
+            // Each day stays on one line, so a long range breaks after its dash and never inside a date.
+            return f.string(from: date).replacingOccurrences(of: " ", with: "\u{00A0}")
         }
-        return startsOn == endsOn ? write(first) : "\(write(first)) – \(write(last))"
+        return startsOn == endsOn ? write(first) : "\(write(first))\u{00A0}– \(write(last))"
     }
 }
 

@@ -31,6 +31,10 @@ struct PLIcon: View {
         "audio-waveform": "waveform.path",
     ]
 
+    /// Symbols whose badge sits past their right edge, so they draw wider than their square frame: words placed beside one need
+    /// a little more room.
+    static let wide: Set<String> = ["calendar-x", "calendar-check"]
+
     let name: String
     var size: CGFloat = 20
     var color: Color?
@@ -181,7 +185,7 @@ struct PLBadge: View {
 
     var body: some View {
         HStack(spacing: PLSpace.s2) {
-            if let icon { PLIcon(name: icon, size: 12, color: colors.icon) }
+            if let icon { PLIcon(name: icon, size: 12, color: colors.icon).padding(.trailing, PLIcon.wide.contains(icon) ? 3 : 0) }
             plLocalized(text).font(PLFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
         }
         .foregroundStyle(colors.fg)
