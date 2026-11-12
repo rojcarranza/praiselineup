@@ -41,8 +41,15 @@ final class SongTagsUITests: UITestCase {
     /// never a target; the original key's Look it up link above the tags, whose tap area is its words alone (PLS-360); and Dynamic Type on
     /// the toolbar's Save pill, which it reads as fixed although the text scales, as on Combine songs. AccessibilityAuditTests sees neither
     /// of the last two on the editor, since it audits the editor's top and skips Dynamic Type on song pages.
+    /// The element check runs alone and first, as in AccessibilityAuditTests (PREB-34): run in one audit with the Dynamic Type check, it
+    /// reads the page while that check has grown its text and reports texts with no element.
     private func audit(_ app: XCUIApplication, page: String) throws {
-        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast])) { issue in
+        try app.performAccessibilityAudit(for: .elementDetection, judge(page))
+        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .elementDetection]), judge(page))
+    }
+
+    private func judge(_ page: String) -> (XCUIAccessibilityAuditIssue) -> Bool {
+        { issue in
             if let element = issue.element {
                 if issue.auditType == .hitRegion, element.elementType == .staticText || element.identifier == "editor-original-key-lookup" { return true }
                 if issue.auditType == .dynamicType, element.elementType == .button, element.label == "Save" { return true }
