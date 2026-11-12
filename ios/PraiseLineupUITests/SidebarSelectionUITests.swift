@@ -22,7 +22,7 @@ final class SidebarSelectionUITests: UITestCase {
         app.launch()
         let sidebar = app.collectionViews["Sidebar"]
         XCTAssertTrue(sidebar.waitForExistence(timeout: 15), "the sidebar did not show")
-        let names = ["Library", "Tools", "Settings", "Sunday"]
+        let names = ["Library", "Tools", "Team", "Settings", "Sunday"]
         var problems: [String] = []
         for name in names {
             sidebar.staticTexts[name].tap()
