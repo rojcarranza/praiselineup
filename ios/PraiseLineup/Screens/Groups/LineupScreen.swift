@@ -55,6 +55,7 @@ struct LineupScreen: View {
         let dates = store.lineupDates()
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
+                AppStatusBanners()
                 Text("This week").plText(.overline, color: PLColor.accent)
                 if let next = dates.first {
                     nextCard(next)

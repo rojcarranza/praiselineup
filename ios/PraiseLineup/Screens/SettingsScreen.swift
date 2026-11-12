@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-    case root, notifications, stageFocus, contactAndPrivacy, privacyPolicy, gallery, group(GalleryGroup)
+    case root, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery, group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
@@ -10,6 +10,7 @@ enum SettingsRoute: Hashable {
         case .stageFocus: StageFocusSetupScreen()
         case .contactAndPrivacy: ContactPrivacyScreen()
         case .privacyPolicy: PrivacyPolicyScreen()
+        case .ownerAdmin: OwnerAdminScreen()
         case .gallery: GalleryScreen()
         case .group(let g): GalleryGroupScreen(group: g)
         }
@@ -24,6 +25,7 @@ struct SettingsScreen: View {
     @Environment(CalendarSync.self) private var calendar
     @Environment(PushModel.self) private var push
     @Environment(PlusModel.self) private var plus
+    @Environment(AppStatusModel.self) private var appStatus
     @Environment(\.authorizationController) private var authorization
     @State private var showPlus = false
     /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
@@ -195,6 +197,16 @@ struct SettingsScreen: View {
                     PLListGroup(header: "Sign-ins", footer: "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts.") {
                         linkRow(.apple, signedIn)
                         if SignInRequest.offersGoogle || signedIn.isLinked(.google) { linkRow(.google, signedIn) }
+                    }
+                }
+                // Only the owner's account sees this; the server checks again on every admin route.
+                if appStatus.isOwner {
+                    PLListGroup(header: "Owner", footer: "Announcements, the maintenance message, the minimum app version, feature switches, blocked groups and usage counts.") {
+                        NavigationLink(value: SettingsRoute.ownerAdmin) {
+                            PLListRow(icon: "lock", tile: .dawn, title: "Owner admin", accessory: .chevron)
+                        }
+                        .buttonStyle(PLRowPressStyle())
+                        .accessibilityIdentifier("owner-admin")
                     }
                 }
                 // The component gallery is for the accessibility tests: only a run launched with `-plDesignSystem 1` lists it.

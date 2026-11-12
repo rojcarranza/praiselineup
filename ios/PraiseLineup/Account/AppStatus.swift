@@ -1,0 +1,240 @@
+import Foundation
+import Observation
+
+// MARK: What the server sends (GET /app-status and the owner's /admin routes, PRD 6.1 H)
+
+/// An app-wide announcement the owner posted: shown to everyone as a banner between `startsAt` and `endsAt`.
+struct AnnouncementDTO: Codable, Hashable, Identifiable {
+    var id: UUID
+    var title: String
+    var body: String
+    var startsAt: Date
+    var endsAt: Date?
+}
+
+/// A global feature switch. An app older than `minAppVersion` does not offer the feature.
+struct FeatureSwitchDTO: Codable, Hashable {
+    var key: String
+    var enabled: Bool
+    var minAppVersion: String?
+}
+
+/// The owner's own setting of one switch for one group; it beats the global switch.
+struct GroupSwitchDTO: Codable, Hashable {
+    var key: String
+    var churchID: UUID
+    var enabled: Bool
+}
+
+/// What the app reads at launch and each time it comes back.
+struct AppStatusDTO: Decodable, Equatable {
+    var announcements: [AnnouncementDTO]
+    var maintenanceMessage: String?
+    var minimumAppVersion: String?
+    var flags: [FeatureSwitchDTO]
+    var groupFlags: [GroupSwitchDTO]
+}
+
+struct NewAnnouncementBody: Encodable { var title: String; var body: String; var startsAt: Date?; var endsAt: Date? }
+/// A missing value clears it on the server.
+struct AdminConfigDTO: Codable, Hashable { var minAppVersion: String?; var maintenanceMessage: String? }
+struct SwitchBody: Encodable { var enabled: Bool; var minAppVersion: String? }
+struct GroupSwitchBody: Encodable { var enabled: Bool }
+struct GroupOverrideDTO: Codable, Hashable { var churchID: UUID; var enabled: Bool }
+struct AdminSwitchDTO: Codable, Hashable, Identifiable {
+    var key: String
+    var enabled: Bool
+    var minAppVersion: String?
+    var churches: [GroupOverrideDTO]
+    var id: String { key }
+}
+struct GroupBlockBody: Encodable { var blocked: Bool }
+struct GroupBlockDTO: Codable, Hashable { var churchID: UUID; var blocked: Bool }
+/// Counts only: the server returns no group's songs, posts or members to the owner.
+struct AdminStatsDTO: Codable, Hashable {
+    var churches: Int
+    var blockedChurches: Int
+    var users: Int
+    var activeChurchesThisWeek: Int
+    var publishedLineups: Int
+}
+
+// MARK: Everyone: banners and switches
+
+/// What the server says about the app as a whole: the announcement banner, the maintenance message and the feature switches.
+/// Read at launch and each time the app comes back, while signed in. It also learns whether this account is the app owner, which
+/// only decides whether Settings shows the admin row: the server checks again on every admin route.
+@Observable
+@MainActor
+final class AppStatusModel {
+    private let account: AccountModel
+    private let defaults: UserDefaults
+    private let now: () -> Date
+
+    private(set) var announcements: [AnnouncementDTO] = []
+    private(set) var maintenanceMessage: String?
+    private(set) var minimumAppVersion: String?
+    private(set) var flags: [FeatureSwitchDTO] = []
+    private(set) var groupFlags: [GroupSwitchDTO] = []
+    /// The account the server last accepted on its admin routes, kept so Settings shows the row offline.
+    private(set) var ownerID: UUID?
+    private var dismissed: [String]
+
+    private static let ownerKey = "plAppOwnerAccount"
+    private static let dismissedKey = "plDismissedAnnouncements"
+
+    init(account: AccountModel, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
+        self.account = account
+        self.defaults = defaults
+        self.now = now
+        ownerID = defaults.string(forKey: Self.ownerKey).flatMap(UUID.init(uuidString:))
+        dismissed = defaults.stringArray(forKey: Self.dismissedKey) ?? []
+    }
+
+    /// True when the signed-in account is the app owner.
+    var isOwner: Bool { ownerID != nil && ownerID == account.snapshot?.user.id }
+
+    /// The announcements running now that this person has not closed, newest first.
+    var visibleAnnouncements: [AnnouncementDTO] {
+        let at = now()
+        return announcements.filter { !dismissed.contains($0.id.uuidString) && $0.startsAt <= at && ($0.endsAt.map { $0 > at } ?? true) }
+    }
+
+    func dismiss(_ announcement: AnnouncementDTO) {
+        guard !dismissed.contains(announcement.id.uuidString) else { return }
+        // Only announcements still running matter; older ids can go.
+        let running = Set(announcements.map(\.id.uuidString))
+        dismissed = dismissed.filter(running.contains) + [announcement.id.uuidString]
+        defaults.set(dismissed, forKey: Self.dismissedKey)
+    }
+
+    /// A feature switch for the open group: the owner's setting for that group, else the global switch, else `fallback`
+    /// (a switch the owner never made).
+    func isEnabled(_ key: String, in groupID: UUID? = nil, fallback: Bool = false) -> Bool {
+        if let groupID, let own = groupFlags.first(where: { $0.key == key && $0.churchID == groupID }) { return own.enabled }
+        return flags.first { $0.key == key }?.enabled ?? fallback
+    }
+
+    /// Reads the status. Offline or on a failure the last answer stays; a server that does not know the route (404) or a sign-out clears it.
+    func refresh() async {
+        guard account.isSignedIn, let me = account.snapshot?.user.id else { clear(); return }
+        let api = account.api
+        do {
+            let status: AppStatusDTO = try await api.value(.get, "app-status")
+            announcements = status.announcements
+            maintenanceMessage = status.maintenanceMessage
+            minimumAppVersion = status.minimumAppVersion
+            flags = status.flags
+            groupFlags = status.groupFlags
+        } catch let error as APIError where error.isNotFound {
+            clearStatus()
+        } catch {}
+        do {
+            let _: AdminConfigDTO = try await api.value(.get, "admin/config")
+            setOwner(me)
+        } catch let error as APIError where error.isNotFound {
+            if ownerID == me { setOwner(nil) }
+        } catch {}
+    }
+
+    private func setOwner(_ id: UUID?) {
+        ownerID = id
+        defaults.set(id?.uuidString, forKey: Self.ownerKey)
+    }
+
+    private func clearStatus() {
+        announcements = []; maintenanceMessage = nil; minimumAppVersion = nil; flags = []; groupFlags = []
+    }
+
+    private func clear() {
+        clearStatus()
+        if ownerID != nil { setOwner(nil) }
+    }
+}
+
+// MARK: The owner
+
+/// The owner's admin screen: announcements, the maintenance message and minimum version, feature switches, blocked groups and counts.
+/// Every call goes to `/admin/...`; the server answers 404 to anyone but the owner.
+@Observable
+@MainActor
+final class OwnerAdminModel {
+    private let api: APIClient
+    private(set) var announcements: [AnnouncementDTO] = []
+    private(set) var config = AdminConfigDTO()
+    private(set) var switches: [AdminSwitchDTO] = []
+    private(set) var stats: AdminStatsDTO?
+    private(set) var busy = false
+    var failure: String?
+
+    init(api: APIClient) { self.api = api }
+
+    /// Reads everything the screen shows. A part that fails keeps its last value and sets `failure`.
+    func load() async {
+        failure = nil
+        if let a: [AnnouncementDTO] = await attempt("admin/announcements") { announcements = a }
+        if let c: AdminConfigDTO = await attempt("admin/config") { config = c }
+        if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
+        if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s }
+    }
+
+    private func attempt<T: Decodable>(_ path: String) async -> T? {
+        do { return try await api.value(.get, path) } catch { failure = (error as? APIError)?.message ?? error.localizedDescription; return nil }
+    }
+
+    /// Runs one change, then reads again what it changed. True when the server took it.
+    private func change(_ work: () async throws -> Void) async -> Bool {
+        busy = true; failure = nil
+        defer { busy = false }
+        do { try await work(); await load(); return true }
+        catch { failure = (error as? APIError)?.message ?? error.localizedDescription; return false }
+    }
+
+    /// Posts an announcement that shows from now for `days` days, or until it is removed.
+    @discardableResult
+    func post(title: String, text: String, days: Int?) async -> Bool {
+        let start = Date()
+        let end = days.map { start.addingTimeInterval(TimeInterval($0) * 86_400) }
+        return await change { let _: AnnouncementDTO = try await self.api.value(.post, "admin/announcements", body: NewAnnouncementBody(title: title, body: text, startsAt: start, endsAt: end)) }
+    }
+
+    @discardableResult
+    func remove(_ announcement: AnnouncementDTO) async -> Bool {
+        await change { try await self.api.run(.delete, "admin/announcements/\(announcement.id.uuidString)") }
+    }
+
+    /// An empty version or message clears it.
+    @discardableResult
+    func saveConfig(minAppVersion: String, maintenanceMessage: String) async -> Bool {
+        await change { let _: AdminConfigDTO = try await self.api.value(.put, "admin/config", body: AdminConfigDTO(minAppVersion: minAppVersion, maintenanceMessage: maintenanceMessage)) }
+    }
+
+    @discardableResult
+    func setSwitch(_ key: String, enabled: Bool, minAppVersion: String?) async -> Bool {
+        await change { let _: AdminSwitchDTO = try await self.api.value(.put, "admin/flags/\(key)", body: SwitchBody(enabled: enabled, minAppVersion: minAppVersion)) }
+    }
+
+    @discardableResult
+    func deleteSwitch(_ key: String) async -> Bool { await change { try await self.api.run(.delete, "admin/flags/\(key)") } }
+
+    @discardableResult
+    func setSwitch(_ key: String, in group: UUID, enabled: Bool) async -> Bool {
+        await change { let _: AdminSwitchDTO = try await self.api.value(.put, "admin/flags/\(key)/churches/\(group.uuidString)", body: GroupSwitchBody(enabled: enabled)) }
+    }
+
+    /// Takes a group's own setting away, so the global switch applies to it again.
+    @discardableResult
+    func clearSwitch(_ key: String, in group: UUID) async -> Bool {
+        await change { try await self.api.run(.delete, "admin/flags/\(key)/churches/\(group.uuidString)") }
+    }
+
+    @discardableResult
+    func setBlocked(_ group: UUID, blocked: Bool) async -> Bool {
+        await change { let _: GroupBlockDTO = try await self.api.value(.put, "admin/churches/\(group.uuidString)/block", body: GroupBlockBody(blocked: blocked)) }
+    }
+
+    /// A switch key the server accepts: 1 to 64 lowercase letters, digits and `_ . -`.
+    static func isValidSwitchKey(_ key: String) -> Bool {
+        (1...64).contains(key.count) && key.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || "_.-".contains($0)) }
+    }
+}

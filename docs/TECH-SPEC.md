@@ -262,8 +262,11 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 
 ## 13. Owner admin screens
 
-- Visible only when `/me` says the signed-in account is the app owner. The server checks again on every admin route.
-- Screens: announcements, maintenance message, minimum app version, feature switches (global and per church), blocked churches, usage counts from `/admin/stats`.
+- **As built (PLS-288).** The owner is the account whose Apple user id equals the backend's `OWNER_APPLE_USER_ID` secret; `/me` carries no owner flag. The app learns it by asking `GET /admin/config` once at launch, on coming back and on sign-in (`AppStatusModel.refresh`): 200 means owner, 404 means not. The answer is kept per account in user defaults so Settings shows the row offline, and it only decides whether Settings shows **Owner admin**: the server checks again on every admin route.
+- `Account/AppStatus.swift`: `AppStatusModel` reads `GET /app-status` (running announcements, maintenance message, oldest version served, global switches and the owner's per-group switches) and offers `isEnabled(_:in:)` for the features that will follow a switch. `OwnerAdminModel` calls the `/admin/...` routes.
+- Banners: `AppStatusBanners` sits at the top of This Sunday, Practice and Lineup (PRD screen 6). An announcement shows from `startsAt` until `endsAt` and closes for good on a phone once dismissed; the maintenance message shows while the owner keeps it. The minimum app version is enforced by the server's 426 (section 12).
+- `Screens/OwnerAdminScreen.swift` (screen 23): usage counts from `/admin/stats` (groups, active this week, people, published dates, blocked groups; practice sessions are not counted because the app sends none), announcements (post for 1, 7 or 30 days or until removed; remove), maintenance message and minimum version, feature switches (global, minimum version, per group by the owner's own groups or a pasted group id, delete) and blocking a group by id. The server lists no groups for the owner, so a group outside the owner's own needs its id.
+- Tests: `AppStatusTests` (unit, canned server answers) and `OwnerAdminUITests` (a local server started with `OWNER_APPLE_USER_ID=test:<id>`, because the test sign-in stores `test:<id>`; run it with `TEST_RUNNER_PL_OWNER_ID=<id>` through `ios/Tools/with_local_server.sh`).
 
 ---
 
