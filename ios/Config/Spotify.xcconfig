@@ -6,3 +6,6 @@ PL_SPOTIFY_CLIENT_ID =
 
 // The app target has one base configuration file, this one; the Google sign-in settings ride along with it.
 #include "Google.xcconfig"
+
+// Likewise the anonymous usage signals' app id.
+#include "TelemetryDeck.xcconfig"

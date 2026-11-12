@@ -75,6 +75,8 @@
 	<string>$(PL_SPOTIFY_CLIENT_ID)</string>
 	<key>PLGoogleClientID</key>
 	<string>$(PL_GOOGLE_CLIENT_ID)</string>
+	<key>PLTelemetryDeckAppID</key>
+	<string>$(PL_TELEMETRYDECK_APP_ID)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

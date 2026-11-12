@@ -88,6 +88,7 @@ struct LineupEditorScreen: View {
     private func publish() {
         store.saveLineup(lineup, for: service.id, publish: true)
         published = true
+        Analytics.shared.signal(.setlistPublished)
     }
 
     // MARK: Songs

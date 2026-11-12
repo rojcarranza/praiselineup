@@ -43,7 +43,7 @@ struct RootView: View {
     @State private var stageStart = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
 
     var body: some View {
-        let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true }
+        let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true; Analytics.shared.signal(.stageModeUsed) }
         let startDate = StartStageAction { id in store.stageDateID = id; startStage() }
         Group {
             if store.identity == nil || account.invitingAfterCreate || groupStep != nil {
@@ -56,6 +56,9 @@ struct RootView: View {
             }
         }
         .background(PLColor.bgApp)
+        .onChange(of: section, initial: true) { _, section in
+            if let screen = AnalyticsScreen(rawValue: section.rawValue) { Analytics.shared.screenOpened(screen) }
+        }
         .fullScreenCover(isPresented: $stage) {
             StageView(songs: store.stageSongs, places: store.stageSets, start: stageStart) { stage = false; store.stageDateID = nil }
         }

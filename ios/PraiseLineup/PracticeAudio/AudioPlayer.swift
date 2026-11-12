@@ -99,6 +99,7 @@ final class AudioPlayer {
         schedule(from: loops ? max(loopA, min(pausedAt, loopB)) : pausedAt)
         guard (try? node.playAudio()) != nil else { return }
         isPlaying = true
+        Analytics.shared.signal(.practiceStarted(.playAlong))
     }
 
     func pause() {

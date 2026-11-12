@@ -95,6 +95,7 @@ struct MetronomeTool: View {
     private func toggle() { metronome.isPlaying ? metronome.stop() : start() }
 
     private func start() {
+        Analytics.shared.signal(.practiceStarted(.metronome))
         if isLineup, let song {
             metronome.start(bpm: store.prefs(song.id).practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
         } else {

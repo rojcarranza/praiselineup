@@ -10,15 +10,16 @@ Answers for App Store Connect's App Privacy section, read from the app's code an
 | Identifiers: user ID (the account made by sign-in with Apple or Google) | Yes, when signed in | Yes | No | App functionality |
 | User content: songs, setlists, dates, posts, notes | Yes, when signed in or synced to a team | Yes | No | App functionality |
 | Diagnostics: crash data, performance data | Yes | No | No | App functionality |
+| Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, also in Just me, once TELEMETRYDECK_APP_ID is set for the release build | No | No | Analytics |
 
 Notes:
-- "Just me" without signing in sends nothing, so it adds no entries.
+- "Just me" without signing in sends no songs or settings. It sends the anonymous usage signals below, which is why the usage data row is Yes for everyone.
 - Tracking: No. The app has no tracking domains and no ads (docs/PRIVACY-POLICY.md, "Who sees it").
-- Analytics: the privacy policy says the server counts anonymous usage. Only mark usage data if that is kept. No in-app analytics SDK exists yet (PLS-292 would add one, and this label must then change with it).
+- Analytics: the privacy policy says the server counts anonymous usage. The app sends four TelemetryDeck signals (screen opened, practice started, stage mode used, setlist published) through `Analytics/Analytics.swift`; they carry no title, text, name or id, and the person is a hashed random number made on the install. The label row above is for them.
 
 ## Manifest and label
 
-ios/PraiseLineup/PrivacyInfo.xcprivacy declares the name, user ID and user content as collected and linked, along with crash and performance data (PLS-337, fix(privacy) on main). It matches the table above. Keep the two in step: if the label changes, change the manifest too.
+ios/PraiseLineup/PrivacyInfo.xcprivacy declares the name, user ID and user content as collected and linked, along with crash and performance data (PLS-337) and product interaction usage data (PLS-292). It matches the table above. Keep the two in step: if the label changes, change the manifest too.
 
 ## Other App Store Connect answers
 

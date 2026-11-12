@@ -1,0 +1,61 @@
+import XCTest
+@testable import PraiseLineup
+
+/// PRD 10 and tech spec 14: anonymous signals only, with no title, text, name or id.
+final class AnalyticsTests: XCTestCase {
+    private func make(appID: String = "APP-1", enabled: Bool = true) -> (Analytics, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!
+        return (Analytics(appID: appID, enabled: enabled, defaults: defaults) { _ in }, defaults)
+    }
+
+    private func entry(_ analytics: Analytics, _ signal: AnalyticsSignal) throws -> [String: Any] {
+        let data = try XCTUnwrap(analytics.body(for: signal))
+        let list = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        return try XCTUnwrap(list.first)
+    }
+
+    func testTheFourSignalsCarryOnlyFixedWords() throws {
+        let (analytics, _) = make()
+        let sent: [AnalyticsSignal] = [.screenOpened(.library), .practiceStarted(.metronome), .stageModeUsed, .setlistPublished]
+        XCTAssertEqual(try sent.map { try entry(analytics, $0)["type"] as? String },
+                       ["PraiseLineup.screenOpened", "PraiseLineup.practiceStarted", "PraiseLineup.stageModeUsed", "PraiseLineup.setlistPublished"])
+        let allowed = Set(AnalyticsScreen.allCases.map(\.rawValue) + AnalyticsPractice.allCases.map(\.rawValue) + ["screen", "tool"])
+        for signal in sent {
+            let e = try entry(analytics, signal)
+            XCTAssertEqual(Set(e.keys), ["appID", "clientUser", "sessionID", "type", "payload"])
+            let payload = try XCTUnwrap(e["payload"] as? [String: String])
+            for (k, v) in payload { XCTAssertTrue(allowed.contains(k) && allowed.contains(v), "\(k)=\(v)") }
+        }
+        XCTAssertEqual(try entry(analytics, .screenOpened(.tools))["payload"] as? [String: String], ["screen": "tools"])
+    }
+
+    func testThePersonIsAHashOfARandomNumberKeptOnThisInstall() throws {
+        let (analytics, defaults) = make()
+        let first = try XCTUnwrap(try entry(analytics, .stageModeUsed)["clientUser"] as? String)
+        XCTAssertEqual(first.count, 64)
+        XCTAssertEqual(try entry(analytics, .setlistPublished)["clientUser"] as? String, first)
+        let raw = try XCTUnwrap(defaults.string(forKey: "plAnalyticsInstall"))
+        XCTAssertNotEqual(raw, first)
+    }
+
+    func testNothingIsSentWithoutAnAppIDOrWhenDisabled() {
+        XCTAssertNil(make(appID: "").0.body(for: .stageModeUsed))
+        let (analytics, _) = make()
+        analytics.disable()
+        XCTAssertNil(analytics.body(for: .stageModeUsed))
+    }
+
+    func testAScreenIsCountedOnceUntilItChanges() async throws {
+        let box = SentBox()
+        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!) { _ in await box.add() }
+        analytics.screenOpened(.sunday); analytics.screenOpened(.sunday); analytics.screenOpened(.library)
+        try await Task.sleep(for: .milliseconds(300))
+        let count = await box.count
+        XCTAssertEqual(count, 2)
+    }
+}
+
+private actor SentBox {
+    private(set) var count = 0
+    func add() { count += 1 }
+}
