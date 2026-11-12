@@ -97,6 +97,51 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(date.team, UUID(uuidString: team))
     }
 
+    // MARK: Day-before reminder
+
+    /// The server's `PushPayload.dayBefore` (backend TECH-SPEC 3h), as its JSON encoder writes it: the songs by id only, in the setlist's
+    /// order, so no title goes through Apple's push service.
+    private let holy = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03"
+    private let grace = "BBBBBBBB-0000-4000-8000-000000000001"
+    private let psalm = "BBBBBBBB-0000-4000-8000-000000000002"
+    private func reminder(_ songIDs: [String]) -> String {
+        let count = songIDs.count == 1 ? "1 song" : "\(songIDs.count) songs"
+        let ids = songIDs.map { #""\#($0)""# }.joined(separator: ",")
+        return #"{"aps":{"alert":{"title":"Tomorrow's service in Sunday band","body":"\#(count) not marked Ready yet"},"sound":"default","thread-id":"\#(team)","mutable-content":1},"kind":"reminder","teamID":"\#(team)","sundayID":"\#(sundayID)","songIDs":[\#(ids)]}"#
+    }
+
+    /// Intent (PLS-331): "A push the day before, listing the songs you have not marked Ready." It has a switch of its own, and a tapped
+    /// reminder opens the date it is about.
+    func testADayBeforeReminderHasItsOwnSwitchAndOpensItsDate() {
+        let settings = NotificationSettings(defaults: suite)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(reminder([holy]))), .reminder)
+        NotificationKind.allCases.filter { $0 != .reminder }.forEach { settings.setMuted($0, true) }
+        XCTAssertTrue(settings.allows(userInfo: payload(reminder([holy]))), "only its own switch silences it")
+        settings.setMuted(.reminder, true)
+        XCTAssertFalse(settings.allows(userInfo: payload(reminder([holy]))))
+
+        let date = PushDestination(userInfo: payload(reminder([holy])))
+        XCTAssertEqual(date.section, .sunday)
+        XCTAssertEqual(date.page, .date(sundayID))
+        XCTAssertEqual(date.team, UUID(uuidString: team))
+    }
+
+    /// Intent (PLS-331): the reminder lists the songs not marked Ready. The phone names them from the titles the app keeps in the shared
+    /// folder, in the server's order; a song it has no title for is counted, and a phone that knows none of them keeps the server's words.
+    func testTheReminderNamesTheSongsNotMarkedReadyFromTheSharedFile() throws {
+        let songs = ReminderSongs(titles: [holy: "Holy", grace: "Amazing Grace", psalm: "Psalm 23"])
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        XCTAssertNil(ReminderSongs.read(in: dir), "nothing is written yet")
+        try songs.write(in: dir)
+        let shared = try XCTUnwrap(ReminderSongs.read(in: dir))
+        XCTAssertEqual(shared.body(userInfo: payload(reminder([grace, holy]))), "Not marked Ready: Amazing Grace and Holy")
+        XCTAssertEqual(shared.body(userInfo: payload(reminder([psalm, holy, "0D5E1C2B-0000-4000-8000-00000000FFFF"]))),
+                       "Not marked Ready: Psalm 23, Holy, and 1 more")
+        XCTAssertEqual(shared.body(userInfo: payload(reminder([holy.lowercased()]))), "Not marked Ready: Holy", "the same song in lower case")
+        XCTAssertNil(shared.body(userInfo: payload(reminder(["0D5E1C2B-0000-4000-8000-00000000FFFF"]))))
+        XCTAssertNil(shared.body(userInfo: payload(moved)), "no other push is rewritten")
+    }
+
     // MARK: Telling the server
 
     private func api() -> APIClient {

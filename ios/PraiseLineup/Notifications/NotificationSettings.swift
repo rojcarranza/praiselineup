@@ -3,13 +3,14 @@ import Observation
 
 /// The kinds of push a person can mute one by one (PRD 7.3 screen 22, tech spec 11).
 enum NotificationKind: String, CaseIterable, Identifiable, Codable {
-    case lineup, rota, announcement, teamPost
+    case lineup, rota, reminder, announcement, teamPost
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .lineup: "Setlist published"
         case .rota: "Rota changes"
+        case .reminder: "Day-before reminders"
         case .announcement: "Announcements"
         case .teamPost: "Team posts"
         }
@@ -19,6 +20,7 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .lineup: "A Sunday you play on has its songs"
         case .rota: "Your part on a Sunday changes"
+        case .reminder: "The songs you haven't marked Ready"
         case .announcement: "A leader posts to the team"
         case .teamPost: "A teammate shares a post"
         }
@@ -28,12 +30,13 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .lineup: "list-music"
         case .rota: "users"
+        case .reminder: "calendar-check"
         case .announcement: "megaphone"
         case .teamPost: "sticky-note"
         }
     }
 
-    /// The kind a push belongs to. The server sends `kind` ("post", "lineup", "rota", "moved" or "report"); a post push names its post kind in
+    /// The kind a push belongs to. The server sends `kind` ("post", "lineup", "rota", "moved", "reminder" or "report"); a post push names its post kind in
     /// `postKind`, and one sent before the server did that names it only in the alert's words ("New announcement in Sunday band").
     /// A moved date is a rota change, as the server mutes it. Anything else answers nil, and what is not understood is never muted:
     /// a report asks a leader to review it, so no switch silences it.
@@ -41,6 +44,7 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         switch userInfo["kind"] as? String {
         case "lineup": return .lineup
         case "rota", "moved": return .rota
+        case "reminder": return .reminder
         case "post":
             if let post = userInfo["postKind"] as? String { return post == "announcement" ? .announcement : .teamPost }
             let alert = (userInfo["aps"] as? [String: Any])?["alert"]

@@ -24,7 +24,7 @@ enum PushDestination: Equatable {
     case section(AppSection)
     /// "A post was reported": the leader's review list, on Members, in the group whose team the push names.
     case reports(team: UUID?)
-    /// "Schedule changed": that date's own page, in the group that holds it.
+    /// "Schedule changed" or the day-before reminder: that date's own page, in the group that holds it.
     case date(String, team: UUID?)
 
     init(userInfo: [AnyHashable: Any]) {
@@ -32,7 +32,7 @@ enum PushDestination: Equatable {
         switch userInfo["kind"] as? String {
         case "report":
             self = .reports(team: team)
-        case "moved":
+        case "moved", "reminder":
             // The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
             if let raw = userInfo["sundayID"] as? String, !raw.isEmpty {
                 self = .date(UUID(uuidString: raw)?.uuidString ?? raw, team: team)
@@ -81,7 +81,8 @@ enum PushPage: Equatable {
 }
 
 /// Push on this phone (backend piece 7): asking permission, giving Apple's token to the server, hiding muted kinds while the
-/// app is open, and fetching when a push arrives or is tapped. Pushes name only the team and the kind, never a post.
+/// app is open, and fetching when a push arrives or is tapped. Pushes name only the team and the kind, never a post; a day-before
+/// reminder carries song ids, which the notification extension names from `ReminderSongs`.
 @Observable
 @MainActor
 final class PushModel: NSObject, UNUserNotificationCenterDelegate {

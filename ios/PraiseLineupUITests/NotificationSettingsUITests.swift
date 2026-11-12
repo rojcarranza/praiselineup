@@ -15,6 +15,7 @@ final class NotificationSettingsUITests: UITestCase {
         let announcements = app.switches["Announcements"]
         XCTAssertTrue(announcements.waitForExistence(timeout: 5))
         XCTAssertEqual(app.switches["Setlist published"].value as? String, "1", "every kind starts on")
+        XCTAssertEqual(app.switches["Day-before reminders"].value as? String, "1", "PLS-331: the day-before reminder has a switch of its own")
         announcements.tap()
         XCTAssertEqual(announcements.value as? String, "0")
         XCTAssertEqual(app.switches["Team posts"].value as? String, "1", "the other kinds are unchanged")

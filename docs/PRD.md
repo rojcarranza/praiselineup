@@ -262,9 +262,11 @@ Song chart, practice song and stage mode share one toolbar.
 - Guitar tuner.
 - Own-audio practice player: import an audio file the member owns, change key (up to 12 semitones either way) and tempo (50% to 150%), loop a section. Apple's time-pitch unit supports both on audio files the app holds (source 16). The file stays on that device and is never uploaded.
 - "Ready" marks: a member marks each song ready; the leader and the whole team see them (owner's answer, Q3).
+- The evening before a date, a push lists the songs the member has not marked Ready yet (PLS-331). It has its own switch in Settings > Notifications.
 - Acceptance:
   - [ ] The player changes key and tempo independently without stopping playback.
   - [ ] A ready mark reaches the leader's app within a minute when both are online, and syncs later when offline.
+  - [ ] The evening before a date, a member with a part gets one push naming the songs they have not marked Ready; a member ready for every song gets none.
 
 **F. Sunday stage mode and metronome**
 
