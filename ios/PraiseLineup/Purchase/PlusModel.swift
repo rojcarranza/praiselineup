@@ -44,6 +44,8 @@ final class PlusModel {
 
     /// Launch and return to the app: the price, Plus the App Store holds, and purchases or refunds that finished while away.
     func start() async {
+        // Free for now: no App Store check; every signed-in account syncs its own songs.
+        guard Payments.enabled else { await syncSongs(); return }
         if let shown = try? await storefront.price() { price = shown }
         if let receipt = await storefront.current() { await apply(receipt) }
         else if store.hasPlus, let latest = await storefront.latest(), latest.revoked { await apply(latest) }
@@ -107,11 +109,11 @@ final class PlusModel {
 
     // MARK: Own songs
 
-    /// Sends the own songs here and takes the newer ones from the server. Needs Plus and an account. A library bigger than one
+    /// Sends the own songs here and takes the newer ones from the server. Needs an account, and Plus while payment is on (`Payments`). A library bigger than one
     /// request goes in several; each answer holds every song the server has, so the last one that came back is merged.
     /// A refusal is kept for Settings and the other requests still go; no network says nothing, and the next round tries again.
     func syncSongs() async {
-        guard reportsToServer, store.hasPlus, account.isSignedIn else { return }
+        guard reportsToServer, store.hasPlus || !Payments.enabled, account.isSignedIn else { return }
         var remote: [OwnSongDTO]?
         var refusal: String?
         var offline = false

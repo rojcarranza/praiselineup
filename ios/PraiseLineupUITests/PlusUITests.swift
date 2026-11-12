@@ -9,7 +9,7 @@ final class PlusUITests: UITestCase {
     private func launch(store: String, route: String, state: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light",
-                               "-plStore", store, "-plRoute", route, "-plState", state]
+                               "-plPayments", "-plStore", store, "-plRoute", route, "-plState", state]
         app.launch()
         return app
     }

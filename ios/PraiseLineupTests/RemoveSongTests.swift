@@ -81,6 +81,8 @@ final class RemoveSongTests: SyncTestCase {
     }
 
     func testDeletingAnOwnSongFreesASlotAtThirtyOfThirty() {
+        Payments.enabled = true
+        defer { Payments.enabled = false }
         let store = makeStore()
         store.startJustMe()
         for n in 1...30 { store.add(own(n)) }

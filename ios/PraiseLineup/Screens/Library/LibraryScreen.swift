@@ -113,7 +113,7 @@ struct LibraryScreen: View {
                          onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
                          onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
                          onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
-                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: (store.isJustMe || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
+                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.isJustMe || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
         }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .overlay {

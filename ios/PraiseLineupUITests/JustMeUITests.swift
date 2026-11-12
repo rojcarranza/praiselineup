@@ -6,9 +6,11 @@ import XCTest
 final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private func launch(state: String? = nil, route: String? = nil, extra: [String] = []) -> XCUIApplication {
+    /// `-plPayments` turns the purchase code on for the run (PLS-320: it is off in every shipped build); the tests of the free app leave it out.
+    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + extra
+        if payments { app.launchArguments.append("-plPayments") }
         if let state { app.launchArguments += ["-plState", state] }
         if let route { app.launchArguments += ["-plRoute", route] }
         app.launch()
@@ -95,6 +97,24 @@ final class JustMeUITests: UITestCase {
         // Settings is a sheet over Practice on iPhone, so Back lands on Practice; the person is still a Just me player and nothing changed.
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 5), "Back leaves first run with nothing changed")
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
+    }
+
+    /// Intent (PLS-320): PraiseLineup is free for now. No count, no limit, no Plus row, with the payment switch off.
+    func testTheFreeAppShowsNoPurchaseAnywhere() {
+        let app = launch(state: "justMe=1,own=30", route: "practice", payments: false)
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["free-songs-count"].exists, "no 30-song bar on Practice")
+        XCTAssertFalse(app.buttons["More with Plus"].exists)
+        let library = launch(state: "justMe=1,own=30", route: "library", payments: false)
+        XCTAssertTrue(library.buttons["Add song"].waitForExistence(timeout: 10))
+        library.buttons["Add song"].tap()
+        XCTAssertFalse(library.staticTexts["add-song-free-count"].exists, "no count in Add song")
+        library.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paste chords and lyrics")).firstMatch.tap()
+        XCTAssertTrue(library.navigationBars["Paste chords and lyrics"].waitForExistence(timeout: 5), "the 31st song opens the editor")
+        XCTAssertFalse(library.otherElements["plus-sheet"].exists || library.staticTexts["PraiseLineup Plus"].exists, "and never Plus")
+        let settings = launch(route: "settings", payments: false)
+        XCTAssertTrue(settings.staticTexts["Starter songs"].waitForExistence(timeout: 10))
+        XCTAssertFalse(settings.descendants(matching: .any)["plus-row"].exists, "no Plus group in Settings")
     }
 
     func testTheThirtyFirstSongOffersPlusInsteadOfSaving() {

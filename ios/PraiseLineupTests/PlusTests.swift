@@ -13,6 +13,7 @@ final class PlusTests: XCTestCase {
     private var models: [PlusModel] = []
 
     override func setUp() async throws {
+        Payments.enabled = true   // these tests drive the purchase code, which only a payment-on build runs (PLS-320)
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-plus-\(UUID().uuidString)", isDirectory: true)
         StubServer.reset()
         SyncStub.reset()
@@ -25,6 +26,7 @@ final class PlusTests: XCTestCase {
         for _ in 0..<50 where (try? await Product.products(for: [PlusProduct.id]))?.isEmpty != false { try await Task.sleep(for: .milliseconds(100)) }
     }
     override func tearDown() async throws {
+        Payments.enabled = false
         models.forEach { $0.stop() }
         models = []
         session.clearTransactions()
@@ -122,6 +124,31 @@ final class PlusTests: XCTestCase {
         await third.restore(signIn: { true })
         XCTAssertFalse(thirdStore.hasPlus)
         XCTAssertEqual(third.status, .nothingToRestore)
+    }
+
+    /// Intent (PLS-320): PraiseLineup is free for now. With payment off, a signed-in person syncs their own songs with no purchase,
+    /// and launch never asks the App Store about Plus.
+    func testWithPaymentOffEverySignedInPersonSyncsTheirSongsWithoutPlus() async {
+        Payments.enabled = false
+        let (phone, account, store) = device("free")
+        stubSignedInServer()
+        await account.signInForTest(id: "sam", name: "Sam")
+        XCTAssertFalse(store.hasPlus)
+        store.add(song(1))
+        await phone.start()
+        XCTAssertEqual(phone.status, .idle, "no App Store check at launch")
+        XCTAssertFalse(store.hasPlus, "nothing grants Plus")
+        let uploaded = try? JSONDecoder.iso.decode([OwnSongDTO].self, from: StubServer.bodies["PUT plus/songs"] ?? Data())
+        XCTAssertEqual(uploaded?.map(\.id), ["mine-1"], "the song reached the server with no purchase")
+    }
+
+    func testWithPaymentOffASignedOutPersonSendsNothing() async {
+        Payments.enabled = false
+        let (phone, _, store) = device("free-out")
+        stubSignedInServer()
+        store.add(song(1))
+        await phone.syncSongs()
+        XCTAssertNil(StubServer.bodies["PUT plus/songs"])
     }
 
     func testASongAddedOnTheIPhoneAppearsOnTheIPad() async {
