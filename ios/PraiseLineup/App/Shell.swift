@@ -242,7 +242,7 @@ struct PadSidebar: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ChurchStore.self) private var store
-    @State private var pressed: AppSection?
+    @GestureState private var pressed: AppSection? = nil
 
     var body: some View {
             List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
@@ -254,9 +254,7 @@ struct PadSidebar: View {
                         // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
                         // a pressed, not yet open row gets a wash until the finger lifts.
                         .listRowBackground(rowFill(s))
-                        .simultaneousGesture(DragGesture(minimumDistance: 0)
-                            .onChanged { _ in if pressed != s { pressed = s } }
-                            .onEnded { _ in pressed = nil })
+                        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in state = s })
                 }
                 // At accessibility sizes the card scrolls after the sections instead of covering them.
                 if typeSize.isAccessibilitySize {
