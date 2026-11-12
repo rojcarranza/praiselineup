@@ -49,7 +49,9 @@ final class AnalyticsTests: XCTestCase {
         let box = SentBox()
         let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!) { _ in await box.add() }
         analytics.screenOpened(.sunday); analytics.screenOpened(.sunday); analytics.screenOpened(.library)
-        try await Task.sleep(for: .milliseconds(300))
+        let deadline = ContinuousClock.now + .seconds(5)
+        while await box.count < 2, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        try await Task.sleep(for: .milliseconds(100))
         let count = await box.count
         XCTAssertEqual(count, 2)
     }
