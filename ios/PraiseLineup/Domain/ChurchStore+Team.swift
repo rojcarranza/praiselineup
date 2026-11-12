@@ -92,10 +92,20 @@ extension ChurchStore {
             }
     }
 
-    /// Posts this person reported, for the leader's review (PRD 6.1 G: "appears in the leader's review list").
+    /// The leader's review list (PRD 6.1 G: a reported post "appears in the leader's review list"), one row a post: the posts reported on
+    /// this phone that the server does not list yet, then every open report the server holds for the group, newest first. A post removed
+    /// since has nothing left to decide. Before there is a group on the server, only the posts reported here. A row's time is the report's.
     var reportedPosts: [Post] {
         let t = team
-        return t.posts.filter { t.reported.contains($0.id) && !t.removed.contains($0.id) }.sorted { $0.createdAt > $1.createdAt }
+        let open = (state.sync?.reports ?? []).reversed().filter { !$0.postRemoved && !t.removed.contains($0.postID.uuidString) }
+        var listed: Set<String> = []
+        let server = open.compactMap { report -> Post? in
+            let id = report.postID.uuidString
+            guard listed.insert(id).inserted else { return nil }
+            return Post(id: id, kind: PostKind(named: report.postKind), author: report.authorName, body: report.postBody, createdAt: report.createdAt ?? .now)
+        }
+        let mine = t.posts.filter { t.reported.contains($0.id) && !t.removed.contains($0.id) && !listed.contains($0.id) }.sorted { $0.createdAt > $1.createdAt }
+        return mine + server
     }
 
     func post(_ id: String) -> Post? { team.posts.first { $0.id == id } }
@@ -115,11 +125,27 @@ extension ChurchStore {
     /// Hidden from this person at once and listed for the leader.
     func report(_ id: String) { updateTeam { $0.reported.insert(id) }; enqueue(.report(id)) }
 
-    /// The leader read the report and keeps the post.
-    func dismissReport(_ id: String) { updateTeam { $0.reported.remove(id) } }
+    /// The leader read the report and keeps the post: it leaves the list, and every open report on it is resolved on the server.
+    func dismissReport(_ id: String) {
+        let resolved = takeReports(on: id)
+        updateTeam { $0.reported.remove(id) }
+        resolved.forEach { enqueue(.resolveReport($0)) }
+    }
 
-    /// The leader removes a post, or an author removes their own.
-    func remove(_ id: String) { updateTeam { $0.removed.insert(id); $0.reported.remove(id) }; enqueue(.removePost(id)) }
+    /// The leader removes a post, or an author removes their own. The post is deleted on the server, and a leader's open reports on it are
+    /// resolved there, since the leader has decided.
+    func remove(_ id: String) {
+        let resolved = takeReports(on: id)
+        updateTeam { $0.removed.insert(id); $0.reported.remove(id) }
+        enqueue(.removePost(id))
+        resolved.forEach { enqueue(.resolveReport($0)) }
+    }
+
+    private func takeReports(on postID: String) -> [String] {
+        var taken: [String] = []
+        if state.sync?.reports != nil { mutate { taken = $0.takeReports(on: postID) } }
+        return taken
+    }
 
     func isBlocked(_ name: String) -> Bool { team.blocked.contains(name) }
 

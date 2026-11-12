@@ -4619,17 +4619,6 @@
         }
       }
     },
-    "Reported posts leave the feed until you decide.": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemelde berichten verdwijnen uit de feed totdat je beslist."
-          }
-        }
-      }
-    },
     "Required credits": {
       "localizations": {
         "nl": {
@@ -5899,6 +5888,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Het akkoord erboven blijft staan. Wordt voor iedereen opgeslagen."
+          }
+        }
+      }
+    },
+    "The person who reported a post no longer sees it. Keep leaves it in the feed; Remove deletes it for everyone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie een bericht meldde, ziet het niet meer. Met Bewaar blijft het in de feed; met Verwijder verdwijnt het voor iedereen."
           }
         }
       }

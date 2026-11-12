@@ -438,6 +438,21 @@ extension ChurchState {
              createdAt: d.createdAt ?? .now, pinned: d.pinned)
     }
 
+    /// The leader's review list as the server just said it. A report this leader decided on that is still queued to go stays off it: the
+    /// answer may have left the server before the decision reached it.
+    mutating func applyReports(_ dtos: [ReportDTO]) {
+        let open = dtos.filter { !hasPending(.resolveReport($0.id.uuidString)) }
+        sync?.reports = open.isEmpty ? nil : open
+    }
+
+    /// The leader decided on a post: its open reports leave the list, and the ids go back to be sent as resolved.
+    mutating func takeReports(on postID: String) -> [String] {
+        let taken = (sync?.reports ?? []).filter { $0.postID.uuidString == postID }.map { $0.id.uuidString }
+        let left = (sync?.reports ?? []).filter { $0.postID.uuidString != postID }
+        sync?.reports = left.isEmpty ? nil : left
+        return taken
+    }
+
     /// Replaces the feed with the server's, keeping posts not yet sent and the blocks still queued.
     mutating func applyFeed(_ dtos: [PostDTO], blocks: [BlockDTO]?) {
         var t = team ?? TeamState()
