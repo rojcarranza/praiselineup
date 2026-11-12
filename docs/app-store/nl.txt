@@ -15,7 +15,7 @@ Akkoordschema's, setlijsten en de zondagse planning voor je worshipteam, in éé
 Beschrijving:
 PraiseLineup bewaart de akkoordschema's, setlijsten en de zondagse planning van een worshipteam op één plek.
 
-Speel vanuit een rustig podiumscherm dat zonder verbinding werkt. Transponeer een lied met één tik, bekijk de grepen van elke akkoord en zet de click of de stemtuner direct bij het schema aan.
+Speel vanuit een rustig podiumscherm dat zonder verbinding werkt. Transponeer een lied met één tik, bekijk de grepen van elk akkoord en zet de click of de stemtuner direct bij het schema aan.
 
 Voor teams: log in met Apple of Google om lid te worden van je kerkteam. Leiders plannen de zondagse planning en het rooster, leden geven aan wanneer ze klaar zijn om te spelen, en het team deelt een tijdlijn voor nieuws en mededelingen. Leden kunnen een bericht melden of iemand blokkeren, en leiders kunnen berichten verwijderen.
 
