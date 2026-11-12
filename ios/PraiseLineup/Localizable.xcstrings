@@ -2256,6 +2256,16 @@
         }
       }
     },
+    "Fades the pad out": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat de pad wegsterven"
+          }
+        }
+      }
+    },
     "First team": {
       "extractionState": "manual",
       "localizations": {
@@ -3874,6 +3884,26 @@
       }
     },
     "Outline card.": {},
+    "Pad": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pad"
+          }
+        }
+      }
+    },
+    "Pad in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pad in %@"
+          }
+        }
+      }
+    },
     "Page %lld of %lld": {
       "localizations": {
         "nl": {
@@ -4201,6 +4231,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voor hele nummers is een Apple Music-abonnement nodig."
+          }
+        }
+      }
+    },
+    "Playing in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt in %@"
+          }
+        }
+      }
+    },
+    "Plays a soft pad in the song's key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt een zachte pad in de toonsoort van het nummer"
           }
         }
       }

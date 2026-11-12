@@ -93,6 +93,56 @@ final class StageModeUITests: UITestCase {
         app.terminate()
     }
 
+    /// Captain's pick (PLS-329): "A soft pad, made on the device, follows each setlist song's key and fades across on a song change." The
+    /// pad waits for a tap, plays in the key the stage's header shows, follows that key song by song through the lineup, and a second
+    /// tap or leaving stage mode turns it off. PadTests reads the sound itself and the fade across.
+    func testPadFollowsEachSongsKeyThroughTheLineup() {
+        let app = launch(route: "stage")
+        defer { app.terminate() }
+        // Only the stage's own controls count: on the iPad the song page stays under the cover.
+        var stage = app.descendants(matching: .any)["stage-mode"]
+        var pad = stage.buttons["stage-pad"]
+        XCTAssertTrue(pad.waitForExistence(timeout: 10), "stage mode has no Pad button")
+        XCTAssertEqual(pad.value as? String, "Off", "the pad started by itself")
+        pad.tap()
+        var keys: [String] = []
+        for k in 1...Self.titles.count {
+            XCTAssertTrue(position(app, k).waitForExistence(timeout: 5), "song \(k) did not open")
+            let key = shownKey(stage)
+            keys.append(key)
+            XCTAssertTrue(reads(pad, "Playing in \(key)"), "on song \(k), in \(key), the pad reads \(pad.value ?? "nothing")")
+            if k < Self.titles.count { stage.buttons["stage-next-song"].tap() }
+        }
+        XCTAssertGreaterThan(Set(keys).count, 1, "every lineup song is in one key, so the pad never had to follow: \(keys)")
+        pad.tap()
+        XCTAssertTrue(reads(pad, "Off"), "a second tap did not turn the pad off")
+        pad.tap()
+        XCTAssertTrue(reads(pad, "Playing in \(keys[keys.count - 1])"), "a third tap did not turn it on again")
+
+        let hold = app.buttons["Hold to exit"]
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "holding Hold to exit did not leave stage mode")
+        let start = app.buttons["Start stage mode"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "This Sunday did not come back")
+        start.tap()
+        stage = app.descendants(matching: .any)["stage-mode"]
+        pad = stage.buttons["stage-pad"]
+        XCTAssertTrue(pad.waitForExistence(timeout: 10), "stage mode did not open again")
+        XCTAssertTrue(reads(pad, "Off"), "the pad played on after stage mode ended")
+    }
+
+    /// The key in the stage header, as its label reads: "Key D, 4/4, 92 beats per minute".
+    private func shownKey(_ stage: XCUIElement) -> String {
+        let header = stage.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Key '")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "the stage header names no key")
+        return String(header.label.dropFirst(4).prefix { $0 != "," })
+    }
+
+    private func reads(_ element: XCUIElement, _ value: String) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    }
+
     /// The iPhone Duo's simulator runtimes, iOS 27.1 and its own iOS 27.2, deliver no typeKey press to the app at all: the stage's key catcher,
     /// first responder in the key window, never sees a press, and a key typed into a text field lands nowhere while typeText
     /// still does. The keys are driven on the other runtimes (the iPhone 18 Pro and the iPad); every key's mapping is in

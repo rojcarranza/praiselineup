@@ -16,6 +16,42 @@ enum AudioOutput {
     static var managesSession: Bool { !isSilent }
 }
 
+/// Who holds the audio session for playback: the click and the pad (PLS-329) each claim it while they sound. The session is let go only
+/// when the last of them stops, because letting it go stops every engine still playing: stopping the click, or the click moving to the
+/// next song's tempo in stage mode, would otherwise cut off the pad.
+@MainActor
+final class PlaybackSession {
+    static let shared = PlaybackSession(activate: {
+        let session = AVAudioSession.sharedInstance()
+        // Errors are ignored: the simulator has no real session and the sound still renders.
+        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
+    }, deactivate: {
+        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    })
+
+    private var holders: Set<ObjectIdentifier> = []
+    private let activate: () -> Void
+    private let deactivate: () -> Void
+
+    init(activate: @escaping () -> Void, deactivate: @escaping () -> Void) {
+        self.activate = activate
+        self.deactivate = deactivate
+    }
+
+    /// Sets the playback category and makes the session active, for `holder` as for the others already holding it.
+    func claim(by holder: AnyObject) {
+        holders.insert(ObjectIdentifier(holder))
+        activate()
+    }
+
+    /// `holder` is done; the session goes, letting other apps' audio back to full, once nobody else holds it.
+    func release(by holder: AnyObject) {
+        holders.remove(ObjectIdentifier(holder))
+        if holders.isEmpty { deactivate() }
+    }
+}
+
 /// An engine in real-time manual rendering mode whose output is pulled at the audio clock's own pace, as the device's
 /// output would pull it, into a buffer nobody hears. It never opens the device's audio output, not even to read its format.
 /// Its pull timer is made, read and cancelled on its own queue only, as the engine it inherits from is safe across threads.

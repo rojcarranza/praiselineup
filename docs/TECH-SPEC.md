@@ -194,9 +194,16 @@ Rule: views and features call `ChurchStore`. Only the account and sync code call
 - Listen (Spotify): the song page's Listen sheet opens the song in the Spotify app. A Spotify account the person connects in Settings (PKCE, no client secret; tokens in the Keychain marked this device only; nothing reaches the server) plays a recording the person picked from a title search (up to 10 results, remembered per song on the device) through the Spotify iOS SDK's App Remote, with a strip above the dock and a play control in stage mode. The client id is `SPOTIFY_CLIENT_ID` in Infisical (dev), written to the git-ignored `ios/Config/Spotify.local.xcconfig` by `ios/Tools/write_spotify_config.sh`; a build without it offers Open in Spotify only. Spotify's development mode allows five accounts and Premium; `-plState spotify=demo` shows the strip without Spotify.
 - Listen (Apple Music): anyone who has not connected Spotify gets Apple Music behind the same Listen sheet, strip and stage control, through MusicKit (`AppleMusicPlayback`, `Listen/AppleMusicPlayback.swift`). Apple's permission sheet asks only when the person taps Allow Apple Music (`NSAppleMusicUsageDescription`); without a subscription Apple's own offer shows and Open in Spotify stays. Search is `MusicCatalogSearchRequest` (10 results), the pick is remembered per song on the device, one per service, and the player is `ApplicationMusicPlayer`. No key or secret of ours is involved: the MusicKit service must be ticked on the app's App ID in Apple's developer portal. MusicKit does not play in the simulator; `-plState appleMusic=demo` shows the strip without it.
 
+**Pad (stage mode)**
+
+- Stage mode's top bar has a Pad button. It is off until the person taps it, then plays a soft pad in the key the stage shows for each song: the person's own key for the song, else the song's. A second tap, or leaving stage mode, fades it out over 3 seconds.
+- Made on the device (`PadSound`), so nothing is recorded, licensed or downloaded: sine partials of the key's root, its fifth and its octaves, with no third, so one pad sits under a song in the major key and one in the minor key. The root lies from G2 to F♯3. Each voice is tuned a fraction of a hertz apart in the left and right channels and swells slowly; every partial and swell turns a whole number of times in the 12-second loop, so the loop plays on without a click.
+- Each key loops on an AVAudioPlayerNode of its own, three at most. A song in another key fades across over 4 seconds on an equal-power curve (`PadMix`), so the two keys overlap with no gap; a song in the same key plays on. A key's first loop is made off the main thread while the key sounding now holds; the last three keys' loops are kept.
+- The click and the pad share the audio session (`PlaybackSession`): each claims it, and it is let go only when both are done, because letting it go stops every running engine.
+
 **v1.1 backing band (design ahead)**
 
-- AVAudioSequencer with AVAudioUnitSampler instruments (bass, kit, pad), driven by ChordKit's chord timeline and a small library of worship style patterns.
+- AVAudioSequencer with AVAudioUnitSampler instruments (bass, kit; the pad above ships first, on its own), driven by ChordKit's chord timeline and a small library of worship style patterns.
 - Estimate: 8 to 12 focused weeks (Inference).
 
 ---

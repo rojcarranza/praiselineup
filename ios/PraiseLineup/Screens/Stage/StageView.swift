@@ -37,6 +37,7 @@ struct StageView: View {
     /// `-plTiming 1` shows each song's opening time as the position's accessibility value, for the stage UI tests.
     private static let showsTiming = UserDefaults.standard.bool(forKey: "plTiming")
     private let metronome = MetronomeEngine.shared
+    private let pad = PadEngine.shared
 
     static let holdDuration: TimeInterval = 0.9
 
@@ -96,9 +97,14 @@ struct StageView: View {
             }
             .allowsHitTesting(false)
         }
-        .onDisappear { if metronome.isPlaying { metronome.stop() } }
+        .onDisappear { if metronome.isPlaying { metronome.stop() }; pad.stop() }
         .onChange(of: session.index) { _, _ in restartClickIfPlaying(); playback.pause(); appleMusic.pause() }
+        // A pad that is on fades across to each song's key; one in the same key plays on as it was.
+        .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
     }
+
+    /// The key the stage shows for a song: this person's own key for it, else the song's.
+    private func shownKey(_ song: Song) -> String { store.prefs(song.id).key ?? song.key }
 
     // MARK: Layout
 
@@ -234,12 +240,18 @@ struct StageView: View {
     private var topBar: some View {
         PLBesideOrUnder(spacing: 10, underSpacing: PLSpace.s2) {
             holdToExit.frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 12) {
-                if let song { StagePlayControl(song: song) }
-                HStack(spacing: 6) {
-                PLIcon(name: "cloud-off", size: 14, color: PLColor.textSecondary)
-                Text("Offline ready").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+            // The pad, the recording and Offline ready wrap onto a second line where they do not fit on one, so none is cut short.
+            PLFlowLayout(alignment: .center, spacing: 12, lineSpacing: 2) {
+                if let song {
+                    StagePadControl(key: shownKey(song))
+                    StagePlayControl(song: song)
                 }
+                HStack(spacing: 6) {
+                    PLIcon(name: "cloud-off", size: 14, color: PLColor.textSecondary)
+                    Text("Offline ready").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                }
+                // As tall as the buttons beside it, so the line's foot keeps it level with their middle.
+                .frame(minHeight: PLLayout.hitMin)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -271,7 +283,7 @@ struct StageView: View {
     }
 
     private func header(_ song: Song, bpm: Int) -> some View {
-        let key = store.prefs(song.id).key ?? song.key
+        let key = shownKey(song)
         // On a page that scrolls the key or tempo goes under the title, on one line, where the two do not fit beside each other.
         let columns = pageScrolls ? AnyLayout(PLBesideOrUnder(spacing: 12, underSpacing: 6)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 12))
         let keyLine = pageScrolls ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
@@ -486,6 +498,7 @@ struct StageView: View {
 
     private func exit() {
         if metronome.isPlaying { metronome.stop() }
+        pad.stop()
         onExit()
     }
 }

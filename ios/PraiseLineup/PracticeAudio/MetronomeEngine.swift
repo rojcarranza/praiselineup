@@ -130,14 +130,12 @@ final class MetronomeEngine {
         if let countInBars { self.countInBars = countInBars }
         var sampleRate = 48_000.0, outputLatency: TimeInterval = 0
         if managesSession {
+            PlaybackSession.shared.claim(by: self)
             let session = AVAudioSession.sharedInstance()
-            // Errors are ignored: the simulator has no real session and the click still renders.
-            try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try? session.setActive(true)
             if session.sampleRate > 0 { sampleRate = session.sampleRate }
             outputLatency = session.outputLatency
         }
-        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { return }
+        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { releaseSession(); return }
         self.player = player
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.gain = Self.gain(volume: storedVolume)
@@ -149,6 +147,7 @@ final class MetronomeEngine {
             try player.start(schedule: schedule(countInBars: self.countInBars, sampleRate: player.sampleRate))
         } catch {
             engine.stop()
+            releaseSession()
             return
         }
         isPlaying = true
@@ -165,7 +164,11 @@ final class MetronomeEngine {
         player?.stop()
         engine.stop()
         isPlaying = false
-        if managesSession { try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation]) }
+        releaseSession()
+    }
+
+    private func releaseSession() {
+        if managesSession { PlaybackSession.shared.release(by: self) }
     }
 
     func toggle(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
