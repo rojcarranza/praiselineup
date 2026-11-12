@@ -339,7 +339,7 @@ final class FirstRunUITests: UITestCase {
     }
 
     /// Intent (PLS-172: sign in with a Google account beside Sign in with Apple, in one sign-in sheet with Apple first and Google
-    /// under it, and Settings names the sign-in used, because the two are separate accounts). A returning leader picks Google.
+    /// under it, and Settings shows which sign-in was used). A returning leader picks Google.
     /// The local server has one test-only sign-in, which both buttons reach in a test run; Google's own page is checked by hand.
     func testSigningInWithGoogleFromTheSheetAndSettingsSaysGoogle() {
         let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"

@@ -103,7 +103,7 @@ struct AccountSnapshot: Codable, Hashable {
     }
 }
 
-/// An Apple sign-in and a Google sign-in are two separate accounts on the server, so Settings names the one in use.
+/// An Apple sign-in and a Google sign-in are separate accounts unless linked in Settings (PLS-265), where both can open the same account.
 enum SignInProvider: String, Codable, Hashable {
     case apple, google
 
