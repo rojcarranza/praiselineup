@@ -33,7 +33,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable { case sunday, library, too
 enum AnalyticsPractice: String, CaseIterable, Sendable { case metronome, playAlong }
 
 /// Sends signals to TelemetryDeck's HTTP intake (no SDK, so nothing is added to a signal that is not listed above). The person is
-/// a random number made on this install and hashed here: it is tied to no account, name, device or advertising id. Signals
+/// a random number made on this install and hashed here: it is tied to no account, name or advertising id. Signals
 /// leave the phone only while a person is signed in, as diagnostics do: Just me keeps everything on the device (PRD 10).
 final class Analytics: @unchecked Sendable {
     static let shared = Analytics(appID: Analytics.configuredAppID, signedIn: { KeychainSessionStorage().token != nil }, send: Analytics.post)

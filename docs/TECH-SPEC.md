@@ -44,7 +44,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Sign-in | AuthenticationServices (Sign in with Apple; Google's sign-in page in the system's web sign-in sheet) | The Apple or Google token is exchanged for the server's session token (backend spec section 9) |
 | Push | APNs registration; tokens sent to `PUT /devices/{token}` | Sent by the backend; a push also triggers a fetch |
 | Calendar | EventKit | Writes the member's services into their own calendar |
-| Analytics | TelemetryDeck Swift SDK | Anonymous signals; no personal data (source 3) |
+| Analytics | TelemetryDeck HTTP intake, no SDK (section 14) | Anonymous signals; no personal data (source 3) |
 | Focus | App Intents `SetFocusFilterIntent` | The only Focus hook apps get (source 4) |
 | Session token storage | Keychain | Never in user defaults or files |
 | Android later | Skip (free and open source since January 2026, source 5) | Reuses SwiftUI code on the same backend |
