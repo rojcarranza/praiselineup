@@ -57,7 +57,7 @@ struct ChurchState: Codable {
     var plus: Bool?
     /// The setlist a Just me player practises and plays in stage mode.
     var setlist: PersonalSetlist?
-    /// The Starter songs switch: nil or false hides the ten bundled songs (and the server's starter list) from every list.
+    /// The Starter songs switch: nil or false hides the eight bundled songs (and the server's starter list) from every list.
     var showStarterSongs: Bool?
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?

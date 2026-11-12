@@ -145,7 +145,7 @@ enum SampleChurch {
              {chorus: Verse 1}
              """,
              stageNote: "Anna on capo 2. Slow and gentle.", feel: "Cross-stick waltz · drums out verse 3", subdivision: "8ths", countInBars: 1),
-        // Traditional folk songs for Just me and bands (PRD 7.5). Public-domain words; each still needs its copyright check before it ships (PRD 8).
+        // Traditional folk songs for Just me and bands (PRD 7.5). Each one's words passed the copyright check in PRD 8 (section 8, "Copyright check of the traditional songs").
         Song(id: "wayfaring", title: "Wayfaring Stranger", artist: "Traditional", key: "Em", time: "4/4", bpm: 72, starter: true,
              credits: ["Traditional American folk song", "Public domain · Starter library"],
              chordPro: """
@@ -191,27 +191,5 @@ enum SampleChurch {
              {end_of_chorus}
              """,
              stageNote: nil, feel: "Easy 8ths, claps on 2 and 4", subdivision: "8ths", countInBars: 1),
-        Song(id: "rising-sun", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76, starter: true,
-             credits: ["Traditional American folk song", "Public domain · Starter library"],
-             chordPro: """
-             {start_of_verse: Verse 1}
-             There is a [Am]house in New [C]Orleans
-             They [D]call the Rising [F]Sun,
-             And it's [Am]been the ruin of [C]many a poor [E]boy,
-             And [Am]God, I [E]know I'm [Am]one.
-             {end_of_verse}
-             """,
-             stageNote: nil, feel: "Rolling 6/8 arpeggio", subdivision: "8ths", countInBars: 1),
-        Song(id: "saints", title: "When the Saints Go Marching In", artist: "Traditional", key: "F", time: "4/4", bpm: 160, starter: true,
-             credits: ["Traditional spiritual", "Public domain · Starter library"],
-             chordPro: """
-             {start_of_verse: Verse 1}
-             Oh, when the [F]saints go marching in,
-             Oh, when the saints go [C7]marching [F]in,
-             Oh, Lord, I want to be in that [Bb]number,
-             When the [F]saints go [C7]marching [F]in.
-             {end_of_verse}
-             """,
-             stageNote: nil, feel: "Bouncy swing, up-tempo", subdivision: "8ths", countInBars: 1),
     ]
 }

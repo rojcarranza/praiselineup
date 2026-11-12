@@ -62,15 +62,15 @@ final class JustMeTests: XCTestCase {
     func testTheSetlistPlaysInStageModeAndKeepsItsOrder() {
         let store = makeStore()
         store.startJustMe()
-        store.saveSetlist(PersonalSetlist(name: "  Open mic, Friday ", songIDs: ["saints", "wayfaring", "scarborough"]))
+        store.saveSetlist(PersonalSetlist(name: "  Open mic, Friday ", songIDs: ["river-pray", "wayfaring", "scarborough"]))
         XCTAssertEqual(store.setlist.name, "Open mic, Friday")
-        XCTAssertEqual(store.stageSongs.map(\.id), ["saints", "wayfaring", "scarborough"])
+        XCTAssertEqual(store.stageSongs.map(\.id), ["river-pray", "wayfaring", "scarborough"])
         XCTAssertEqual(ChurchStore.setlistSummary(count: 5), "5 songs · about 20 minutes")
     }
 
-    func testTheFiveTraditionalSongsAreStarterSongsInTheirOwnKeys() {
+    func testTheThreeCopyrightCheckedTraditionalSongsAreStarterSongsInTheirOwnKeys() {
         let store = makeStore()
-        let keys = ["wayfaring": "Em", "scarborough": "Am", "river-pray": "D", "rising-sun": "Am", "saints": "F"]
+        let keys = ["wayfaring": "Em", "scarborough": "Am", "river-pray": "D"]
         for (id, key) in keys {
             let s = store.song(id)
             XCTAssertEqual(s?.key, key, id)

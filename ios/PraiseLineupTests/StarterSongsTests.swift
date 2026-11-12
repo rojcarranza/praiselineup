@@ -27,9 +27,9 @@ final class StarterSongsTests: XCTestCase {
         #"{"ageConfirmed16":true,"displayName":"Anna","id":"\#(userID)"\#(on.map { #","showStarterSongs":\#($0)"# } ?? "")}"#
     }
 
-    func testAFreshInstallHidesAllTenStarterSongsFromEveryList() {
+    func testAFreshInstallHidesAllEightStarterSongsFromEveryList() {
         let store = ChurchStore(directory: dir)
-        XCTAssertEqual(starterIDs.count, 10)
+        XCTAssertEqual(starterIDs.count, 8, "five hymns and the three copyright-checked folk songs (PRD 8)")
         XCTAssertFalse(store.showStarterSongs)
         XCTAssertTrue(store.songs.isEmpty)
         store.startJustMe()
@@ -39,8 +39,8 @@ final class StarterSongsTests: XCTestCase {
     func testSwitchingOnListsThemAndStageAndSetlistsFindThemEitherWay() {
         let store = ChurchStore(directory: dir)
         store.startJustMe()
-        store.saveSetlist(PersonalSetlist(name: "x", songIDs: ["saints", "grace"]))
-        XCTAssertEqual(store.stageSongs.map(\.id), ["saints", "grace"], "a setlist still plays a hidden starter song")
+        store.saveSetlist(PersonalSetlist(name: "x", songIDs: ["river-pray", "grace"]))
+        XCTAssertEqual(store.stageSongs.map(\.id), ["river-pray", "grace"], "a setlist still plays a hidden starter song")
         XCTAssertNotNil(store.song("holy"), "a Sunday finds a hidden starter song by id")
         XCTAssertFalse(store.lineup.isEmpty, "the sample Sunday keeps its lineup")
         store.setShowStarterSongs(true)
