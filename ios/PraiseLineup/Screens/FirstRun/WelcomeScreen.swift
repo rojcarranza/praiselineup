@@ -67,6 +67,9 @@ struct WelcomeScreen: View {
         }
         .background(PLColor.palette("green-950"))
         .environment(\.colorScheme, .dark)
+        // The page is dark whatever the app's look, so the clock, signal and battery above it draw light too; otherwise, with Appearance on
+        // Light, they followed the app's look and drew black on the green (issue #291). The pages after Welcome leave the bar to the app.
+        .toolbarColorScheme(.dark, for: .statusBar)
     }
 
     private var welcomeColumn: some View {
