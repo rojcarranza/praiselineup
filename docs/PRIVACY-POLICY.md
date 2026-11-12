@@ -4,7 +4,7 @@ The same words are in the app (Settings > Contact and privacy > Privacy policy, 
 
 ## Just me stays on your phone
 
-If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Your songs and settings are never sent to us.
+If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Nothing is sent to us.
 
 ## What we keep when you sign in
 
@@ -20,7 +20,7 @@ Your team sees what you add to the team. A note or drawing is private to you unt
 
 ## Analytics
 
-We count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name, account or device. We never put song titles, post text, names or notes in logs or analytics.
+While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name, account or device. We never put song titles, post text, names or notes in logs or analytics.
 
 ## Age
 

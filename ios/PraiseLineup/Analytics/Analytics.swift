@@ -33,15 +33,17 @@ enum AnalyticsScreen: String, CaseIterable, Sendable { case sunday, library, too
 enum AnalyticsPractice: String, CaseIterable, Sendable { case metronome, playAlong }
 
 /// Sends signals to TelemetryDeck's HTTP intake (no SDK, so nothing is added to a signal that is not listed above). The person is
-/// a random number made on this install and hashed here: it is tied to no account, name, device or advertising id.
+/// a random number made on this install and hashed here: it is tied to no account, name, device or advertising id. Signals
+/// leave the phone only while a person is signed in, as diagnostics do: Just me keeps everything on the device (PRD 10).
 final class Analytics: @unchecked Sendable {
-    static let shared = Analytics(appID: Analytics.configuredAppID, send: Analytics.post)
+    static let shared = Analytics(appID: Analytics.configuredAppID, signedIn: { KeychainSessionStorage().token != nil }, send: Analytics.post)
     static let endpoint = URL(string: "https://nom.telemetrydeck.com/v2/")!
     private static let installKey = "plAnalyticsInstall"
 
     typealias Send = @Sendable (_ body: Data) async -> Void
     private let appID: String
     private let send: Send
+    private let signedIn: @Sendable () -> Bool
     private let defaults: UserDefaults
     private let session = UUID().uuidString
     private let lock = NSLock()
@@ -49,8 +51,9 @@ final class Analytics: @unchecked Sendable {
     private var lastScreen: AnalyticsScreen?
 
     /// Without an app id (the project's `TelemetryDeck.local.xcconfig`) or while `enabled` is false, nothing is sent.
-    init(appID: String, enabled: Bool = true, defaults: UserDefaults = .standard, send: @escaping Send) {
+    init(appID: String, enabled: Bool = true, defaults: UserDefaults = .standard, signedIn: @escaping @Sendable () -> Bool, send: @escaping Send) {
         self.appID = appID
+        self.signedIn = signedIn
         self.enabled = enabled && !appID.isEmpty
         self.defaults = defaults
         self.send = send
@@ -78,9 +81,9 @@ final class Analytics: @unchecked Sendable {
         if changed { signal(.screenOpened(screen)) }
     }
 
-    /// The JSON the intake takes, or nil when signals are off.
+    /// The JSON the intake takes, or nil when signals are off or no one is signed in.
     func body(for signal: AnalyticsSignal) -> Data? {
-        guard lock.withLock({ enabled }) else { return nil }
+        guard lock.withLock({ enabled }), signedIn() else { return nil }
         let entry: [String: Any] = [
             "appID": appID, "clientUser": clientUser, "sessionID": session, "type": signal.type, "payload": signal.payload
         ]

@@ -1,11 +1,11 @@
 import XCTest
 @testable import PraiseLineup
 
-/// PRD 10 and tech spec 14: anonymous signals only, with no title, text, name or id.
+/// PRD 10 and tech spec 14: anonymous signals only, with no title, text, name or id, and none from Just me before sign-in.
 final class AnalyticsTests: XCTestCase {
-    private func make(appID: String = "APP-1", enabled: Bool = true) -> (Analytics, UserDefaults) {
+    private func make(appID: String = "APP-1", enabled: Bool = true, signedIn: Bool = true) -> (Analytics, UserDefaults) {
         let defaults = UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!
-        return (Analytics(appID: appID, enabled: enabled, defaults: defaults) { _ in }, defaults)
+        return (Analytics(appID: appID, enabled: enabled, defaults: defaults, signedIn: { signedIn }) { _ in }, defaults)
     }
 
     private func entry(_ analytics: Analytics, _ signal: AnalyticsSignal) throws -> [String: Any] {
@@ -45,9 +45,16 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertNil(analytics.body(for: .stageModeUsed))
     }
 
+    func testJustMeSendsNothingBeforeSignIn() {
+        let (analytics, _) = make(signedIn: false)
+        XCTAssertNil(analytics.body(for: .screenOpened(.sunday)))
+        XCTAssertNil(analytics.body(for: .practiceStarted(.metronome)))
+        XCTAssertNil(analytics.body(for: .stageModeUsed))
+    }
+
     func testAScreenIsCountedOnceUntilItChanges() async throws {
         let box = SentBox()
-        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!) { _ in await box.add() }
+        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { true }) { _ in await box.add() }
         analytics.screenOpened(.sunday); analytics.screenOpened(.sunday); analytics.screenOpened(.library)
         let deadline = ContinuousClock.now + .seconds(5)
         while await box.count < 2, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }

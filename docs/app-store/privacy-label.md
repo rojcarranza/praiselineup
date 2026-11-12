@@ -10,10 +10,10 @@ Answers for App Store Connect's App Privacy section, read from the app's code an
 | Identifiers: user ID (the account made by sign-in with Apple or Google) | Yes, when signed in | Yes | No | App functionality |
 | User content: songs, setlists, dates, posts, notes | Yes, when signed in or synced to a team | Yes | No | App functionality |
 | Diagnostics: crash data, performance data | Yes | No | No | App functionality |
-| Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, also in Just me, once TELEMETRYDECK_APP_ID is set for the release build | No | No | Analytics |
+| Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, when signed in, once TELEMETRYDECK_APP_ID is set for the release build | No | No | Analytics |
 
 Notes:
-- "Just me" without signing in sends no songs or settings. It sends the anonymous usage signals below, which is why the usage data row is Yes for everyone.
+- "Just me" without signing in sends nothing, so it adds no entries.
 - Tracking: No. The app has no tracking domains and no ads (docs/PRIVACY-POLICY.md, "Who sees it").
 - Analytics: the privacy policy says the server counts anonymous usage. The app sends four TelemetryDeck signals (screen opened, practice started, stage mode used, setlist published) through `Analytics/Analytics.swift`; they carry no title, text, name or id, and the person is a hashed random number made on the install. The label row above is for them.
 
