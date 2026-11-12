@@ -39,6 +39,41 @@ final class AppIconAndLogoTests: XCTestCase {
         XCTAssertEqual(looks, ["light", "dark", "tinted"])
     }
 
+    /// Intent (PLS-260, captain: two icon tiles, volt as delivered, free for everyone): the volt icon is registered as an alternate
+    /// icon, is square and opaque, has a tinted version, and the tiles name icons that exist.
+    func testVoltIsAnOpaqueSquareAlternateIconTheSettingsTilesCanName() throws {
+        let volt = appIconSet.deletingLastPathComponent().appendingPathComponent("AppIconVolt.appiconset")
+        let data = try Data(contentsOf: volt.appendingPathComponent("Contents.json"))
+        let images = try XCTUnwrap((JSONSerialization.jsonObject(with: data) as? [String: Any])?["images"] as? [[String: Any]])
+        XCTAssertEqual(images.count, 2)
+        for entry in images {
+            let file = try XCTUnwrap(entry["filename"] as? String)
+            let source = try XCTUnwrap(CGImageSourceCreateWithURL(volt.appendingPathComponent(file) as CFURL, nil), file)
+            let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil), file)
+            XCTAssertEqual(image.width, 1024, file)
+            XCTAssertEqual(image.height, 1024, file)
+            XCTAssertTrue([.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo), file)
+        }
+        // The built app lists the alternate icon for iPhone and iPad.
+        let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any]
+        let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any]
+        XCTAssertNotNil(alternates?[PLAppIcon.volt.alternateName ?? ""], "AppIconVolt is not an alternate icon of the build")
+        XCTAssertEqual(PLAppIcon(alternateName: nil), .standard)
+        XCTAssertEqual(PLAppIcon(alternateName: "AppIconVolt"), .volt)
+        XCTAssertNil(PLAppIcon.standard.alternateName)
+        for icon in PLAppIcon.allCases { XCTAssertNotNil(UIImage(named: icon.tileImage), icon.tileImage) }
+    }
+
+    /// Intent (PLS-260): a Dutch person reads the icon picker in Dutch; Volt is a name and stays Volt. English shows the source.
+    func testTheIconPickerReadsInDutch() throws {
+        let nl = try XCTUnwrap(Bundle.main.path(forResource: "nl", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(nl.localizedString(forKey: "App icon", value: nil, table: nil), "App-icoon")
+        XCTAssertEqual(nl.localizedString(forKey: "Standard", value: nil, table: nil), "Standaard")
+        XCTAssertEqual(String(format: nl.localizedString(forKey: "%@ icon", value: nil, table: nil), "Volt"), "Icoon Volt")
+        XCTAssertEqual(PLAppIcon.standard.title, "Standard")
+        XCTAssertEqual(PLAppIcon.volt.title, "Volt")
+    }
+
     /// Intent (captain, PLS-214 piece 2): the logos in the app are the ones the design system delivers, so a new export cannot leave them behind.
     func testAppLogosAreByteIdenticalToTheDeliveredLockups() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

@@ -60,6 +60,18 @@ final class SettingsRowsUITests: UITestCase {
         }
     }
 
+    /// Intent (PLS-260): Settings > Appearance ends with Standard and Volt app icon tiles, and the one in use is selected.
+    func testAppearanceOffersTheStandardAndVoltIconTiles() {
+        let app = launch("settings")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        let standard = app.buttons["app-icon-standard"], volt = app.buttons["app-icon-volt"]
+        for _ in 0..<6 where !(volt.exists && volt.frame.maxY < app.tabBars.firstMatch.frame.minY - 8) { app.swipeUp() }
+        XCTAssertTrue(standard.exists && volt.exists, "Settings shows no Standard and Volt icon tiles")
+        XCTAssertTrue(standard.isSelected, "Standard is not the selected icon on a fresh install")
+        XCTAssertFalse(volt.isSelected)
+        shoot("settings-app-icon-tiles")
+    }
+
     func testTheRowsOpenTheirPagesUprightAndAfterTurningOnItsSide() {
         let app = launch("settings")
         walkTheRows(in: app, "upright")

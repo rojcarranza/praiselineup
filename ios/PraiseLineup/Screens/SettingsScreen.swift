@@ -117,6 +117,7 @@ struct SettingsScreen: View {
                     PLListRow(icon: "type", title: "Smallest text size", subtitle: "Charts never shrink below this") {
                         PLStepper(value: $settings.smallestTextSize, unit: "pt", range: DisplaySettings.minTextSize...DisplaySettings.maxTextSize, size: 32)
                     }
+                    AppIconPicker()
                 }
                 PLListGroup(header: "Library", footer: "Eight songs that come with the app. They stay hidden until you turn this on, and they follow your sign-in. A Sunday or setlist that already uses one still plays it.") {
                     PLListRow(icon: "music-2", tile: .dawn, title: "Starter songs") {
