@@ -45,6 +45,18 @@ final class GroupsUITests: UITestCase {
         shoot("lineup")
     }
 
+    func testTappingALineupDateOpensThatDatesOwnPageAndTheCardShowsProgressAndKind() {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] ' · Gig'")).firstMatch.exists, "the next card names the kind")
+        XCTAssertTrue(app.otherElements["lineup-progress"].exists || app.staticTexts["lineup-progress"].exists, "the next card shows practice progress")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'"))
+        XCTAssertTrue(rows.element(boundBy: 1).label.contains("Rehearsal") || rows.element(boundBy: 2).label.contains("Rehearsal") || rows.element(boundBy: 3).label.contains("Rehearsal"))
+        rows.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["date-stage"].waitForExistence(timeout: 5), "a date opens its own page, not the group's first page")
+        shoot("lineup-date-page")
+    }
+
     func testGroupsListsMyGroupsAndOpeningOneShowsItsOwnFeedWithLeave() {
         let app = launch("team")
         XCTAssertTrue(app.staticTexts["Church · 2 people · drums"].waitForExistence(timeout: 8))

@@ -28,6 +28,11 @@ struct GroupDate: Codable, Hashable, Identifiable {
     var date: Date
     /// The part this person plays on that date, if they have one.
     var myPart: String?
+    /// What the date is. Optional so dates saved before this was kept still read; nil reads as the group's usual kind.
+    var kind: DateKind?
+    /// How many songs its setlist holds and how many of them this person has marked ready (nil: not known yet).
+    var songs: Int?
+    var ready: Int?
 }
 
 /// A group this person is in, open or parked.
@@ -51,7 +56,14 @@ struct LineupDate: Identifiable, Hashable {
     var group: GroupInfo
     var date: GroupDate
     var id: String { "\(group.id)-\(date.id)" }
-    var title: String { group.church.kind == .band ? "Gig" : "Sunday service" }
+    /// What the date is: the kind the date carries, else the group's usual one (a band's gig, a church's service).
+    var kind: DateKind { date.kind ?? (group.church.kind == .band ? .gig : .service) }
+    var title: String { kind == .service && group.church.kind == .church ? "Sunday service" : kind.title }
+    /// "2 of 5 songs ready"; nil when the setlist is empty or not known.
+    var progress: (ready: Int, songs: Int)? {
+        guard let songs = date.songs, songs > 0 else { return nil }
+        return (min(date.ready ?? 0, songs), songs)
+    }
     var kindTag: String { group.church.kind == .band ? "Band" : "Church" }
     var subtitle: String { [group.church.name, date.myPart.map { "you: \($0.lowercased())" }].compactMap { $0 }.joined(separator: " · ") }
 }
@@ -126,7 +138,11 @@ extension ChurchStore {
         for group in groups {
             let dates: [GroupDate]
             if group.isOpen {
-                dates = (state.services ?? []).map { GroupDate(id: $0.id, groupID: group.id, date: $0.date, myPart: myPart(in: $0)) }
+                dates = (state.services ?? []).map { service in
+                    let songs = state.lineup(for: service.id).entries.compactMap { song($0.songID) }
+                    return GroupDate(id: service.id, groupID: group.id, date: service.date, myPart: myPart(in: service), kind: service.kind,
+                                     songs: songs.count, ready: songs.filter { isReady($0.id) }.count)
+                }
             } else {
                 dates = state.parked?[group.id.uuidString]?.dates ?? []
             }
@@ -320,9 +336,12 @@ extension ChurchStore {
         var band = ParkedGroup(church: wanderers, teamID: bandTeam, teamName: "The Wanderers", members: bandMembers)
         band.songs = [bandSong]
         let gig = next(6, hour: 20, minute: 30)
-        band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums"),
-                      GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums"),
-                      GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums")]
+        band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
+                      GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
+                      GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0)]
+        band.services = [Service(id: "gig-1", date: gig, assignments: ["Drums": "Ruth Jansen"], kind: .gig, place: "The Rusty Anchor"),
+                         Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
+                         Service(id: "gig-2", date: band.dates[2].date, kind: .gig)]
         band.sync = SyncState(churchID: bandID)
         band.sync?.songVersions[bandSong.id] = 1
         let sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: ["Drums": "Ruth Jansen"]),

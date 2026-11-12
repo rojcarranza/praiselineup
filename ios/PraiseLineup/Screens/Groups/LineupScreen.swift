@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Where Lineup's stack goes: the group a tapped date belongs to, opened on its own first page.
-enum LineupRoute: Hashable { case group }
+/// Where Lineup's stack goes: the page of the date a person tapped, in the group it belongs to (PRD 7.3 screen 28).
+enum LineupRoute: Hashable { case date(String) }
 
 /// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
 struct LineupTab: View {
@@ -14,9 +14,9 @@ struct LineupTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            LineupScreen(onOpen: { id in
-                store.open(group: id)
-                path.append(LineupRoute.group)
+            LineupScreen(onOpen: { date in
+                store.open(group: date.group.id)
+                path.append(LineupRoute.date(date.date.id))
                 Task { await account.refresh() }
             }, onStage: onStage)
             .toolbar {
@@ -27,7 +27,9 @@ struct LineupTab: View {
                     }
                 }
             }
-            .navigationDestination(for: LineupRoute.self) { _ in SundayScreen(onOpen: { path.append($0) }, onStage: onStage) }
+            .navigationDestination(for: LineupRoute.self) { route in
+                if case .date(let id) = route { DatePageScreen(serviceID: id) }
+            }
             .navigationDestination(for: SundayRoute.self) { route in
                 switch route {
                 case .song(let id): SongScreen(songID: id, inLineup: true)
@@ -45,7 +47,7 @@ struct LineupTab: View {
 
 /// Lineup: the next date in any group as a large card, then every group's dates soonest first, each tagged with its group's kind.
 struct LineupScreen: View {
-    var onOpen: (UUID) -> Void
+    var onOpen: (LineupDate) -> Void
     var onStage: () -> Void
 
     @Environment(ChurchStore.self) private var store
@@ -61,7 +63,7 @@ struct LineupScreen: View {
                     nextCard(next)
                     PLListGroup(header: "Coming up", inset: false) {
                         ForEach(Array(dates.enumerated()), id: \.element.id) { index, date in
-                            LineupDateRow(date: date, highlight: index == 0) { onOpen(date.group.id) }
+                            LineupDateRow(date: date, highlight: index == 0) { onOpen(date) }
                         }
                     }
                 } else {
@@ -83,7 +85,7 @@ struct LineupScreen: View {
         let service = Service(id: next.date.id, date: next.date.date)
         return PLCard(padding: 18) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                Text("\(service.longDate) · \(service.time) · \(next.group.church.kind == .band ? "Gig" : "Church")").plText(.overline, color: PLColor.accent)
+                Text("\(service.longDate) · \(service.time) · \(next.kind.title)").plText(.overline, color: PLColor.accent)
                 HStack(spacing: PLSpace.s4) {
                     PLGroupMark(look: store.look(of: next.group.id), size: 34)
                     VStack(alignment: .leading, spacing: 2) {
@@ -91,6 +93,14 @@ struct LineupScreen: View {
                         Text(next.date.myPart.map { "You're on \($0.lowercased())" } ?? "Not serving this time").plText(.subhead, color: PLColor.textSecondary)
                     }
                     .accessibilityElement(children: .combine)
+                }
+                if let progress = next.progress {
+                    HStack(spacing: PLSpace.s4) {
+                        PLProgressRing(value: progress.ready, total: progress.songs, size: 40, label: "\(progress.ready) of \(progress.songs) songs ready")
+                        Text(progress.ready == progress.songs ? "You're ready: all \(progress.songs) songs" : "\(progress.ready) of \(progress.songs) songs ready").plText(.subhead, color: PLColor.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("lineup-progress")
                 }
                 PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) {
                     store.open(group: next.group.id)
