@@ -20,6 +20,7 @@ struct SongEditorScreen: View {
     @State private var seeded = false
     @State private var pastedText = ""
     @State private var width: CGFloat = 0
+    @State private var detectingKey = false
     @FocusState private var typing: Bool
 
     /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
@@ -54,6 +55,10 @@ struct SongEditorScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
+        .plSheet(isPresented: $detectingKey, detent: .large) {
+            KeyDetectionSheet(song: draft.song(existing: existing, id: existing?.id ?? "key-detection"),
+                              use: { draft.originalKey = $0 }, close: { detectingKey = false })
+        }
     }
 
     private func seed() {
@@ -248,6 +253,9 @@ struct SongEditorScreen: View {
                 }
             }
             Text("The key of the recording you play along with. The chart can move into it with one tap.").plText(.footnote, color: PLColor.textSecondary)
+            PLButton(title: "Find it from a recording", variant: .secondary, size: .sm, icon: "mic") { typing = false; detectingKey = true }
+                .disabled(draft.song(existing: existing, id: "key-detection").chart.chords.isEmpty)
+                .accessibilityIdentifier("editor-original-key-detect")
         }
     }
 

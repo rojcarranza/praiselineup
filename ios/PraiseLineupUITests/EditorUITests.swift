@@ -55,6 +55,20 @@ final class EditorUITests: UITestCase {
         if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
     }
 
+    /// PLS-272 option B: the editor offers to find the original key from a recording; the sheet offers the microphone and a file and
+    /// changes nothing until a key is tapped. (The microphone and the file picker are the system's; the matching is in KeyFinderTests.)
+    func testEditorOffersToFindTheOriginalKeyFromARecording() {
+        let app = launch(route: "song-editor", state: "editor=sample")
+        let find = element(app, "editor-original-key-detect")
+        reveal(find, in: app)
+        find.tap()
+        XCTAssertTrue(element(app, "key-detect-listen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "key-detect-file").exists)
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(element(app, "editor-original-key").waitForExistence(timeout: 5))
+        XCTAssertEqual(element(app, "editor-original-key").label, "Original key, not set")
+    }
+
     func testTypingAmazingGraceAndFillingTheCreditsSavesASongSearchFinds() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]

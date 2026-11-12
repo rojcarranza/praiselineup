@@ -6961,6 +6961,226 @@
           }
         }
       }
+    },
+    "Find the original key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoek de originele toonsoort"
+          }
+        }
+      }
+    },
+    "PraiseLineup needs the microphone to listen. You can turn it on in Settings, or pick an audio file instead.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PraiseLineup heeft de microfoon nodig om te luisteren. Zet hem aan in Instellingen, of kies een audiobestand."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw proberen"
+          }
+        }
+      }
+    },
+    "Play the recording near this device, or pick a copy of it. PraiseLineup matches your chart against it in all 12 keys. It guesses, so check the answer before you use it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel de opname vlak bij dit toestel af, of kies een kopie ervan. PraiseLineup vergelijkt je lied met de opname in alle 12 toonsoorten. Het is een schatting, controleer het antwoord voor je het gebruikt."
+          }
+        }
+      }
+    },
+    "Pick an audio file": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een audiobestand"
+          }
+        }
+      }
+    },
+    "Listening… %lld seconds": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aan het luisteren… %lld seconden"
+          }
+        }
+      }
+    },
+    "That is enough. Stop to see the key, or keep listening for a surer answer.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is genoeg. Stop om de toonsoort te zien, of luister door voor een zekerder antwoord."
+          }
+        }
+      }
+    },
+    "Keep the recording playing. Ten seconds is the least.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat de opname doorspelen. Tien seconden is het minimum."
+          }
+        }
+      }
+    },
+    "Show the key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toon de toonsoort"
+          }
+        }
+      }
+    },
+    "Reading the file…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het bestand wordt gelezen…"
+          }
+        }
+      }
+    },
+    "Best match: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste match: %@"
+          }
+        }
+      }
+    },
+    "Not sure. Closest: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet zeker. Dichtstbij: %@"
+          }
+        }
+      }
+    },
+    "Your chart is written in %@. It matched best when played in %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je lied staat in %@. Het paste het best in %@."
+          }
+        }
+      }
+    },
+    "No key stood out. A live version or a cover can sit in another key, so check these by ear.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen enkele toonsoort viel op. Een live-versie of cover kan in een andere toonsoort staan, controleer ze op het gehoor."
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik %@"
+          }
+        }
+      }
+    },
+    "Listen again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luister opnieuw"
+          }
+        }
+      }
+    },
+    "Find it from a recording": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoek het in een opname"
+          }
+        }
+      }
+    },
+    "This chart has no chords to match yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit lied heeft nog geen akkoorden om mee te vergelijken."
+          }
+        }
+      }
+    },
+    "This device has no microphone input.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit toestel heeft geen microfooningang."
+          }
+        }
+      }
+    },
+    "The microphone could not start.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De microfoon kon niet starten."
+          }
+        }
+      }
+    },
+    "That file could not be read as audio.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat bestand kon niet als audio worden gelezen."
+          }
+        }
+      }
+    },
+    "There was too little sound to tell.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er was te weinig geluid om het te bepalen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,0 +1,147 @@
+import AVFoundation
+import Observation
+
+/// One round of finding a song's original key: listen through the microphone, or read an audio file, then show the chart's best
+/// match in each of the 12 keys. Nothing is kept until the leader confirms (`SongEditorScreen` sets the draft's original key).
+@Observable @MainActor
+final class KeyDetection {
+    enum State: Equatable {
+        case idle
+        case listening
+        case reading
+        case result(KeyFinder.Estimate)
+        /// The person said no to the microphone.
+        case denied
+        /// A reason in the app's words: no input, a file that cannot be read, a chart without chords, too little sound.
+        case failed(String)
+    }
+
+    /// How long the recording must be heard before a result is trusted.
+    static let minimumSeconds = 10.0
+    /// Listening ends by itself after this long.
+    static let maximumSeconds = 45.0
+
+    private(set) var state: State = .idle
+    /// Seconds heard while listening, refreshed a few times a second.
+    private(set) var heard = 0.0
+
+    let writtenKey: String
+    private let chart: [Double]
+    @ObservationIgnored private let engine = AVAudioEngine()
+    @ObservationIgnored private var analyzer: ChromaAnalyzer?
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var reader: Task<Void, Never>?
+
+    init(song: Song) {
+        writtenKey = song.key
+        chart = KeyFinder.profile(of: song.chart)
+    }
+
+    var hasChords: Bool { chart.contains { $0 > 0 } }
+    var canFinish: Bool { heard >= Self.minimumSeconds }
+
+    // MARK: The microphone
+
+    /// Asks for the microphone now, then listens. The sheet calls it on the person's tap, never at launch.
+    func listen() async {
+        guard state != .listening, state != .reading else { return }
+        guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
+        guard await AVAudioApplication.requestRecordPermission() else { state = .denied; return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.record, mode: .measurement, options: [])
+        try? session.setActive(true)
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { state = .failed(String(localized: "This device has no microphone input.")); return }
+        let analyzer = ChromaAnalyzer(sampleRate: format.sampleRate)
+        self.analyzer = analyzer
+        heard = 0
+        input.removeTap(onBus: 0)
+        do {
+            // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
+            try input.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: ()) { buffer, _ in
+                guard let channel = buffer.floatChannelData?[0] else { return }
+                analyzer.append(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+            }
+            engine.prepare()
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            state = .failed(String(localized: "The microphone could not start."))
+            return
+        }
+        state = .listening
+        ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let self, self.state == .listening else { return }
+                self.heard = analyzer.seconds
+                if self.heard >= Self.maximumSeconds { self.finish(); return }
+            }
+        }
+    }
+
+    /// Ends listening and shows what the chart matched.
+    func finish() {
+        guard state == .listening, let analyzer else { return }
+        stopListening()
+        show(analyzer)
+    }
+
+    private func stopListening() {
+        ticker?.cancel(); ticker = nil
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    // MARK: An audio file
+
+    func read(_ url: URL) {
+        guard state != .listening, state != .reading else { return }
+        guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
+        state = .reading
+        reader = Task { [weak self] in
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let analyzed = await Task.detached(priority: .userInitiated) { Self.analyse(file: url) }.value
+            guard let self, !Task.isCancelled else { return }
+            if let analyzed { self.show(analyzed) } else { self.state = .failed(String(localized: "That file could not be read as audio.")) }
+        }
+    }
+
+    /// Decodes the whole file to mono and measures it; nil when the file cannot be read.
+    nonisolated static func analyse(file url: URL) -> ChromaAnalyzer? {
+        guard let file = try? AVAudioFile(forReading: url) else { return nil }
+        let format = file.processingFormat
+        guard format.sampleRate > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 65_536) else { return nil }
+        let analyzer = ChromaAnalyzer(sampleRate: format.sampleRate)
+        while file.framePosition < file.length {
+            guard (try? file.read(into: buffer)) != nil, buffer.frameLength > 0, let channels = buffer.floatChannelData else { break }
+            let count = Int(buffer.frameLength), channelCount = Int(format.channelCount)
+            var mono = [Float](repeating: 0, count: count)
+            for c in 0..<channelCount { for i in 0..<count { mono[i] += channels[c][i] / Float(channelCount) } }
+            mono.withUnsafeBufferPointer { analyzer.append($0) }
+        }
+        return analyzer
+    }
+
+    // MARK: The answer
+
+    private func show(_ analyzer: ChromaAnalyzer) {
+        guard analyzer.seconds >= 3 else { state = .failed(String(localized: "There was too little sound to tell.")); return }
+        guard let estimate = KeyFinder.estimate(heard: analyzer.chroma, chart: chart, writtenKey: writtenKey) else {
+            state = .failed(String(localized: "There was too little sound to tell.")); return
+        }
+        state = .result(estimate)
+    }
+
+    /// Back to the start, to listen again or pick another file.
+    func reset() {
+        if state == .listening { stopListening() }
+        reader?.cancel(); reader = nil
+        analyzer = nil; heard = 0; state = .idle
+    }
+
+    func cancel() { reset() }
+}
