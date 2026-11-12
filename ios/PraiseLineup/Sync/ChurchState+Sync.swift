@@ -162,6 +162,9 @@ extension ChurchState {
         var drawn = false
         if let layers = ink?.removeValue(forKey: old) { ink?[new] = layers; drawn = layers.contains { !$0.groups.isEmpty } }
         if let layers = sharedInk?.removeValue(forKey: old) { sharedInk?[new] = layers }
+        var noted = false
+        if let notes = lineNotes?.removeValue(forKey: old) { lineNotes?[new] = notes; noted = notes.contains { $0.deleted != true } }
+        if let notes = sharedLineNotes?.removeValue(forKey: old) { sharedLineNotes?[new] = notes }
         let pending = queue
         sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
             switch op {
@@ -170,11 +173,13 @@ extension ChurchState {
             case .ready(let s, old): .ready(s, new)
             case .tempo(let s, old): .tempo(s, new)
             case .ink(old): .ink(new)
+            case .lineNote(old): .lineNote(new)
             default: op
             }
         }
         // Ink drawn on the song before the server had it could not be sent; now that it goes by the server's id, it can.
         if drawn, !hasPending(.ink(new)) { sync?.outbox.append(.ink(new)) }
+        if noted, !hasPending(.lineNote(new)) { sync?.outbox.append(.lineNote(new)) }
     }
 
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
@@ -360,6 +365,8 @@ extension ChurchState {
     /// send of this song's ink is still queued, which wins; a teammate's shared drawing goes beside the song, read-only; a tombstone takes the
     /// note's layer away from wherever it was. A note that is not a drawing (a typed note from a later screen) is left alone.
     mutating func applyNote(_ n: NoteDTO) {
+        if n.isGone { removeLineNote(withNoteID: n.id.uuidString, on: n.songID.uuidString) }
+        else if InkLayer.note(in: n.body) == nil { applyLineNote(n); return }
         let songID = n.songID.uuidString, noteID = n.id.uuidString
         var mine = ink?[songID] ?? [], theirs = sharedInk?[songID] ?? []
         let pendingMine = hasPending(.ink(songID))
@@ -380,6 +387,45 @@ extension ChurchState {
         var shared = sharedInk ?? [:]
         shared[songID] = theirs.isEmpty ? nil : theirs
         sharedInk = shared.isEmpty ? nil : shared
+    }
+
+    /// A typed note from the server: this person's own (another device wrote or changed it) replaces theirs at its place, unless a send of this
+    /// song's notes is still queued, which wins; a teammate's shared note goes beside the song, read-only.
+    private mutating func applyLineNote(_ n: NoteDTO) {
+        let songID = n.songID.uuidString, noteID = n.id.uuidString
+        var theirs = sharedLineNotes?[songID] ?? []
+        theirs.removeAll { $0.noteID == noteID }
+        if n.authorID == account?.user.id {
+            guard !hasPending(.lineNote(songID)) else { return }
+            var mine = lineNotes?[songID] ?? []
+            mine.removeAll { $0.noteID == noteID || $0.sits(at: n.sectionIndex ?? 0, n.lineIndex ?? 0) }
+            mine.append(LineNote(section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
+                                 lineupSongID: n.lineupSongID?.uuidString, shared: n.shared ? true : nil))
+            var all = lineNotes ?? [:]
+            all[songID] = mine
+            lineNotes = all
+            return
+        } else if let author = n.authorID {
+            theirs.append(LineNote(section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
+                                   lineupSongID: n.lineupSongID?.uuidString, shared: true, author: name(of: author) ?? "A teammate"))
+        }
+        var shared = sharedLineNotes ?? [:]
+        shared[songID] = theirs.isEmpty ? nil : theirs
+        sharedLineNotes = shared.isEmpty ? nil : shared
+    }
+
+    /// A note the server took away (deleted, unshared or moved out of reach) leaves wherever it was kept; one still queued here stays.
+    private mutating func removeLineNote(withNoteID noteID: String, on songID: String) {
+        if !hasPending(.lineNote(songID)), var mine = lineNotes?[songID] {
+            mine.removeAll { $0.noteID == noteID }
+            lineNotes?[songID] = mine.isEmpty ? nil : mine
+            if lineNotes?.isEmpty == true { lineNotes = nil }
+        }
+        if var theirs = sharedLineNotes?[songID] {
+            theirs.removeAll { $0.noteID == noteID }
+            sharedLineNotes?[songID] = theirs.isEmpty ? nil : theirs
+            if sharedLineNotes?.isEmpty == true { sharedLineNotes = nil }
+        }
     }
 
     /// This person's own ready marks for this Sunday, as the server last said; a mark still queued stands.

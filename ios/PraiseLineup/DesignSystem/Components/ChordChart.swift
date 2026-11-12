@@ -17,6 +17,9 @@ struct PLChordChart: View {
     /// Drawn under the credits in the last column (the Mark ready row), so it takes the room the shorter column has left.
     var footer: AnyView?
     var onChordTap: ((String) -> Void)?
+    /// A tap on a line or a section's heading, with the section (counted before repeats are folded away) and the line, `LineNote.heading` for the
+    /// heading: the song page opens a typed note there. nil leaves the chart without it.
+    var onNoteTap: ((_ section: Int, _ line: Int) -> Void)?
     /// How many beats a bar row without bar lines is cut at: the song's time signature.
     var beatsPerBar = 4
     /// Report where every chord-and-syllable piece stands (InkFramesKey), for the ink drawn on the chart to attach to.
@@ -58,6 +61,7 @@ struct PLChordChart: View {
                     }
                     if showNotes, let note = s.note { noteChip(note) }
                 }
+                .noteTap(onNoteTap, section: s.origin, line: LineNote.heading, label: "Add a note to \(s.label ?? "this section")")
             }
             if let again = s.repeatOf {
                 HStack(spacing: 6) {
@@ -65,7 +69,10 @@ struct PLChordChart: View {
                     Text(ChartSectionModel.againText(again, count: s.repeatCount)).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
                 }
             } else {
-                ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0)) }
+                ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in
+                    lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0))
+                        .noteTap(onNoteTap, section: s.origin, line: s.lineOffset + i, label: "Add a note to this line")
+                }
             }
         }
     }
@@ -326,6 +333,17 @@ struct ChartEditing {
     var moving: InkAnchor?
     var onChord: (ChartChordTarget) -> Void
     var onWord: (ChartWordTarget) -> Void
+}
+
+extension View {
+    /// Opens a typed note on a tap, and as an action for VoiceOver; leaves the view alone without one.
+    @ViewBuilder func noteTap(_ tap: ((Int, Int) -> Void)?, section: Int, line: Int, label: LocalizedStringKey) -> some View {
+        if let tap {
+            contentShape(Rectangle()).onTapGesture { tap(section, line) }.accessibilityAction(named: Text(label)) { tap(section, line) }
+        } else {
+            self
+        }
+    }
 }
 
 /// A tap area that reaches `height` above a view, over the chord row.

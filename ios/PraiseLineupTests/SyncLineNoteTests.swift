@@ -1,0 +1,134 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PRD Q17, "a leader can share a note with the team on a setlist song"): a typed note on a group's song goes up as a song note only its
+/// author reads, follows the person to their other devices, and a leader can share it with the team on a lineup song. The note's shape is the
+/// backend's `NoteDTO`, `NoteBody` and the `/changes` tombstones.
+@MainActor
+final class SyncLineNoteTests: SyncTestCase {
+    private let note1 = "DDDDDDDD-0000-4000-8000-000000000011"
+    private let teammatesNote = "DDDDDDDD-0000-4000-8000-000000000012"
+    private var notesPath: String { "churches/\(church)/songs/\(song)/notes" }
+
+    /// The server's answer to a note's save: the body it was sent, stored under its own id for this author, at the place it was sent for.
+    private func stored(from body: Data, id: String, authorID: String, section: Int? = nil, line: Int? = nil, lineupSongID: String? = nil) -> String {
+        let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+        var out: [String: Any] = ["id": id, "songID": song, "authorID": authorID, "sectionIndex": section ?? json["sectionIndex"] as? Int ?? 0,
+                                  "lineIndex": line ?? json["lineIndex"] as? Int ?? 0, "updatedAt": "2026-11-07T10:00:00Z",
+                                  "body": json["body"] as? String ?? "", "shared": json["shared"] as? Bool ?? false]
+        if let ls = lineupSongID ?? json["lineupSongID"] as? String { out["lineupSongID"] = ls }
+        return String(decoding: try! JSONSerialization.data(withJSONObject: out), as: UTF8.self)
+    }
+
+    private func changes(notes: String) -> String {
+        #"{"notes":[\#(notes)],"serverTime":"2026-10-30T11:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#
+    }
+
+    func testATypedNoteGoesUpAtItsPlaceAndComesBackOnThisPersonsOtherDevice() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var posted: [[String: Any]] = [], answer = ""
+        SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(notesPath)"] = { body in
+            posted.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
+            answer = self.stored(from: body, id: self.note1, authorID: self.me)
+            return (200, answer)
+        }
+        store.setLineNote("softly here", for: song, section: 0, line: 0)
+        XCTAssertEqual(store.outbox, [.lineNote(song)])
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.lastRefusal)
+        XCTAssertEqual(posted.count, 1)
+        XCTAssertEqual(posted[0]["body"] as? String, "softly here")
+        XCTAssertEqual(posted[0]["sectionIndex"] as? Int, 0)
+        XCTAssertEqual(posted[0]["lineIndex"] as? Int, 0)
+        XCTAssertEqual(posted[0]["shared"] as? Bool, false)
+        XCTAssertEqual(store.lineNote(song, section: 0, line: 0)?.noteID, note1)
+
+        // The same person's other device finds it in the changes feed, as their own and not as a teammate's.
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(notes: answer)) }
+        let other = await device(at: dir.appendingPathComponent("other"))
+        await other.2.syncNow()
+        XCTAssertEqual(other.0.lineNote(song, section: 0, line: 0)?.text, "softly here")
+        XCTAssertEqual(other.0.sharedLineNotes(song), [])
+        XCTAssertEqual(store.state.ink?[song] ?? [], [], "a typed note is not a drawing")
+
+        // A changed text patches the same note; a deleted one is deleted on the server and its tombstone takes it off the other device.
+        var patched: [String] = [], deleted = 0
+        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
+            patched.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["body"] as! String)
+            return (200, self.stored(from: body, id: self.note1, authorID: self.me, section: 0, line: 0))
+        }
+        store.setLineNote("quieter", for: song, section: 0, line: 0)
+        await engine.syncNow()
+        XCTAssertEqual(patched, ["quieter"])
+        XCTAssertEqual(posted.count, 1, "the note is made once")
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in
+            deleted += 1
+            SyncStub.routes["GET churches/\(self.church)/changes"] = { _ in
+                (200, self.changes(notes: #"{"id":"\#(self.note1)","songID":"\#(self.song)","sectionIndex":0,"lineIndex":0,"body":"","shared":false,"deletedAt":"2026-11-07T10:05:00Z"}"#))
+            }
+            return (204, "")
+        }
+        store.removeLineNote(for: song, section: 0, line: 0)
+        XCTAssertEqual(store.lineNotes(song), [], "gone at once on this device")
+        await engine.syncNow()
+        XCTAssertEqual(deleted, 1)
+        XCTAssertEqual(store.rawLineNotes(song), [])
+        await other.2.syncNow()
+        XCTAssertEqual(other.0.lineNotes(song), [], "the tombstone took it off the other device")
+    }
+
+    func testALeaderSharesANoteOnALineupSongAndATeammateSeesItWithTheLeadersNameUntilItIsUnshared() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var sharedSent: [Bool] = [], answer = ""
+        SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(notesPath)"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            sharedSent.append(json["shared"] as? Bool ?? false)
+            XCTAssertEqual(json["lineupSongID"] as? String, self.lineupSong, "a note on this Sunday's song names its lineup song, so a leader can share it")
+            XCTAssertEqual(json["lineIndex"] as? Int, LineNote.heading)
+            answer = self.stored(from: body, id: self.note1, authorID: self.me)
+            return (200, answer)
+        }
+        store.setLineNote("build here", for: song, section: 1, line: LineNote.heading)
+        await engine.syncNow()
+        store.setLineNoteShared(true, for: song, section: 1, line: LineNote.heading, lineupSongID: lineupSong)
+        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
+            sharedSent.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["shared"] as! Bool)
+            answer = self.stored(from: body, id: self.note1, authorID: self.me, section: 1, line: LineNote.heading, lineupSongID: self.lineupSong)
+            return (200, answer)
+        }
+        await engine.syncNow()
+        XCTAssertEqual(sharedSent, [false, true])
+        XCTAssertEqual(store.lineNote(song, section: 1, line: LineNote.heading)?.shared, true)
+
+        // The teammate's phone: the leader's note arrives as a shared one under the leader's name, and never as the teammate's own.
+        let teammate = await device(at: dir.appendingPathComponent("teammate"))
+        let theirs = answer.replacingOccurrences(of: me, with: other).replacingOccurrences(of: #""shared":false"#, with: #""shared":true"#)
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(notes: theirs)) }
+        await teammate.2.syncNow()
+        XCTAssertEqual(teammate.0.lineNotes(song), [])
+        let seen = try XCTUnwrap(teammate.0.sharedLineNotes(song).first)
+        XCTAssertEqual(seen.text, "build here")
+        XCTAssertEqual(seen.author, "Daniel Bakker")
+
+        // Unshared, the server sends the teammate a tombstone and the note leaves their chart.
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.changes(notes: #"{"id":"\#(self.note1)","songID":"\#(self.song)","sectionIndex":1,"lineIndex":-1,"body":"","shared":false,"deletedAt":"2026-11-07T10:05:00Z"}"#))
+        }
+        await teammate.2.syncNow()
+        XCTAssertEqual(teammate.0.sharedLineNotes(song), [])
+    }
+
+    func testANoteOnASongOnlyThisDeviceKnowsIsKeptHereAndSendsNothing() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.setLineNote("softly", for: "local-only-song", section: 0, line: 0)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.lineNotes("local-only-song").map(\.text), ["softly"])
+        _ = engine
+    }
+}

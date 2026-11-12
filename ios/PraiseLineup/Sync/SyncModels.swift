@@ -196,10 +196,13 @@ struct SundayDTO: Codable, Hashable {
 
 struct TempoBody: Encodable { var tempo: Int }
 
-/// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): the app's notes are drawings, their body
-/// an `InkLayer` as JSON (`InkLayer.noteBody`). The server keeps a note private to its author; a leader may share one that names a lineup song.
+/// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): a drawing's body is an
+/// `InkLayer` as JSON (`InkLayer.noteBody`), a typed note's body is its text, with its section and line. The server keeps a note private to its author; a leader may share one that names a lineup song.
 struct NoteBody: Encodable {
     var lineupSongID: UUID?
+    /// Where a typed note stands (the server keeps them from the first send); a drawing sends neither.
+    var sectionIndex: Int?
+    var lineIndex: Int?
     var body: String?
     var shared: Bool?
 }
@@ -310,6 +313,8 @@ enum OutboxOp: Codable, Hashable {
     case block(String)
     /// The drawings on a song, sent as song notes, one a layer (PLS-110).
     case ink(String)
+    /// The typed notes on a song's lines, sent as song notes, one a note.
+    case lineNote(String)
     /// A group song a leader deleted: sent as a delete; a song a lineup on another device still uses is archived instead.
     case removeSong(String)
     /// This person told the leader they cannot make a published date, or took that back: the Sunday. Sent as the state it ended in.

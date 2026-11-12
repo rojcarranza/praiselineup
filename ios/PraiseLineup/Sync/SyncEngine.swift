@@ -166,6 +166,7 @@ final class SyncEngine {
             guard let uid = store.userID(of: name) else { return }
             try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
         case .ink(let id): try await sendInk(id)
+        case .lineNote(let id): try await sendLineNotes(id)
         case .removeSong(let id): try await sendRemoveSong(id)
         case .cantMake(let id): try await sendCantMake(id)
         }
@@ -218,6 +219,55 @@ final class SyncEngine {
             }
             let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) }, body: body, shared: shared))
             store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+        }
+    }
+
+    /// Sends a song's typed notes as song notes, one note each: a new one is created, a changed one patched, a deleted one deleted. A note
+    /// whose server copy is gone is created again. A note a leader shared first deletes the copy that named no lineup song, since only a new
+    /// note can name one. Before creating a note, the song's notes are read once: a first send the phone gave up on may have made it, and
+    /// then it is taken over rather than made twice.
+    private func sendLineNotes(_ songID: String) async throws {
+        guard ChurchState.isServerID(songID) else { return }
+        let notesPath = "\(churchPath)/songs/\(songID)/notes"
+        func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
+        var existing: [NoteDTO]?
+        for note in store.rawLineNotes(songID) {
+            let (section, line) = (note.section, note.line)
+            if let old = note.replacesNoteID {
+                do { try await api.run(.delete, "\(churchPath)/notes/\(old)") } catch where gone(error) {}
+                store.clearLineNoteReplacement(for: songID, section: section, line: line)
+            }
+            if note.deleted == true {
+                if let noteID = note.noteID {
+                    do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
+                }
+                store.forgetLineNoteCopy(for: songID, section: section, line: line)
+                continue
+            }
+            var noteID = note.noteID
+            var bound = note.lineupSongID
+            if noteID == nil {
+                if existing == nil { existing = try await api.value(.get, notesPath) }
+                let me = store.myUserID
+                if let mine = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body) == nil && $0.sectionIndex == section && $0.lineIndex == line }) {
+                    noteID = mine.id.uuidString
+                    bound = mine.lineupSongID?.uuidString
+                }
+            }
+            let lineupSongID = bound ?? store.thisSundayLineupSongID(songID)
+            let shared = note.shared == true && lineupSongID != nil
+            if let id = noteID, !(shared && bound != lineupSongID) {
+                do {
+                    let dto: NoteDTO = try await api.value(.patch, "\(churchPath)/notes/\(id)", body: NoteBody(body: note.text, shared: shared))
+                    store.recordLineNote(dto, for: songID, section: section, line: line)
+                    continue
+                } catch where gone(error) {}
+            } else if let id = noteID {
+                do { try await api.run(.delete, "\(churchPath)/notes/\(id)") } catch where gone(error) {}
+            }
+            let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) },
+                                                                                     sectionIndex: section, lineIndex: line, body: note.text, shared: shared))
+            store.recordLineNote(dto, for: songID, section: section, line: line)
         }
     }
 

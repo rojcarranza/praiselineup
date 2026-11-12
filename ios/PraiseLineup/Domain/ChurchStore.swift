@@ -71,6 +71,11 @@ struct ChurchState: Codable {
     var ink: [String: [InkLayer]]?
     /// Teammates' drawings a leader shared with the team, by song id, as the server last sent them (PLS-110). Optional so a store saved before still reads.
     var sharedInk: [String: [InkLayer]]?
+    /// The typed notes this person put on each song's lines and section headings, by song id (PRD Q17); on a group's songs they go to the server as
+    /// song notes. Optional so a store saved before still reads.
+    var lineNotes: [String: [LineNote]]?
+    /// Teammates' notes a leader shared with the team, by song id, as the server last sent them. Optional so a store saved before still reads.
+    var sharedLineNotes: [String: [LineNote]]?
 }
 
 /// A Just me player's one setlist: a name and song ids in order.

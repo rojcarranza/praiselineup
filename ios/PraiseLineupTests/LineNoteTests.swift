@@ -1,0 +1,87 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PRD 6.1 C "Notes in songs" and Q17, the plan the captain asked to have built): tapping a line or a section's heading adds a typed
+/// note that shows on the chart, only its author sees, the Show notes switch hides, and a chart edit never loses. How a note reaches the server
+/// and the team is `SyncLineNoteTests`.
+@MainActor
+final class LineNoteTests: XCTestCase {
+    /// A real chart: two verses and a chorus.
+    private let chart = ChordPro.parse("""
+        {title: Holy}
+        {sov: Verse 1}
+        [D]Holy, holy, [G]holy
+        [D]Lord God Al[A]mighty
+        {eov}
+        {soc: Chorus}
+        [G]Heaven and [D]earth
+        {eoc}
+        """)
+    private var lineCounts: [Int] { chart.sections.map(\.lines.count) }
+    private var sections: [ChartSectionModel] { chart.sections.anchoredToChart }
+
+    private func store() -> ChurchStore {
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-notes-\(UUID().uuidString)", isDirectory: true), reset: true)
+    }
+
+    func testATypedNoteShowsOnItsLineAndAHeadingNoteOnItsSection() {
+        let notes = [LineNote(section: 0, line: 1, text: "softly here"), LineNote(section: 1, line: LineNote.heading, text: "build")]
+        let shown = LineNotes.apply(notes, to: sections, lineCounts: lineCounts)
+        XCTAssertEqual(shown[0].lines[1].note, "softly here")
+        XCTAssertNil(shown[0].lines[0].note)
+        XCTAssertEqual(shown[1].note, "build")
+    }
+
+    func testATypedNoteStandsAfterTheCommentTheChartAlreadyHasThere() {
+        var base = sections
+        base[0].lines[0].note = "slow"
+        let shown = LineNotes.apply([LineNote(section: 0, line: 0, text: "softly")], to: base, lineCounts: lineCounts)
+        XCTAssertEqual(shown[0].lines[0].note, "slow · softly")
+    }
+
+    func testATeammatesSharedNoteCarriesTheirFirstName() {
+        let note = LineNote(section: 0, line: 0, text: "hold the last chord", shared: true, author: "Anna Probe")
+        XCTAssertEqual(LineNotes.apply([note], to: sections, lineCounts: lineCounts)[0].lines[0].note, "Anna: hold the last chord")
+    }
+
+    func testANoteWhoseLineWasTakenOutMovesToTheStartOfItsSectionAndOneWhoseSectionIsGoneLeaves() {
+        let notes = [LineNote(section: 0, line: 7, text: "was on a line that is gone"), LineNote(section: 9, line: 0, text: "was in a section that is gone")]
+        let shown = LineNotes.apply(notes, to: sections, lineCounts: lineCounts)
+        XCTAssertEqual(shown[0].note, "was on a line that is gone")
+        XCTAssertFalse(shown.flatMap(\.lines).contains { $0.note != nil })
+    }
+
+    func testANoteOnAVerseDoesNotUnfoldTheRepeatsOfTheChorus() {
+        let song = ChordPro.parse("{soc: Chorus}\n[G]Holy\n{eoc}\n{soc: Chorus}\n[G]Holy\n{eoc}")
+        let folded = song.sections.anchoredToChart
+        let shown = LineNotes.apply([LineNote(section: 0, line: 0, text: "soft")], to: folded, lineCounts: song.sections.map(\.lines.count))
+        XCTAssertEqual(shown[1].repeatOf, "Chorus")
+        XCTAssertEqual(shown[0].lines[0].note, "soft")
+    }
+
+    func testTypingANoteSavesItAndNothingButSpacesDeletesIt() {
+        let store = store()
+        store.setLineNote("  softly here  ", for: "hymn", section: 0, line: 1)
+        XCTAssertEqual(store.lineNote("hymn", section: 0, line: 1)?.text, "softly here")
+        store.setLineNote("quieter", for: "hymn", section: 0, line: 1)
+        XCTAssertEqual(store.lineNotes("hymn").map(\.text), ["quieter"], "one note to a place")
+        store.setLineNote("   ", for: "hymn", section: 0, line: 1)
+        XCTAssertEqual(store.lineNotes("hymn"), [])
+    }
+
+    func testANoteIsKeptOnThisDeviceAcrossARelaunch() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-notes-\(UUID().uuidString)", isDirectory: true)
+        let first = ChurchStore(directory: dir, reset: true)
+        first.setLineNote("softly here", for: "hymn", section: 1, line: LineNote.heading)
+        XCTAssertEqual(ChurchStore(directory: dir).lineNote("hymn", section: 1, line: LineNote.heading)?.text, "softly here")
+    }
+
+    func testTheShownSectionsCarryTheNotesOnlyOfTheSongTheyAreOn() {
+        let store = store()
+        store.setLineNote("softly", for: "hymn", section: 0, line: 0)
+        let song = Song(id: "hymn", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 80, chordPro: "{sov: Verse 1}\n[D]Holy\n{eov}")
+        XCTAssertEqual(store.withLineNotes(song.chart.sections.anchoredToChart, for: song)[0].lines[0].note, "softly")
+        let other = Song(id: "other", title: "Other", artist: "", key: "D", time: "4/4", bpm: 80, chordPro: "{sov: Verse 1}\n[D]Holy\n{eov}")
+        XCTAssertNil(store.withLineNotes(other.chart.sections.anchoredToChart, for: other)[0].lines[0].note)
+    }
+}
