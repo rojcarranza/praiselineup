@@ -238,7 +238,7 @@ Send your testers these steps:
 2. Install **TestFlight** from the App Store.
 3. On the phone, open the invitation email and tap **View in TestFlight**, or tap the public link.
 4. Tap **Accept**, then **Install**. PraiseLineup appears on the home screen.
-5. Open it and sign in with Apple. The app uses a test server, so everything you enter is test data.
+5. Open it and sign in with Apple. The app talks to the live server, so your data is real.
 6. When a new build arrives, TestFlight sends a notification: open TestFlight and tap **Update**. You can also turn on automatic updates in TestFlight.
 7. To send feedback, take a screenshot while in the app and share it as beta feedback, or send it from the TestFlight app.
 
@@ -250,9 +250,9 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 ### Things that are specific to this app
 
-- **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
+- **The live server.** Release builds, including TestFlight, talk to the live server `https://praiselineup-prod-640068272088.europe-west4.run.app`. Debug builds (run from Xcode on your phone) talk to the test server `https://praiselineup-staging-640068272088.europe-west4.run.app`.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when the Google client id has been written into the build. The install scripts automatically fetch the Google id from Infisical during the build; for TestFlight archives made through Xcode, run `ios/Tools/write_google_config.sh` on this Mac before archiving (it reads the app's Google id from Infisical). Without the id, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://praiselineup-prod-640068272088.europe-west4.run.app/join/<code>` (the test server in a Debug build) is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. Not tried on a phone yet.
+- **Invite links.** A link such as `https://praiselineup-prod-640068272088.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone, because the server in use tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. On a TestFlight tester's phone, that server is the live one. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---
