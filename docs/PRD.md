@@ -189,7 +189,7 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 
 Song chart, practice song and stage mode share one toolbar.
 
-- **Change key in two taps.** The Key button opens all 12 keys, with the chart's written key marked and a "Chart" button to go back. Up and down buttons move one semitone. Chords respell at once, with sharps or flats that suit the new key. If a recording key is set, a "Play in [key]" button moves the chart to the recording's key in one tap.
+- **Change key in two taps.** The Key button opens all 12 keys, with the chart's written key marked and a "Chart" button to go back. Up and down buttons move one semitone. Chords respell at once, with sharps or flats that suit the new key. If a recording key is set, a "Play in [key]" button moves the chart to the recording's key in one tap. A leader sets that Original key in the song editor by hand, or taps "Find it from a recording": the app listens through the microphone or reads an audio file, matches the chart in all 12 keys and offers the best three, and nothing is kept until the leader taps one. The match is a guess; a live version or cover can sit in another key.
 - **Capo.** Capo 0 to 11. The chart shows the shapes to play while the band's key stays the same, with a note such as "Capo 2: play G shapes, sounds in A".
 - **Lyrics only.** One switch hides every chord, for singers. Section labels stay.
 - **Tap a chord to see how to play it.** A sheet shows the guitar diagram: frets, finger numbers, open and muted strings, and barres. Swipe for other fingerings. With a capo, the diagram shows the shape played.

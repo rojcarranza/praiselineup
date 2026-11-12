@@ -176,6 +176,15 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Microphone input tap at 44.1 or 48 kHz, YIN pitch detection on 2,048-sample windows, measured against the string (Tighten or Loosen).
 - Asks for microphone permission only when the tuner first opens.
 
+**Key detection**
+
+- Analyzes a song's recording or microphone input against the chord chart in all 12 keys to find the most likely key (`KeyFinder`). The user taps "Find it from a recording" in the song editor, which listens through the microphone or reads an audio file from the Files app.
+- FFT analysis with a 2,048-sample hop (Decibel scale, overlapped windows) computes energy in each semitone band for the chart's chords across a 5-second window. Matches the chart transposed to each of the 12 keys against the recording's energy profile. Returns the three best-scoring keys with their confidence scores.
+- Shows a sheet (`KeyDetectionSheet`) with the three results; the user taps one to confirm or dismisses the sheet to keep the original key. Nothing is saved until confirmed.
+- Audio files are imported from the Files app (MP3, M4A, WAV, AIFF), copied into the app's private storage. Microphone input works at 44.1 or 48 kHz.
+- Asks for microphone permission only when the user taps Listen (the first time key detection is used). A cancelled or denied permission shows a file picker fallback.
+- Tests render chord progressions as stacked harmonics, so the suite can check detection accuracy without shipping audio files (`KeyFinderTests`).
+
 **Own-audio player**
 
 - Imports from the Files app (MP3, M4A, WAV, AIFF), copied into the app's private storage and never uploaded.
