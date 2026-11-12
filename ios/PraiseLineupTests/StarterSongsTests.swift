@@ -7,7 +7,7 @@ import XCTest
 final class StarterSongsTests: XCTestCase {
     private var dir: URL!
     private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
-    private let starterIDs = SampleChurch.songs.map(\.id)
+    private let starterIDs = SampleChurch.allStarters.map(\.id)
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-starter-\(UUID().uuidString)", isDirectory: true)
@@ -27,9 +27,10 @@ final class StarterSongsTests: XCTestCase {
         #"{"ageConfirmed16":true,"displayName":"Anna","id":"\#(userID)"\#(on.map { #","showStarterSongs":\#($0)"# } ?? "")}"#
     }
 
-    func testAFreshInstallHidesAllEightStarterSongsFromEveryList() {
+    func testAFreshInstallHidesEveryStarterSongFromEveryList() {
         let store = ChurchStore(directory: dir)
-        XCTAssertEqual(starterIDs.count, 8, "five hymns and the three copyright-checked folk songs (PRD 8)")
+        XCTAssertEqual(SampleChurch.songs.count, 8, "five hymns and the three copyright-checked folk songs (PRD 8)")
+        XCTAssertGreaterThan(starterIDs.count, 8, "the approved library of PLS-341 comes with them")
         XCTAssertFalse(store.showStarterSongs)
         XCTAssertTrue(store.songs.isEmpty)
         store.startJustMe()
@@ -42,6 +43,7 @@ final class StarterSongsTests: XCTestCase {
         store.saveSetlist(PersonalSetlist(name: "x", songIDs: ["river-pray", "grace"]))
         XCTAssertEqual(store.stageSongs.map(\.id), ["river-pray", "grace"], "a setlist still plays a hidden starter song")
         XCTAssertNotNil(store.song("holy"), "a Sunday finds a hidden starter song by id")
+        XCTAssertNotNil(store.song("mighty-fortress"), "and so does a song of the larger starter library")
         XCTAssertFalse(store.lineup.isEmpty, "the sample Sunday keeps its lineup")
         store.setShowStarterSongs(true)
         XCTAssertEqual(Set(store.songs.map(\.id)), Set(starterIDs))

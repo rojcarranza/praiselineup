@@ -5039,6 +5039,16 @@
         }
       }
     },
+    "Share chart as text": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoordenblad delen als tekst"
+          }
+        }
+      }
+    },
     "Share invite link": {
       "localizations": {
         "nl": {

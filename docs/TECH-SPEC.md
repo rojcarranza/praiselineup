@@ -292,7 +292,7 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 | Layer | What | When |
 |---|---|---|
 | ChordKit unit tests | Fixtures for all 12 keys, slash chords, capo, Nashville, arrangement | Every change |
-| FitLayout | The 30 starter hymns laid out on iPad and iPhone screen sizes: whole sections, never below the smallest size, up to three columns chosen when they fit at a larger size (the third only on wide displays where every chord line stays on one row) | Every change |
+| FitLayout | The starter hymns laid out on iPad and iPhone screen sizes: whole sections, never below the smallest size, up to three columns chosen when they fit at a larger size (the third only on wide displays where every chord line stays on one row) | Every change |
 | Domain unit tests | Role rules, expiry, sync ordering | Every change |
 | Chart editing | Tap edits against the ChordPro typing would write; marks applied, transposed, reconciled and synced (`ChordEditTests`); Edit chart on an iPhone (`ChartEditUITests`) | Every change |
 | PracticeAudio | Click timing drift under 1 ms over 10 minutes (offline render test); time-pitch settings; beat callbacks match the rendered clicks | Every change |

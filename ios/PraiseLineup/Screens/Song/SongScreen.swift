@@ -229,6 +229,17 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            // A song shared under an open licence (CC BY 3.0) can always be taken out as text; the licence forbids locking it away.
+            if edit == nil, song.isOpenLicence {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: song.sharedText, subject: Text(song.title)) {
+                        Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .medium)).foregroundStyle(PLColor.textPrimary)
+                            .frame(width: 34, height: 34).background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
+                    }
+                    .accessibilityLabel("Share chart as text").accessibilityIdentifier("song-share-text")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             if edit == nil, store.canRemove(song.id) {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {

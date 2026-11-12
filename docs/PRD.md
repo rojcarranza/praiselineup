@@ -170,7 +170,7 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 **B. Song library**
 
 - Each church has a **private library**. Copyrighted songs never leave it. Each person also has songs of their own, and every other group has its own library (I, L).
-- A **starter library** of 30 public-domain hymns, charted by the owner, is visible to every user (owner's answer, Q4; section 8). PraiseLineup adds traditional folk songs (I).
+- A **starter library** of 105 public-domain and Creative Commons (CC BY 3.0) songs from an approved list, plus eight bundled by the owner, is visible to every user. PraiseLineup adds traditional folk songs (I).
 - **Add song**, one button in the Library tab, offers three ways:
   1. Type or paste the song in the chord editor, with a live preview of the chart.
   2. Import song files from the Files app: SongSelect chord-sheet PDFs and ChordPro files (SongSelect Premium exports ChordPro, source 14), one file, several or a whole folder. A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
@@ -234,7 +234,7 @@ Song chart, practice song and stage mode share one toolbar.
   - [ ] Changing the key takes two taps: Key, then the new key.
   - [ ] Transposing a test set of songs through all 12 keys spells every chord correctly (sharps or flats follow the key).
   - [ ] Capo 2 on a song in A shows G shapes and G-shape diagrams.
-  - [ ] Tapping any chord in the 30 starter hymns shows its guitar diagram, offline.
+  - [ ] Tapping any chord in the starter songs shows its guitar diagram, offline.
   - [ ] From any song screen, the click starts in one tap at the song's tempo and time signature, with the chart still readable.
   - [ ] A personal practice tempo for a setlist song does not change what the drummer or the rest of the team hears.
   - [ ] Every starter hymn of up to five verses fits on one iPad screen held sideways, without scrolling, at the default smallest text size.
@@ -305,7 +305,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 - Welcome offers Get started, I have an invite code and I already have an account (screen 1); the last signs in with Apple or Google and brings the person's groups back, creating nothing. Creating a church or band right after a sign-in that found groups opens them instead of making a new one. Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
 - Just me opens Practice (screen 25) with no sign-in, no age question and no network. Its songs stay on the device.
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
-- Starter songs: the 30 hymns plus traditional folk songs. Each traditional song's words get a copyright check before it ships (section 8).
+- Starter songs: 105 public-domain and Creative Commons licensed songs plus eight bundled by the owner. Traditional folk songs' words get a copyright check before they ship (section 8).
 - A Just me player keeps their songs when they later start or join a group.
 - Starting a church and joining with an invite work as today, with signing in (Apple or Google) moved from Welcome to the step that starts or joins (screens 3 and 4).
 - Built (piece 1): Welcome has no sign-in; How will you play? offers Just me, With my church team and Join with a code, and the band choice joins it with piece 3. Joining shows the group's name only after sign-in, because the server answers an invite code only to a signed-in person. A returning person signs in with Apple from the Join with a code step. Just me gets Practice (one setlist, the free count, More with Plus) and Groups; the Plus sheet's Buy Plus waits for piece 6 of section 12. Three traditional songs passed the copyright check of their words (section 8) and are bundled for everyone; House of the Rising Sun and When the Saints Go Marching In did not pass and were removed from the starter library.
@@ -620,7 +620,7 @@ Rules the app enforces:
 1. A song in a group's library can never be copied to the starter library or to another group. The only copy the app makes is a person adding their own song to a group they are in (L).
 2. Every song keeps its title, writers, copyright line and CCLI song number. US and EU law restrict knowingly removing copyright information (source 28).
 3. No bulk or automated downloading from SongSelect or PraiseCharts, and no shared logins (source 25).
-4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27).
+4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27). In the EU it also means every writer of the words and the tune died more than 70 years ago (life plus 70): the bundled library applies both tests, so a hymn free in the US but protected in the EU (such as Great Is Thy Faithfulness) stays out. Songs under a Creative Commons licence (CC BY 3.0, C. Michael Pilato) are bundled only with the licence's credit line shown on the chart and the chart shareable as text.
 5. The same rule holds for a traditional folk song: many well-known versions have newer, copyrighted words or arrangements, so each one's words get a check before it joins the starter library (Inference).
 6. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
 
@@ -786,7 +786,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | Q1 | Which scope should v1 have? | A, practice core; backing band in v1.1 |
 | Q2 | "All Christian worship activities" means? | Every worship group in a church (several teams, one library) |
 | Q3 | Who sees "ready" marks? | The leader and the whole team |
-| Q4 | How big is the starter library at launch? | 30 public-domain hymns charted by the owner |
+| Q4 | How big is the starter library at launch? | 105 public-domain and CC BY 3.0 songs from an approved list, plus eight bundled by the owner |
 | Q5 | How do Android members join at launch? | Replaced: the web app answer conflicts with "don't touch worship lineup", so Android comes later |
 | Q6 | Minimum age? | 16 and over; younger members after a legal check |
 | Q7 | What does a church get before and after paying? | Replaced in round 3: free for now, no limits |
@@ -823,7 +823,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | What happens to your song in a group? | The group gets its own copy |
 | What goes in a band's feed? | Announcements and notes, with no prayer or devotions |
 | What comes first in a band's schedule? | Gigs and rehearsals, with a place and several sets, and each group's own parts |
-| What are the starter songs? | Hymns plus traditional folk songs |
+| What are the starter songs? | Public-domain hymns, traditional folk songs, Creative Commons (CC BY 3.0) worship songs, plus eight bundled originals |
 | What is the first tab called? | It follows the group: Practice, Gigs, Sunday, or Lineup for two or more groups |
 | When can a person be in several groups at once? | In piece 4, right after bands, with joining and leaving |
 | What are a date's songs called? | Lineup is the tab; a date's songs are its setlist, for churches too ("Setlist · 5 songs") |
@@ -847,7 +847,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 
 1. The App Store subtitle carries the search words the name lacks. The PraiseLineup listing is in `docs/app-store/en.txt` and `nl.txt` with name "PraiseLineup: Chord Charts" and subtitle "Setlists and worship charts" (or Dutch equivalent), which carries the search word "setlists" across all user audiences (assumption 25 resolved).
 2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
-3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
+3. The owner's estimates: each hymn takes 15 to 30 minutes to chart. The bundled starter library now draws 105 songs from an approved list (PLS-341), in addition to eight originally charted.
 4. Posts never expire; the author or a leader removes them (task PLS-7).
 5. No start date is set; release times count from the day work starts.
 6. Churches have no paywall and no member limit. The only purchase screen is the Plus sheet (screen 34), which a church member sees only if they open it.

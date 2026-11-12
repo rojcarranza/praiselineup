@@ -207,4 +207,7 @@ enum SampleChurch {
              """,
              stageNote: nil, feel: "Easy 8ths, claps on 2 and 4", subdivision: "8ths", countInBars: 1),
     ]
+
+    /// Every bundled starter song: the eight above, then the larger library of StarterLibrary.json (PLS-347).
+    static let allStarters: [Song] = songs + StarterLibrary.songs
 }
