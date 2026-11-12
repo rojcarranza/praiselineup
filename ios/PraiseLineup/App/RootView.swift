@@ -56,9 +56,8 @@ struct RootView: View {
             }
         }
         .background(PLColor.bgApp)
-        .onChange(of: section, initial: true) { _, section in
-            if let screen = AnalyticsScreen(rawValue: section.rawValue) { Analytics.shared.screenOpened(screen) }
-        }
+        .onChange(of: section, initial: true) { _, section in reportScreen(section) }
+        .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .fullScreenCover(isPresented: $stage) {
             StageView(songs: store.stageSongs, places: store.stageSets, start: stageStart) { stage = false; store.stageDateID = nil }
         }
@@ -125,6 +124,10 @@ struct RootView: View {
             calendar.refresh(from: store)
         }
         .songConflictAlert()
+    }
+
+    private func reportScreen(_ section: AppSection) {
+        if let screen = AnalyticsScreen(rawValue: section.rawValue) { Analytics.shared.screenOpened(screen) }
     }
 }
 
