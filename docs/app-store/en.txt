@@ -23,7 +23,7 @@ For solo players: use PraiseLineup without signing in. Your songs, setlists and 
 
 PraiseLineup is free to download. Songs you add are yours; the app ships no copyrighted songs.
 
-Support URL: the public page that hosts the privacy policy (not published yet; see privacy-label.md)
-Privacy policy URL: the public address of docs/PRIVACY-POLICY.md (not published yet; see privacy-label.md)
+Support URL: https://praiselineup-prod-640068272088.europe-west4.run.app/support (public page on the live server; live with the PLSB-41 deploy)
+Privacy policy URL: https://praiselineup-prod-640068272088.europe-west4.run.app/privacy (public page on the live server; live with the PLSB-41 deploy)
 Contact: the address in PLContact.contactAddress (ios/PraiseLineup/Screens/ContactPrivacyScreen.swift)
 Category: Music (secondary: Lifestyle)

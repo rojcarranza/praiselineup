@@ -22,8 +22,8 @@ ios/PraiseLineup/PrivacyInfo.xcprivacy declares only Crash data and Performance 
 
 ## Other App Store Connect answers
 
-- Privacy policy URL: needs a public address for docs/PRIVACY-POLICY.md. None exists yet. Hosting it is an owner step.
-- Support URL: required by App Store Connect. Use the same public page as the privacy policy, or a page that gives the contact address.
+- Privacy policy URL: https://praiselineup-prod-640068272088.europe-west4.run.app/privacy, served by the live server (PLSB-48). Goes live with the PLSB-41 deploy.
+- Support URL: https://praiselineup-prod-640068272088.europe-west4.run.app/support (PLSB-48). Goes live with the PLSB-41 deploy.
 - Age rating: the questionnaire must answer user-generated content (posts, team feed) as Yes. Expect 12+ or higher; the policy says 16+ to join a team.
 - Account deletion: Settings has Delete my account (docs/PRIVACY-POLICY.md, "Removing your data"), which guideline 5.1.1(v) asks for.
 - Export compliance: uses only standard HTTPS and the platform's own encryption.

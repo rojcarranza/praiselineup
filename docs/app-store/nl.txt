@@ -23,6 +23,7 @@ Voor solo-musici: gebruik PraiseLineup zonder in te loggen. Je liedjes, setlijst
 
 PraiseLineup is gratis te downloaden. De liedjes die je toevoegt zijn van jou; de app bevat geen auteursrechtelijk beschermde liedjes.
 
-Supportpagina en privacybeleid: worden ingevuld zodra het privacybeleid op een openbaar adres staat (zie privacy-label.md).
+Supportpagina: https://praiselineup-prod-640068272088.europe-west4.run.app/support
+Privacybeleid: https://praiselineup-prod-640068272088.europe-west4.run.app/privacy (openbare pagina op de live server; gaat live met de PLSB-41-uitrol)
 Contact: het adres in PLContact.contactAddress (ios/PraiseLineup/Screens/ContactPrivacyScreen.swift)
 Categorie: Muziek (secundair: Levensstijl)
