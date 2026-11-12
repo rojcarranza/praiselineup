@@ -756,7 +756,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 | 8 | The home screen may cut the name under the icon | PraiseLineup is short; check the label on a device after the rename |
 | 9 | A Swift server is more code than a hosted backend | One API contract generates the server and app code; Supabase's free plan stays the fallback (source 32) |
 | 10 | Free hosting is slow after idle time or changes its terms | The app shows stored data at once; nightly backups; a database that can move to any Postgres host |
-| 11 | The name PraiseLineup says nothing about chords or setlists | The App Store title carries the search words, "PraiseLineup: Chord Charts & Setlists" (Inference, checklist step 8) |
+| 11 | The name PraiseLineup says nothing about chords or setlists | The App Store title and subtitle carry the search words: "PraiseLineup: Chord Charts" with subtitle "Setlists and worship charts". See `docs/app-store/en.txt` and `nl.txt` for the listings. |
 | 12 | The name can sound like a lessons app | Welcome and the store page say what it is: charts, a click and a stage view |
 | 13 | A knockout search on 9 November 2026 (TMview, WIPO Global Brand Database, UK, EU and Benelux registers) found a UK word mark, UK00003197501, for app software (class 9), whose owner was dissolved in 2019; it is due to lapse on 18 November 2026. An EU logo mark, 013650791, runs to 2035 for instrument accessories, retail and rental (classes 15, 35, 41): not software, but close. No live US mark for software was found; JUBAL HOUSE (US 77483295) is music publishing (class 41). The Philippine office's search would not load. This is not a full clearance search | File PraiseLineup in the EU for classes 9 and 42 before the App Store release (about €900 in office fees; the owner's decision), and run a full clearance search before filing |
 | 14 | Bands have no licence like CCLI, and songs they add may be copyrighted | Private group libraries; no copyrighted songs shipped; a published takedown address (section 8) |
@@ -845,7 +845,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 
 ## 15. Assumptions
 
-1. The App Store subtitle carries the search words the name lacks. The round 7 subtitle, "Worship team chords & practice" (30 characters, the limit), fits only churches, so the PraiseLineup listing replaces it in a later task (assumption 25).
+1. The App Store subtitle carries the search words the name lacks. The PraiseLineup listing is in `docs/app-store/en.txt` and `nl.txt` with name "PraiseLineup: Chord Charts" and subtitle "Setlists and worship charts" (or Dutch equivalent), which carries the search word "setlists" across all user audiences (assumption 25 resolved).
 2. The team's iPhones and iPads can run iOS and iPadOS 27.0, the minimum version (not checked). The app is built with Xcode 27.1, so devices already on 27.2 run it too; raising the minimum to 27.2 is a one-line change once Xcode 27.2 is released.
 3. Each hymn takes the owner 15 to 30 minutes to chart, so 30 hymns take about 8 to 15 hours.
 4. Posts never expire; the author or a leader removes them (task PLS-7).
