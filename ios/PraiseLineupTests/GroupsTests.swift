@@ -97,6 +97,24 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(dates.last?.subtitle, "The Wanderers · you: drums")
     }
 
+    /// Intent (PRD 7.3 screen 27: the card names the date's kind and shows my practice progress; today every band date says Gig):
+    /// a rehearsal is named Rehearsal, a church service Sunday service, and an open group's progress counts its ready songs.
+    func testLineupNamesEachDatesKindAndCountsMyReadySongs() async throws {
+        let (_, store) = try await twoGroups()
+        let now = Date(timeIntervalSince1970: 1_793_000_000)
+        let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
+        store.mutate {
+            $0.services = [Service(id: "reh-0", date: day(3), kind: .rehearsal)]
+            $0.parked?[self.churchID]?.dates = [GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil, songs: 4, ready: 9)]
+        }
+        let dates = store.lineupDates(now: now)
+        XCTAssertEqual(dates.map(\.title), ["Rehearsal", "Sunday service"])
+        XCTAssertEqual(dates.map(\.kind), [.rehearsal, .service])
+        XCTAssertNil(dates[0].progress, "an empty setlist has no progress")
+        XCTAssertEqual(dates[1].progress?.ready, 4, "ready never counts past the setlist")
+        XCTAssertEqual(dates[1].progress?.songs, 4)
+    }
+
     /// Intent (bug: GroupsUITests' Lineup test failed on every Friday and Saturday, because the seed put the gig after that week's Sunday;
     /// PRD journey 12: "Lineup shows Friday's gig above Sunday's service"): the two-group state the UI tests and pictures launch with
     /// (`-plState groups=2`) lists the band's Friday gig first and New Life's Sunday service second, whatever day it is today.

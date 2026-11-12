@@ -149,6 +149,10 @@ struct DatePageScreen: View {
                     notes
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
+            } else {
+                // A date of a group opened just now: the group's own rows arrive from the server a moment later.
+                PLCard { Text("Loading this date…").plText(.subhead, color: PLColor.textSecondary) }
+                    .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("date-loading")
             }
         }
         .plScreenBackground()
