@@ -62,6 +62,24 @@ final class AnalyticsTests: XCTestCase {
         let count = await box.count
         XCTAssertEqual(count, 2)
     }
+
+    func testAScreenOpenedBeforeSignInCountsOnceSignedIn() async throws {
+        let box = SentBox()
+        let signedIn = SignedInFlag()
+        let analytics = Analytics(appID: "APP-1", defaults: UserDefaults(suiteName: "AnalyticsTests-\(UUID().uuidString)")!, signedIn: { signedIn.value }) { _ in await box.add() }
+        analytics.screenOpened(.sunday)
+        signedIn.value = true
+        analytics.screenOpened(.sunday)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while await box.count < 1, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        try await Task.sleep(for: .milliseconds(100))
+        let count = await box.count
+        XCTAssertEqual(count, 1)
+    }
+}
+
+private final class SignedInFlag: @unchecked Sendable {
+    var value = false
 }
 
 private actor SentBox {

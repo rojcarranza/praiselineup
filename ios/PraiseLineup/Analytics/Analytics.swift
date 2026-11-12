@@ -68,17 +68,23 @@ final class Analytics: @unchecked Sendable {
 
     func signal(_ signal: AnalyticsSignal) {
         guard let body = body(for: signal) else { return }
-        let send = send
-        Task.detached(priority: .utility) { await send(body) }
+        post(body)
     }
 
-    /// A screen-opened signal once per change of screen, not on every redraw.
+    /// A screen-opened signal once per change of screen, not on every redraw. A screen opened while signals are off is not
+    /// remembered, so it counts when it is next opened with them on.
     func screenOpened(_ screen: AnalyticsScreen) {
+        guard let body = body(for: .screenOpened(screen)) else { return }
         let changed = lock.withLock { () -> Bool in
             defer { lastScreen = screen }
             return lastScreen != screen
         }
-        if changed { signal(.screenOpened(screen)) }
+        if changed { post(body) }
+    }
+
+    private func post(_ body: Data) {
+        let send = send
+        Task.detached(priority: .utility) { await send(body) }
     }
 
     /// The JSON the intake takes, or nil when signals are off or no one is signed in.
