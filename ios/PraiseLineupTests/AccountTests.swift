@@ -10,6 +10,8 @@ final class AccountTests: XCTestCase {
     private var requests: [String] = []
     private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
     private let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
+    /// The church `stubLeaderServer` answers with. Tests that read it back compare with this, not a typed copy.
+    private let churchName = "New Life Church"
     private let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let otherID = "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"
 
@@ -32,11 +34,11 @@ final class AccountTests: XCTestCase {
         let user = #"{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)"}"#
         StubServer.routes = [
             "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
-            "GET churches": (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
+            "GET churches": (200, #"[{"name":"\#(churchName)","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
             "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Anna Visser","userID":"\#(userID)"},{"teamIDs":["\#(teamID)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(otherID)"}]"#),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#),
             "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)": (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"leader","country":"NL"}"#),
+            "GET churches/\(churchID)": (200, #"{"name":"\#(churchName)","id":"\#(churchID)","role":"leader","country":"NL"}"#),
             "POST churches/\(churchID)/transfer": (200, ""),
             "DELETE me": (204, ""),
         ]
@@ -55,7 +57,7 @@ final class AccountTests: XCTestCase {
         XCTAssertTrue(linkedOK)
         XCTAssertEqual(store.account?.isLinked(.apple), true)
         XCTAssertEqual(store.account?.user.signIns, ["apple", "google"])
-        XCTAssertEqual(store.churchName, "Riverside Church", "linking leaves the group and the person where they were")
+        XCTAssertEqual(store.churchName, churchName, "linking leaves the group and the person where they were")
     }
 
     func testASignInThatOpensAnotherAccountIsExplainedAndDoesNotSignThePersonOut() async {
@@ -77,7 +79,7 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(account.failure)
         XCTAssertEqual(storage.token, "tok")
         XCTAssertEqual(store.identity?.name, "Anna Visser")
-        XCTAssertEqual(store.churchName, "New Life Church")
+        XCTAssertEqual(store.churchName, churchName)
         XCTAssertEqual(store.teamName, "Sunday band")
         XCTAssertEqual(store.me.roleLabel, "Leader")
         XCTAssertEqual(store.people.map(\.name), ["Anna Visser", "Daniel Bakker"])
@@ -122,7 +124,7 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(body["nonce"] as? String, "raw-nonce")
         XCTAssertNil(StubServer.bodies["POST auth/apple"])
         XCTAssertEqual(store.account?.signedInWith, .google)
-        XCTAssertEqual(store.churchName, "New Life Church", "the church loads as after an Apple sign-in")
+        XCTAssertEqual(store.churchName, churchName, "the church loads as after an Apple sign-in")
 
         await account.restore()
         XCTAssertEqual(store.account?.signedInWith, .google, "a refresh from the server keeps it")
@@ -299,7 +301,7 @@ final class AccountTests: XCTestCase {
         let renamed = await account.renameGroup(to: "Praise")
         XCTAssertFalse(renamed)
         XCTAssertEqual(account.failure, "Your role cannot do this")
-        XCTAssertEqual(store.churchName, "New Life Church")
+        XCTAssertEqual(store.churchName, churchName)
     }
 
     /// Intent (PLS-47): the server renames a band's one team with the band, so the app's Post to and Gigs lines follow it too.
