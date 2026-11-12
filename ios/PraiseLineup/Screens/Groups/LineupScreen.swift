@@ -9,6 +9,7 @@ struct LineupTab: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(PushModel.self) private var push
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var path = NavigationPath()
 
@@ -35,12 +36,19 @@ struct LineupTab: View {
                 case .song(let id): SongScreen(songID: id, inLineup: true)
                 case .schedule: ScheduleScreen()
                 case .lineupEditor: LineupEditorScreen()
+                case .date(let id): DatePageScreen(serviceID: id)
                 }
             }
             .navigationDestination(for: LibraryRoute.self) { route in
                 if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
             }
             .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
+        }
+        // A tapped "Schedule changed" push opens that date's page, as a tap on its row does; the root view opened its group.
+        .onChange(of: push.page, initial: true) { _, page in
+            guard case .date(let id) = page else { return }
+            push.page = nil
+            path = NavigationPath([LineupRoute.date(id)])
         }
     }
 }

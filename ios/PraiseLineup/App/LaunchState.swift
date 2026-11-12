@@ -13,7 +13,7 @@ enum LibraryRoute: Hashable {
 
 /// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1`
 /// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
-/// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `editor=sample` pastes PRD 7.5's Amazing Grace
+/// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
 /// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics). `-plResetStore` starts from an empty store first.
 struct LaunchState {
     var values: [String: String] = [:]
@@ -41,6 +41,19 @@ struct LaunchState {
 
     /// `-plOpenLink <url>` opens an invite link as if it had been tapped, for tests and pictures.
     static var openLink: URL? { UserDefaults.standard.string(forKey: "plOpenLink").flatMap(URL.init(string:)) }
+
+    /// `-plOpenPush <payload JSON>` opens a push as if it had been tapped, for tests and pictures: the server's payload, such as
+    /// `{"kind":"moved","teamID":"...","sundayID":"..."}`. Debug builds only.
+    static var openPush: [AnyHashable: Any]? {
+        #if DEBUG
+        // Read from the arguments themselves: the defaults would read a value that starts with a brace as a property list.
+        let arguments = CommandLine.arguments
+        guard let flag = arguments.firstIndex(of: "-plOpenPush"), arguments.indices.contains(flag + 1) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: Data(arguments[flag + 1].utf8))) as? [AnyHashable: Any]
+        #else
+        return nil
+        #endif
+    }
 
     /// `-plStore ok|empty|offline` sells Plus from a fake store (no Apple ID, no server), for pictures and UI tests. Debug builds only.
     static var fakeStore: String? {
@@ -81,6 +94,7 @@ struct LaunchState {
         if flag("offline") == true { Connectivity.shared.forcedOffline = true }
         if flag("announce") == false { store.dismissAnnouncement() }
         if flag("unscheduled") == true { store.unscheduleMeThisSunday() }
+        if let reported = values["reported"] { for id in reported.split(separator: "+") { store.report(String(id)) } }
         // `own=N` gives a Just me player N songs of their own (with `justMe=1`), for pictures and tests of the free count.
         if flag("justMe") == true { store.startJustMe() }
         if let own = int("own"), store.isJustMe, store.ownSongCount == 0 {

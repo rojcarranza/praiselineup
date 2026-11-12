@@ -6,6 +6,8 @@ enum SundayRoute: Hashable {
     case song(String)
     case schedule
     case lineupEditor
+    /// A date's own page, which a tapped "Schedule changed" push opens.
+    case date(String)
 }
 
 /// This Sunday (PRD 7.1 screen 6, design SundayScreen): the service, a banner, ready progress, Start stage mode, the lineup

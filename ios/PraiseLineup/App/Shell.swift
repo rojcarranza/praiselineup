@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PhoneShell: View {
     @Environment(ChurchStore.self) private var store
+    @Environment(PushModel.self) private var push
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
@@ -57,6 +58,7 @@ struct PhoneShell: View {
                                     case .song(let id): SongScreen(songID: id, inLineup: true)
                                     case .schedule: ScheduleScreen()
                                     case .lineupEditor: LineupEditorScreen()
+                                    case .date(let id): DatePageScreen(serviceID: id)
                                     }
                                 }
                                 // The leader's Edit on a lineup song opens the song editor over the chart.
@@ -87,6 +89,12 @@ struct PhoneShell: View {
                 for route in settingsPath { sundayNav.append(route) }
             }
         }
+        // A tapped "Schedule changed" push opens the date over This Sunday; with several groups Lineup opens it.
+        .onChange(of: push.page, initial: true) { _, page in
+            guard case .date(let id) = page, !store.hasSeveralGroups, !store.isJustMe else { return }
+            push.page = nil
+            sundayNav = NavigationPath([SundayRoute.date(id)])
+        }
     }
 }
 
@@ -99,6 +107,7 @@ struct PadShell: View {
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
     @Environment(ChurchStore.self) private var store
+    @Environment(PushModel.self) private var push
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
@@ -117,6 +126,16 @@ struct PadShell: View {
     }
 
     var body: some View {
+        sections
+            // A tapped "Schedule changed" push opens the date over This Sunday in its column; with several groups Lineup opens it.
+            .onChange(of: push.page, initial: true) { _, page in
+                guard case .date(let id) = page, !store.hasSeveralGroups, !store.isJustMe else { return }
+                push.page = nil
+                sundayPath = sundayPath.filter(Self.isSong) + [.date(id)]
+            }
+    }
+
+    @ViewBuilder private var sections: some View {
         if section == .library {
             NavigationSplitView(columnVisibility: $libraryColumns) {
                 PadSidebar(section: $section)
@@ -167,7 +186,7 @@ struct PadShell: View {
                         switch route {
                         // One song, at the front: the detail shows the first song in the path.
                         case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }
-                        case .schedule, .lineupEditor: sundayPath.append(route)
+                        case .schedule, .lineupEditor, .date: sundayPath.append(route)
                         }
                     }, onStage: onStage)
                     .toolbar {
@@ -184,6 +203,7 @@ struct PadShell: View {
                         switch route {
                         case .schedule: ScheduleScreen()
                         case .lineupEditor: LineupEditorScreen()
+                        case .date(let id): DatePageScreen(serviceID: id)
                         case .song: EmptyView()
                         }
                     }

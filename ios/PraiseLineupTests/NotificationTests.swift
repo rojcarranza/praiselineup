@@ -30,6 +30,12 @@ final class NotificationTests: XCTestCase {
 
     private let announcement = #"{"aps":{"alert":{"body":"New announcement in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","teamID":"3B0481C8","postID":"A1"}"#
     private let post = #"{"aps":{"alert":{"body":"New post in Sunday band"},"sound":"default","thread-id":"3B0481C8"},"kind":"post","postKind":"post","teamID":"3B0481C8","postID":"A2"}"#
+    /// The server's `PushPayload.postReported` and `PushPayload.dateMoved` (backend PR #112), as its JSON encoder writes them: ids in capitals,
+    /// absent fields left out.
+    private let team = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let sundayID = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
+    private var report: String { #"{"aps":{"alert":{"body":"A post was reported in Sunday band"},"sound":"default","thread-id":"\#(team)"},"kind":"report","teamID":"\#(team)","postID":"6D1F5E0A-3C2B-4A8E-9F7D-2B1C0E9A8D7F"}"# }
+    private var moved: String { #"{"aps":{"alert":{"body":"Schedule changed for Sunday band"},"sound":"default","thread-id":"\#(team)"},"kind":"moved","teamID":"\#(team)","sundayID":"\#(sundayID)"}"# }
 
     func testEachKindIsMutedOnItsOwnAndTheChoiceSurvivesARelaunch() {
         let settings = NotificationSettings(defaults: suite)
@@ -61,10 +67,34 @@ final class NotificationTests: XCTestCase {
         XCTAssertTrue(all.allows(userInfo: payload(#"{"kind":"something-new"}"#)))
     }
 
-    func testATappedPushOpensSundayOrTeam() {
-        XCTAssertEqual(PushModel.section(for: payload(#"{"kind":"lineup"}"#)), .sunday)
-        XCTAssertEqual(PushModel.section(for: payload(#"{"kind":"rota"}"#)), .sunday)
-        XCTAssertEqual(PushModel.section(for: payload(announcement)), .team)
+    /// Intent (PLS-350, backend TECH-SPEC 3d): a moved date is muted with Rota changes, as the server mutes it; a report asks a leader to
+    /// review it, so no switch silences it while the app is open either.
+    func testAMovedDateIsARotaChangeAndAReportIsNeverMuted() {
+        let settings = NotificationSettings(defaults: suite)
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(moved)), .rota)
+        settings.setMuted(.rota, true)
+        XCTAssertFalse(settings.allows(userInfo: payload(moved)), "a muted rota change is not shown")
+        NotificationKind.allCases.forEach { settings.setMuted($0, true) }
+        XCTAssertTrue(settings.allows(userInfo: payload(report)))
+    }
+
+    /// Intent (PLS-350): a tapped "A post was reported" push opens the leader's review list on Team, and a tapped "Schedule changed" push
+    /// opens that date on Sunday; every other kind still opens Sunday or Team.
+    func testATappedPushOpensItsSectionAndAReportOrAMovedDateItsPage() {
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.sunday))
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"rota"}"#)), .section(.sunday))
+        XCTAssertEqual(PushDestination(userInfo: payload(announcement)), .section(.team))
+        XCTAssertNil(PushDestination(userInfo: payload(announcement)).page)
+
+        let reported = PushDestination(userInfo: payload(report))
+        XCTAssertEqual(reported, .reports(team: UUID(uuidString: team)))
+        XCTAssertEqual(reported.section, .team)
+        XCTAssertEqual(reported.page, .reports)
+
+        let date = PushDestination(userInfo: payload(moved))
+        XCTAssertEqual(date.section, .sunday)
+        XCTAssertEqual(date.page, .date(sundayID), "the date's page, under the id the app keeps a server date by")
+        XCTAssertEqual(date.team, UUID(uuidString: team))
     }
 
     // MARK: Telling the server

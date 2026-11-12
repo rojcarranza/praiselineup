@@ -146,6 +146,24 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(dates.first?.date.myPart, "Drums")
     }
 
+    /// Intent (PLS-350): a tapped "Schedule changed" or "A post was reported" push opens the group it is about, found by the date it names
+    /// or else by its team, even when that group is not the open one.
+    func testATappedPushFindsTheGroupThatHoldsItsDateOrItsTeam() async throws {
+        let (account, store) = try await twoGroups()
+        let sunday = "D1D1D1D1-4019-42AF-B2B2-5CA463ED2D9A"
+        StubServer.routes["GET churches/\(churchID)/sundays"] = (200, #"[{"id":"\#(sunday)","teamID":"\#(churchTeam)","serviceAt":"2099-11-08T10:00:00Z","title":"","notes":"","scriptNote":"","songs":[],"roles":[{"userID":"\#(userID)","roleName":"Drums"}]}]"#)
+        await account.refreshGroups()
+        XCTAssertEqual(store.churchName, "The Wanderers", "New Life Church is not the open group")
+
+        // The server's payload, as its JSON encoder writes it; no team of this person's is named, so the date alone finds the group.
+        let moved = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(#"{"kind":"moved","teamID":"5E5E5E5E-C4FA-45E4-A5F3-32083E14130E","sundayID":"\#(sunday)"}"#.utf8)) as? [AnyHashable: Any])
+        let date = PushDestination(userInfo: moved)
+        XCTAssertEqual(store.group(holdingDate: date.date, team: date.team), UUID(uuidString: churchID))
+        XCTAssertEqual(store.group(holdingDate: nil, team: UUID(uuidString: churchTeam)), UUID(uuidString: churchID), "a report names only its team")
+        XCTAssertEqual(store.group(holdingDate: nil, team: UUID(uuidString: bandTeam)), UUID(uuidString: bandID), "the open group's team")
+        XCTAssertNil(store.group(holdingDate: "5E5E5E5E-4019-42AF-B2B2-5CA463ED2D9A", team: UUID()), "nothing of this person's")
+    }
+
     func testLeavingAKeepsYourOwnSongsAndTakesTheGroupAwayThenTheTabsGoBack() async throws {
         let (account, store) = try await twoGroups()
         store.addTarget = .mine

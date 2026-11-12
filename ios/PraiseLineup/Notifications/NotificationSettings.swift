@@ -33,13 +33,14 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// The kind a push belongs to. The server sends `kind` ("post", "lineup" or "rota"); a post push names its post kind in
+    /// The kind a push belongs to. The server sends `kind` ("post", "lineup", "rota", "moved" or "report"); a post push names its post kind in
     /// `postKind`, and one sent before the server did that names it only in the alert's words ("New announcement in Sunday band").
-    /// Anything else answers nil, and what is not understood is never muted.
+    /// A moved date is a rota change, as the server mutes it. Anything else answers nil, and what is not understood is never muted:
+    /// a report asks a leader to review it, so no switch silences it.
     static func of(userInfo: [AnyHashable: Any]) -> NotificationKind? {
         switch userInfo["kind"] as? String {
         case "lineup": return .lineup
-        case "rota": return .rota
+        case "rota", "moved": return .rota
         case "post":
             if let post = userInfo["postKind"] as? String { return post == "announcement" ? .announcement : .teamPost }
             let alert = (userInfo["aps"] as? [String: Any])?["alert"]

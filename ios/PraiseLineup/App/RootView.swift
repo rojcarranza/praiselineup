@@ -105,9 +105,17 @@ struct RootView: View {
         .task(id: PushKey(token: push.deviceToken, muted: push.settings.muted, signedIn: account.isSignedIn)) {
             if account.isSignedIn { await push.register(using: account.api) }
         }
-        // A tapped push opens the part of the app it is about.
-        .onChange(of: push.opened) { _, opened in
-            if let opened { section = opened; push.opened = nil }
+        // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
+        // Lineup or Groups does, then its page: the screen showing the section takes the page. Initial, for a tap that launched the app.
+        .onChange(of: push.opened, initial: true) { _, opened in
+            guard let opened else { return }
+            push.opened = nil
+            if let group = store.group(holdingDate: opened.date, team: opened.team), group != store.account?.church?.id {
+                store.open(group: group)
+                Task { await account.refresh() }
+            }
+            section = opened.section
+            push.page = store.identity == nil || store.isJustMe ? nil : opened.page
         }
         // Add my services to Calendar: written again whenever the schedule or this person's parts change.
         .task(id: CalendarKey(services: store.services, synced: store.isSynced, me: store.me.name, team: store.teamName, isOn: calendar.isOn, phase: scenePhase)) {

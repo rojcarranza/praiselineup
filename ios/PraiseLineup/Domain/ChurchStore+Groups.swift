@@ -129,6 +129,20 @@ extension ChurchStore {
         setAccount(AccountSnapshot(user: account.user, church: group.church, teamID: group.teamID, teamName: group.teamName, members: group.members, inviteCode: group.inviteCode))
     }
 
+    /// The group a tapped push is about: the one that holds its date, else the one whose team it names; nil when neither is this person's.
+    func group(holdingDate date: String?, team: UUID?) -> UUID? {
+        let parked = Array((state.parked ?? [:]).values)
+        if let date {
+            if let open = state.account?.church?.id, (state.services ?? []).contains(where: { $0.id == date }) { return open }
+            if let group = parked.first(where: { ($0.services ?? []).contains { $0.id == date } || $0.dates.contains { $0.id == date } }) {
+                return group.church.id
+            }
+        }
+        guard let team else { return nil }
+        if let account = state.account, account.teamID == team, let open = account.church?.id { return open }
+        return parked.first { $0.teamID == team }?.church.id
+    }
+
     // MARK: Lineup
 
     /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
