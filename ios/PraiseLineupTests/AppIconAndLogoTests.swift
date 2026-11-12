@@ -64,6 +64,16 @@ final class AppIconAndLogoTests: XCTestCase {
         for icon in PLAppIcon.allCases { XCTAssertNotNil(UIImage(named: icon.tileImage), icon.tileImage) }
     }
 
+    /// Intent (PLS-260): a Dutch person reads the icon picker in Dutch; Volt is a name and stays Volt. English shows the source.
+    func testTheIconPickerReadsInDutch() throws {
+        let nl = try XCTUnwrap(Bundle.main.path(forResource: "nl", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(nl.localizedString(forKey: "App icon", value: nil, table: nil), "App-icoon")
+        XCTAssertEqual(nl.localizedString(forKey: "Standard", value: nil, table: nil), "Standaard")
+        XCTAssertEqual(String(format: nl.localizedString(forKey: "%@ icon", value: nil, table: nil), "Volt"), "Icoon Volt")
+        XCTAssertEqual(PLAppIcon.standard.title, "Standard")
+        XCTAssertEqual(PLAppIcon.volt.title, "Volt")
+    }
+
     /// Intent (captain, PLS-214 piece 2): the logos in the app are the ones the design system delivers, so a new export cannot leave them behind.
     func testAppLogosAreByteIdenticalToTheDeliveredLockups() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

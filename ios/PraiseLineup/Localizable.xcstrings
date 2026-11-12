@@ -46,6 +46,16 @@
         }
       }
     },
+    "%@ icon": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icoon %@"
+          }
+        }
+      }
+    },
     "%@ in the library keeps its own key and %lld BPM.": {
       "localizations": {
         "nl": {
@@ -1065,6 +1075,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elk akkoord, zoals Dsus4"
+          }
+        }
+      }
+    },
+    "App icon": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-icoon"
           }
         }
       }
@@ -5493,6 +5513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podiumnotitie: %@"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standaard"
           }
         }
       }

@@ -5,6 +5,7 @@ import UIKit
 enum PLAppIcon: String, CaseIterable, Identifiable {
     case standard = "Standard", volt = "Volt"
     var id: String { rawValue }
+    var title: String { self == .volt ? rawValue : String(localized: "Standard") }
     var alternateName: String? { self == .volt ? "AppIconVolt" : nil }
     var tileImage: String { self == .volt ? "AppIconTileVolt" : "AppIconTileStandard" }
     init(alternateName: String?) { self = PLAppIcon.allCases.first { $0.alternateName == alternateName } ?? .standard }
@@ -38,11 +39,11 @@ struct AppIconPicker: View {
                 Image(icon.tileImage).resizable().scaledToFit().frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? PLColor.accent : Color.clear, lineWidth: 3).padding(-4))
-                Text(icon.rawValue).plText(.caption)
+                Text(icon.title).plText(.caption)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(icon.rawValue) icon")
+        .accessibilityLabel(Text("\(icon.title) icon"))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("app-icon-\(icon.rawValue.lowercased())")
     }
