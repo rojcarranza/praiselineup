@@ -242,6 +242,7 @@ struct PadSidebar: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ChurchStore.self) private var store
+    @State private var pressed: AppSection?
 
     var body: some View {
             List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
@@ -250,7 +251,12 @@ struct PadSidebar: View {
                 ForEach(AppSection.allCases) { s in
                     sectionLabel(s)
                         .tag(s).frame(minHeight: PLLayout.hitMin)
-                        .listRowBackground(section == s ? PLColor.accent.opacity(0.0) : Color.clear)
+                        // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
+                        // a pressed, not yet open row gets a wash until the finger lifts.
+                        .listRowBackground(rowFill(s))
+                        .simultaneousGesture(DragGesture(minimumDistance: 0)
+                            .onChanged { _ in if pressed != s { pressed = s } }
+                            .onEnded { _ in pressed = nil })
                 }
                 // At accessibility sizes the card scrolls after the sections instead of covering them.
                 if typeSize.isAccessibilitySize {
@@ -267,11 +273,19 @@ struct PadSidebar: View {
             .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
     }
 
+    @ViewBuilder private func rowFill(_ s: AppSection) -> some View {
+        if section == s { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent).padding(.horizontal, 4) }
+        else if pressed == s { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent.opacity(0.16)).padding(.horizontal, 4) }
+        else { Color.clear }
+    }
+
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
     /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
     @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
-        let title = Text(s.title(store)).plText(.body)
-        let icon = PLIcon(name: s.icon, size: 20)
+        // The name and icon follow the selection: white on the green row in light, near-black on lime in dark.
+        let open = section == s
+        let title = Text(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : nil)
+        let icon = PLIcon(name: s.icon, size: 20, color: open ? PLColor.textOnAccent : nil)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PLSpace.s3) { icon; title }
         } else {
