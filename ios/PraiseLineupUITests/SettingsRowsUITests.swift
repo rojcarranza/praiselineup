@@ -46,6 +46,13 @@ final class SettingsRowsUITests: UITestCase {
         open("Notifications", from: "Settings", in: app, way) {
             if !app.switches["Setlist published"].waitForExistence(timeout: 5) { problems.append("\(way): the Notifications page shows no switches") }
         }
+        // Task goal: Settings > Contact and privacy opens a page with the contact address, the privacy policy and the takedown address.
+        open("Contact and privacy", from: "Settings", in: app, way) {
+            for id in ["contact-address", "takedown-address"] where !app.buttons[id].waitForExistence(timeout: 5) {
+                problems.append("\(way): Contact and privacy shows no \(id) row")
+            }
+            open("Privacy policy", from: "Contact and privacy", in: app, way)
+        }
         open("Design system", from: "Settings", in: app, way) {
             for group in ["Colours and type", "Core", "Forms", "Lists", "Navigation", "Music", "Feedback", "Feed"] {
                 open(group, from: "Design system", in: app, way)

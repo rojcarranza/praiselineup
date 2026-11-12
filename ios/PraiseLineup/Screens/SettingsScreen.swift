@@ -1,13 +1,15 @@
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-    case root, notifications, stageFocus, gallery, group(GalleryGroup)
+    case root, notifications, stageFocus, contactAndPrivacy, privacyPolicy, gallery, group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
         case .root: SettingsScreen()
         case .notifications: NotificationsScreen()
         case .stageFocus: StageFocusSetupScreen()
+        case .contactAndPrivacy: ContactPrivacyScreen()
+        case .privacyPolicy: PrivacyPolicyScreen()
         case .gallery: GalleryScreen()
         case .group(let g): GalleryGroupScreen(group: g)
         }
@@ -42,8 +44,8 @@ struct SettingsScreen: View {
         store.account?.church?.role == .churchAdmin
             ? "Handing over makes another member the \(store.words.isBand ? "band's leader" : "church admin") and you a leader. Deleting your account needs a \(store.words.noun) you lead to have another admin first."
             : store.account == nil
-                ? "Contact and privacy comes in a later update. You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome."
-                : "Contact and privacy comes in a later update. Deleting your account removes you from the server."
+                ? "You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome."
+                : "Deleting your account removes you from the server."
     }
 
     private var syncGroup: some View {
@@ -170,7 +172,11 @@ struct SettingsScreen: View {
                         PLListRow(title: "Hand the \(store.words.noun) to another member", accessory: .chevron, action: { handingOver = true })
                             .accessibilityIdentifier("hand-over")
                     }
-                    PLListRow(title: "Contact and privacy", accessory: .chevron, action: { comingWithSignIn = "Contact and privacy" })
+                    NavigationLink(value: SettingsRoute.contactAndPrivacy) {
+                        PLListRow(title: "Contact and privacy", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle())
+                    .accessibilityIdentifier("contact-and-privacy")
                     if let signedIn = store.account {
                         // A device signed in before Google sign-in existed could only have used Apple.
                         PLListRow(title: "Sign out", subtitle: (signedIn.signedInWith ?? .apple) == .google ? "Signed in with Google" : "Signed in with Apple",
