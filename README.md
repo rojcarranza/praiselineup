@@ -32,7 +32,7 @@ flowchart LR
   App -->|"build time"| Infisical["Infisical, dev environment"]
 ```
 
-- **Two servers.** Debug builds from Xcode use the test server, `https://praiselineup-staging-640068272088.europe-west4.run.app`. TestFlight and App Store builds use the live server, `https://praiselineup-prod-640068272088.europe-west4.run.app`. Issue #314 plans to move them to `praiselineup.com` and `test.praiselineup.com`. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Two servers.** Debug builds from Xcode use the test server, `https://test.praiselineup.com`. TestFlight and App Store builds use the live server, `https://praiselineup.com`. The older `run.app` addresses keep serving app versions from before the switch (issue #314). See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Bundle and team.** `com.rojcarranza.praiselineup`, team `GS774V78F4`, automatic signing, iOS and iPadOS 27.0 minimum.
 - **Secrets.** Kept in Infisical, never in git. See [SECRETS.md](docs/SECRETS.md).
 - **Stage mode works offline.** The app reads its own store on stage, so a missing connection never blocks a set.

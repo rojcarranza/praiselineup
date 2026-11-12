@@ -358,9 +358,9 @@ final class AccountTests: XCTestCase {
     }
 
     func testInviteLinksAreOnlyTheJoinPath() {
-        XCTAssertEqual(ServerConfig.inviteCode(in: URL(string: "https://x.run.app/join/rt4mwl")!), "RT4-MWL")
-        XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.run.app/join/rt4")!))
-        XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.run.app/me")!))
+        XCTAssertEqual(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4mwl")!), "RT4-MWL")
+        XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4")!))
+        XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/me")!))
     }
 }
 

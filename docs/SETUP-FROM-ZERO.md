@@ -31,7 +31,7 @@ If you are starting a new team, the bundle ids and the team id change in the pro
 2. Register `com.rojcarranza.praiselineup.widget` and `com.rojcarranza.praiselineup.notifications` as App IDs of their own.
 3. Enable on the app's App ID: **Sign in with Apple**, **Push Notifications**, **App Groups**, **Associated Domains** and **MusicKit**.
 4. Create the App Group `group.com.rojcarranza.praiselineup` and add it to all three App IDs.
-5. Add the associated domains once the server hosts exist (step 12): `praiselineup-staging-640068272088.europe-west4.run.app` and `praiselineup-prod-640068272088.europe-west4.run.app`.
+5. Add the associated domains once the server hosts exist (step 12): `test.praiselineup.com` and `praiselineup.com`.
 
 **(unverified)** The exact names of the portal's sections and buttons change with Apple's site.
 
@@ -142,8 +142,8 @@ The server is a separate project. Set it up from its own documentation: [praisel
 
 Check the two hosts the app uses:
 
-- Test server: `https://praiselineup-staging-640068272088.europe-west4.run.app`
-- Live server: `https://praiselineup-prod-640068272088.europe-west4.run.app`
+- Test server: `https://test.praiselineup.com`
+- Live server: `https://praiselineup.com`
 
 Each should answer its health route. **(unverified)** the health route's path; the backend's documentation names it.
 

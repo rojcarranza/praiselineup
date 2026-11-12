@@ -27,7 +27,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
 | Devices | iPhone and iPad. On an iPad the app has its own layout, with a sidebar in place of the iPhone's tabs. |
 | Version | 0.2.0, build 1.1 (upload 1, attempt 1), set by `ios/Tools/release.py bump` (see `docs/RELEASING.md`) |
-| Server | The test server, `https://praiselineup-staging-640068272088.europe-west4.run.app`, which holds test data. Debug builds (run from Xcode) talk to it; Release builds, TestFlight included, talk to the live server, `https://praiselineup-prod-640068272088.europe-west4.run.app`. A phone reaches it over any network; the Mac does not need to be on. |
+| Server | The test server, `https://test.praiselineup.com`, which holds test data. Debug builds (run from Xcode) talk to it; Release builds, TestFlight included, talk to the live server, `https://praiselineup.com`. A phone reaches it over any network; the Mac does not need to be on. |
 
 These come from `ios/PraiseLineup.xcodeproj/project.pbxproj`, `ios/PraiseLineup.entitlements` and `ios/PraiseLineup/Account/APIClient.swift` (project and target names are `PraiseLineup`). If one of them changes, change this table too.
 
@@ -250,9 +250,9 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 ### Things that are specific to this app
 
-- **The live server.** Release builds, including TestFlight, talk to the live server `https://praiselineup-prod-640068272088.europe-west4.run.app`. Debug builds (run from Xcode on your phone) talk to the test server `https://praiselineup-staging-640068272088.europe-west4.run.app`.
+- **The live server.** Release builds, including TestFlight, talk to the live server `https://praiselineup.com`. Debug builds (run from Xcode on your phone) talk to the test server `https://test.praiselineup.com`.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when the Google client id has been written into the build. The install scripts automatically fetch the Google id from Infisical during the build; for TestFlight archives made through Xcode, run `ios/Tools/write_google_config.sh` on this Mac before archiving (it reads the app's Google id from Infisical). Without the id, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://praiselineup-prod-640068272088.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone, because the server in use tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. On a TestFlight tester's phone, that server is the live one. Not tried on a phone yet.
+- **Invite links.** A link such as `https://praiselineup.com/join/<code>` is meant to open the app on a tester's phone, because the server in use tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. On a TestFlight tester's phone, that server is the live one. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---

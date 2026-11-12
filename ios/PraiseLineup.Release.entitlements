@@ -14,7 +14,7 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:praiselineup-prod-640068272088.europe-west4.run.app</string>
+		<string>applinks:praiselineup.com</string>
 	</array>
 </dict>
 </plist>

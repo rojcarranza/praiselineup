@@ -91,8 +91,8 @@ Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages
 
 | Build | Server | Entitlements file | Invite links |
 |---|---|---|---|
-| Debug (Run from Xcode) | Test server `https://praiselineup-staging-640068272088.europe-west4.run.app` | `ios/PraiseLineup.entitlements` (`applinks:` the staging host) | Staging host |
-| Release (TestFlight, App Store) | Live server `https://praiselineup-prod-640068272088.europe-west4.run.app` | `ios/PraiseLineup.Release.entitlements` (`applinks:` the prod host) | Prod host |
+| Debug (Run from Xcode) | Test server `https://test.praiselineup.com` | `ios/PraiseLineup.entitlements` (`applinks:` the staging host) | Staging host |
+| Release (TestFlight, App Store) | Live server `https://praiselineup.com` | `ios/PraiseLineup.Release.entitlements` (`applinks:` the prod host) | Prod host |
 | Any build with `-plServer <url>` | That address | Unchanged | Unchanged |
 
 The choice is made in `ios/PraiseLineup/Account/APIClient.swift` (`ServerConfig`). Both hosts are Google Cloud Run services in `europe-west4` (Netherlands).
