@@ -206,4 +206,28 @@ final class AppStatusTests: XCTestCase {
         XCTAssertFalse(OwnerAdminModel.isValidSwitchKey("has space"))
         XCTAssertFalse(OwnerAdminModel.isValidSwitchKey(String(repeating: "a", count: 65)))
     }
+
+    func testEmptyStringsAreMappedToNilBeforeSending() async throws {
+        let model = await admin()
+        StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":null,"maintenanceMessage":null}"#)
+
+        let saved = await model.saveConfig(minAppVersion: "", maintenanceMessage: "")
+        XCTAssertTrue(saved, "empty strings should be accepted and sent as nil")
+    }
+
+    func testWhitespaceOnlyStringsAreMappedToNilBeforeSending() async throws {
+        let model = await admin()
+        StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":null,"maintenanceMessage":null}"#)
+
+        let saved = await model.saveConfig(minAppVersion: "   ", maintenanceMessage: "   ")
+        XCTAssertTrue(saved, "whitespace-only strings should be trimmed and sent as nil")
+    }
+
+    func testValidStringsWithLeadingTrailingWhitespaceAreTrimmed() async throws {
+        let model = await admin()
+        StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":"1.4","maintenanceMessage":"Scheduled"}"#)
+
+        let saved = await model.saveConfig(minAppVersion: "  1.4  ", maintenanceMessage: "Scheduled  ")
+        XCTAssertTrue(saved, "valid strings with whitespace should be trimmed and sent")
+    }
 }
