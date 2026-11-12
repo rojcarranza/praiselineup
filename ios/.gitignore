@@ -6,3 +6,4 @@ build/
 .venv/
 Config/Spotify.local.xcconfig
 Config/Google.local.xcconfig
+Config/TelemetryDeck.local.xcconfig

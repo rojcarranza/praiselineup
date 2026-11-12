@@ -47,6 +47,7 @@ final class AudioPlayer {
     @ObservationIgnored private var timelineCursor: AVAudioFramePosition = 0
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pausedAt: Double = 0
+    @ObservationIgnored private var practiceCounted = false
 
     /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there.
     init(engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true) {
@@ -99,6 +100,10 @@ final class AudioPlayer {
         schedule(from: loops ? max(loopA, min(pausedAt, loopB)) : pausedAt)
         guard (try? node.playAudio()) != nil else { return }
         isPlaying = true
+        if !practiceCounted {
+            practiceCounted = true
+            Analytics.shared.signal(.practiceStarted(.playAlong))
+        }
     }
 
     func pause() {
@@ -114,6 +119,7 @@ final class AudioPlayer {
         if isPlaying { node.stop() }
         isPlaying = false
         pausedAt = 0
+        practiceCounted = false
         segments = []
     }
 
@@ -161,6 +167,7 @@ final class AudioPlayer {
                 guard let self, self.generation == scheduled, self.isPlaying else { return }
                 self.isPlaying = false
                 self.pausedAt = 0
+                self.practiceCounted = false
                 self.segments = []
             }
         }

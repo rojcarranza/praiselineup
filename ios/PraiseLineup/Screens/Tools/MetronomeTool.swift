@@ -92,7 +92,11 @@ struct MetronomeTool: View {
         start()
     }
 
-    private func toggle() { metronome.isPlaying ? metronome.stop() : start() }
+    private func toggle() {
+        if metronome.isPlaying { metronome.stop(); return }
+        Analytics.shared.signal(.practiceStarted(.metronome))
+        start()
+    }
 
     private func start() {
         if isLineup, let song {
