@@ -85,11 +85,26 @@ struct ScheduleList: View {
             }
         }
         .removeServiceDialog(service: $removing)
-        .alert("Can't make it?", isPresented: Binding(get: { cantMakeIt != nil }, set: { if !$0 { cantMakeIt = nil } }), presenting: cantMakeIt) { _ in
-            Button("OK") {}
+        .alert("Can't make it?", isPresented: Binding(get: { cantMakeIt != nil }, set: { if !$0 { cantMakeIt = nil } }), presenting: cantMakeIt) { service in
+            let leader = store.leaderToTell(about: service)
+            if !store.isSynced {
+                Button("OK") {}
+            } else if store.cantMake(service) {
+                Button("I can make it") { store.setCantMake(false, for: service) }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                Button("Tell \(leader)") { store.setCantMake(true, for: service) }
+                Button("Cancel", role: .cancel) {}
+            }
         } message: { service in
             let leader = store.leaderToTell(about: service)
-            Text("Telling \(leader) needs your church's connection, which comes with a later build. For now, let \(leader) know in person.")
+            if !store.isSynced {
+                Text("This is a sample church, so no one is told.")
+            } else if store.cantMake(service) {
+                Text("You told \(leader) you can't make \(service.longDate). Can you make it after all?")
+            } else {
+                Text("\(leader) will see your name on the Schedule and get a note that someone can't make \(service.longDate).")
+            }
         }
     }
 }
@@ -123,6 +138,7 @@ private struct ServiceRow: View {
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
         let open = service.openRoles(in: store.parts)
+        let away = store.isLeader ? store.unavailable(service) : []
         Button(action: onOpen) {
             PLBesideOrUnder(spacing: 10, underSpacing: PLSpace.s2) {
                 PLFlowLayout(alignment: .center, spacing: 8) {
@@ -131,6 +147,7 @@ private struct ServiceRow: View {
                 }
                 PLFlowLayout(alignment: .center, spacing: 6) {
                     if open > 0 { PLBadge(text: "\(open) open", tone: .warning, compact: true) }
+                    if !away.isEmpty { PLBadge(text: String(localized: "\(away.count) can't make it"), tone: .warning, compact: true) }
                     if mine { PLBadge(text: store.isLeader ? "You play" : "You're on", tone: .solid, compact: true) }
                     PLIcon(name: "chevron-down", size: 16, color: PLColor.textTertiary)
                 }
@@ -147,7 +164,7 @@ private struct ServiceRow: View {
                 Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive, action: onRemove)
             }
         }
-        .accessibilityLabel("\(service.longDate), \(service.time)\(open > 0 ? ", \(open) open" : "")\(mine ? ", you play" : "")")
+        .accessibilityLabel("\(service.longDate), \(service.time)\(open > 0 ? ", \(open) open" : "")\(away.isEmpty ? "" : ", " + String(localized: "\(away.count) can't make it"))\(mine ? ", you play" : "")")
         .accessibilityHint("Shows who plays")
         .accessibilityIdentifier("service-\(service.id)")
     }
@@ -165,6 +182,7 @@ private struct ServiceCard: View {
 
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
+        let away = store.isLeader ? store.unavailable(service) : []
         PLCard(padding: 14) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 // Edit or You're on goes under the badges where it does not fit on one line with the date, since beside it the
@@ -189,6 +207,7 @@ private struct ServiceCard: View {
                             case .none: PLBadge(text: "No setlist yet")
                             }
                             if service.openRoles(in: store.parts) > 0 { PLBadge(text: "\(service.openRoles(in: store.parts)) open", tone: .warning, icon: "user-round-x") }
+                            if !away.isEmpty { PLBadge(text: String(localized: "\(away.count) can't make it"), tone: .warning, icon: "user-round-x") }
                         }
                         // The badges wrap, so they have no say in whether the date and the button fit on one line.
                         .frame(idealWidth: 0)
@@ -204,7 +223,7 @@ private struct ServiceCard: View {
                 .padding(.horizontal, 4).padding(.top, 2)
                 VStack(spacing: 0) {
                     ForEach(store.parts, id: \.self) { part in
-                        RoleRow(role: part, person: service.member(for: part), me: store.me.name)
+                        RoleRow(role: part, person: service.member(for: part), me: store.me.name, cantMake: service.member(for: part).map(away.contains) ?? false)
                     }
                 }
                 if store.words.isBand {
@@ -218,8 +237,11 @@ private struct ServiceCard: View {
                     }
                     .accessibilityIdentifier("open-\(service.id)")
                 }
-                if !store.isLeader && mine {
-                    PLButton(title: "Can't make it? Tell \(store.leaderToTell(about: service))", variant: .plain, size: .sm, action: onCantMakeIt)
+                // On the server only a published date takes the notice: members see no other.
+                if !store.isLeader && mine && (!store.isSynced || service.lineup == .published) {
+                    let leader = store.leaderToTell(about: service)
+                    PLButton(title: store.cantMake(service) ? String(localized: "You told \(leader) you can't make it. Undo") : String(localized: "Can't make it? Tell \(leader)"),
+                             variant: .plain, size: .sm, action: onCantMakeIt)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -242,6 +264,8 @@ struct RoleRow: View {
     var person: String?
     var me: String?
     var expanded = false
+    /// The leader's view: this person told them they cannot make the date, so the part is open.
+    var cantMake = false
     var onTap: (() -> Void)?
 
     var body: some View {
@@ -253,7 +277,10 @@ struct RoleRow: View {
             // since side by side a word broke to share the width (PREB-54). The person keeps to the row's right edge throughout.
             PLBesideOrUnder(spacing: 12, underSpacing: PLSpace.s2, underAlignment: .trailing) {
                 Text(role).plText(.subhead, color: PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
-                if let person {
+                if let person, cantMake {
+                    Text("\(String(person.split(separator: " ").first ?? Substring(person))) can't make it")
+                        .font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
+                } else if let person {
                     PLBesideOrUnder(spacing: 8, underSpacing: PLSpace.s2, underAlignment: .trailing) {
                         Text(mine ? "You" : String(person.split(separator: " ").first ?? Substring(person)))
                             .font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(mine ? PLColor.accentSoftText : PLColor.textPrimary)

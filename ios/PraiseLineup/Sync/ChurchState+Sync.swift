@@ -14,7 +14,7 @@ extension ChurchState {
     func hasPendingSunday(_ id: String) -> Bool {
         queue.contains { op in
             switch op {
-            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _), .removeService(let s): s == id
+            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _), .removeService(let s), .cantMake(let s): s == id
             default: false
             }
         }
@@ -286,6 +286,7 @@ extension ChurchState {
             case .tempo(old, let s): .tempo(new, s)
             case .ready(old, let s): .ready(new, s)
             case .removeService(old): .removeService(new)
+            case .cantMake(old): .cantMake(new)
             default: op
             }
         }
@@ -306,11 +307,13 @@ extension ChurchState {
     mutating func removeService(_ id: String, keepingFirst: Bool) {
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
+        sync?.cantMake?.remove(id)
+        sync?.unavailable?[id] = nil
         let pending = queue
         sync?.outbox = pending.enumerated().filter { i, op in
             if keepingFirst && i == 0 { return true }
             switch op {
-            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _): return false
+            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): return false
             default: return true
             }
         }.map(\.element)
@@ -393,6 +396,24 @@ extension ChurchState {
         guard let uid = userID(of: name)?.uuidString, let sunday = serviceList().first?.id else { return false }
         let entries = lineup(for: sunday).entries
         return !entries.isEmpty && entries.allSatisfy { $0.lineupSongID.flatMap { sync?.readyMarks[$0]?[uid] } == true }
+    }
+
+    // MARK: Can't make it
+
+    /// Whether this person told the leader they cannot make the date.
+    func cantMake(_ serviceID: String) -> Bool { sync?.cantMake?.contains(currentServiceID(serviceID)) == true }
+
+    /// Who cannot make the date, by name, as the server last told this leader. Empty for anyone else.
+    func unavailableNames(_ serviceID: String) -> [String] {
+        (sync?.unavailable?[currentServiceID(serviceID)] ?? []).compactMap { id in UUID(uuidString: id).flatMap(name(of:)) }
+    }
+
+    /// The leader's list for one date, as the server just said it.
+    mutating func applyUnavailable(_ dtos: [UnavailableDTO], for serviceID: String) {
+        var all = sync?.unavailable ?? [:]
+        let ids = dtos.map { $0.userID.uuidString }
+        all[serviceID] = ids.isEmpty ? nil : ids
+        sync?.unavailable = all.isEmpty ? nil : all
     }
 
     // MARK: The feed

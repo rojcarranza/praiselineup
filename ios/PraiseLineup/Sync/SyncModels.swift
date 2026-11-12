@@ -227,6 +227,12 @@ struct ReadyDTO: Codable, Hashable {
     var ready: Bool
 }
 
+/// One person who cannot make a published date: `GET sundays/{id}/unavailable`, which only leaders may read.
+struct UnavailableDTO: Codable, Hashable {
+    var userID: UUID
+    var createdAt: Date?
+}
+
 /// `GET churches/{id}/changes`: everything that changed since the last `serverTime`, deletions included.
 struct ChangesDTO: Decodable {
     var serverTime: Date
@@ -290,6 +296,8 @@ enum OutboxOp: Codable, Hashable {
     case ink(String)
     /// A group song a leader deleted: sent as a delete; a song a lineup on another device still uses is archived instead.
     case removeSong(String)
+    /// This person told the leader they cannot make a published date, or took that back: the Sunday. Sent as the state it ended in.
+    case cantMake(String)
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
@@ -312,6 +320,10 @@ struct SyncState: Codable, Equatable {
     var songVersions: [String: Int] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
     var readyMarks: [String: [String: Bool]] = [:]
+    /// The dates this person told the leader they cannot make. Optional so a store saved earlier still reads.
+    var cantMake: Set<String>?
+    /// For a leader: who cannot make each published date, by Sunday id then person id, as the server last said. Optional so a store saved earlier still reads.
+    var unavailable: [String: [String]]?
     var conflicts: [SongConflict] = []
     /// The server's starter library, once it has one; until then the five bundled hymns stand in.
     var starters: [Song] = []

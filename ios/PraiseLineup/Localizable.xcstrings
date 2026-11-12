@@ -5780,16 +5780,6 @@
         }
       }
     },
-    "Telling %@ needs your church's connection, which comes with a later build. For now, let %@ know in person.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om %@ te laten weten is de koppeling met je kerk nodig, die in een latere versie komt. Zeg het voorlopig persoonlijk tegen %@."
-          }
-        }
-      }
-    },
     "Tempo": {
       "localizations": {
         "nl": {
@@ -7188,6 +7178,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Er was te weinig geluid om het te bepalen."
+          }
+        }
+      }
+    },
+    "Tell %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeg het tegen %@"
+          }
+        }
+      }
+    },
+    "I can make it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ik kan er toch bij zijn"
+          }
+        }
+      }
+    },
+    "This is a sample church, so no one is told.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit is een voorbeeldkerk, dus niemand krijgt bericht."
+          }
+        }
+      }
+    },
+    "You told %@ you can't make %@. Can you make it after all?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt %@ laten weten dat je er %@ niet bij kunt zijn. Kun je er toch bij zijn?"
+          }
+        }
+      }
+    },
+    "%@ will see your name on the Schedule and get a note that someone can't make %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ziet je naam in het rooster en krijgt een bericht dat iemand er %@ niet bij kan zijn."
+          }
+        }
+      }
+    },
+    "%lld can't make it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld afgemeld"
+          }
+        }
+      }
+    },
+    "You told %@ you can't make it. Undo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je zei tegen %@ dat je er niet bij kunt zijn. Ongedaan maken"
+          }
+        }
+      }
+    },
+    "Can't make it? Tell %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun je er niet bij zijn? Zeg het tegen %@"
+          }
+        }
+      }
+    },
+    "%@ can't make it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan er niet bij zijn"
+          }
+        }
+      }
+    },
+    "can't make it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kan er niet bij zijn"
           }
         }
       }

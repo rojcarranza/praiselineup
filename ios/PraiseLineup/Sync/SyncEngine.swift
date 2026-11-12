@@ -164,6 +164,7 @@ final class SyncEngine {
             try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
         case .ink(let id): try await sendInk(id)
         case .removeSong(let id): try await sendRemoveSong(id)
+        case .cantMake(let id): try await sendCantMake(id)
         }
     }
 
@@ -214,6 +215,35 @@ final class SyncEngine {
             }
             let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) }, body: body, shared: shared))
             store.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+        }
+    }
+
+    /// Tells the leaders this person cannot make a published date, or takes that back, as the mark stands now. A refused notice (the date
+    /// is gone or not published) drops the mark, since it is not true on the server.
+    private func sendCantMake(_ id: String) async throws {
+        let sid = store.state.currentServiceID(id)
+        guard ChurchState.isServerID(sid) else { return }
+        let path = "\(churchPath)/sundays/\(sid)/unavailable"
+        let saying = store.state.cantMake(sid)
+        do {
+            try await api.run(saying ? .put : .delete, path)
+        } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+            if saying { store.dropCantMake(sid) }
+            throw error
+        }
+    }
+
+    /// For a leader: reads who cannot make each of the next published dates, for the Schedule. Only leaders may read it, and a date that
+    /// has gone or answers anything else is left as it was.
+    private func pullUnavailable() async {
+        guard store.state.account?.church?.role.isLeader == true else { return }
+        let churchID = store.state.account?.church?.id
+        let cutoff = Date.now.addingTimeInterval(-86_400)
+        let dates = (store.state.services ?? []).filter { $0.lineup == .published && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8)
+        for service in dates {
+            guard let list: [UnavailableDTO] = try? await api.value(.get, "\(churchPath)/sundays/\(service.id)/unavailable"),
+                  store.state.account?.church?.id == churchID else { continue }
+            store.applyUnavailable(list, for: service.id)
         }
     }
 
@@ -336,6 +366,7 @@ final class SyncEngine {
             guard stillOpen() else { return }
             store.applyFeed(posts, blocks: blocks)
         }
+        if full { await pullUnavailable() }
         store.recordSync(at: .now, since: changes.serverTime)
     }
 }

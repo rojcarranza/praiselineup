@@ -69,6 +69,21 @@ final class FirstRunUITests: UITestCase {
         return out
     }
 
+    /// A list answer: the status and the userIDs it names.
+    private func apiUserIDs(_ path: String, token: String) -> (Int, [String]) {
+        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let done = DispatchSemaphore(value: 0)
+        var out: (Int, [String]) = (0, [])
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            let rows = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
+            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, rows.compactMap { $0["userID"] as? String })
+            done.signal()
+        }.resume()
+        done.wait()
+        return out
+    }
+
     private func signInThroughAPI(_ id: String, name: String) -> Session {
         let (_, json) = api("POST", "auth/test", body: ["appleUserID": id, "displayName": name])
         let user = json?["user"] as? [String: Any]
@@ -528,11 +543,11 @@ final class FirstRunUITests: UITestCase {
             button.tap()
             let alert = app.alerts["Can't make it?"]
             XCTAssertTrue(alert.waitForExistence(timeout: 5), "the button opens the alert")
-            XCTAssertTrue(alert.staticTexts["Telling \(who) needs your church's connection, which comes with a later build. For now, let \(who) know in person."].exists,
-                          "the alert names \(who)")
+            XCTAssertTrue(alert.buttons["Tell \(who)"].exists, "the alert names \(who)")
             shoot(app, "alert-\(shot)")
-            alert.buttons["OK"].tap()
-            XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "OK closes the alert")
+            alert.buttons["Cancel"].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Cancel closes the alert without telling anyone")
+            XCTAssertTrue(button.exists, "nothing was sent, so the button still offers to tell \(who)")
             shoot(app, "card-\(shot)")
         }
         check(ledByLea, tells: "Lea", shot: "lea")
@@ -540,6 +555,16 @@ final class FirstRunUITests: UITestCase {
         check(noLeader, tells: "the leader", shot: "no-leader")
         check(ledByMe, tells: "the leader", shot: "led-by-me")
         XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Anna'")).count, 0, "the sample church's leader is nowhere on the Schedule")
+
+        // Intent (PLS-289): Tell sends the notice through the server, and the button then offers to take it back.
+        let card = app.descendants(matching: .any)["service-\(ledByLea.uppercased())"].firstMatch
+        XCTAssertTrue(card.buttons["Can't make it? Tell Lea"].waitForExistence(timeout: 5))
+        card.buttons["Can't make it? Tell Lea"].tap()
+        app.alerts["Can't make it?"].buttons["Tell Lea"].tap()
+        XCTAssertTrue(card.buttons["You told Lea you can't make it. Undo"].waitForExistence(timeout: 5), "the card says Lea was told")
+        shoot(app, "told-lea")
+        let told = NSPredicate { _, _ in self.apiUserIDs("churches/\(church.id)/sundays/\(ledByLea)/unavailable", token: lea.token).1 == [member.userID] }
+        wait(for: [XCTNSPredicateExpectation(predicate: told, object: nil)], timeout: 30)
     }
 }
 

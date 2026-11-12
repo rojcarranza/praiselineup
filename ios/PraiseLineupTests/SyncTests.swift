@@ -101,7 +101,8 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(cheap, ["GET churches/\(church)/changes"])
         let full = await requests { await engine.syncNow() }
         XCTAssertEqual(Set(full), ["GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
-                                   "GET churches/\(church)/teams/\(team)/posts", "GET blocks"])
+                                   "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
+                                   "GET churches/\(church)/sundays/\(sunday)/unavailable"], "a leader's full refresh also reads who cannot make the published date")
     }
 
     func testReturningToTheAppRefreshesInFullThenRunsLightRoundsUntilFiveMinutesHavePassed() async {
@@ -356,5 +357,74 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(saves().map(\.count), [1, 2], "the lineup goes again with the hymn added during the first save")
         XCTAssertEqual(store.lineup(for: sunday).entries.count, 2, "the pull did not take the new entry away")
         XCTAssertEqual(store.lineup.map(\.title), ["Amazing Grace", "Holy, Holy, Holy"])
+    }
+
+    // MARK: Can't make it (PLS-289)
+
+    /// Intent (PLS-289, the Schedule's "Can't make it?" sends the notice to the leader through the server): the notice is queued, kept
+    /// through a relaunch while offline, sent as the state it ended in (told, then taken back is a delete), and the screens show it at once.
+    func testACantMakeItNoticeIsSentToTheServerAndTakenBack() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        let service = store.services.first { $0.id == sunday }!
+        let path = "churches/\(church)/sundays/\(sunday)/unavailable"
+
+        SyncStub.offline = true
+        store.setCantMake(true, for: service)
+        XCTAssertTrue(store.cantMake(service))
+        XCTAssertEqual(store.outbox, [.cantMake(sunday)])
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.cantMake(sunday)], "offline keeps the notice")
+        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.cantMake(sunday)], "and a relaunch keeps it")
+
+        SyncStub.offline = false
+        SyncStub.routes["PUT \(path)"] = { _ in (204, "") }
+        SyncStub.routes["DELETE \(path)"] = { _ in (204, "") }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        let calls = SyncStub.log.map(\.key)
+        XCTAssertEqual(calls.filter { $0.hasSuffix("/unavailable") }, ["PUT \(path)"])
+        XCTAssertLessThan(calls.firstIndex(of: "PUT \(path)")!, calls.firstIndex(of: "GET churches/\(church)/changes")!, "the queue goes before the fetch")
+        XCTAssertTrue(store.cantMake(service), "the next pull does not undo it")
+
+        store.setCantMake(false, for: service)
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.map(\.key).filter { $0.hasSuffix("/unavailable") }, ["DELETE \(path)"])
+        XCTAssertFalse(store.cantMake(service))
+    }
+
+    /// The server refuses a notice for a date that is not published (409) or gone (404): the mark is not true there, so the person does not keep seeing "You told ...".
+    func testARefusedCantMakeItNoticeLeavesNoMark() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        let service = store.services.first { $0.id == sunday }!
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (409, #"{"error":true,"reason":"The date is not published yet"}"#) }
+        store.setCantMake(true, for: service)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertFalse(store.cantMake(service))
+    }
+
+    /// Intent (PLS-289, the leader's Schedule marks the open part): a leader reads who cannot make a published date and the Schedule
+    /// names them; a member never asks the server for the list.
+    func testALeaderReadsWhoCannotMakeADateAndAMemberDoesNot() async {
+        let (leader, _, leaderEngine) = await signedIn(role: "leader")
+        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, #"[{"createdAt":"2026-10-30T11:00:00Z","userID":"\#(self.other)"}]"#) }
+        await leaderEngine.syncNow()
+        XCTAssertEqual(leader.unavailable(leader.services.first { $0.id == sunday }!), ["Daniel Bakker"])
+
+        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, "[]") }
+        await leaderEngine.syncNow()
+        XCTAssertEqual(leader.unavailable(leader.services.first { $0.id == sunday }!), [], "taken back, they are no longer marked")
+
+        let memberDir = dir.appendingPathComponent("member", isDirectory: true)
+        stubChurch(role: "member")
+        let (member, _, memberEngine) = await device(at: memberDir)
+        SyncStub.log.removeAll()
+        await memberEngine.syncNow()
+        XCTAssertFalse(SyncStub.log.map(\.key).contains { $0.hasSuffix("/unavailable") })
+        XCTAssertEqual(member.unavailable(member.services.first { $0.id == sunday }!), [])
     }
 }
