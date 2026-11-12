@@ -184,6 +184,26 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (PLS-327): the Away dates sheet a member opens from the Schedule, with a range marked, passes the audit every page passes,
+    /// in light and dark, and at accessibility XL.
+    func testTheAwayDatesSheetPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "schedule", extra: ["-plState", "me=member,away=Daniel Bakker:2036-12-20:2036-12-27", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            let open = app.buttons["away-dates"]
+            XCTAssertTrue(open.waitForExistence(timeout: 10), "the Schedule did not offer Away dates")
+            open.tap()
+            XCTAssertTrue(app.buttons["away-add"].waitForExistence(timeout: 5), "the Away dates sheet did not open")
+            let name = "Away dates sheet in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                let findings = try audit(app, route: name, types: Self.auditTypes("schedule"))
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-91, from a picture of Groups in dark mode in PLS-88): "In dark mode every list row icon tile that uses the default accent
     /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." And PLS-147:
     /// "Every list row icon tile that passes its own colour (dawn, shout, warning, green-500, sky-500, text-secondary) draws its glyph at

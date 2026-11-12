@@ -233,6 +233,16 @@ struct UnavailableDTO: Codable, Hashable {
     var createdAt: Date?
 }
 
+/// `PUT me/away`: this person's whole list of away ranges, which replaces the one the server keeps (PLS-327).
+struct AwayBody: Encodable { var dates: [AwayRange] }
+
+/// One away range of a member of the group: `GET churches/{id}/away`, which only leaders and church admins may read.
+struct MemberAwayDTO: Codable, Hashable {
+    var userID: UUID
+    var startsOn: String
+    var endsOn: String
+}
+
 /// `GET churches/{id}/changes`: everything that changed since the last `serverTime`, deletions included.
 struct ChangesDTO: Decodable {
     var serverTime: Date
@@ -342,6 +352,8 @@ struct SyncState: Codable, Equatable {
     var cantMake: Set<String>?
     /// For a leader: who cannot make each published date, by Sunday id then person id, as the server last said. Optional so a store saved earlier still reads.
     var unavailable: [String: [String]]?
+    /// For a leader: the group's members' away ranges that have not ended, by person id, as the server last said (PLS-327). Optional so a store saved earlier still reads.
+    var away: [String: [AwayRange]]?
     var conflicts: [SongConflict] = []
     /// The server's starter library, once it has one; until then the five bundled hymns stand in.
     var starters: [Song] = []

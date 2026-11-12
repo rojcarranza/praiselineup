@@ -1,0 +1,79 @@
+import Foundation
+
+/// Away dates (PLS-327): days a person cannot serve, marked ahead of time once for all their groups; the leaders of each group they
+/// are in see them while they fill the rota. A range names days, not moments ("2026-12-24"), as the server keeps them, so a time
+/// zone never moves one. Both days are part of it.
+struct AwayRange: Codable, Hashable, Identifiable, Comparable {
+    var startsOn: String
+    var endsOn: String
+    var id: String { "\(startsOn)/\(endsOn)" }
+
+    /// The server keeps at most this many ranges for a person, each at most this many days long.
+    static let maxRanges = 100
+    static let maxDays = 366
+
+    init(startsOn: String, endsOn: String) {
+        self.startsOn = startsOn
+        self.endsOn = endsOn
+    }
+
+    /// The days from `first` to `last` where this phone is, in order whichever way round they come.
+    init(from first: Date, to last: Date, calendar: Calendar = .current) {
+        let a = Self.day(first, calendar), b = Self.day(last, calendar)
+        self.init(startsOn: min(a, b), endsOn: max(a, b))
+    }
+
+    static func < (a: AwayRange, b: AwayRange) -> Bool { (a.startsOn, a.endsOn) < (b.startsOn, b.endsOn) }
+
+    /// The day `date` falls on in `calendar`, written YYYY-MM-DD.
+    static func day(_ date: Date, _ calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    /// Noon on the day in `calendar`, for a date picker; nil for words that are not a day.
+    static func date(_ day: String, _ calendar: Calendar = .current) -> Date? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+    }
+
+    /// Whether the day `date` falls on, where this phone is, is one of the range's days.
+    func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let day = Self.day(date, calendar)
+        return startsOn <= day && day <= endsOn
+    }
+
+    /// Whether the range's last day is before today.
+    func hasEnded(now: Date = .now, calendar: Calendar = .current) -> Bool { endsOn < Self.day(now, calendar) }
+
+    /// How many days the range spans, both ends counted.
+    func days(calendar: Calendar = .current) -> Int {
+        guard let first = Self.date(startsOn, calendar), let last = Self.date(endsOn, calendar) else { return 0 }
+        return (calendar.dateComponents([.day], from: first, to: last).day ?? 0) + 1
+    }
+
+    /// "Sun 20 Dec – Sun 27 Dec", or "Thu 24 Dec" for one day, the way the schedule writes dates; the year joins a day not in this year.
+    func label(now: Date = .now, calendar: Calendar = .current) -> String {
+        guard let first = Self.date(startsOn, calendar), let last = Self.date(endsOn, calendar) else { return "\(startsOn) – \(endsOn)" }
+        let thisYear = calendar.component(.year, from: now)
+        func write(_ date: Date) -> String {
+            let f = DateFormatter()
+            f.locale = Service.displayLocale
+            f.calendar = calendar
+            f.timeZone = calendar.timeZone
+            f.dateFormat = calendar.component(.year, from: date) == thisYear ? "EEE d MMM" : "EEE d MMM yyyy"
+            return f.string(from: date)
+        }
+        return startsOn == endsOn ? write(first) : "\(write(first)) – \(write(last))"
+    }
+}
+
+/// This person's own away dates on this device, kept with the person who marked them, so a phone another person signs in on never
+/// shows or sends them. Before there is a group on the server (the sample church) `userID` is nil and they stay on this phone.
+struct MyAway: Codable, Equatable {
+    var userID: UUID?
+    var ranges: [AwayRange] = []
+    /// Changed here and not yet taken by the server, so the server's copy must not overwrite it.
+    var unsent: Bool?
+}

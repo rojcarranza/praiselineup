@@ -3,7 +3,7 @@ import Observation
 
 /// Sends the outbox and fetches what changed (backend piece 6, tech spec 6). The store is always the source the screens read; this only
 /// moves it to and from the server: queued changes go first, in order, then one `/changes` call. A full refresh adds the members, the
-/// other groups' dates, the starter library, the feed and the blocks, and for a leader who cannot make a date and the open reports.
+/// other groups' dates, the starter library, the feed, the blocks and the away dates, and for a leader who cannot make a date and the open reports.
 /// A full refresh runs on launch, on returning to the app, on pull-to-refresh, Sync now, a push (piece 7), a group switch and every
 /// 5 minutes. In between, every half minute while the app is open (so a ready mark reaches the leader within a minute) and shortly
 /// after a change is queued, a light round sends the queue and asks only for changes.
@@ -26,6 +26,8 @@ final class SyncEngine {
     private var lastFull: Duration?
     private var current: Task<Void, Never>?
     private var scheduled: Task<Void, Never>?
+    /// The server answered 404 to away dates: it does not have them yet, so only a full round asks it again.
+    private var awayMissing = false
 
     init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
         self.store = store
@@ -78,6 +80,7 @@ final class SyncEngine {
         status = .syncing
         do {
             try await flush()
+            try await sendAway(full: full)
             if full {
                 await account.refreshMembers()
                 await account.refreshGroups()
@@ -259,6 +262,35 @@ final class SyncEngine {
         store.applyReports(reports)
     }
 
+    /// Sends this person's away dates when they changed here (PLS-327): the whole list, which the server keeps as sent, so sending it
+    /// again changes nothing. A server without away dates (404) keeps the list unsent until a full round finds them; any other refusal
+    /// brings the server's copy back, so this phone shows what the leaders see.
+    private func sendAway(full: Bool) async throws {
+        guard store.awayUnsent, full || !awayMissing else { return }
+        let ranges = store.myAway
+        do {
+            let kept: [AwayRange] = try await api.value(.put, "me/away", body: AwayBody(dates: ranges))
+            awayMissing = false
+            store.awaySent(ranges, kept: kept)
+        } catch let error as APIError where error.status == 404 {
+            awayMissing = true
+        } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+            store.awayRefused(because: error.message)
+            if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
+        }
+    }
+
+    /// Reads this person's away dates, so a change made on another phone shows here, and for a leader the group's members', for the
+    /// rota (PLS-327). A server without away dates leaves both as they were.
+    private func pullAway() async {
+        let churchID = store.state.account?.church?.id
+        let groupPath = "\(churchPath)/away"
+        if !store.awayUnsent, let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
+        guard store.state.account?.church?.role.isLeader == true else { store.clearGroupAway(); return }
+        guard let list: [MemberAwayDTO] = try? await api.value(.get, groupPath), store.state.account?.church?.id == churchID else { return }
+        store.applyGroupAway(list)
+    }
+
     /// Deletes a group song on the server. A song a date's lineup uses answers 409: it is archived instead, so it leaves the library and keeps playing there.
     private func sendRemoveSong(_ id: String) async throws {
         guard ChurchState.isServerID(id) else { store.finishRemovingSong(id); return }
@@ -381,6 +413,7 @@ final class SyncEngine {
         if full {
             await pullUnavailable()
             await pullReports()
+            await pullAway()
         }
         store.recordSync(at: .now, since: changes.serverTime)
     }

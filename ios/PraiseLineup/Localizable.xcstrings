@@ -7521,6 +7521,166 @@
           }
         }
       }
+    },
+    "Away dates": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afwezigheid"
+          }
+        }
+      }
+    },
+    "Mark the days you can't serve": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geef aan op welke dagen je niet kunt"
+          }
+        }
+      }
+    },
+    "%@ and %lld more": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ en nog %lld"
+          }
+        }
+      }
+    },
+    "Your leaders see these days when they fill the rota, in every group you're in. No one else sees them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je leiders zien deze dagen als ze het rooster invullen, in elke groep waar je in zit. Niemand anders ziet ze."
+          }
+        }
+      }
+    },
+    "This is a sample church, so no leader sees them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit is een voorbeeldkerk, dus geen leider ziet ze."
+          }
+        }
+      }
+    },
+    "No away dates yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen dagen afwezig."
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verwijderen"
+          }
+        }
+      }
+    },
+    "Add days": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dagen toevoegen"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Van"
+          }
+        }
+      }
+    },
+    "To": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tot en met"
+          }
+        }
+      }
+    },
+    "Add away days": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afwezige dagen toevoegen"
+          }
+        }
+      }
+    },
+    "Away this day: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afwezig op deze dag: %@"
+          }
+        }
+      }
+    },
+    "%lld away": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld afwezig"
+          }
+        }
+      }
+    },
+    "You're away": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent afwezig"
+          }
+        }
+      }
+    },
+    "%@ is away": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is afwezig"
+          }
+        }
+      }
+    },
+    "away": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "afwezig"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

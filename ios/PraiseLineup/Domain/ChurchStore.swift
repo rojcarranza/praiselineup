@@ -64,6 +64,8 @@ struct ChurchState: Codable {
     /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
     /// opening another parks them here and brings that group's back. Optional so a store saved earlier still reads.
     var parked: [String: ParkedGroup]?
+    /// This person's away dates (PLS-327), one list for every group they are in. Optional so a store saved before still reads.
+    var myAway: MyAway?
     /// The roles of a group with no signed-in church (the sample team, Just me), as a leader last changed them; nil is the kind's own list.
     var localParts: [String]?
     /// What this person drew on each song's chart, by song id (PLS-107); on a group's songs it goes to the server as song notes (PLS-110).
