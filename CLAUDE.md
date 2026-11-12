@@ -62,3 +62,4 @@ Push a branch through the gate (`git push no-mistakes <branch>`), never straight
 - A gate agent cannot start background work. The hook refuses Monitor, ScheduleWakeup, and CronCreate tools, and Bash commands with `run_in_background: true`. The gate fails if Claude's process continues running 10 seconds after returning its result, so all work must complete in the foreground.
 - When the gate's CI step finds that the pull request conflicts with `main`, its agent cannot rebase. Bring the branch up to date in your own clone and push it through the gate again.
 - To check the guards, run `python3 scripts/test-gate-guard.py` and `python3 scripts/test-gate-simulator-guard.py`, or run a hook directly and read its exit code. Never push to see whether a hook stops you.
+- The sample church is Riverside Church in `docs/PRD.md` and `docs/DESIGN-BRIEF.md`, as the design system uses it. A documentation step must not rename it to New Life Church.

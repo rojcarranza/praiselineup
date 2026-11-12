@@ -506,7 +506,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **Groups** (the fourth tab, named Groups, Band or Team, 7.2)
 
-32. **Groups** (New) †. Each group I am in, with its kind, size and my part ("The Wanderers · Band · 4 people · drums"; "New Life Church · Church · Sunday band · drums"). A card, Play with others: Start a band, Create a church team, Join with a code, and "Joining is always free." For Just me, only that card. With one group, the tab opens that group directly.
+32. **Groups** (New) †. Each group I am in, with its kind, size and my part ("The Wanderers · Band · 4 people · drums"; "Riverside Church · Church · Sunday band · drums"). A card, Play with others: Start a band, Create a church team, Join with a code, and "Joining is always free." For Just me, only that card. With one group, the tab opens that group directly.
 18. **Feed** (Changed) †. A group's page has three parts: Feed, Schedule and Members, under the group's name and "Band · 4 people". Church feed as today: announcements pinned on top, then posts (a devotion, a prayer request or anything else), with no expiry and no reaction. Band feed: announcements and notes only ("Note: New intro for Rising Sun: four bars of guitar alone, then all in."). A menu to report or block. State: empty feed.
 19. **New post** (Changed). The kinds follow the group: post (anyone) and announcement (leaders) in a church; announcement and note in a band. Text only.
 20. **Schedule** (Changed; was Rota) †. The group's dates by month, each with a kind tag, the place and sets for a band, and my part; my dates highlighted. Leader actions: plan a date (screen 29), assign people from the group's own parts list.
@@ -532,7 +532,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 9. **The whole song on the music stand:** on an iPad held sideways, It Is Well with My Soul opens fitted in two columns; the player taps A+ once, adds the note "softly here" to verse 3, and hides notes before the service.
 10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs and says to tap Add song or turn on Starter songs; the player adds Scarborough Fair with Paste chords and lyrics, makes the setlist "Open mic, Friday" and starts stage mode. No sign-in at any step.
 11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), sign in; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
-12. **Join a second group** (new): Ruth, already in New Life Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band. Sam Mulder invited you." and joins. Sunday becomes Lineup and Team becomes Groups; Lineup shows Friday's gig above Sunday's service.
+12. **Join a second group** (new): Ruth, already in Riverside Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band. Sam Mulder invited you." and joins. Sunday becomes Lineup and Team becomes Groups; Lineup shows Friday's gig above Sunday's service.
 13. **Leave a group** (new): Groups, The Wanderers, Members, Leave The Wanderers, Leave. Lineup goes back to Sunday and Groups back to Team; Ruth's own songs stay.
 14. **Plan a gig** (new): Sam opens Next gig, taps Plan a gig, picks Gig, Friday 6 November at 20:30, load-in 19:00, De Kroeg in Utrecht, two sets of 45 minutes; assigns parts; builds Set 1 and Set 2; publishes, and the band gets a notification.
 15. **Gig night across sets** (new): Next gig, Start stage mode; the pedal turns pages through Set 1; after its last song the screen names Set 2, and stage mode carries on into it; hold to exit.
@@ -543,7 +543,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 Use public-domain songs and invented people, never real copyrighted songs.
 
-- Church: "New Life Church"; team: "Sunday band".
+- Church: "Riverside Church"; team: "Sunday band".
 - Church people: Anna Visser (leader, acoustic guitar), Daniel Bakker (keys), Ruth Jansen (drums), Mark de Boer (bass), Esther de Vries (vocals).
 - Band: "The Wanderers", invented. Sam Mulder (leader, guitar), Lotte Smit (vocals), Bram (bass), Ruth Jansen (drums). Ruth plays in both groups.
 - Dates: service Sunday 8 November, 10:00; gig Friday 6 November, 20:30, at De Kroeg in Utrecht, load-in 19:00, two sets of 45 minutes; rehearsal Tuesday 10 November at Studio 3; wedding gig Saturday 21 November in Amersfoort, one set.
