@@ -34,7 +34,7 @@ enum KeyFinder {
         else { tones.append((third, 0.7)) }
         tones.append((fifth, 0.8))
         if q.contains("maj7") || q.contains("maj9") { tones.append((11, 0.4)) }
-        else if q.contains("7") || q.contains("9") || q.contains("11") || q.contains("13") { tones.append((10, 0.4)) }
+        else if q.contains("7") || (q.contains("9") && !q.contains("add") && !q.contains("6/")) || (q.contains("11") && !q.contains("add")) || (q.contains("13") && !q.contains("add")) { tones.append((10, 0.4)) }
         if q.contains("6") || q.contains("13") { tones.append((9, 0.4)) }
         if q.contains("9") || q.contains("add2") || q.contains("add9") { tones.append((2, 0.4)) }
         if q.contains("add11") || q.contains("11") { tones.append((5, 0.3)) }
