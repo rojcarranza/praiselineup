@@ -50,7 +50,7 @@ Do these in order, once a TestFlight build has passed the church's use.
 
 1. Public web address for the privacy policy and for support. App Store Connect requires both **(planned: the server's public pages task)**.
 2. App privacy answers (the data the app collects), consistent with `ios/PraiseLineup/PrivacyInfo.xcprivacy`.
-3. Age rating, category, price (free, with Plus as an in-app purchase), screenshots for each required device size, description and keywords, in English and Dutch.
+3. Age rating, category, price (free, with Plus as an in-app purchase), screenshots for each required device size, description and keywords, in English and Dutch. The listing's words are in `docs/app-store/`; take the screenshots with `sh ios/Tools/app_store_screenshots.sh` and upload them as `docs/app-store/screenshots.md` says.
 4. Review notes: how to sign in (Sign in with Apple creates a church on the server) and where Plus is bought. Payments are off in every shipped build for now (`Payments.releaseEnabled`), so there is nothing to buy in review. If payments are switched on, App Review buys in Apple's test store and the live server must accept those purchases (backend follow-up PLS-314); do not submit until that is fixed.
 
 **Each release:**
