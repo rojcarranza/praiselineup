@@ -206,7 +206,11 @@ final class OwnerAdminModel {
     /// An empty version or message clears it.
     @discardableResult
     func saveConfig(minAppVersion: String, maintenanceMessage: String) async -> Bool {
-        await change { let _: AdminConfigDTO = try await self.api.value(.put, "admin/config", body: AdminConfigDTO(minAppVersion: minAppVersion, maintenanceMessage: maintenanceMessage)) }
+        let version = minAppVersion.trimmingCharacters(in: .whitespaces)
+        let message = maintenanceMessage.trimmingCharacters(in: .whitespaces)
+        let versionToSend = version.isEmpty ? nil : version
+        let messageToSend = message.isEmpty ? nil : message
+        return await change { let _: AdminConfigDTO = try await self.api.value(.put, "admin/config", body: AdminConfigDTO(minAppVersion: versionToSend, maintenanceMessage: messageToSend)) }
     }
 
     @discardableResult

@@ -250,7 +250,8 @@ private struct SwitchSheet: View {
                         PLTextField(label: "Only apps from version", placeholder: "No minimum", text: $version, helper: "Older apps do not offer the feature. Empty clears it.", mono: true)
                             .autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityIdentifier("admin-switch-version")
                         PLButton(title: "Save version", variant: .secondary, full: true) {
-                            Task { await admin.setSwitch(key, enabled: item.enabled, minAppVersion: version) }
+                            let trimmed = version.trimmingCharacters(in: .whitespaces)
+                            Task { await admin.setSwitch(key, enabled: item.enabled, minAppVersion: trimmed.isEmpty ? nil : trimmed) }
                         }
                         .disabled(admin.busy || version.trimmingCharacters(in: .whitespaces) == (item.minAppVersion ?? ""))
                         Text("Groups set apart").plText(.headline)
