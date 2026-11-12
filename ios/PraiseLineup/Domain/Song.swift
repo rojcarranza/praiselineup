@@ -40,6 +40,13 @@ struct Song: Identifiable, Hashable, Codable {
         guard Note.parse(trimmed) != nil else { return nil }
         return KeyNames.normalized(trimmed)
     }
+    /// The key each singer leads this song in ("Anna Visser: G"), kept in the chart like the original key so it syncs with the song.
+    var singerKeys: [SingerKey] { chart.singerKeys }
+    /// The key saved for this person, if any.
+    func singerKey(for person: String?) -> SingerKey? {
+        guard let person else { return nil }
+        return singerKeys.first { $0.isFor(person) }
+    }
     /// A web search for the song's original key, for the leader to read off and set by hand.
     var originalKeySearch: URL? { Self.originalKeySearch(title: title, writers: artist) }
     static func originalKeySearch(title: String, writers: String) -> URL? {

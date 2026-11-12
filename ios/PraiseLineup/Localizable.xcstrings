@@ -184,6 +184,16 @@
     "%@, %@": {},
     "%@, %@%@%@": {},
     "%@, %@, %@, %@": {},
+    "%@, %@, leads this date": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, leidt deze datum"
+          }
+        }
+      }
+    },
     "%@, %lld beats per minute, %@": {
       "localizations": {
         "nl": {
@@ -747,6 +757,16 @@
       }
     },
     "+%lld": {},
+    ", %@ sings it in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", %1$@ zingt het in %2$@"
+          }
+        }
+      }
+    },
     "A": {},
     "A muted kind still shows in the app. Only the notification is skipped.": {
       "extractionState": "manual",
@@ -871,6 +891,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set toevoegen"
+          }
+        }
+      }
+    },
+    "Add a singer's key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort van een zanger toevoegen"
           }
         }
       }
@@ -2791,6 +2821,16 @@
         }
       }
     },
+    "Key for %@, %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort voor %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Key of %@ · %@ · %lld BPM": {
       "localizations": {
         "nl": {
@@ -2857,6 +2897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leider"
+          }
+        }
+      }
+    },
+    "Leads": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leidt"
           }
         }
       }
@@ -5305,6 +5355,16 @@
         }
       }
     },
+    "Singers' keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoorten per zanger"
+          }
+        }
+      }
+    },
     "Smaller text": {
       "extractionState": "manual",
       "localizations": {
@@ -5888,6 +5948,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Het akkoord erboven blijft staan. Wordt voor iedereen opgeslagen."
+          }
+        }
+      }
+    },
+    "The key each singer leads this song in. The setlist editor offers it on a date they lead.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De toonsoort waarin elke zanger dit lied leidt. De setlisteditor biedt die aan op een datum die diegene leidt."
           }
         }
       }
