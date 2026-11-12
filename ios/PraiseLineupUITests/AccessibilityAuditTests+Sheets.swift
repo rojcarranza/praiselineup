@@ -105,7 +105,7 @@ extension AccessibilityAuditTests {
                         bring(control, into: list)
                         control.tap()
                     }
-                    ["½ step up", "Original", "½ step down", "A", "Increase"].forEach(use)
+                    ["½ step up", "Chart", "½ step down", "A", "Increase"].forEach(use)
                     let tempo = list.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'lineup-tempo' AND label BEGINSWITH '91'")).firstMatch
                     bring(tempo, into: list)
                     // The two sit so close that a picture can read them as one word, its B as an 8; broken across lines they read as "9 BP" and "1 M".

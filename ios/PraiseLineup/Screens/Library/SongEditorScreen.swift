@@ -208,6 +208,7 @@ struct SongEditorScreen: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            originalKeyRow
             VStack(alignment: .leading, spacing: 6) {
                 Text("Tempo").plText(.footnote, color: PLColor.textSecondary)
                 PLStepper(value: $draft.bpm, unit: "BPM", range: 30...300).accessibilityIdentifier("editor-tempo")
@@ -220,6 +221,37 @@ struct SongEditorScreen: View {
         guard value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return isRequired ? "Required" : "The song came without one. Add it if you know it."
     }
+
+    /// The key of the recording the group plays along with, and a link to find it. Optional.
+    private var originalKeyRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Original key").plText(.footnote, color: PLColor.textSecondary)
+            HStack(spacing: PLSpace.s4) {
+                Menu {
+                    Button("Not set") { draft.originalKey = "" }
+                    ForEach(KeyNames.all, id: \.self) { k in Button(k) { draft.originalKey = k } }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(draft.originalKey.isEmpty ? "Not set" : draft.originalKey).plText(.subhead)
+                        Spacer(minLength: 0)
+                        PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
+                    }
+                    .padding(.horizontal, 12).frame(minHeight: PLLayout.hitMin)
+                    .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
+                }
+                .accessibilityLabel("Original key, \(draft.originalKey.isEmpty ? "not set" : draft.originalKey)")
+                .accessibilityIdentifier("editor-original-key")
+                if let url = lookUpURL {
+                    Link("Look it up", destination: url).font(PLFont.sans(600, 15, relativeTo: .subheadline)).frame(minHeight: PLLayout.hitMin)
+                        .accessibilityIdentifier("editor-original-key-lookup")
+                }
+            }
+            Text("The key of the recording you play along with. The chart can move into it with one tap.").plText(.footnote, color: PLColor.textSecondary)
+        }
+    }
+
+    private var lookUpURL: URL? { draft.title.isEmpty ? nil : Song.originalKeySearch(title: draft.title, writers: draft.writers) }
 
     private var keyPicker: some View {
         Menu {

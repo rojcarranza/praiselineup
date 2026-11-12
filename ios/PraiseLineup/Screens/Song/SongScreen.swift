@@ -172,7 +172,9 @@ struct SongScreen: View {
                 if let edit {
                     editBar(song, edit)
                 } else {
-                ListenStrip(song: song) { sheet = .listen }
+                ListenStrip(song: song, chartKey: prefs.key ?? song.key, onChange: { sheet = .listen }, onPlayInOriginal: {
+                    if let original = song.originalKey { store.update(song.id) { $0.key = original == song.key ? nil : original } }
+                })
                 if part == .drums && floats {
                     // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
                     drumStrip(song, prefs)

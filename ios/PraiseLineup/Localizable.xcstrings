@@ -6901,6 +6901,66 @@
           }
         }
       }
+    },
+    "Original key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originele toonsoort"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet ingesteld"
+          }
+        }
+      }
+    },
+    "Look it up": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoek op"
+          }
+        }
+      }
+    },
+    "Play in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel in %@"
+          }
+        }
+      }
+    },
+    "The key of the recording you play along with. The chart can move into it with one tap.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De toonsoort van de opname waarmee je meespeelt. Het blad kan met één tik naar die toonsoort."
+          }
+        }
+      }
+    },
+    "The original recording is in %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De originele opname staat in %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

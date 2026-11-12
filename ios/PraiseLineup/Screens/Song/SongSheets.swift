@@ -8,9 +8,12 @@ struct KeySheet: View {
 
     var body: some View {
         PLSheetContent(title: "Key", onClose: onClose) {
-            PLKeyPicker(value: $key, original: song.key)
+            PLKeyPicker(value: $key, original: song.key, recording: song.originalKey)
             Text("Just for you. The team still plays in \(song.key).").plText(.footnote, color: PLColor.textSecondary)
                 .padding(.top, 14).padding(.horizontal, 4)
+            if let original = song.originalKey {
+                Text("The original recording is in \(original).").plText(.footnote, color: PLColor.textSecondary).padding(.top, 4).padding(.horizontal, 4)
+            }
         }
     }
 }

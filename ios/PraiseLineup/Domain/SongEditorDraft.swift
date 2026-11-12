@@ -10,6 +10,8 @@ struct SongEditorDraft: Equatable {
     var copyright = ""
     var ccli = ""
     var key = "G"
+    /// The key of the recording, "" when nobody has set it.
+    var originalKey = ""
     var bpm = 80
     var time = "4/4"
 
@@ -30,6 +32,7 @@ struct SongEditorDraft: Equatable {
         copyright = meta["copyright"] ?? ""
         ccli = meta["ccli"] ?? Self.ccliNumber(in: song.credits) ?? ""
         key = song.key
+        originalKey = song.originalKey ?? ""
         bpm = song.bpm
         time = song.time
         loaded = (writers, copyright, ccli, key, meta["key"])
@@ -37,7 +40,7 @@ struct SongEditorDraft: Equatable {
 
     static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
         a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
-            && a.key == b.key && a.bpm == b.bpm && a.time == b.time
+            && a.key == b.key && a.originalKey == b.originalKey && a.bpm == b.bpm && a.time == b.time
     }
 
     // MARK: The chart
@@ -103,6 +106,10 @@ struct SongEditorDraft: Equatable {
         take(&copyright, meta["copyright"])
         take(&ccli, meta["ccli"])
         if let k = meta["key"], Note.parse(k) != nil { key = SongImport.libraryKey(k) }
+        if let k = meta["original_key"] {
+            let trimmed = k.trimmingCharacters(in: .whitespaces)
+            if Note.parse(trimmed) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(trimmed) }
+        }
         if let t = meta["tempo"].flatMap(Int.init), (30...300).contains(t) { bpm = t }
         if let t = meta["time"], t.contains("/") { time = t }
     }
@@ -132,7 +139,9 @@ struct SongEditorDraft: Equatable {
         if !writers.isEmpty { head.append("{artist: \(writers)}") }
         if !copyright.isEmpty { head.append("{copyright: \(copyright)}") }
         if !ccli.isEmpty { head.append("{ccli: \(ccli)}") }
-        head += ["{key: \(writtenKey)}", "{tempo: \(bpm)}", "{time: \(time)}", ""]
+        head.append("{key: \(writtenKey)}")
+        if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.note(originalKey).name(ascii: true))}") }
+        head += ["{tempo: \(bpm)}", "{time: \(time)}", ""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: text).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]
         if let existing, let loaded, loaded.writers == writers, loaded.copyright == copyright, loaded.ccli == ccli {
