@@ -9,10 +9,13 @@ enum TeamSegment: String, CaseIterable, Hashable {
 struct TeamScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
+    @Environment(PushModel.self) private var push
     @State var segment: TeamSegment = .feed
     @State private var composing = false
     @State private var menuPost: Post?
     @State private var confirming: PostConfirm?
+    /// Set by a tapped report push: Members scrolls to the review list once it is on screen.
+    @State private var showingReports = false
 
     var body: some View {
         page
@@ -26,24 +29,39 @@ struct TeamScreen: View {
                 PostMenu(post: post, confirming: $confirming)
             }
             .alert(item: $confirming) { $0.alert(store: store) }
+            // A tapped "A post was reported" push opens Members at the leader's review list (PRD 7.3 screen 21).
+            .onChange(of: push.page, initial: true) { _, page in
+                guard page == .reports else { return }
+                push.page = nil
+                segment = .members
+                showingReports = true
+            }
     }
 
     private var page: some View {
-        ScrollView {
-            VStack(spacing: PLSpace.s5) {
-                PLGroupTitleLine().frame(maxWidth: .infinity, alignment: .leading)
-                PLSegmentedControl(options: TeamSegment.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $segment)
-                    .padding(.bottom, PLSpace.s3)
-                switch segment {
-                case .feed: FeedList { menuPost = $0 }
-                case .schedule: ScheduleList()
-                case .members: MembersSegment()
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: PLSpace.s5) {
+                    PLGroupTitleLine().frame(maxWidth: .infinity, alignment: .leading)
+                    PLSegmentedControl(options: TeamSegment.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $segment)
+                        .padding(.bottom, PLSpace.s3)
+                    switch segment {
+                    case .feed: FeedList { menuPost = $0 }
+                    case .schedule: ScheduleList()
+                    case .members: MembersSegment()
+                    }
                 }
+                .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
+                .frame(maxWidth: 760).frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
-            .frame(maxWidth: 760).frame(maxWidth: .infinity)
+            .refreshable { await sync.syncNow() }
+            // After the update that put Members on screen, so the review list is there to scroll to.
+            .onChange(of: showingReports, initial: true) { _, showing in
+                guard showing else { return }
+                showingReports = false
+                DispatchQueue.main.async { withAnimation { proxy.scrollTo(MembersSegment.reviewList, anchor: .top) } }
+            }
         }
-        .refreshable { await sync.syncNow() }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

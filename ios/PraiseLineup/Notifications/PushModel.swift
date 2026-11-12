@@ -18,6 +18,68 @@ struct DeviceBody: Encodable {
     }
 }
 
+/// Where a tapped push goes. The server's payload names the kind, the team and, for a date, the date's id (backend `PushPayload`).
+enum PushDestination: Equatable {
+    /// Sunday or Team, for a new post, a published setlist, a rota change or a kind this build does not know.
+    case section(AppSection)
+    /// "A post was reported": the leader's review list, on Members, in the group whose team the push names.
+    case reports(team: UUID?)
+    /// "Schedule changed": that date's own page, in the group that holds it.
+    case date(String, team: UUID?)
+
+    init(userInfo: [AnyHashable: Any]) {
+        let team = (userInfo["teamID"] as? String).flatMap(UUID.init(uuidString:))
+        switch userInfo["kind"] as? String {
+        case "report":
+            self = .reports(team: team)
+        case "moved":
+            // The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
+            if let raw = userInfo["sundayID"] as? String, !raw.isEmpty {
+                self = .date(UUID(uuidString: raw)?.uuidString ?? raw, team: team)
+            } else {
+                self = .section(.sunday)
+            }
+        default:
+            switch NotificationKind.of(userInfo: userInfo) {
+            case .lineup, .rota: self = .section(.sunday)
+            default: self = .section(.team)
+            }
+        }
+    }
+
+    var section: AppSection {
+        switch self {
+        case .section(let section): section
+        case .reports: .team
+        case .date: .sunday
+        }
+    }
+
+    /// The page inside the section, which the screen showing that section opens.
+    var page: PushPage? {
+        switch self {
+        case .section: nil
+        case .reports: .reports
+        case .date(let id, _): .date(id)
+        }
+    }
+
+    var team: UUID? {
+        switch self {
+        case .section: nil
+        case .reports(let team), .date(_, let team): team
+        }
+    }
+
+    var date: String? { if case .date(let id, _) = self { id } else { nil } }
+}
+
+/// A page a tapped push opens inside its section; the screen that shows it takes it and clears it.
+enum PushPage: Equatable {
+    case reports
+    case date(String)
+}
+
 /// Push on this phone (backend piece 7): asking permission, giving Apple's token to the server, hiding muted kinds while the
 /// app is open, and fetching when a push arrives or is tapped. Pushes name only the team and the kind, never a post.
 @Observable
@@ -29,8 +91,10 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     private(set) var access: Access = .unknown
     /// Apple's token for this phone, as the server reads it: lowercase hex.
     private(set) var deviceToken: String?
-    /// Where a tapped push goes; the shell takes it and clears it.
-    var opened: AppSection?
+    /// Where a tapped push goes; the root view takes it, opens its group and section, and hands its page on.
+    var opened: PushDestination?
+    /// The page a tapped push opens inside its section: the review list or a date's page.
+    var page: PushPage?
     /// Runs when a push arrives or is tapped: fetches what changed.
     var onPush: (() async -> Void)?
     private var registered: String?
@@ -99,22 +163,23 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
         return settings.allows(userInfo: userInfo) ? [.banner, .sound] : []
     }
 
-    /// A tap on a push opens the part of the app it is about.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    /// A tap on a push opens the part of the app it is about. The system's completion runs on the main thread: called from a
+    /// background thread, as the async form of this method does, UIKit stops the app when the tap brings it to the front.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        // The payload and the system's completion are used once, on the main actor; neither is marked Sendable.
         nonisolated(unsafe) let userInfo = response.notification.request.content.userInfo
-        await open(userInfo: userInfo)
-    }
-
-    private func open(userInfo: [AnyHashable: Any]) {
-        opened = Self.section(for: userInfo)
-        Task { await onPush?() }
-    }
-
-    static func section(for userInfo: [AnyHashable: Any]) -> AppSection {
-        switch NotificationKind.of(userInfo: userInfo) {
-        case .lineup, .rota: .sunday
-        default: .team
+        nonisolated(unsafe) let done = completionHandler
+        Task { @MainActor in
+            open(userInfo: userInfo)
+            done()
         }
+    }
+
+    /// What a tap does; `-plOpenPush` calls it at launch for tests and pictures.
+    func open(userInfo: [AnyHashable: Any]) {
+        opened = PushDestination(userInfo: userInfo)
+        Task { await onPush?() }
     }
 }
 

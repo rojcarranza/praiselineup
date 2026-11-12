@@ -3,6 +3,9 @@ import SwiftUI
 /// Members (design TeamScreen; the server's list once signed in): everyone on the team with their role, the invite code in the footer, and the people
 /// this person has blocked, who can be unblocked here.
 struct MembersSegment: View {
+    /// The leader's review list of reported posts, which a tapped report push scrolls to.
+    static let reviewList = "reported-posts"
+
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @State private var leaving = false
@@ -56,6 +59,7 @@ struct MembersSegment: View {
                         }
                     }
                 }
+                .id(Self.reviewList)
             }
         }
         .plSheet(isPresented: $showingRoles, detent: .large, takesTyping: store.isLeader) {

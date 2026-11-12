@@ -6,6 +6,7 @@ struct GroupsTab: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(PushModel.self) private var push
     @State private var path: [UUID] = []
 
     var body: some View {
@@ -16,6 +17,11 @@ struct GroupsTab: View {
                 Task { await account.refresh() }
             }, onGroups: onGroups)
             .navigationDestination(for: UUID.self) { _ in TeamScreen() }
+        }
+        // A tapped report push: the root view opened its group, so show that group's page, which takes the push to Members.
+        .onChange(of: push.page, initial: true) { _, page in
+            guard page == .reports, path.isEmpty, let id = store.account?.church?.id else { return }
+            path = [id]
         }
     }
 }

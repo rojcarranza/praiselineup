@@ -72,6 +72,7 @@ struct PraiseLineupApp: App {
         push.onPush = { [weak sync] in await sync?.syncNow() }
         account.onSignOut = { [weak push] api in push?.unregister(using: api) }
         PushAppDelegate.push = push
+        if let payload = LaunchState.openPush { push.open(userInfo: payload) }
         _push = State(initialValue: push)
         // Not in tests or routed launches (pictures): they have no real session and must send nothing.
         if LaunchState.resetsStore || LaunchRoute.isRouted || NSClassFromString("XCTestCase") != nil {
