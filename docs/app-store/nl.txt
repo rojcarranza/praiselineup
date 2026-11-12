@@ -4,7 +4,7 @@ Naam (maximaal 30 tekens):
 PraiseLineup: Akkoordschema's
 
 Ondertitel (maximaal 30 tekens):
-Setlijsten en worship-akkoorden
+Setlijsten en akkoordschema's
 
 Trefwoorden (maximaal 100 tekens, door komma's gescheiden; woorden die al in de naam staan, herhaal je niet):
 setlijst,worship,kerk,band,gitaar,ukelele,tekst,transponeren,lofprijs,muziekteam,liedjes,leadblad
