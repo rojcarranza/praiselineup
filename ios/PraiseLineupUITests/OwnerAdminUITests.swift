@@ -111,8 +111,10 @@ final class OwnerAdminUITests: UITestCase {
         XCTAssertTrue(app.buttons["Settings, Roj Owner"].waitForExistence(timeout: 30))
         app.buttons["Settings, Roj Owner"].tap()
         let row = app.buttons["owner-admin"]
+        // The row appears once the server has answered the owner check, which can be after Settings has opened.
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "the owner's Settings has the admin row")
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "the owner's Settings has the admin row")
+        XCTAssertTrue(row.isHittable, "the admin row can be tapped")
         shoot(app, "owner-settings-row")
         row.tap()
         XCTAssertTrue(app.navigationBars["Owner admin"].waitForExistence(timeout: 10))
