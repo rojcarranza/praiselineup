@@ -7,7 +7,7 @@ Ondertitel (maximaal 30 tekens):
 Setlijsten en akkoordschema's
 
 Trefwoorden (maximaal 100 tekens, door komma's gescheiden; woorden die al in de naam staan, herhaal je niet):
-setlijst,worship,kerk,band,gitaar,ukelele,tekst,transponeren,lofprijs,muziekteam,liedjes,leadblad
+setlijst,worship,kerk,band,gitaar,ukelele,tekst,transponeren,lofzang,muziekteam,liedjes,leadblad
 
 Promotietekst (maximaal 170 tekens):
 Akkoordschema's, setlijsten en de zondagse planning voor je worshipteam, in één rustige app die op het podium ook zonder verbinding werkt.
