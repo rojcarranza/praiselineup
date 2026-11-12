@@ -76,6 +76,18 @@ final class SingerKeysTests: XCTestCase {
         XCTAssertFalse(draft.song(existing: nil, id: "x").chordPro.contains("Anna Visser: C"), "the typed line goes on save; the field's key stays")
     }
 
+    func testASingerRemovedAfterTheirLineWasTypedStaysRemoved() {
+        var draft = SongEditorDraft(song: song())
+        draft.text += "\n{x_singer_key: Esther de Vries: D}"
+        draft.textChanged()
+        XCTAssertTrue(draft.singerKeys.contains { $0.isFor("Esther de Vries") })
+        draft.removeSingerKey("Esther de Vries")
+        draft.text += "\n[G]Amazing grace"
+        draft.textChanged()
+        XCTAssertFalse(draft.singerKeys.contains { $0.isFor("Esther de Vries") }, "the typed line is read once")
+        XCTAssertFalse(draft.song(existing: song(), id: "grace-typed").chordPro.contains("Esther de Vries"))
+    }
+
     func testASongInAMinorKeyOffersMinorKeysForItsSingers() {
         var draft = SongEditorDraft(song: song("{title: Wayfaring Stranger}\n{key: Em}\n\n[Em]I'm a poor wayfaring [Am]stranger", key: "Em"))
         XCTAssertEqual(draft.singerKeyOptions.first, "Cm")

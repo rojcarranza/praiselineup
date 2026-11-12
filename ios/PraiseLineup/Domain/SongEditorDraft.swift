@@ -19,6 +19,9 @@ struct SongEditorDraft: Equatable {
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?)?
+    /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
+    /// is read once: a singer removed afterwards stays removed when the text changes again.
+    private var absorbedSingerKeys: Set<String> = []
 
     static let timeOptions = ["3/4", "4/4", "6/8"]
     var timeOptions: [String] { Self.timeOptions.contains(time) ? Self.timeOptions : [time] + Self.timeOptions }
@@ -110,9 +113,11 @@ struct SongEditorDraft: Equatable {
         absorb(read.singerKeys, fillOnly: true)
     }
 
-    /// Singers' keys read from ChordPro: a pasted line sets that singer's key; a typed one adds a singer who has none yet.
+    /// Singers' keys read from ChordPro, each directive once: a pasted line sets that singer's key; a typed one adds a singer who has none yet.
     private mutating func absorb(_ sung: [SingerKey], fillOnly: Bool) {
-        for singer in sung where !fillOnly || !singerKeys.contains(where: { $0.isFor(singer.name) }) { setSingerKey(singer.name, to: singer.key) }
+        for singer in sung where absorbedSingerKeys.insert(singer.directive.lowercased()).inserted {
+            if !fillOnly || !singerKeys.contains(where: { $0.isFor(singer.name) }) { setSingerKey(singer.name, to: singer.key) }
+        }
     }
 
     // MARK: Singers' keys
