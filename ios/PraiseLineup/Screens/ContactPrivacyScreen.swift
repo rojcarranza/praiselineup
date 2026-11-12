@@ -47,7 +47,7 @@ struct ContactPrivacyScreen: View {
     }
 }
 
-/// The privacy policy, kept in the app so it reads offline. The text (including the contact address on line 61) must match `docs/PRIVACY-POLICY.md` for the App Store listing; when `PLContact.contactAddress` changes, update the markdown's contact section too.
+/// The privacy policy, kept in the app so it reads offline. The text (including the contact address in the Contact entry of `sections`) must match `docs/PRIVACY-POLICY.md` for the App Store listing; when `PLContact.contactAddress` changes, update the markdown's contact section too.
 struct PrivacyPolicyScreen: View {
     static let sections: [(title: String, body: String)] = [
         ("Just me stays on your phone", "If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Nothing is sent to us."),
