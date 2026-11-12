@@ -11,6 +11,7 @@ struct PraiseLineupApp: App {
     @State private var account: AccountModel
     @State private var sync: SyncEngine
     @State private var plus: PlusModel
+    @State private var appStatus: AppStatusModel
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
     @State private var spotify: SpotifyAccount
     @State private var playback: SpotifyPlayback
@@ -62,6 +63,7 @@ struct PraiseLineupApp: App {
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
         if let link = LaunchState.openLink { account.open(link) }
         _account = State(initialValue: account)
+        _appStatus = State(initialValue: AppStatusModel(account: account))
         let sync = SyncEngine(store: store, account: account)
         _sync = State(initialValue: sync)
         let fake = LaunchState.fakeStore
@@ -88,6 +90,7 @@ struct PraiseLineupApp: App {
                 .environment(account)
                 .environment(sync)
                 .environment(plus)
+                .environment(appStatus)
                 .environment(push)
                 .environment(calendar)
                 .environment(spotify)

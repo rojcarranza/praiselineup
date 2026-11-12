@@ -31,6 +31,7 @@ struct SundayScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 PLGroupTitleLine()
+                AppStatusBanners()
                 if store.words.isBand && !store.hasPlannedDate {
                     nothingPlanned
                 } else {

@@ -21,6 +21,7 @@ struct PracticeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
+                AppStatusBanners()
                 Text("Your songs").plText(.overline, color: PLColor.accent)
                 freeSongs
                 if store.songs.isEmpty {

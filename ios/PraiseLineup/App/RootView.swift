@@ -29,6 +29,7 @@ struct RootView: View {
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(SyncEngine.self) private var sync
     @Environment(PlusModel.self) private var plus
+    @Environment(AppStatusModel.self) private var appStatus
     @Environment(PushModel.self) private var push
     @Environment(CalendarSync.self) private var calendar
     @Environment(\.scenePhase) private var scenePhase
@@ -86,8 +87,11 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             guard !LaunchState.current.seedsGroups else { return }
             await account.restore()
+            await appStatus.refresh()
             await sync.run()
         }
+        // Signing in or out changes what the server says about the app and whether this account is the owner.
+        .onChange(of: account.isSignedIn) { _, _ in Task { await appStatus.refresh() } }
         // Plus: what the App Store holds, a refund that arrived while away, and the own songs in step with the server.
         .task(id: PlusKey(phase: scenePhase, signedIn: account.isSignedIn)) {
             // Unit tests run inside this app and drive their own PlusModel; two listeners would split StoreKit's updates between them.
