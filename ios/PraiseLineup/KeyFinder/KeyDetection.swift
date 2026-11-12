@@ -46,7 +46,8 @@ final class KeyDetection {
     func listen() async {
         guard state != .listening, state != .reading else { return }
         guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
-        guard await AVAudioApplication.requestRecordPermission() else { state = .denied; return }
+        state = .listening
+        guard await AVAudioApplication.requestRecordPermission() else { state = .idle; return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.record, mode: .measurement, options: [])
         try? session.setActive(true)
@@ -70,7 +71,6 @@ final class KeyDetection {
             state = .failed(String(localized: "The microphone could not start."))
             return
         }
-        state = .listening
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))
