@@ -258,6 +258,8 @@ struct ChordProSong: Hashable {
     var meta: [String: String] = [:]
     /// The key each singer leads the song in, in the order the chart lists them; one per name.
     var singerKeys: [SingerKey] = []
+    /// The song's `{tag: ...}` lines in order, once each (PLS-330).
+    var tags: [String] = []
     var sections: [ChartSectionModel] = []
 
     var title: String? { meta["title"] }
@@ -305,6 +307,26 @@ enum ChordPro {
 
     static func parse(_ text: String) -> ChordProSong { parseWithSources(text).song }
 
+    /// A directive line's lower-case name and its argument, `{key: G}` as ("key", "G"); nil for a line that is not a directive.
+    static func directive(_ raw: String) -> (name: String, arg: String?)? {
+        let line = raw.trimmingCharacters(in: .whitespaces)
+        guard line.hasPrefix("{"), line.hasSuffix("}") else { return nil }
+        let split = line.dropFirst().dropLast().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        let name = split[0].trimmingCharacters(in: .whitespaces).lowercased()
+        return (name, split.count > 1 ? split[1].trimmingCharacters(in: .whitespaces) : nil)
+    }
+
+    /// The tags of a chart, read from its `{tag: ...}` lines alone: the Library reads every song's tags on every draw, and parsing whole charts
+    /// for that would be slow.
+    static func tags(in text: String) -> [String] {
+        guard text.range(of: SongTags.directive, options: .caseInsensitive) != nil else { return [] }
+        var tags: [String] = []
+        text.enumerateLines { raw, _ in
+            if let d = directive(raw), d.name == SongTags.directive, let arg = d.arg { tags = SongTags.adding(arg, to: tags) }
+        }
+        return tags
+    }
+
     /// The song, and for each chart line the line of `text` it was read from (`sources[section][line]`), so an edit made on the
     /// chart can change that one line of the file and leave every other line as it was typed (PLS-112).
     static func parseWithSources(_ text: String) -> (song: ChordProSong, sources: [[Int]]) {
@@ -328,17 +350,15 @@ enum ChordPro {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty { if !explicit { close() }; continue }
             if line.hasPrefix("#") { continue }
-            if line.hasPrefix("{"), line.hasSuffix("}") {
-                let body = line.dropFirst().dropLast()
-                let split = body.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-                let name = split[0].trimmingCharacters(in: .whitespaces).lowercased()
-                let arg = split.count > 1 ? split[1].trimmingCharacters(in: .whitespaces) : nil
+            if let found = directive(line) {
+                let name = found.name, arg = found.arg
                 if let key = metaDirectives[name] { if let arg { song.meta[key] = arg }; continue }
                 if name == singerKeyDirective {
                     // A later line for the same person replaces the earlier one, so each singer has one key.
                     if let sung = arg.flatMap(SingerKey.init(directive:)) { song.singerKeys.removeAll { $0.isFor(sung.name) }; song.singerKeys.append(sung) }
                     continue
                 }
+                if name == SongTags.directive { if let arg { song.tags = SongTags.adding(arg, to: song.tags) }; continue }
                 if name == "comment" || name == "c" || name == "ci" || name == "cb" || name == "comment_italic" || name == "comment_box" {
                     if let arg { attachNote(arg) }; continue
                 }
@@ -379,6 +399,7 @@ enum ChordPro {
             if let v = song.meta[key] { out.append("{\(key): \(v)}") }
         }
         out += song.singerKeys.map(\.directive)
+        out += song.tags.map { "{\(SongTags.directive): \($0)}" }
         if !out.isEmpty { out.append("") }
         for section in song.sections {
             if let again = section.repeatOf { out.append("{chorus: \(again)}"); out.append(""); continue }

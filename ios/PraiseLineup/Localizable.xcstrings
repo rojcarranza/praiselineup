@@ -895,6 +895,16 @@
         }
       }
     },
+    "Add a tag": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg een tag toe"
+          }
+        }
+      }
+    },
     "Add a singer's key": {
       "localizations": {
         "nl": {
@@ -956,6 +966,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nummer toevoegen"
+          }
+        }
+      }
+    },
+    "Add tag": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg tag toe"
+          }
+        }
+      }
+    },
+    "Add tag %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg tag %@ toe"
           }
         }
       }
@@ -3402,6 +3432,16 @@
         }
       }
     },
+    "No songs have every tag you picked.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummer heeft alle tags die je koos."
+          }
+        }
+      }
+    },
     "No songs here yet.": {
       "localizations": {
         "nl": {
@@ -4627,6 +4667,16 @@
         }
       }
     },
+    "Remove tag %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijder tag %@"
+          }
+        }
+      }
+    },
     "Remove this gig": {
       "localizations": {
         "nl": {
@@ -5264,6 +5314,16 @@
         }
       }
     },
+    "Shows only songs with this tag": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toont alleen nummers met deze tag"
+          }
+        }
+      }
+    },
     "Shows the whole tempo panel": {
       "localizations": {
         "nl": {
@@ -5772,6 +5832,26 @@
         }
       }
     },
+    "Such as Communion, Christmas or Fast. The Library shows songs by tag when you plan.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoals Avondmaal, Kerst of Snel. De bibliotheek toont nummers per tag als je plant."
+          }
+        }
+      }
+    },
+    "Such as Opener, Ballad or Fast. The Library shows songs by tag when you plan.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoals Opener, Ballade of Snel. De bibliotheek toont nummers per tag als je plant."
+          }
+        }
+      }
+    },
     "Sunday": {
       "localizations": {
         "nl": {
@@ -5842,6 +5922,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nu synchroniseren"
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags"
           }
         }
       }

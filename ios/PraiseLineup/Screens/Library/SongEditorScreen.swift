@@ -21,6 +21,10 @@ struct SongEditorScreen: View {
     @State private var pastedText = ""
     @State private var width: CGFloat = 0
     @State private var detectingKey = false
+    /// A tag typed but not added yet; Save adds it.
+    @State private var typedTag = ""
+    /// The tags the library's other songs have, read once when the editor opens rather than on every key typed.
+    @State private var otherTags: [String] = []
     @FocusState private var typing: Bool
 
     /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
@@ -64,6 +68,7 @@ struct SongEditorScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
+        otherTags = SongTags.all(in: store.songs.filter { $0.id != existing?.id })
         if let existing {
             draft = SongEditorDraft(song: existing)
         } else if let starting {
@@ -81,6 +86,8 @@ struct SongEditorScreen: View {
 
     private func save() {
         typing = false
+        draft.addTag(typedTag)
+        typedTag = ""
         let id = existing?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
         let song = draft.song(existing: existing, id: id)
         store.saveEdited(song)
@@ -219,6 +226,7 @@ struct SongEditorScreen: View {
                 Text("Tempo").plText(.footnote, color: PLColor.textSecondary)
                 PLStepper(value: $draft.bpm, unit: "BPM", range: 30...300).accessibilityIdentifier("editor-tempo")
             }
+            SongTagEditor(tags: $draft.tags, others: otherTags, church: !store.isJustMe && !store.words.isBand, typed: $typedTag)
         }
     }
 
