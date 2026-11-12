@@ -1,12 +1,23 @@
 import Foundation
 
-/// Where the app talks to. The test server until the live one exists (backend piece 4); `-plServer <url>` overrides it
-/// for tests and local runs.
+/// Where the app talks to. Debug builds use the test server, Release builds (TestFlight, App Store) the live one;
+/// `-plServer <url>` overrides it for tests and local runs. The invite-link domain in the entitlements follows the same
+/// split: `PraiseLineup.entitlements` (Debug) names the test server, `PraiseLineup.Release.entitlements` the live one.
 enum ServerConfig {
     static let testServer = URL(string: "https://praiselineup-staging-640068272088.europe-west4.run.app")!
+    static let liveServer = URL(string: "https://praiselineup-prod-640068272088.europe-west4.run.app")!
+
+    /// The server a build uses unless `-plServer` says otherwise.
+    static var defaultServer: URL {
+        #if DEBUG
+        testServer
+        #else
+        liveServer
+        #endif
+    }
 
     static var baseURL: URL {
-        UserDefaults.standard.string(forKey: "plServer").flatMap(URL.init(string:)) ?? testServer
+        UserDefaults.standard.string(forKey: "plServer").flatMap(URL.init(string:)) ?? defaultServer
     }
 
     /// The link a leader shares: the server's own address with `/join/<code>`, the path Apple opens in the app.

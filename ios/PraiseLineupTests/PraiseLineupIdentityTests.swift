@@ -19,16 +19,28 @@ final class PraiseLineupIdentityTests: XCTestCase {
         XCTAssertEqual(Bundle.main.bundleURL.lastPathComponent, "PraiseLineup.app")
     }
 
-    /// Intent (PLS-213): the app talks to the PraiseLineup test server, and the entitlements' applinks entry names that same
-    /// host, so invite links open the app. The test reads the entitlements file from the source tree.
-    func testTheTestServerIsPraiseLineupStagingAndTheApplinksEntryMatchesIt() throws {
+    /// Intent (PLS-213, PLS-311 plan A): Debug builds talk to the PraiseLineup test server and Release builds to the live
+    /// one, and each build's entitlements file names its own server in the applinks entry, so invite links open the app.
+    /// The test reads both entitlements files from the source tree.
+    func testEachBuildKindUsesItsServerAndItsApplinksEntryMatches() throws {
         XCTAssertEqual(ServerConfig.testServer.absoluteString, "https://praiselineup-staging-640068272088.europe-west4.run.app")
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("PraiseLineup.entitlements")
-        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
-        let domains = try XCTUnwrap(plist["com.apple.developer.associated-domains"] as? [String])
-        XCTAssertTrue(domains.contains("applinks:" + (ServerConfig.testServer.host ?? "")), "domains: \(domains)")
-        XCTAssertFalse(domains.contains { $0.contains("pl-staging") || $0.contains("jubal-staging") })
+        XCTAssertEqual(ServerConfig.liveServer.absoluteString, "https://praiselineup-prod-640068272088.europe-west4.run.app")
+        #if DEBUG
+        XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.testServer)
+        #else
+        XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.liveServer)
+        #endif
+        func domains(_ file: String) throws -> [String] {
+            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(file)
+            let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+            return try XCTUnwrap(plist["com.apple.developer.associated-domains"] as? [String])
+        }
+        let debug = try domains("PraiseLineup.entitlements")
+        let release = try domains("PraiseLineup.Release.entitlements")
+        XCTAssertEqual(debug, ["applinks:" + (ServerConfig.testServer.host ?? "")])
+        XCTAssertEqual(release, ["applinks:" + (ServerConfig.liveServer.host ?? "")])
+        XCTAssertFalse((debug + release).contains { $0.contains("pl-staging") || $0.contains("jubal-staging") })
     }
 
     func testTheSharedIdsAndDataFolderArePraiseLineupIds() {

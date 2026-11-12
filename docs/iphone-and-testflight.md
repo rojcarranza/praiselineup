@@ -27,7 +27,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Lowest iOS | iOS and iPadOS 27.0. Every phone and iPad, yours and each tester's, needs iOS or iPadOS 27 or later. |
 | Devices | iPhone and iPad. On an iPad the app has its own layout, with a sidebar in place of the iPhone's tabs. |
 | Version | 0.1.0, build 1, set by `ios/Tools/release.py bump` (see `docs/RELEASING.md`) |
-| Server | The test server, `https://praiselineup-staging-640068272088.europe-west4.run.app`, which holds test data. Every build, TestFlight included, talks to it until the live server exists. A phone reaches it over any network; the Mac does not need to be on. |
+| Server | The test server, `https://praiselineup-staging-640068272088.europe-west4.run.app`, which holds test data. Debug builds (run from Xcode) talk to it; Release builds, TestFlight included, talk to the live server, `https://praiselineup-prod-640068272088.europe-west4.run.app`. A phone reaches it over any network; the Mac does not need to be on. |
 
 These come from `ios/PraiseLineup.xcodeproj/project.pbxproj`, `ios/PraiseLineup.entitlements` and `ios/PraiseLineup/Account/APIClient.swift` (project and target names are `PraiseLineup`). If one of them changes, change this table too.
 
@@ -205,7 +205,7 @@ To make someone an internal tester you first add them as a user of your App Stor
 5. **Make an internal group.** In the TestFlight tab, click **+** next to **Internal Testing**, name the group (for example "Me"), and tick **Enable automatic distribution**, so every new build reaches it without a step from you. Add yourself.
 6. **Make an external group** when you want other people. Click **+** next to **External Testing** and name it, for example "Church musicians". An internal group has to exist first.
 
-Push notifications need no change in the project. The project's push setting says `development`, but Apple's documentation says Xcode sets it from the signing profile, and TestFlight builds use `production`. The app already tells the server it is a production build whenever it is not a debug build (`ios/PraiseLineup/Notifications/PushModel.swift`). Whether the test server can send pushes to TestFlight phones has not been tried.
+Push notifications need no change in the project. The project's push setting says `development`, but Apple's documentation says Xcode sets it from the signing profile, and TestFlight builds use `production`. The app already tells the server it is a production build whenever it is not a debug build (`ios/PraiseLineup/Notifications/PushModel.swift`). Whether the live server can send pushes to TestFlight phones has not been tried.
 
 ### Each update: archive and upload
 
@@ -228,7 +228,7 @@ Every upload needs a build number that has not been used before, and **TestFligh
   4. Wait for TestFlight App Review. The first build gets a full review; later builds of the same version might not. Only one build of a version can be in review at a time, and you can submit up to six builds in 24 hours. Apple emails you when it is approved; Apple does not say how long review takes.
   5. Invite people: click **+** next to **Testers** and enter email addresses, or click **Create Public Link** and share the link. Anyone who has the link can join, so set a tester limit if you want one.
 
-Apple's reviewer has to be able to use the app. Anyone can sign in with Apple and create a church on the test server, so a demo account should not be needed; say so in the notes for the reviewer.
+Apple's reviewer has to be able to use the app. They will use the live server; anyone can sign in with Apple and create a church there, so a demo account should not be needed; say so in the notes for the reviewer.
 
 ### What a tester does
 
@@ -238,7 +238,7 @@ Send your testers these steps:
 2. Install **TestFlight** from the App Store.
 3. On the phone, open the invitation email and tap **View in TestFlight**, or tap the public link.
 4. Tap **Accept**, then **Install**. PraiseLineup appears on the home screen.
-5. Open it and sign in with Apple. The app uses a test server, so everything you enter is test data.
+5. Open it and sign in with Apple. The app talks to the live server, so your data is real.
 6. When a new build arrives, TestFlight sends a notification: open TestFlight and tap **Update**. You can also turn on automatic updates in TestFlight.
 7. To send feedback, take a screenshot while in the app and share it as beta feedback, or send it from the TestFlight app.
 
@@ -250,9 +250,9 @@ Each TestFlight build works for **90 days** from its upload, and TestFlight show
 
 ### Things that are specific to this app
 
-- **The test server.** Every TestFlight build talks to the test server and its test data, as the phone build does. Tell testers not to rely on what they enter.
+- **The live server.** Release builds, including TestFlight, talk to the live server `https://praiselineup-prod-640068272088.europe-west4.run.app`. Debug builds (run from Xcode on your phone) talk to the test server `https://praiselineup-staging-640068272088.europe-west4.run.app`.
 - **Sign-in.** A TestFlight build always uses the real sign-in sheet; the test sign-in the automated tests use only exists in debug builds. Sign in opens a sheet with Sign in with Apple and Sign in with Google only when the Google client id has been written into the build. The install scripts automatically fetch the Google id from Infisical during the build; for TestFlight archives made through Xcode, run `ios/Tools/write_google_config.sh` on this Mac before archiving (it reads the app's Google id from Infisical). Without the id, Sign in goes straight to Apple's. While Google's sign-in page is in Testing, only the Google accounts listed as its test users can sign in with Google.
-- **Invite links.** A link such as `https://praiselineup-staging-640068272088.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone too, because the test server tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. Not tried on a phone yet.
+- **Invite links.** A link such as `https://praiselineup-prod-640068272088.europe-west4.run.app/join/<code>` is meant to open the app on a tester's phone, because the server in use tells Apple that `/join/` links belong to `GS774V78F4.com.rojcarranza.praiselineup`. On a TestFlight tester's phone, that server is the live one. Not tried on a phone yet.
 - **Push.** See the note at the end of "Once: set up TestFlight".
 
 ---
