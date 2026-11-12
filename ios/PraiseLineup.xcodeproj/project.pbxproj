@@ -432,7 +432,7 @@
 				SWIFT_VERSION = 6.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				INFOPLIST_FILE = Info.plist;
-				CODE_SIGN_ENTITLEMENTS = PraiseLineup.entitlements;
+				CODE_SIGN_ENTITLEMENTS = PraiseLineup.Release.entitlements;
 				DEVELOPMENT_TEAM = GS774V78F4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "PraiseLineup";
