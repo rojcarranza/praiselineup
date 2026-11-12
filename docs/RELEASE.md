@@ -29,7 +29,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 3. Run the two tests `CLAUDE.md` requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
 4. Run the release steps in [RELEASING.md](RELEASING.md): bump, change log, notes, commit through the gate and merge.
 5. Write the Google client id into the build with `ios/Tools/write_google_config.sh` (it reads Infisical). Secrets stay in Infisical; never commit them.
-6. Confirm which server the build talks to. Until the live server exists every build uses the test server. **(planned)** Release builds use the live server; Debug builds keep the test server. Never upload a build that points at the test server once the church pilot has moved to the live server.
+6. Confirm which server the build talks to. Release builds use the live server and Debug builds keep the test server (PR #282). Never upload a build that points at the test server once the church pilot has moved to the live server.
 
 ## TestFlight
 
@@ -40,7 +40,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 5. External group (interview churches): add the build, write *What to Test*, submit for TestFlight App Review. The first build of a version gets a full review.
 6. A TestFlight build stops opening after **90 days**. While testers are active, upload a new build before then.
 
-The church pilot (8 Sundays) runs on the live server, through TestFlight, before the public release. **(planned)** The first church build waits for the live server.
+The church pilot (8 Sundays) runs on the live server, through TestFlight, before the public release.
 
 ## App Store submission
 
@@ -51,7 +51,7 @@ Do these in order, once a TestFlight build has passed the church's use.
 1. Public web address for the privacy policy and for support. App Store Connect requires both **(planned: the server's public pages task)**.
 2. App privacy answers (the data the app collects), consistent with `ios/PraiseLineup/PrivacyInfo.xcprivacy`.
 3. Age rating, category, price (free, with Plus as an in-app purchase), screenshots for each required device size, description and keywords, in English and Dutch.
-4. Review notes: how to sign in (Sign in with Apple creates a church on the server) and where Plus is bought. App Review buys in-app purchases in Apple's test store; the live server must accept those purchases or Plus fails in review **(planned: backend follow-up PLS-314)**. Do not submit until that is fixed.
+4. Review notes: how to sign in (Sign in with Apple creates a church on the server) and where Plus is bought. Payments are off in every shipped build for now (`Payments.releaseEnabled`), so there is nothing to buy in review. If payments are switched on, App Review buys in Apple's test store and the live server must accept those purchases (backend follow-up PLS-314); do not submit until that is fixed.
 
 **Each release:**
 
@@ -69,13 +69,13 @@ Apple releases an update to automatic-update users in steps over 7 days: 1%, 2%,
 - **Release to all users** is the way to skip the remaining steps when the build has proved itself.
 - A shipped version cannot be recalled. The only fix is a newer version, so keep the server tolerant of the previous version and raise its minimum only when needed.
 
-## Server release and rollback (planned)
+## Server release and rollback
 
-The safe live deploy and rollback task defines the exact commands in the server repository. The outline this app's release depends on:
+The server repository owns the commands (backend PR #100). In outline:
 
 1. Back up the live database (the nightly backup also exists; take one before a schema change).
-2. Deploy the new revision to Cloud Run with **no traffic**, run a health check against it, then move traffic to it.
-3. Roll back by moving traffic to the previous revision in one command. This works because database changes are additive only.
+2. Deploy the new revision to Cloud Run with no traffic, run the health check against it, then move traffic to it. The deploy output names the revision serving before the switch ("Serving now:") and ends with the rollback line.
+3. Roll back with `scripts/rollback-prod.sh <revision>`, naming the earlier revision from that deploy output. It moves all traffic to that revision, rebuilds nothing, does not touch the database, and checks `/health` afterwards. This works because database changes are additive only. Restoring the database from a backup is a separate, deliberate step (backend `docs/TECH-SPEC.md` section 12b).
 4. Alerts (server down, error spikes, failed backup) go to email **(planned)**.
 
 Order for a release that needs both: deploy the server first (it must keep serving the old app), then ship the app, then raise the minimum app version only if the old app can no longer work.
