@@ -171,7 +171,7 @@ struct SongEditorDraft: Equatable {
         if !ccli.isEmpty { head.append("{ccli: \(ccli)}") }
         head.append("{key: \(writtenKey)}")
         if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.note(originalKey).name(ascii: true))}") }
-        head += singerKeys.map(\.directive)
+        head += singerKeys.map { $0.inMode(of: key).directive }
         head += ["{tempo: \(bpm)}", "{time: \(time)}", ""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: text).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]

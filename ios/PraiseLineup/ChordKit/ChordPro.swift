@@ -211,7 +211,7 @@ extension Array where Element == ChartSectionModel {
 /// The key one singer leads a song in ("Anna Visser" sings it in G), kept in the chart as `{x_singer_key: Anna Visser: G}`
 /// so it travels with the song like its original key. ChordPro leaves directives that start with `x_` to the app that wrote them,
 /// and other apps skip them.
-struct SingerKey: Hashable, Codable {
+struct SingerKey: Hashable {
     var name: String
     /// The key in the design's spelling ("B♭"); a minor key keeps its "m".
     var key: String
@@ -234,6 +234,11 @@ struct SingerKey: Hashable, Codable {
     var directive: String {
         let minor = key.hasSuffix("m") ? "m" : ""
         return "{\(ChordPro.singerKeyDirective): \(name): \(KeyNames.note(key).name(ascii: true))\(minor)}"
+    }
+
+    /// The same singer with the key's tonic in the mode of `songKey`: minor when the song is in a minor key, major otherwise.
+    func inMode(of songKey: String) -> SingerKey {
+        SingerKey(name: name, key: KeyNames.name(pitchClass: KeyNames.note(key).pitchClass) + (songKey.hasSuffix("m") ? "m" : ""))
     }
 
     /// Whether this key is the one saved for that person: names match whatever their case and spacing.

@@ -41,7 +41,7 @@ struct Song: Identifiable, Hashable, Codable {
         return KeyNames.normalized(trimmed)
     }
     /// The key each singer leads this song in ("Anna Visser: G"), kept in the chart like the original key so it syncs with the song.
-    var singerKeys: [SingerKey] { chart.singerKeys }
+    var singerKeys: [SingerKey] { chart.singerKeys.map { $0.inMode(of: key) } }
     /// The key saved for this person, if any.
     func singerKey(for person: String?) -> SingerKey? {
         guard let person else { return nil }

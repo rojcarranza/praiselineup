@@ -84,6 +84,20 @@ final class SingerKeysTests: XCTestCase {
         XCTAssertEqual(draft.song(existing: nil, id: "x").singerKeys.first?.key, "Gm")
     }
 
+    /// A singer's key is offered in the song's own mode, so a tap in the setlist never labels a major chart minor or the other way round.
+    func testASingersKeyFollowsTheSongsMode() {
+        let major = song(Self.chart.replacingOccurrences(of: "{x_singer_key: Anna Visser: G}", with: "{x_singer_key: Anna Visser: Bm}"))
+        XCTAssertEqual(major.singerKey(for: "Anna Visser")?.key, "B")
+        let minor = song("{title: Wayfaring Stranger}\n{key: Em}\n{x_singer_key: Anna Visser: A}\n\n[Em]I'm a poor wayfaring [Am]stranger", key: "Em")
+        XCTAssertEqual(minor.singerKey(for: "Anna Visser")?.key, "Am")
+        var draft = SongEditorDraft(song: song())
+        draft.setSingerKey("Anna Visser", to: "A")
+        draft.key = "Em"
+        let saved = draft.song(existing: song(), id: "grace-typed")
+        XCTAssertTrue(saved.chordPro.contains("{x_singer_key: Anna Visser: Am}"), saved.chordPro)
+        XCTAssertEqual(saved.singerKey(for: "Anna Visser")?.key, "Am")
+    }
+
     func testTheDatesLeaderLeadsAndABandsVocalistLeadsWhereNoOneIs() {
         let sunday = SampleChurch.schedule[0]
         XCTAssertEqual(sunday.lead, "Anna Visser")
