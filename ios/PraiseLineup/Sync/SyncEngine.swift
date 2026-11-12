@@ -3,7 +3,7 @@ import Observation
 
 /// Sends the outbox and fetches what changed (backend piece 6, tech spec 6). The store is always the source the screens read; this only
 /// moves it to and from the server: queued changes go first, in order, then one `/changes` call. A full refresh adds the members, the
-/// other groups' dates, the starter library, the feed and the blocks.
+/// other groups' dates, the starter library, the feed and the blocks, and for a leader who cannot make a date and the open reports.
 /// A full refresh runs on launch, on returning to the app, on pull-to-refresh, Sync now, a push (piece 7), a group switch and every
 /// 5 minutes. In between, every half minute while the app is open (so a ready mark reaches the leader within a minute) and shortly
 /// after a change is queued, a light round sends the queue and asks only for changes.
@@ -159,6 +159,9 @@ final class SyncEngine {
         case .report(let id):
             guard ChurchState.isServerID(id) else { return }
             try await api.run(.post, "\(churchPath)/posts/\(id)/report", body: ReportPostBody(reason: nil))
+        case .resolveReport(let id):
+            // A report the server no longer has needs no decision.
+            do { try await api.run(.patch, "\(churchPath)/reports/\(id)", body: ResolveReportBody()) } catch let error as APIError where error.status == 404 { return }
         case .block(let name):
             guard let uid = store.userID(of: name) else { return }
             try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
@@ -245,6 +248,15 @@ final class SyncEngine {
                   store.state.account?.church?.id == churchID else { continue }
             store.applyUnavailable(list, for: service.id)
         }
+    }
+
+    /// For a leader: reads the open reports on the group's posts, for the review list on Members. Only leaders may read them; an answer
+    /// that does not come keeps the list as it was.
+    private func pullReports() async {
+        guard store.state.account?.church?.role.isLeader == true else { return }
+        let churchID = store.state.account?.church?.id
+        guard let reports: [ReportDTO] = try? await api.value(.get, "\(churchPath)/reports"), store.state.account?.church?.id == churchID else { return }
+        store.applyReports(reports)
     }
 
     /// Deletes a group song on the server. A song a date's lineup uses answers 409: it is archived instead, so it leaves the library and keeps playing there.
@@ -366,7 +378,10 @@ final class SyncEngine {
             guard stillOpen() else { return }
             store.applyFeed(posts, blocks: blocks)
         }
-        if full { await pullUnavailable() }
+        if full {
+            await pullUnavailable()
+            await pullReports()
+        }
         store.recordSync(at: .now, since: changes.serverTime)
     }
 }

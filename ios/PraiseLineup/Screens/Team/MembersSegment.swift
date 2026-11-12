@@ -3,7 +3,7 @@ import SwiftUI
 /// Members (design TeamScreen; the server's list once signed in): everyone on the team with their role, the invite code in the footer, and the people
 /// this person has blocked, who can be unblocked here.
 struct MembersSegment: View {
-    /// The leader's review list of reported posts, which a tapped report push scrolls to.
+    /// The leader's review list of reported posts, every open report the server holds for the group, which a tapped report push scrolls to.
     static let reviewList = "reported-posts"
 
     @Environment(ChurchStore.self) private var store
@@ -49,7 +49,7 @@ struct MembersSegment: View {
                     .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("leave-group")
             }
             if store.isLeader, !store.reportedPosts.isEmpty {
-                PLListGroup(header: "Reported posts", footer: "Reported posts leave the feed until you decide.", inset: false) {
+                PLListGroup(header: "Reported posts", footer: "The person who reported a post no longer sees it. Keep leaves it in the feed; Remove deletes it for everyone.", inset: false) {
                     ForEach(store.reportedPosts) { post in
                         PLListRow(title: post.body, subtitle: "\(post.author) · \(post.kind.title)") {
                             HStack(spacing: PLSpace.s3) {

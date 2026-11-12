@@ -264,6 +264,22 @@ struct PostDTO: Codable, Hashable {
 
 struct BlockDTO: Codable, Hashable { var userID: UUID; var displayName: String }
 
+/// One open report on a post of the group (`GET churches/{id}/reports`, leaders only), with the post's words as the server keeps them.
+/// One person reporting one post is one report, so a post two people reported comes twice.
+struct ReportDTO: Codable, Hashable {
+    var id: UUID
+    var postID: UUID
+    var postKind: String
+    var postBody: String
+    /// The author or a leader removed the post since: nothing is left to decide.
+    var postRemoved: Bool
+    var authorName: String
+    var createdAt: Date?
+}
+
+/// `PATCH churches/{id}/reports/{reportID}`: the leader read the report; `resolved` is the only status it takes.
+struct ResolveReportBody: Encodable { var status = "resolved" }
+
 // MARK: What the app keeps
 
 /// One change made on this device that the server has not heard yet. Each names the thing that changed, not its content: when it is
@@ -298,6 +314,8 @@ enum OutboxOp: Codable, Hashable {
     case removeSong(String)
     /// This person told the leader they cannot make a published date, or took that back: the Sunday. Sent as the state it ended in.
     case cantMake(String)
+    /// A leader decided on a reported post (Keep or Remove): the server's report id, sent as resolved.
+    case resolveReport(String)
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
@@ -343,4 +361,6 @@ struct SyncState: Codable, Equatable {
     var sundayClientIDs: [String: String]?
     /// The people without the app, as the server last said (linked ones stay, so their dates can still be named). Optional so a store saved earlier still reads.
     var people: [PersonDTO]?
+    /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here. Optional so a store saved earlier still reads.
+    var reports: [ReportDTO]?
 }

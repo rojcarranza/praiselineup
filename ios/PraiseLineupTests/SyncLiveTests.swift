@@ -95,6 +95,64 @@ final class SyncLiveTests: XCTestCase {
         _ = await member.account.deleteAccount()
     }
 
+    /// Intent (PRD 6.1 G, PLS-352): a member's report reaches the leader's review list through the server; the leader keeps one post
+    /// and removes the other, and the server's record, read from nothing by the leader's other phone and by the author, says so.
+    func testAMembersReportReachesTheLeaderWhoKeepsOneAndRemovesTheOtherOnTheServer() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan"), maya = person("maya")
+        await leader.account.signInForTest(id: "reports-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Reports check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        leader.account.finishInviting()
+        await leader.engine.syncNow()
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        for (member, id, name) in [(dan, "reports-dan-\(run)", "Dan Member"), (maya, "reports-maya-\(run)", "Maya Keys")] {
+            await member.account.signInForTest(id: id, name: name)
+            let joined = await member.account.join(code: code)
+            XCTAssertTrue(joined, member.account.failure ?? "")
+            await member.engine.syncNow()
+        }
+
+        // Dan posts twice; Maya reports both, and they leave her feed at once.
+        let sale = "Selling my old amp, message me for a price.", swap = "Who can swap Sunday with me? I am away."
+        dan.store.post(.post, body: sale)
+        dan.store.post(.post, body: swap)
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.outbox, [], dan.store.lastRefusal ?? "")
+        await maya.engine.syncNow()
+        for words in [sale, swap] { maya.store.report(try XCTUnwrap(maya.store.feed().first { $0.body == words }).id) }
+        XCTAssertNil(maya.store.feed().first { $0.author == "Dan Member" })
+        await maya.engine.syncNow()
+        XCTAssertEqual(maya.store.outbox, [], maya.store.lastRefusal ?? "")
+        XCTAssertEqual(maya.store.reportedPosts, [], "a member keeps no review list")
+
+        // The leader's next full sync lists both, with their words and author.
+        await leader.engine.syncNow()
+        let listed = leader.store.reportedPosts
+        XCTAssertEqual(Set(listed.map(\.body)), [sale, swap])
+        XCTAssertEqual(listed.map(\.author), ["Dan Member", "Dan Member"])
+
+        // Keep the swap request, remove the sale.
+        leader.store.dismissReport(try XCTUnwrap(listed.first { $0.body == swap }).id)
+        leader.store.remove(try XCTUnwrap(listed.first { $0.body == sale }).id)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [])
+        XCTAssertNil(leader.store.lastRefusal, "the server took both decisions")
+        XCTAssertEqual(leader.store.reportedPosts, [])
+        XCTAssertEqual(leader.store.feed().filter { $0.author == "Dan Member" }.map(\.body), [swap], "the kept post stays in the leader's feed")
+
+        await leaderAgain.account.signInForTest(id: "reports-leader-\(run)", name: "Lea Leader")
+        await leaderAgain.engine.syncNow()
+        XCTAssertEqual(leaderAgain.store.reportedPosts, [], "the server holds no open report")
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.feed().filter { $0.author == "Dan Member" }.map(\.body), [swap], "the removed post is gone for its author too")
+
+        _ = await maya.account.deleteAccount()
+        _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
     /// Intent (PLS-85, piece three): a leader puts someone with no app on a role and every phone shows the name; a leader links them to a
     /// member who joined; a member who joins under the same name takes over their dates on their own; a removed person leaves the dates still to start.
     func testPeopleWithoutTheAppAreAssignedLinkedAndRemovedAgainstTheServer() async throws {

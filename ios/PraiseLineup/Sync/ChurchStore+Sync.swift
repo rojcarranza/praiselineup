@@ -193,6 +193,7 @@ extension ChurchStore {
 
     func applyChanges(_ changes: ChangesDTO) { mutate { $0.applyChanges(changes) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
+    func applyReports(_ reports: [ReportDTO]) { mutate { $0.applyReports(reports) } }
     func renameSong(_ old: String, to new: String) { mutate { $0.renameSong(old, to: new) } }
     func currentSongID(_ id: String) -> String { state.currentSongID(id) }
     /// Removes a date for good (a leader's choice, no undo): it leaves the schedule now, and the delete is queued so a sync cannot bring it back.
