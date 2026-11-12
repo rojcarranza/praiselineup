@@ -37,7 +37,7 @@ struct AppIconPicker: View {
             VStack(spacing: PLSpace.s4) {
                 Image(icon.tileImage).resizable().scaledToFit().frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? PLColor.palette("night-600") : Color.clear, lineWidth: 3).padding(-4))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(selected ? PLColor.accent : Color.clear, lineWidth: 3).padding(-4))
                 Text(icon.rawValue).plText(.caption)
             }
         }
