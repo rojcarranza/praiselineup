@@ -301,7 +301,7 @@ Agreed by the owner in rounds 8 to 10 (section 14). Each requirement is one buil
 
 **I. Start as Just me (piece 1)**
 
-- The name PraiseLineup shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is a later task.
+- The name PraiseLineup shows wherever a person sees the app's name: the home screen, Welcome, Settings and notifications. The App Store listing is in `docs/app-store/en.txt` and `nl.txt` for English and Dutch (assumption 25).
 - Welcome offers Get started, I have an invite code and I already have an account (screen 1); the last signs in with Apple or Google and brings the person's groups back, creating nothing. Creating a church or band right after a sign-in that found groups opens them instead of making a new one. Get started opens How will you play? (screen 2) with Just me, With my band, With my church team, and Join with a code or link.
 - Just me opens Practice (screen 25) with no sign-in, no age question and no network. Its songs stay on the device.
 - Up to 30 songs of your own on the free tier. The count shows on Practice and in Add song. Starter songs and group songs never count.
@@ -869,7 +869,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 22. Band, when it is sold, is one $49.99 purchase per band (Q18).
 23. In the app, only the name people see changes. The bundle identifier and the code's type names stay, so TestFlight builds and existing installs carry on (Inference; TECH-SPEC section 22). The repositories already carry the new name.
 24. "Setlist" replaces "lineup" in the app with bands (piece 3), before the Lineup tab arrives (piece 4), so the word never means two things (Inference).
-25. The App Store listings for the new name, in every language, are a later task.
+25. The App Store listings for the new name, in every language. English: `docs/app-store/en.txt` with name "PraiseLineup: Chord Charts" (30 characters, at the Apple limit), subtitle "Setlists and worship charts" (30 characters, at the limit), keywords, promotional text and description. Dutch: `docs/app-store/nl.txt` with equivalent text in Dutch. Privacy label: `docs/app-store/privacy-label.md`, which must stay in step with `ios/PraiseLineup/PrivacyInfo.xcprivacy`.
 
 ---
 
