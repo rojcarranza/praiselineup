@@ -4328,7 +4328,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gepubliceerd op dit %@. Je %@ krijgt bericht zodra je een %@ aanmaakt of je aansluit bij een %@."
+            "value": "Gepubliceerd op dit %1$@. Je %2$@ krijgt bericht zodra je een %3$@ aanmaakt of je aansluit bij een %3$@."
           }
         }
       }
