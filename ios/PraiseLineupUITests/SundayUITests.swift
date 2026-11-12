@@ -131,8 +131,11 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "the Edit sheet did not end in Remove this service")
         remove.tap()
         XCTAssertTrue(app.buttons["Remove for good"].waitForExistence(timeout: 5), "no confirmation stood before removing")
-        // The confirmation is a popover on this iPhone: tapping outside it keeps the service.
-        app.otherElements["PopoverDismissRegion"].tap()
+        // The confirmation is a popover: tapping outside it keeps the service. On an iPad the Edit sheet keeps two dismiss regions
+        // of its own under the popover's, so the tap goes to the one a finger reaches.
+        let outside = app.otherElements.matching(identifier: "PopoverDismissRegion").allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertEqual(outside.count, 1, "not one dismiss region a finger reaches outside the confirmation")
+        outside.first?.tap()
         XCTAssertTrue(app.buttons["Remove for good"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Save and notify team"].exists, "Keep it closed the sheet")
         app.buttons["Close"].tap()
