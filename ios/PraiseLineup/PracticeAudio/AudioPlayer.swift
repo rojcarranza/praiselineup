@@ -71,7 +71,6 @@ final class AudioPlayer {
         loopA = duration * 0.25
         loopB = duration * 0.625
         pausedAt = 0
-        practiceCounted = false
         if connected { engine.disconnectNodeOutput(node); engine.disconnectNodeOutput(timePitch) }
         try engine.connectNode(node, to: timePitch, format: opened.processingFormat)
         try engine.connectNode(timePitch, to: engine.mainMixerNode, format: opened.processingFormat)
@@ -120,6 +119,7 @@ final class AudioPlayer {
         if isPlaying { node.stop() }
         isPlaying = false
         pausedAt = 0
+        practiceCounted = false
         segments = []
     }
 
@@ -167,6 +167,7 @@ final class AudioPlayer {
                 guard let self, self.generation == scheduled, self.isPlaying else { return }
                 self.isPlaying = false
                 self.pausedAt = 0
+                self.practiceCounted = false
                 self.segments = []
             }
         }
