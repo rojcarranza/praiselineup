@@ -57,7 +57,8 @@ final class AccountTests: XCTestCase {
         XCTAssertTrue(linkedOK)
         XCTAssertEqual(store.account?.isLinked(.apple), true)
         XCTAssertEqual(store.account?.user.signIns, ["apple", "google"])
-        XCTAssertEqual(store.churchName, churchName, "linking leaves the group and the person where they were")
+<<<<<<< HEAD
+        XCTAssertEqual(store.churchName, "New Life Church", "linking leaves the group and the person where they were")
     }
 
     func testASignInThatOpensAnotherAccountIsExplainedAndDoesNotSignThePersonOut() async {
