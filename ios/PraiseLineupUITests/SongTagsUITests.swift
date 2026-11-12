@@ -43,9 +43,13 @@ final class SongTagsUITests: UITestCase {
     /// of the last two on the editor, since it audits the editor's top and skips Dynamic Type on song pages.
     /// The element check runs alone and first, as in AccessibilityAuditTests (PREB-34): run in one audit with the Dynamic Type check, it
     /// reads the page while that check has grown its text and reports texts with no element.
+    /// On the iPad the song's chart is drawn on these pages too: the editor's live preview, the song the Library opens beside the list, and
+    /// the setlist's song beside Add from library. The Dynamic Type check reads the chart's chords and words as fixed, since they follow the
+    /// chart's own text size, which is why a song page skips that check; the iPad leaves it out, and the iPhone runs keep it for the tags.
     private func audit(_ app: XCUIApplication, page: String) throws {
+        let besideChart: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .dynamicType : []
         try app.performAccessibilityAudit(for: .elementDetection, judge(page))
-        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .elementDetection]), judge(page))
+        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .elementDetection]).subtracting(besideChart), judge(page))
     }
 
     private func judge(_ page: String) -> (XCUIAccessibilityAuditIssue) -> Bool {
