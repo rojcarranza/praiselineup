@@ -32,11 +32,11 @@ final class AccountTests: XCTestCase {
         let user = #"{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)"}"#
         StubServer.routes = [
             "POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#),
-            "GET churches": (200, #"[{"name":"Riverside Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
+            "GET churches": (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
             "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Anna Visser","userID":"\#(userID)"},{"teamIDs":["\#(teamID)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(otherID)"}]"#),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#),
             "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)": (200, #"{"name":"Riverside Church","id":"\#(churchID)","role":"leader","country":"NL"}"#),
+            "GET churches/\(churchID)": (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"leader","country":"NL"}"#),
             "POST churches/\(churchID)/transfer": (200, ""),
             "DELETE me": (204, ""),
         ]
@@ -77,7 +77,7 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(account.failure)
         XCTAssertEqual(storage.token, "tok")
         XCTAssertEqual(store.identity?.name, "Anna Visser")
-        XCTAssertEqual(store.churchName, "Riverside Church")
+        XCTAssertEqual(store.churchName, "New Life Church")
         XCTAssertEqual(store.teamName, "Sunday band")
         XCTAssertEqual(store.me.roleLabel, "Leader")
         XCTAssertEqual(store.people.map(\.name), ["Anna Visser", "Daniel Bakker"])
@@ -122,7 +122,7 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(body["nonce"] as? String, "raw-nonce")
         XCTAssertNil(StubServer.bodies["POST auth/apple"])
         XCTAssertEqual(store.account?.signedInWith, .google)
-        XCTAssertEqual(store.churchName, "Riverside Church", "the church loads as after an Apple sign-in")
+        XCTAssertEqual(store.churchName, "New Life Church", "the church loads as after an Apple sign-in")
 
         await account.restore()
         XCTAssertEqual(store.account?.signedInWith, .google, "a refresh from the server keeps it")
@@ -139,12 +139,12 @@ final class AccountTests: XCTestCase {
         StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
         StubServer.routes["GET churches"] = (200, "[]")
         StubServer.routes["PATCH me"] = (200, #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#)
-        StubServer.routes["POST churches"] = (200, #"{"name":"Riverside Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
+        StubServer.routes["POST churches"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
         let (account, store, _) = model()
         await account.signInForTest(id: "new", name: "New")
         XCTAssertNil(store.identity, "signed in without a church still shows first run")
         XCTAssertTrue(account.snapshot != nil)
-        let ok = await account.createChurch(name: "Riverside Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let ok = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertTrue(ok)
         XCTAssertTrue(account.invitingAfterCreate)
         XCTAssertNotNil(store.identity)
@@ -154,8 +154,8 @@ final class AccountTests: XCTestCase {
 
     func testJoiningByCodeAndByLinkUsesTheSixCharacters() async {
         stubLeaderServer()
-        StubServer.routes["GET invites/RT4MWL"] = (200, #"{"churchName":"Riverside Church","teamName":"Sunday band","role":"member"}"#)
-        StubServer.routes["POST invites/RT4MWL/accept"] = (200, #"{"name":"Riverside Church","id":"\#(churchID)","role":"member","country":"NL"}"#)
+        StubServer.routes["GET invites/RT4MWL"] = (200, #"{"churchName":"New Life Church","teamName":"Sunday band","role":"member"}"#)
+        StubServer.routes["POST invites/RT4MWL/accept"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"member","country":"NL"}"#)
         StubServer.routes["GET churches/\(churchID)/invites"] = (403, #"{"error":true,"reason":"Your role cannot do this"}"#)
         let (account, store, _) = model(token: "tok")
         store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Daniel Bakker", ageConfirmed16: true)))
@@ -163,7 +163,7 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(account.pendingInviteCode, "RT4-MWL")
         XCTAssertFalse(account.open(URL(string: "https://pe.test/other")!))
         let preview = await account.preview(code: "RT4-MWL")
-        XCTAssertEqual(preview?.churchName, "Riverside Church")
+        XCTAssertEqual(preview?.churchName, "New Life Church")
         let ok = await account.join(code: "RT4-MWL")
         XCTAssertTrue(ok, account.failure ?? "")
         XCTAssertNil(account.pendingInviteCode)
@@ -299,7 +299,7 @@ final class AccountTests: XCTestCase {
         let renamed = await account.renameGroup(to: "Praise")
         XCTAssertFalse(renamed)
         XCTAssertEqual(account.failure, "Your role cannot do this")
-        XCTAssertEqual(store.churchName, "Riverside Church")
+        XCTAssertEqual(store.churchName, "New Life Church")
     }
 
     /// Intent (PLS-47): the server renames a band's one team with the band, so the app's Post to and Gigs lines follow it too.

@@ -60,9 +60,9 @@ final class BandTests: XCTestCase {
     }
 
     func testAGroupSavedOrServedBeforeBandsIsAChurch() throws {
-        let church = try JSONDecoder().decode(ChurchDTO.self, from: Data(#"{"name":"Riverside Church","id":"\#(bandID)","role":"leader","country":"NL"}"#.utf8))
+        let church = try JSONDecoder().decode(ChurchDTO.self, from: Data(#"{"name":"New Life Church","id":"\#(bandID)","role":"leader","country":"NL"}"#.utf8))
         XCTAssertEqual(church.kind, .church)
-        let preview = try JSONDecoder().decode(InvitePreviewDTO.self, from: Data(#"{"churchName":"Riverside Church","teamName":"Sunday band","role":"member"}"#.utf8))
+        let preview = try JSONDecoder().decode(InvitePreviewDTO.self, from: Data(#"{"churchName":"New Life Church","teamName":"Sunday band","role":"member"}"#.utf8))
         XCTAssertEqual(preview.kind, .church)
         let band = try JSONDecoder().decode(InvitePreviewDTO.self, from: Data(#"{"churchName":"The Wanderers","teamName":"The Wanderers","role":"member","kind":"band"}"#.utf8))
         XCTAssertEqual(band.kind, .band)

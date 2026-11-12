@@ -284,8 +284,8 @@ extension ChurchStore {
 // MARK: Pictures and tests
 
 extension ChurchStore {
-    /// Ruth Jansen, a drummer in Riverside Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
-    /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. Riverside's Sundays follow the band's first gig, so Lineup shows
+    /// Ruth Jansen, a drummer in New Life Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
+    /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. New Life's Sundays follow the band's first gig, so Lineup shows
     /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
     func seedTwoGroups(now: Date = .now) {
         let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
@@ -299,7 +299,7 @@ extension ChurchStore {
             let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
         }
-        let riverside = ChurchDTO(id: churchID, name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
+        let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
         let sam = UUID(), anna = UUID()
         let user = UserDTO(id: me, displayName: "Ruth Jansen", ageConfirmed16: true)
@@ -329,7 +329,7 @@ extension ChurchStore {
                        Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig))]
         mutate {
             $0.justMe = true
-            $0.account = AccountSnapshot(user: user, church: riverside, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
+            $0.account = AccountSnapshot(user: user, church: newLife, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
             $0.customSongs = [churchSong, mine]
             $0.sync = sync
             $0.services = sundays

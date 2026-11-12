@@ -58,3 +58,53 @@ extension AppSection {
         return title(store.words, justMe: store.isJustMe)
     }
 }
+
+/// A church's name for tight places, without the word for church: "New Life Church" reads "New Life".
+enum ShortName {
+    /// The word for church at the end of a name, in languages that put it last as a word of its own.
+    static let trailing: Set<String> = ["church"]
+    /// The word for church at the start of a name, in languages that put it first.
+    static let leading: Set<String> = ["iglesia", "igreja", "église", "eglise", "chiesa", "gereja"]
+    /// Small words a name never starts its short form with: "Iglesia de Dios" stays whole.
+    static let linking = Set<String>(["of", "the", "on", "at", "in", "for", "a", "an", "de", "del", "la", "las", "los", "el", "da", "do", "dos", "das", "di", "du", "des", "d'", "van", "der", "den", "het", "y", "e"])
+    /// Words that cannot stand alone as a church's name: "Christ Church", "Baptist Church", "Iglesia Evangélica" stay whole.
+    static let notAlone = Set<String>(["christ", "holy", "new", "old", "first", "free", "our", "community", "bible", "baptist", "methodist", "catholic",
+                                        "evangelical", "reformed", "lutheran", "pentecostal", "anglican", "presbyterian", "united", "parish",
+                                        "bautista", "evangélica", "evangelica", "católica", "catolica", "cristiana", "pentecostal", "evangélique", "évangélique",
+                                        "batista", "cristã", "cattolica", "kristen", "protestante", "protestant", "evangelico", "evangélico", "cristiano", "cristão", "unida", "unie", "adventista", "metodista", "presbiteriana", "luterana", "anglicana", "reformada", "apostólica", "apostolica"])
+
+    static func of(_ name: String, kind: GroupKind) -> String {
+        guard kind == .church else { return name }
+        let words = name.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard words.count >= 2 else { return name }
+        var rest: [String]
+        if let last = words.last, trailing.contains(last.lowercased()) {
+            rest = Array(words.dropLast())
+            // "Christ Church" and "Baptist Church" stay whole: one word that cannot stand alone.
+            if rest.count == 1, notAlone.contains(rest[0].lowercased()) { return name }
+        } else if let first = words.first, leading.contains(first.lowercased()) {
+            rest = Array(words.dropFirst())
+            // In these languages the adjective follows: "Iglesia Bautista Central" stays whole; "Iglesia Nueva Vida" reads "Nueva Vida".
+            if notAlone.contains(rest[0].lowercased()) { return name }
+        } else { return name }
+        guard let head = rest.first, !linking.contains(head.lowercased()) else { return name }
+        return rest.joined(separator: " ")
+    }
+}
+
+extension ShortName {
+    /// The name for chips and tags: the short form, unless another of this person's groups would show the same words.
+    static func tag(of church: ChurchDTO, among all: [ChurchDTO]) -> String {
+        let short = of(church.name, kind: church.kind)
+        let clash = all.contains { $0.id != church.id && ($0.name == short || of($0.name, kind: $0.kind) == short) }
+        return clash ? church.name : short
+    }
+}
+
+extension ChurchStore {
+    /// Each group's name for chips and tags: "New Life" for "New Life Church". VoiceOver and every other place keep the full name.
+    func tagName(of id: UUID) -> String {
+        guard let group = groups.first(where: { $0.id == id }) else { return "" }
+        return ShortName.tag(of: group.church, among: groups.map(\.church))
+    }
+}

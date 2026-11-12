@@ -95,7 +95,7 @@ struct LaunchState {
         if seedsGroups { store.seedTwoGroups() }
     }
 
-    /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: Riverside Church (open) and The Wanderers, a band. Sync stays off, as
+    /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: New Life Church (open) and The Wanderers, a band. Sync stays off, as
     /// there is no server behind them.
     var seedsGroups: Bool { int("groups") == 2 }
 

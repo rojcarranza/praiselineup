@@ -339,7 +339,7 @@ private struct CreateChurchStep: View {
     var body: some View {
         StepPage(back: back) {
             Text("Create a church").plText(.displayL).accessibilityAddTraits(.isHeader)
-            PLTextField(label: "Church name", placeholder: "Riverside Church", text: $name).accessibilityIdentifier("church-name")
+            PLTextField(label: "Church name", placeholder: "New Life Church", text: $name).accessibilityIdentifier("church-name")
             PLTextField(label: "Country", placeholder: "Netherlands", text: $country).accessibilityIdentifier("church-country")
             PLTextField(label: "CCLI licence number (optional)", placeholder: "1234567", text: $ccli).keyboardType(.numberPad).accessibilityIdentifier("church-ccli")
             PLTextField(label: "First team", placeholder: "Sunday band", text: $team, helper: "The group you will invite first.").accessibilityIdentifier("church-team")
