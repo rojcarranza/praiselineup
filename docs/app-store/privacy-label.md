@@ -16,9 +16,9 @@ Notes:
 - Tracking: No. The app has no tracking domains and no ads (docs/PRIVACY-POLICY.md, "Who sees it").
 - Analytics: the privacy policy says the server counts anonymous usage. Only mark usage data if that is kept. No in-app analytics SDK exists yet (PLS-292 would add one, and this label must then change with it).
 
-## Mismatch to fix in code
+## Manifest and label
 
-ios/PraiseLineup/PrivacyInfo.xcprivacy declares only Crash data and Performance data, both not linked. It does not declare the name, user ID or user content above. Apple expects the privacy manifest and the App Store label to agree, so the manifest should be brought in line before submission. This change does not touch the manifest; it is a follow-up.
+ios/PraiseLineup/PrivacyInfo.xcprivacy declares the name, user ID and user content as collected and linked, along with crash and performance data (PLS-337, fix(privacy) on main). It matches the table above. Keep the two in step: if the label changes, change the manifest too.
 
 ## Other App Store Connect answers
 
