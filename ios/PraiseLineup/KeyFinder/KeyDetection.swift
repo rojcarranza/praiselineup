@@ -47,7 +47,8 @@ final class KeyDetection {
         guard state != .listening, state != .reading else { return }
         guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
         state = .listening
-        guard await AVAudioApplication.requestRecordPermission() else { state = .idle; return }
+        guard await AVAudioApplication.requestRecordPermission() else { state = .denied; return }
+        guard state == .listening else { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.record, mode: .measurement, options: [])
         try? session.setActive(true)
