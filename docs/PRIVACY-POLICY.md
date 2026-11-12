@@ -20,7 +20,7 @@ Your team sees what you add to the team. A note or drawing is private to you unt
 
 ## Analytics
 
-While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name, account or device. We never put song titles, post text, names or notes in logs or analytics.
+While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name or account. We never put song titles, post text, names or notes in logs or analytics.
 
 ## Age
 
