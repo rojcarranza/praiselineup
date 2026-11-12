@@ -33,7 +33,10 @@ struct TestSignInBody: Encodable { var appleUserID: String; var displayName: Str
 struct GoogleSignInBody: Encodable { var identityToken: String; var nonce: String; var createAccount: Bool? }
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
 /// `showStarterSongs` is the Starter songs switch kept with the sign-in; nil from a server that does not send it yet.
-struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool? }
+/// `signIns` lists the sign-ins that open this account ("apple", "google", or both once linked, PLS-265); nil from a server that does not send it yet.
+struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool?; var signIns: [String]? }
+/// `POST /me/links/test` (test servers only): links a stand-in sign-in of this kind, as the tests' `-plTestSignIn` does for signing in.
+struct TestLinkBody: Encodable { var provider: String; var id: String }
 struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool?; var showStarterSongs: Bool? }
 struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String? }
 struct ChurchDTO: Codable, Hashable {
@@ -92,9 +95,15 @@ struct AccountSnapshot: Codable, Hashable {
     var inviteCode: String?
     /// Which sign-in this device used (PLS-172), for Settings. nil on a device signed in before Google sign-in, when only Apple's existed.
     var signedInWith: SignInProvider?
+
+    /// Whether this provider's sign-in opens the account: the server's list, else the one this device signed in with.
+    func isLinked(_ provider: SignInProvider) -> Bool {
+        if let list = user.signIns { return list.contains(provider.rawValue) }
+        return (signedInWith ?? .apple) == provider
+    }
 }
 
-/// An Apple sign-in and a Google sign-in are two separate accounts on the server, so Settings names the one in use.
+/// An Apple sign-in and a Google sign-in are separate accounts unless linked in Settings (PLS-265), where both can open the same account.
 enum SignInProvider: String, Codable, Hashable {
     case apple, google
 

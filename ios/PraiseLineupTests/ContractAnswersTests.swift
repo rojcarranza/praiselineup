@@ -55,6 +55,7 @@ final class ContractAnswersTests: XCTestCase {
     private static let readers: [String: (ContractAnswersTests, String) throws -> Void] = [
         "auth-test": { try $0.readOnly(SessionDTO.self, $1) },
         "auth-apple": { try $0.readOnly(SessionDTO.self, $1) },
+        "auth-google": { try $0.readOnly(SessionDTO.self, $1) },
         "me": { try $0.keptFields(UserDTO.self, $1) },
         "me-update": { try $0.keptFields(UserDTO.self, $1) },
         "churches": { try $0.keptFields([ChurchDTO].self, $1) },

@@ -1,0 +1,12 @@
+{
+  "token" : "session-token",
+  "user" : {
+    "ageConfirmed16" : false,
+    "displayName" : "Anna Google",
+    "id" : "00000000-0000-4000-8000-000000000015",
+    "showStarterSongs" : false,
+    "signIns" : [
+      "google"
+    ]
+  }
+}

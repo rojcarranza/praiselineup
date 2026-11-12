@@ -156,7 +156,7 @@ These requirements now describe a group whose kind is church. Bands, Just me and
 
 **A. Accounts, church and teams**
 
-- Sign in with Apple or with Google, asked only when a person starts or joins a group or buys Plus. One sign-in sheet offers Apple first and Google under it; the two are separate accounts, and Settings says which one is in use. Just me needs no account (I). Email one-time codes come with Android, because they need an email-sending service (assumption 11).
+- Sign in with Apple or with Google, asked only when a person starts or joins a group or buys Plus. One sign-in sheet offers Apple first and Google under it; the two are separate accounts until linked in Settings (PLS-265), and Settings says which one(s) is/are in use. Just me needs no account (I). Email one-time codes come with Android, because they need an email-sending service (assumption 11).
 - A leader creates a church, enters its CCLI licence number (optional), and creates one or more teams, for example "Sunday band" and "Youth band" (owner's answer, Q2).
 - Invite by link or code, sent through Messages, email or any app. Roles inside the church: church admin, leader, member.
 - Minimum age 16; the person confirms their age when they start or join any group (owner's answer, Q6; I).
@@ -515,7 +515,7 @@ Each screen lists its purpose, what it shows, its actions, and the states to des
 
 **Settings** (behind the avatar)
 
-22. **Settings** (Changed). Account: for Just me, "Not signed in" with a sign-in (Apple or Google) to join or sync; signed in, Sign out says "Signed in with Apple" or "Signed in with Google"; display name; Plus (Buy, or "Plus bought" with Restore purchase); notifications by kind; "Add my dates to Calendar"; Stage Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand a group to another member, for each group I lead; delete my account; contact and privacy.
+22. **Settings** (Changed). Account: for Just me, "Not signed in" with a sign-in (Apple or Google) to join or sync; signed in, Sign out says "Signed in with Apple" or "Signed in with Google"; display name; Plus (Buy, or "Plus bought" with Restore purchase); Sign-ins section to link the other sign-in so both open the same account and library (PLS-265); notifications by kind; "Add my dates to Calendar"; Stage Focus setup (a guided, step-by-step screen); Appearance (Automatic, Light, Dark) and stage mode appearance; default and smallest text size; hand a group to another member, for each group I lead; delete my account; contact and privacy.
 23. **Owner admin** (Changed; owner only). Announcements, maintenance message, minimum app version, feature switches, blocked groups, usage counts (groups by kind, Just me players, Plus purchases).
 34. **Plus** (New sheet) †. "PraiseLineup Plus": Unlimited songs of your own; Sync and backup on iPhone and iPad; Group songs never count toward the 30. The price, "$14.99 once", with "Yours to keep, no renewals". Buy Plus opens Apple's purchase sheet; Restore purchase; "Churches stay free. Anyone joins any group free." States: buying; bought; restore found nothing; no network.
 
@@ -843,7 +843,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 8. Chord code is written from scratch. The old web app's chord tests may be read as a checklist; no code is copied.
 9. Effort figures rebuild the technical research's 20 to 30 focused weeks for a fresh app and backend.
 10. The design follows the design team's system in `design-system/` (delivered 28 October 2026). The PraiseLineup redesign builds on it (DESIGN-BRIEF.md).
-11. Sign in with Apple is enough for every iPhone and iPad user, who has an Apple Account; Sign in with Google is offered beside it for people who would rather use their Google account. The two are separate accounts for now. Email codes need an email-sending service, so they come with Android.
+11. Sign in with Apple is enough for every iPhone and iPad user, who has an Apple Account; Sign in with Google is offered beside it for people who would rather use their Google account. The two are separate accounts unless linked in Settings (PLS-265). Email codes need an email-sending service, so they come with Android.
 12. The free hosts are Google Cloud Run (server, Netherlands) and Neon (database, Frankfurt). A card on file with Google is acceptable. Another free Swift host would change only the backend plan.
 13. A key change in the library is personal. In a setlist the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
 14. Column choice, fit, text size and notes visibility are personal and remembered per song. Light or dark is chosen per device, so a phone can be light while the stage iPad is dark.
