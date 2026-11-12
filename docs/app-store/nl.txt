@@ -1,0 +1,28 @@
+App Store-pagina, Nederlands (nl)
+
+Naam (maximaal 30 tekens):
+PraiseLineup: Akkoordschema's
+
+Ondertitel (maximaal 30 tekens):
+Setlijsten en worship-akkoorden
+
+Trefwoorden (maximaal 100 tekens, door komma's gescheiden; woorden die al in de naam staan, herhaal je niet):
+setlijst,worship,kerk,band,gitaar,ukelele,tekst,transponeren,lofprijs,muziekteam,liedjes,leadblad
+
+Promotietekst (maximaal 170 tekens):
+Akkoordschema's, setlijsten en de zondagse planning voor je worshipteam, in één rustige app die op het podium ook zonder verbinding werkt.
+
+Beschrijving:
+PraiseLineup bewaart de akkoordschema's, setlijsten en de zondagse planning van een worshipteam op één plek.
+
+Speel vanuit een rustig podiumscherm dat zonder verbinding werkt. Transponeer een lied met één tik, bekijk de grepen van elke akkoord en zet de click of de stemtuner direct bij het schema aan.
+
+Voor teams: log in met Apple of Google om lid te worden van je kerkteam. Leiders plannen de zondagse planning en het rooster, leden geven aan wanneer ze klaar zijn om te spelen, en het team deelt een tijdlijn voor nieuws en mededelingen. Leden kunnen een bericht melden of iemand blokkeren, en leiders kunnen berichten verwijderen.
+
+Voor solo-musici: gebruik PraiseLineup zonder in te loggen. Je liedjes, setlijsten en instellingen blijven op je telefoon en er wordt niets naar ons gestuurd.
+
+PraiseLineup is gratis te downloaden. De liedjes die je toevoegt zijn van jou; de app bevat geen auteursrechtelijk beschermde liedjes.
+
+Supportpagina en privacybeleid: worden ingevuld zodra het privacybeleid op een openbaar adres staat (zie privacy-label.md).
+Contact: het adres in PLContact.contactAddress (ios/PraiseLineup/Screens/ContactPrivacyScreen.swift)
+Categorie: Muziek (secundair: Levensstijl)

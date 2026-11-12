@@ -1,0 +1,29 @@
+App Store listing, English (en-US)
+
+Name (30 characters at most):
+PraiseLineup: Chord Charts
+
+Subtitle (30 characters at most):
+Setlists and worship charts
+
+Keywords (100 characters at most, comma-separated; words already in the name are not repeated):
+setlist,worship,church,band,guitar,ukulele,lyrics,transpose,praise,music team,songs,lead sheet
+
+Promotional text (170 characters at most):
+Chord charts, setlists and the Sunday lineup for your worship team, in one calm app that works offline on stage.
+
+Description:
+PraiseLineup keeps a worship team's chord charts, setlists and Sunday lineup in one place.
+
+Play from a calm stage view that works without a connection. Transpose a song with one tap, see its chord diagrams, and turn on the click or the tuner right on the chart.
+
+For teams: sign in with Apple or Google to join your church team. Leaders plan the Sunday lineup and the rota, members mark what they are ready to play, and the team shares a feed for news and updates. Members can report a post or block someone, and leaders can remove posts.
+
+For solo players: use PraiseLineup without signing in. Your songs, setlists and settings stay on your phone, and nothing is sent to us.
+
+PraiseLineup is free to download. Songs you add are yours; the app ships no copyrighted songs.
+
+Support URL: the public page that hosts the privacy policy (not published yet; see privacy-label.md)
+Privacy policy URL: the public address of docs/PRIVACY-POLICY.md (not published yet; see privacy-label.md)
+Contact: the address in PLContact.contactAddress (ios/PraiseLineup/Screens/ContactPrivacyScreen.swift)
+Category: Music (secondary: Lifestyle)
