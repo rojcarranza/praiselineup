@@ -205,7 +205,7 @@ To make someone an internal tester you first add them as a user of your App Stor
 5. **Make an internal group.** In the TestFlight tab, click **+** next to **Internal Testing**, name the group (for example "Me"), and tick **Enable automatic distribution**, so every new build reaches it without a step from you. Add yourself.
 6. **Make an external group** when you want other people. Click **+** next to **External Testing** and name it, for example "Church musicians". An internal group has to exist first.
 
-Push notifications need no change in the project. The project's push setting says `development`, but Apple's documentation says Xcode sets it from the signing profile, and TestFlight builds use `production`. The app already tells the server it is a production build whenever it is not a debug build (`ios/PraiseLineup/Notifications/PushModel.swift`). Whether the test server can send pushes to TestFlight phones has not been tried.
+Push notifications need no change in the project. The project's push setting says `development`, but Apple's documentation says Xcode sets it from the signing profile, and TestFlight builds use `production`. The app already tells the server it is a production build whenever it is not a debug build (`ios/PraiseLineup/Notifications/PushModel.swift`). Whether the live server can send pushes to TestFlight phones has not been tried.
 
 ### Each update: archive and upload
 
@@ -228,7 +228,7 @@ Every upload needs a build number that has not been used before, and **TestFligh
   4. Wait for TestFlight App Review. The first build gets a full review; later builds of the same version might not. Only one build of a version can be in review at a time, and you can submit up to six builds in 24 hours. Apple emails you when it is approved; Apple does not say how long review takes.
   5. Invite people: click **+** next to **Testers** and enter email addresses, or click **Create Public Link** and share the link. Anyone who has the link can join, so set a tester limit if you want one.
 
-Apple's reviewer has to be able to use the app. Anyone can sign in with Apple and create a church on the test server, so a demo account should not be needed; say so in the notes for the reviewer.
+Apple's reviewer has to be able to use the app. They will use the live server; anyone can sign in with Apple and create a church there, so a demo account should not be needed; say so in the notes for the reviewer.
 
 ### What a tester does
 
