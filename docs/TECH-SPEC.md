@@ -24,7 +24,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 3. **Sunday never breaks.** Stage mode reads only the local store. No network is needed on Sunday.
 4. **No silent destructive operations.** Revisions on every chart save; archive instead of delete; "your version or theirs" on conflicts.
 5. **No GPL in the app.** ChordKit is new Swift code; ChordSheetJS is GPL-2.0-only (source 1).
-6. **One door to the backend.** Features call `ChurchStore`. Only `Packages/Backend` imports the generated API client.
+6. **One door to the backend.** Features call `ChurchStore`. Only the account and sync code call `APIClient`.
 7. **One purchase, no subscriptions.** Plus is a single non-consumable StoreKit 2 product (PRD section 9, section 22). No subscription, trial or paywall code, and a church member never meets a purchase screen unless they open Plus. Round 7 had no StoreKit at all.
 
 ---
@@ -36,7 +36,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Language and UI | Swift 6, SwiftUI, Observation; iOS and iPadOS 27.0 minimum, built with Xcode 27.1; Liquid Glass through `glassEffect` with no older fallback | Native performance and Apple frameworks. Assumption: the team's devices run 27.0 or later |
 | Type | Figtree (text) and Newsreader (large titles), static TTF files with their OFL texts in the app bundle (`ios/PraiseLineup/DesignSystem/Fonts`) | The design system's choice (PRE-9). Figtree is generated from its OFL variable source, because the delivered woff2 held a single weight |
 | Design tokens | `ios/Tools/generate_tokens.py` turns `design-system/delivered/tokens/*.css` into `DesignTokens.generated.swift`; a unit test re-reads the CSS and fails on any difference | One source for colours, sizes and timings |
-| Backend client | `PraiseAPIClient`, generated from the backend's `openapi.yaml` by Apple's Swift OpenAPI Generator, with its URLSession transport (sources 6 and 11) | The app and the server share the same generated types |
+| Backend client | `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`), written by hand over URLSession | The app does not use a generated client; see section 17 |
 | Local store | SQLite through GRDB (Inference) | Explicit SQL for the offline store and the outbox |
 | Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
 | Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
@@ -63,9 +63,8 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 |  Practice, Team, Settings, Admin     |  JSON  |  openapi.yaml: one contract          |
 |                                      |        |  Access checks on every route        |
 |  ChurchStore (interface)             |        |  Apple and Google sign-in, sessions  |
-|   Backend: PraiseAPIClient           |        |  /changes feed, song versions        |
-|     (generated from openapi.yaml)    |        |  Daily cleanup of old invites       |
-|   SyncStore: GRDB + outbox           |        |                                      |
+|   Backend: APIClient                 |        |  /changes feed, song versions        |
+|   SyncStore: GRDB + outbox           |        |  Daily cleanup of old invites       |
 |  ChordKit | PracticeAudio            |        |  Postgres: Neon, Frankfurt           |
 +--------------------------------------+        +--------------------------------------+
      |           |            |              ^               |
@@ -91,13 +90,13 @@ praiselineup/
     Domain/                     # models, roles, rules as pure functions
     ChordKit/                   # parse, transpose, capo, Nashville, arrangement
     PracticeAudio/              # metronome, tuner, own-audio player
-    Backend/                    # ChurchStore over the generated PraiseAPIClient; session token in Keychain
+    Backend/                    # ChurchStore over APIClient; session token in Keychain
     SyncStore/                  # GRDB schema, outbox, change fetch
   Features/                     # Sunday, Library, Practice, Team, Settings, Admin, Onboarding
   docs/                         # PRD.md, TECH-SPEC.md
 ```
 
-Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`, pinned to a backend release tag.
+Rule: views and features call `ChurchStore`. Only the account and sync code call `APIClient`.
 
 ---
 
@@ -114,7 +113,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 | PracticeAudio.Metronome | Lookahead scheduling on the audio clock, accents, count-in, tempo map per lineup, background audio |
 | PracticeAudio.Tuner | Microphone input tap, YIN pitch detection, cents display |
 | PracticeAudio.Player | Owned audio file, key change -12 to +12 semitones, tempo 50% to 150%, A-B loop (source 2) |
-| Backend | `ChurchStore` methods over the generated client; session token handling; maps server errors to messages |
+| Backend | `ChurchStore` methods over APIClient; session token handling; maps server errors to messages |
 | SyncStore | Local tables, outbox, one-call change fetch from `/changes?since=`, conflict prompts |
 | Stage | Full-screen lineup, idle timer off, page turns by swipe and keyboard, long press for a chord diagram, Focus filter |
 | Feed | Posts and announcements, report, block |
@@ -152,7 +151,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Every place that signs in (Welcome, Join, Create a church, Start your band, Restore purchase and the Plus sheet) opens one sign-in sheet (`SignInSheet.swift`): Sign in with Apple first, Sign in with Google under it, each in its company's own look, and a note that the two are separate until linked in Settings. The device remembers which one it used (`AccountSnapshot.signedInWith`), and Settings says it under Sign out. Settings › Sign-ins lets a person link their other sign-in so both open the same account and library; the server responds 409 if a sign-in already opens another account, and the app tells the person so. Delete my account for a Google sign-in says that Google lists the app in the person's Google account until they remove it there.
 - Email one-time codes come with Android (backend spec section 9). Apple and Google are enough for iPhone and iPad.
 - Onboarding: create a church or join with a link or 6-character code; confirm age 16 or older (PRD Q6). From piece 1, How will you play? offers Just me with no sign-in, a band, a church team, or join; only starting or joining a group (or buying Plus) signs in and asks the age (section 22).
-- Sign out and Delete my account each ask what stays: keep songs (own songs, setlist and settings stay; every group's songs, dates and feed leave) or erase (clears the local store and the Keychain, App Store rule 5.1.1(v), source 7). Delete also calls `DELETE /me` to remove the person and revoke their Apple sign-in on the server (source 7). Sign out tells the server to end the session with `DELETE me/session` (the session runs out on its own offline). Just me players with nobody signed in have Start over, which erases the device and shows Welcome again.
+- Sign out and Delete my account each ask what stays: keep songs (own songs, setlist and settings stay; every group's songs, dates and feed leave) or erase (clears the local store and the Keychain, App Store rule 5.1.1(v), source 6). Delete also calls `DELETE /me` to remove the person and revoke their Apple sign-in on the server (source 6). Sign out tells the server to end the session with `DELETE me/session` (the session runs out on its own offline). Just me players with nobody signed in have Start over, which erases the device and shows Welcome again.
 
 ---
 
@@ -165,7 +164,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - **Sounds:** a Sound choice kept on each phone (not synced): the new click (the default), a drum beat (kick, snare, hi-hat) or a soft drum beat (kick, side stick, shaker), with a volume slider beside it. Every sound is made in code (`DrumKit`), so nothing is licensed or shipped as audio. The drum beats play eighth notes in 2/4, 3/4 and 4/4 and count in with drumsticks; they ignore a song's subdivision and feel lines. The drummer's stage panel always plays the click.
 - **Counting 6/8:** the tempo counts the dotted quarter, two big beats a bar each split into three eighth notes; the beat lights stay six, with 1 and 4 drawn larger.
 - **Voices:** one player node plays one buffer at a time (a later hit replaces a ringing one), so each voice has its own pair of nodes, started together at one host time; the offline test compares the rendered mix with the hits added up at their scheduled samples.
-- The background audio mode keeps it running when locked. Worship Drummer plans the same behaviour (source 8).
+- The background audio mode keeps it running when locked. Worship Drummer plans the same behaviour (source 7).
 - **On every song screen** (PRD 6.1 C): one shared metronome service plays while the chart stays on screen. It posts each beat's audio time to the UI, which flashes the beat lights on the display frame nearest that time, so the lights match the sound, not a timer (Inference).
 - **Practice tempo:** a personal tempo per song, stored in the member's song preferences; the lineup's tempo stays the team's.
 - **Auto-scroll:** while the click plays, the chart scrolls at the member's speed for that song (lines per minute), paused by a tap. It does not need to know where each chord falls.
@@ -190,7 +189,7 @@ Rule: views and features call `ChurchStore`. Only `Packages/Backend` imports `Pr
 - Imports from the Files app (MP3, M4A, WAV, AIFF), copied into the app's private storage and never uploaded.
 - Signal path: AVAudioPlayerNode, then AVAudioUnitTimePitch (pitch -1,200 to +1,200 cents; rate 0.5 to 1.5), then the main mixer (source 2).
 - A-B loop by sample frame.
-- Apple Music and Spotify tracks cannot be used (DRM; no audio access, sources 9 and 10).
+- Apple Music and Spotify tracks cannot be used (DRM; no audio access, sources 8 and 9).
 - Listen (Spotify): the song page's Listen sheet opens the song in the Spotify app. A Spotify account the person connects in Settings (PKCE, no client secret; tokens in the Keychain marked this device only; nothing reaches the server) plays a recording the person picked from a title search (up to 10 results, remembered per song on the device) through the Spotify iOS SDK's App Remote, with a strip above the dock and a play control in stage mode. The client id is `SPOTIFY_CLIENT_ID` in Infisical (dev), written to the git-ignored `ios/Config/Spotify.local.xcconfig` by `ios/Tools/write_spotify_config.sh`; a build without it offers Open in Spotify only. Spotify's development mode allows five accounts and Premium; `-plState spotify=demo` shows the strip without Spotify.
 - Listen (Apple Music): anyone who has not connected Spotify gets Apple Music behind the same Listen sheet, strip and stage control, through MusicKit (`AppleMusicPlayback`, `Listen/AppleMusicPlayback.swift`). Apple's permission sheet asks only when the person taps Allow Apple Music (`NSAppleMusicUsageDescription`); without a subscription Apple's own offer shows and Open in Spotify stays. Search is `MusicCatalogSearchRequest` (10 results), the pick is remembered per song on the device, one per service, and the player is `ApplicationMusicPlayer`. No key or secret of ours is involved: the MusicKit service must be ticked on the app's App ID in Apple's developer portal. MusicKit does not play in the simulator; `-plState appleMusic=demo` shows the strip without it.
 
@@ -256,7 +255,7 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 - A word filter before posting.
 - Report and block from each post's menu.
 - The leader's review queue in Members and teams.
-- A contact address in Settings and on the App Store page (rule 1.2, source 7).
+- A contact address in Settings and on the App Store page (rule 1.2, source 6).
 - Posts never expire (task PLS-7, the captain's answer: "No Pray button and no expiry anywhere"); the author or a leader removes one.
 
 ---
@@ -310,10 +309,12 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 
 ## 17. CI and release
 
-- Every pull request goes through the no-mistakes gate on the owner's Mac, which runs the checks and unit tests before it pushes the branch. There is no Xcode Cloud; TestFlight builds are archived and uploaded from the same Mac (PLS-311 plan A).
+- Every pull request goes through the no-mistakes gate on the owner's Mac (`CLAUDE.md`), which runs the checks and unit tests before it pushes the branch. There is no Xcode Cloud; releases are archived in Xcode and uploaded from the same Mac (PLS-311 plan A).
 - The app has a version and a build number that rises with every upload, a `CHANGELOG.md`, What's New text in English and Dutch, and release tags. `docs/RELEASING.md` has the steps; `ios/Tools/release.py` does them.
-- Releases: TestFlight internal (the owner's church), then external TestFlight (interview churches), then the App Store.
+- The app talks to the backend through its own `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`). There is no generated client or pinned package tag; the app and server stay compatible through additive-only server changes and the server's minimum app version (a `426` answer).
+- Releases: TestFlight internal (the owner's church, on the live server), then external TestFlight (interview churches), then the App Store with a phased release.
 - Feature switches ship code dark, then switch on per church.
+- Versions, change log, TestFlight, submission, phased release and rollback are in [RELEASE.md](RELEASE.md) (the runbook) and `docs/RELEASING.md` (versions).
 
 ---
 
@@ -332,7 +333,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 ## 19. Technical risks
 
 1. **Long calendar time at 5 hours a week.** Mitigation: three releases; R1 replaces the web app for the owner's church first.
-2. **App and backend drift apart.** Mitigation: both are generated from one `openapi.yaml`; the app pins a client release tag.
+2. **App and backend drift apart.** Mitigation: additive-only server changes and the server's minimum app version (a `426` answer).
 3. **Audio timing on older iPads.** Mitigation: buffer scheduling on the audio clock; test on the team's oldest iPad.
 4. **Offline edits collide.** Mitigation: song versions, a 409 answer and revisions.
 5. **Slow first request after idle time.** Mitigation: stored data shows at once; sync runs in the background.
@@ -344,7 +345,7 @@ Focused weeks are about 40 hours each (Inference). Backend milestones B1 to B4 a
 - Read `docs/PRD.md` and `docs/TECH-SPEC.md` first. They are the source of truth for scope.
 - The backend lives in `praiselineup-backend`. Never write SQL or server code here. API changes start in its `openapi.yaml`.
 - Never change the Worship Lineup repository or its database.
-- Features call `ChurchStore`. Only `Packages/Backend` imports `PraiseAPIClient`.
+- Features call `ChurchStore`. Only the account and sync code call `APIClient`.
 - Keep the session token in the Keychain only.
 - No GPL dependencies. ChordKit must pass its fixtures before any chord change merges.
 - Stage mode must work with networking off. Run its UI test before every TestFlight.
@@ -379,7 +380,7 @@ The owner approved the plan on 2 November 2026 (PRD round 10, plan PRE-98). Piec
 - **Several groups (piece 4).** Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Domain/ChurchStore.swift:65`). The app (built in task PLS-12) keeps one store: the open group's rows in the store's own fields and each other group's rows parked beside them (`ParkedGroup`, `Domain/ChurchStore+Groups.swift`), swapped when a group is opened. Lineup and Library read all of them; sync works on the open group and refreshes only each parked group's dates. Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
 - **Joining and leaving (piece 4).** Joining another group uses today's invite endpoints. Leaving calls `POST /churches/{id}/leave`, which the server already has (backend `Routes.swift:189-199`); `AccountModel.leaveChurch()` is called by the Leave sheet on a group's Members page. An only leader gets the server's refusal and hands over first. Leaving deletes that group's rows from the device and keeps the person's own songs.
 - **Dates and sets (piece 5, server and app).** A date gets a kind (service, gig or rehearsal), a place, an optional load-in time and an ordered list of sets, each with a name, a length and its songs. Parts move from the fixed six in `Domain/Schedule.swift:16` to a list per group, with those six as a church's default. Stage mode walks the sets in order.
-- **Plus (piece 6, server, app and App Store Connect).** One non-consumable StoreKit 2 product. The app reads `Transaction.currentEntitlements` at launch and listens to `Transaction.updates`; Restore purchase calls `AppStore.sync()` (App Store guideline 3.1.1, source 7). Buying asks the person to sign in first (Apple or Google), so the purchase belongs to an account. The app sends the signed transaction to the server, which checks Apple's signature and records it in the `entitlements` table the backend spec reserves. The server syncs a person's own songs only for Plus. StoreKit tests run against a local StoreKit configuration file; one sandbox purchase on a device waits for the owner's agreement on a card. The owner accepts the Paid Apps agreement and creates the product in App Store Connect.
+- **Plus (piece 6, server, app and App Store Connect).** One non-consumable StoreKit 2 product. The app reads `Transaction.currentEntitlements` at launch and listens to `Transaction.updates`; Restore purchase calls `AppStore.sync()` (App Store guideline 3.1.1, source 6). Buying asks the person to sign in first (Apple or Google), so the purchase belongs to an account. The app sends the signed transaction to the server, which checks Apple's signature and records it in the `entitlements` table the backend spec reserves. The server syncs a person's own songs only for Plus. StoreKit tests run against a local StoreKit configuration file; one sandbox purchase on a device waits for the owner's agreement on a card. The owner accepts the Paid Apps agreement and creates the product in App Store Connect.
   - **Free for now (PLS-320).** `Purchase/Payments.swift` is a build-time switch, off in every shipped build (`Payments.releaseEnabled`). Off: no 30-song limit, no Plus bar, count, sheet or Settings group, no Plus lines on sign out and erase, no App Store check at launch, and every signed-in account syncs its own songs (the server no longer answers 402). A later release that charges sets `releaseEnabled` to true; there is no server switch (App Store guideline 2.5.19). Debug builds turn it on for one run with `-plPayments`, and `PlusTests` and `PlusUITests` run with it on.
   - **As built (PLS-14, 3 November 2026).** Product id `com.rojcarranza.praiselineup.plus`. `Purchase/PlusStorefront.swift` wraps StoreKit 2; `PlusModel` buys, restores, listens for refunds and syncs own songs. Buy Plus signs in first (not signed in: nothing is bought). The receipt goes to `POST /plus/purchase`; the server's table is `plus_purchases`, not `entitlements`. A refund reaches the server when the app next sends its transaction (no App Store Server Notifications yet). A song carries `changedAt`; the newest copy wins. `Plus.storekit` is the local configuration file, attached to the scheme and used by `PlusTests`. `PlusTests` buy with the test session's `buyProduct`: on a new simulator, `Product.purchase()` in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits. A launch argument `-plStore ok|empty|offline` swaps in a fake store for pictures and UI tests. **Own songs (issue #78):** every round sends all of a person's own songs, split into requests of at most 512 KB and 500 songs, half of what the server takes (1 MB, 500 songs), and merges the last answer, which holds every song the server has. A refusal (402, 413 or any other answer that is not a success) shows under Plus bought in Settings as "Your songs did not sync." and why, and the other requests still go; no network says nothing; the next round that goes through clears it.
 - **Unchanged.** Church features, the song chart, stage mode's look, Tools, ChordKit's transposing and the sync rules in section 6.
@@ -395,9 +396,7 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 3. TelemetryDeck: https://telemetrydeck.com/comparison/mixpanel-alternative/
 4. Apple, SetFocusFilterIntent: https://developer.apple.com/documentation/appintents/setfocusfilterintent
 5. Skip open sourced (January 2026): https://www.infoq.com/news/2026/01/swift-skip-open-sourced
-6. Apple, Swift OpenAPI Generator: https://github.com/apple/swift-openapi-generator
-7. Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
-8. Worship Drummer: https://worshipdrummer.app/
-9. Apple forums, Apple Music DRM: https://developer.apple.com/forums/thread/94329
-10. Spotify quota modes: https://developer.spotify.com/documentation/web-api/concepts/quota-modes
-11. Apple, Swift OpenAPI URLSession transport: https://github.com/apple/swift-openapi-urlsession
+6. Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
+7. Worship Drummer: https://worshipdrummer.app/
+8. Apple forums, Apple Music DRM: https://developer.apple.com/forums/thread/94329
+9. Spotify quota modes: https://developer.spotify.com/documentation/web-api/concepts/quota-modes
