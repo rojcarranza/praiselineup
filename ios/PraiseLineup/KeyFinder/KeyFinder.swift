@@ -98,7 +98,7 @@ final class ChromaAnalyzer: @unchecked Sendable {
     private var total = [Double](repeating: 0, count: 12)
     private var analysedSamples = 0
     private let window: [Float]
-    private let setup: FFTSetup
+    private let setup: FFTSetup?
     private let log2n = vDSP_Length(13)
     /// The pitch class and weight each FFT bin adds to, or nil outside the range.
     private let bins: [(pitchClass: Int, weight: Double)?]
@@ -108,7 +108,7 @@ final class ChromaAnalyzer: @unchecked Sendable {
         var w = [Float](repeating: 0, count: Self.frameSize)
         vDSP_hann_window(&w, vDSP_Length(Self.frameSize), Int32(vDSP_HANN_NORM))
         window = w
-        setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
+        setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))
         bins = (0..<(Self.frameSize / 2)).map { k in
             let f = Double(k) * sampleRate / Double(Self.frameSize)
             guard f >= Self.lowest, f <= Self.highest else { return nil }
@@ -120,7 +120,7 @@ final class ChromaAnalyzer: @unchecked Sendable {
         }
     }
 
-    deinit { vDSP_destroy_fftsetup(setup) }
+    deinit { if let setup { vDSP_destroy_fftsetup(setup) } }
 
     /// Seconds of sound heard so far, silence included.
     var seconds: Double { lock.withLock { Double(analysedSamples) / sampleRate } }
@@ -140,6 +140,7 @@ final class ChromaAnalyzer: @unchecked Sendable {
     }
 
     private func analyse(_ frame: [Float]) {
+        guard let setup else { return }
         var rms: Float = 0
         vDSP_rmsqv(frame, 1, &rms, vDSP_Length(frame.count))
         guard rms > Self.silence else { return }
