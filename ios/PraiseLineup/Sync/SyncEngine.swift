@@ -240,7 +240,7 @@ final class SyncEngine {
     /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
     private func sendSong(_ id: String) async throws {
         guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
-        let bundled = SampleChurch.songs.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
+        let bundled = SampleChurch.allStarters.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
         if ChurchState.isServerID(id), let version = store.state.sync?.songVersions[id] {
             do {
                 let dto: SongDTO = try await api.value(.put, "\(churchPath)/songs/\(id)", body: store.state.songBody(song, baseVersion: version))

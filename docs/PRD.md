@@ -620,7 +620,7 @@ Rules the app enforces:
 1. A song in a group's library can never be copied to the starter library or to another group. The only copy the app makes is a person adding their own song to a group they are in (L).
 2. Every song keeps its title, writers, copyright line and CCLI song number. US and EU law restrict knowingly removing copyright information (source 28).
 3. No bulk or automated downloading from SongSelect or PraiseCharts, and no shared logins (source 25).
-4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27).
+4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27). In the EU it also means every writer of the words and the tune died more than 70 years ago (life plus 70): the bundled library applies both tests, so a hymn free in the US but protected in the EU (such as Great Is Thy Faithfulness) stays out. Songs under a Creative Commons licence (CC BY 3.0, C. Michael Pilato) are bundled only with the licence's credit line shown on the chart and the chart shareable as text.
 5. The same rule holds for a traditional folk song: many well-known versions have newer, copyrighted words or arrangements, so each one's words get a check before it joins the starter library (Inference).
 6. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
 

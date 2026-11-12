@@ -68,7 +68,7 @@ extension ChurchState {
     /// The library: the server's starter songs (or the five bundled hymns until it has any), then the church's songs.
     var library: [Song] {
         var base: [Song]
-        if let sync, !sync.starters.isEmpty { base = sync.starters } else { base = SampleChurch.songs.filter { sync?.adopted.contains($0.id) != true } }
+        if let sync, !sync.starters.isEmpty { base = sync.starters } else { base = SampleChurch.allStarters.filter { sync?.adopted.contains($0.id) != true } }
         base = base.map { song in
             var s = song
             if let bpm = teamBpm[song.id] { s.bpm = bpm }
