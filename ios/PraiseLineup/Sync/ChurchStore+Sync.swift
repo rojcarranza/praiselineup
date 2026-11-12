@@ -211,4 +211,27 @@ extension ChurchStore {
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
     func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }
+
+    // MARK: Can't make it
+
+    /// Whether this person told the leader they cannot make the date.
+    func cantMake(_ service: Service) -> Bool { state.cantMake(service.id) }
+    /// For a leader: the members who told them they cannot make the date.
+    func unavailable(_ service: Service) -> [String] { state.unavailableNames(service.id) }
+
+    /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
+    func setCantMake(_ cantMake: Bool, for service: Service) {
+        guard isSynced else { return }
+        let id = state.currentServiceID(service.id)
+        mutate { state in
+            var marks = state.sync?.cantMake ?? []
+            if cantMake { marks.insert(id) } else { marks.remove(id) }
+            state.sync?.cantMake = marks.isEmpty ? nil : marks
+        }
+        enqueue(.cantMake(id))
+    }
+
+    /// The server refused to take the notice (the date is gone, or not published): the mark is not true, so it goes.
+    func dropCantMake(_ id: String) { mutate { $0.sync?.cantMake?.remove(id) } }
+    func applyUnavailable(_ dtos: [UnavailableDTO], for serviceID: String) { mutate { $0.applyUnavailable(dtos, for: serviceID) } }
 }

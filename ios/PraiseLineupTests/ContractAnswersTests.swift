@@ -89,6 +89,7 @@ final class ContractAnswersTests: XCTestCase {
         "sundays": { try $0.keptFields([SundayDTO].self, $1) },
         "sunday-tempo": { try $0.keptFields(LineupSongDTO.self, $1) },
         "sunday-ready": { try $0.keptFields([ReadyDTO].self, $1) },
+        "sunday-unavailable": { try $0.keptFields([UnavailableDTO].self, $1) },
         "note-create": { try $0.keptFields(NoteDTO.self, $1) },
         "note-update": { try $0.keptFields(NoteDTO.self, $1) },
         "notes": { try $0.keptFields([NoteDTO].self, $1) },
