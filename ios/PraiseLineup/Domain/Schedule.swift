@@ -79,6 +79,8 @@ struct Service: Identifiable, Hashable, Codable {
     var monthName: String { Self.month.string(from: date) }
 
     func member(for part: String) -> String? { assignments[part] }
+    /// Who leads the singing on this date: its Leader, or, where no one leads it (a band has no Leader role), its Vocals player.
+    var lead: String? { assignments[ServiceRole.leader.rawValue] ?? assignments[ServiceRole.vocals.rawValue] }
     /// The parts this person plays on this date, in the group's order, then any part the group no longer lists.
     func roles(of name: String, in parts: [String] = ServiceRole.allCases.map(\.rawValue)) -> [String] {
         let listed = parts.filter { assignments[$0] == name }

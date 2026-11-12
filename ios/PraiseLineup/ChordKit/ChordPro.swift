@@ -208,8 +208,56 @@ extension Array where Element == ChartSectionModel {
     }
 }
 
+/// The key one singer leads a song in ("Anna Visser" sings it in G), kept in the chart as `{x_singer_key: Anna Visser: G}`
+/// so it travels with the song like its original key. ChordPro leaves directives that start with `x_` to the app that wrote them,
+/// and other apps skip them.
+struct SingerKey: Hashable {
+    var name: String
+    /// The key in the design's spelling ("B♭"); a minor key keeps its "m".
+    var key: String
+
+    init(name: String, key: String) {
+        self.name = name.trimmingCharacters(in: .whitespaces)
+        self.key = KeyNames.normalized(key)
+    }
+
+    /// Reads a directive's argument, "Anna Visser: Bb": the name, then the key after the last colon. nil without a name or a key.
+    init?(directive argument: String) {
+        guard let colon = argument.lastIndex(of: ":") else { return nil }
+        let name = argument[..<colon].trimmingCharacters(in: .whitespaces)
+        let key = argument[argument.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, let (_, rest) = Note.parse(key), rest.isEmpty || rest == "m" else { return nil }
+        self.init(name: name, key: key)
+    }
+
+    /// The chart line, with the key in ChordPro's ASCII spelling: `{x_singer_key: Anna Visser: Bb}`.
+    var directive: String {
+        let minor = key.hasSuffix("m") ? "m" : ""
+        return "{\(ChordPro.singerKeyDirective): \(name): \(KeyNames.note(key).name(ascii: true))\(minor)}"
+    }
+
+    /// The same singer with the key's tonic in the mode of `songKey`: minor when the song is in a minor key, major otherwise.
+    func inMode(of songKey: String) -> SingerKey {
+        SingerKey(name: name, key: KeyNames.name(pitchClass: KeyNames.note(key).pitchClass) + (songKey.hasSuffix("m") ? "m" : ""))
+    }
+
+    /// Whether this key is the one saved for that person: names match whatever their case and spacing.
+    func isFor(_ person: String) -> Bool {
+        name.lowercased() == person.trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
+    /// The singer's first name, or the whole name where another of `all` has the same first name.
+    func shortName(among all: [SingerKey]) -> String {
+        func first(_ name: String) -> String { String(name.split(separator: " ").first ?? Substring(name)) }
+        let mine = first(name)
+        return all.filter { first($0.name).lowercased() == mine.lowercased() }.count > 1 ? name : mine
+    }
+}
+
 struct ChordProSong: Hashable {
     var meta: [String: String] = [:]
+    /// The key each singer leads the song in, in the order the chart lists them; one per name.
+    var singerKeys: [SingerKey] = []
     var sections: [ChartSectionModel] = []
 
     var title: String? { meta["title"] }
@@ -226,6 +274,8 @@ enum ChordPro {
         "title": "title", "t": "title", "subtitle": "subtitle", "st": "subtitle", "artist": "artist", "composer": "composer",
         "lyricist": "lyricist", "copyright": "copyright", "ccli": "ccli", "key": "key", "original_key": "original_key", "tempo": "tempo", "time": "time",
     ]
+    /// A singer's key (`SingerKey`); one line for each singer.
+    static let singerKeyDirective = "x_singer_key"
     private static let sectionShortNames: [String: String] = ["sov": "verse", "soc": "chorus", "sob": "bridge", "sot": "tab", "sog": "grid"]
     private static let sectionEnds: Set<String> = ["eov", "eoc", "eob", "eot", "eog"]
 
@@ -284,6 +334,11 @@ enum ChordPro {
                 let name = split[0].trimmingCharacters(in: .whitespaces).lowercased()
                 let arg = split.count > 1 ? split[1].trimmingCharacters(in: .whitespaces) : nil
                 if let key = metaDirectives[name] { if let arg { song.meta[key] = arg }; continue }
+                if name == singerKeyDirective {
+                    // A later line for the same person replaces the earlier one, so each singer has one key.
+                    if let sung = arg.flatMap(SingerKey.init(directive:)) { song.singerKeys.removeAll { $0.isFor(sung.name) }; song.singerKeys.append(sung) }
+                    continue
+                }
                 if name == "comment" || name == "c" || name == "ci" || name == "cb" || name == "comment_italic" || name == "comment_box" {
                     if let arg { attachNote(arg) }; continue
                 }
@@ -323,6 +378,7 @@ enum ChordPro {
         for key in ["title", "subtitle", "artist", "composer", "lyricist", "copyright", "ccli", "key", "original_key", "tempo", "time"] {
             if let v = song.meta[key] { out.append("{\(key): \(v)}") }
         }
+        out += song.singerKeys.map(\.directive)
         if !out.isEmpty { out.append("") }
         for section in song.sections {
             if let again = section.repeatOf { out.append("{chorus: \(again)}"); out.append(""); continue }

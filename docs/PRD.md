@@ -246,6 +246,7 @@ Song chart, practice song and stage mode share one toolbar.
 **D. Setlists and schedule**
 
 - Build a setlist from the library: order, per-song key, tempo and time signature, arrangement (sections with repeats), notes, and the leader's script note.
+- **Singers' keys** (PLS-328). A song keeps the key each singer leads it in, such as "Anna: G, Ruth: B♭". A leader sets them in the song editor, picking from the group's people, and they travel in the chart like the Original key, so every device of the group has them, offline too. In the setlist editor, a song's row names the key of the person who leads the date (its Leader, or the Vocals player where no one is Leader, as in a band) while the setlist has the song in another key, and the song's sheet offers every saved singer's key, the leader's first and marked Leads, one tap from that date's key. Nothing changes until the leader taps, and the song in the library keeps its own key. Just me has no singers' keys.
 - Reference links that open in Spotify, Apple Music or YouTube.
 - Publishing sends a push notification to the scheduled members.
 - Serving rota: who plays which role on which date.

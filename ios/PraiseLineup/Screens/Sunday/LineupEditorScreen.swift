@@ -63,7 +63,7 @@ struct LineupEditorScreen: View {
         .plSheet(item: $editing, detent: .large, takesTyping: true) { opened in
             let id = store.currentSongID(opened.songID)
             if let song = store.song(id) {
-                LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, onClose: { editing = nil }) { saved in
+                LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead, onClose: { editing = nil }) { saved in
                     editing = nil
                     change { l in if let i = l.entries.firstIndex(where: { $0.songID == saved.songID }) { l.entries[i] = saved } }
                 }
@@ -189,6 +189,9 @@ struct LineupEditorScreen: View {
         let played = store.lineupSong(entry) ?? song
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
+        // The key the date's leader sings this song in, while the setlist has it in another (PLS-328): the sheet offers it in one tap.
+        let offer = song.singerKey(for: service.lead).flatMap { $0.key == played.key ? nil : $0 }
+        let offerName = offer?.shortName(among: song.singerKeys) ?? ""
         // At the accessibility text sizes the buttons go under the song, which then has the row's width and shows its title and note whole (PREB-49).
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
@@ -203,6 +206,7 @@ struct LineupEditorScreen: View {
                             PLBadge(text: played.time, compact: true)
                             PLBadge(text: "\(played.bpm) BPM", tone: bpmChanged ? .accent : .neutral, compact: true)
                             if let arrangement = Self.arrangement(song) { PLBadge(text: arrangement, compact: true) }
+                            if let offer { PLBadge(text: "\(offerName): \(offer.key)", icon: "mic-vocal", compact: true) }
                         }
                         if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
                             Text("Note: \(note)").plText(.footnote, color: PLColor.textSecondary).lineLimit(large ? nil : 2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -213,7 +217,8 @@ struct LineupEditorScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PLPressStyle(dims: false))
-            .accessibilityLabel("\(i + 1), \(song.title), key \(played.key), \(played.time), \(played.bpm) BPM")
+            .accessibilityLabel(Text("\(i + 1), \(song.title), key \(played.key), \(played.time), \(played.bpm) BPM")
+                                + (offer.map { Text(", \(offerName) sings it in \($0.key)") } ?? Text(verbatim: "")))
             .accessibilityHint("Set the key, tempo, time and note for this Sunday")
             .accessibilityIdentifier("lineup-\(song.id)")
             .accessibilityAction(named: "Move up") { move(entry, to: .up) }
@@ -340,6 +345,8 @@ private struct AddToLineupSheet: View {
 private struct LineupSongSheet: View {
     let entry: LineupEntry
     let song: Song
+    /// Who leads the singing on the date: their saved key for the song comes first and is marked (PLS-328).
+    var lead: String?
     var onClose: () -> Void
     var onSave: (LineupEntry) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -365,9 +372,10 @@ private struct LineupSongSheet: View {
     /// stepper broke the tempo and BPM across lines, and on an iPhone SE showed "..." for the tempo (PREB-58).
     private var songsOwnCanMove: Bool { isPhone && typeSize > .large }
 
-    init(entry: LineupEntry, song: Song, onClose: @escaping () -> Void, onSave: @escaping (LineupEntry) -> Void) {
+    init(entry: LineupEntry, song: Song, lead: String?, onClose: @escaping () -> Void, onSave: @escaping (LineupEntry) -> Void) {
         self.entry = entry
         self.song = song
+        self.lead = lead
         self.onClose = onClose
         self.onSave = onSave
         _key = State(initialValue: entry.key.map(KeyNames.normalized) ?? song.key)
@@ -388,6 +396,7 @@ private struct LineupSongSheet: View {
                     Text("Key this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     PLKeyPicker(value: $key, original: song.key, recording: song.originalKey)
                 }
+                singerKeys
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     Text("Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     let tempoRow = songsOwnCanMove ? AnyLayout(PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3)) : AnyLayout(HStackLayout())
@@ -437,6 +446,43 @@ private struct LineupSongSheet: View {
             }
         }
         .onKeyboardTop { keysUp = $0 != nil }
+    }
+
+    /// The song's saved singers' keys, each one tap from this Sunday's key; the one who leads the date first, marked Leads.
+    @ViewBuilder private var singerKeys: some View {
+        let saved = song.singerKeys
+        if !saved.isEmpty {
+            let leading = saved.filter { lead.map($0.isFor) ?? false }
+            VStack(alignment: .leading, spacing: PLSpace.s3) {
+                Text("Singers' keys").plText(.footnote, color: PLColor.textSecondary)
+                PLFlowLayout(alignment: .center, spacing: PLSpace.s3) {
+                    ForEach(leading + saved.filter { !leading.contains($0) }, id: \.name) { sung in
+                        singerChoice(sung, name: sung.shortName(among: saved), leads: leading.contains(sung))
+                    }
+                }
+            }
+        }
+    }
+
+    private func singerChoice(_ sung: SingerKey, name: String, leads: Bool) -> some View {
+        let on = key == sung.key
+        let ink = on ? PLColor.textOnAccent : leads ? PLColor.accentSoftText : PLColor.textPrimary
+        return Button { key = sung.key } label: {
+            HStack(spacing: 6) {
+                PLIcon(name: "mic-vocal", size: 14, color: ink)
+                Text(verbatim: "\(name): \(sung.key)").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(ink)
+                if leads {
+                    Text("Leads").font(PLFont.sans(600, 11, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).foregroundStyle(ink)
+                }
+            }
+            .padding(.horizontal, 14).frame(minHeight: PLLayout.hitMin)
+            .background(on ? PLColor.accent : leads ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PLPressStyle(scale: PLLayout.pressScale, dims: false))
+        .accessibilityLabel(leads ? Text("\(name), \(sung.key), leads this date") : Text(verbatim: "\(name), \(sung.key)"))
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("singer-key-\(sung.name)")
     }
 
     private func saveButton(size: PLButtonSize = .md, full: Bool = false) -> some View {

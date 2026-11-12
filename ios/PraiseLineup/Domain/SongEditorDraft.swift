@@ -12,11 +12,16 @@ struct SongEditorDraft: Equatable {
     var key = "G"
     /// The key of the recording, "" when nobody has set it.
     var originalKey = ""
+    /// The key each singer leads the song in, in the order they were added.
+    var singerKeys: [SingerKey] = []
     var bpm = 80
     var time = "4/4"
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?)?
+    /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
+    /// is read once: a singer removed afterwards stays removed when the text changes again.
+    private var absorbedSingerKeys: Set<String> = []
 
     static let timeOptions = ["3/4", "4/4", "6/8"]
     var timeOptions: [String] { Self.timeOptions.contains(time) ? Self.timeOptions : [time] + Self.timeOptions }
@@ -33,6 +38,7 @@ struct SongEditorDraft: Equatable {
         ccli = meta["ccli"] ?? Self.ccliNumber(in: song.credits) ?? ""
         key = song.key
         originalKey = song.originalKey ?? ""
+        singerKeys = song.singerKeys
         bpm = song.bpm
         time = song.time
         loaded = (writers, copyright, ccli, key, meta["key"])
@@ -40,7 +46,7 @@ struct SongEditorDraft: Equatable {
 
     static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
         a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
-            && a.key == b.key && a.originalKey == b.originalKey && a.bpm == b.bpm && a.time == b.time
+            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.bpm == b.bpm && a.time == b.time
     }
 
     // MARK: The chart
@@ -57,13 +63,13 @@ struct SongEditorDraft: Equatable {
     var requiresCopyright: Bool { loaded.map { !Self.isBlank($0.copyright) } ?? true }
     private static func isBlank(_ value: String) -> Bool { value.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    /// Lines of ChordPro that are meta directives (title, key, tempo and the like).
+    /// Lines of ChordPro that are meta directives (title, key, tempo and the like), singers' keys among them: the editor shows them as fields.
     static func isMetaDirective(_ raw: String) -> Bool {
         let line = raw.trimmingCharacters(in: .whitespaces)
         guard line.hasPrefix("{"), line.hasSuffix("}") else { return false }
         let name = line.dropFirst().dropLast().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)[0]
             .trimmingCharacters(in: .whitespaces).lowercased()
-        return ChordPro.metaDirectives[name] != nil
+        return ChordPro.metaDirectives[name] != nil || name == ChordPro.singerKeyDirective
     }
 
     /// The chart without its meta directives and the blank lines above it.
@@ -85,19 +91,48 @@ struct SongEditorDraft: Equatable {
 
     /// Pasted ChordPro: its directives go to the fields and the chart joins the text.
     mutating func paste(_ pasted: String) {
-        absorb(ChordPro.parse(pasted).meta, fillOnly: false)
+        let read = ChordPro.parse(pasted)
+        absorb(read.meta, fillOnly: false)
+        absorb(read.singerKeys, fillOnly: false)
         let body = Self.body(of: pasted)
         text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
     }
 
     /// Paste chords and lyrics: the chart is the converted text; a title directive in it fills the title once, when the title is empty.
     mutating func paste(replacing chordPro: String) {
-        absorb(ChordPro.parse(chordPro).meta, fillOnly: true)
+        let read = ChordPro.parse(chordPro)
+        absorb(read.meta, fillOnly: true)
+        absorb(read.singerKeys, fillOnly: true)
         text = Self.body(of: chordPro)
     }
 
     /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
-    mutating func textChanged() { absorb(chart.meta, fillOnly: true) }
+    mutating func textChanged() {
+        let read = chart
+        absorb(read.meta, fillOnly: true)
+        absorb(read.singerKeys, fillOnly: true)
+    }
+
+    /// Singers' keys read from ChordPro, each directive once: a pasted line sets that singer's key; a typed one adds a singer who has none yet.
+    private mutating func absorb(_ sung: [SingerKey], fillOnly: Bool) {
+        for singer in sung where absorbedSingerKeys.insert(singer.directive.lowercased()).inserted {
+            if !fillOnly || !singerKeys.contains(where: { $0.isFor(singer.name) }) { setSingerKey(singer.name, to: singer.key) }
+        }
+    }
+
+    // MARK: Singers' keys
+
+    /// Saves the key a person leads the song in, in place of any key they had; a new singer goes at the end.
+    mutating func setSingerKey(_ name: String, to key: String) {
+        let sung = SingerKey(name: name, key: key)
+        guard !sung.name.isEmpty else { return }
+        if let i = singerKeys.firstIndex(where: { $0.isFor(sung.name) }) { singerKeys[i] = sung } else { singerKeys.append(sung) }
+    }
+
+    mutating func removeSingerKey(_ name: String) { singerKeys.removeAll { $0.isFor(name) } }
+
+    /// The keys a singer's key can be: the 12 major keys, or the 12 minor ones for a song in a minor key.
+    var singerKeyOptions: [String] { key.hasSuffix("m") ? KeyNames.all.map { $0 + "m" } : KeyNames.all }
 
     private mutating func absorb(_ meta: [String: String], fillOnly: Bool) {
         func take(_ field: inout String, _ value: String?) { if let value, !fillOnly || field.trimmingCharacters(in: .whitespaces).isEmpty { field = value } }
@@ -141,6 +176,7 @@ struct SongEditorDraft: Equatable {
         if !ccli.isEmpty { head.append("{ccli: \(ccli)}") }
         head.append("{key: \(writtenKey)}")
         if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.note(originalKey).name(ascii: true))}") }
+        head += singerKeys.map { $0.inMode(of: key).directive }
         head += ["{tempo: \(bpm)}", "{time: \(time)}", ""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: text).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]

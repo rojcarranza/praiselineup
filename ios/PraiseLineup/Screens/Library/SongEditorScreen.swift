@@ -214,6 +214,7 @@ struct SongEditorScreen: View {
                 .frame(maxWidth: .infinity)
             }
             originalKeyRow
+            singerKeysRow
             VStack(alignment: .leading, spacing: 6) {
                 Text("Tempo").plText(.footnote, color: PLColor.textSecondary)
                 PLStepper(value: $draft.bpm, unit: "BPM", range: 30...300).accessibilityIdentifier("editor-tempo")
@@ -257,6 +258,62 @@ struct SongEditorScreen: View {
                 .disabled(draft.song(existing: existing, id: "key-detection").chart.chords.isEmpty)
                 .accessibilityIdentifier("editor-original-key-detect")
         }
+    }
+
+    /// The key each singer leads the song in (PLS-328), offered in the setlist editor on a date that person leads. Singers are the
+    /// group's people, members and those without the app, so Just me has none.
+    @ViewBuilder private var singerKeysRow: some View {
+        if !store.isJustMe {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Singers' keys").plText(.footnote, color: PLColor.textSecondary)
+                ForEach(draft.singerKeys, id: \.name) { sung in
+                    PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
+                        Text(verbatim: sung.name).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: PLSpace.s3) {
+                            Menu {
+                                ForEach(draft.singerKeyOptions, id: \.self) { k in Button(k) { draft.setSingerKey(sung.name, to: k) } }
+                            } label: {
+                                fieldLabel(sung.key).frame(width: 96)
+                            }
+                            .accessibilityLabel("Key for \(sung.name), \(sung.key)")
+                            .accessibilityIdentifier("editor-singer-key-\(sung.name)")
+                            PLIconButton(icon: "x", size: 36, label: "Remove the key for \(sung.name)") { draft.removeSingerKey(sung.name) }
+                        }
+                    }
+                }
+                let unsaved = store.assignablePeople.filter { person in !draft.singerKeys.contains { $0.isFor(person) } }
+                if !unsaved.isEmpty {
+                    Menu {
+                        ForEach(unsaved, id: \.self) { person in
+                            Menu(person) {
+                                ForEach(draft.singerKeyOptions, id: \.self) { k in Button(k) { draft.setSingerKey(person, to: k) } }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            PLIcon(name: "plus", size: 16, color: PLColor.accentSoftText)
+                            Text("Add a singer's key").font(PLFont.sans(600, 15, relativeTo: .body)).tracking(-0.17).foregroundStyle(PLColor.accentSoftText)
+                        }
+                        .padding(.horizontal, 14).frame(minHeight: 32).background(PLColor.accentSoft, in: Capsule())
+                        .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
+                    }
+                    .accessibilityIdentifier("editor-add-singer-key")
+                }
+                Text("The key each singer leads this song in. The setlist editor offers it on a date they lead.").plText(.footnote, color: PLColor.textSecondary)
+            }
+        }
+    }
+
+    /// A menu's face: the value, then the up-and-down mark, on a field's card.
+    private func fieldLabel(_ value: String) -> some View {
+        HStack(spacing: 6) {
+            Text(verbatim: value).plText(.subhead)
+            Spacer(minLength: 0)
+            PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
+        }
+        .padding(.horizontal, 12).frame(minHeight: PLLayout.hitMin)
+        .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
     }
 
     private var lookUpURL: URL? { draft.title.isEmpty ? nil : Song.originalKeySearch(title: draft.title, writers: draft.writers) }
