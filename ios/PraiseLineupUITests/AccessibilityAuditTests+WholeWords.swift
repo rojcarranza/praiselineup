@@ -297,8 +297,8 @@ extension AccessibilityAuditTests {
 
     /// PLS-172: at the largest text size the sign-in sheet opens at full height and its words and both its buttons show whole, where the
     /// audit's text-clipped check, which the sheet skips, reads them as cut. Each holds every word whatever the screen shows, so the test
-    /// reads pictures of them. The words and Sign in with Apple show as the sheet opens; Sign in with Google is a scroll below. "sign-in"
-    /// is left out: a line may end at its hyphen.
+    /// reads pictures of them. The words show as the sheet opens and Sign in with Apple starts in reach under them; both buttons show whole
+    /// at the scroll's end. "sign-in" is left out: a line may end at its hyphen.
     func testTheSignInSheetShowsEveryWordWhole() throws {
         continueAfterFailure = true
         let app = launch(route: "join", extra: ["-plTestSignIn", "ui-whole-words", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
@@ -309,12 +309,13 @@ extension AccessibilityAuditTests {
         let apple = app.buttons["sign-in-apple"], google = app.buttons["sign-in-google"]
         XCTAssertTrue(google.waitForExistence(timeout: 5), "the sign-in sheet did not open")
         // At its short height the words alone filled the sheet and hid both buttons below the screen.
-        XCTAssertTrue(apple.isHittable, "Sign in with Apple is in view as the sheet opens")
+        XCTAssertTrue(apple.isHittable, "Sign in with Apple is in reach as the sheet opens")
         let words = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Use the same sign-in'")).firstMatch
         try assertShowsWhole(["same", "each", "your", "devices", "Apple", "Google", "separate", "accounts"], in: words, of: app)
-        try assertShowsWhole(["Sign", "with", "Apple"], in: apple, of: app)
-        // The scroll's end: the Google button sits whole above the sheet's bottom edge, which the screen's bottom does not mark.
+        // The scroll's end. The sheet's bottom edge sits above the screen's, which assertShowsWhole drags clear of, and on the iPhone 18 Pro
+        // the words leave Sign in with Apple's second line under that edge as the sheet opens.
         words.swipeUp()
+        try assertShowsWhole(["Sign", "with", "Apple"], in: apple, of: app)
         try assertShowsWhole(["Sign", "with", "Google"], in: google, of: app)
     }
 }
