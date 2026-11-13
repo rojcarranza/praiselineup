@@ -401,7 +401,7 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 - Follow-the-leader page turns during the service.
 - New releases from artists in the church's library (Apple Music API).
 - "Request a song" button, to learn which songs to license first.
-- Now and next on the Lock Screen (Live Activity).
+- Now and next on the Lock Screen (Live Activity): built. Stage mode starts it, each song change updates it, and leaving stage mode ends it. It shows the song and its key, the next song, and the place in the setlist, on the Lock Screen and in the Dynamic Island, and a tap opens stage mode.
 
 ### 6.4 Later
 
