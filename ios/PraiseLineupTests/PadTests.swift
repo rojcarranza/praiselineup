@@ -1,3 +1,4 @@
+import Accelerate
 import AVFoundation
 import Foundation
 import Testing
@@ -27,7 +28,8 @@ struct PadTests {
         // No third: the same pad sits under a song in the major key and one in the minor key on that root.
         for third in [3, 4] {
             let share = energy[(root + third) % 12] / energy[root]
-            #expect(share < 0.02, "a pad for \(key) holds a third (\(third) semitones) at \(share) of its root")
+            // No third, even a harmonic's: 40 dB under the root at most.
+            #expect(share < 0.0001, "a pad for \(key) holds a third (\(third) semitones) at \(share) of its root")
         }
         // Soft: far from full scale, so it sits under the band and never clips.
         let peak = max(loop.left.map(abs).max() ?? 0, loop.right.map(abs).max() ?? 0)
@@ -123,21 +125,29 @@ struct PadTests {
         return stride(from: 0, to: samples.count - window + 1, by: window).map { rms(Array(samples[$0..<($0 + window)])) }.min() ?? 0
     }
 
-    /// The energy at each pitch class (C is 0), from the semitones from C1 to B7 under a Hann window.
+    /// The energy at each pitch class (C is 0): the spectrum of the samples under a Hann window, each frequency from C1 to B7 counted
+    /// with the semitone nearest it, so a partial tuned a little off the equal-tempered pitch, as a harmonic is, still counts.
     static func pitchClassEnergy(_ samples: [Float]) -> [Double] {
-        let n = samples.count
-        let windowed = samples.enumerated().map { Double($1) * (0.5 - 0.5 * cos(2 * .pi * Double($0) / Double(n - 1))) }
-        var energy = [Double](repeating: 0, count: 12)
-        for midi in 24..<108 {
-            let hz = 440 * pow(2, Double(midi - 69) / 12)
-            let coefficient = 2 * cos(2 * .pi * hz / sampleRate)
-            var s1 = 0.0, s2 = 0.0
-            for x in windowed {
-                let s0 = x + coefficient * s1 - s2
-                s2 = s1
-                s1 = s0
+        let log2n = vDSP_Length(ceil(log2(Double(samples.count))))
+        let n = 1 << Int(log2n)
+        var frame = [Float](repeating: 0, count: n)
+        let window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: samples.count, isHalfWindow: false)
+        vDSP.multiply(samples, window, result: &frame[0..<samples.count])
+        var re = [Float](repeating: 0, count: n / 2), im = re
+        let setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
+        defer { vDSP_destroy_fftsetup(setup) }
+        re.withUnsafeMutableBufferPointer { rp in
+            im.withUnsafeMutableBufferPointer { ip in
+                var split = DSPSplitComplex(realp: rp.baseAddress!, imagp: ip.baseAddress!)
+                frame.withUnsafeBytes { vDSP_ctoz($0.bindMemory(to: DSPComplex.self).baseAddress!, 2, &split, 1, vDSP_Length(n / 2)) }
+                vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
             }
-            energy[midi % 12] += s1 * s1 + s2 * s2 - coefficient * s1 * s2
+        }
+        var energy = [Double](repeating: 0, count: 12)
+        for bin in 1..<n / 2 {
+            let midi = Int((69 + 12 * log2(Double(bin) * sampleRate / Double(n) / 440)).rounded())
+            guard (24..<108).contains(midi) else { continue }
+            energy[midi % 12] += Double(re[bin] * re[bin] + im[bin] * im[bin])
         }
         return energy
     }

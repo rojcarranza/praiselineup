@@ -63,7 +63,8 @@ enum PadSound {
                 let turnsPerLoop = centre + Double(2 * channel - 1) * Double(v.spread)
                 voice.withUnsafeMutableBufferPointer { out in
                     vDSP_vclr(out.baseAddress!, 1, n)
-                    for h in 1...v.harmonics {
+                    // The fifth harmonic is two octaves and a major third over its note: it is left out, so the pad holds no third.
+                    for h in 1...v.harmonics where h % 5 != 0 {
                         sine(turnsPerLoop: turnsPerLoop * Double(h), phase: 0, turns: &turns, into: &wave)
                         var amplitude = v.level / Float(pow(Double(h), v.rolloff))
                         wave.withUnsafeBufferPointer { vDSP_vsma($0.baseAddress!, 1, &amplitude, out.baseAddress!, 1, out.baseAddress!, 1, n) }

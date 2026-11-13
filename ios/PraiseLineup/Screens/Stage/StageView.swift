@@ -98,8 +98,12 @@ struct StageView: View {
             .allowsHitTesting(false)
         }
         .onDisappear { if metronome.isPlaying { metronome.stop() }; pad.stop() }
-        .onChange(of: session.index) { _, _ in restartClickIfPlaying(); playback.pause(); appleMusic.pause() }
-        // A pad that is on fades across to each song's key; one in the same key plays on as it was.
+        // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
+        // song, so a pad a call stopped comes back on the next song even in the same key; a key change on the same song follows too.
+        .onChange(of: session.index) { _, _ in
+            restartClickIfPlaying(); playback.pause(); appleMusic.pause()
+            if let song { pad.follow(key: shownKey(song)) }
+        }
         .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
     }
 
