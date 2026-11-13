@@ -120,12 +120,6 @@ final class AccessibilityAuditTests: UITestCase {
         // accessibility XL), or where it sat before the scroll, below the screen (the lineup editor's last hint). On the iPhone,
         // a contrast reading with no element or one below the screen is taken as one under the bar (captain, PRE-27).
         let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
-        // On the iPad This Sunday and the Schedule open with the song's chart beside them, its title and byline on one line. The
-        // text-clipped check reads that line as cut, as it does on the song page, which skips the check for it, although the header
-        // moves the title and byline onto lines of their own when they do not fit (testSongTitleStaysWholeAboveAWrappedBadgeAtTheLargestTextSize).
-        // Above the paged chart the check names no element for them, so on those two pages a text-clipped finding with no element
-        // is taken as that line; the check stays on for everything else there, and at accessibility sizes the title has its own lines.
-        let titleBeside = UIDevice.current.userInterfaceIdiom == .pad && ["sunday", "schedule"].contains(route)
         let screenBottom = app.frame.maxY
         var findings: [String] = []
         let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
@@ -137,7 +131,6 @@ final class AccessibilityAuditTests: UITestCase {
             if issue.auditType == .contrast, issue.element?.isEnabled == false { return true }
             if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
             if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
-            if issue.auditType == .textClipped, titleBeside, issue.element == nil { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
             findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
             print("AUDIT-ISSUE \(route): \(findings.last!)")
