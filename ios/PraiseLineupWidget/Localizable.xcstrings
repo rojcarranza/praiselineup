@@ -70,6 +70,46 @@
           }
         }
       }
+    },
+    "Now": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straks"
+          }
+        }
+      }
+    },
+    "Last song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste lied"
+          }
+        }
+      }
+    },
+    "Song %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lied %1$lld van %2$lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
