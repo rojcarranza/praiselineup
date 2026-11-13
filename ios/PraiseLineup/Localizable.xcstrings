@@ -863,6 +863,28 @@
         }
       }
     },
+    "Add a note to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie bij %@ toevoegen"
+          }
+        }
+      }
+    },
+    "Add a note to this line": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie bij deze regel toevoegen"
+          }
+        }
+      }
+    },
     "Add a person": {
       "extractionState": "manual",
       "localizations": {
@@ -2275,6 +2297,17 @@
         }
       }
     },
+    "Everyone playing this date sees it, with your name": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen die op deze datum speelt ziet het, met je naam"
+          }
+        }
+      }
+    },
     "Everything you change is saved on this device first, so the app works with no signal.": {
       "extractionState": "manual",
       "localizations": {
@@ -3114,6 +3147,17 @@
         }
       }
     },
+    "Make it %lld characters or fewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak het %lld tekens of korter"
+          }
+        }
+      }
+    },
     "Mark ready": {
       "localizations": {
         "nl": {
@@ -3617,6 +3661,17 @@
         }
       }
     },
+    "Note on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie bij %@"
+          }
+        }
+      }
+    },
     "Note: %@": {
       "localizations": {
         "nl": {
@@ -3766,6 +3821,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aan"
+          }
+        }
+      }
+    },
+    "Only you see it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jij ziet het."
           }
         }
       }
@@ -5218,6 +5284,17 @@
         }
       }
     },
+    "Share with the %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delen met de %@"
+          }
+        }
+      }
+    },
     "Share with your team": {
       "localizations": {
         "nl": {
@@ -5493,6 +5570,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kleinste tekstgrootte"
+          }
+        }
+      }
+    },
+    "Softly here": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier zacht"
           }
         }
       }
@@ -6212,6 +6300,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dit blijven de kopieën ervan."
+          }
+        }
+      }
+    },
+    "this line": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deze regel"
+          }
+        }
+      }
+    },
+    "this section": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dit onderdeel"
           }
         }
       }

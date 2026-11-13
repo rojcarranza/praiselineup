@@ -5,6 +5,8 @@ enum SongSheet: Identifiable, Hashable {
     case key, capo, display, listen, sound, chord(String)
     /// Edit chart (PLS-112): a chord's menu, a word's menu, the chord picker, the word editor and the saved versions.
     case chordMenu(ChartChordTarget), pickChord(ChartChordPick), editWord(ChartWordTarget), versions
+    /// A typed note on a line or a section's heading: its section and line (`LineNote.heading`).
+    case note(section: Int, line: Int)
     var id: String {
         switch self {
         case .key: "key"; case .capo: "capo"; case .display: "display"; case .listen: "listen"; case .sound: "sound"; case .chord(let c): "chord-\(c)"
@@ -12,10 +14,11 @@ enum SongSheet: Identifiable, Hashable {
         case .pickChord(let p): "pick-\(p.id)"
         case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
         case .versions: "versions"
+        case .note(let section, let line): "note-\(section)-\(line)"
         }
     }
     /// The sheets with a text field leave room for the keyboard.
-    var takesTyping: Bool { if case .pickChord = self { true } else if case .editWord = self { true } else { false } }
+    var takesTyping: Bool { if case .pickChord = self { true } else if case .editWord = self { true } else if case .note = self { true } else { false } }
 }
 
 /// The song chart (PRD 7.3): title, badges, the fitted chart, Mark ready (opened from This Sunday only), and the five-button dock with its sheets.
@@ -95,7 +98,7 @@ struct SongScreen: View {
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
-        var marks: [ChordMark], added: [AddedChord], editing: Bool
+        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote]
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -105,7 +108,8 @@ struct SongScreen: View {
         FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
-                  added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil)
+                  added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
+                  notes: edit == nil ? store.shownLineNotes(song.id) : [])
     }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
@@ -417,7 +421,8 @@ struct SongScreen: View {
     /// chord standing as a ghost, and every repeat written out so each chord is in reach.
     private func sections(_ song: Song) -> [ChartSectionModel] {
         if let edit { return AddedChords.apply(edit.added, to: ChordMarks.apply(edit.marks, to: edit.sections, editing: true)).anchoredToChart(collapsing: false) }
-        return AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart
+        // The typed notes go on after repeats are folded, so a note on one verse does not unfold the repeats of it.
+        return store.withLineNotes(AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart, for: song)
     }
 
     private func chart(_ song: Song, _ prefs: SongPrefs, columns: [[ChartSectionModel]], credits: Bool) -> some View {
@@ -427,7 +432,8 @@ struct SongScreen: View {
         return PLChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
                             footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
-                            onChordTap: edit == nil ? { sheet = .chord($0) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing)
+                            onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
+                            onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
@@ -641,6 +647,24 @@ struct SongScreen: View {
 
     // MARK: Sheets
 
+    /// The typed note at a place: the person's own, and what the leader shared there. A leader opening the song from a date can share it.
+    private func lineNoteSheet(_ song: Song, section: Int, line: Int, close: @escaping () -> Void) -> some View {
+        let sections = song.chart.sections
+        let place = line == LineNote.heading ? (sections.indices.contains(section) ? sections[section].label : nil) ?? String(localized: "this section") : String(localized: "this line")
+        let notes = store.lineNotes(song.id, section: section, line: line)
+        let mine = notes.first
+        let shareID = inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil
+        let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
+        return LineNoteSheet(place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, wasShared: mine?.shared == true,
+                             shareTitle: shareID == nil ? nil : String(localized: "Share with the \(store.words.group)"),
+                             onSave: { text, share in
+                                 store.setLineNote(text, for: song.id, section: section, line: line)
+                                 if let shareID, share != (mine?.shared == true) { store.setLineNoteShared(share, for: song.id, section: section, line: line, lineupSongID: shareID) }
+                                 close()
+                             },
+                             onDelete: { store.removeLineNote(for: song.id, section: section, line: line); close() }, onClose: close)
+    }
+
     @ViewBuilder private func sheetView(_ item: SongSheet, song: Song, prefs: SongPrefs) -> some View {
         let close = { sheet = nil }
         switch item {
@@ -678,6 +702,8 @@ struct SongScreen: View {
                              onEditWord: pick.word.map { word in { switchSheet(to: .editWord(word)) } }, onClose: close)
         case .editWord(let word):
             WordEditSheet(word: word, onSave: { text in withEdit { $0.editWord(word, to: text) }; close() }, onClose: close)
+        case .note(let section, let line):
+            lineNoteSheet(song, section: section, line: line, close: close)
         case .versions:
             VersionsSheet(versions: store.revisions(of: song.id), onRestore: { version in withEdit { $0.restore(version.song) }; close() }, onClose: close)
         }

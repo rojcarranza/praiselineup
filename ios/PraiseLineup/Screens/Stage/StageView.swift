@@ -70,7 +70,7 @@ struct StageView: View {
     private var stageSize: CGFloat { max(14, CGFloat(settings.smallestTextSize)) }
     /// The chart with this person's marks on it (PLS-112): a hidden chord gone, a struck one crossed out, a swapped one in its place. No editing here.
     private func sections(_ song: Song) -> [ChartSectionModel] {
-        AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart
+        store.withLineNotes(AddedChords.apply(store.shownAddedChords(for: song), to: ChordMarks.apply(store.shownMarks(for: song), to: song.chart.sections, editing: false)).anchoredToChart, for: song)
     }
     private var maxColumns: Int { drums ? 1 : wide ? 3 : 2 }
 
