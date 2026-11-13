@@ -70,7 +70,8 @@ struct ChordFollower: View {
     var body: some View {
         GeometryReader { geo in
             Color.clear.onChange(of: target, initial: true) { _, new in
-                if let new, let frame = frames[new] { onFrame(geo[frame]) }
+                // A bar row reports one frame for the whole line, under its segment 0.
+                if let new, let frame = frames[new] ?? frames[new.segment(0)] { onFrame(geo[frame]) }
             }
         }
         .allowsHitTesting(false)
