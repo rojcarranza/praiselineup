@@ -145,12 +145,54 @@ final class SyncLineNoteTests: SyncTestCase {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         XCTAssertEqual(store.song(song)?.chart.sections.first?.lines.count, 1, "the song has one line")
+        var deleted: [String] = []
+        SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(notesPath)"] = { body in (200, self.stored(from: body, id: self.note1, authorID: self.me)) }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); return (204, "") }
         store.setLineNote("was on line 3", for: song, section: 0, line: 2)
-        let found = try XCTUnwrap(store.lineNote(song, section: 0, line: LineNote.heading), "it shows on its section's heading")
-        XCTAssertEqual(found.text, "was on line 3")
-        store.removeLineNote(for: song, section: found.section, line: found.line)
-        XCTAssertEqual(store.lineNotes(song), [])
+        await engine.syncNow()
+        XCTAssertEqual(store.lineNote(song, section: 0, line: LineNote.heading)?.text, "was on line 3", "it shows on its section's heading")
+        store.removeLineNote(for: song, section: 0, line: LineNote.heading)
         XCTAssertNil(store.lineNote(song, section: 0, line: LineNote.heading))
+        await engine.syncNow()
+        XCTAssertEqual(deleted, [note1], "the delete at the heading reaches the server")
+        XCTAssertEqual(store.rawLineNotes(song), [])
+    }
+
+    func testAHeadingShowingItsOwnNoteAndAMovedOneOpensBothAndSavingKeepsOneNoteThere() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.setLineNote("intro", for: song, section: 0, line: LineNote.heading)
+        store.setLineNote("softly", for: song, section: 0, line: 2)
+        XCTAssertEqual(store.lineNotes(song, section: 0, line: LineNote.heading).map(\.text), ["intro", "softly"], "the heading shows both")
+        store.setLineNote("intro, softly", for: song, section: 0, line: LineNote.heading)
+        XCTAssertEqual(store.lineNotes(song).map(\.text), ["intro, softly"], "one note to a place")
+        XCTAssertEqual(store.lineNote(song, section: 0, line: LineNote.heading)?.isHeading, true)
+        store.setLineNote("again", for: song, section: 0, line: 2)
+        store.removeLineNote(for: song, section: 0, line: LineNote.heading)
+        XCTAssertEqual(store.lineNotes(song), [], "deleting at the heading deletes every note it shows")
+    }
+
+    func testANoteDeletedAfterItsFirstSendLostItsAnswerIsDeletedOnTheServer() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var serverNotes = "[]", deleted: [String] = []
+        SyncStub.routes["GET \(notesPath)"] = { _ in (200, serverNotes) }
+        SyncStub.routes["POST \(notesPath)"] = { body in
+            serverNotes = "[\(self.stored(from: body, id: self.note1, authorID: self.me))]"
+            return (200, serverNotes)
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); serverNotes = "[]"; return (204, "") }
+        SyncStub.lostAnswers = ["POST \(notesPath)"]
+        store.setLineNote("softly here", for: song, section: 0, line: 0)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.lineNote(song)], "the send waits to be tried again")
+        XCTAssertNil(store.rawLineNotes(song).first?.noteID)
+        store.removeLineNote(for: song, section: 0, line: 0)
+        await engine.syncNow()
+        XCTAssertEqual(deleted, [note1], "the note the lost send made is deleted")
+        XCTAssertEqual(store.rawLineNotes(song), [])
+        XCTAssertEqual(store.outbox, [])
     }
 
     func testANoteOnASongOnlyThisDeviceKnowsIsKeptHereAndSendsNothing() async throws {

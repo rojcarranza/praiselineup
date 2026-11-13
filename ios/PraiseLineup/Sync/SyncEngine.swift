@@ -224,8 +224,8 @@ final class SyncEngine {
 
     /// Sends a song's typed notes as song notes, one note each: a new one is created, a changed one patched, a deleted one deleted. A note
     /// whose server copy is gone is created again. A note a leader shared first deletes the copy that named no lineup song, since only a new
-    /// note can name one. Before creating a note, the song's notes are read once: a first send the phone gave up on may have made it, and
-    /// then it is taken over rather than made twice.
+    /// note can name one. Before creating or deleting a note the server has no id for here, the song's notes are read once: a first send the
+    /// phone gave up on may have made it, and then it is taken over rather than made twice, or deleted rather than left behind.
     private func sendLineNotes(_ songID: String) async throws {
         guard ChurchState.isServerID(songID) else { return }
         let notesPath = "\(churchPath)/songs/\(songID)/notes"
@@ -237,13 +237,6 @@ final class SyncEngine {
                 do { try await api.run(.delete, "\(churchPath)/notes/\(old)") } catch where gone(error) {}
                 store.clearLineNoteReplacement(for: songID, section: section, line: line)
             }
-            if note.deleted == true {
-                if let noteID = note.noteID {
-                    do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
-                }
-                store.forgetLineNoteCopy(for: songID, section: section, line: line)
-                continue
-            }
             var noteID = note.noteID
             var bound = note.lineupSongID
             if noteID == nil {
@@ -253,6 +246,13 @@ final class SyncEngine {
                     noteID = mine.id.uuidString
                     bound = mine.lineupSongID?.uuidString
                 }
+            }
+            if note.deleted == true {
+                if let noteID {
+                    do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
+                }
+                store.forgetLineNoteCopy(for: songID, section: section, line: line)
+                continue
             }
             let lineupSongID = bound ?? store.thisSundayLineupSongID(songID)
             let shared = note.shared == true && lineupSongID != nil

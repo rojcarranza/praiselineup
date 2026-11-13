@@ -651,18 +651,18 @@ struct SongScreen: View {
     private func lineNoteSheet(_ song: Song, section: Int, line: Int, close: @escaping () -> Void) -> some View {
         let sections = song.chart.sections
         let place = line == LineNote.heading ? (sections.indices.contains(section) ? sections[section].label : nil) ?? String(localized: "this section") : String(localized: "this line")
-        let mine = store.lineNote(song.id, section: section, line: line)
-        let at = (section: mine?.section ?? section, line: mine?.line ?? line)
+        let notes = store.lineNotes(song.id, section: section, line: line)
+        let mine = notes.first
         let shareID = inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil
         let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
-        return LineNoteSheet(place: place, existing: mine?.text ?? "", shared: here, wasShared: mine?.shared == true,
+        return LineNoteSheet(place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, wasShared: mine?.shared == true,
                              shareTitle: shareID == nil ? nil : String(localized: "Share with the \(store.words.group)"),
                              onSave: { text, share in
-                                 store.setLineNote(text, for: song.id, section: at.section, line: at.line)
-                                 if let shareID, share != (mine?.shared == true) { store.setLineNoteShared(share, for: song.id, section: at.section, line: at.line, lineupSongID: shareID) }
+                                 store.setLineNote(text, for: song.id, section: section, line: line)
+                                 if let shareID, share != (mine?.shared == true) { store.setLineNoteShared(share, for: song.id, section: section, line: line, lineupSongID: shareID) }
                                  close()
                              },
-                             onDelete: { store.removeLineNote(for: song.id, section: at.section, line: at.line); close() }, onClose: close)
+                             onDelete: { store.removeLineNote(for: song.id, section: section, line: line); close() }, onClose: close)
     }
 
     @ViewBuilder private func sheetView(_ item: SongSheet, song: Song, prefs: SongPrefs) -> some View {

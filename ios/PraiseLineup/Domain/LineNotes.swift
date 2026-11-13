@@ -52,6 +52,15 @@ enum LineNotes {
         }
     }
 
+    /// The indices of the notes, not deleted, that show at a place: the one stored there first, then the ones the chart moved there because
+    /// their line is gone. Without the chart's `lineCounts`, only the one stored there.
+    static func shownAt(_ notes: [LineNote], section: Int, line: Int, lineCounts: [Int]?) -> [Int] {
+        let live = notes.indices.filter { notes[$0].deleted != true }
+        let exact = live.filter { notes[$0].sits(at: section, line) }
+        guard let lineCounts else { return exact }
+        return exact + live.filter { !notes[$0].sits(at: section, line) && resolved([notes[$0]], lineCounts: lineCounts).first?.sits(at: section, line) == true }
+    }
+
     /// The words one note shows on the chart: a teammate's carries their first name.
     static func shownText(_ note: LineNote) -> String {
         guard let author = note.author else { return note.text }
@@ -94,13 +103,14 @@ extension ChurchStore {
     /// Every note the chart of this song shows: this person's, and the shared ones.
     func shownLineNotes(_ songID: String) -> [LineNote] { lineNotes(songID) + sharedLineNotes(songID) }
 
-    /// This person's note at a place: the one stored there, or else one the song's chart now shows there because its line is gone.
-    func lineNote(_ songID: String, section: Int, line: Int) -> LineNote? {
-        let mine = lineNotes(songID)
-        if let exact = mine.first(where: { $0.sits(at: section, line) }) { return exact }
-        guard let lineCounts = song(songID)?.chart.sections.map(\.lines.count) else { return nil }
-        return mine.first { LineNotes.resolved([$0], lineCounts: lineCounts).first?.sits(at: section, line) == true }
+    /// This person's notes that show at a place: the one stored there first, then ones the song's chart moved there because their line is gone.
+    func lineNotes(_ songID: String, section: Int, line: Int) -> [LineNote] {
+        let notes = rawLineNotes(songID)
+        return LineNotes.shownAt(notes, section: section, line: line, lineCounts: lineCounts(songID)).map { notes[$0] }
     }
+
+    /// This person's note at a place.
+    func lineNote(_ songID: String, section: Int, line: Int) -> LineNote? { lineNotes(songID, section: section, line: line).first }
 
     /// The sections as the song page and stage mode draw them: with the notes shown on them.
     func withLineNotes(_ sections: [ChartSectionModel], for song: Song) -> [ChartSectionModel] {
@@ -109,14 +119,17 @@ extension ChurchStore {
         return LineNotes.apply(notes, to: sections, lineCounts: song.chart.sections.map(\.lines.count))
     }
 
-    /// Saves what was typed at a place; nothing but spaces deletes the note.
+    /// Saves what was typed at a place; nothing but spaces deletes the note. The place keeps one note: others the chart moved there are deleted.
     func setLineNote(_ text: String, for songID: String, section: Int, line: Int) {
         let cleaned = LineNotes.cleaned(text)
         guard !cleaned.isEmpty else { return removeLineNote(for: songID, section: section, line: line) }
+        let counts = lineCounts(songID), sent = sendsLineNotes(songID)
         updateLineNotes(songID) { notes in
-            if let i = notes.firstIndex(where: { $0.sits(at: section, line) }) {
+            let here = LineNotes.shownAt(notes, section: section, line: line, lineCounts: counts)
+            if let i = here.first ?? notes.firstIndex(where: { $0.sits(at: section, line) }) {
                 notes[i].text = cleaned
                 notes[i].deleted = nil
+                Self.drop(Array(here.dropFirst()), from: &notes, sent: sent)
             } else {
                 notes.append(LineNote(section: section, line: line, text: cleaned))
             }
@@ -124,22 +137,22 @@ extension ChurchStore {
         queueLineNotes(songID)
     }
 
-    /// Deletes this person's note at a place. One the server has, or may be making from a send under way, stays, marked, until the server
+    /// Deletes this person's notes at a place. One the server has, or may be making from a send under way, stays, marked, until the server
     /// has deleted it.
     func removeLineNote(for songID: String, section: Int, line: Int) {
-        let sent = isSynced && ChurchState.isServerID(songID)
+        let counts = lineCounts(songID), sent = sendsLineNotes(songID)
         updateLineNotes(songID) { notes in
-            guard let i = notes.firstIndex(where: { $0.sits(at: section, line) }) else { return }
-            if !sent && notes[i].noteID == nil && notes[i].replacesNoteID == nil { notes.remove(at: i) } else { notes[i].deleted = true }
+            Self.drop(LineNotes.shownAt(notes, section: section, line: line, lineCounts: counts), from: &notes, sent: sent)
         }
         queueLineNotes(songID)
     }
 
-    /// The leader's Share with the team switch for a note, on the lineup song the song is on this Sunday. A note that named no lineup song,
-    /// or another one, is made again, since the server cannot change which one a note names.
+    /// The leader's Share with the team switch for the note at a place, on the lineup song the song is on this Sunday. A note that named no
+    /// lineup song, or another one, is made again, since the server cannot change which one a note names.
     func setLineNoteShared(_ shared: Bool, for songID: String, section: Int, line: Int, lineupSongID: String) {
+        let counts = lineCounts(songID)
         updateLineNotes(songID) { notes in
-            guard let i = notes.firstIndex(where: { $0.sits(at: section, line) }) else { return }
+            guard let i = LineNotes.shownAt(notes, section: section, line: line, lineCounts: counts).first else { return }
             notes[i].shared = shared
             if shared && notes[i].lineupSongID != lineupSongID {
                 notes[i].replacesNoteID = notes[i].noteID ?? notes[i].replacesNoteID
@@ -191,6 +204,16 @@ extension ChurchStore {
             var all = state.lineNotes ?? [:]
             all[songID] = notes.isEmpty ? nil : notes
             state.lineNotes = all.isEmpty ? nil : all
+        }
+    }
+
+    private func lineCounts(_ songID: String) -> [Int]? { song(songID)?.chart.sections.map(\.lines.count) }
+
+    private func sendsLineNotes(_ songID: String) -> Bool { isSynced && ChurchState.isServerID(songID) }
+
+    private static func drop(_ indices: [Int], from notes: inout [LineNote], sent: Bool) {
+        for i in indices.sorted(by: >) {
+            if !sent && notes[i].noteID == nil && notes[i].replacesNoteID == nil { notes.remove(at: i) } else { notes[i].deleted = true }
         }
     }
 
