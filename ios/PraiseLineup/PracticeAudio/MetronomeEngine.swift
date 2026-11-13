@@ -226,8 +226,8 @@ final class MetronomeEngine {
     /// Carries on from the top of a bar with the current sound, without a count-in.
     private func resume() {
         guard let player else { return }
-        if let schedule = player.schedule, player.nextBeatIndex > schedule.countInBeats {
-            resumedAtSongBeat += ((player.nextBeatIndex - 1 - schedule.countInBeats) / schedule.beatsPerBar + 1) * storedMeter.lights
+        if let schedule = player.schedule, let sounding = player.currentBeat(), !sounding.isCountIn {
+            resumedAtSongBeat += ((sounding.index - schedule.countInBeats) / schedule.beatsPerBar + 1) * storedMeter.lights
         }
         player.stop()
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)

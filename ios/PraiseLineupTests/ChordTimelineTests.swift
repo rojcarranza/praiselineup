@@ -55,6 +55,17 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(t.entries.map(\.beats), [2, 4, 6], "the repeat plays as long as the first chorus, not a bar a chord")
     }
 
+    func testAChorusWrittenOutAgainWithBeatsOfItsOwnStaysWrittenOut() throws {
+        let chorus = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n"
+        let own = chorus + "{end_of_chorus}\n" + chorus + "{x_beats: 4 8}\n{end_of_chorus}"
+        XCTAssertNil(ChordPro.parse(own).sections.anchoredToChart[1].repeatOf, "beats entered only on the second copy are kept")
+        XCTAssertEqual(try XCTUnwrap(timeline(own, beatsPerBar: 4)).entries.map(\.beats), [4, 4, 4, 8])
+        let different = chorus + "{x_beats: 2 4}\n{end_of_chorus}\n" + chorus + "{x_beats: 4 8}\n{end_of_chorus}"
+        XCTAssertEqual(try XCTUnwrap(timeline(different, beatsPerBar: 4)).entries.map(\.beats), [2, 4, 4, 8], "a held last chorus keeps its own timing")
+        let same = chorus + "{x_beats: 2 4}\n{end_of_chorus}\n" + chorus + "{x_beats: 2 4}\n{end_of_chorus}"
+        XCTAssertEqual(ChordPro.parse(same).sections.anchoredToChart[1].repeatOf, "Chorus")
+    }
+
     func testChordSoundingAtABeat() throws {
         let t = try XCTUnwrap(timeline(amazing))
         func chord(_ beat: Int) -> Int? { t.entry(atBeat: beat)?.anchor?.segment }
@@ -127,6 +138,22 @@ final class ChordTimelineTests: XCTestCase {
         metronome.start(bpm: 120, time: "4/4", countInBars: 0, sound: .click)
         try render(seconds: 0.3)
         XCTAssertEqual(metronome.songBeat(), 0, "starting again starts the song again")
+
+        // Late in a bar's last beat the next bar's first beat is already queued, but it has not sounded: the song carries on from that bar.
+        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        try render(seconds: 3.95)
+        XCTAssertEqual(metronome.songBeat(), 3)
+        metronome.sound = .click == metronome.sound ? .soft : .click
+        try render(seconds: 0.3)
+        XCTAssertEqual(metronome.songBeat(), 4, "the bar after the one sounding, not the one after the queued beat")
+
+        // Late in the count-in's last beat the song's first beat is queued: the song still starts from its first bar.
+        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        try render(seconds: 1.95)
+        XCTAssertNil(metronome.songBeat(), "still counting in")
+        metronome.sound = .click == metronome.sound ? .soft : .click
+        try render(seconds: 0.3)
+        XCTAssertEqual(metronome.songBeat(), 0)
     }
 
     // MARK: The song editor

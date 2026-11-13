@@ -204,9 +204,15 @@ extension Array where Element == ChartSectionModel {
         var seen: [String: [ChartLineModel]] = [:]
         return map { section in
             guard let label = section.label, section.repeatOf == nil, !section.lines.isEmpty else { return section }
-            let lines = section.lines.map { line in var line = line; line.beats = nil; return line }
-            if seen[label] == lines { return ChartSectionModel(repeatOf: label) }
-            if seen[label] == nil { seen[label] = lines }
+            if let first = seen[label] {
+                let repeats = first.count == section.lines.count && zip(first, section.lines).allSatisfy { first, line in
+                    var untimed = line
+                    untimed.beats = first.beats
+                    return untimed == first && (line.beats == nil || line.beats == first.beats)
+                }
+                return repeats ? ChartSectionModel(repeatOf: label) : section
+            }
+            seen[label] = section.lines
             return section
         }
     }
