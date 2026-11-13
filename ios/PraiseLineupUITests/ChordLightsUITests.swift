@@ -31,8 +31,11 @@ final class ChordLightsUITests: UITestCase {
         // It moves on: after the first chord's three beats (2.5 s) the one lit is G7.
         let next = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord G7, playing now'")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 6), "the light did not move to the next chord")
-        // Stopping the click puts every light out.
-        app.buttons["Stop click"].tap()
+        // Stopping the click puts every light out. The bar hides 3 s after the count-in, so the dock's Click brings it back
+        // (or, while the bar shows, stops the click itself).
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click'")).firstMatch.tap()
+        if app.buttons["Stop click"].waitForExistence(timeout: 2) { app.buttons["Stop click"].tap() }
+        XCTAssertTrue(app.buttons["Stop click"].waitForNonExistence(timeout: 5), "the click did not stop")
         XCTAssertTrue(lit(app).waitForNonExistence(timeout: 5), "a chord stayed lit after the click stopped")
         app.terminate()
     }

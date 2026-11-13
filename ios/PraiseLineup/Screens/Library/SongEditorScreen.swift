@@ -206,7 +206,8 @@ struct SongEditorScreen: View {
                     }
                 }
             }
-            .accessibilityIdentifier("beats-editor")
+            // `.contain` keeps each chord's and Clear's own identifier; without it the card's identifier replaces theirs.
+            .accessibilityElement(children: .contain).accessibilityIdentifier("beats-editor")
         }
     }
 
