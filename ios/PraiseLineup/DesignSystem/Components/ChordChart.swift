@@ -102,7 +102,7 @@ struct PLChordChart: View {
                 .padding(.horizontal, size * BarGrid.padH).padding(.vertical, size * BarGrid.padV)
                 .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(PLColor.borderStrong, lineWidth: 1))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(BarRow.cells(of: bar).map { $0.map { "chord \(display.name(for: $0))" } ?? "held" }.joined(separator: ", "))
+                .accessibilityLabel(BarRow.cells(of: bar).map { $0.map { "chord \(display.shown(for: $0))" } ?? "held" }.joined(separator: ", "))
             }
             if let extra = row.extra { Text(extra).font(PLFont.sans(600, size * 0.8, relativeTo: .body)).foregroundStyle(PLColor.textSecondary) }
         }
@@ -167,12 +167,13 @@ struct PLChordChart: View {
     }
 
     private func chordView(_ chord: String?, mark: ChordMarkKind? = nil) -> some View {
-        let name = chord.map(display.name(for:))
+        let name = chord.map(display.shown(for:))
+        let chordName = chord.map(display.name(for:)) ?? ""
         // Bars, "N.C." and directions such as "(To Chorus)" share the chord row on imported sheets and have no diagram.
         let isChord = chord.flatMap(display.chord(for:)) != nil
         return Group {
             if let name, let onChordTap, isChord {
-                Button { onChordTap(name) } label: { chordText(name, mark: mark) }.buttonStyle(.plain)
+                Button { onChordTap(chordName) } label: { chordText(name, mark: mark) }.buttonStyle(.plain)
             } else {
                 chordText(name ?? " ", mark: mark)
             }
@@ -231,7 +232,7 @@ struct PLChordChart: View {
     private func editWord(_ piece: ChartLinePiece, at anchor: InkAnchor, hasChords: Bool, spoken: String, _ editing: ChartEditing) -> some View {
         let word = ChartWordTarget(anchor: anchor, offset: piece.offset, text: piece.text, chord: piece.chord, mark: piece.mark)
         let moving = editing.moving != nil
-        let label = piece.chord.map { "\(spoken), under \(display.name(for: $0))" } ?? spoken
+        let label = piece.chord.map { "\(spoken), under \(display.shown(for: $0))" } ?? spoken
         // The empty chord row above a word without a chord is part of its target, so a chord is added by tapping where it will stand.
         let reach = hasChords && piece.chord == nil ? size * 0.8 : 0
         return Button { editing.onWord(word) } label: {
@@ -285,14 +286,14 @@ struct PLChordChart: View {
     }
 
     private func accessibilityText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool) -> String {
-        let name = hasChords ? chord.map(display.name(for:)) : nil
+        let name = hasChords ? chord.map(display.shown(for:)) : nil
         let isChord = chord.flatMap(display.chord(for:)) != nil
         var chordPart = name.map { isChord ? "chord \($0)" : $0 }
         if let part = chordPart {
             switch mark {
             case .strike: chordPart = part + ", struck through for you"
             case .hide: chordPart = part + ", hidden for you"
-            case .play(let team): chordPart = part + " for you, the team plays \(display.name(for: team))"
+            case .play(let team): chordPart = part + " for you, the team plays \(display.shown(for: team))"
             case .added: chordPart = part + ", added by you"
             case nil: break
             }

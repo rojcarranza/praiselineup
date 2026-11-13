@@ -42,16 +42,26 @@ struct Chord: Hashable {
 /// Spells a chart's chords for the key a person plays in, with a capo if any (PRD 6.1 C).
 struct ChordDisplay: Hashable {
     var transposition: Transposition
+    /// The song's key when chords show as Nashville numbers; nil shows their names. Numbers do not move with the key or the capo.
+    var numbersIn: Note?
 
     static let identity = ChordDisplay(transposition: .identity)
 
     /// `writtenKey` is the song's key, `key` the one chosen, `capo` the fret: with a capo the chart shows shapes.
-    init(writtenKey: String, key: String, capo: Int = 0) {
+    init(writtenKey: String, key: String, capo: Int = 0, nashville: Bool = false) {
+        numbersIn = nashville ? KeyNames.note(writtenKey) : nil
         let shapeKey = KeyNames.shifted(key, by: -capo)
         transposition = Transposition(from: KeyNames.note(writtenKey), to: KeyNames.note(shapeKey))
     }
 
     init(transposition: Transposition) { self.transposition = transposition }
+
+    /// What the chart prints for a written chord: its name, or its number in the key when Nashville numbers are on.
+    /// Taps, marks and sheets keep using `name(for:)`, the chord itself.
+    func shown(for written: String) -> String {
+        guard let tonic = numbersIn else { return name(for: written) }
+        return Nashville.name(for: written, in: tonic)
+    }
 
     func name(for written: String) -> String {
         // SongSelect sheets put an optional chord in brackets, "(D/F#)"; it moves with the key like the others.
@@ -95,4 +105,33 @@ struct CapoSound: Hashable {
 /// "Capo 2: play G shapes, sounds in A" (PRD 6.1 C).
 func capoDescription(key: String, capo: Int) -> String {
     capo > 0 ? "Capo \(capo): play \(KeyNames.shifted(key, by: -capo)) shapes, sounds in \(key)" : "No capo. Chords show as they sound."
+}
+
+/// Nashville numbers: a chord as the number of its root in the key (1 to 7, with ♭ or ♯ for notes outside the major scale), then its quality
+/// and bass: "4", "6m", "1sus4", "5/7". Every key gives the same numbers, so a song reads alike in any key or capo.
+enum Nashville {
+    private static let degrees = ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"]
+
+    static func number(of note: Note, in tonic: Note) -> String {
+        degrees[((note.pitchClass - tonic.pitchClass) % 12 + 12) % 12]
+    }
+
+    /// Digits of a quality rise ("1⁷", "1sus⁴"), so a G7 does not read as the number 17.
+    private static func superscript(_ quality: String) -> String {
+        let up: [Character: Character] = ["0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹"]
+        return String(quality.map { up[$0] ?? $0 })
+    }
+
+    static func name(for written: String, in tonic: Note) -> String {
+        if written.hasPrefix("("), written.hasSuffix(")"), written.count > 2, let chord = Chord.parse(String(written.dropFirst().dropLast())) {
+            return "(" + name(chord, in: tonic) + ")"
+        }
+        if let bass = Chord.bassOnly(written) { return "/" + number(of: bass, in: tonic) }
+        guard let chord = Chord.parse(written) else { return written }
+        return name(chord, in: tonic)
+    }
+
+    private static func name(_ chord: Chord, in tonic: Note) -> String {
+        number(of: chord.root, in: tonic) + superscript(chord.quality) + (chord.bass.map { "/" + number(of: $0, in: tonic) } ?? "")
+    }
 }

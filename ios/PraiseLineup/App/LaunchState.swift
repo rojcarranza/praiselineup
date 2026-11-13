@@ -126,6 +126,7 @@ struct LaunchState {
             if let v = flag("lyricsOnly") { p.lyricsOnly = v }
             if let v = flag("notes") { p.showNotes = v }
             if let v = flag("diagrams") { p.showDiagrams = v ? true : nil }
+            if let v = flag("nashville") { p.nashville = v ? true : nil }
             if let v = flag("fit") { p.fit = v }
             if let v = int("size") { p.size = v; p.fit = false }
             if let v = int("columns") { p.columns = v }
