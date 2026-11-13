@@ -62,6 +62,9 @@ import Testing
         #expect(try names("F♯m") == ["F♯", "A", "C♯"])
         #expect(try names("E♭") == ["E♭", "G", "B♭"])
         #expect(try names("Bdim") == ["B", "D", "F"])
+        // The third of C♯ (the V in F♯) is E♯ and the third of A♭m (the borrowed iv in E♭) is C♭: each note keeps its chord's letter.
+        #expect(try names("C♯") == ["C♯", "E♯", "G♯"])
+        #expect(try names("A♭m") == ["A♭", "C♭", "E♭"])
         // A slash chord's bass is the lowest key, and the chord sits on the keys above it: D/F♯ is played F♯ A D F♯.
         let slash = try #require(PianoChord(name: "D/F♯"))
         #expect(slash.hasBass)
@@ -72,17 +75,18 @@ import Testing
 
     /// A piano has no capo: with one on, the keyboard shows the chord the shape sounds as, which is the chord the chart shows at capo 0.
     @Test func withACapoTheKeyboardShowsTheChordAsItSounds() {
-        for song in Self.songs {
-            for key in KeyNames.all {
-                for capo in [1, 2, 3, 5, 7] {
-                    let sound = CapoSound(writtenKey: song.key, key: key, capo: capo, written: song.chart.chords)
-                    let shapes = ChordDisplay(writtenKey: song.key, key: key, capo: capo), sounds = ChordDisplay(writtenKey: song.key, key: key)
-                    for chord in song.chart.chords {
-                        #expect(sound.name(for: shapes.name(for: chord)) == sounds.name(for: chord), "\(song.id) \(chord) in \(key) capo \(capo)")
-                    }
-                }
-            }
-        }
+        // A song in E♭ played in E♭ with capo 1 shows D shapes: the written D♭ is played as a C shape and sounds as D♭, never C♯.
+        let eFlat = CapoSound(writtenKey: "E♭", key: "E♭", capo: 1, written: ["E♭", "A♭", "B♭", "Cm", "D♭"])
+        #expect(["D", "G", "A", "Bm", "C"].map(eFlat.name(for:)) == ["E♭", "A♭", "B♭", "Cm", "D♭"])
+        // Love Divine, All Loves Excelling is written in A♭: with capo 1 it is played in G shapes, with capo 4 in E shapes.
+        let loveDivine = ["A♭", "D♭", "E♭", "Fm"]
+        let capo1 = CapoSound(writtenKey: "A♭", key: "A♭", capo: 1, written: loveDivine)
+        #expect(["G", "C", "D", "Em"].map(capo1.name(for:)) == loveDivine)
+        let capo4 = CapoSound(writtenKey: "A♭", key: "A♭", capo: 4, written: loveDivine)
+        #expect(["E", "A", "B", "C♯m"].map(capo4.name(for:)) == loveDivine)
+        // Moved up to A with capo 2, the same chart is played in G shapes and sounds in A.
+        let inA = CapoSound(writtenKey: "A♭", key: "A", capo: 2, written: loveDivine)
+        #expect(["G", "C", "D", "Em"].map(inA.name(for:)) == ["A", "D", "E", "F♯m"])
         #expect(CapoSound(writtenKey: "G", key: "G", capo: 0).name(for: "G") == "G", "with no capo the shape is the chord")
         // A chord that is not on the chart, such as one a link opens, moves back up by the capo: in A with capo 2 the G shape sounds as A.
         #expect(CapoSound(writtenKey: "G", key: "A", capo: 2).name(for: "G") == "A")

@@ -64,7 +64,7 @@ struct PianoChord: Equatable {
     /// above the bass, which is how a keys player plays an inversion such as C/E.
     init?(chord: Chord) {
         guard let steps = ChordShapes.suffixes(for: chord.quality).lazy.compactMap(Self.intervals(for:)).first else { return nil }
-        let spelled = steps.map { (note: Transposition(letterSteps: $0.letters, semitones: $0.semitones).apply(chord.root), semitones: $0.semitones) }
+        let spelled = steps.map { (note: Self.spell(chord.root, letters: $0.letters, semitones: $0.semitones), semitones: $0.semitones) }
         var placed: [(key: Int, note: Note)]
         if let bass = chord.bass {
             let low = bass.pitchClass
@@ -83,6 +83,15 @@ struct PianoChord: Equatable {
         keys = placed.map(\.key)
         notes = placed.map(\.note)
         hasBass = chord.bass != nil
+    }
+
+    /// The note `letters` letter steps and `semitones` above the root, keeping the chord's letter even on E♯, B♯, C♭ or F♭: C♯ is C♯ E♯ G♯.
+    /// Only a double sharp or double flat is written as its plain note.
+    static func spell(_ root: Note, letters: Int, semitones: Int) -> Note {
+        let letter = root.letter.advanced(by: letters)
+        let accidental = ((root.pitchClass + semitones - letter.naturalPitchClass) % 12 + 18) % 12 - 6
+        let note = Note(letter: letter, accidental: accidental)
+        return abs(accidental) > 1 ? note.simplified : note
     }
 
     init?(name: String) {
