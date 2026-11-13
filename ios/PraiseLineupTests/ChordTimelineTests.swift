@@ -157,9 +157,10 @@ final class ChordTimelineTests: XCTestCase {
 
         // Headphones put in: the system stops the engine and says its configuration changed, and the click resumes on its own.
         metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
-        try render(seconds: 4.6)
+        try render(seconds: 4.5)
         XCTAssertEqual(metronome.songBeat(), 4)
         offline.stop()
+        XCTAssertNil(metronome.songBeat(), "a stopped engine cannot say which beat sounds")
         NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: offline)
         RunLoop.main.run(until: .now + MetronomeEngine.schedulingInterval)
         XCTAssertTrue(offline.isRunning, "the click started the engine again")

@@ -124,9 +124,10 @@ final class ClickPlayer {
 
     /// The player's sample time at `date`, extrapolated on the host clock from the last render and the output
     /// latency, so beat lights can match the sound on a given display frame. In manual rendering it is the
-    /// time of the last render (or the frames rendered since `start`, if the node reports no render time).
+    /// time of the last render (or the frames rendered since `start`, if the node reports no render time). nil while the engine is stopped, which
+    /// has no render time on a device.
     func sampleTime(at date: Date) -> Int64? {
-        guard isPlaying else { return nil }
+        guard isPlaying, engine.isRunning else { return nil }
         guard let last = node.lastRenderTime, last.isSampleTimeValid, let playerTime = node.playerTime(forNodeTime: last) else {
             return engine.isInManualRenderingMode ? engine.manualRenderingSampleTime - manualStartSampleTime : nil
         }
