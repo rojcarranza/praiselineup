@@ -19,6 +19,12 @@ final class ChordDiagramStripTests: XCTestCase {
                        "with a capo the strip shows the shapes to play")
     }
 
+    func testStrikedChordGetsNoDiagram() {
+        var struck = sections
+        struck[0].lines[0].segments[1].mark = .strike
+        XCTAssertEqual(ChordDiagramStrip.names(in: struck, display: ChordDisplay(writtenKey: "G", key: "G")), ["G", "D/F♯"])
+    }
+
     func testSwitchIsRememberedPerSong() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-diag-\(UUID().uuidString)")
         let store = ChurchStore(directory: dir)

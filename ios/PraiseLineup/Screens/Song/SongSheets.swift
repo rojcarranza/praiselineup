@@ -120,12 +120,14 @@ struct ChordDiagramStrip: View {
     let names: [String]
     var onTap: (String) -> Void
 
-    /// Every distinct chord of the chart as this person sees it, in order of first appearance, with the optional brackets and bars left out.
+    /// Every distinct chord of the chart as this person sees it, in order of first appearance. A chord this person struck out is left out, as the
+    /// chart says not to play it; one they play as another, or added, is listed as played. Bars and directions have no chord and are skipped.
     static func names(in sections: [ChartSectionModel], display: ChordDisplay) -> [String] {
         var seen: [String] = []
-        for section in sections {
-            for written in section.chords {
-                guard let chord = display.chord(for: written) else { continue }
+        for line in sections.flatMap(\.lines) {
+            let written = line.segments.filter { $0.mark != .strike }.compactMap(\.chord) + line.added.sorted { $0.key < $1.key }.map(\.value)
+            for w in written {
+                guard let chord = display.chord(for: w) else { continue }
                 let name = chord.name()
                 if !seen.contains(name) { seen.append(name) }
             }

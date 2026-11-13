@@ -383,7 +383,7 @@ struct SongScreen: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if prefs.showDiagrams == true, edit == nil {
+            if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
                 let names = ChordDiagramStrip.names(in: sections(song), display: display(song, prefs))
                 if !names.isEmpty { ChordDiagramStrip(names: names) { sheet = .chord($0) }.padding(.bottom, 6) }
             }
