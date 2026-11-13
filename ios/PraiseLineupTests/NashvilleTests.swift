@@ -36,6 +36,31 @@ final class NashvilleTests: XCTestCase {
         XCTAssertEqual(d.shown(for: "N.C."), "N.C.")
     }
 
+    func testKeysSpelledWithSharpsOrFlatsNumberTheirOwnChords() {
+        // C♯ minor: i = C♯m, ♭III = E, ♭VI = A, ♭VII = B, v = G♯m.
+        let cSharpMinor = ChordDisplay(writtenKey: "C#m", key: "C#m", nashville: true)
+        XCTAssertEqual(cSharpMinor.shown(for: "C#m"), "1m")
+        XCTAssertEqual(cSharpMinor.shown(for: "E"), "♭3")
+        XCTAssertEqual(cSharpMinor.shown(for: "A"), "♭6")
+        XCTAssertEqual(cSharpMinor.shown(for: "B"), "♭7")
+        XCTAssertEqual(cSharpMinor.shown(for: "G#m"), "5m")
+        // G♯ minor: i = G♯m, ♭III = B, iv = C♯m, ♭VI = E, ♭VII = F♯.
+        let gSharpMinor = ChordDisplay(writtenKey: "G#m", key: "G#m", nashville: true)
+        XCTAssertEqual(gSharpMinor.shown(for: "G#m"), "1m")
+        XCTAssertEqual(gSharpMinor.shown(for: "B"), "♭3")
+        XCTAssertEqual(gSharpMinor.shown(for: "C#m"), "4m")
+        XCTAssertEqual(gSharpMinor.shown(for: "E"), "♭6")
+        XCTAssertEqual(gSharpMinor.shown(for: "F#"), "♭7")
+        // G♭ major: I = G♭, IV = C♭, V = D♭, vi = E♭m; the same chords spelled with sharps give the same numbers.
+        let gFlat = ChordDisplay(writtenKey: "Gb", key: "Gb", nashville: true)
+        XCTAssertEqual(gFlat.shown(for: "Gb"), "1")
+        XCTAssertEqual(gFlat.shown(for: "Cb"), "4")
+        XCTAssertEqual(gFlat.shown(for: "Db"), "5")
+        XCTAssertEqual(gFlat.shown(for: "Ebm"), "6m")
+        XCTAssertEqual(gFlat.shown(for: "F#"), "1")
+        XCTAssertEqual(gFlat.shown(for: "C#/F"), "5/7")
+    }
+
     func testOffShowsTheChordNames() {
         let d = ChordDisplay(writtenKey: "G", key: "A")
         XCTAssertEqual(d.shown(for: "C"), "D")

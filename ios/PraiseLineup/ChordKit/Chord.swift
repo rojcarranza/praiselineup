@@ -110,14 +110,10 @@ func capoDescription(key: String, capo: Int) -> String {
 /// Nashville numbers: a chord as the number of its root in the key (1 to 7, with ♭ or ♯ for notes outside the major scale), then its quality
 /// and bass: "4", "6m", "1sus4", "5/7". Every key gives the same numbers, so a song reads alike in any key or capo.
 enum Nashville {
-    private static let major = [0, 2, 4, 5, 7, 9, 11]
+    private static let degrees = ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"]
 
     static func number(of note: Note, in tonic: Note) -> String {
-        let steps = ((note.letter.rawValue - tonic.letter.rawValue) % 7 + 7) % 7
-        var accidental = ((note.pitchClass - tonic.pitchClass - major[steps]) % 12 + 12) % 12
-        if accidental > 6 { accidental -= 12 }
-        let sign = accidental > 0 ? "♯" : "♭"
-        return String(repeating: sign, count: abs(accidental)) + String(steps + 1)
+        degrees[((note.pitchClass - tonic.pitchClass) % 12 + 12) % 12]
     }
 
     /// Digits of a quality rise ("1⁷", "1sus⁴"), so a G7 does not read as the number 17.
