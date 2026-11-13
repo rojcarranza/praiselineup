@@ -94,9 +94,12 @@ extension ChurchStore {
     /// Every note the chart of this song shows: this person's, and the shared ones.
     func shownLineNotes(_ songID: String) -> [LineNote] { lineNotes(songID) + sharedLineNotes(songID) }
 
-    /// This person's note at a place.
+    /// This person's note at a place: the one stored there, or else one the song's chart now shows there because its line is gone.
     func lineNote(_ songID: String, section: Int, line: Int) -> LineNote? {
-        lineNotes(songID).first { $0.sits(at: section, line) }
+        let mine = lineNotes(songID)
+        if let exact = mine.first(where: { $0.sits(at: section, line) }) { return exact }
+        guard let lineCounts = song(songID)?.chart.sections.map(\.lines.count) else { return nil }
+        return mine.first { LineNotes.resolved([$0], lineCounts: lineCounts).first?.sits(at: section, line) == true }
     }
 
     /// The sections as the song page and stage mode draw them: with the notes shown on them.
@@ -121,11 +124,13 @@ extension ChurchStore {
         queueLineNotes(songID)
     }
 
-    /// Deletes this person's note at a place. One the server has stays, marked, until the server has deleted it.
+    /// Deletes this person's note at a place. One the server has, or may be making from a send under way, stays, marked, until the server
+    /// has deleted it.
     func removeLineNote(for songID: String, section: Int, line: Int) {
+        let sent = isSynced && ChurchState.isServerID(songID)
         updateLineNotes(songID) { notes in
             guard let i = notes.firstIndex(where: { $0.sits(at: section, line) }) else { return }
-            if notes[i].noteID == nil && notes[i].replacesNoteID == nil { notes.remove(at: i) } else { notes[i].deleted = true }
+            if !sent && notes[i].noteID == nil && notes[i].replacesNoteID == nil { notes.remove(at: i) } else { notes[i].deleted = true }
         }
         queueLineNotes(songID)
     }

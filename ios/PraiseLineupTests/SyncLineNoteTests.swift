@@ -123,6 +123,36 @@ final class SyncLineNoteTests: SyncTestCase {
         XCTAssertEqual(teammate.0.sharedLineNotes(song), [])
     }
 
+    func testANoteDeletedWhileItsFirstSendIsUnderWayIsDeletedOnTheServerToo() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var deleted: [String] = []
+        SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(notesPath)"] = { body in
+            DispatchQueue.main.sync { MainActor.assumeIsolated { store.removeLineNote(for: self.song, section: 0, line: 0) } }
+            return (200, self.stored(from: body, id: self.note1, authorID: self.me))
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); return (204, "") }
+        store.setLineNote("softly here", for: song, section: 0, line: 0)
+        await engine.syncNow()
+        await engine.syncNow()
+        XCTAssertEqual(deleted, [note1], "the note the send made is deleted")
+        XCTAssertEqual(store.rawLineNotes(song), [])
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    func testANoteWhoseLineAChartEditTookOutCanBeFoundOnItsHeadingAndDeleted() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        XCTAssertEqual(store.song(song)?.chart.sections.first?.lines.count, 1, "the song has one line")
+        store.setLineNote("was on line 3", for: song, section: 0, line: 2)
+        let found = try XCTUnwrap(store.lineNote(song, section: 0, line: LineNote.heading), "it shows on its section's heading")
+        XCTAssertEqual(found.text, "was on line 3")
+        store.removeLineNote(for: song, section: found.section, line: found.line)
+        XCTAssertEqual(store.lineNotes(song), [])
+        XCTAssertNil(store.lineNote(song, section: 0, line: LineNote.heading))
+    }
+
     func testANoteOnASongOnlyThisDeviceKnowsIsKeptHereAndSendsNothing() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
