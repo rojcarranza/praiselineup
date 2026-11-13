@@ -669,7 +669,10 @@ struct SongScreen: View {
         let close = { sheet = nil }
         switch item {
         case .key:
-            KeySheet(song: song, key: Binding(get: { store.prefs(song.id).key ?? song.key }, set: { k in store.update(song.id) { $0.key = k == song.key ? nil : k } }), onClose: close)
+            KeySheet(song: song, key: Binding(get: { store.prefs(song.id).key ?? song.key }, set: { k in store.update(song.id) { $0.key = k == song.key ? nil : k } }),
+                     onTeamKey: inLineup && store.isLeader ? { k in store.setLineupKey(k, for: song.id) } : nil,
+                     libraryKey: store.song(song.id)?.key,
+                     onClose: close)
         case .capo:
             CapoSheet(key: prefs.key ?? song.key, capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
         case .display:

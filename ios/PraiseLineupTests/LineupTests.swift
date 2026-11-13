@@ -61,6 +61,19 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(store.lineup.first { $0.id == "holy" }?.bpm, 70)
     }
 
+    /// Intent (PRD 6.1 C "Who sees a change"): a leader's "For the team" key on a setlist song's chart sets this Sunday's key and leaves the song's own key alone.
+    func testALeadersTeamKeyFromTheChartSetsTheLineupKey() {
+        let (store, _) = makeStore()
+        store.update("grace") { $0.key = "D" }
+        store.setLineupKey("A", for: "grace")
+        XCTAssertEqual(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }?.key, "A")
+        XCTAssertEqual(store.lineup.first { $0.id == "grace" }?.key, "A")
+        XCTAssertNil(store.prefs("grace").key, "the leader's own key gives way to the team's")
+        XCTAssertEqual(store.song("grace")?.key, "G", "the song in the library keeps its own key")
+        store.setLineupKey("G", for: "grace")
+        XCTAssertNil(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }?.key, "the song's own key needs no override")
+    }
+
     /// Intent (PLS-61: drag songs to reorder, within a set and into another set): the drop rewrites the one saved list.
     func testDroppingASongReordersItWithinAndAcrossSets() {
         func make() -> Lineup {
