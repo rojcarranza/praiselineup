@@ -40,12 +40,15 @@ final class EditorUITests: UITestCase {
     /// the bar already counts as hittable, and a tap at its visible centre lands on the bar, so the field never takes the keys (issue #51).
     /// The swipe goes by where the element is: above the bar's lower edge it is brought down, below it brought up. An element
     /// scrolled off the top is not hittable either, so hittability alone cannot tell which way to swipe.
+    /// An element scrolled wholly out of view has no frame to go by: XCUITest gives it a null rectangle, whose infinite minY would
+    /// read as below the bar and send the page the wrong way. The chart editor this reveals heads the page, so it is looked for above.
     private func revealBelowTheBar(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
         let bar = app.navigationBars.firstMatch
         XCTAssertTrue(bar.exists, "the page has no navigation bar to clear")
         let clear = { element.isHittable && element.frame.minY >= bar.frame.maxY }
         for _ in 0..<swipes where !clear() {
-            if element.frame.minY < bar.frame.maxY { app.swipeDown() } else { app.swipeUp() }
+            let frame = element.frame
+            if frame.isNull || frame.minY < bar.frame.maxY { app.swipeDown() } else { app.swipeUp() }
         }
         XCTAssertTrue(clear(), "\(element) is still under the navigation bar")
     }
@@ -187,7 +190,9 @@ final class EditorUITests: UITestCase {
         let app = launch(route: "library", extra: ["-plImport", try Self.hosanna(), "-plImportSave"])
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
-        reveal(row, in: app) // below the starter songs
+        // Under All the sheet comes after the bundled starter songs, more than a few swipes down; the Church chip lists the church's own.
+        app.buttons["Church"].tap()
+        reveal(row, in: app)
         shoot("library-no-writers", app)
         let rowLabel = row.label
         row.tap()
