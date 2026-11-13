@@ -96,7 +96,7 @@ struct SongScreen: View {
     // MARK: Derived state
 
     private struct FitInputs: Equatable {
-        var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, fit: Bool, size: Int?, columns: Int
+        var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
         var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote]
     }
@@ -105,7 +105,7 @@ struct SongScreen: View {
     private var margin: CGFloat { wide ? 32 : 20 }
 
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
-        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true,
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
@@ -293,7 +293,7 @@ struct SongScreen: View {
             }
         }
         // A sheet that takes typing is full height, so it stands still when the keyboard comes up under its field.
-        .plSheet(item: $sheet, detent: sheet == .key || sheet == .display || sheet == .sound ? .medium : sheet == .listen || sheet == .versions || sheet?.takesTyping == true ? .large : .auto,
+        .plSheet(item: $sheet, detent: sheet == .key || sheet == .sound ? .medium : sheet == .listen || sheet == .versions || sheet == .display || sheet?.takesTyping == true ? .large : .auto,
                  takesTyping: sheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
         // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
         .alert("Save your changes?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } })) {
@@ -382,6 +382,10 @@ struct SongScreen: View {
                     if hasBadges { PLFlowLayout(alignment: .center, spacing: 6) { badges() }.padding(.bottom, 6) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
+                let names = ChordDiagramStrip.names(in: sections(song), display: display(song, prefs))
+                if !names.isEmpty { ChordDiagramStrip(names: names) { sheet = .chord($0) }.padding(.bottom, 6) }
             }
             if let edit {
                 VStack(alignment: .leading, spacing: 8) {

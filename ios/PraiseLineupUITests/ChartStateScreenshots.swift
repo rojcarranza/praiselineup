@@ -44,6 +44,8 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "practice-tempo", state: "playing=1,practice=60", delay: 3, steady: false),
         Shot(name: "count-in", route: "song-well", state: "playing=1", delay: 2, steady: false),
         Shot(name: "notes-hidden", state: "notes=0"),
+        Shot(name: "diagrams", state: "diagrams=1"),
+        Shot(name: "diagrams-capo", state: "key=A,capo=2,diagrams=1"),
         Shot(name: "pages", route: "song-holy", state: "smallest=20"),
         Shot(name: "pages-page-2", route: "song-holy", state: "smallest=20,page=1", delay: 2.5),
         Shot(name: "fit-off", state: "fit=0,size=24"),
