@@ -106,6 +106,8 @@ final class MetronomeEngine {
     @ObservationIgnored private var scheduler: Timer?
     @ObservationIgnored private var tapTempo = TapTempo()
     @ObservationIgnored private var configurationObserver: NSObjectProtocol?
+    /// The song beats played before the click last resumed from the top of a bar, which start its schedule again at beat 0.
+    @ObservationIgnored private var resumedAtSongBeat = 0
 
     /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, so a test never starts the
     /// Mac's audio output, which takes in nothing while the Mac is in a dark wake (see ios/README.md).
@@ -124,6 +126,7 @@ final class MetronomeEngine {
     /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
     func start(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
         if isPlaying { stop() }
+        resumedAtSongBeat = 0
         soundOverride = sound
         if let bpm { self.bpm = bpm }
         if let time { self.time = time }
@@ -192,7 +195,7 @@ final class MetronomeEngine {
     /// nil while the click is stopped or counting in. `ChordTimeline` looks the chord up by it.
     func songBeat(at date: Date = .now) -> Int? {
         guard isPlaying, let player, let schedule = player.schedule, let position = player.currentBeat(at: date), !position.isCountIn else { return nil }
-        return Self.songBeat(index: position.index, countInTicks: schedule.countInBeats, meter: storedMeter, sound: playingSound)
+        return resumedAtSongBeat + Self.songBeat(index: position.index, countInTicks: schedule.countInBeats, meter: storedMeter, sound: playingSound)
     }
 
     /// The song beat of click step `index` (the count-in's steps come first): a step is a beat light, or a part of one for a drum beat's
@@ -223,6 +226,9 @@ final class MetronomeEngine {
     /// Carries on from the top of a bar with the current sound, without a count-in.
     private func resume() {
         guard let player else { return }
+        if let schedule = player.schedule, player.nextBeatIndex > schedule.countInBeats {
+            resumedAtSongBeat += ((player.nextBeatIndex - 1 - schedule.countInBeats) / schedule.beatsPerBar + 1) * storedMeter.lights
+        }
         player.stop()
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.prepare()

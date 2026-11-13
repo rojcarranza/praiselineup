@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import PraiseLineup
 
@@ -45,6 +46,15 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(t.totalBeats, 27 + 6 + 12)
     }
 
+    func testAChorusWrittenOutAgainFoldsOntoTheFirstWhoseBeatsItKeeps() throws {
+        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{end_of_chorus}"
+        let sections = ChordPro.parse(text).sections.anchoredToChart
+        XCTAssertEqual(sections.count, 2)
+        XCTAssertEqual(sections[1].repeatOf, "Chorus", "beats say how long a chord is held, not what is sung")
+        let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
+        XCTAssertEqual(t.entries.map(\.beats), [2, 4, 6], "the repeat plays as long as the first chorus, not a bar a chord")
+    }
+
     func testChordSoundingAtABeat() throws {
         let t = try XCTUnwrap(timeline(amazing))
         func chord(_ beat: Int) -> Int? { t.entry(atBeat: beat)?.anchor?.segment }
@@ -82,6 +92,43 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(MetronomeEngine.songBeat(index: 8 + 5, countInTicks: 8, meter: four, sound: .drums), 2)
     }
 
+    /// A new sound, or headphones put in, starts the click again from the top of a bar with no count-in: the song carries on from the next bar,
+    /// not from its first chord. On an offline engine, without the audio session, as in `MetronomeSoundTests`.
+    @MainActor func testSongBeatCarriesOnWhenTheClickResumes() throws {
+        let sampleRate = 48_000.0
+        let suite = "chord-timeline-resume"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let offline = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
+        try offline.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        let block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        func render(seconds: Double) throws {
+            var left = AVAudioFrameCount(seconds * sampleRate)
+            while left > 0 {
+                let frames = min(left, 4_096)
+                XCTAssertEqual(try offline.renderOffline(frames, to: block), .success)
+                left -= frames
+            }
+            RunLoop.main.run(until: .now + MetronomeEngine.schedulingInterval * 2.5)
+        }
+        let metronome = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
+        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        defer { metronome.stop() }
+        // A beat every half second from 0.1 s: four count-in beats, then song beat 1 sounds at 3 s.
+        try render(seconds: 3)
+        XCTAssertEqual(metronome.songBeat(), 1)
+        metronome.sound = .drums
+        try render(seconds: 0.3)
+        XCTAssertEqual(metronome.songBeat(), 4, "the first beat of the next bar, not the song's first beat")
+        try render(seconds: 0.5)
+        XCTAssertEqual(metronome.songBeat(), 5)
+        metronome.start(bpm: 120, time: "4/4", countInBars: 0, sound: .click)
+        try render(seconds: 0.3)
+        XCTAssertEqual(metronome.songBeat(), 0, "starting again starts the song again")
+    }
+
     // MARK: The song editor
 
     func testEditorSetsBeatsOneChordAtATimeAndClearsThem() throws {
@@ -104,6 +151,18 @@ final class ChordTimelineTests: XCTestCase {
         draft.title = "T"; draft.writers = "W"; draft.copyright = "C"
         draft.setBeats(section: 0, line: 1, chord: 0, to: 4)
         XCTAssertEqual(draft.song(existing: nil, id: "t").chart.sections[0].lines[1].beats, [4])
+    }
+
+    func testBeatsKeepEachWindowsLineBreakAsOne() {
+        let text = "[G]one [D]two\r\n[C]three\r\n"
+        let set = ChordPro.settingBeats(in: text, section: 0, line: 0, to: [2, 2])
+        XCTAssertEqual(set, "[G]one [D]two\r\n{x_beats: 2 2}\r\n[C]three\r\n")
+        let song = ChordPro.parse(set)
+        XCTAssertEqual(song.sections.count, 1, "no blank line comes between the lines, so they stay one section")
+        XCTAssertEqual(song.sections[0].lines.map(\.beats), [[2, 2], nil])
+        XCTAssertEqual(ChordPro.settingBeats(in: set, section: 0, line: 1, to: [4]), "[G]one [D]two\r\n{x_beats: 2 2}\r\n[C]three\r\n{x_beats: 4}\r\n")
+        XCTAssertEqual(ChordPro.settingBeats(in: set, section: 0, line: 0, to: nil), text)
+        XCTAssertEqual(ChordPro.settingBeats(in: "[G]one", section: 0, line: 0, to: [4]), "[G]one\n{x_beats: 4}", "a chart without a line break gets one")
     }
 
     func testBarRowsHaveNothingToEnter() {

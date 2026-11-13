@@ -204,8 +204,9 @@ extension Array where Element == ChartSectionModel {
         var seen: [String: [ChartLineModel]] = [:]
         return map { section in
             guard let label = section.label, section.repeatOf == nil, !section.lines.isEmpty else { return section }
-            if seen[label] == section.lines { return ChartSectionModel(repeatOf: label) }
-            if seen[label] == nil { seen[label] = section.lines }
+            let lines = section.lines.map { line in var line = line; line.beats = nil; return line }
+            if seen[label] == lines { return ChartSectionModel(repeatOf: label) }
+            if seen[label] == nil { seen[label] = lines }
             return section
         }
     }
@@ -362,7 +363,7 @@ enum ChordPro {
             if current!.lines.isEmpty { current!.note = note } else { current!.lines[current!.lines.count - 1].note = note }
         }
 
-        for (index, raw) in text.components(separatedBy: .newlines).enumerated() {
+        for (index, raw) in rawLines(text).lines.enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty { if !explicit { close() }; continue }
             if line.hasPrefix("#") { continue }
@@ -405,14 +406,29 @@ enum ChordPro {
     static func replacingLine(in text: String, section: Int, line: Int, with newLine: ChartLineModel) -> String {
         let (_, sources) = parseWithSources(text)
         guard sources.indices.contains(section), sources[section].indices.contains(line) else { return text }
-        var raws = text.components(separatedBy: .newlines)
+        let (lines, separators) = rawLines(text)
+        var raws = lines
         let index = sources[section][line]
         guard raws.indices.contains(index) else { return text }
         let indent = raws[index].prefix { $0.isWhitespace }
         raws[index] = indent + newLine.chordPro
-        let separators = text.unicodeScalars.filter { CharacterSet.newlines.contains($0) }.map { String($0) }
+        return joining(raws, separators)
+    }
+
+    /// The lines of `text` and the line break after each, a "\r\n" counted as one break, so a chart written on any system reads the same
+    /// and is written back with its own breaks.
+    static func rawLines(_ text: String) -> (lines: [String], separators: [String]) {
+        var lines: [String] = [], separators: [String] = [], current = ""
+        for ch in text {
+            if ch.isNewline { lines.append(current); separators.append(String(ch)); current = "" } else { current.append(ch) }
+        }
+        lines.append(current)
+        return (lines, separators)
+    }
+
+    private static func joining(_ lines: [String], _ separators: [String]) -> String {
         var out = ""
-        for (i, raw) in raws.enumerated() { out += raw; if i < separators.count { out += separators[i] } }
+        for (i, line) in lines.enumerated() { out += line; if i < separators.count { out += separators[i] } }
         return out
     }
 
@@ -421,7 +437,7 @@ enum ChordPro {
     static func settingBeats(in text: String, section: Int, line: Int, to beats: [Int]?) -> String {
         let (_, sources) = parseWithSources(text)
         guard sources.indices.contains(section), sources[section].indices.contains(line) else { return text }
-        var raws = text.components(separatedBy: .newlines)
+        var (raws, separators) = rawLines(text)
         let at = sources[section][line]
         guard raws.indices.contains(at) else { return text }
         // The line's own `{x_beats}` is among the directive lines that follow it, up to the next chart line.
@@ -435,11 +451,11 @@ enum ChordPro {
         let new = beats.map { "{\(beatsDirective): \($0.map(String.init).joined(separator: " "))}" }
         switch (existing, new) {
         case (let i?, let new?): raws[i] = new
-        case (let i?, nil): raws.remove(at: i)
-        case (nil, let new?): raws.insert(new, at: at + 1)
+        case (let i?, nil): raws.remove(at: i); separators.remove(at: i - 1)
+        case (nil, let new?): raws.insert(new, at: at + 1); separators.insert(separators.indices.contains(at) ? separators[at] : separators.last ?? "\n", at: at)
         case (nil, nil): return text
         }
-        return raws.joined(separator: text.contains("\r\n") ? "\r\n" : "\n")
+        return joining(raws, separators)
     }
 
     /// Writes a song back out as ChordPro, with notes as comments.

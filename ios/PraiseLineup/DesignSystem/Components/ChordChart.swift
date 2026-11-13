@@ -184,7 +184,7 @@ struct PLChordChart: View {
             if let name, let onChordTap, isChord {
                 Button { onChordTap(chordName) } label: { chordText(name, mark: mark, lit: lit) }.buttonStyle(.plain)
             } else {
-                chordText(name ?? " ", mark: mark, lit: lit)
+                chordText(name ?? " ", mark: mark, lit: lit && name != nil)
             }
         }
         .frame(minHeight: size * ChartSpacing.chordRow, alignment: .bottomLeading)

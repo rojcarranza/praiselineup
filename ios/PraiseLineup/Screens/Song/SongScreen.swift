@@ -327,7 +327,7 @@ struct SongScreen: View {
             lit = nil
         }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
-        .task(id: playing && timeline != nil) { await followClick() }
+        .task(id: playing ? timeline : nil) { await followClick() }
         .onChange(of: lit) { _, new in if let new { showPage(of: new) } }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }
