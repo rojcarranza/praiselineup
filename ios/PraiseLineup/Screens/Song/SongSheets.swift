@@ -172,6 +172,8 @@ struct ChordDiagramStrip: View {
             }
             .padding(.vertical, 4)
         }
+        // The strip runs on to the screen's edge, as the tag chips do, so a diagram it has no room for shows there rather than cut at the margin.
+        .scrollClipDisabled()
         .frame(height: instrument == .piano ? 104 : 148)
         .accessibilityIdentifier("chord-diagram-strip")
     }
