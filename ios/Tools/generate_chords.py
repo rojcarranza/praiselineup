@@ -1,33 +1,38 @@
 #!/usr/bin/env python3
-"""Turns chords-db's guitar.json (MIT, @tombatossals/chords-db) into the compact ChordShapes.json the app bundles.
+"""Turns one of chords-db's instrument files (MIT, @tombatossals/chords-db) into the compact shapes file the app bundles.
 
-Usage: python3 ios/Tools/generate_chords.py path/to/guitar.json path/to/LICENSE
-Writes ios/PraiseLineup/ChordDiagrams/ChordShapes.json and chords-db-LICENSE.txt.
-Frets are kept as chords-db gives them: relative to baseFret (1 = the base fret), 0 open, -1 muted.
+Usage: python3 ios/Tools/generate_chords.py guitar|ukulele path/to/<instrument>.json path/to/LICENSE
+Guitar writes ios/PraiseLineup/ChordDiagrams/ChordShapes.json, ukulele UkuleleShapes.json; both write chords-db-LICENSE.txt.
+Frets are kept as chords-db gives them, low string to high (ukulele G C E A): relative to baseFret (1 = the base fret), 0 open, -1 muted.
+Keys are named C C# D Eb E F F# G Ab A Bb B in every file, whichever spelling chords-db uses for the instrument.
 """
 import json, os, sys
 
-src, licence = sys.argv[1], sys.argv[2]
+instrument, src, licence = sys.argv[1], sys.argv[2], sys.argv[3]
+outputs = {"guitar": "ChordShapes.json", "ukulele": "UkuleleShapes.json"}
+if instrument not in outputs:
+    sys.exit(f"instrument must be one of {', '.join(outputs)}")
 db = json.load(open(src, encoding="utf-8"))
-keys = {"C": "C", "Csharp": "C#", "D": "D", "Eb": "Eb", "E": "E", "F": "F", "Fsharp": "F#", "G": "G", "Ab": "Ab", "A": "A", "Bb": "Bb", "B": "B"}
-out = {"source": "@tombatossals/chords-db guitar.json (MIT)", "keys": {}}
+strings = db["main"]["strings"]
+names = {"Csharp": "C#", "Db": "C#", "Fsharp": "F#", "Gb": "F#"}
+out = {"source": f"@tombatossals/chords-db {instrument}.json (MIT)", "keys": {}}
 count = 0
-for dbkey, name in keys.items():
+for dbkey, chords in db["chords"].items():
     suffixes = {}
-    for chord in db["chords"][dbkey]:
+    for chord in chords:
         positions = []
         for p in chord["positions"]:
-            positions.append({"f": p["frets"], "g": p.get("fingers", [0] * 6), "b": p.get("baseFret", 1), "r": p.get("barres", [])})
+            positions.append({"f": p["frets"], "g": p.get("fingers", [0] * strings), "b": p.get("baseFret", 1), "r": p.get("barres", [])})
             count += 1
         suffixes[chord["suffix"]] = positions
-    out["keys"][name] = suffixes
+    out["keys"][names.get(dbkey, dbkey)] = suffixes
 here = os.path.dirname(os.path.abspath(__file__))
 dest = os.path.join(here, "..", "PraiseLineup", "ChordDiagrams")
 os.makedirs(dest, exist_ok=True)
-with open(os.path.join(dest, "ChordShapes.json"), "w", encoding="utf-8") as f:
+with open(os.path.join(dest, outputs[instrument]), "w", encoding="utf-8") as f:
     json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
 with open(licence, encoding="utf-8") as f:
     text = f.read()
 with open(os.path.join(dest, "chords-db-LICENSE.txt"), "w", encoding="utf-8") as f:
     f.write("Chord shapes come from @tombatossals/chords-db (https://github.com/tombatossals/chords-db).\n\n" + text)
-print(f"wrote {count} positions for {sum(len(v) for v in out['keys'].values())} chords")
+print(f"wrote {count} {instrument} positions for {sum(len(v) for v in out['keys'].values())} chords")

@@ -34,6 +34,8 @@ final class DisplaySettings {
     var myPart: PLPart { didSet { defaults.set(myPart.rawValue, forKey: "myPart") } }
     /// The side Edit chart opened on last on this device (PLS-171).
     var lastEditScope: ChartEditSession.Scope { didSet { defaults.set(lastEditScope.rawValue, forKey: "lastEditScope") } }
+    /// The instrument a tapped chord and the diagram strip show (PLS-332), chosen in the chord sheet.
+    var diagramInstrument: DiagramInstrument { didSet { defaults.set(diagramInstrument.rawValue, forKey: "diagramInstrument") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -43,5 +45,6 @@ final class DisplaySettings {
         smallestTextSize = size == 0 ? Self.defaultTextSize : min(max(size, Self.minTextSize), Self.maxTextSize)
         myPart = defaults.string(forKey: "myPart").flatMap(PLPart.init) ?? .chords
         lastEditScope = defaults.string(forKey: "lastEditScope").flatMap(ChartEditSession.Scope.init) ?? .me
+        diagramInstrument = defaults.string(forKey: "diagramInstrument").flatMap(DiagramInstrument.init) ?? .guitar
     }
 }

@@ -384,8 +384,8 @@ struct SongScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if prefs.showDiagrams == true, edit == nil, !lyricsOnly {
-                let names = ChordDiagramStrip.names(in: sections(song), display: display(song, prefs))
-                if !names.isEmpty { ChordDiagramStrip(names: names) { sheet = .chord($0) }.padding(.bottom, 6) }
+                let shown = sections(song), names = ChordDiagramStrip.names(in: shown, display: display(song, prefs))
+                if !names.isEmpty { ChordDiagramStrip(names: names, sound: CapoSound(song, prefs, shown)) { sheet = .chord($0) }.padding(.bottom, 6) }
             }
             if let edit {
                 VStack(alignment: .leading, spacing: 8) {
@@ -688,7 +688,7 @@ struct SongScreen: View {
         case .sound:
             MetronomeSoundSheet(onClose: { close(); barTouch += 1 })
         case .chord(let name):
-            ChordSheet(name: name, capo: prefs.capo, onClose: close)
+            ChordSheet(name: name, sound: CapoSound(song, prefs, sections(song)), onClose: close)
         case .chordMenu(let target):
             let spell = display(song, prefs)
             ChordMenuSheet(target: target, shown: spell.name(for: target.chord), teamShown: spell.name(for: target.teamChord), word: wordUnder(target, song), scope: edit?.scope ?? .me,

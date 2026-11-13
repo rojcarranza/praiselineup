@@ -1,6 +1,6 @@
 import Foundation
 
-/// One guitar fingering from chords-db (MIT): frets are relative to `baseFret` (1 is the base fret), 0 open, -1 muted.
+/// One guitar or ukulele fingering from chords-db (MIT), low string to high: frets are relative to `baseFret` (1 is the base fret), 0 open, -1 muted.
 struct ChordShape: Hashable, Decodable {
     var frets: [Int]
     var fingers: [Int]
@@ -23,7 +23,10 @@ struct ChordShape: Hashable, Decodable {
 
 /// The bundled chord shapes, looked up by the chord a chart shows. Works with networking off (PRD 6.1 C).
 final class ChordShapes: Sendable {
+    /// Guitar, in standard tuning.
     static let shared = ChordShapes()
+    /// Ukulele, in standard G C E A tuning (PLS-332). It has no slash-chord shapes, so a slash chord shows its plain chord.
+    static let ukulele = ChordShapes(url: Bundle.main.url(forResource: "UkuleleShapes", withExtension: "json"))
 
     private struct File: Decodable { var keys: [String: [String: [ChordShape]]] }
     private let keys: [String: [String: [ChordShape]]]

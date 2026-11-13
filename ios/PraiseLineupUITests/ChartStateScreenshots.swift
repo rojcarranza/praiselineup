@@ -14,6 +14,8 @@ final class ChartStateScreenshots: UITestCase {
         var state = ""
         var extra: [String] = []
         var dark = false
+        /// The instrument the chord sheet and diagram strip draw for (PLS-332), named at launch so an earlier run's pick never shows.
+        var instrument = "Guitar"
         var landscape = false
         var padOnly = false
         /// Buttons to tap in turn after launch, matched by the start of their label.
@@ -35,6 +37,11 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "lyrics-only", state: "lyricsOnly=1"),
         Shot(name: "chord-sheet", state: "sheet=chord:G"),
         Shot(name: "chord-sheet-dark", state: "sheet=chord:G", dark: true),
+        Shot(name: "chord-sheet-ukulele", state: "sheet=chord:G", instrument: "Ukulele"),
+        Shot(name: "chord-sheet-piano", state: "sheet=chord:G", instrument: "Piano"),
+        Shot(name: "chord-sheet-piano-dark", state: "sheet=chord:G", dark: true, instrument: "Piano"),
+        Shot(name: "chord-sheet-piano-slash", state: "sheet=chord:D/F♯", instrument: "Piano"),
+        Shot(name: "chord-sheet-piano-capo", state: "key=A,capo=2,sheet=chord:G", instrument: "Piano"),
         Shot(name: "key-sheet", state: "sheet=key"),
         Shot(name: "capo-sheet", state: "key=A,capo=2,sheet=capo"),
         Shot(name: "display-sheet", state: "sheet=display"),
@@ -46,6 +53,8 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "notes-hidden", state: "notes=0"),
         Shot(name: "diagrams", state: "diagrams=1"),
         Shot(name: "diagrams-capo", state: "key=A,capo=2,diagrams=1"),
+        Shot(name: "diagrams-ukulele", state: "diagrams=1", instrument: "Ukulele"),
+        Shot(name: "diagrams-piano-capo", state: "key=A,capo=2,diagrams=1", instrument: "Piano"),
         Shot(name: "pages", route: "song-holy", state: "smallest=20"),
         Shot(name: "pages-page-2", route: "song-holy", state: "smallest=20,page=1", delay: 2.5),
         Shot(name: "fit-off", state: "fit=0,size=24"),
@@ -83,7 +92,7 @@ final class ChartStateScreenshots: UITestCase {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = shot.landscape ? .landscapeLeft : .portrait
                 let app = XCUIApplication()
-                var args = ["-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords"]
+                var args = ["-plRoute", shot.route, "-plResetStore", "-plSilentAudio", "-smallestTextSize", "14", "-myPart", "Chords", "-diagramInstrument", shot.instrument]
                     + run.arguments(dark: shot.dark, variant: variant) + shot.extra
                 if !shot.state.isEmpty { args += ["-plState", shot.state] }
                 if shot.imports { args += ["-plImport", importFiles] + (shot.save ? ["-plImportSave"] : []) }

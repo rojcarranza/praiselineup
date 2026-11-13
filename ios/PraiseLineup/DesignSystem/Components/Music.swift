@@ -17,10 +17,11 @@ struct PLChordDiagram: View {
     var showName = true
 
     var body: some View {
-        let strings = 6, rows = 5, pad: CGFloat = 14, top: CGFloat = 22
-        let gw = width - pad * 2, cell = gw / CGFloat(strings - 1), rowH = cell * 1.15, gh = rowH * CGFloat(rows)
+        // The strings are spaced as a six-string guitar's at this width, so a ukulele's four draw a narrower neck of the same height (PLS-332).
+        let strings = max(frets.count, 2), rows = 5, pad: CGFloat = 14, top: CGFloat = 22
+        let cell = (width - pad * 2) / 5, gw = cell * CGFloat(strings - 1), left = (width - gw) / 2, rowH = cell * 1.15, gh = rowH * CGFloat(rows)
         let height = top + gh + 14
-        func x(_ i: Int) -> CGFloat { pad + CGFloat(i) * cell }
+        func x(_ i: Int) -> CGFloat { left + CGFloat(i) * cell }
         func y(_ f: Int) -> CGFloat { top + (CGFloat(f - baseFret) + 0.5) * rowH }
         return VStack(spacing: 6) {
             if showName { Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord) }
@@ -28,10 +29,10 @@ struct PLChordDiagram: View {
                 Canvas { ctx, _ in
                     let ink = PLColor.textPrimary, strong = PLColor.borderStrong, secondary = PLColor.textSecondary
                     if baseFret == 1 {
-                        ctx.fill(Path(roundedRect: CGRect(x: pad - 1, y: top - 4, width: gw + 2, height: 4), cornerRadius: 1), with: .color(ink))
+                        ctx.fill(Path(roundedRect: CGRect(x: left - 1, y: top - 4, width: gw + 2, height: 4), cornerRadius: 1), with: .color(ink))
                     }
                     for r in 0...rows {
-                        var p = Path(); p.move(to: CGPoint(x: pad, y: top + CGFloat(r) * rowH)); p.addLine(to: CGPoint(x: pad + gw, y: top + CGFloat(r) * rowH))
+                        var p = Path(); p.move(to: CGPoint(x: left, y: top + CGFloat(r) * rowH)); p.addLine(to: CGPoint(x: left + gw, y: top + CGFloat(r) * rowH))
                         ctx.stroke(p, with: .color(strong), lineWidth: 1)
                     }
                     for s in 0..<strings {
@@ -57,12 +58,80 @@ struct PLChordDiagram: View {
                         Text("\(fingers[s])").font(PLFont.sans(700, cell * 0.42, relativeTo: .caption)).foregroundStyle(PLColor.textOnAccent).position(x: x(s), y: y(f))
                     }
                 }
-                if baseFret > 1 { Text("\(baseFret)fr").font(PLFont.sans(400, 11, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary).position(x: 12, y: top + rowH * 0.62) }
+                if baseFret > 1 { Text("\(baseFret)fr").font(PLFont.sans(400, 11, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary).position(x: max(12, left - 14), y: top + rowH * 0.62) }
             }
             .frame(width: width, height: height)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name) chord diagram. \(frets.map { $0 < 0 ? "muted" : $0 == 0 ? "open" : "fret \($0)" }.joined(separator: ", "))")
+    }
+}
+
+/// A chord on a keyboard of two octaves from C (PLS-332): the chord's keys carry an accent dot, and a slash chord's bass an accent ring.
+/// `showNotes` adds the notes low to high under the keys.
+struct PLKeyboardDiagram: View {
+    let name: String
+    let chord: PianoChord
+    var width: CGFloat = 300
+    var showName = true
+    var showNotes = false
+    @Environment(\.colorScheme) private var scheme
+
+    /// The horizontal middle of a key, for keys `keyWidth` wide; a black key sits on the line between its two white keys.
+    static func center(of key: Int, keyWidth: CGFloat) -> CGFloat {
+        let octave = CGFloat(key / 12 * 7), pc = key % 12
+        if PianoChord.isBlack(key) { return (octave + CGFloat([1: 1, 3: 2, 6: 4, 8: 5, 10: 6][pc] ?? 0)) * keyWidth }
+        return (octave + CGFloat([0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6][pc] ?? 0) + 0.5) * keyWidth
+    }
+
+    private var noteNames: [String] { chord.notes.map { $0.name() } }
+
+    var body: some View {
+        let whites = PianoChord.keyCount / 12 * 7, keyW = width / CGFloat(whites), height = (keyW * 4.2).rounded()
+        let blackW = keyW * 0.62, blackH = height * 0.6
+        // A real keyboard's white keys stay lighter than its black keys in dark mode too, dimmed so they do not glare. A dot carries a ring of the
+        // keyboard's dark or light colour, which keeps it apart from the key under it in either mode.
+        let dark = scheme == .dark
+        let whiteFill = dark ? PLColor.textSecondary : PLColor.surfaceCard, blackFill = dark ? PLColor.surfaceSunken : PLColor.textPrimary
+        let line = dark ? PLColor.surfaceSunken : PLColor.textTertiary, ring = dark ? PLColor.surfaceSunken : PLColor.surfaceCard
+        VStack(spacing: 6) {
+            if showName { Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord) }
+            Canvas { ctx, _ in
+                for i in 0..<whites {
+                    let r = Path(CGRect(x: CGFloat(i) * keyW, y: 0, width: keyW, height: height))
+                    ctx.fill(r, with: .color(whiteFill)); ctx.stroke(r, with: .color(line), lineWidth: 1)
+                }
+                for k in 0..<PianoChord.keyCount where PianoChord.isBlack(k) {
+                    let r = Path(roundedRect: CGRect(x: Self.center(of: k, keyWidth: keyW) - blackW / 2, y: 0, width: blackW, height: blackH), cornerRadius: 1.5)
+                    ctx.fill(r, with: .color(blackFill)); ctx.stroke(r, with: .color(line), lineWidth: 1)
+                }
+                for (i, k) in chord.keys.enumerated() {
+                    let black = PianoChord.isBlack(k), d = black ? blackW * 0.82 : keyW * 0.66
+                    let c = CGPoint(x: Self.center(of: k, keyWidth: keyW), y: black ? blackH - blackW * 0.6 : height - keyW * 0.6)
+                    let dot = Path(ellipseIn: CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d))
+                    ctx.stroke(dot, with: .color(ring), lineWidth: 3)
+                    if i == 0, chord.hasBass {
+                        ctx.fill(dot, with: .color(whiteFill)); ctx.stroke(dot, with: .color(PLColor.accent), lineWidth: max(1.5, d * 0.16))
+                    } else {
+                        ctx.fill(dot, with: .color(PLColor.accent))
+                    }
+                }
+            }
+            .frame(width: width, height: height)
+            if showNotes {
+                let names = noteNames
+                Text(chord.hasBass ? ([String(localized: "\(names[0]) (bass)")] + names.dropFirst()).joined(separator: " · ") : names.joined(separator: " · "))
+                    .plText(.headline, color: PLColor.textSecondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        let names = noteNames
+        return chord.hasBass ? String(localized: "\(name) on piano: bass \(names[0]), then \(names.dropFirst().joined(separator: ", "))")
+            : String(localized: "\(name) on piano: \(names.joined(separator: ", "))")
     }
 }
 
