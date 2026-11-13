@@ -116,24 +116,19 @@ struct SongScreen: View {
     private func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
 
     /// Spells the chords for the key this person plays in. Editing, the chart drawn is the team's song in its own key, whatever Sunday's lineup
-    /// transposes it to, and the display still moves it to the person's key.
-    private func display(_ song: Song, _ prefs: SongPrefs) -> ChordDisplay {
-        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo)
+    /// transposes it to, and the display still moves it to the person's key. The chart passes `nashville` to draw Nashville numbers when they are on.
+    private func display(_ song: Song, _ prefs: SongPrefs, nashville: Bool = false) -> ChordDisplay {
+        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: nashville)
     }
 
     /// Editing shows chord names, as marks and menus work on them; reading shows numbers when this song's Nashville numbers are on.
     private func numbers(_ prefs: SongPrefs) -> Bool { edit == nil && prefs.nashville == true }
 
-    /// What the chart draws: `display` with Nashville numbers when they are on.
-    private func chartDisplay(_ song: Song, _ prefs: SongPrefs) -> ChordDisplay {
-        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: numbers(prefs))
-    }
-
     private func refit(_ song: Song, _ prefs: SongPrefs) {
         // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
         guard chartArea.width > 0, headerHeight > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
-        let fitter = ChartFitter(sections: sections(song), display: chartDisplay(song, prefs), lyricsOnly: lyricsOnly(prefs),
+        let fitter = ChartFitter(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs),
                                  showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
         let width = chartArea.width - margin * 2
         let height = chartArea.height - headerHeight - 12
@@ -441,7 +436,7 @@ struct SongScreen: View {
         let editing = edit.map { e in
             ChartEditing(selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
         }
-        return PLChordChart(sections: sections(song), display: chartDisplay(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+        return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
                             footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
