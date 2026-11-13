@@ -36,12 +36,12 @@ struct SongEditorScreen: View {
         ScrollView {
             if wide {
                 HStack(alignment: .top, spacing: PLSpace.s6) {
-                    VStack(alignment: .leading, spacing: PLSpace.s6) { eyebrow; chartEditor; credits; history }.frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: PLSpace.s6) { eyebrow; chartEditor; beatsEditor; credits; history }.frame(maxWidth: .infinity)
                     VStack(alignment: .leading, spacing: PLSpace.s6) { preview }.frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, PLLayout.screenMarginIPad).padding(.bottom, PLSpace.s9)
             } else {
-                VStack(alignment: .leading, spacing: PLSpace.s6) { eyebrow; chartEditor; preview; credits; history }
+                VStack(alignment: .leading, spacing: PLSpace.s6) { eyebrow; chartEditor; beatsEditor; preview; credits; history }
                     .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
             }
         }
@@ -160,6 +160,59 @@ struct SongEditorScreen: View {
             }
         }
     }
+
+    /// Beats per chord, entered once: while the click plays, the chart lights the chord being played and follows it. A line with no beats entered
+    /// plays a bar a chord; a song with none entered anywhere lights nothing.
+    @ViewBuilder private var beatsEditor: some View {
+        let lines = pasting ? [] : draft.beatsLines
+        if !lines.isEmpty {
+            PLCard {
+                VStack(alignment: .leading, spacing: PLSpace.s4) {
+                    Text("Beats per chord").plText(.footnote, color: PLColor.textSecondary).accessibilityAddTraits(.isHeader)
+                    Text("How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered plays a bar a chord.")
+                        .plText(.caption, color: PLColor.textSecondary)
+                    ForEach(lines) { line in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: PLSpace.s3) {
+                                Text(verbatim: [line.sectionLabel, line.lyrics.isEmpty ? nil : line.lyrics].compactMap { $0 }.joined(separator: " · ")).plText(.footnote, color: PLColor.textSecondary).lineLimit(1)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if line.entered {
+                                    Button("Clear") { draft.clearBeats(section: line.section, line: line.line) }
+                                        .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accentSoftText)
+                                        .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("beats-clear-\(line.id)")
+                                }
+                            }
+                            PLFlowLayout(alignment: .center, spacing: 6) {
+                                ForEach(Array(line.chords.enumerated()), id: \.offset) { index, chord in
+                                    Menu {
+                                        ForEach(Self.beatChoices, id: \.self) { n in
+                                            Button(n == 1 ? "1 beat" : "\(n) beats") { draft.setBeats(section: line.section, line: line.line, chord: index, to: n) }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: chord).font(PLFont.sans(700, 15, relativeTo: .body)).foregroundStyle(PLColor.chord)
+                                            Text(verbatim: "\(line.beats[index])").font(PLFont.sans(600, 13, relativeTo: .footnote)).monospacedDigit()
+                                                .foregroundStyle(line.entered ? PLColor.accentSoftText : PLColor.textSecondary)
+                                        }
+                                        .padding(.horizontal, 12).frame(minHeight: 32)
+                                        .background(line.entered ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
+                                        .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
+                                    }
+                                    .accessibilityLabel("\(chord), \(line.beats[index]) beats")
+                                    .accessibilityIdentifier("beats-\(line.id)-\(index)")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // `.contain` keeps each chord's and Clear's own identifier; without it the card's identifier replaces theirs.
+            .accessibilityElement(children: .contain).accessibilityIdentifier("beats-editor")
+        }
+    }
+
+    /// The beats a chord can be set to: up to two bars of four, and the lengths in between that charts use.
+    private static let beatChoices = [1, 2, 3, 4, 6, 8, 12, 16]
 
     private var unreadable: [String] { pasting ? ChordsAboveWords.convert(pastedText).unreadable : [] }
 

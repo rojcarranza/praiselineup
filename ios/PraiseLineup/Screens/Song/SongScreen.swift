@@ -46,24 +46,28 @@ struct SongScreen: View {
     @State private var textEditorShown = false
     /// What the last Save kept, read beside Save until the next change.
     @State private var savedNote: String?
-    @State private var chartArea: CGSize = .zero
-    @State private var headerHeight: CGFloat = 0
-    @State private var layout = ChartLayout(size: 18, pages: [[[]]])
+    @State var chartArea: CGSize = .zero
+    @State var headerHeight: CGFloat = 0
+    @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State private var largestSize = ChartFitter.largestSize
-    @State private var page = 0
-    @State private var scroll = ScrollPosition(edge: .top)
-    @State private var scrollY: CGFloat = 0
-    @State private var userScrolling = false
-    @State private var lastTick: Date?
-    @State private var pageElapsed: TimeInterval = 0
+    @State var page = 0
+    @State var scroll = ScrollPosition(edge: .top)
+    @State var scrollY: CGFloat = 0
+    @State var userScrolling = false
+    @State var lastTick: Date?
+    @State var pageElapsed: TimeInterval = 0
     @State private var appliedLaunchState = false
+    /// Where each chord falls in time, read from the song's chart when it changes; nil for a song with no beats entered (nothing lights then).
+    @State var timeline: ChordTimeline?
+    /// The chord sounding now while the click plays: lit on the chart, which follows it.
+    @State var lit: InkAnchor?
     /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State private var barShown = false
     @State private var barTouch = 0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let metronome = MetronomeEngine.shared
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    let metronome = MetronomeEngine.shared
 
     private enum EditLeave { case done, text }
 
@@ -113,7 +117,7 @@ struct SongScreen: View {
     }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
-    private func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
+    func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
 
     /// Spells the chords for the key this person plays in. Editing, the chart drawn is the team's song in its own key, whatever Sunday's lineup
     /// transposes it to, and the display still moves it to the person's key. The chart passes `nashville` to draw Nashville numbers when they are on.
@@ -318,12 +322,20 @@ struct SongScreen: View {
         .onAppear { applyLaunchState(song, prefs) }
         .onDisappear { drawing = false; if metronome.isPlaying { metronome.stop() }; store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
+        .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
+            timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
+            lit = nil
+        }
+        // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
+        .task(id: playing ? timeline : nil) { await followClick() }
+        .onChange(of: lit) { _, new in if let new { showPage(of: new) } }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }
             barTouch += 1
         }
         .background {
-            if playing && prefs.autoScroll && part != .drums {
+            // A song with chord beats follows its chords instead (`followChord`), so the time-based scroll leaves it alone.
+            if playing && prefs.autoScroll && part != .drums && timeline == nil {
                 TimelineView(.periodic(from: .now, by: 1 / 30)) { ctx in
                     Color.clear.onChange(of: ctx.date) { _, date in autoScrollTick(date, song: song, prefs: prefs) }
                 }
@@ -440,7 +452,8 @@ struct SongScreen: View {
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
                             footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
-                            onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing)
+                            onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
+                            lit: edit == nil ? lit : nil)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
@@ -462,6 +475,9 @@ struct SongScreen: View {
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil, shown: inkShown(prefs))
+            .overlayPreferenceValue(InkFramesKey.self) { frames in
+                ChordFollower(frames: frames, target: lit) { followChord(at: $0) }
+            }
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
@@ -602,29 +618,6 @@ struct SongScreen: View {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
         if metronome.isPlaying { metronome.bpm = clamped }
-    }
-
-    // MARK: Auto-scroll
-
-    /// Lines per minute follow the tempo: a hymn line is about two bars (tech spec 8), paused while the person scrolls.
-    private func autoScrollTick(_ date: Date, song: Song, prefs: SongPrefs) {
-        defer { lastTick = date }
-        guard let last = lastTick, !userScrolling, metronome.beatPosition(at: date)?.isCountIn != true else { return }
-        let dt = date.timeIntervalSince(last)
-        let bpm = Double(prefs.practiceBpm ?? song.bpm)
-        let secondsPerLine = 60 / bpm * Double(Meter(time: song.time).beatsPerBar) * 2
-        if layout.isPaged {
-            let lines = max(1, layout.pages[min(page, layout.pages.count - 1)].flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) })
-            pageElapsed += dt
-            if pageElapsed >= secondsPerLine * Double(lines), page < layout.pages.count - 1 {
-                pageElapsed = 0
-                withAnimation(PLMotion.easeOutSlow) { page += 1 }
-            }
-        } else {
-            let lineHeight = layout.size * (lyricsOnly(prefs) ? 1.45 : 2.85)
-            let y = scrollY + lineHeight / secondsPerLine * dt
-            scroll.scrollTo(y: y)
-        }
     }
 
     // MARK: Launch state (screenshots and tests)

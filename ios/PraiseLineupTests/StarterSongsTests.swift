@@ -57,6 +57,19 @@ final class StarterSongsTests: XCTestCase {
         XCTAssertEqual(store.songs.map(\.id), ["mine"])
     }
 
+    /// An edit to a starter song made while signed out is the song every page then opens: the bundled one does not hide it.
+    func testAStarterEditedWhileSignedOutOpensAsEdited() throws {
+        let store = ChurchStore(directory: dir)
+        var well = try XCTUnwrap(store.song("well"))
+        XCTAssertFalse(well.chordPro.contains("{x_beats: 2 4 4}"))
+        well.chordPro = "{x_beats: 2 4 4}\n" + well.chordPro
+        XCTAssertTrue(store.add(well))
+        XCTAssertEqual(store.song("well")?.chordPro, well.chordPro)
+        XCTAssertEqual(ChurchStore(directory: dir).song("well")?.chordPro, well.chordPro, "and after a relaunch")
+        store.setShowStarterSongs(true)
+        XCTAssertEqual(store.songs.filter { $0.id == "well" }.count, 1, "the list shows it once")
+    }
+
     func testTheSettingSurvivesARelaunch() {
         let store = ChurchStore(directory: dir)
         store.setShowStarterSongs(true)

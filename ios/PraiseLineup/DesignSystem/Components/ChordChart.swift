@@ -26,6 +26,8 @@ struct PLChordChart: View {
     var reportsInkFrames = false
     /// Edit mode (PLS-112): the chart is drawn word by word, every chord is a button that opens its menu, and with `words` every word is one too.
     var editing: ChartEditing?
+    /// The chord sounding now while the click plays (ChordTimeline): drawn lit. A bar row's chord is told by its number in the row.
+    var lit: InkAnchor?
 
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
@@ -85,18 +87,25 @@ struct PLChordChart: View {
     @ViewBuilder private func lineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
         if let row = BarRow(line, beatsPerBar: beatsPerBar) {
             // A bar row has no lyric to sit over: it is chords on their beats, and a lyrics-only chart leaves it out.
-            if !lyricsOnly { barRowView(row).inkFrame(anchor, reports: reportsInkFrames) }
+            if !lyricsOnly { barRowView(row, at: anchor).inkFrame(anchor, reports: reportsInkFrames) }
         } else {
             textLineView(line, at: anchor)
         }
     }
 
-    private func barRowView(_ row: BarRow) -> some View {
-        PLFlowLayout(alignment: .center, spacing: size * BarGrid.gap, lineSpacing: size * BarGrid.gap) {
-            ForEach(Array(row.bars.enumerated()), id: \.offset) { _, bar in
+    private func barRowView(_ row: BarRow, at anchor: InkAnchor) -> some View {
+        // Each struck chord's number in the row, in the order ChordTimeline counts them.
+        var struck = 0
+        let numbers: [[Int?]] = row.bars.map { bar in BarRow.cells(of: bar).map { cell in
+            guard cell != nil else { return nil }
+            defer { struck += 1 }
+            return struck
+        } }
+        return PLFlowLayout(alignment: .center, spacing: size * BarGrid.gap, lineSpacing: size * BarGrid.gap) {
+            ForEach(Array(row.bars.enumerated()), id: \.offset) { barIndex, bar in
                 HStack(spacing: size * BarGrid.cellGap) {
-                    ForEach(Array(BarRow.cells(of: bar).enumerated()), id: \.offset) { _, cell in
-                        if let cell { chordView(cell) } else { Text("–").font(PLFont.sans(600, size * 0.92, relativeTo: .body)).foregroundStyle(PLColor.textTertiary) }
+                    ForEach(Array(BarRow.cells(of: bar).enumerated()), id: \.offset) { cellIndex, cell in
+                        if let cell { chordView(cell, lit: numbers[barIndex][cellIndex].map { lit == anchor.segment($0) } ?? false) } else { Text("–").font(PLFont.sans(600, size * 0.92, relativeTo: .body)).foregroundStyle(PLColor.textTertiary) }
                     }
                 }
                 .padding(.horizontal, size * BarGrid.padH).padding(.vertical, size * BarGrid.padV)
@@ -121,9 +130,9 @@ struct PLChordChart: View {
                 // On one row each segment stays whole under its chord.
                 PLFlowLayout(alignment: .bottom, spacing: 0) {
                     ForEach(Array(line.segments.enumerated()), id: \.offset) { index, seg in
-                        readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords) {
+                        readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
                             VStack(alignment: .leading, spacing: 0) {
-                                if hasChords { chordView(seg.chord, mark: seg.mark) }
+                                if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
                                 lyricText(seg.text, hasChords: hasChords)
                             }
                             .fixedSize()
@@ -149,14 +158,14 @@ struct PLChordChart: View {
                         editChord(ChartChordTarget(anchor: at, chord: chord, mark: piece.mark, offset: piece.offset), editing)
                             .fixedSize(horizontal: false, vertical: true).inkFrame(at, reports: reportsInkFrames)
                     } else {
-                        chordView(chord, mark: piece.mark).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true).inkFrame(at, reports: reportsInkFrames)
+                        chordView(chord, mark: piece.mark, lit: lit == at).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true).inkFrame(at, reports: reportsInkFrames)
                     }
                 }
                 if let editing {
                     editWord(piece, at: at, hasChords: hasChords, spoken: Self.spokenWord(pieces, at: index), editing)
                         .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
                 } else {
-                    readAsText(chord: piece.chord, mark: piece.mark, text: piece.text, hasChords: hasChords) {
+                    readAsText(chord: piece.chord, mark: piece.mark, text: piece.text, hasChords: hasChords, lit: lit == at) {
                         lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
                     }
                     .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
@@ -166,16 +175,16 @@ struct PLChordChart: View {
         }
     }
 
-    private func chordView(_ chord: String?, mark: ChordMarkKind? = nil) -> some View {
+    private func chordView(_ chord: String?, mark: ChordMarkKind? = nil, lit: Bool = false) -> some View {
         let name = chord.map(display.shown(for:))
         let chordName = chord.map(display.name(for:)) ?? ""
         // Bars, "N.C." and directions such as "(To Chorus)" share the chord row on imported sheets and have no diagram.
         let isChord = chord.flatMap(display.chord(for:)) != nil
         return Group {
             if let name, let onChordTap, isChord {
-                Button { onChordTap(chordName) } label: { chordText(name, mark: mark) }.buttonStyle(.plain)
+                Button { onChordTap(chordName) } label: { chordText(name, mark: mark, lit: lit) }.buttonStyle(.plain)
             } else {
-                chordText(name ?? " ", mark: mark)
+                chordText(name ?? " ", mark: mark, lit: lit && name != nil)
             }
         }
         .frame(minHeight: size * ChartSpacing.chordRow, alignment: .bottomLeading)
@@ -258,10 +267,10 @@ struct PLChordChart: View {
         Text(text.isEmpty && hasChords ? " " : text).font(PLFont.sans(400, size, relativeTo: .body)).foregroundStyle(PLColor.lyric)
     }
 
-    private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, @ViewBuilder content: () -> some View) -> some View {
+    private func readAsText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false, @ViewBuilder content: () -> some View) -> some View {
         content()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityText(chord: chord, mark: mark, text: text, hasChords: hasChords))
+            .accessibilityLabel(accessibilityText(chord: chord, mark: mark, text: text, hasChords: hasChords, lit: lit))
             // Read as text (a syllable is no button); a chord's diagram opens from an action instead of a tiny target.
             .accessibilityAddTraits(.isStaticText)
             .accessibilityActions {
@@ -273,19 +282,22 @@ struct PLChordChart: View {
 
     /// A chord's name. A struck chord is grey with a line through it; a chord played in another's place carries a dotted line under it; a hidden
     /// chord, shown only while editing, is faded.
-    private func chordText(_ name: String, mark: ChordMarkKind? = nil) -> some View {
+    private func chordText(_ name: String, mark: ChordMarkKind? = nil, lit: Bool = false) -> some View {
         let struck = mark == .strike
         var swapped = mark == .added
         if case .play = mark { swapped = true }
-        return Text(name).font(PLFont.sans(Int(DesignTokens.chart["chord-weight"]!), size * DesignTokens.chart["chord-scale"]!, relativeTo: .body))
+        let text = Text(name).font(PLFont.sans(Int(DesignTokens.chart["chord-weight"]!), size * DesignTokens.chart["chord-scale"]!, relativeTo: .body))
             .strikethrough(struck, color: PLColor.textTertiary)
             .underline(swapped, pattern: .dot, color: PLColor.chord)
-            .foregroundStyle(struck ? PLColor.textTertiary : PLColor.chord)
+            .foregroundStyle(lit ? PLColor.textOnAccent : struck ? PLColor.textTertiary : PLColor.chord)
             .opacity(mark == .hide ? 0.45 : 1)
+        // The chord sounding while the click plays: on an accent pill that grows outward, so no word moves.
+        return text
+            .background { if lit { Capsule().fill(PLColor.accent).padding(.horizontal, -size * 0.3).padding(.vertical, -size * 0.1) } }
             .padding(.trailing, name == " " ? 0 : size * 0.35)
     }
 
-    private func accessibilityText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool) -> String {
+    private func accessibilityText(chord: String?, mark: ChordMarkKind? = nil, text: String, hasChords: Bool, lit: Bool = false) -> String {
         let name = hasChords ? chord.map(display.shown(for:)) : nil
         let isChord = chord.flatMap(display.chord(for:)) != nil
         var chordPart = name.map { isChord ? "chord \($0)" : $0 }
@@ -297,6 +309,7 @@ struct PLChordChart: View {
             case .added: chordPart = part + ", added by you"
             case nil: break
             }
+            if lit { chordPart = (chordPart ?? "") + ", playing now" }
         }
         return [chordPart, text.isEmpty ? nil : text].compactMap { $0 }.joined(separator: " ")
     }

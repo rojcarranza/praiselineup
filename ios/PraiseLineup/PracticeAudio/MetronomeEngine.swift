@@ -106,6 +106,10 @@ final class MetronomeEngine {
     @ObservationIgnored private var scheduler: Timer?
     @ObservationIgnored private var tapTempo = TapTempo()
     @ObservationIgnored private var configurationObserver: NSObjectProtocol?
+    /// The song beats played before the click last resumed from the top of a bar, which start its schedule again at beat 0.
+    @ObservationIgnored private var resumedAtSongBeat = 0
+    /// The beat last heard sounding, read while the engine runs: a route change stops the engine before the click resumes, and a stopped engine has no render time.
+    @ObservationIgnored private var lastSounding: BeatPosition?
 
     /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, so a test never starts the
     /// Mac's audio output, which takes in nothing while the Mac is in a dark wake (see ios/README.md).
@@ -124,6 +128,8 @@ final class MetronomeEngine {
     /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
     func start(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
         if isPlaying { stop() }
+        resumedAtSongBeat = 0
+        lastSounding = nil
         soundOverride = sound
         if let bpm { self.bpm = bpm }
         if let time { self.time = time }
@@ -188,6 +194,20 @@ final class MetronomeEngine {
         return position
     }
 
+    /// The beat of the song sounding at `date`, counted in beat lights from the first beat after the count-in (0 is the first beat of the song);
+    /// nil while the click is stopped or counting in. `ChordTimeline` looks the chord up by it.
+    func songBeat(at date: Date = .now) -> Int? {
+        guard isPlaying, let player, let schedule = player.schedule, let position = player.currentBeat(at: date), !position.isCountIn else { return nil }
+        return resumedAtSongBeat + Self.songBeat(index: position.index, countInTicks: schedule.countInBeats, meter: storedMeter, sound: playingSound)
+    }
+
+    /// The song beat of click step `index` (the count-in's steps come first): a step is a beat light, or a part of one for a drum beat's
+    /// eighth notes, and a light is `ticksPerBar / lights` steps.
+    nonisolated static func songBeat(index: Int, countInTicks: Int, meter: Meter, sound: MetronomeSound) -> Int {
+        let ticksPerLight = max(meter.ticksPerBar(for: sound) / max(meter.lights, 1), 1)
+        return (index - countInTicks) / ticksPerLight
+    }
+
     var isCountingIn: Bool { beatPosition()?.isCountIn == true }
 
     private func schedule(countInBars: Int, sampleRate: Double) -> ClickSchedule {
@@ -198,6 +218,7 @@ final class MetronomeEngine {
     private func scheduleAhead() {
         guard isPlaying, let player, let now = player.currentSampleTime else { return }
         player.scheduleBeats(until: now + Int64(ClickPlayer.lookahead * player.sampleRate))
+        if let beat = player.currentBeat() { lastSounding = beat }
     }
 
     /// A route or sample-rate change stops the engine; start it again and resume the click without a count-in.
@@ -209,6 +230,10 @@ final class MetronomeEngine {
     /// Carries on from the top of a bar with the current sound, without a count-in.
     private func resume() {
         guard let player else { return }
+        if let schedule = player.schedule, let sounding = player.currentBeat() ?? lastSounding, !sounding.isCountIn {
+            resumedAtSongBeat += ((sounding.index - schedule.countInBeats) / schedule.beatsPerBar + 1) * storedMeter.lights
+        }
+        lastSounding = nil
         player.stop()
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.prepare()

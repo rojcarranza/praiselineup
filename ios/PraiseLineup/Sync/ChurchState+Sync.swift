@@ -65,11 +65,13 @@ extension ChurchState {
 
     // MARK: Songs
 
-    /// The library: the server's starter songs (or the five bundled hymns until it has any), then the church's songs.
+    /// The library: the server's starter songs (or the five bundled hymns until it has any), then the church's songs. A starter
+    /// saved here as a song of the church's (an edit made while signed out keeps its id) shows as that song, not the bundled one.
     var library: [Song] {
         var base: [Song]
         if let sync, !sync.starters.isEmpty { base = sync.starters } else { base = SampleChurch.allStarters.filter { sync?.adopted.contains($0.id) != true } }
-        base = base.map { song in
+        let saved = Set(customSongs.map(\.id))
+        base = base.filter { !saved.contains($0.id) }.map { song in
             var s = song
             if let bpm = teamBpm[song.id] { s.bpm = bpm }
             return s
