@@ -6,9 +6,9 @@ extension ChurchStore {
     /// This person's away ranges, soonest first.
     var myAway: [AwayRange] { state.myAwayRanges }
 
-    /// Replaces this person's away ranges. In a group on the server the list stays marked unsent until the server has it.
+    /// Replaces this person's away ranges, leaving out those that have ended. In a group on the server the list stays marked unsent until the server has it.
     func setMyAway(_ ranges: [AwayRange]) {
-        let kept = Array(Set(ranges)).sorted()
+        let kept = Array(Set(ranges.filter { !$0.hasEnded() })).sorted()
         mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.isSynced ? true : nil) }
         if isSynced { onOutboxChange?() }
     }

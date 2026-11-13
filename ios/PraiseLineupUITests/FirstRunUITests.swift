@@ -619,7 +619,7 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "away-member-empty")
         app.buttons["away-add"].tap()
         let today = { () -> String in
-            let c = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+            let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: .now)
             return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
         }()
         XCTAssertTrue(app.descendants(matching: .any)["away-\(today)/\(today)"].waitForExistence(timeout: 5), "today joins the list")

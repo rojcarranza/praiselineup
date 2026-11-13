@@ -83,6 +83,34 @@ final class AwayDatesTests: SyncTestCase {
         XCTAssertFalse(store.awayUnsent)
     }
 
+    /// A range that has ended leaves the list: the next PUT, once the person edits it, holds only the ranges still to come.
+    func testARangeThatEndedIsNotSentWithTheNextEdit() async {
+        let ended = AwayRange(startsOn: "2020-03-01", endsOn: "2020-03-08")
+        let (store, _, engine) = await signedIn(role: "member")
+        _ = stubAwayServer(keeping: [ended, christmas])
+        await engine.syncNow()
+        nonisolated(unsafe) var sent: [AwayRange] = []
+        SyncStub.routes["PUT me/away"] = { body in
+            sent = try! JSONDecoder().decode([String: [AwayRange]].self, from: body)["dates"] ?? []
+            return (200, self.json(sent))
+        }
+        store.addAway(weekend)
+        await engine.syncLight()
+        XCTAssertEqual(sent, [weekend, christmas], "the range that ended in 2020 is not sent again")
+        XCTAssertEqual(store.myAway, [weekend, christmas])
+    }
+
+    /// The server's days are Gregorian (YYYY-MM-DD), so a phone set to the Japanese or Buddhist calendar still writes 2026, not Reiwa 8 or 2569.
+    func testDayNamesAreGregorianWhateverCalendarThePhoneUses() {
+        XCTAssertEqual(AwayRange.dayCalendar.identifier, .gregorian)
+        XCTAssertEqual(AwayRange.dayCalendar.timeZone, TimeZone.current, "read where the phone is")
+        var amsterdam = AwayRange.dayCalendar
+        amsterdam.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
+        let noon = amsterdam.date(from: DateComponents(year: 2026, month: 11, day: 13, hour: 12))!
+        XCTAssertEqual(AwayRange.day(noon, amsterdam), "2026-11-13")
+        XCTAssertEqual(AwayRange.date("2026-11-13", amsterdam), noon)
+    }
+
     /// A refused list (here the server's 100-range limit) is not what leaders see, so the server's copy comes back.
     func testARefusedListGivesWayToTheServersCopy() async {
         let (store, _, engine) = await signedIn(role: "member")
