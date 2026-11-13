@@ -70,7 +70,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>PraiseLineup adds the Sundays you play on to your calendar and keeps them up to date when the rota changes. It never reads your other events.</string>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>PraiseLineup plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung. It never reads or changes your library.</string>
+	<string>PraiseLineup plays the recording of the song you practise from your own Apple Music, so you can copy how it is played or sung, and saves a setlist as a playlist when you ask. It never reads or changes anything else in your library.</string>
 	<key>PLSpotifyClientID</key>
 	<string>$(PL_SPOTIFY_CLIENT_ID)</string>
 	<key>PLGoogleClientID</key>

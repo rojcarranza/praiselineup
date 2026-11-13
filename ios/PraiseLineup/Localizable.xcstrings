@@ -801,6 +801,16 @@
         }
       }
     },
+    "A song found by its title can be another recording. Pick the one to copy in Listen on its song page, then update the playlist.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een nummer dat op titel is gevonden, kan een andere opname zijn. Kies de opname om na te spelen bij Luisteren op de pagina van het nummer en werk de afspeellijst daarna bij."
+          }
+        }
+      }
+    },
     "Add": {
       "extractionState": "manual",
       "localizations": {
@@ -1193,6 +1203,26 @@
         }
       }
     },
+    "Apple Music could not save the playlist. Check your connection, and that Sync Library is on in Settings › Apps › Music, then try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music kon de afspeellijst niet bewaren. Controleer je verbinding en of Synchroniseer bibliotheek aan staat in Instellingen › Apps › Muziek, en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Apple Music has none of these songs, so no playlist was made.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music heeft geen van deze nummers, dus er is geen afspeellijst gemaakt."
+          }
+        }
+      }
+    },
     "Apple Music is allowed": {
       "extractionState": "manual",
       "localizations": {
@@ -1211,6 +1241,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Music staat uit"
+          }
+        }
+      }
+    },
+    "Apple Music is off for PraiseLineup. Turn it on in Settings to make this playlist.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music staat uit voor PraiseLineup. Zet het aan in Instellingen om deze afspeellijst te maken."
           }
         }
       }
@@ -1243,6 +1283,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple heeft geen inlog gestuurd. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Apple Music playlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music-afspeellijst"
           }
         }
       }
@@ -2392,6 +2442,16 @@
         }
       }
     },
+    "Found by title · %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op titel gevonden · %@"
+          }
+        }
+      }
+    },
     "Free tempo": {
       "extractionState": "manual",
       "localizations": {
@@ -2399,6 +2459,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vrij tempo"
+          }
+        }
+      }
+    },
+    "From the leader's link · %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Via de link van de leider · %@"
           }
         }
       }
@@ -3177,6 +3247,16 @@
         }
       }
     },
+    "Make Apple Music playlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music-afspeellijst maken"
+          }
+        }
+      }
+    },
     "Make it %lld characters or fewer": {
       "extractionState": "manual",
       "localizations": {
@@ -3184,6 +3264,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maak het %lld tekens of korter"
+          }
+        }
+      }
+    },
+    "Making your playlist…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je afspeellijst wordt gemaakt…"
           }
         }
       }
@@ -3586,6 +3676,16 @@
         }
       }
     },
+    "Not found in Apple Music": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet gevonden in Apple Music"
+          }
+        }
+      }
+    },
     "Not on the app": {
       "extractionState": "manual",
       "localizations": {
@@ -3882,6 +3982,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ openen"
+          }
+        }
+      }
+    },
+    "Open in Apple Music": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Openen in Apple Music"
           }
         }
       }
@@ -5024,12 +5134,32 @@
         }
       }
     },
+    "Saved in your Apple Music": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaard in je Apple Music"
+          }
+        }
+      }
+    },
     "Saved on this %@ as a draft until you publish.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Bewaard op dit %@ als concept totdat je publiceert."
+          }
+        }
+      }
+    },
+    "Saving songs to a playlist needs an Apple Music subscription.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor het bewaren van nummers in een afspeellijst is een Apple Music-abonnement nodig."
           }
         }
       }
@@ -5710,6 +5840,16 @@
         }
       }
     },
+    "Songs in the playlist: %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers in de afspeellijst: %lld van %lld"
+          }
+        }
+      }
+    },
     "Songs play in the order you tap them.": {
       "extractionState": "manual",
       "localizations": {
@@ -6262,6 +6402,16 @@
         }
       }
     },
+    "The setlist of %@ for %@, made in PraiseLineup.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De setlist van %@ voor %@, gemaakt in PraiseLineup."
+          }
+        }
+      }
+    },
     "Their posts leave your feed. You can unblock them from Members.": {
       "localizations": {
         "nl": {
@@ -6565,6 +6715,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ongedaan maken"
+          }
+        }
+      }
+    },
+    "Update Apple Music playlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music-afspeellijst bijwerken"
+          }
+        }
+      }
+    },
+    "Updated in your Apple Music": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijgewerkt in je Apple Music"
           }
         }
       }
@@ -6873,6 +7043,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jouw deel"
+          }
+        }
+      }
+    },
+    "Your pick in Listen · %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouw keuze bij Luisteren · %@"
           }
         }
       }

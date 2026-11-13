@@ -145,6 +145,7 @@ struct DatePageScreen: View {
                     PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
                         .accessibilityIdentifier("date-stage")
                     setlist(service)
+                    SetlistPlaylistButton(serviceID: service.id)
                     parts(service)
                     notes
                 }
