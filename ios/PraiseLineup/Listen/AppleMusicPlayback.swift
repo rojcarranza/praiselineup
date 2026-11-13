@@ -43,6 +43,26 @@ protocol AppleMusicService: AnyObject {
     var onChange: (() -> Void)? { get set }
 }
 
+/// A playlist this app made in the person's Apple Music library.
+struct AppleMusicPlaylist: Equatable {
+    var id: String
+    /// Where it opens in Apple Music; nil when Apple gives no address for it.
+    var url: URL?
+}
+
+/// The person's own Apple Music library, for a date's playlist (PLS-333): the catalog's songs by id or title, and the playlists this app made.
+/// MusicKit lets an app change only the playlists it made itself.
+@MainActor
+protocol AppleMusicLibrary: AnyObject {
+    /// The catalog's songs for a title, at most 10, in Apple's order.
+    func search(title: String) async throws -> [AppleMusicTrack]
+    /// The catalog's songs with these ids; an id the person's country does not have is left out.
+    func tracks(ids: [String]) async throws -> [AppleMusicTrack]
+    /// Gives the playlist this app made with that id these songs, name and description when it is still in the library; otherwise makes a
+    /// new playlist. Returns the playlist saved.
+    func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist
+}
+
 /// The recording that plays from Apple Music while the chart stays on screen. Shaped like `SpotifyPlayback` so the strip and stage control show either.
 @MainActor @Observable
 final class AppleMusicPlayback {
@@ -57,9 +77,13 @@ final class AppleMusicPlayback {
     private(set) var songID: String?
     private var current: AppleMusicTrack?
     private let service: AppleMusicService
+    /// Where a date's playlist is made: MusicKit, or the stand-in a test or the demo launch gives.
+    let library: AppleMusicLibrary
 
-    init(service: AppleMusicService? = nil) {
-        self.service = service ?? MusicKitService()
+    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil) {
+        let musicKit = MusicKitService()
+        self.service = service ?? musicKit
+        self.library = library ?? musicKit
         self.service.onChange = { [weak self] in self?.refresh() }
     }
 
@@ -135,6 +159,20 @@ final class AppleMusicPlayback {
     var onChange: (() -> Void)?
 }
 
+/// The `-plState appleMusic=demo` stand-in for the library, for pictures and UI tests: Apple Music finds every title but Come Thou Fount and
+/// every linked song, and a playlist is saved without reaching Apple Music.
+@MainActor final class DemoAppleMusicLibrary: AppleMusicLibrary {
+    func search(title: String) async throws -> [AppleMusicTrack] {
+        title.localizedCaseInsensitiveContains("Fount") ? [] : [AppleMusicTrack(id: "demo-\(title)", title: title, artist: "Demo recording", duration: 240)]
+    }
+    func tracks(ids: [String]) async throws -> [AppleMusicTrack] {
+        ids.map { AppleMusicTrack(id: $0, title: "Linked recording", artist: "Demo recording", duration: 240) }
+    }
+    func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist {
+        AppleMusicPlaylist(id: id ?? "demo-playlist", url: nil)
+    }
+}
+
 /// The real service: MusicKit's catalog search and the app's own Apple Music player.
 @MainActor
 final class MusicKitService: AppleMusicService {
@@ -159,7 +197,7 @@ final class MusicKitService: AppleMusicService {
     func search(title: String) async throws -> [AppleMusicTrack] {
         var request = MusicCatalogSearchRequest(term: title.trimmingCharacters(in: .whitespacesAndNewlines), types: [MusicKit.Song.self])
         request.limit = AppleMusicPlayback.searchLimit
-        return try await request.response().songs.map { AppleMusicTrack(id: $0.id.rawValue, title: $0.title, artist: $0.artistName, duration: $0.duration ?? 0) }
+        return try await request.response().songs.map(AppleMusicTrack.init)
     }
 
     func play(_ track: AppleMusicTrack) async throws {
@@ -185,4 +223,40 @@ final class MusicKitService: AppleMusicService {
     func stop() { player.stop() }
     var position: TimeInterval { player.playbackTime }
     var isPlaying: Bool { player.state.playbackStatus == .playing }
+}
+
+extension AppleMusicTrack {
+    init(_ song: MusicKit.Song) { self.init(id: song.id.rawValue, title: song.title, artist: song.artistName, duration: song.duration ?? 0) }
+}
+
+/// A date's playlist through MusicKit: the songs come from the catalog, so Apple keeps them in the person's library as Apple Music songs.
+extension MusicKitService: AppleMusicLibrary {
+    func tracks(ids: [String]) async throws -> [AppleMusicTrack] { try await catalogSongs(ids).map(AppleMusicTrack.init) }
+
+    func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist {
+        let songs = try await catalogSongs(trackIDs)
+        nonisolated(unsafe) let library = MusicLibrary.shared
+        if let id, let playlist = try await ownPlaylist(id) {
+            // Edit replaces the playlist's songs with these; it works only on a playlist this app made.
+            let saved = try await library.edit(playlist, name: name, description: description, items: songs)
+            return AppleMusicPlaylist(id: saved.id.rawValue, url: saved.url)
+        }
+        let made = try await library.createPlaylist(name: name, description: description, items: songs)
+        return AppleMusicPlaylist(id: made.id.rawValue, url: made.url)
+    }
+
+    /// The catalog's songs with these ids, in that order.
+    private func catalogSongs(_ ids: [String]) async throws -> [MusicKit.Song] {
+        guard !ids.isEmpty else { return [] }
+        let request = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, memberOf: ids.map { MusicItemID($0) })
+        let found = try await request.response().items
+        return ids.compactMap { id in found.first { $0.id.rawValue == id } }
+    }
+
+    /// The playlist with that id in the person's library; nil once they have deleted it.
+    private func ownPlaylist(_ id: String) async throws -> MusicKit.Playlist? {
+        var request = MusicLibraryRequest<MusicKit.Playlist>()
+        request.filter(matching: \.id, equalTo: MusicItemID(id))
+        return try await request.response().items.first
+    }
 }

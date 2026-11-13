@@ -48,6 +48,7 @@ struct SundayScreen: View {
                     banner(roles: roles)
                     readyCard(songs: songs, roles: roles)
                     lineup(songs)
+                    SetlistPlaylistButton(serviceID: service.id)
                     scriptNote
                 }
             }

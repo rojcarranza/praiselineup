@@ -39,6 +39,7 @@ struct PraiseLineupApp: App {
             default: store.setIdentity(.leader)
             }
         }
+        if LaunchState.resetsStore { RememberedPlaylists().forgetAll() }
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         if LaunchState.current["spotify"] == "demo" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
@@ -52,7 +53,7 @@ struct PraiseLineupApp: App {
             _playback = State(initialValue: SpotifyPlayback())
         }
         if LaunchState.current["appleMusic"] == "demo" {
-            let apple = AppleMusicPlayback(service: DemoAppleMusic())
+            let apple = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary())
             if let id = LaunchRoute.current.songID { apple.showDemo(songID: id) }
             _appleMusic = State(initialValue: apple)
         } else {

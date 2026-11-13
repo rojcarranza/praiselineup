@@ -14,7 +14,8 @@ enum LibraryRoute: Hashable {
 /// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1`
 /// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
-/// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`).
+/// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
+/// `appleLink=well` gives that song of this Sunday's lineup an Apple Music link, as a leader would paste it (ids joined by +).
 /// `-plResetStore` starts from an empty store first.
 struct LaunchState {
     var values: [String: String] = [:]
@@ -109,6 +110,7 @@ struct LaunchState {
         if flag("band") == true { store.startSampleBand() }
         if seedsGroups { store.seedTwoGroups() }
         seedAway(in: store)
+        if let linked = values["appleLink"] { for id in linked.split(separator: "+") { store.seedAppleMusicLink(on: String(id)) } }
     }
 
     /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: New Life Church (open) and The Wanderers, a band. Sync stays off, as
@@ -137,6 +139,19 @@ struct LaunchState {
 }
 
 extension ChurchStore {
+    /// The sample lineup's entry for the song gets the Apple Music link of a song page, for pictures and tests of a setlist's playlist.
+    func seedAppleMusicLink(on songID: String) {
+        let sunday = thisSunday.id
+        var entries = lineup(for: sunday)
+        guard let i = entries.entries.firstIndex(where: { $0.songID == songID }) else { return }
+        entries.entries[i].links = ["https://music.apple.com/us/song/\(songID)/1000000001"]
+        mutate { state in
+            var all = state.lineups ?? [:]
+            all[sunday] = entries
+            state.lineups = all
+        }
+    }
+
     /// The sample lineup's entry for the song gets a lineup song id; for a member, Anna's drawing is shared on it: a ring round the second line's
     /// third chord, in the key the lineup shows, drawn the way a finger draws it.
     func seedSharedInk(on songID: String) {
