@@ -9,6 +9,8 @@ struct KeySheet: View {
     @Binding var key: String
     /// Set for a leader on a setlist song: sets the team's key for this date.
     var onTeamKey: ((String) -> Void)?
+    /// The key the song is written in the library, which "For the team" marks as the chart's and goes back to.
+    var libraryKey: String?
     var onClose: () -> Void
     @State private var scope = Scope.me
 
@@ -21,7 +23,7 @@ struct KeySheet: View {
             }
             PLKeyPicker(value: Binding(get: { scope == .team ? song.key : key },
                                        set: { k in if scope == .team, let onTeamKey { onTeamKey(k) } else { key = k } }),
-                        original: song.key, recording: song.originalKey)
+                        original: scope == .team ? libraryKey ?? song.key : song.key, recording: song.originalKey)
             Text(scope == .team ? "Everyone playing this date gets this key." : "Just for you. The team still plays in \(song.key).")
                 .plText(.footnote, color: PLColor.textSecondary)
                 .padding(.top, 14).padding(.horizontal, 4)
