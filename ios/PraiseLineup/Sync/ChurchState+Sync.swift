@@ -201,7 +201,7 @@ extension ChurchState {
 
     func prefBody(_ p: SongPrefs) -> PrefBody {
         PrefBody(viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
-                 columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [], addedChords: p.addedChords ?? [])
+                 columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [], addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams ?? false)
     }
 
     mutating func applyPref(_ dto: PrefDTO) {
@@ -217,6 +217,7 @@ extension ChurchState {
         p.practiceBpm = dto.practiceTempo
         if let marks = dto.chordMarks { p.marks = marks.isEmpty ? nil : marks }
         if let added = dto.addedChords { p.addedChords = added.isEmpty ? nil : added }
+        if let shown = dto.showDiagrams { p.showDiagrams = shown ? true : nil }
         prefs[id] = p
     }
 

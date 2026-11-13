@@ -123,6 +123,7 @@ struct LaunchState {
             if let capo = int("capo") { p.capo = capo }
             if let v = flag("lyricsOnly") { p.lyricsOnly = v }
             if let v = flag("notes") { p.showNotes = v }
+            if let v = flag("diagrams") { p.showDiagrams = v ? true : nil }
             if let v = flag("fit") { p.fit = v }
             if let v = int("size") { p.size = v; p.fit = false }
             if let v = int("columns") { p.columns = v }

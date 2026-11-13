@@ -89,6 +89,7 @@ struct DisplaySheet: View {
                 PLListGroup(inset: false) {
                     PLListRow(title: "Fit to screen") { PLSwitch(isOn: Binding(get: { prefs.fit }, set: { v in store.update(songID) { $0.fit = v } }), label: "Fit to screen") }
                     PLListRow(title: "Lyrics only") { PLSwitch(isOn: Binding(get: { lyricsOnlyNow }, set: { v in store.update(songID) { $0.lyricsOnly = v } }), label: "Lyrics only") }
+                    PLListRow(title: "Chord diagrams") { PLSwitch(isOn: Binding(get: { prefs.showDiagrams == true }, set: { v in store.update(songID) { $0.showDiagrams = v ? true : nil } }), label: "Chord diagrams") }
                     PLListRow(title: "Show notes") { PLSwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes") }
                     // The leader's drawing in this view goes to everyone on this Sunday's team, who see it under their own ink (PLS-110).
                     if let shareLineupSongID, let drawn = store.ink(songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow), !drawn.groups.isEmpty {
@@ -110,6 +111,47 @@ struct DisplaySheet: View {
     private func step(_ by: Int) {
         let new = min(max(size + by, smallest), largest)
         store.update(songID) { $0.fit = false; $0.size = new }
+    }
+}
+
+/// The strip above the chart: one diagram for every chord in the song, spelled for the key and capo this person plays in, first fingering of each.
+/// Tapping one opens the chord sheet for its other fingerings.
+struct ChordDiagramStrip: View {
+    let names: [String]
+    var onTap: (String) -> Void
+
+    /// Every distinct chord of the chart as this person sees it, in order of first appearance, with the optional brackets and bars left out.
+    static func names(in sections: [ChartSectionModel], display: ChordDisplay) -> [String] {
+        var seen: [String] = []
+        for section in sections {
+            for written in section.chords {
+                guard let chord = display.chord(for: written) else { continue }
+                let name = chord.name()
+                if !seen.contains(name) { seen.append(name) }
+            }
+        }
+        return seen
+    }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(names, id: \.self) { name in
+                    Button { onTap(name) } label: {
+                        if let shape = ChordShapes.shared.shapes(forName: name).first {
+                            PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret, barre: shape.barre, width: 84)
+                        } else {
+                            Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord).frame(width: 84, alignment: .top)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(name) chord diagram")
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .frame(height: 148)
+        .accessibilityIdentifier("chord-diagram-strip")
     }
 }
 

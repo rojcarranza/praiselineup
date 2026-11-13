@@ -69,6 +69,8 @@ struct PrefBody: Encodable {
     var chordMarks: [ChordMark]?
     /// This person's added chords (PLS-171); a server that does not know the field ignores it.
     var addedChords: [AddedChord]?
+    /// The diagram strip switch; a server that does not know the field ignores it.
+    var showDiagrams: Bool?
 }
 
 struct PrefDTO: Codable, Hashable {
@@ -85,6 +87,8 @@ struct PrefDTO: Codable, Hashable {
     var chordMarks: [ChordMark]?
     /// Missing from a server that does not keep added chords yet; the device's then stay as they are.
     var addedChords: [AddedChord]?
+    /// Missing from a server that does not keep the switch yet; the device's then stays as it is.
+    var showDiagrams: Bool?
 }
 
 struct SundayBody: Encodable {
