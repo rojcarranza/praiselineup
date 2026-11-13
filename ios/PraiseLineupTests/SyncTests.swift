@@ -112,7 +112,7 @@ final class SyncTests: SyncTestCase {
         await engine.syncNow()
         engine.fullInterval = .seconds(3600)
         let (changes, fulls) = await loop(engine, rounds: 3)
-        XCTAssertGreaterThanOrEqual(changes, 3)
+        XCTAssertEqual(changes, 3)
         XCTAssertEqual(fulls, 1, "a full refresh moments ago does not skip the one on return, and the rounds after it are light")
     }
 
@@ -120,7 +120,7 @@ final class SyncTests: SyncTestCase {
         let (_, _, engine) = await signedIn()
         engine.fullInterval = .zero
         let (changes, fulls) = await loop(engine, rounds: 3)
-        XCTAssertGreaterThanOrEqual(changes, 3)
+        XCTAssertEqual(changes, 3)
         XCTAssertEqual(fulls, changes)
     }
 

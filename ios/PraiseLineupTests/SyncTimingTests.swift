@@ -4,9 +4,9 @@ import Testing
 
 /// Intent (the captain's research, PLS-125 item 11): timing code takes a clock a test controls, and new tests are written in Swift Testing.
 /// The sync engine's three waits are the first: the pause between foreground rounds (30 seconds), the pause that gathers a burst of edits
-/// into one round (1.5 seconds) and the five minutes after which a round is a full refresh. `SyncTests` checks what a round asks for
-/// with `interval` set to a millisecond and a real wait; these check when, with the clock moved by the test and no real wait. The server
-/// is `SyncStub`, answering in the shapes the live test server gave.
+/// into one round (1.5 seconds) and the five minutes after which a round is a full refresh. `SyncTests` checks what a round asks for,
+/// its engines also on a `ManualClock`; these check when, with the clock moved by the test and no real wait. The server is `SyncStub`,
+/// answering in the shapes the live test server gave.
 private final class Armed: @unchecked Sendable { nonisolated(unsafe) var value = false }
 
 @MainActor

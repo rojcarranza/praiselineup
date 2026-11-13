@@ -7,6 +7,10 @@ import PencilKit
 @MainActor
 class SyncTestCase: XCTestCase {
     var dir: URL!
+    /// The clock every engine here runs on, one for each test. Only `loop` moves it, so an engine's pause before sending an edit never
+    /// ends by itself: no engine sends a round after its test has finished (PLS-357: on the real clock, one test's edit round went out
+    /// 1.5 seconds later and landed in another test's count).
+    let clock = ManualClock()
     let me = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6"
     let other = "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"
     let church = "E880D9ED-9385-4F35-9923-A58B20F4C554"
@@ -63,7 +67,7 @@ class SyncTestCase: XCTestCase {
         config.protocolClasses = [SyncStub.self]
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         await account.signInForTest(id: "anna", name: "Anna Probe")
-        let engine = SyncEngine(store: store, account: account)
+        let engine = SyncEngine(store: store, account: account, clock: clock)
         return (store, account, engine)
     }
 
@@ -83,14 +87,15 @@ class SyncTestCase: XCTestCase {
         return SyncStub.log.map(\.key)
     }
 
-    /// Runs the foreground loop until it has asked for changes `rounds` times, and returns how many of those rounds were full.
+    /// Runs the foreground loop for `rounds` rounds, moving `clock` on by the loop's interval between them, and returns how many times
+    /// it asked for changes and how many of its rounds were full. The test decides when each round starts; no real time is waited on.
     func loop(_ engine: SyncEngine, rounds: Int) async -> (changes: Int, fulls: Int) {
-        engine.interval = .milliseconds(1)
+        XCTAssertEqual(clock.sleeping, 0, "the loop is the only thing waiting on the clock, so each wait below is the loop's own")
         SyncStub.log.removeAll()
         let loop = Task { await engine.run() }
-        let deadline = ContinuousClock.now + .seconds(30)
-        while SyncStub.log.filter({ $0.key == "GET churches/\(church)/changes" }).count < rounds, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
+        for round in 1...rounds {
+            await clock.untilSleeping()
+            if round < rounds { clock.advance(by: engine.interval) }
         }
         loop.cancel()
         await loop.value
