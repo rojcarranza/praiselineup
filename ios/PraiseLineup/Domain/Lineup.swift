@@ -8,6 +8,8 @@ struct LineupEntry: Hashable, Codable, Identifiable {
     var bpm: Int?
     var time: String?
     var note: String?
+    /// Reference recordings for this song on this date (Spotify, Apple Music, YouTube), as https addresses; nil when none.
+    var links: [String]?
     /// Which set of a gig the song is in, from 0; nil is the first set.
     var set: Int?
     /// The server's id for this song in this lineup, once the lineup has been saved there; ready marks and "Save for team" name it.
