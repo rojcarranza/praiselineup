@@ -4,7 +4,7 @@ import Foundation
 /// count looks up the chord sounding, which the chart then lights.
 ///
 /// The beats come from what the song editor saved with the chart (`{x_beats: 4 2 2}` under a line, `ChartLineModel.beats`) and from bar rows
-/// ("| C / / / |", whose held beats are known). A chord line with neither takes one bar a chord. A song with no beats entered anywhere has no
+/// ("| C / / / |", whose held beats are known; a bar with fewer chords than beats shares the bar between them, the last taking what is left). A chord line with neither takes one bar a chord. A song with no beats entered anywhere has no
 /// timeline, so nothing lights and nothing moves for it.
 struct ChordTimeline: Equatable {
     /// One chord, or one stretch of the song with no chord to light (a section that plays again).
@@ -41,14 +41,20 @@ struct ChordTimeline: Equatable {
                 if let row = BarRow(line, beatsPerBar: bar) {
                     timed = true
                     var chord = -1
-                    for slot in row.bars.flatMap({ $0 }) {
-                        if slot != nil {
-                            chord += 1
-                            entries.append(Entry(anchor: at.segment(chord), start: start, beats: 1))
-                        } else if !entries.isEmpty {
-                            entries[entries.count - 1].beats += 1
-                        } else { continue }
-                        start += 1
+                    for slots in row.bars {
+                        let each = slots.count < bar ? bar / slots.count : 1
+                        for (n, slot) in slots.enumerated() {
+                            let held = n == slots.count - 1 ? max(bar - each * n, each) : each
+                            if slot != nil {
+                                chord += 1
+                                entries.append(Entry(anchor: at.segment(chord), start: start, beats: held))
+                            } else if entries.isEmpty {
+                                entries.append(Entry(anchor: nil, start: start, beats: held))
+                            } else {
+                                entries[entries.count - 1].beats += held
+                            }
+                            start += held
+                        }
                     }
                     continue
                 }

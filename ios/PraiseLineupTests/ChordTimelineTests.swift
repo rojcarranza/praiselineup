@@ -90,6 +90,21 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(t.entries.map { $0.anchor?.segment }, [0, 1, 2])
     }
 
+    func testBarsWithAChordABeatOrLessFillTheBar() throws {
+        let t = try XCTUnwrap(timeline("{start_of_verse: Intro}\n| [G] | [D] [A] |\n| [C] [D] [Em] |\n{end_of_verse}", beatsPerBar: 4))
+        XCTAssertEqual(t.entries.map(\.beats), [4, 2, 2, 1, 1, 2])
+        XCTAssertEqual(t.entries.map(\.start), [0, 4, 6, 8, 9, 10])
+        XCTAssertEqual(t.entries.map { $0.anchor?.segment }, [0, 1, 2, 0, 1, 2])
+    }
+
+    func testAHoldBeforeTheFirstChordKeepsItsTime() throws {
+        let t = try XCTUnwrap(timeline("{start_of_verse: Intro}\n| / / / / | [C] / / / |\n{end_of_verse}", beatsPerBar: 4))
+        XCTAssertEqual(t.entries.map(\.beats), [4, 4])
+        XCTAssertEqual(t.entries.map { $0.anchor?.segment }, [nil, 0])
+        XCTAssertNil(t.entry(atBeat: 2)?.anchor)
+        XCTAssertEqual(t.entry(atBeat: 4)?.anchor?.segment, 0)
+    }
+
     // MARK: The click's beat
 
     func testSongBeatCountsLightsAfterTheCountIn() {
