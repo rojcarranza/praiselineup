@@ -232,7 +232,7 @@ struct ChartFitter {
     }
 
     private func chordWidth(_ chord: String, size: CGFloat) -> CGFloat {
-        textWidth(display.name(for: chord), "Figtree-Bold", size * 0.92, .body) + size * 0.35
+        textWidth(display.shown(for: chord), "Figtree-Bold", size * 0.92, .body) + size * 0.35
     }
 
     private func lyricWidth(_ text: String, size: CGFloat, hasChords: Bool) -> CGFloat {

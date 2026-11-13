@@ -11,6 +11,8 @@ struct SongPrefs: Codable, Hashable {
     var showNotes = true
     /// The strip of chord diagrams above the chart; nil is off. Optional so a store saved before still reads.
     var showDiagrams: Bool?
+    /// Chords as Nashville numbers on this device (song page and stage mode); nil is off. Optional so a store saved before still reads.
+    var nashville: Bool?
     /// Fit to screen picks the size; A−/A+ turn it off and set `size` (tech spec 9).
     var fit = true
     var size: Int?

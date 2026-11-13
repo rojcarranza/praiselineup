@@ -96,7 +96,7 @@ struct SongScreen: View {
     // MARK: Derived state
 
     private struct FitInputs: Equatable {
-        var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, fit: Bool, size: Int?, columns: Int
+        var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, nashville: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
         var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote]
     }
@@ -105,7 +105,7 @@ struct SongScreen: View {
     private var margin: CGFloat { wide ? 32 : 20 }
 
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
-        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true,
+        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true, nashville: numbers(prefs),
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
@@ -121,11 +121,19 @@ struct SongScreen: View {
         ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo)
     }
 
+    /// Editing shows chord names, as marks and menus work on them; reading shows numbers when this song's Nashville numbers are on.
+    private func numbers(_ prefs: SongPrefs) -> Bool { edit == nil && prefs.nashville == true }
+
+    /// What the chart draws: `display` with Nashville numbers when they are on.
+    private func chartDisplay(_ song: Song, _ prefs: SongPrefs) -> ChordDisplay {
+        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: numbers(prefs))
+    }
+
     private func refit(_ song: Song, _ prefs: SongPrefs) {
         // The header's height arrives a frame after the area; fitting before it fitted a chart that is then fitted again.
         guard chartArea.width > 0, headerHeight > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
-        let fitter = ChartFitter(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs),
+        let fitter = ChartFitter(sections: sections(song), display: chartDisplay(song, prefs), lyricsOnly: lyricsOnly(prefs),
                                  showNotes: prefs.showNotes, credits: song.credits, traits: traits, beatsPerBar: song.beatsPerBar)
         let width = chartArea.width - margin * 2
         let height = chartArea.height - headerHeight - 12
@@ -433,7 +441,7 @@ struct SongScreen: View {
         let editing = edit.map { e in
             ChartEditing(selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
         }
-        return PLChordChart(sections: sections(song), display: display(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
+        return PLChordChart(sections: sections(song), display: chartDisplay(song, prefs), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
                             footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,

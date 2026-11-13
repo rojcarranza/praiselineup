@@ -113,20 +113,20 @@ struct StageView: View {
     // MARK: Layout
 
     private struct FitInputs: Equatable {
-        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize
+        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize, nashville: Bool
         var marks: [ChordMark]
         var added: [AddedChord]
     }
 
     private func display(_ song: Song) -> ChordDisplay {
         let prefs = store.prefs(song.id)
-        return ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo)
+        return ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: prefs.nashville == true)
     }
 
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
         return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: fitArea,
-                         columns: maxColumns, lyricsOnly: part != .chords, typeSize: typeSize, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
+                         columns: maxColumns, lyricsOnly: part != .chords, typeSize: typeSize, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen

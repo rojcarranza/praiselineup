@@ -55,6 +55,8 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "diagrams-capo", state: "key=A,capo=2,diagrams=1"),
         Shot(name: "diagrams-ukulele", state: "diagrams=1", instrument: "Ukulele"),
         Shot(name: "diagrams-piano-capo", state: "key=A,capo=2,diagrams=1", instrument: "Piano"),
+        Shot(name: "nashville", state: "nashville=1", steady: false),
+        Shot(name: "nashville-capo", state: "key=A,capo=2,nashville=1", steady: false),
         Shot(name: "pages", route: "song-holy", state: "smallest=20"),
         Shot(name: "pages-page-2", route: "song-holy", state: "smallest=20,page=1", delay: 2.5),
         Shot(name: "fit-off", state: "fit=0,size=24"),
