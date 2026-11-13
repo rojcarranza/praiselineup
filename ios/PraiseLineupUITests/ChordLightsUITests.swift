@@ -18,19 +18,21 @@ final class ChordLightsUITests: UITestCase {
     }
 
     func testTheChordBeingPlayedLightsAfterTheCountIn() {
-        let app = launch()
+        // A practice tempo of 36 bpm, half the song's, keeps each chord lit for 5 s: on a busy Mac one look at the screen's
+        // elements can take over 3 s, longer than a chord lasts at 72 bpm, and the test would read the chord after it.
+        let app = launch(state: "playing=1,practice=36")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
-        // One bar of count-in at 72 bpm is 2.5 s; then the first chord, G, is lit for three beats.
+        // One bar of count-in at 36 bpm is 5 s; then the first chord, G, is lit for three beats (5 s).
         let first = lit(app)
-        XCTAssertTrue(first.waitForExistence(timeout: 8), "no chord lit once the count-in ended")
+        XCTAssertTrue(first.waitForExistence(timeout: 12), "no chord lit once the count-in ended")
         XCTAssertTrue(first.label.hasPrefix("chord G, playing now"), first.label)
         if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("chord-lit.png"))
         }
-        // It moves on: after the first chord's three beats (2.5 s) the one lit is G7.
+        // It moves on: after the first chord's three beats (5 s) the one lit is G7.
         let next = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'chord G7, playing now'")).firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 6), "the light did not move to the next chord")
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "the light did not move to the next chord")
         // Stopping the click puts every light out. The bar hides 3 s after the count-in, so the dock's Click brings it back
         // (or, while the bar shows, stops the click itself).
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click'")).firstMatch.tap()
