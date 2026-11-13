@@ -2791,6 +2791,36 @@
         }
       }
     },
+    "For the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor het team"
+          }
+        }
+      }
+    },
+    "Just for me": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen voor mij"
+          }
+        }
+      }
+    },
+    "Everyone playing this date gets this key.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen die op deze datum speelt krijgt deze toonsoort."
+          }
+        }
+      }
+    },
     "Just for you. The team still plays in %@.": {
       "localizations": {
         "nl": {

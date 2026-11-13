@@ -65,6 +65,17 @@ extension ChurchStore {
         if isSynced { enqueue(.tempo(thisSunday.id, songID)) }
     }
 
+    /// A leader's "For the team" on a chart opened from This Sunday: the key for this Sunday's lineup, as the setlist editor sets it.
+    /// The song in the library keeps its own key, and the leader's own key for the song is cleared so the chart shows the team's.
+    func setLineupKey(_ key: String, for songID: String) {
+        var current = lineup(for: thisSunday.id)
+        guard let i = current.entries.firstIndex(where: { $0.songID == songID }), let library = song(songID) else { return }
+        let normalized = KeyNames.normalized(key)
+        current.entries[i].key = normalized == library.key ? nil : normalized
+        update(songID) { $0.key = nil }
+        saveLineup(current, for: thisSunday.id, publish: thisSunday.lineup == .published)
+    }
+
     // MARK: Song editor
 
     /// The versions of a song saved on this device, newest first.

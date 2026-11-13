@@ -1,15 +1,29 @@
 import SwiftUI
 
-/// Key: the 12 keys, half steps and Original. "Just for you": the team key is untouched (PRD 6.1 C).
+/// Key: the 12 keys, half steps and Original. A key is "Just for me" and leaves the team key untouched; a leader opening a setlist
+/// song can instead pick "For the team", which updates the setlist like the setlist editor does (PRD 6.1 C).
 struct KeySheet: View {
+    enum Scope: String { case me, team }
+
     let song: Song
     @Binding var key: String
+    /// Set for a leader on a setlist song: sets the team's key for this date.
+    var onTeamKey: ((String) -> Void)?
     var onClose: () -> Void
+    @State private var scope = Scope.me
 
     var body: some View {
         PLSheetContent(title: "Key", onClose: onClose) {
-            PLKeyPicker(value: $key, original: song.key, recording: song.originalKey)
-            Text("Just for you. The team still plays in \(song.key).").plText(.footnote, color: PLColor.textSecondary)
+            if onTeamKey != nil {
+                PLSegmentedControl(options: [PLOption(value: Scope.team, label: "For the team"), PLOption(value: Scope.me, label: "Just for me")],
+                                   selection: $scope)
+                    .padding(.bottom, 14).accessibilityIdentifier("key-scope")
+            }
+            PLKeyPicker(value: Binding(get: { scope == .team ? song.key : key },
+                                       set: { k in if scope == .team, let onTeamKey { onTeamKey(k) } else { key = k } }),
+                        original: song.key, recording: song.originalKey)
+            Text(scope == .team ? "Everyone playing this date gets this key." : "Just for you. The team still plays in \(song.key).")
+                .plText(.footnote, color: PLColor.textSecondary)
                 .padding(.top, 14).padding(.horizontal, 4)
             if let original = song.originalKey {
                 Text("The original recording is in \(original).").plText(.footnote, color: PLColor.textSecondary).padding(.top, 4).padding(.horizontal, 4)
