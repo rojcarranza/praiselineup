@@ -300,21 +300,16 @@ struct PadSidebar: View {
     }
 
     var body: some View {
-            List {
+            List(selection: Binding<SidebarItem?>(get: { selected }, set: { if let item = $0 { choose(item) } })) {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
                     .accessibilityLabel("PraiseLineup").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PLSpace.s4)
                 ForEach(items, id: \.self) { item in
-                    // A button, not the list's own selection: the system dims the name of a row it thinks is selected, and with a
-                    // group row open the Groups row beside it is not.
-                    Button { choose(item) } label: { rowLabel(item).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected == item ? .isSelected : [])
-                        .frame(minHeight: PLLayout.hitMin)
+                    rowLabel(item)
+                        .tag(item).frame(minHeight: PLLayout.hitMin)
                         // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
                         // a pressed, not yet open row gets a wash until the finger lifts.
                         .listRowBackground(rowFill(item))
                         .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in state = item })
-                        .accessibilityIdentifier(identifier(item))
                 }
                 // At accessibility sizes the card scrolls after the sections instead of covering them.
                 if typeSize.isAccessibilitySize {
@@ -329,10 +324,6 @@ struct PadSidebar: View {
             .plScreenBackground(PLColor.surfaceSunken)
             // Only at the largest text size does "Settings", the longest section name, need more room; every point comes off the page beside the sidebar.
             .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
-    }
-
-    private func identifier(_ item: SidebarItem) -> String {
-        switch item { case .section(let s): "sidebar-\(s.rawValue)"; case .group(let id): "sidebar-group-\(id)" }
     }
 
     @ViewBuilder private func rowFill(_ item: SidebarItem) -> some View {
@@ -362,7 +353,6 @@ struct PadSidebar: View {
             }
         }
         .padding(.leading, PLSpace.s3)
-        .accessibilityElement(children: .combine)
     }
 
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
