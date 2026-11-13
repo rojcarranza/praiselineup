@@ -3147,6 +3147,17 @@
         }
       }
     },
+    "Make it %lld characters or fewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak het %lld tekens of korter"
+          }
+        }
+      }
+    },
     "Mark ready": {
       "localizations": {
         "nl": {

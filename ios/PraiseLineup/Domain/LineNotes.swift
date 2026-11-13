@@ -41,6 +41,9 @@ enum LineNotes {
         String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(LineNote.limit))
     }
 
+    /// Whether what was typed is longer than a note can be, so saving it would cut it.
+    static func tooLong(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).count > LineNote.limit }
+
     /// The notes with the ones whose place changed with the chart moved to where they can show: a note whose line is gone is on its section's
     /// heading, and one whose section is gone is left out. `lineCounts` is the number of lines of each section of the song's chart.
     static func resolved(_ notes: [LineNote], lineCounts: [Int]) -> [LineNote] {

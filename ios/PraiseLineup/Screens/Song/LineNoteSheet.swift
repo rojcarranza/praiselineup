@@ -28,7 +28,8 @@ struct LineNoteSheet: View {
     }
 
     private var cleaned: String { LineNotes.cleaned(text) }
-    private var canSave: Bool { !cleaned.isEmpty && (cleaned != existing || share != wasShared) }
+    private var tooLong: Bool { LineNotes.tooLong(text) }
+    private var canSave: Bool { !cleaned.isEmpty && !tooLong && (cleaned != existing || share != wasShared) }
 
     var body: some View {
         PLSheetContent(title: String(localized: "Note on \(place)"), onClose: onClose) {
@@ -38,7 +39,8 @@ struct LineNoteSheet: View {
                         Text(LineNotes.shownText(note)).plText(.callout, color: PLColor.accentSoftText).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                PLTextField(placeholder: "Softly here", text: $text, helper: "Only you see it.", multiline: true, rows: 2)
+                PLTextField(placeholder: "Softly here", text: $text, helper: "Only you see it.",
+                            error: tooLong ? String(localized: "Make it \(LineNote.limit) characters or fewer") : nil, multiline: true, rows: 2)
                     .focused($typing)
                     .accessibilityIdentifier("line-note-field")
                 if let shareTitle {

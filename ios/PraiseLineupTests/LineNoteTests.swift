@@ -69,6 +69,12 @@ final class LineNoteTests: XCTestCase {
         XCTAssertEqual(store.lineNotes("hymn"), [])
     }
 
+    func testA300CharacterNoteFitsAndOneLongerIsTooLongToSave() {
+        XCTAssertFalse(LineNotes.tooLong(String(repeating: "a", count: 300) + "  "), "300 characters, the limit the plan sets, fit")
+        XCTAssertTrue(LineNotes.tooLong(String(repeating: "a", count: 200) + "\n" + String(repeating: "b", count: 150)),
+                      "a heading note and a moved one together can be too long, and then Save waits for the person to shorten it")
+    }
+
     func testANoteIsKeptOnThisDeviceAcrossARelaunch() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-notes-\(UUID().uuidString)", isDirectory: true)
         let first = ChurchStore(directory: dir, reset: true)
