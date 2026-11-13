@@ -72,7 +72,7 @@ struct DateFormSheet: View {
                 setsEditor
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     Text("Who plays which part").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
-                    PartsPicker(assignments: $assignments)
+                    PartsPicker(assignments: $assignments, date: start)
                 }
             }
         } footer: {

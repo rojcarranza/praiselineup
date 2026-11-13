@@ -14,7 +14,8 @@ enum LibraryRoute: Hashable {
 /// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1`
 /// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
-/// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics). `-plResetStore` starts from an empty store first.
+/// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`).
+/// `-plResetStore` starts from an empty store first.
 struct LaunchState {
     var values: [String: String] = [:]
 
@@ -107,6 +108,7 @@ struct LaunchState {
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true { store.startSampleBand() }
         if seedsGroups { store.seedTwoGroups() }
+        seedAway(in: store)
     }
 
     /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: New Life Church (open) and The Wanderers, a band. Sync stays off, as

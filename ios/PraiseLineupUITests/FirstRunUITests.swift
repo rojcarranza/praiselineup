@@ -566,6 +566,101 @@ final class FirstRunUITests: UITestCase {
         let told = NSPredicate { _, _ in self.apiUserIDs("churches/\(church.id)/sundays/\(ledByLea)/unavailable", token: lea.token).1 == [member.userID] }
         wait(for: [XCTNSPredicateExpectation(predicate: told, object: nil)], timeout: 30)
     }
+
+    /// The rows of a list answer, such as away ranges.
+    private func apiRows(_ path: String, token: String) -> [[String: Any]] {
+        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let done = DispatchSemaphore(value: 0)
+        var rows: [[String: Any]] = []
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            rows = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
+            done.signal()
+        }.resume()
+        done.wait()
+        return rows
+    }
+
+    /// Intent (PLS-327): "Members mark dates they can't serve ahead of time; the leader sees them while filling the rota." A member marks
+    /// today away on the Schedule, the server keeps it, and the leader's Schedule and rota editor show the member away on today's date.
+    func testAMemberMarksAnAwayDayAndTheLeaderSeesItWhileFillingTheRota() {
+        let leadID = "ui-lead-\(UUID().uuidString.prefix(8))"
+        let lea = signInThroughAPI(leadID, name: "Lea Leader")
+        let church = makeChurch(for: lea)
+        let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
+        let member = signInThroughAPI(memberID, name: "Daniel Bakker")
+        defer {
+            _ = api("DELETE", "me", token: member.token)
+            _ = api("DELETE", "me", token: lea.token)
+        }
+        _ = api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true])
+        XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200, "the member joins the church")
+
+        // A service late today, Lea leading and Daniel on keys, published so the member has it too.
+        let tonight = Calendar.current.date(bySettingHour: 23, minute: 30, second: 0, of: .now)!
+        let (_, made) = api("POST", "churches/\(church.id)/sundays", token: lea.token,
+                            body: ["teamID": church.teamID, "serviceAt": ISO8601DateFormatter().string(from: tonight)])
+        let sundayID = made?["id"] as? String ?? ""
+        XCTAssertLessThan(api("PUT", "churches/\(church.id)/sundays/\(sundayID)/roles", token: lea.token,
+                              body: ["roles": [["userID": lea.userID, "roleName": "Leader"], ["userID": member.userID, "roleName": "Keys"]]]).0, 300)
+        XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: lea.token).0, 200)
+
+        // The member marks today away from the Schedule.
+        var app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["I have an invite code"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
+        pull(app)
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's date arrives from the server")
+        app.buttons["See schedule"].tap()
+        app.buttons["away-dates"].tap()
+        XCTAssertTrue(app.staticTexts["No away dates yet."].waitForExistence(timeout: 5), "the sheet opens with nothing marked")
+        shoot(app, "away-member-empty")
+        app.buttons["away-add"].tap()
+        let today = { () -> String in
+            let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: .now)
+            return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+        }()
+        XCTAssertTrue(app.descendants(matching: .any)["away-\(today)/\(today)"].waitForExistence(timeout: 5), "today joins the list")
+        shoot(app, "away-member-marked")
+        let kept = NSPredicate { _, _ in
+            self.apiRows("me/away", token: member.token).map { "\($0["startsOn"] ?? "")/\($0["endsOn"] ?? "")" } == ["\(today)/\(today)"]
+        }
+        wait(for: [XCTNSPredicateExpectation(predicate: kept, object: nil)], timeout: 30)
+        XCTAssertEqual(apiUserIDs("churches/\(church.id)/away", token: lea.token).1, [member.userID], "the server lists him for the leader")
+        app.buttons["Close"].firstMatch.tap()
+        app.terminate()
+
+        // The leader opens the rota and sees him away on the date, on his part, in the editor and on his chip.
+        app = launch(leadID, name: "Lea Leader")
+        app.buttons["I have an invite code"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
+        pull(app)
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the leader's date arrives from the server")
+        app.buttons["See schedule"].tap()
+        let card = app.descendants(matching: .any)["service-\(sundayID.uppercased())"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertTrue(card.staticTexts["1 away"].waitForExistence(timeout: 40), "the leader's full refresh brings the away day")
+        XCTAssertTrue(card.descendants(matching: .any)["Keys, Daniel Bakker, away"].exists, "his part says so")
+        shoot(app, "away-leader-schedule")
+        card.buttons["Edit \(Self.longDate(tonight))"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["away-line"].waitForExistence(timeout: 5), "the rota editor names who is away")
+        XCTAssertTrue(app.staticTexts["Away this day: Daniel"].exists)
+        app.descendants(matching: .any)["assign-Keys"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Daniel Bakker, away"].waitForExistence(timeout: 5), "his chip is marked away")
+        shoot(app, "away-leader-editor")
+    }
+
+    /// "Sunday 15 November", as the Schedule writes a date.
+    private static func longDate(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "EEEE d MMMM"
+        return f.string(from: date)
+    }
 }
 
 /// The 6-character code as the design shows it, for comparing with what the field says.

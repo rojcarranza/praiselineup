@@ -93,7 +93,7 @@ final class SyncTests: SyncTestCase {
     }
 
     // Intent (cost plan PLSB-8, piece 2): the half-minute round sends the queue and asks only for changes; the full refresh adds the
-    // members, groups, starter songs, feed and blocks (and for a leader the unavailable list and the open reports), and runs when asked and every 5 minutes.
+    // members, groups, starter songs, feed and blocks (and for a leader the unavailable list and the open reports), and runs when asked and every 5 minutes. Away dates (PLS-327) join the full refresh.
     func testTheHalfMinuteRoundAsksOnlyForChangesAndAFullRefreshAddsTheRest() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()
@@ -102,8 +102,9 @@ final class SyncTests: SyncTestCase {
         let full = await requests { await engine.syncNow() }
         XCTAssertEqual(Set(full), ["GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
                                    "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
-                                   "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports"],
-                       "a leader's full refresh also reads who cannot make the published date and the open reports (PLS-352)")
+                                   "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
+                                   "GET me/away", "GET churches/\(church)/away"],
+                       "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
     }
 
     func testReturningToTheAppRefreshesInFullThenRunsLightRoundsUntilFiveMinutesHavePassed() async {

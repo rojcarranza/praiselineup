@@ -57,6 +57,7 @@ extension ChurchStore {
             state.sharedInk = nil
             state.parked = nil
             state.sync = nil
+            state.myAway = nil
             state.account = nil
             state.memberName = nil
             state.services = nil; state.lineups = nil; state.ready = []; state.teamBpm = [:]; state.dismissedAnnouncement = nil

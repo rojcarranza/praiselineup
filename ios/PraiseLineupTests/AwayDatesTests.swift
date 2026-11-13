@@ -1,0 +1,172 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-327, the captain's words): "Away dates. Members mark dates they can't serve ahead of time; the leader sees them while
+/// filling the rota. Needs the server." The answers below are in the shape the backend's saved answers `me-away` and `church-away` have.
+@MainActor
+final class AwayDatesTests: SyncTestCase {
+    private let christmas = AwayRange(startsOn: "2036-12-20", endsOn: "2036-12-27")
+    private let weekend = AwayRange(startsOn: "2036-06-06", endsOn: "2036-06-08")
+
+    private func json(_ ranges: [AwayRange]) -> String {
+        "[" + ranges.map { #"{"startsOn":"\#($0.startsOn)","endsOn":"\#($0.endsOn)"}"# }.joined(separator: ",") + "]"
+    }
+
+    /// The server keeps the list it was sent, as the backend does.
+    private func stubAwayServer(keeping initial: [AwayRange] = []) -> () -> [AwayRange] {
+        nonisolated(unsafe) var kept = initial
+        SyncStub.routes["GET me/away"] = { _ in (200, self.json(kept)) }
+        SyncStub.routes["PUT me/away"] = { body in
+            let sent = try! JSONDecoder().decode([String: [AwayRange]].self, from: body)["dates"] ?? []
+            kept = Array(Set(sent)).sorted()
+            return (200, self.json(kept))
+        }
+        return { kept }
+    }
+
+    func testAMembersAwayDatesReachTheServerWholeAndOfflineTheyWait() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        let kept = stubAwayServer()
+
+        SyncStub.offline = true
+        store.addAway(christmas)
+        store.addAway(weekend)
+        XCTAssertEqual(store.myAway, [weekend, christmas], "soonest first, on the Schedule at once")
+        await engine.syncNow()
+        XCTAssertTrue(store.awayUnsent, "offline keeps the list to send")
+        XCTAssertEqual(ChurchStore(directory: dir).myAway, [weekend, christmas], "and a relaunch keeps it")
+
+        SyncStub.offline = false
+        let calls = await requests { await engine.syncLight() }
+        XCTAssertEqual(calls.filter { $0.hasSuffix("away") }, ["PUT me/away"], "a light round sends it")
+        XCTAssertEqual(kept(), [weekend, christmas])
+        XCTAssertFalse(store.awayUnsent)
+
+        store.removeAway(weekend)
+        await engine.syncLight()
+        XCTAssertEqual(kept(), [christmas], "a range taken off here is taken off the server")
+    }
+
+    func testAnotherPhonesChangeArrivesOnAFullRoundButNeverOverAnUnsentOne() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        _ = stubAwayServer(keeping: [christmas])
+        await engine.syncNow()
+        XCTAssertEqual(store.myAway, [christmas], "the list marked on another phone")
+
+        SyncStub.routes["GET me/away"] = { _ in (200, self.json([self.weekend])) }
+        let light = await requests { await engine.syncLight() }
+        XCTAssertFalse(light.contains("GET me/away"), "only a full round reads it")
+        await engine.syncNow()
+        XCTAssertEqual(store.myAway, [weekend], "changed on the other phone, it changes here")
+
+        SyncStub.offline = true
+        store.addAway(christmas)
+        store.adoptMyAway([], for: UUID(uuidString: me)!)
+        XCTAssertEqual(store.myAway, [weekend, christmas], "an answer read before the edit does not undo it")
+    }
+
+    /// A test server from before away dates answers 404: the list stays on the phone and goes once a full round finds the route.
+    func testAServerWithoutAwayDatesKeepsTheListUntilItHasThem() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        store.addAway(christmas)
+        await engine.syncNow()
+        XCTAssertTrue(store.awayUnsent)
+        XCTAssertEqual(store.myAway, [christmas], "a 404 to the read does not empty the list")
+        let light = await requests { await engine.syncLight() }
+        XCTAssertFalse(light.contains("PUT me/away"), "light rounds do not ask again")
+
+        let kept = stubAwayServer()
+        await engine.syncNow()
+        XCTAssertEqual(kept(), [christmas])
+        XCTAssertFalse(store.awayUnsent)
+    }
+
+    /// A range that has ended leaves the list: the next PUT, once the person edits it, holds only the ranges still to come.
+    func testARangeThatEndedIsNotSentWithTheNextEdit() async {
+        let ended = AwayRange(startsOn: "2020-03-01", endsOn: "2020-03-08")
+        let (store, _, engine) = await signedIn(role: "member")
+        _ = stubAwayServer(keeping: [ended, christmas])
+        await engine.syncNow()
+        nonisolated(unsafe) var sent: [AwayRange] = []
+        SyncStub.routes["PUT me/away"] = { body in
+            sent = try! JSONDecoder().decode([String: [AwayRange]].self, from: body)["dates"] ?? []
+            return (200, self.json(sent))
+        }
+        store.addAway(weekend)
+        await engine.syncLight()
+        XCTAssertEqual(sent, [weekend, christmas], "the range that ended in 2020 is not sent again")
+        XCTAssertEqual(store.myAway, [weekend, christmas])
+    }
+
+    /// The server's days are Gregorian (YYYY-MM-DD), so a phone set to the Japanese or Buddhist calendar still writes 2026, not Reiwa 8 or 2569.
+    func testDayNamesAreGregorianWhateverCalendarThePhoneUses() {
+        XCTAssertEqual(AwayRange.dayCalendar.identifier, .gregorian)
+        XCTAssertEqual(AwayRange.dayCalendar.timeZone, TimeZone.current, "read where the phone is")
+        var amsterdam = AwayRange.dayCalendar
+        amsterdam.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
+        let noon = amsterdam.date(from: DateComponents(year: 2026, month: 11, day: 13, hour: 12))!
+        XCTAssertEqual(AwayRange.day(noon, amsterdam), "2026-11-13")
+        XCTAssertEqual(AwayRange.date("2026-11-13", amsterdam), noon)
+    }
+
+    /// A refused list (here the server's 100-range limit) is not what leaders see, so the server's copy comes back.
+    func testARefusedListGivesWayToTheServersCopy() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        _ = stubAwayServer(keeping: [christmas])
+        await engine.syncNow()
+        SyncStub.routes["PUT me/away"] = { _ in (400, #"{"error":true,"reason":"At most 100 away ranges"}"#) }
+        store.addAway(weekend)
+        await engine.syncLight()
+        XCTAssertFalse(store.awayUnsent)
+        XCTAssertEqual(store.myAway, [christmas])
+        XCTAssertEqual(store.lastRefusal, "At most 100 away ranges")
+    }
+
+    func testALeaderSeesWhoIsAwayOnADateAndAMemberNeverAsks() async {
+        let (leader, _, engine) = await signedIn(role: "leader")
+        SyncStub.routes["GET churches/\(church)/away"] = { _ in (200, #"[{"userID":"\#(self.other)","startsOn":"2036-11-07","endsOn":"2036-11-09"}]"#) }
+        await engine.syncNow()
+        let service = leader.services.first { $0.id == sunday }!
+        XCTAssertTrue(leader.isAway("Daniel Bakker", on: service.date))
+        XCTAssertEqual(leader.awayPeople(on: service.date), ["Daniel Bakker"], "the rota editor names him")
+        XCTAssertEqual(leader.awayAssigned(on: service, besides: []), ["Daniel Bakker"], "he holds Keys that day, so the date shows 1 away")
+        XCTAssertEqual(leader.awayAssigned(on: service, besides: ["Daniel Bakker"]), [], "told can't make it, he is counted once")
+        XCTAssertFalse(leader.isAway("Anna Probe", on: service.date))
+
+        SyncStub.routes["GET churches/\(church)/away"] = { _ in (200, "[]") }
+        await engine.syncNow()
+        XCTAssertEqual(leader.awayPeople(on: service.date), [], "taken back, he is no longer marked")
+
+        let memberDir = dir.appendingPathComponent("member", isDirectory: true)
+        stubChurch(role: "member")
+        let (member, _, memberEngine) = await device(at: memberDir)
+        let calls = await requests { await memberEngine.syncNow() }
+        XCTAssertFalse(calls.contains("GET churches/\(church)/away"))
+        XCTAssertEqual(member.awayPeople(on: service.date), [])
+    }
+
+    func testSigningOutLeavesNoAwayDatesForTheNextPerson() async {
+        let (store, account, engine) = await signedIn(role: "member")
+        _ = stubAwayServer()
+        await engine.syncNow()
+        store.addAway(christmas)
+        await engine.syncLight()
+        account.signOut()
+        XCTAssertEqual(store.myAway, [], "the next person to sign in does not see them")
+        await account.signOut(.keepSongs)
+        XCTAssertNil(store.state.myAway)
+    }
+
+    /// A range names days where the phone is: a Sunday service late in the evening is still that Sunday.
+    func testARangeHoldsADateByItsDayWhereThePhoneIs() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
+        let late = calendar.date(from: DateComponents(year: 2036, month: 12, day: 27, hour: 23, minute: 30))!
+        let next = calendar.date(byAdding: .hour, value: 1, to: late)!
+        XCTAssertTrue(christmas.contains(late, calendar: calendar))
+        XCTAssertFalse(christmas.contains(next, calendar: calendar))
+        XCTAssertEqual(AwayRange(from: late, to: calendar.date(byAdding: .day, value: -7, to: late)!, calendar: calendar), christmas, "picked the wrong way round, it is put in order")
+    }
+}

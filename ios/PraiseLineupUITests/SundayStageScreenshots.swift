@@ -16,6 +16,9 @@ final class SundayStageScreenshots: UITestCase {
         var landscape = false
         var padOnly = false
         var tap: String?
+        /// A date to open before `tap`, and a second tap after it.
+        var open: String?
+        var thenTap: String?
         var delay: TimeInterval = 1.5
         /// False for a state that moves, so an approved picture would not hold still.
         var steady = true
@@ -32,7 +35,13 @@ final class SundayStageScreenshots: UITestCase {
         Shot(name: "sunday-dark", dark: true),
         Shot(name: "schedule-leader", route: "schedule"),
         Shot(name: "schedule-member", route: "schedule", state: "me=member"),
-        Shot(name: "schedule-assign", route: "schedule", tap: "Edit Sunday 15 November"),
+        Shot(name: "schedule-assign", route: "schedule", tap: "Edit Sunday 15 November", open: "service-n15"),
+        // Away dates (PLS-327): Ruth marked the 15th away, so the leader sees it on the date, in the rota editor and on her chip; Daniel's own
+        // sheet holds his range. The sheet's pickers start on today, so it is not steady.
+        Shot(name: "schedule-away-leader", route: "schedule", state: "away=Ruth Jansen:2026-11-14:2026-11-16", tap: "Fold Sunday 1 November", open: "service-n15"),
+        Shot(name: "schedule-away-assign", route: "schedule", state: "away=Ruth Jansen:2026-11-14:2026-11-16", tap: "Edit Sunday 15 November",
+             open: "service-n15", thenTap: "assign-Drums"),
+        Shot(name: "schedule-away-member", route: "schedule", state: "me=member,away=Daniel Bakker:2036-12-20:2036-12-27", tap: "away-dates", steady: false),
         Shot(name: "stage", route: "stage", state: "offline=1"),
         Shot(name: "stage-page-2", route: "stage", state: "offline=1", tap: "stage-next"),
         Shot(name: "stage-drums", route: "stage", part: "Drums"),
@@ -58,8 +67,13 @@ final class SundayStageScreenshots: UITestCase {
                 app.launch()
                 let landmark = shot.route == "stage" ? app.buttons["Hold to exit"] : shot.route == "schedule" ? app.staticTexts["Schedule"] : app.buttons["Start stage mode"]
                 _ = landmark.waitForExistence(timeout: 10)
-                if shot.name == "schedule-assign" { app.buttons["service-n15"].tap() }
+                if let open = shot.open { app.buttons[open].tap() }
                 if let tap = shot.tap { app.descendants(matching: .any)[tap].firstMatch.tap() }
+                if let then = shot.thenTap {
+                    let next = app.descendants(matching: .any)[then].firstMatch
+                    _ = next.waitForExistence(timeout: 5)
+                    next.tap()
+                }
                 Thread.sleep(forTimeInterval: shot.delay)
                 try run.take(self, name: shot.name, harness: "sunday", legacyName: "\(isPad ? "ipad" : "iphone")-\(shot.name)", variant: variant)
                 app.terminate()
