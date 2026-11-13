@@ -147,7 +147,8 @@ struct PLKeyPicker: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Six keys to a row at every text size, each name on one line, scaled down if its share is too narrow (PREB-42). "Chart" sits inside the
-    /// key's bottom edge; at the accessibility text sizes it would cover the name, so there it takes its own line and its row grows to match.
+    /// key's bottom edge; at the accessibility text sizes it would cover the name, so there it takes its own line and its row grows to match,
+    /// inset from the key's rounded sides and bottom so it scales down inside the key rather than running past its corners.
     private func keyLabel(_ k: String, on: Bool, orig: Bool) -> some View {
         let name = Text(k).font(PLFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.4)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
@@ -157,7 +158,7 @@ struct PLKeyPicker: View {
             if typeSize.isAccessibilitySize {
                 VStack(spacing: 0) {
                     name
-                    if orig { origTag }
+                    if orig { origTag.padding(.horizontal, 6).padding(.bottom, 4) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
             } else {
