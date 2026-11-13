@@ -172,6 +172,8 @@ extension AccessibilityAuditTests {
             XCTAssertTrue(hold.isHittable, "\(part): Hold to exit started off the screen")
             try assertShowsWhole(["Hold", "to", "exit"], in: hold, of: app)
             try assertShowsWhole(["Offline", "ready"], in: app.staticTexts["Offline ready"].firstMatch, of: app)
+            // PLS-329: the Pad button shares the bar, on a line of its own where the three do not fit on one.
+            try assertShowsWhole(["Pad"], in: app.buttons["stage-pad"], of: app)
             hold.press(forDuration: 1.3)
             XCTAssertTrue(hold.waitForNonExistence(timeout: 5), "\(part): holding Hold to exit did not leave stage mode")
             app.terminate()

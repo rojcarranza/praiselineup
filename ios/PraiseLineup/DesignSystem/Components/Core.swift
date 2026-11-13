@@ -27,6 +27,8 @@ struct PLIcon: View {
         "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "pen-tool": "pencil.tip", "lock": "lock", "lock-open": "lock.open",
         "scroll-text": "scroll", "church": "building.columns", "sticky-note": "note.text",
         "map-pin": "mappin.and.ellipse", "truck": "box.truck", "trash": "trash", "grip": "line.3.horizontal",
+        // Stage mode's pad (PLS-329): a held sound.
+        "audio-waveform": "waveform.path",
     ]
 
     let name: String
