@@ -414,7 +414,7 @@ final class SyncEngine {
         for entry in store.state.lineup(for: sid).entries where !ChurchState.isServerID(entry.songID) { try await sendSong(entry.songID) }
         let songs = store.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
             guard let song = UUID(uuidString: e.songID) else { return nil }
-            return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: e.note)
+            return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
         }
         let dto: SundayDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs", body: LineupBody(songs: songs))
         store.adoptLineupIDs(dto, for: sid)

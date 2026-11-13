@@ -211,6 +211,10 @@ struct LineupEditorScreen: View {
                         if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
                             Text("Note: \(note)").plText(.footnote, color: PLColor.textSecondary).lineLimit(large ? nil : 2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
+                        let linked = ReferenceLink.links(entry.links)
+                        if !linked.isEmpty {
+                            Text(linked.map(\.service.name).joined(separator: ", ")).plText(.footnote, color: PLColor.textSecondary)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -361,6 +365,9 @@ private struct LineupSongSheet: View {
     @State private var bpm: Int
     @State private var time: String
     @State private var note: String
+    @State private var links: [ReferenceLink]
+    @State private var newLink = ""
+    @State private var linkRejected = false
     @State private var keysUp = false
     @State private var captionOutOfPadFooter = false
 
@@ -388,6 +395,43 @@ private struct LineupSongSheet: View {
         _bpm = State(initialValue: entry.bpm ?? song.bpm)
         _time = State(initialValue: entry.time ?? song.time)
         _note = State(initialValue: entry.note ?? "")
+        _links = State(initialValue: ReferenceLink.links(entry.links))
+    }
+
+    /// Adds what is in the link field, if it is a Spotify, Apple Music or YouTube link; anything else is refused with a message.
+    private func addLink() {
+        let text = newLink.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        guard let link = ReferenceLink.parse(text) else { linkRejected = true; return }
+        linkRejected = false
+        if !links.contains(link) { links.append(link) }
+        newLink = ""
+    }
+
+    private var referenceLinks: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s3) {
+            Text("Reference links").plText(.footnote, color: PLColor.textSecondary)
+            ForEach(links) { link in
+                HStack(spacing: PLSpace.s3) {
+                    PLIcon(name: link.service.icon, size: 16, color: PLColor.textSecondary).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(link.service.name).plText(.subhead)
+                        Text(link.url.absoluteString).plText(.caption, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer(minLength: 0)
+                    PLIconButton(icon: "x", size: 36, label: "Remove \(link.service.name) link") { links.removeAll { $0 == link } }
+                }
+            }
+            PLTextField(label: "Add a link", placeholder: "Paste a Spotify, Apple Music or YouTube link", text: $newLink)
+                .accessibilityIdentifier("lineup-link-field")
+                .onSubmit { addLink() }
+            if linkRejected {
+                Text("Only Spotify, Apple Music and YouTube links work here.").plText(.footnote, color: PLColor.danger)
+            }
+            PLButton(title: "Add link", variant: .secondary, size: .sm, icon: "plus") { addLink() }
+                .disabled(newLink.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("lineup-link-add")
+        }
     }
 
     private var timeOptions: [String] {
@@ -421,6 +465,7 @@ private struct LineupSongSheet: View {
                     PLSegmentedControl(timeOptions, selection: $time)
                 }
                 PLTextField(label: "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note, multiline: true, rows: noteRows)
+                referenceLinks
                 if captionScrolls && !saveInTitleRow { caption }
             }
         } footer: {
@@ -499,6 +544,8 @@ private struct LineupSongSheet: View {
             saved.time = time == song.time ? nil : time
             let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
             saved.note = trimmed.isEmpty ? nil : trimmed
+            if let pending = ReferenceLink.parse(newLink), !links.contains(pending) { links.append(pending) }
+            saved.links = links.isEmpty ? nil : links.map(\.id)
             onSave(saved)
         }
     }

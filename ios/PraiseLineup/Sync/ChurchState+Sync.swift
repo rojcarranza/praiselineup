@@ -264,8 +264,9 @@ extension ChurchState {
             let id = s.songID.uuidString
             let own = song(id)
             let key = KeyNames.normalized(s.key)
+            let words = ReferenceLink.split(serverNotes: s.notes)
             return LineupEntry(songID: id, key: key == own?.key ? nil : key, bpm: s.tempo == own?.bpm ? nil : s.tempo,
-                               time: s.timeSignature == own?.time ? nil : s.timeSignature, note: s.notes.isEmpty ? nil : s.notes,
+                               time: s.timeSignature == own?.time ? nil : s.timeSignature, note: words.note, links: words.links,
                                set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)

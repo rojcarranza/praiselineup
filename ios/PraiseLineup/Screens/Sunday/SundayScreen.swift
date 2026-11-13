@@ -223,6 +223,14 @@ struct SundayScreen: View {
     static func minutes(of songs: [Song]) -> Int { songs.count * 4 }
 
     private func songRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
+        let linked = ReferenceLink.links(store.lineup(for: service.id).entries.first { $0.songID == song.id }?.links)
+        return VStack(alignment: .leading, spacing: 0) {
+            plainSongRow(i, song, drums: drums)
+            ReferenceLinkRow(links: linked).padding(.horizontal, PLSpace.s5).padding(.bottom, PLSpace.s3)
+        }
+    }
+
+    private func plainSongRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
         PLSongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
                   keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
                   ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
