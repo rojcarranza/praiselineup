@@ -114,85 +114,147 @@ struct DisplaySheet: View {
     }
 }
 
-/// The strip above the chart: one diagram for every chord in the song, spelled for the key and capo this person plays in, first fingering of each.
-/// Tapping one opens the chord sheet for its other fingerings.
+/// The strip above the chart: one diagram for every chord in the song, spelled for the key and capo this person plays in, first fingering of each,
+/// for the instrument chosen in the chord sheet (PLS-332). Tapping one opens the chord sheet for its other fingerings.
 struct ChordDiagramStrip: View {
     let names: [String]
+    /// The piano has no capo, so it shows each chord as it sounds.
+    var sound: CapoSound
     var onTap: (String) -> Void
+    @Environment(DisplaySettings.self) private var settings
 
     /// Every distinct chord of the chart as this person sees it, in order of first appearance. A chord this person struck out is left out, as the
     /// chart says not to play it; one they play as another, or added, is listed as played. Bars and directions have no chord and are skipped.
     static func names(in sections: [ChartSectionModel], display: ChordDisplay) -> [String] {
         var seen: [String] = []
-        for line in sections.flatMap(\.lines) {
-            let written = line.segments.filter { $0.mark != .strike }.compactMap(\.chord) + line.added.sorted { $0.key < $1.key }.map(\.value)
-            for w in written {
-                guard let chord = display.chord(for: w) else { continue }
-                let name = chord.name()
-                if !seen.contains(name) { seen.append(name) }
-            }
+        for w in written(in: sections) {
+            guard let chord = display.chord(for: w) else { continue }
+            let name = chord.name()
+            if !seen.contains(name) { seen.append(name) }
         }
         return seen
     }
 
+    /// The chart's chords as written, before key or capo, in order.
+    static func written(in sections: [ChartSectionModel]) -> [String] {
+        sections.flatMap(\.lines).flatMap { line in
+            line.segments.filter { $0.mark != .strike }.compactMap(\.chord) + line.added.sorted { $0.key < $1.key }.map(\.value)
+        }
+    }
+
+    private static func label(_ name: String, sounding: String, on instrument: DiagramInstrument) -> String {
+        switch instrument {
+        case .guitar: String(localized: "\(name) chord diagram")
+        case .ukulele: String(localized: "\(name) ukulele diagram")
+        case .piano: String(localized: "\(sounding) piano diagram")
+        }
+    }
+
     var body: some View {
+        let instrument = settings.diagramInstrument
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(names, id: \.self) { name in
+                    let sounding = sound.name(for: name)
                     Button { onTap(name) } label: {
-                        if let shape = ChordShapes.shared.shapes(forName: name).first {
+                        if let shape = instrument.shapes?.shapes(forName: name).first {
                             PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret, barre: shape.barre, width: 84)
+                        } else if instrument == .piano, let chord = PianoChord(name: sounding) {
+                            PLKeyboardDiagram(name: sounding, chord: chord, width: 126)
                         } else {
-                            Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord).frame(width: 84, alignment: .top)
+                            Text(instrument == .piano ? sounding : name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord)
+                                .frame(width: instrument == .piano ? 126 : 84, alignment: .top)
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(name) chord diagram")
+                    .accessibilityLabel(Self.label(name, sounding: sounding, on: instrument))
                 }
             }
             .padding(.vertical, 4)
         }
-        .frame(height: 148)
+        .frame(height: instrument == .piano ? 104 : 148)
         .accessibilityIdentifier("chord-diagram-strip")
     }
 }
 
-/// Chord: the diagram for the tapped chord, swipe for other fingerings. Shapes are bundled, so this works offline.
+extension CapoSound {
+    /// What each shape of the chart a person sees sounds as, in their key with their capo.
+    @MainActor init(_ song: Song, _ prefs: SongPrefs, _ sections: [ChartSectionModel]) {
+        self.init(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, written: ChordDiagramStrip.written(in: sections))
+    }
+}
+
+/// Chord: the diagram for the tapped chord on the guitar, ukulele or piano, chosen here and remembered on the device (PLS-332); swipe for other
+/// fingerings. Shapes are bundled and the keyboard is worked out from the chord, so this works offline.
 struct ChordSheet: View {
     let name: String
-    let capo: Int
+    /// With a capo, the piano shows the chord the shape sounds as.
+    let sound: CapoSound
     var onClose: () -> Void
+    @Environment(DisplaySettings.self) private var settings
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var index = 0
 
     var body: some View {
-        let shapes = ChordShapes.shared.shapes(forName: name)
-        PLSheetContent(title: name + (capo > 0 ? " shape" : ""), onClose: onClose) {
+        let instrument = settings.diagramInstrument, sounding = sound.name(for: name), capo = sound.capo
+        // At the accessibility text sizes the switch stacks its three choices, so it goes under the diagram, which opens in view as it did before.
+        let switchBelow = typeSize.isAccessibilitySize
+        PLSheetContent(title: instrument == .piano ? sounding : name + (capo > 0 ? " shape" : ""), onClose: onClose) {
             VStack(spacing: 10) {
-                if shapes.isEmpty {
-                    Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
+                if !switchBelow { instrumentSwitch }
+                if let shapes = instrument.shapes?.shapes(forName: name) {
+                    fingerings(shapes)
+                } else if let chord = PianoChord(name: sounding) {
+                    VStack(spacing: 10) {
+                        PLKeyboardDiagram(name: sounding, chord: chord, width: 322, showName: false, showNotes: true)
+                        if capo > 0 {
+                            Text("Capo \(capo): the \(name) shape sounds as \(sounding).").plText(.footnote, color: PLColor.textSecondary)
+                                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(minHeight: Self.diagramHeight)
+                    .accessibilityIdentifier("piano-diagram")
                 } else {
-                    TabView(selection: $index) {
-                        ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
-                            PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
-                                           barre: shape.barre, width: 170, showName: false)
-                                .tag(i)
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .frame(height: 240)
-                    .accessibilityIdentifier("chord-diagram")
-                    if shapes.count > 1 {
-                        HStack(spacing: 6) {
-                            ForEach(0..<min(shapes.count, 6), id: \.self) { i in
-                                Capsule().fill(i == index ? PLColor.accent : PLColor.borderStrong).frame(width: i == index ? 18 : 6, height: 6)
-                            }
-                        }
-                        .accessibilityHidden(true)
-                        Text("Swipe for other fingerings").plText(.footnote, color: PLColor.textSecondary)
-                    }
+                    Text("No diagram for \(sounding) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
                 }
+                if switchBelow { instrumentSwitch }
             }
             .frame(maxWidth: .infinity).padding(.bottom, 8)
+        }
+    }
+
+    private var instrumentSwitch: some View {
+        PLSegmentedControl(options: DiagramInstrument.allCases.map { PLOption(value: $0, label: $0.rawValue) },
+                           selection: Binding(get: { settings.diagramInstrument }, set: { settings.diagramInstrument = $0; index = 0 }), compact: true)
+    }
+
+    /// Every instrument draws in the same height, so switching keeps the sheet's layout still. The sheet's height is fixed, so the diagram is a
+    /// little smaller than before the instrument switch came in, which keeps "Swipe for other fingerings" whole under it.
+    private static let diagramHeight: CGFloat = 190
+
+    @ViewBuilder private func fingerings(_ shapes: [ChordShape]) -> some View {
+        if shapes.isEmpty {
+            Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
+        } else {
+            TabView(selection: $index) {
+                ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
+                    PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
+                                   barre: shape.barre, width: 160, showName: false)
+                        .tag(i)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: Self.diagramHeight)
+            .accessibilityIdentifier("chord-diagram")
+            if shapes.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(0..<min(shapes.count, 6), id: \.self) { i in
+                        Capsule().fill(i == index ? PLColor.accent : PLColor.borderStrong).frame(width: i == index ? 18 : 6, height: 6)
+                    }
+                }
+                .accessibilityHidden(true)
+                Text("Swipe for other fingerings").plText(.footnote, color: PLColor.textSecondary)
+            }
         }
     }
 }

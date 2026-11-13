@@ -69,6 +69,29 @@ struct ChordDisplay: Hashable {
     }
 }
 
+/// What each capo shape sounds as, for an instrument with no capo (PLS-332): in A with capo 2 the G shape sounds as A. It finds the chart's own
+/// chord for the shape and spells it as the chart does with no capo, so a song in E♭ shows D♭, never C♯. A shape it cannot find, such as one
+/// opened from a link, is moved back up by the capo.
+struct CapoSound: Hashable {
+    var capo: Int
+    var shapes: ChordDisplay, sounds: ChordDisplay
+    /// The chart's chords as written, in the song's own key.
+    var written: [String]
+
+    init(writtenKey: String, key: String, capo: Int, written: [String] = []) {
+        self.capo = capo
+        shapes = ChordDisplay(writtenKey: writtenKey, key: key, capo: capo)
+        sounds = ChordDisplay(writtenKey: writtenKey, key: key)
+        self.written = written
+    }
+
+    func name(for shape: String) -> String {
+        guard capo > 0 else { return shape }
+        if let chord = written.first(where: { shapes.name(for: $0) == shape }) { return sounds.name(for: chord) }
+        return sounds.name(for: ChordDisplay(transposition: shapes.transposition.inverse).name(for: shape))
+    }
+}
+
 /// "Capo 2: play G shapes, sounds in A" (PRD 6.1 C).
 func capoDescription(key: String, capo: Int) -> String {
     capo > 0 ? "Capo \(capo): play \(KeyNames.shifted(key, by: -capo)) shapes, sounds in \(key)" : "No capo. Chords show as they sound."

@@ -40,7 +40,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Local store | SQLite through GRDB (Inference) | Explicit SQL for the offline store and the outbox |
 | Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
 | Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
-| Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open fingering data |
+| Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open guitar and ukulele fingering data; the piano keyboard is worked out from the chord, with no data |
 | Sign-in | AuthenticationServices (Sign in with Apple; Google's sign-in page in the system's web sign-in sheet) | The Apple or Google token is exchanged for the server's session token (backend spec section 9) |
 | Push | APNs registration; tokens sent to `PUT /devices/{token}` | Sent by the backend; a push also triggers a fetch |
 | Calendar | EventKit | Writes the member's services into their own calendar |
@@ -106,7 +106,7 @@ Rule: views and features call `ChurchStore`. Only the account and sync code call
 |---|---|
 | Domain | Church, Team, Member, Song, Lineup, Rota, Post; role rules as pure functions with unit tests |
 | ChordKit | ChordPro parse; transpose with correct sharps and flats; capo; Nashville; lyrics only; arrangement expansion; credits directives |
-| ChordDiagrams | Guitar fingerings and alternatives per chord from chords-db, bundled so they work offline; a sheet when a chord is tapped (a long press in stage mode); with a capo, the shape played |
+| ChordDiagrams | Guitar and ukulele fingerings and alternatives per chord from chords-db, bundled so they work offline, and a piano keyboard worked out from the chord's intervals; a sheet when a chord is tapped (a long press in stage mode), with a Guitar, Ukulele and Piano switch remembered on the device; with a capo, the shape played, and on the piano the chord as it sounds |
 | SongView | The shared toolbar for song chart, practice song and stage mode: key picker, capo, lyrics only, metronome, Nashville, diagram strip, text size; applies the personal or team key (PRD 6.1 C). The metronome bar drives beat lights and auto-scroll from the click's beat callbacks. Also Fit, Columns, A− and A+, and the Notes switch |
 | FitLayout | A custom SwiftUI `Layout` that places sections in one, two, or three columns and finds the largest text size at which the whole song fits. On wide displays, a third column is used only when every chord line fits one row (section 9) |
 | SongNotes | Notes anchored to a section and line; private or shared; shown beside their line; hidden by one switch |

@@ -5,6 +5,16 @@
     " ": {},
     " ›": {},
     "%@ %@": {},
+    "%@ (bass)": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (bas)"
+          }
+        }
+      }
+    },
     "%@ / %@": {},
     "%@ changed on the server": {
       "localizations": {
@@ -12,6 +22,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is gewijzigd op de server"
+          }
+        }
+      }
+    },
+    "%@ chord diagram": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorddiagram %@"
           }
         }
       }
@@ -86,12 +106,52 @@
         }
       }
     },
+    "%@ on piano: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ op piano: %@"
+          }
+        }
+      }
+    },
+    "%@ on piano: bass %@, then %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ op piano: bas %@, dan %@"
+          }
+        }
+      }
+    },
     "%@ once": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ eenmalig"
+          }
+        }
+      }
+    },
+    "%@ piano diagram": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pianodiagram %@"
+          }
+        }
+      }
+    },
+    "%@ ukulele diagram": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukelelediagram %@"
           }
         }
       }
@@ -1464,6 +1524,16 @@
         }
       }
     },
+    "Capo %lld: the %@ shape sounds as %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capo %lld: de %@-vorm klinkt als %@."
+          }
+        }
+      }
+    },
     "CCLI licence number (optional)": {
       "extractionState": "manual",
       "localizations": {
@@ -2531,6 +2601,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Groepen"
+          }
+        }
+      }
+    },
+    "Guitar": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitaar"
           }
         }
       }
@@ -4218,6 +4298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opname pauzeren"
+          }
+        }
+      }
+    },
+    "Piano": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piano"
           }
         }
       }
@@ -6683,6 +6773,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Typ of plak ChordPro: akkoorden tussen vierkante haken, zoals [G]grace, boven de woorden waar ze bij horen."
+          }
+        }
+      }
+    },
+    "Ukulele": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukelele"
           }
         }
       }
