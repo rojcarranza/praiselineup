@@ -46,28 +46,28 @@ struct SongScreen: View {
     @State private var textEditorShown = false
     /// What the last Save kept, read beside Save until the next change.
     @State private var savedNote: String?
-    @State private var chartArea: CGSize = .zero
-    @State private var headerHeight: CGFloat = 0
-    @State private var layout = ChartLayout(size: 18, pages: [[[]]])
+    @State var chartArea: CGSize = .zero
+    @State var headerHeight: CGFloat = 0
+    @State var layout = ChartLayout(size: 18, pages: [[[]]])
     @State private var largestSize = ChartFitter.largestSize
-    @State private var page = 0
-    @State private var scroll = ScrollPosition(edge: .top)
-    @State private var scrollY: CGFloat = 0
-    @State private var userScrolling = false
-    @State private var lastTick: Date?
-    @State private var pageElapsed: TimeInterval = 0
+    @State var page = 0
+    @State var scroll = ScrollPosition(edge: .top)
+    @State var scrollY: CGFloat = 0
+    @State var userScrolling = false
+    @State var lastTick: Date?
+    @State var pageElapsed: TimeInterval = 0
     @State private var appliedLaunchState = false
     /// Where each chord falls in time, read from the song's chart when it changes; nil for a song with no beats entered (nothing lights then).
-    @State private var timeline: ChordTimeline?
+    @State var timeline: ChordTimeline?
     /// The chord sounding now while the click plays: lit on the chart, which follows it.
-    @State private var lit: InkAnchor?
+    @State var lit: InkAnchor?
     /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State private var barShown = false
     @State private var barTouch = 0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let metronome = MetronomeEngine.shared
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    let metronome = MetronomeEngine.shared
 
     private enum EditLeave { case done, text }
 
@@ -117,7 +117,7 @@ struct SongScreen: View {
     }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
-    private func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
+    func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
 
     /// Spells the chords for the key this person plays in. Editing, the chart drawn is the team's song in its own key, whatever Sunday's lineup
     /// transposes it to, and the display still moves it to the person's key. The chart passes `nashville` to draw Nashville numbers when they are on.
@@ -620,64 +620,6 @@ struct SongScreen: View {
         if metronome.isPlaying { metronome.bpm = clamped }
     }
 
-    // MARK: Chord lights
-
-    /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.
-    private func followClick() async {
-        guard let timeline, metronome.isPlaying else { lit = nil; return }
-        var last: ChordTimeline.Entry?
-        while !Task.isCancelled, metronome.isPlaying {
-            let entry = metronome.songBeat().flatMap { timeline.entry(atBeat: $0) }
-            if entry != last {
-                last = entry
-                lit = entry?.anchor
-            }
-            try? await Task.sleep(for: .milliseconds(30))
-        }
-        lit = nil
-    }
-
-    /// The chord's line is brought into view when it falls out of the top part of the chart.
-    private func followChord(at frame: CGRect) {
-        guard !userScrolling, !layout.isPaged else { return }
-        let room = max(chartArea.height - headerHeight, 200)
-        guard frame.minY < scrollY + 24 || frame.maxY > scrollY + room * 0.65 else { return }
-        withAnimation(reduceMotion ? nil : PLMotion.easeOutSlow) { scroll.scrollTo(y: max(frame.minY - room * 0.3, 0)) }
-    }
-
-    /// A paged chart turns to the page holding the lit chord's line.
-    private func showPage(of anchor: InkAnchor) {
-        guard layout.isPaged, !userScrolling else { return }
-        let holds = { (section: ChartSectionModel) in
-            section.origin == anchor.section && anchor.line >= section.lineOffset && anchor.line < section.lineOffset + section.lines.count
-        }
-        guard let target = layout.pages.firstIndex(where: { $0.joined().contains(where: holds) }), target != page else { return }
-        withAnimation(reduceMotion ? nil : PLMotion.easeOutSlow) { page = target }
-    }
-
-    // MARK: Auto-scroll
-
-    /// Lines per minute follow the tempo: a hymn line is about two bars (tech spec 8), paused while the person scrolls.
-    private func autoScrollTick(_ date: Date, song: Song, prefs: SongPrefs) {
-        defer { lastTick = date }
-        guard let last = lastTick, !userScrolling, metronome.beatPosition(at: date)?.isCountIn != true else { return }
-        let dt = date.timeIntervalSince(last)
-        let bpm = Double(prefs.practiceBpm ?? song.bpm)
-        let secondsPerLine = 60 / bpm * Double(Meter(time: song.time).beatsPerBar) * 2
-        if layout.isPaged {
-            let lines = max(1, layout.pages[min(page, layout.pages.count - 1)].flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) })
-            pageElapsed += dt
-            if pageElapsed >= secondsPerLine * Double(lines), page < layout.pages.count - 1 {
-                pageElapsed = 0
-                withAnimation(PLMotion.easeOutSlow) { page += 1 }
-            }
-        } else {
-            let lineHeight = layout.size * (lyricsOnly(prefs) ? 1.45 : 2.85)
-            let y = scrollY + lineHeight / secondsPerLine * dt
-            scroll.scrollTo(y: y)
-        }
-    }
-
     // MARK: Launch state (screenshots and tests)
 
     private func applyLaunchState(_ song: Song, _ prefs: SongPrefs) {
@@ -1047,21 +989,5 @@ extension DynamicTypeSize {
         case .accessibility5: .accessibilityExtraExtraExtraLarge
         @unknown default: .large
         }
-    }
-}
-
-/// Reports a line's frame in the chart's scrolled content when the lit chord moves to it (`SongScreen.followChord`).
-private struct ChordFollower: View {
-    let frames: [InkAnchor: Anchor<CGRect>]
-    let target: InkAnchor?
-    let onFrame: (CGRect) -> Void
-
-    var body: some View {
-        GeometryReader { geo in
-            Color.clear.onChange(of: target, initial: true) { _, new in
-                if let new, let frame = frames[new] { onFrame(geo[frame]) }
-            }
-        }
-        .allowsHitTesting(false)
     }
 }
