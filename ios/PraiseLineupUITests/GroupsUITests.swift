@@ -80,6 +80,26 @@ final class GroupsUITests: UITestCase {
         shoot("leave")
     }
 
+    /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Lineup, Library, Tools and each group by name." Opening a group's row opens
+    /// that group's own Feed, Schedule and Members.
+    func testPadSidebarListsEachGroupByNameAndOpensItsPage() throws {
+        try XCTSkipUnless(isPad, "only the iPad has the sidebar")
+        let app = launch()
+        let sidebar = app.collectionViews["Sidebar"]
+        XCTAssertTrue(sidebar.staticTexts["Lineup"].waitForExistence(timeout: 8))
+        XCTAssertTrue(sidebar.staticTexts["Library"].exists && sidebar.staticTexts["Tools"].exists)
+        XCTAssertTrue(sidebar.staticTexts["New Life Church"].firstMatch.exists, "the church is listed by name")
+        let band = sidebar.staticTexts["The Wanderers"].firstMatch
+        XCTAssertTrue(band.exists, "the band is listed by name")
+        shoot("pad-sidebar-before-tap")
+        band.tap()
+        XCTAssertTrue(app.buttons["Members"].waitForExistence(timeout: 5), "the group opens its own page")
+        XCTAssertTrue(app.buttons["Schedule"].exists && app.buttons["Feed"].exists)
+        app.buttons["Members"].tap()
+        XCTAssertTrue(app.staticTexts["4 members"].waitForExistence(timeout: 3), "it is The Wanderers' page")
+        shoot("pad-sidebar-group")
+    }
+
     /// Intent (captain, PLS-89): "I want to be able to change icons of the churches and change colors so I don't confuse the churches."
     /// Holding a group on Groups opens Icon and color; Save keeps the pick, which the sheet then shows as selected; Cancel changes nothing.
     func testHoldingAGroupOpensIconAndColorAndASavedPickIsKept() {

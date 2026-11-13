@@ -111,6 +111,8 @@ struct PadShell: View {
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
+    /// The group a sidebar row opened on the Groups section; nil shows the list of groups.
+    @State private var openGroup: UUID?
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
     private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
@@ -138,7 +140,7 @@ struct PadShell: View {
     @ViewBuilder private var sections: some View {
         if section == .library {
             NavigationSplitView(columnVisibility: $libraryColumns) {
-                PadSidebar(section: $section)
+                PadSidebar(section: $section, group: $openGroup)
             } content: {
                 LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { libraryPath = [$0] }
                     .navigationSplitViewColumnWidth(min: 320, ideal: 372)
@@ -165,21 +167,26 @@ struct PadShell: View {
             .navigationSplitViewStyle(.balanced)
         } else if section == .sunday && store.hasSeveralGroups {
             NavigationSplitView {
-                PadSidebar(section: $section)
+                PadSidebar(section: $section, group: $openGroup)
             } detail: {
                 LineupTab(onStage: onStage)
             }
             .navigationSplitViewStyle(.balanced)
         } else if section == .team && store.hasSeveralGroups {
             NavigationSplitView {
-                PadSidebar(section: $section)
+                PadSidebar(section: $section, group: $openGroup)
             } detail: {
-                GroupsTab(onGroups: onGroups)
+                // A group row in the sidebar opens that group's Feed, Schedule and Members (PRD 6.2 L).
+                if let id = openGroup, id == store.account?.church?.id {
+                    NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }.id(id)
+                } else {
+                    GroupsTab(onGroups: onGroups)
+                }
             }
             .navigationSplitViewStyle(.balanced)
         } else if section == .sunday && !store.isJustMe {
             NavigationSplitView(columnVisibility: $sundayColumns) {
-                PadSidebar(section: $section)
+                PadSidebar(section: $section, group: $openGroup)
             } content: {
                 NavigationStack(path: columnPath) {
                     SundayScreen(selection: sundaySong.map(store.currentSongID), onOpen: { route in
@@ -234,7 +241,7 @@ struct PadShell: View {
             }
         } else {
             NavigationSplitView {
-                PadSidebar(section: $section)
+                PadSidebar(section: $section, group: $openGroup)
             } detail: {
                 NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
                     Group {
@@ -257,24 +264,52 @@ struct PadShell: View {
     }
 }
 
+/// A row of the iPad sidebar: a section, or one of this person's groups when they are in two or more.
+enum SidebarItem: Hashable { case section(AppSection), group(UUID) }
+
 struct PadSidebar: View {
     @Binding var section: AppSection
+    /// The group whose page the Groups section shows; nil when it shows the list of groups.
+    @Binding var group: UUID?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ChurchStore.self) private var store
-    @GestureState private var pressed: AppSection? = nil
+    @Environment(AccountModel.self) private var account
+    @GestureState private var pressed: SidebarItem? = nil
+
+    /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
+    private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
+    private var selected: SidebarItem { openGroup.map(SidebarItem.group) ?? .section(section) }
+
+    private func choose(_ item: SidebarItem) {
+        switch item {
+        case .section(let s): group = nil; section = s
+        case .group(let id):
+            store.open(group: id)
+            group = id
+            section = .team
+            Task { await account.refresh() }
+        }
+    }
+
+    /// Row order: the sections, then each group by name below Groups, then Settings.
+    private var items: [SidebarItem] {
+        let sections = AppSection.allCases.filter { $0 != .settings }.map(SidebarItem.section)
+        let groups = store.hasSeveralGroups ? store.groups.map { SidebarItem.group($0.church.id) } : []
+        return sections + groups + [.section(.settings)]
+    }
 
     var body: some View {
-            List(selection: Binding<AppSection?>(get: { section }, set: { if let s = $0 { section = s } })) {
+            List(selection: Binding<SidebarItem?>(get: { selected }, set: { if let item = $0 { choose(item) } })) {
                 Image(scheme == .dark ? "LogoReversed" : "Logo").resizable().scaledToFit().frame(width: 150)
                     .accessibilityLabel("PraiseLineup").listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.bottom, PLSpace.s4)
-                ForEach(AppSection.allCases) { s in
-                    sectionLabel(s)
-                        .tag(s).frame(minHeight: PLLayout.hitMin)
+                ForEach(items, id: \.self) { item in
+                    rowLabel(item)
+                        .tag(item).frame(minHeight: PLLayout.hitMin)
                         // The open row is solid in the app tint, drawn here so the name's colour always sits on it, at every text size (PLS-343);
                         // a pressed, not yet open row gets a wash until the finger lifts.
-                        .listRowBackground(rowFill(s))
-                        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in state = s })
+                        .listRowBackground(rowFill(item))
+                        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, state, _ in state = item })
                 }
                 // At accessibility sizes the card scrolls after the sections instead of covering them.
                 if typeSize.isAccessibilitySize {
@@ -291,19 +326,42 @@ struct PadSidebar: View {
             .navigationSplitViewColumnWidth(typeSize >= .accessibility5 ? 250 : 236)
     }
 
-    @ViewBuilder private func rowFill(_ s: AppSection) -> some View {
-        if section == s { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent).padding(.horizontal, 4) }
-        else if pressed == s { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent.opacity(0.16)).padding(.horizontal, 4) }
+    @ViewBuilder private func rowFill(_ item: SidebarItem) -> some View {
+        if selected == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent).padding(.horizontal, 4) }
+        else if pressed == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent.opacity(0.16)).padding(.horizontal, 4) }
         else { Color.clear }
+    }
+
+    @ViewBuilder private func rowLabel(_ item: SidebarItem) -> some View {
+        switch item {
+        case .section(let s): sectionLabel(s)
+        case .group(let id): groupLabel(id)
+        }
+    }
+
+    /// A group by name, with its own icon and color, indented beneath Groups.
+    @ViewBuilder private func groupLabel(_ id: UUID) -> some View {
+        let open = selected == .group(id)
+        let name = store.groups.first { $0.church.id == id }?.church.name ?? ""
+        let title = Text(name).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
+        let mark = PLGroupMark(look: store.look(of: id), size: 22)
+        Group {
+            if typeSize >= .accessibility3 {
+                VStack(alignment: .leading, spacing: PLSpace.s3) { mark; title }
+            } else {
+                Label { title } icon: { mark }
+            }
+        }
+        .padding(.leading, PLSpace.s3)
     }
 
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
     /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
     @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
         // The name and icon follow the selection: white on the green row in light, near-black on lime in dark.
-        let open = section == s
-        let title = Text(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : nil)
-        let icon = PLIcon(name: s.icon, size: 20, color: open ? PLColor.textOnAccent : nil)
+        let open = selected == .section(s)
+        let title = Text(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
+        let icon = PLIcon(name: s.icon, size: 20, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PLSpace.s3) { icon; title }
         } else {
