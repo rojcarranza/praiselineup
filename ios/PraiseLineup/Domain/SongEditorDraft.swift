@@ -16,6 +16,8 @@ struct SongEditorDraft: Equatable {
     var singerKeys: [SingerKey] = []
     var bpm = 80
     var time = "4/4"
+    /// Tags such as Communion or Fast (PLS-330), saved as `{tag: ...}` lines above the chart.
+    var tags: [String] = []
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?)?
@@ -41,12 +43,13 @@ struct SongEditorDraft: Equatable {
         singerKeys = song.singerKeys
         bpm = song.bpm
         time = song.time
+        tags = song.tags
         loaded = (writers, copyright, ccli, key, meta["key"])
     }
 
     static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
         a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
-            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.bpm == b.bpm && a.time == b.time
+            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.bpm == b.bpm && a.time == b.time && a.tags == b.tags
     }
 
     // MARK: The chart
@@ -63,13 +66,10 @@ struct SongEditorDraft: Equatable {
     var requiresCopyright: Bool { loaded.map { !Self.isBlank($0.copyright) } ?? true }
     private static func isBlank(_ value: String) -> Bool { value.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    /// Lines of ChordPro that are meta directives (title, key, tempo and the like), singers' keys among them: the editor shows them as fields.
+    /// Lines of ChordPro that are meta directives (title, key, tempo and the like), singers' keys and tags among them: the editor shows them as fields.
     static func isMetaDirective(_ raw: String) -> Bool {
-        let line = raw.trimmingCharacters(in: .whitespaces)
-        guard line.hasPrefix("{"), line.hasSuffix("}") else { return false }
-        let name = line.dropFirst().dropLast().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)[0]
-            .trimmingCharacters(in: .whitespaces).lowercased()
-        return ChordPro.metaDirectives[name] != nil || name == ChordPro.singerKeyDirective
+        guard let name = ChordPro.directive(raw)?.name else { return false }
+        return ChordPro.metaDirectives[name] != nil || name == ChordPro.singerKeyDirective || name == SongTags.directive
     }
 
     /// The chart without its meta directives and the blank lines above it.
@@ -92,7 +92,7 @@ struct SongEditorDraft: Equatable {
     /// Pasted ChordPro: its directives go to the fields and the chart joins the text.
     mutating func paste(_ pasted: String) {
         let read = ChordPro.parse(pasted)
-        absorb(read.meta, fillOnly: false)
+        absorb(read, fillOnly: false)
         absorb(read.singerKeys, fillOnly: false)
         let body = Self.body(of: pasted)
         text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
@@ -101,7 +101,7 @@ struct SongEditorDraft: Equatable {
     /// Paste chords and lyrics: the chart is the converted text; a title directive in it fills the title once, when the title is empty.
     mutating func paste(replacing chordPro: String) {
         let read = ChordPro.parse(chordPro)
-        absorb(read.meta, fillOnly: true)
+        absorb(read, fillOnly: true)
         absorb(read.singerKeys, fillOnly: true)
         text = Self.body(of: chordPro)
     }
@@ -109,7 +109,7 @@ struct SongEditorDraft: Equatable {
     /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
     mutating func textChanged() {
         let read = chart
-        absorb(read.meta, fillOnly: true)
+        absorb(read, fillOnly: true, takesTags: false)
         absorb(read.singerKeys, fillOnly: true)
     }
 
@@ -134,7 +134,8 @@ struct SongEditorDraft: Equatable {
     /// The keys a singer's key can be: the 12 major keys, or the 12 minor ones for a song in a minor key.
     var singerKeyOptions: [String] { key.hasSuffix("m") ? KeyNames.all.map { $0 + "m" } : KeyNames.all }
 
-    private mutating func absorb(_ meta: [String: String], fillOnly: Bool) {
+    private mutating func absorb(_ chart: ChordProSong, fillOnly: Bool, takesTags: Bool = true) {
+        let meta = chart.meta
         func take(_ field: inout String, _ value: String?) { if let value, !fillOnly || field.trimmingCharacters(in: .whitespaces).isEmpty { field = value } }
         take(&title, meta["title"])
         take(&writers, meta["lyricist"] ?? meta["artist"] ?? meta["composer"])
@@ -147,7 +148,18 @@ struct SongEditorDraft: Equatable {
         }
         if let t = meta["tempo"].flatMap(Int.init), (30...300).contains(t) { bpm = t }
         if let t = meta["time"], t.contains("/") { time = t }
+        // Pasted tags join the song's. A tag typed into the chart joins them on save, so a tag line half edited never becomes a tag.
+        if takesTags { for tag in chart.tags { tags = SongTags.adding(tag, to: tags) } }
     }
+
+    /// Adds a typed tag; false when it is empty or the song has it already.
+    @discardableResult mutating func addTag(_ raw: String) -> Bool {
+        let before = tags.count
+        tags = SongTags.adding(raw, to: tags)
+        return tags.count > before
+    }
+
+    mutating func removeTag(_ tag: String) { tags.removeAll { SongTags.key($0) == SongTags.key(tag) } }
 
     /// Adds an empty section at the end: the next verse number, Chorus, or Bridge (wireframe "+ Verse", "+ Chorus", "+ Bridge").
     mutating func addSection(_ kind: String) {
@@ -177,7 +189,8 @@ struct SongEditorDraft: Equatable {
         head.append("{key: \(writtenKey)}")
         if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.note(originalKey).name(ascii: true))}") }
         head += singerKeys.map { $0.inMode(of: key).directive }
-        head += ["{tempo: \(bpm)}", "{time: \(time)}", ""]
+        let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
+        head += ["{tempo: \(bpm)}", "{time: \(time)}"] + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: text).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]
         if let existing, let loaded, loaded.writers == writers, loaded.copyright == copyright, loaded.ccli == ccli {

@@ -313,18 +313,23 @@ struct LineupEditorScreen: View {
     }
 }
 
-/// Add from library: every song not yet in the lineup, searchable; a tap adds it at the end.
+/// Add from library: every song not yet in the lineup, searchable and shown by tag (PLS-330, such as Communion when planning one); a tap
+/// adds it at the end.
 private struct AddToLineupSheet: View {
     let songs: [Song]
     var onClose: () -> Void
     var onPick: (Song) -> Void
     @State private var query = ""
+    @State private var pickedTags: Set<String> = []
 
     var body: some View {
-        let shown = songs.filter { LibraryScreen.matches($0, query: query) }
+        let tags = SongTags.all(in: songs)
+        let picked = SongTagFilter.active(pickedTags, among: tags)
+        let shown = songs.filter { LibraryScreen.matches($0, query: query) && SongTags.matches($0, picked: picked) }
         PLSheetContent(title: "Add from library", onClose: onClose) {
             VStack(spacing: PLSpace.s4) {
                 PLSearchField(text: $query, placeholder: "Title, artist or key")
+                if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
                 PLListGroup(inset: false) {
                     ForEach(shown) { song in
                         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
@@ -332,7 +337,8 @@ private struct AddToLineupSheet: View {
                             .accessibilityIdentifier("add-\(song.id)")
                     }
                     if shown.isEmpty {
-                        Text(songs.isEmpty ? "Every song in the library is already in the setlist." : "No songs match “\(query)”.")
+                        Text(songs.isEmpty ? "Every song in the library is already in the setlist."
+                             : !query.isEmpty ? "No songs match “\(query)”." : "No songs have every tag you picked.")
                             .plText(.body, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }

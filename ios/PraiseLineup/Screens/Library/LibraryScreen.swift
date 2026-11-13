@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Library (PRD 7.2): search by title, artist or key; All, Church and Starter; the song count; Add song.
+/// Library (PRD 7.2): search by title, artist or key; All, Church and Starter; the songs' tags (PLS-330); the song count; Add song.
 struct LibraryScreen: View {
     /// The song open beside the list on iPad.
     var selection: String?
@@ -12,6 +12,8 @@ struct LibraryScreen: View {
     @State private var query = ""
     /// "All", "Mine", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
     @State private var filter = "All"
+    /// The picked tag chips, by `SongTags.key`.
+    @State private var pickedTags: Set<String> = []
     @State private var showAdd = false
     @State private var showPlus = false
     @State private var removing: Song?
@@ -37,7 +39,8 @@ struct LibraryScreen: View {
 
     private func chipLabel(_ chip: String) -> String { UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
 
-    private var rows: [LibrarySong] {
+    /// The songs the chip above them picks, before the search and the tags.
+    private var chipRows: [LibrarySong] {
         if several {
             return store.librarySongs.filter { entry in
                 switch filter {
@@ -46,7 +49,7 @@ struct LibraryScreen: View {
                 case "Starter": entry.owner == .starter
                 default: entry.groupID?.uuidString == filter
                 }
-            }.filter { Self.matches($0.song, query: query) }
+            }
         }
         return store.songs.filter { song in
             switch filter {
@@ -55,7 +58,7 @@ struct LibraryScreen: View {
             case "Starter" where store.showStarterSongs: song.starter
             default: true
             }
-        }.filter { Self.matches($0, query: query) }.map { LibrarySong(song: $0, owner: .mine) }
+        }.map { LibrarySong(song: $0, owner: .mine) }
     }
 
     var body: some View {
@@ -67,6 +70,11 @@ struct LibraryScreen: View {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query, placeholder: "Title, artist or key")
                 PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }) }, selection: $filter, compact: true, scrolls: true)
+                let chipRows = self.chipRows
+                let tags = SongTags.all(in: chipRows.map(\.song))
+                if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
+                let picked = SongTagFilter.active(pickedTags, among: tags)
+                let rows = chipRows.filter { Self.matches($0.song, query: query) && SongTags.matches($0.song, picked: picked) }
                 let songs = rows.map(\.song)
                 PLListGroup(header: String(localized: "\(songs.count) songs"), inset: false) {
                     ForEach(rows) { entry in
@@ -89,7 +97,8 @@ struct LibraryScreen: View {
                             }
                     }
                     if songs.isEmpty {
-                        Text(query.isEmpty ? "No songs here yet." : "No songs match “\(query)”.").plText(.body, color: PLColor.textSecondary)
+                        Text(!query.isEmpty ? "No songs match “\(query)”." : picked.isEmpty ? "No songs here yet." : "No songs have every tag you picked.")
+                            .plText(.body, color: PLColor.textSecondary)
                             .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
