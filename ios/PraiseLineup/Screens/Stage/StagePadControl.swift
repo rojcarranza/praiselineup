@@ -13,7 +13,7 @@ struct StagePadControl: View {
         Button { pad.toggle(key: key) } label: {
             HStack(spacing: 6) {
                 PLIcon(name: "audio-waveform", size: 13, color: playing == nil ? PLColor.textSecondary : PLColor.accentSoftText)
-                Text(playing.map { "Pad in \($0)" } ?? "Pad").font(PLFont.sans(600, 13, relativeTo: .footnote))
+                (playing.map { Text("Pad in \($0)") } ?? Text("Pad")).font(PLFont.sans(600, 13, relativeTo: .footnote))
                     .foregroundStyle(playing == nil ? PLColor.textSecondary : PLColor.accentSoftText)
             }
             .padding(.horizontal, 14).frame(minHeight: 30)
@@ -23,8 +23,8 @@ struct StagePadControl: View {
         .buttonStyle(PLPressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Pad")
-        .accessibilityValue(playing.map { "Playing in \($0)" } ?? "Off")
-        .accessibilityHint(playing == nil ? "Plays a soft pad in the song's key" : "Fades the pad out")
+        .accessibilityValue(playing.map { Text("Playing in \($0)") } ?? Text("Off"))
+        .accessibilityHint(playing == nil ? Text("Plays a soft pad in the song's key") : Text("Fades the pad out"))
         .accessibilityAddTraits(playing == nil ? .isButton : [.isButton, .isSelected])
         .accessibilityIdentifier("stage-pad")
     }
