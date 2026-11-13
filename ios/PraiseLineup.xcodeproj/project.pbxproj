@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		AA0000000000000000000201 /* PraiseLineupWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000204 /* PraiseLineupWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000301 /* PraiseLineupNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000304 /* PraiseLineupNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000101 /* SpotifyiOS in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000102 /* SpotifyiOS */; };
 /* End PBXBuildFile section */
 
@@ -33,6 +34,13 @@
 			remoteGlobalIDString = AA0000000000000000000210;
 			remoteInfo = PraiseLineupWidget;
 		};
+		AA0000000000000000000302 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000310;
+			remoteInfo = PraiseLineupNotifications;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -43,6 +51,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				AA0000000000000000000201 /* PraiseLineupWidget.appex in Embed Foundation Extensions */,
+				AA0000000000000000000301 /* PraiseLineupNotifications.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -58,6 +67,9 @@
 		AA0000000000000000000204 /* PraiseLineupWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PraiseLineupWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000205 /* WidgetInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WidgetInfo.plist; sourceTree = "<group>"; };
 		AA0000000000000000000206 /* PraiseLineupWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PraiseLineupWidget.entitlements; sourceTree = "<group>"; };
+		AA0000000000000000000304 /* PraiseLineupNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PraiseLineupNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000305 /* NotificationsInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = NotificationsInfo.plist; sourceTree = "<group>"; };
+		AA0000000000000000000306 /* PraiseLineupNotifications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PraiseLineupNotifications.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -66,6 +78,7 @@
 		AA0000000000000000000008 /* PraiseLineupUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupUITests; sourceTree = "<group>"; };
 		AA0000000000000000000207 /* PraiseLineupWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupWidget; sourceTree = "<group>"; };
 		AA0000000000000000000208 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		AA0000000000000000000307 /* PraiseLineupNotifications */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupNotifications; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +111,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000312 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -115,9 +135,12 @@
 				AA0000000000000000000005 /* Info.plist */,
 				AA0000000000000000000205 /* WidgetInfo.plist */,
 				AA0000000000000000000206 /* PraiseLineupWidget.entitlements */,
+				AA0000000000000000000305 /* NotificationsInfo.plist */,
+				AA0000000000000000000306 /* PraiseLineupNotifications.entitlements */,
 				AA0000000000000000000104 /* Config */,
 				AA0000000000000000000006 /* PraiseLineup */,
 				AA0000000000000000000207 /* PraiseLineupWidget */,
+				AA0000000000000000000307 /* PraiseLineupNotifications */,
 				AA0000000000000000000208 /* Shared */,
 				AA0000000000000000000007 /* PraiseLineupTests */,
 				AA0000000000000000000008 /* PraiseLineupUITests */,
@@ -132,6 +155,7 @@
 				AA0000000000000000000003 /* PraiseLineupTests.xctest */,
 				AA0000000000000000000004 /* PraiseLineupUITests.xctest */,
 				AA0000000000000000000204 /* PraiseLineupWidget.appex */,
+				AA0000000000000000000304 /* PraiseLineupNotifications.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,6 +176,7 @@
 			);
 			dependencies = (
 				AA0000000000000000000217 /* PBXTargetDependency */,
+				AA0000000000000000000317 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000006 /* PraiseLineup */,
@@ -228,6 +253,27 @@
 			productReference = AA0000000000000000000204;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AA0000000000000000000310 /* PraiseLineupNotifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000314;
+			buildPhases = (
+				AA0000000000000000000311 /* Sources */,
+				AA0000000000000000000312 /* Frameworks */,
+				AA0000000000000000000313 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000307 /* PraiseLineupNotifications */,
+				AA0000000000000000000208 /* Shared */,
+			);
+			name = PraiseLineupNotifications;
+			productName = PraiseLineupNotifications;
+			productReference = AA0000000000000000000304;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -242,6 +288,9 @@
 						CreatedOnToolsVersion = 27.1;
 					};
 					AA0000000000000000000210 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					AA0000000000000000000310 = {
 						CreatedOnToolsVersion = 27.1;
 					};
 					AA0000000000000000000020 = {
@@ -274,6 +323,7 @@
 				AA0000000000000000000020 /* PraiseLineupTests */,
 				AA0000000000000000000030 /* PraiseLineupUITests */,
 				AA0000000000000000000210 /* PraiseLineupWidget */,
+				AA0000000000000000000310 /* PraiseLineupNotifications */,
 			);
 		};
 /* End PBXProject section */
@@ -301,6 +351,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA0000000000000000000213 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000313 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -338,6 +395,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000311 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -355,6 +419,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000000000000000000210 /* PraiseLineupWidget */;
 			targetProxy = AA0000000000000000000202 /* PBXContainerItemProxy */;
+		};
+		AA0000000000000000000317 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000310 /* PraiseLineupNotifications */;
+			targetProxy = AA0000000000000000000302 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -540,6 +609,46 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000315 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				INFOPLIST_FILE = NotificationsInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "PraiseLineup reminders";
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupNotifications.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000316 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				INFOPLIST_FILE = NotificationsInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "PraiseLineup reminders";
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupNotifications.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -584,6 +693,15 @@
 			buildConfigurations = (
 				AA0000000000000000000215 /* Debug */,
 				AA0000000000000000000216 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000314 /* Build configuration list for PBXNativeTarget "PraiseLineupNotifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000315 /* Debug */,
+				AA0000000000000000000316 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

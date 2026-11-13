@@ -82,6 +82,18 @@ final class GroupsTests: XCTestCase {
         XCTAssertNil(store.state.customSongs.first { $0.id == songID })
     }
 
+    /// Intent (PLS-331): a day-before reminder names the songs of whichever group its date is in, the open one or a parked one; signed
+    /// out, the phone keeps none of the groups' song titles.
+    func testTheReminderKnowsTheSongsOfEveryGroupAndNoneOnceSignedOut() async throws {
+        let (account, store) = try await twoGroups()
+        store.mutate { $0.customSongs.append(Song(id: "22222222-2222-2222-2222-222222222222", title: "Rising Sun", artist: "", key: "E", time: "4/4", bpm: 120, chordPro: "[E]Rise")) }
+        let titles = ReminderSongsFile.make(from: store).titles
+        XCTAssertEqual(titles["22222222-2222-2222-2222-222222222222"], "Rising Sun", "The Wanderers' song, the open group")
+        XCTAssertEqual(titles["11111111-1111-1111-1111-111111111111"], "Great Is Thy Faithfulness", "New Life's song, a parked group")
+        account.signOut()
+        XCTAssertEqual(ReminderSongsFile.make(from: store).titles, [:])
+    }
+
     func testLineupListsEveryGroupsComingDatesSoonestFirstEachTaggedWithItsKind() async throws {
         let (_, store) = try await twoGroups()
         let now = Date(timeIntervalSince1970: 1_793_000_000) // 26 Oct 2026

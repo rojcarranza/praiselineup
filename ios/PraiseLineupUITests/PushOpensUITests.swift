@@ -44,6 +44,15 @@ final class PushOpensUITests: UITestCase {
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5), "Back goes to This Sunday")
     }
 
+    /// PLS-331: tapping the day-before reminder opens tomorrow's date page, as a moved date does.
+    func testADayBeforeReminderOpensThatDate() {
+        let app = launch(push: #"{"aps":{"alert":{"title":"Sunday band tomorrow","body":"2 songs not marked Ready yet"},"mutable-content":1},"kind":"reminder","teamID":"3B0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"n15","songIDs":["0B3A4E8C-1D2F-4A5B-9C6D-7E8F9A0B1C2D"]}"#)
+        XCTAssertTrue(app.buttons["date-stage"].waitForExistence(timeout: 8), "the tap opened the date's own page")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] '15 November' OR label CONTAINS[c] 'November 15'")).firstMatch.exists,
+                      "the page is the reminder's date, 15 November")
+        shoot("push-reminder-date-page")
+    }
+
     /// Ruth is in New Life Church (open) and The Wanderers: a push about the band opens the band first, as a tap on Lineup or Groups does.
     func testInSeveralGroupsAPushOpensItsOwnGroupFirst() {
         var app = launch(["-plState", "groups=2"], push: #"{"aps":{"alert":{"body":"Schedule changed for The Wanderers"}},"kind":"moved","teamID":"7E0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"gig-2"}"#)

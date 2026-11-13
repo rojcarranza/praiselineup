@@ -83,6 +83,7 @@ struct RootView: View {
             if store.identity != nil, !stage { startStage() }
         }
         .keepsWidgetCurrent()
+        .keepsReminderSongsCurrent()
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {
