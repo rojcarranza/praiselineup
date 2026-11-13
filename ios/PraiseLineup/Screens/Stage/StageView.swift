@@ -97,7 +97,9 @@ struct StageView: View {
             }
             .allowsHitTesting(false)
         }
-        .onDisappear { if metronome.isPlaying { metronome.stop() }; pad.stop() }
+        .onDisappear { if metronome.isPlaying { metronome.stop() }; pad.stop(); StageActivity.shared.end() }
+        // The Lock Screen and Dynamic Island show the song being played and the one after it.
+        .onChange(of: [String(session.index)] + songs.map(shownKey), initial: true) { _, _ in showActivity() }
         // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
         // song, so a pad a call stopped comes back on the next song even in the same key; a key change on the same song follows too.
         .onChange(of: session.index) { _, _ in
@@ -105,6 +107,11 @@ struct StageView: View {
             if let song { pad.follow(key: shownKey(song)) }
         }
         .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
+    }
+
+    private func showActivity() {
+        let name = store.isJustMe ? store.setlist.name : store.teamName
+        StageActivity.shared.show(groupName: name, songs: songs.map { ($0.title, shownKey($0)) }, index: session.index)
     }
 
     /// The key the stage shows for a song: this person's own key for it, else the song's.

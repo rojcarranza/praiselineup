@@ -97,5 +97,8 @@ struct ThisSundayWidget: Widget {
 
 @main
 struct PraiseLineupWidgets: WidgetBundle {
-    var body: some Widget { ThisSundayWidget() }
+    var body: some Widget {
+        ThisSundayWidget()
+        StageActivityWidget()
+    }
 }

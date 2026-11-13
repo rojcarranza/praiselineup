@@ -22,6 +22,7 @@ struct PraiseLineupApp: App {
 
     init() {
         PLNavigationAppearance.apply()
+        StageActivity.shared.endLeftovers()
         let settings = DisplaySettings()
         let store = ChurchStore(reset: LaunchState.resetsStore)
         let imports = LaunchState.importURLs
