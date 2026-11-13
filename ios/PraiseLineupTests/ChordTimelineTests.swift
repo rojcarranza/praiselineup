@@ -1,0 +1,114 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Chord lights on the beat (PRD 6.3, Q16): beats per chord entered once in the song editor, and the chord sounding found from the click's beat.
+final class ChordTimelineTests: XCTestCase {
+    private let amazing = """
+    {title: Amazing Grace}
+    {time: 3/4}
+    {start_of_verse: Verse 1}
+    A[G]mazing [G7]grace, how [C]sweet the [G]sound
+    {x_beats: 3 3 6 3}
+    That [G]saved a [Em]wretch like [D]me
+    {x_beats: 3 6 3}
+    {end_of_verse}
+    {start_of_chorus: Chorus}
+    [C]Praise [G]Him
+    {end_of_chorus}
+    {chorus: Chorus (2x)}
+    """
+
+    private func timeline(_ text: String, beatsPerBar: Int = 3) -> ChordTimeline? {
+        ChordTimeline(sections: ChordPro.parse(text).sections.anchoredToChart, beatsPerBar: beatsPerBar)
+    }
+
+    func testBeatsLineBelongsToTheChartLineAboveItAndRoundTrips() {
+        let song = ChordPro.parse(amazing)
+        XCTAssertEqual(song.sections[0].lines.map(\.beats), [[3, 3, 6, 3], [3, 6, 3]])
+        XCTAssertEqual(ChordPro.parse(ChordPro.write(song)).sections[0].lines.map(\.beats), [[3, 3, 6, 3], [3, 6, 3]])
+    }
+
+    func testBeatsThatNoLongerMatchTheChordsAreIgnored() {
+        let song = ChordPro.parse("{start_of_verse}\n[G]one [D]two\n{x_beats: 4 4 4}\n{end_of_verse}")
+        XCTAssertNil(song.sections[0].lines[0].beats)
+        XCTAssertNil(ChordPro.parse("{start_of_verse}\n[G]one [D]two\n{x_beats: 4 nine}\n{end_of_verse}").sections[0].lines[0].beats)
+    }
+
+    func testChordsPlayTheirBeatsInSongOrderAndRepeatsKeepTime() throws {
+        let t = try XCTUnwrap(timeline(amazing))
+        XCTAssertEqual(t.entries.prefix(7).map(\.beats), [3, 3, 6, 3, 3, 6, 3])
+        XCTAssertEqual(t.entries.prefix(7).map(\.start), [0, 3, 6, 12, 15, 18, 24])
+        // The chorus: a bar a chord with no beats entered, then "Chorus (2x)" plays it twice with no chord to light.
+        XCTAssertEqual(t.entries[7].beats, 3); XCTAssertEqual(t.entries[8].beats, 3)
+        XCTAssertNil(t.entries[9].anchor)
+        XCTAssertEqual(t.entries[9].beats, 12)
+        XCTAssertEqual(t.totalBeats, 27 + 6 + 12)
+    }
+
+    func testChordSoundingAtABeat() throws {
+        let t = try XCTUnwrap(timeline(amazing))
+        func chord(_ beat: Int) -> Int? { t.entry(atBeat: beat)?.anchor?.segment }
+        // "A" is the line's first segment and has no chord, so [G] is segment 1.
+        XCTAssertEqual(chord(0), 1)   // A[G]mazing
+        XCTAssertEqual(chord(2), 1)
+        XCTAssertEqual(chord(3), 2)   // G7
+        XCTAssertEqual(chord(11), 3)  // C holds six beats
+        XCTAssertEqual(t.entry(atBeat: 12)?.anchor, InkAnchor(section: 0, line: 0, segment: 4))
+        XCTAssertEqual(t.entry(atBeat: 15)?.anchor, InkAnchor(section: 0, line: 1, segment: 1))
+        XCTAssertNil(t.entry(atBeat: -1))
+        XCTAssertNil(t.entry(atBeat: t.totalBeats))
+    }
+
+    func testSongWithNoBeatsEnteredHasNoTimeline() {
+        XCTAssertNil(timeline("{start_of_verse}\nA[G]mazing [G7]grace\n{end_of_verse}"))
+    }
+
+    func testBarRowsAreTimedByTheirHeldBeats() throws {
+        let t = try XCTUnwrap(timeline("{start_of_verse: Intro}\n| [C] / / / | [Dsus] / [D] / |\n{end_of_verse}", beatsPerBar: 4))
+        XCTAssertEqual(t.entries.map(\.beats), [4, 2, 2])
+        XCTAssertEqual(t.entries.map { $0.anchor?.segment }, [0, 1, 2])
+    }
+
+    // MARK: The click's beat
+
+    func testSongBeatCountsLightsAfterTheCountIn() {
+        let four = Meter(time: "4/4"), six = Meter(time: "6/8")
+        // The click plays a step a beat: one bar of count-in is 4 steps.
+        XCTAssertEqual(MetronomeEngine.songBeat(index: 4, countInTicks: 4, meter: four, sound: .click), 0)
+        XCTAssertEqual(MetronomeEngine.songBeat(index: 9, countInTicks: 4, meter: four, sound: .click), 5)
+        // 6/8 plays six steps a bar and shows six lights.
+        XCTAssertEqual(MetronomeEngine.songBeat(index: 6 + 5, countInTicks: 6, meter: six, sound: .click), 5)
+        // A drum beat plays eighth notes: two steps a light.
+        XCTAssertEqual(MetronomeEngine.songBeat(index: 8 + 5, countInTicks: 8, meter: four, sound: .drums), 2)
+    }
+
+    // MARK: The song editor
+
+    func testEditorSetsBeatsOneChordAtATimeAndClearsThem() throws {
+        var draft = SongEditorDraft()
+        draft.time = "3/4"
+        draft.text = "{start_of_verse: Verse 1}\nA[G]mazing [G7]grace\n{comment: softly}\n[C]Next\n{end_of_verse}"
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[3, 3], [3]])
+        XCTAssertFalse(draft.beatsLines[0].entered)
+        draft.setBeats(section: 0, line: 0, chord: 1, to: 6)
+        XCTAssertEqual(draft.beatsLines[0].beats, [3, 6])
+        XCTAssertTrue(draft.beatsLines[0].entered)
+        XCTAssertEqual(draft.text.components(separatedBy: "\n")[2], "{x_beats: 3 6}", "right under its line, above the comment")
+        XCTAssertEqual(draft.chart.sections[0].lines[0].note, "softly")
+        draft.setBeats(section: 0, line: 0, chord: 0, to: 2)
+        XCTAssertEqual(draft.text.components(separatedBy: "\n").filter { $0.hasPrefix("{x_beats") }, ["{x_beats: 2 6}"])
+        XCTAssertEqual(draft.beatsLines[1].beats, [3], "another line is untouched")
+        draft.clearBeats(section: 0, line: 0)
+        XCTAssertFalse(draft.text.contains("x_beats"))
+        // It reaches the saved chart, so every device and the song page read the same beats.
+        draft.title = "T"; draft.writers = "W"; draft.copyright = "C"
+        draft.setBeats(section: 0, line: 1, chord: 0, to: 4)
+        XCTAssertEqual(draft.song(existing: nil, id: "t").chart.sections[0].lines[1].beats, [4])
+    }
+
+    func testBarRowsHaveNothingToEnter() {
+        var draft = SongEditorDraft()
+        draft.text = "{start_of_verse}\n| [C] / / / | [G] / / / |\n[Am]plain\n{end_of_verse}"
+        XCTAssertEqual(draft.beatsLines.map(\.chords), [["Am"]])
+    }
+}

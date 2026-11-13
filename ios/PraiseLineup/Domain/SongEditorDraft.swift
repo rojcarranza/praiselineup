@@ -87,6 +87,55 @@ struct SongEditorDraft: Equatable {
         }.first
     }
 
+    // MARK: Beats per chord
+
+    /// One chart line with chords, for entering how many beats each chord is played (`ChordTimeline`).
+    struct BeatsLine: Identifiable, Equatable {
+        /// The section and line as the chart is read, repeats not folded: where `setBeats` writes.
+        var section: Int
+        var line: Int
+        var sectionLabel: String?
+        var lyrics: String
+        var chords: [String]
+        /// What each chord plays now: what was entered, else a bar a chord.
+        var beats: [Int]
+        /// Whether beats were entered for this line (else the bar-a-chord default shows).
+        var entered: Bool
+        var id: String { "\(section).\(line)" }
+    }
+
+    /// How many beats make a bar in this time signature, the beats a chord plays until the editor says otherwise.
+    var beatsPerBar: Int { max(Int(time.split(separator: "/").first ?? "4") ?? 4, 1) }
+
+    /// The chart's lines that have chords, but not bar rows, whose beats the bars already say.
+    var beatsLines: [BeatsLine] {
+        var out: [BeatsLine] = []
+        for (s, section) in chart.sections.enumerated() where section.repeatOf == nil {
+            for (l, line) in section.lines.enumerated() {
+                let chords = line.segments.compactMap(\.chord)
+                guard !chords.isEmpty, BarRow(line, beatsPerBar: beatsPerBar) == nil else { continue }
+                let entered = line.beats.flatMap { $0.count == chords.count ? $0 : nil }
+                out.append(BeatsLine(section: s, line: l, sectionLabel: section.label, lyrics: line.lyrics.trimmingCharacters(in: .whitespaces), chords: chords,
+                                     beats: entered ?? Array(repeating: beatsPerBar, count: chords.count), entered: entered != nil))
+            }
+        }
+        return out
+    }
+
+    /// Sets how many beats chord `index` of the line plays; the other chords of the line keep theirs, or a bar each if none were entered.
+    mutating func setBeats(section: Int, line: Int, chord index: Int, to beats: Int) {
+        guard let current = beatsLines.first(where: { $0.section == section && $0.line == line }), current.beats.indices.contains(index),
+              ChordPro.beatsRange.contains(beats) else { return }
+        var all = current.beats
+        all[index] = beats
+        text = ChordPro.settingBeats(in: text, section: section, line: line, to: all)
+    }
+
+    /// Takes the entered beats off a line, which plays a bar a chord again.
+    mutating func clearBeats(section: Int, line: Int) {
+        text = ChordPro.settingBeats(in: text, section: section, line: line, to: nil)
+    }
+
     // MARK: Typing and pasting
 
     /// Pasted ChordPro: its directives go to the fields and the chart joins the text.

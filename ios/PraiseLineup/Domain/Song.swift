@@ -143,25 +143,37 @@ enum SampleChurch {
              chordPro: """
              {start_of_verse: Verse 1}
              A[G]mazing [G7]grace, how [C]sweet the [G]sound
+             {x_beats: 3 3 3 3}
              That [G]saved a [Em]wretch like [D]me!
+             {x_beats: 3 3 6}
              {comment: softly here}
              I [G]once was [G7]lost, but [C]now am [G]found;
+             {x_beats: 3 3 3 3}
              Was [G]blind, but [D]now I [G]see.
+             {x_beats: 3 3 6}
              {end_of_verse}
 
              {start_of_verse: Verse 2}
              'Twas [G]grace that [G7]taught my [C]heart to [G]fear,
+             {x_beats: 3 3 3 3}
              And [G]grace my [Em]fears re[D]lieved;
+             {x_beats: 3 3 6}
              How [G]precious [G7]did that [C]grace ap[G]pear
+             {x_beats: 3 3 3 3}
              The [G]hour I [D]first be[G]lieved.
+             {x_beats: 3 3 6}
              {end_of_verse}
 
              {start_of_verse: Verse 3}
              {comment: drums out}
              Through [G]many [G7]dangers, [C]toils and [G]snares,
+             {x_beats: 3 3 3 3}
              I [G]have al[Em]ready [D]come;
+             {x_beats: 3 3 6}
              'Tis [G]grace hath [G7]brought me [C]safe thus [G]far,
+             {x_beats: 3 3 3 3}
              And [G]grace will [D]lead me [G]home.
+             {x_beats: 3 3 6}
              {end_of_verse}
 
              {chorus: Verse 1}

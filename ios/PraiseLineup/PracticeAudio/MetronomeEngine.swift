@@ -188,6 +188,20 @@ final class MetronomeEngine {
         return position
     }
 
+    /// The beat of the song sounding at `date`, counted in beat lights from the first beat after the count-in (0 is the first beat of the song);
+    /// nil while the click is stopped or counting in. `ChordTimeline` looks the chord up by it.
+    func songBeat(at date: Date = .now) -> Int? {
+        guard isPlaying, let player, let schedule = player.schedule, let position = player.currentBeat(at: date), !position.isCountIn else { return nil }
+        return Self.songBeat(index: position.index, countInTicks: schedule.countInBeats, meter: storedMeter, sound: playingSound)
+    }
+
+    /// The song beat of click step `index` (the count-in's steps come first): a step is a beat light, or a part of one for a drum beat's
+    /// eighth notes, and a light is `ticksPerBar / lights` steps.
+    nonisolated static func songBeat(index: Int, countInTicks: Int, meter: Meter, sound: MetronomeSound) -> Int {
+        let ticksPerLight = max(meter.ticksPerBar(for: sound) / max(meter.lights, 1), 1)
+        return (index - countInTicks) / ticksPerLight
+    }
+
     var isCountingIn: Bool { beatPosition()?.isCountIn == true }
 
     private func schedule(countInBars: Int, sampleRate: Double) -> ClickSchedule {

@@ -19,6 +19,9 @@ struct ChartLineModel: Hashable {
     /// This person's own added chords, by where they stand in the line's words (PLS-171). Set when the chart is drawn for them, like a segment's
     /// mark; never written back to ChordPro. They sit inside a segment, so no segment is added and none is renumbered.
     var added: [Int: String] = [:]
+    /// How many beats each chord of the line is played, in the order they stand, from a `{x_beats: 4 2 2}` line after it. nil when none were entered,
+    /// or when their number no longer matches the line's chords (a chord added or taken away since): the line then plays a bar a chord.
+    var beats: [Int]?
 
     var hasChords: Bool { !added.isEmpty || segments.contains { $0.chord != nil } }
     var lyrics: String { segments.map(\.text).joined() }
@@ -278,6 +281,19 @@ enum ChordPro {
     ]
     /// A singer's key (`SingerKey`); one line for each singer.
     static let singerKeyDirective = "x_singer_key"
+    /// The beats of each chord of the chart line before it (`ChordTimeline`): `{x_beats: 4 2 2}`. ChordPro leaves `x_` directives to the app that
+    /// wrote them, so other apps skip the line.
+    static let beatsDirective = "x_beats"
+    static let beatsRange = 1...32
+
+    /// Reads "4 2 2" (spaces or commas) as beats; nil when any is not a whole number in `beatsRange`.
+    static func parseBeats(_ argument: String?) -> [Int]? {
+        guard let argument else { return nil }
+        let words = argument.split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
+        let numbers = words.compactMap(Int.init)
+        guard !words.isEmpty, numbers.count == words.count, numbers.allSatisfy(beatsRange.contains) else { return nil }
+        return numbers
+    }
     private static let sectionShortNames: [String: String] = ["sov": "verse", "soc": "chorus", "sob": "bridge", "sot": "tab", "sog": "grid"]
     private static let sectionEnds: Set<String> = ["eov", "eoc", "eob", "eot", "eog"]
 
@@ -358,6 +374,14 @@ enum ChordPro {
                     if let sung = arg.flatMap(SingerKey.init(directive:)) { song.singerKeys.removeAll { $0.isFor(sung.name) }; song.singerKeys.append(sung) }
                     continue
                 }
+                if name == beatsDirective {
+                    // The beats go to the line just above; the line keeps them only while they are one per chord.
+                    if let beats = parseBeats(arg), var last = current?.lines.last, last.segments.filter({ $0.chord != nil }).count == beats.count {
+                        last.beats = beats
+                        current!.lines[current!.lines.count - 1] = last
+                    }
+                    continue
+                }
                 if name == SongTags.directive { if let arg { song.tags = SongTags.adding(arg, to: song.tags) }; continue }
                 if name == "comment" || name == "c" || name == "ci" || name == "cb" || name == "comment_italic" || name == "comment_box" {
                     if let arg { attachNote(arg) }; continue
@@ -392,6 +416,32 @@ enum ChordPro {
         return out
     }
 
+    /// `text` with the beats of the chart line at `section`, `line` set, replaced or (nil) taken away, and nothing else changed. The `{x_beats}` line
+    /// stands right after its chart line, before any comment.
+    static func settingBeats(in text: String, section: Int, line: Int, to beats: [Int]?) -> String {
+        let (_, sources) = parseWithSources(text)
+        guard sources.indices.contains(section), sources[section].indices.contains(line) else { return text }
+        var raws = text.components(separatedBy: .newlines)
+        let at = sources[section][line]
+        guard raws.indices.contains(at) else { return text }
+        // The line's own `{x_beats}` is among the directive lines that follow it, up to the next chart line.
+        var existing: Int?
+        var next = at + 1
+        let notes: Set<String> = ["comment", "c", "ci", "cb", "comment_italic", "comment_box", beatsDirective]
+        while raws.indices.contains(next), let found = directive(raws[next]), notes.contains(found.name) {
+            if found.name == beatsDirective { existing = next }
+            next += 1
+        }
+        let new = beats.map { "{\(beatsDirective): \($0.map(String.init).joined(separator: " "))}" }
+        switch (existing, new) {
+        case (let i?, let new?): raws[i] = new
+        case (let i?, nil): raws.remove(at: i)
+        case (nil, let new?): raws.insert(new, at: at + 1)
+        case (nil, nil): return text
+        }
+        return raws.joined(separator: text.contains("\r\n") ? "\r\n" : "\n")
+    }
+
     /// Writes a song back out as ChordPro, with notes as comments.
     static func write(_ song: ChordProSong) -> String {
         var out: [String] = []
@@ -409,6 +459,7 @@ enum ChordPro {
             if let note = section.note { out.append("{comment: \(note)}") }
             for line in section.lines {
                 out.append(line.chordPro)
+                if let beats = line.beats { out.append("{\(beatsDirective): \(beats.map(String.init).joined(separator: " "))}") }
                 if let note = line.note { out.append("{comment: \(note)}") }
             }
             out.append("{end_of_\(kind)}")
