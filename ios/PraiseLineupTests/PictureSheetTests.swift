@@ -36,6 +36,28 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertNotNil(c.picture, "a picture song opens on the check page")
     }
 
+    /// Intent (PLS-367): importing the scanned Hosanna sheet gives a chart whose lyric lines keep the spaces between words. The sheet
+    /// has no text layer, so its words are what the picture reader read; a word on the chart that the reader never read is two or
+    /// more of its words run together. The failure names a line by its number and the joined word by its length, never the words.
+    func testTheScannedSheetsLyricLinesKeepTheSpacesBetweenWords() throws {
+        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
+        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let document = try XCTUnwrap(PDFDocument(url: url))
+        var pages: [(lines: [PictureSheet.Line], size: CGSize)] = []
+        for index in 0..<document.pageCount {
+            let image = try XCTUnwrap(document.page(at: index).flatMap(PictureSheet.render))
+            pages.append((PictureSheet.readLines(image), CGSize(width: image.width, height: image.height)))
+        }
+        let read = Set(pages.flatMap { $0.lines.flatMap { $0.text.split(separator: " ").map(String.init) } })
+        let chart = try XCTUnwrap(PictureSheet.chart(pages: pages, previews: []))
+        let lyrics = chart.sections.flatMap(\.lines).map(\.lyrics).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        XCTAssertFalse(lyrics.isEmpty, "the sheet's lyric lines are on the chart")
+        let joined = lyrics.enumerated().flatMap { number, line in
+            line.split(separator: " ").filter { !read.contains(String($0)) }.map { "lyric line \(number + 1): a word of \($0.count) letters" }
+        }
+        XCTAssertEqual(joined, [], "words the reader read apart are run together on the chart")
+    }
+
     /// PLS-35, the captain's answer "Pages scanned together are one song (hosanna's two pages → one song)": the typed sheet's two pages,
     /// handed over as the camera hands over a scan, are read as one song with its 11 sections and chords and open on the check page with both pages.
     func testPagesScannedTogetherAreReadAsOneSong() throws {

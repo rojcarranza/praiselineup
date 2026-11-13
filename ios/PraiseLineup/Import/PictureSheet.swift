@@ -99,7 +99,7 @@ enum PictureSheet {
     }
 
     /// A page drawn at about 3 times its size, white behind it, so small chords are sharp enough to recognise.
-    private static func render(_ page: PDFPage) -> CGImage? {
+    static func render(_ page: PDFPage) -> CGImage? {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return nil }
         let scale: CGFloat = min(4, CGFloat(readSize) / max(box.width, box.height))
@@ -372,7 +372,7 @@ enum PictureSheet {
                             // The top line of the sheet, before any chord or section name, is its title; the rest of the heading is dropped.
                             if reading.title == nil, pageIndex == 0 { reading.title = text }
                         } else {
-                            builder.lyrics(SongSelectPDF.mergedGlyphs(row), size: size, y: y)
+                            builder.lyrics(lyricGlyphs(row), size: size, y: y)
                         }
                     }
                 }
@@ -402,6 +402,21 @@ enum PictureSheet {
                 return piece
             }
         }
+    }
+
+    /// A row's letters as one lyric line, with a space between its runs. On a picture every run starts a new word: a line is cut
+    /// into runs only at a gap wider than a letter, and a tall observation into its words. The boxes of the words of a tall
+    /// observation nearly touch, so the gap the PDF reader looks for between words is not there and the space is put back here.
+    /// A PDF's runs can be syllables of one word under their chords, so the PDF reader keeps runs that touch together.
+    private static func lyricGlyphs(_ row: [SongSelectPDF.Run]) -> [SongSelectPDF.Glyph] {
+        var out: [SongSelectPDF.Glyph] = []
+        for glyph in SongSelectPDF.mergedGlyphs(row) {
+            if glyph.startsRun, let last = out.last, !last.isWhitespace {
+                out.append(SongSelectPDF.Glyph(text: " ", minX: last.maxX, maxX: max(last.maxX, glyph.minX)))
+            }
+            out.append(glyph)
+        }
+        return out
     }
 
     /// "Key - C", "Key of G" or "Key: Am" on a line of its own.
