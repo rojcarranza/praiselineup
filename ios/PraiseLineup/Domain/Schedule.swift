@@ -47,11 +47,11 @@ enum SetlistPhase: String, Codable {
         case pulled(publishedAt: Date?, songCount: Int)
     }
 
-    /// The phase after an event. An edit returns a published setlist to draft until the leader publishes again; an edit while a publish
+    /// The phase after an event. An edit returns a published setlist to draft until the leader publishes again; an edit that leaves songs while a publish
     /// waits leaves it waiting, since the publish sends the setlist as it stands then.
     func after(_ event: Event) -> SetlistPhase {
         switch (self, event) {
-        case (.publishing, .edited): .publishing
+        case (.publishing, .edited(let count)) where count > 0: .publishing
         case (_, .edited(let count)): count == 0 ? .none : .draft
         case (.none, .publishTapped): .none
         case (_, .publishTapped): .publishing

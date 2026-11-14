@@ -16,6 +16,7 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(SetlistPhase.draft.after(.edited(songCount: 0)), .none, "an emptied setlist is no setlist, as the server reads it")
         XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 0)), .none)
         XCTAssertEqual(SetlistPhase.publishing.after(edit), .publishing, "the waiting publish sends the setlist as it then stands")
+        XCTAssertEqual(SetlistPhase.publishing.after(.edited(songCount: 0)), .none, "a setlist emptied while its publish waits is no setlist")
         XCTAssertEqual(SetlistPhase.draft.after(.publishTapped), .publishing)
         XCTAssertEqual(SetlistPhase.none.after(.publishTapped), .none, "there is nothing to publish")
         XCTAssertEqual(SetlistPhase.publishing.after(.serverPublished), .published)
