@@ -49,7 +49,7 @@ struct GroupInfo: Identifiable, Hashable {
     var summary: String {
         // A group this phone has not read the members of yet has none listed: no count is better than "0 people".
         let size = members == 0 ? nil : String(localized: "\(members) people")
-        return [church.kind == .band ? String(localized: "Band") : String(localized: "Church"), size, myPart?.lowercased()].compactMap { $0 }.joined(separator: " · ")
+        return [church.kind == .band ? String(localized: "Band") : String(localized: "Church"), size, myPart.map { plRoleText($0).lowercased() }].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -67,7 +67,7 @@ struct LineupDate: Identifiable, Hashable {
         return (min(date.ready ?? 0, songs), songs)
     }
     var kindTag: String { group.church.kind == .band ? String(localized: "Band") : String(localized: "Church") }
-    var subtitle: String { [group.church.name, date.myPart.map { String(localized: "you: \($0.lowercased())") }].compactMap { $0 }.joined(separator: " · ") }
+    var subtitle: String { [group.church.name, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }].compactMap { $0 }.joined(separator: " · ") }
 }
 
 extension ChurchState {

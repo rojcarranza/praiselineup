@@ -86,7 +86,7 @@ extension ChurchStore {
     /// The line under a teammate's name on the feed: their church role.
     func role(of name: String) -> String? {
         guard isSynced else { return SampleTeam.role(of: name) }
-        return state.account?.members.first { $0.displayName == name }.map { $0.role.detail(in: kind, part: $0.part) }
+        return state.account?.members.first { $0.displayName == name }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
     }
 
     /// Everyone the leader can put on a service: the church's members when there is a church, else the sample band.

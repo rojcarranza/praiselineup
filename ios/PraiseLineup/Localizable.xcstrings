@@ -13811,6 +13811,66 @@
           }
         }
       }
+    },
+    "%@ · Song %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · Nummer %2$lld van %3$lld"
+          }
+        }
+      }
+    },
+    "Song %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummer %1$lld van %2$lld"
+          }
+        }
+      }
+    },
+    "The server has not confirmed your Plus purchase yet. Tap Restore purchase to send it again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De server heeft je Plus-aankoop nog niet bevestigd. Tik op Aankoop herstellen om hem opnieuw te sturen."
+          }
+        }
+      }
+    },
+    "A song is too large for the server. Shorten your longest song and the next sync tries again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een nummer is te groot voor de server. Maak je langste nummer korter, dan probeert de volgende synchronisatie het opnieuw."
+          }
+        }
+      }
+    },
+    "This purchase is already used by another account. Sign in with that account, or contact support.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze aankoop wordt al gebruikt door een ander account. Log in met dat account of neem contact op met support."
+          }
+        }
+      }
+    },
+    "The App Store could not finish this. Try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De App Store kon dit niet afronden. Probeer het opnieuw."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

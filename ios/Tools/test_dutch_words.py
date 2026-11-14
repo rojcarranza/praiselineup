@@ -46,8 +46,9 @@ ALLOWED_ENGLISH = {
 }
 # Files whose sentences are shown wherever they are written: the server's error messages, the import and the music services' messages.
 MESSAGE_FILES = ("ios/PraiseLineup/Account/APIClient.swift", "ios/PraiseLineup/Import/SongImport.swift", "ios/PraiseLineup/Import/SongSelectPDF.swift",
-                 "ios/PraiseLineup/Listen/SpotifyPlayback.swift", "ios/PraiseLineup/Listen/SpotifyAuth.swift", "ios/PraiseLineup/Listen/AppleMusicPlayback.swift",
-                 "ios/PraiseLineup/Listen/ListenStrip.swift", "ios/PraiseLineup/Listen/ListenSheet.swift")
+                 "ios/PraiseLineup/Listen/SpotifyPlayback.swift", "ios/PraiseLineup/Listen/SpotifyAccount.swift", "ios/PraiseLineup/Listen/AppleMusicPlayback.swift",
+                 "ios/PraiseLineup/Listen/ListenStrip.swift", "ios/PraiseLineup/Listen/ListenSheet.swift", "ios/PraiseLineup/Listen/RecordingSession.swift",
+                 "ios/PraiseLineup/Purchase/PlusModel.swift", "ios/PraiseLineup/Purchase/PlusStorefront.swift")
 # What the server writes in its six pushes (backend Sources/App/Push.swift), as whole sentences per post kind and date kind. The app's
 # catalog holds each with its Dutch; the server sends it as a loc-key with the group's name as the one argument (PLS-325 piece 2).
 NOTIFICATION_TEXTS = (
@@ -60,7 +61,7 @@ LABELS = ("title", "subtitle", "detail", "header", "footer", "label", "placehold
           "heading", "help", "empty", "note", "reason", "summary", "body", "text", "localized")
 CALLS = ("Text", "Button", "Label", "Toggle", "TextField", "SecureField", "Section", "navigationTitle", "accessibilityLabel",
          "accessibilityHint", "accessibilityValue", "PLButton", "plLocalizedString", "plLocalized",
-         "LocalizedStringKey", "Picker", "Menu", "confirmationDialog", "alert")
+         "LocalizedStringKey", "Picker", "Menu", "confirmationDialog", "alert", "detailText")
 # Labels whose text is a symbol, an id or a name, not words.
 NOT_WORDS = {"icon", "systemName", "systemImage", "name", "id", "symbol", "image", "key", "identifier", "tile"}
 NESTED = "inside a value"
@@ -187,7 +188,7 @@ def user_facing(path):
             shown = True  # a word chosen inside a sentence ("band" or "church") cannot be translated apart from it
         else:
             shown = bool(LABELLED.search(before) or CALLED.search(before) or re.search(r"\.(?:%s)\(\s*$" % "|".join(c for c in CALLS if c[0].islower()), before))
-        if not shown and re.search(r"[?:]\s*$", before):  # a branch of a choice made inside a label or view: title: a ? "x" : "y"
+        if not shown and re.search(r"(?:[?:]|\{)\s*$", before):  # a branch inside a label or view: title: a ? "x" : "y", Text(a.map { "x" } ?? "y")
             line_start = text.rfind("\n", 0, offset) + 1
             line = text[line_start:offset]
             names = re.findall(r"(\w+):", line[line.rfind('"') + 1:])

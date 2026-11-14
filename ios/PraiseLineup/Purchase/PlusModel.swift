@@ -101,7 +101,7 @@ final class PlusModel {
             if !receipt.revoked { await syncSongs() }
         } catch let error as APIError where error.isConflict {
             store.revokePlus()
-            status = .failed("This purchase is already used by another account. Sign in with that account, or contact support.")
+            status = .failed(String(localized: "This purchase is already used by another account. Sign in with that account, or contact support."))
         } catch {
             // Offline or the server is down: Plus stays on and the next launch sends the receipt again.
         }
@@ -134,10 +134,10 @@ final class PlusModel {
     /// The server's refusal in words a person can act on. 402: the server has no purchase for this account yet. 413: a song is
     /// larger than the server takes (or the server still has its old 16 KB limit).
     private static func refusal(_ error: Error) -> String {
-        guard let api = error as? APIError else { return "Something went wrong on the server. Try again." }
+        guard let api = error as? APIError else { return String(localized: "Something went wrong on the server. Try again.") }
         switch api.status {
-        case 402: return "The server has not confirmed your Plus purchase yet. Tap Restore purchase to send it again."
-        case 413: return "A song is too large for the server. Shorten your longest song and the next sync tries again."
+        case 402: return String(localized: "The server has not confirmed your Plus purchase yet. Tap Restore purchase to send it again.")
+        case 413: return String(localized: "A song is too large for the server. Shorten your longest song and the next sync tries again.")
         default: return api.message
         }
     }
@@ -146,7 +146,7 @@ final class PlusModel {
         if let problem = error as? StoreProblem { return .failed(problem.message) }
         if let api = error as? APIError { return api.isOffline ? .offline : .failed(api.message) }
         if error is URLError { return .offline }
-        return .failed("The App Store could not finish this. Try again.")
+        return .failed(String(localized: "The App Store could not finish this. Try again."))
     }
 }
 
