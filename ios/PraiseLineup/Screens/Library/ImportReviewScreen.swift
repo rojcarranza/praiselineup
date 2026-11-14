@@ -8,30 +8,22 @@ struct ImportReviewScreen: View {
     @State private var review: ImportReview
     @State private var showPlus = false
     /// Every song read off a picture opens on the check page before the review.
-    @State private var checking: Bool
+    @State private var walk: PictureCheckWalk
+    /// The picture songs as the walk began: fixed, so a song the editor saves does not shift the pages after it.
+    private let checkSongs: [ImportSong]
     /// The picture song being edited in the song editor, which saves it itself.
     @State private var editing: ImportSong?
 
     init(review: ImportReview, onSaved: @escaping ([Song]) -> Void) {
         _review = State(initialValue: review)
-        _checking = State(initialValue: !review.pictureSongs.isEmpty)
+        checkSongs = review.pictureSongs
+        _walk = State(initialValue: PictureCheckWalk(songIDs: review.pictureSongs.map(\.id)))
         self.onSaved = onSaved
     }
 
     private var newSongs: [Song] { review.newSongs }
 
-    private var summary: String {
-        var parts = ["\(review.fileCount) \(review.fileCount == 1 ? "file" : "files") read."]
-        if newSongs.isEmpty {
-            parts.append(review.songs.isEmpty ? "No song to save." : "Every song is already in your library.")
-        } else {
-            parts.append("\(newSongs.count) \(newSongs.count == 1 ? "song" : "songs") to save" + (review.alreadyCount > 0 ? ", \(review.alreadyCount) already in your library." : "."))
-        }
-        if !review.unreadable.isEmpty {
-            parts.append("\(review.unreadable.count) \(review.unreadable.count == 1 ? "file" : "files") could not be read fully and \(review.unreadable.count == 1 ? "is" : "are") not saved.")
-        }
-        return parts.joined(separator: " ")
-    }
+    private var summary: String { review.summary }
 
     var body: some View {
         ScrollView {
@@ -42,6 +34,7 @@ struct ImportReviewScreen: View {
                         ForEach(review.songs) { item in
                             PLListRow(title: item.song.title, subtitle: subtitle(item)) {
                                 if item.alreadyInLibrary { PLBadge(text: "In library", tone: .neutral, compact: true) }
+                                else if item.savedByEditor { PLBadge(text: "Saved", tone: .neutral, compact: true) }
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -76,18 +69,21 @@ struct ImportReviewScreen: View {
         }
         .plScreenBackground()
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-        .fullScreenCover(isPresented: $checking) {
+        .fullScreenCover(isPresented: Binding(get: { walk.phase != .reviewing }, set: { if !$0 { walk.skipToReview() } })) {
             NavigationStack {
-                PictureCheckScreen(songs: review.pictureSongs, onEdit: { editing = $0 }, onDone: { checking = false })
+                PictureCheckScreen(songs: checkSongs, walk: walk,
+                                   onLooksRight: { walk.looksRight() },
+                                   onEdit: { walk.edit(); editing = $0 },
+                                   onSkip: { walk.skipToReview() })
                     .fullScreenCover(item: $editing) { item in
                         NavigationStack {
                             SongEditorScreen(songID: nil, starting: item.song, onSaved: { saved in
-                                // The editor saved it: it leaves the import, and the check goes on with the rest.
-                                if let i = review.songs.firstIndex(where: { $0.id == item.id }) { review.songs[i].song = saved; review.songs[i].alreadyInLibrary = true; review.songs[i].picture = nil }
+                                // The editor saved it: it leaves the check, and the walk goes on with the rest.
+                                if let i = review.songs.firstIndex(where: { $0.id == item.id }) { review.songs[i].song = saved; review.songs[i].savedByEditor = true; review.songs[i].picture = nil }
+                                walk.editorSaved()
                                 editing = nil
-                                if review.pictureSongs.isEmpty { checking = false }
                             })
-                            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { editing = nil } } }
+                            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { walk.editorCancelled(); editing = nil } } }
                         }
                     }
             }
