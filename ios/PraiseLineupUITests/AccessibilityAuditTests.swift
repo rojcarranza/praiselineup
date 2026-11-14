@@ -149,6 +149,19 @@ final class AccessibilityAuditTests: UITestCase {
         return findings
     }
 
+    /// Intent (PLS-360, issue #364): the song editor's original-key Look it up link takes taps across at least 44 points of height.
+    /// The page audit above reads the editor at its top, where the link is below the screen, so this one scrolls the sample song's
+    /// editor until the link can be tapped and audits the page there with the song editor's checks, the hit-area check among them.
+    func testTheSongEditorPassesTheAuditAtItsOriginalKey() throws {
+        let app = launch(route: "song-editor", extra: ["-plState", "editor=sample"])
+        let lookUp = app.descendants(matching: .any)["editor-original-key-lookup"].firstMatch
+        XCTAssertTrue(lookUp.waitForExistence(timeout: 10), "the sample song's editor has no Look it up link")
+        for _ in 0..<8 where !lookUp.isHittable { app.swipeUp() }
+        XCTAssertTrue(lookUp.isHittable, "the Look it up link did not scroll into view")
+        let findings = try audit(app, route: "song-editor at its original key", types: Self.auditTypes("song-editor"))
+        XCTAssertTrue(findings.isEmpty, "song editor at its original key: \(findings.joined(separator: "; "))")
+    }
+
     func testEveryPagePassesTheAuditAtAccessibilityTextSize() throws {
         for route in ["sunday", "settings", "gallery-core", "gallery-music"] {
             let app = launch(route: route, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])

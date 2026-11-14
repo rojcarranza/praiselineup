@@ -310,8 +310,12 @@ struct SongEditorScreen: View {
                 .accessibilityLabel("Original key, \(draft.originalKey.isEmpty ? "not set" : draft.originalKey)")
                 .accessibilityIdentifier("editor-original-key")
                 if let url = lookUpURL {
-                    Link("Look it up", destination: url).font(PLFont.sans(600, 15, relativeTo: .subheadline)).frame(minHeight: PLLayout.hitMin)
-                        .accessibilityIdentifier("editor-original-key-lookup")
+                    // The 44-point frame sits inside the link, so the link is as tall as the key menu beside it, not only its words.
+                    Link(destination: url) {
+                        Text("Look it up").font(PLFont.sans(600, 15, relativeTo: .subheadline))
+                            .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("editor-original-key-lookup")
                 }
             }
             Text("The key of the recording you play along with. The chart can move into it with one tap.").plText(.footnote, color: PLColor.textSecondary)
