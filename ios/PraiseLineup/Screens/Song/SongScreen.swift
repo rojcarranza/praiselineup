@@ -300,8 +300,8 @@ struct SongScreen: View {
             }
         }
         // A sheet that takes typing is full height, so it stands still when the keyboard comes up under its field.
-        .plSheet(item: $sheet, detent: sheet == .key || sheet == .sound ? .medium : sheet == .listen || sheet == .versions || sheet == .display || sheet?.takesTyping == true ? .large : .auto,
-                 takesTyping: sheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
+        .plSheet(item: shownSheet, detent: openSheet == .key || openSheet == .sound ? .medium : openSheet == .listen || openSheet == .versions || openSheet == .display || openSheet?.takesTyping == true ? .large : .auto,
+                 takesTyping: openSheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
         // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
         .alert("Save your changes?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } })) {
             Button("Save") { save(song); finishLeaving() }
@@ -317,8 +317,6 @@ struct SongScreen: View {
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
-        // A closed menu leaves its chord unlit.
-        .onChange(of: sheet) { _, new in if new == nil, edit?.selected != nil { withEdit { $0.selected = nil } } }
         .onAppear { applyLaunchState(song, prefs) }
         .onDisappear { drawing = false; metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
@@ -668,7 +666,7 @@ struct SongScreen: View {
     }
 
     @ViewBuilder private func sheetView(_ item: SongSheet, song: Song, prefs: SongPrefs) -> some View {
-        let close = { sheet = nil }
+        let close = { sheet = nil; withEdit { $0.send(.close) } }
         switch item {
         case .key:
             KeySheet(song: song, key: Binding(get: { store.prefs(song.id).key ?? song.key }, set: { k in store.update(song.id) { $0.key = k == song.key ? nil : k } }),
@@ -692,10 +690,10 @@ struct SongScreen: View {
             ChordMenuSheet(target: target, shown: spell.name(for: target.chord), teamShown: spell.name(for: target.teamChord), word: wordUnder(target, song), scope: edit?.scope ?? .me,
                            onHide: { withEdit { $0.setMark(.hide, on: target) }; close() },
                            onStrike: { withEdit { $0.setMark(.strike, on: target) }; close() },
-                           onPlayAnother: { switchSheet(to: .pickChord(.playAnother(target))) },
+                           onPlayAnother: { switchSheet(to: .picking(.playAnother(target))) },
                            onBack: { withEdit { $0.setMark(nil, on: target) }; close() },
-                           onChange: { switchSheet(to: .pickChord(target.mark == .added ? .changeAdded(target) : .change(target))) },
-                           onMove: { withEdit { $0.moving = target }; close() },
+                           onChange: { switchSheet(to: .picking(target.mark == .added ? .changeAdded(target) : .change(target))) },
+                           onMove: { withEdit { $0.send(.startMove(target)) }; close() },
                            onRemove: { withEdit { $0.removeChord(target) }; close() },
                            onRemoveAdded: { withEdit { $0.removePersonalChord(target) }; close() },
                            onClose: close)
@@ -705,7 +703,7 @@ struct SongScreen: View {
             let pickScope: ChartEditSession.Scope = if case .add(let word) = pick, !(edit?.allows(.addChord, word: word) ?? false) { .me } else { edit?.scope ?? .me }
             ChordPickerSheet(pick: pick, shown: shown, suggestions: ChartEditSession.suggestions(for: shown, songChords: (edit?.song ?? song).chart.chords.map(spell.name(for:))),
                              scope: pickScope, onPick: { picked($0, for: pick, spell: spell); close() },
-                             onEditWord: pick.word.flatMap { word in (edit?.allows(.editWord, word: word) ?? false) ? { switchSheet(to: .editWord(word)) } : nil }, onClose: close)
+                             onEditWord: pick.word.flatMap { word in (edit?.allows(.editWord, word: word) ?? false) ? { switchSheet(to: .word(word)) } : nil }, onClose: close)
         case .editWord(let word):
             WordEditSheet(word: word, onSave: { text in withEdit { $0.editWord(word, to: text) }; close() }, onClose: close)
         case .note(let section, let line):
@@ -784,27 +782,14 @@ struct SongScreen: View {
     /// Tapped a chord: while one is on the move it goes here; otherwise the chord's menu opens.
     private func chordTapped(_ target: ChartChordTarget) {
         guard let e = edit else { return }
-        if let moving = e.moving {
-            guard e.allows(.moveChord) else { withEdit { $0.moving = nil }; return }
-            let word = ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")
-            guard e.allows(.moveChord, word: word) else { return }
-            withEdit { $0.moveChord(moving, to: word) }
-            return
-        }
-        withEdit { $0.selected = target.anchor }
-        sheet = .chordMenu(target)
+        guard edit != nil else { return }
+        withEdit { $0.send(.tapChord(target)) }
     }
 
     /// Tapped a word: a chord on the move goes here; otherwise the chord picker opens at once, with Edit the word inside it.
     private func wordTapped(_ word: ChartWordTarget) {
-        guard let e = edit else { return }
-        if let moving = e.moving {
-            guard e.allows(.moveChord) else { withEdit { $0.moving = nil }; return }
-            guard e.allows(.moveChord, word: word) else { return }
-            withEdit { $0.moveChord(moving, to: word) }
-            return
-        }
-        sheet = .pickChord(.add(word))
+        guard edit != nil else { return }
+        withEdit { $0.send(.tapWord(word)) }
     }
 
     /// A chord picked as the chart spells it, written back in the song's own key.
@@ -835,9 +820,32 @@ struct SongScreen: View {
     }
 
     /// One sheet closes before the next opens, so the second is not drawn into the first.
-    private func switchSheet(to item: SongSheet) {
+    /// The session holds the place it is going to, and shows it only if nothing else happened meanwhile, so Done or another tap in that
+    /// moment cannot open a picker over the reading chart.
+    private func switchSheet(to focus: ChartEditSession.Focus) {
         sheet = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { sheet = item }
+        withEdit { $0.send(.switchTo(focus)) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { withEdit { $0.send(.arrive) } }
+    }
+
+    /// The edit sheet the session's focus calls for, if any.
+    private var editSheet: SongSheet? {
+        switch edit?.focus {
+        case .menu(let target): .chordMenu(target)
+        case .picking(let pick): .pickChord(pick)
+        case .word(let word): .editWord(word)
+        case .versions: .versions
+        default: nil
+        }
+    }
+
+    private var openSheet: SongSheet? { editSheet ?? sheet }
+
+    private var shownSheet: Binding<SongSheet?> {
+        Binding(get: { openSheet }, set: { new in
+            if new == nil, editSheet != nil { withEdit { $0.send(.close) } }
+            sheet = new
+        })
     }
 
     /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save; editing for everyone, Versions and Edit as text above them.
@@ -845,7 +853,7 @@ struct SongScreen: View {
         VStack(spacing: 8) {
             if edit.scope == .all {
                 HStack(spacing: 8) {
-                    PLButton(title: "Versions", variant: .secondary, icon: "history") { sheet = .versions }
+                    PLButton(title: "Versions", variant: .secondary, icon: "history") { withEdit { $0.send(.openVersions) } }
                     PLButton(title: "Edit as text", variant: .secondary, icon: "type") { leave(.text) }
                     Spacer()
                 }
@@ -856,7 +864,7 @@ struct SongScreen: View {
                 EditTool(icon: "rotate-ccw", label: "Revert", enabled: edit.hasChanges) { withEdit { $0.revert() } }
                 Spacer(minLength: 4)
                 if edit.moving != nil {
-                    PLButton(title: "Cancel move", variant: .plain) { withEdit { $0.moving = nil } }.fixedSize()
+                    PLButton(title: "Cancel move", variant: .plain) { withEdit { $0.send(.cancelMove) } }.fixedSize()
                 } else {
                     Text(editStatus(edit)).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("edit-status")
                 }
