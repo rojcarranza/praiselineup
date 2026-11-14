@@ -28,6 +28,8 @@ struct GroupDate: Codable, Hashable, Identifiable {
     var date: Date
     /// The part this person plays on that date, if they have one.
     var myPart: String?
+    /// Every part this person plays on that date, in the server's order. Optional so dates saved before this was kept still read.
+    var myParts: [String]?
     /// What the date is. Optional so dates saved before this was kept still read; nil reads as the group's usual kind.
     var kind: DateKind?
     /// How many songs its setlist holds and how many of them this person has marked ready (nil: not known yet).
@@ -84,6 +86,14 @@ extension ChurchState {
         group.sync = sync; sync = nil
         group.sharedInk = sharedInk; sharedInk = nil
         group.dates = parked?[church.id.uuidString]?.dates ?? []
+        // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.
+        if group.dates.isEmpty {
+            let me = account.user.displayName
+            group.dates = (group.services ?? []).compactMap { service in
+                let parts = service.roles(of: me, in: church.parts)
+                return GroupDate(id: service.id, groupID: church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
+            }
+        }
         var all = parked ?? [:]
         all[church.id.uuidString] = group
         parked = all
@@ -107,6 +117,20 @@ extension ChurchState {
 }
 
 extension ChurchStore {
+    /// Every group's schedule for Add my services to Calendar: the open group's and each parked group's, so opening another group
+    /// takes none of the first group's events away.
+    var calendarGroups: [CalendarGroup] {
+        // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
+        let parkedGroups = (state.parked ?? [:]).values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
+            CalendarGroup(services: group.dates.compactMap { date -> Service? in
+                let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
+                guard !parts.isEmpty else { return nil }
+                return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.name) }, uniquingKeysWith: { first, _ in first }))
+            }, team: group.teamName ?? SampleChurch.teamName)
+        }
+        return [CalendarGroup(services: services, team: teamName)] + parkedGroups
+    }
+
     /// Every group this person is in: the open one and the parked ones, by name.
     var groups: [GroupInfo] {
         var all: [GroupInfo] = []

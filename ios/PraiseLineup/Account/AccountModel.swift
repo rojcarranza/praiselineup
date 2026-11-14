@@ -233,7 +233,7 @@ final class AccountModel {
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
             let ready = store.state.parked?[group.id.uuidString]?.ready ?? []
             store.applyDates(sundays.filter { $0.deletedAt == nil }.map { dto in
-                GroupDate(id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName,
+                GroupDate(id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName, myParts: dto.roles.filter { $0.userID == me }.map(\.roleName),
                           kind: DateKind(rawValue: dto.kind), songs: dto.songs.count, ready: dto.songs.filter { ready.contains($0.songID.uuidString) }.count)
             }, to: group.id)
         }

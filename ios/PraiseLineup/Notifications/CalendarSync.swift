@@ -29,6 +29,8 @@ enum CalendarPlan {
 @MainActor
 protocol CalendarWriting {
     func requestAccess() async -> Bool
+    /// Whether the person still lets the app change their calendar (they can take it away in Settings at any time).
+    var hasAccess: Bool { get }
     /// Saves the entry, as a new event or over `id`; answers the event's identifier.
     func save(_ entry: CalendarEntry, replacing id: String?) throws -> String
     func remove(_ id: String)
@@ -40,6 +42,7 @@ struct EventKitCalendar: CalendarWriting {
     private let store = EKEventStore()
 
     func requestAccess() async -> Bool { (try? await store.requestFullAccessToEvents()) ?? false }
+    var hasAccess: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
 
     func save(_ entry: CalendarEntry, replacing id: String?) throws -> String {
         let event = id.flatMap { store.event(withIdentifier: $0) } ?? EKEvent(eventStore: store)
@@ -56,8 +59,29 @@ struct EventKitCalendar: CalendarWriting {
     }
 }
 
+/// One group's services and the name its events carry.
+struct CalendarGroup: Equatable {
+    var services: [Service]
+    var team: String
+}
+
+/// Where the Calendar switch stands. Only `on` reads as On and writes events.
+enum CalendarLink: Equatable {
+    case off
+    /// Waiting for the person's answer to the calendar access question.
+    case asking
+    /// The person said no when asked; the switch stays off.
+    case refused
+    case on
+    /// The switch was on, but the person has since taken the access away: nothing is written until they allow it again.
+    case blocked
+    /// The switch is off but events the app wrote remain, because access was missing when it was turned off.
+    case removalOwed
+}
+
 /// Add my services to Calendar (PRD 6.1 D, tech spec 11). The switch is saved on the device along with what was written,
 /// so a rota change updates the event and a removed part takes it away; turning it off removes every event the app wrote.
+/// Every group's services are wanted, the open group's and the parked ones', so opening another group takes nothing away.
 @Observable
 @MainActor
 final class CalendarSync {
@@ -66,32 +90,57 @@ final class CalendarSync {
     private let writer: CalendarWriting
     private let defaults: UserDefaults
     private var written: [String: Written]
-    private(set) var isOn: Bool
+    /// What the person chose with the switch, kept on the device.
+    private var wished: Bool
+    private(set) var link: CalendarLink
     /// Why the last attempt failed, in words.
     private(set) var problem: String?
 
+    var isOn: Bool { link == .on }
+
     init(writer: CalendarWriting? = nil, defaults: UserDefaults = .standard) {
-        self.writer = writer ?? EventKitCalendar()
+        let writer = writer ?? EventKitCalendar()
+        self.writer = writer
         self.defaults = defaults
-        isOn = defaults.bool(forKey: "calendarOn")
-        written = (defaults.data(forKey: "calendarWritten").flatMap { try? JSONDecoder().decode([String: Written].self, from: $0) }) ?? [:]
+        let wish = defaults.bool(forKey: "calendarOn")
+        let kept = (defaults.data(forKey: "calendarWritten").flatMap { try? JSONDecoder().decode([String: Written].self, from: $0) }) ?? [:]
+        wished = wish
+        written = kept
+        link = wish ? (writer.hasAccess ? .on : .blocked) : (kept.isEmpty ? .off : .removalOwed)
+        problem = link == .blocked ? Self.accessOff : nil
     }
+
+    private static let accessOff = "Calendar access is off. Allow it for PraiseLineup in the Settings app, then try again."
 
     /// Turns it on after asking for calendar access; stays off, with the reason, when the person says no.
     func turnOn() async {
         problem = nil
+        link = .asking
         guard await writer.requestAccess() else {
-            problem = "Calendar access is off. Allow it for PraiseLineup in the Settings app, then try again."
+            problem = Self.accessOff
+            // Back to what the switch and the written events say, so an owed removal or a blocked link is not forgotten.
+            link = wished ? .blocked : (written.isEmpty ? .refused : .removalOwed)
             return
         }
-        isOn = true
+        link = .on
+        wished = true
         defaults.set(true, forKey: "calendarOn")
     }
 
     func turnOff() {
-        isOn = false
+        wished = false
         problem = nil
         defaults.set(false, forKey: "calendarOn")
+        guard writer.hasAccess else {
+            // Without access the events cannot be reached: keep what was written and take it away once access is back.
+            link = written.isEmpty ? .off : .removalOwed
+            return
+        }
+        link = .off
+        removeEverything()
+    }
+
+    private func removeEverything() {
         for item in written.values { writer.remove(item.eventID) }
         written = [:]
         persist()
@@ -100,22 +149,44 @@ final class CalendarSync {
     /// Brings the calendar in step with this person's church. Only a church on the server counts: without one the schedule the app
     /// shows is the sample church's or a copy kept for signing back in, so nothing is wanted and what was written goes.
     func refresh(from store: ChurchStore, now: Date = .now) {
-        refresh(services: store.isSynced ? store.services : [], me: store.me.name, team: store.teamName, now: now)
+        refresh(groups: store.isSynced ? store.calendarGroups : [], me: store.me.name, now: now)
     }
 
-    /// Brings the calendar in step with the schedule: new and changed services are written, ones this person no longer plays
-    /// (or that were deleted) are removed, past ones are left alone.
+    /// One group's schedule; see `refresh(groups:me:now:)`.
     func refresh(services: [Service], me: String, team: String, now: Date = .now) {
-        guard isOn else { return }
-        let wanted = CalendarPlan.entries(services: services, me: me, team: team, now: now)
+        refresh(groups: [CalendarGroup(services: services, team: team)], me: me, now: now)
+    }
+
+    /// Brings the calendar in step with every group's schedule: new and changed services are written, ones this person no longer
+    /// plays (or that were deleted) are removed, past ones are left alone.
+    func refresh(groups: [CalendarGroup], me: String, now: Date = .now) {
+        let access = writer.hasAccess
+        switch link {
+        case .removalOwed:
+            if access { link = .off; removeEverything() }
+            return
+        case .off, .asking, .refused:
+            return
+        case .blocked, .on:
+            // Access taken away stops all writing and shows the switch Off; access given again picks up where it stopped.
+            link = access ? .on : .blocked
+            if !access { problem = Self.accessOff; return }
+            if problem == Self.accessOff { problem = nil }
+        }
+        var wanted: [String: CalendarEntry] = [:]
+        for group in groups {
+            wanted.merge(CalendarPlan.entries(services: group.services, me: me, team: group.team, now: now)) { first, _ in first }
+        }
         for (id, item) in written where wanted[id] == nil {
             if item.entry.start >= now { writer.remove(item.eventID) }
             written[id] = nil
         }
+        var failed = false
         for (id, entry) in wanted where written[id]?.entry != entry {
             do { written[id] = Written(eventID: try writer.save(entry, replacing: written[id]?.eventID), entry: entry) }
-            catch { problem = "Could not write to your calendar." }
+            catch { failed = true }
         }
+        problem = failed ? "Could not write to your calendar." : nil
         persist()
     }
 
