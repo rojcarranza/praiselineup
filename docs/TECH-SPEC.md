@@ -37,9 +37,9 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Type | Figtree (text) and Newsreader (large titles), static TTF files with their OFL texts in the app bundle (`ios/PraiseLineup/DesignSystem/Fonts`) | The design system's choice (PRE-9). Figtree is generated from its OFL variable source, because the delivered woff2 held a single weight |
 | Design tokens | `ios/Tools/generate_tokens.py` turns `design-system/delivered/tokens/*.css` into `DesignTokens.generated.swift`; a unit test re-reads the CSS and fails on any difference | One source for colours, sizes and timings |
 | Backend client | `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`), written by hand over URLSession | The app does not use a generated client; see section 17 |
-| Local store | SQLite through GRDB (Inference) | Explicit SQL for the offline store and the outbox |
+| Local store | As built: one JSON file, `church.json` in Application Support, written atomically by `ChurchStore`, with the outbox inside it. GRDB was the plan (Inference, section 21) and is not used. | Offline store and outbox; see [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
-| Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
+| Chord engine | `ChordKit`, new Swift code; as built a folder in the app target (`ios/PraiseLineup/ChordKit`), not a Swift package (section 4) | No GPL dependency (source 1) |
 | Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open guitar and ukulele fingering data; the piano keyboard is worked out from the chord, with no data |
 | Sign-in | AuthenticationServices (Sign in with Apple; Google's sign-in page in the system's web sign-in sheet) | The Apple or Google token is exchanged for the server's session token (backend spec section 9) |
 | Push | APNs registration; tokens sent to `PUT /devices/{token}` | Sent by the backend; a push also triggers a fetch |
@@ -53,6 +53,8 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 ---
 
 ## 3. Architecture
+
+This is the planned architecture. As built, the local store is one JSON file with the outbox inside it, not GRDB (section 2); [ARCHITECTURE.md](ARCHITECTURE.md) has the as-built diagram.
 
 ```
 +--------------------------------------+        +--------------------------------------+
@@ -82,6 +84,8 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 ---
 
 ## 4. Repository layout
+
+This is the planned layout. As built, the modules are folders in the app target under `ios/PraiseLineup/`, and the only Swift package is Spotify's SDK; [ARCHITECTURE.md](ARCHITECTURE.md) lists the folders as built.
 
 ```
 praiselineup/
@@ -381,7 +385,7 @@ For how to build and run tests, see `CLAUDE.md`.
 - What is the oldest iPad the owner's team uses on Sundays?
 - Does write-only calendar access allow updating events the app wrote? Check in R1.
 - Can songs bought from the iTunes Store be read from the Music library for the own-audio player? Check on a device in R3.
-- GRDB or SwiftData for the local store, after a one-day spike? GRDB is the default.
+- ~~GRDB or SwiftData for the local store, after a one-day spike? GRDB is the default.~~ Settled as built: neither. The store is one JSON file, `church.json`, written by `ChurchStore` (section 2).
 - ~~How does a Just me player's device-only store move into the synced store when they buy Plus, and what happens to songs past 30 if Plus is refunded?~~ Settled in piece 6 (PLS-14): own songs sync as separate rows through `/plus/songs`, not through the church outbox. After a refund the songs stay on the device and the 30-song limit applies again to new songs.
 - Which short name sits under the home-screen icon? It waits for the design team's proposal (PRD risk 8).
 
