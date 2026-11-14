@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 @testable import PraiseLineup
 
 /// Intent: the captain's ruling on PLS-374 machine 3 (Click owner): a click started in Tools stops, as the song page's click does, when
@@ -8,7 +9,7 @@ final class ClickStateTests: XCTestCase {
         let state = ClickState.stopped.after(.start(.tools))
         XCTAssertEqual(state, .running(ClickRun(owner: .tools)))
         XCTAssertTrue(state.isRunning(for: .tools))
-        XCTAssertFalse(state.isRunning(for: .song("a")))
+        XCTAssertFalse(state.isRunning(for: .song))
         XCTAssertFalse(state.isRunning(for: .stage))
     }
 
@@ -19,32 +20,61 @@ final class ClickStateTests: XCTestCase {
     func testAScreenStopsOnlyItsOwnClick() {
         let tools = ClickState.running(ClickRun(owner: .tools))
         // The song page leaving, or a stop from stage mode, never stops a click from Tools.
-        XCTAssertEqual(tools.after(.ownerLeft(.song("a"))), tools)
+        XCTAssertEqual(tools.after(.ownerLeft(.song)), tools)
         XCTAssertEqual(tools.after(.stop(.stage)), tools)
-        // A page for another song does not stop this song's click either.
-        let song = ClickState.running(ClickRun(owner: .song("a")))
-        XCTAssertEqual(song.after(.ownerLeft(.song("b"))), song)
-        XCTAssertEqual(song.after(.ownerLeft(.song("a"))), .stopped)
-    }
-
-    func testASongClickFollowsItsPageAndAStageClickKeepsItsOwnerWhateverSongShows() {
-        XCTAssertEqual(ClickState.running(ClickRun(owner: .song("a"))).after(.songChanged("b")), .running(ClickRun(owner: .song("b"))))
-        // Stage mode's list of songs changes under it in a sync: the owner of its click does not move, so Exit still stops it.
-        XCTAssertEqual(ClickState.running(ClickRun(owner: .stage)).after(.songChanged("b")), .running(ClickRun(owner: .stage)))
-        XCTAssertEqual(ClickState.running(ClickRun(owner: .tools)).after(.songChanged("b")), .running(ClickRun(owner: .tools)))
-        XCTAssertEqual(ClickState.stopped.after(.songChanged("b")), .stopped)
+        let song = ClickState.running(ClickRun(owner: .song))
+        XCTAssertEqual(song.after(.ownerLeft(.tools)), song)
+        XCTAssertEqual(song.after(.ownerLeft(.song)), .stopped)
     }
 
     func testStopAllStopsWhoeverOwnsTheClick() {
         XCTAssertEqual(ClickState.running(ClickRun(owner: .stage)).after(.stopAll), .stopped)
     }
 
-    @MainActor func testAStoppedEngineIsPlayingForNoOwner() {
-        let engine = MetronomeEngine(defaults: UserDefaults(suiteName: "ClickStateTests-\(UUID().uuidString)")!, managesSession: false)
-        XCTAssertEqual(engine.state, .stopped)
-        XCTAssertFalse(engine.isPlaying(for: .tools))
-        XCTAssertNil(engine.songBeat(for: .song("a")))
-        engine.stop(for: .tools)
-        XCTAssertEqual(engine.state, .stopped)
+    /// The engine's wiring while a click runs, on the offline engine as ChordTimelineTests does.
+    @MainActor func testARunningToolsClickIsNeitherFollowedNorStoppedByAnotherScreen() throws {
+        let suite = "click-state-engine"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let sampleRate = 48_000.0
+        let offline = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
+        try offline.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        let block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        func render(seconds: Double) throws {
+            var left = AVAudioFrameCount(seconds * sampleRate)
+            while left > 0 {
+                let frames = min(left, 4_096)
+                XCTAssertEqual(try offline.renderOffline(frames, to: block), .success)
+                left -= frames
+            }
+            RunLoop.main.run(until: .now + MetronomeEngine.schedulingInterval * 2.5)
+        }
+        let metronome = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
+        XCTAssertFalse(metronome.isPlaying(for: .tools))
+
+        metronome.start(owner: .tools, bpm: 120, time: "4/4", countInBars: 0, sound: .click)
+        defer { metronome.stop() }
+        try render(seconds: 1)
+        XCTAssertTrue(metronome.isPlaying(for: .tools))
+        XCTAssertNotNil(metronome.songBeat(for: .tools))
+        // A song page opened while the click plays reads no beats and shows no click of its own.
+        XCTAssertFalse(metronome.isPlaying(for: .song))
+        XCTAssertNil(metronome.songBeat(for: .song))
+        XCTAssertFalse(metronome.isPlaying(for: .stage))
+        // Leaving the song page, or stage mode, does not stop it.
+        metronome.stop(for: .song)
+        metronome.stop(for: .stage)
+        XCTAssertTrue(metronome.isPlaying(for: .tools))
+        // Leaving Tools does.
+        metronome.stop(for: .tools)
+        XCTAssertFalse(metronome.isPlaying)
+        XCTAssertEqual(metronome.state, .stopped)
+
+        // A click started again for another owner replaces it and belongs to that owner.
+        metronome.start(owner: .stage, bpm: 120, time: "4/4", countInBars: 0, sound: .click)
+        XCTAssertTrue(metronome.isPlaying(for: .stage))
+        XCTAssertFalse(metronome.isPlaying(for: .tools))
     }
 }

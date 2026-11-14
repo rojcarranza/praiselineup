@@ -69,7 +69,7 @@ struct SongScreen: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let metronome = MetronomeEngine.shared
     /// The click this page started and follows: a click from Tools or stage mode is not its own.
-    var clickOwner: ClickOwner { .song(currentID) }
+    var clickOwner: ClickOwner { .song }
     var clicking: Bool { metronome.isPlaying(for: clickOwner) }
 
     private enum EditLeave { case done, text }
@@ -317,7 +317,7 @@ struct SongScreen: View {
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
-        .onChange(of: currentID) { _, now in metronome.songChanged(to: now); page = 0; scroll.scrollTo(edge: .top) }
+        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         // A closed menu leaves its chord unlit.

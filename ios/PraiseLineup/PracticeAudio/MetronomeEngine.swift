@@ -130,7 +130,7 @@ final class MetronomeEngine {
 
     /// Starts with these settings (or the current ones), restarting if it is already playing.
     /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
-    func start(owner: ClickOwner = .tools, bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
+    func start(owner: ClickOwner, bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
         if isPlaying { stop() }
         resumedAtSongBeat = 0
         lastSounding = nil
@@ -185,15 +185,9 @@ final class MetronomeEngine {
         stop()
     }
 
-    /// The song page or stage mode shows another song: a click of theirs now belongs to that song.
-    func songChanged(to id: String) { state = state.after(.songChanged(id)) }
 
     private func releaseSession() {
         if managesSession { PlaybackSession.shared.release(by: self) }
-    }
-
-    func toggle(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
-        if isPlaying { stop() } else { start(bpm: bpm, time: time, countInBars: countInBars, sound: sound) }
     }
 
     /// Tap tempo: sets `bpm` from the recent taps once there are two of them.
