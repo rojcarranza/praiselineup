@@ -277,7 +277,7 @@ extension ChurchState {
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
-    func apply(_ d: SundayDTO) -> (Service, Lineup) {
+    func apply(_ d: SundayDTO, from current: SetlistPhase = .none) -> (Service, Lineup) {
         var assignments: [String: String] = [:]
         for role in d.roles {
             let name = role.userID.flatMap { name(of: $0) } ?? role.personID.flatMap { id in role.personName ?? sync?.people?.first { $0.id == id }?.displayName }
@@ -293,7 +293,7 @@ extension ChurchState {
                                set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
-        let state: LineupState = d.publishedAt != nil ? .published : d.songs.isEmpty ? .none : .draft
+        let state = current.after(.pulled(publishedAt: d.publishedAt, songCount: d.songs.count))
         return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
                         place: d.place, loadIn: d.loadInAt, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
     }
@@ -329,7 +329,12 @@ extension ChurchState {
             lineup.entries[i].lineupSongID = s.id.uuidString
         }
         lineups?[serviceID] = lineup
-        if d.publishedAt != nil, let i = services?.firstIndex(where: { $0.id == serviceID }) { services?[i].lineup = .published }
+    }
+
+    /// Moves a date's setlist to the phase the event leads to.
+    mutating func setlistEvent(_ event: SetlistPhase.Event, for serviceID: String) {
+        guard let i = services?.firstIndex(where: { $0.id == serviceID }), let phase = services?[i].lineup else { return }
+        services?[i].lineup = phase.after(event)
     }
 
     /// Takes a date off the schedule with its lineup and drops what was queued for it, except `keepingFirst` (a send already under way).
@@ -373,7 +378,7 @@ extension ChurchState {
                 all.removeAll { $0.id == id }
                 lineupsNow[id] = nil
             } else if !hasPendingSunday(id) {
-                let (service, lineup) = apply(d)
+                let (service, lineup) = apply(d, from: all.first { $0.id == id }?.lineup ?? .none)
                 if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
                 lineupsNow[id] = lineup
             }

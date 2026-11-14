@@ -12,12 +12,10 @@ struct LineupEditorScreen: View {
     var serviceID: String?
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var seeded = false
     @State private var showAdd = false
     /// The set a song picked from the library goes into.
     @State private var addToSet = 0
     @State private var editing: LineupEntry?
-    @State private var published = false
 
     /// What the page finds for the date it was opened with. Only a page opened without a date reads This Sunday: a date that is gone
     /// must not fall back to it, or the leader would edit another date's setlist (PLS-400). The editor draws only for a date that is here.
@@ -59,10 +57,10 @@ struct LineupEditorScreen: View {
                 let heading = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s4))
                 heading {
                     Text(service.kind == .service ? service.longDate : "\(service.kind.title) · \(service.whenLine)").plText(.overline, color: PLColor.accent).frame(maxWidth: .infinity, alignment: .leading)
-                    if published {
-                        PLBadge(text: "Published", tone: .accent, icon: "check")
-                    } else {
-                        PLBadge(text: "Draft", tone: .warning)
+                    switch service.lineup {
+                    case .published: PLBadge(text: "Published", tone: .accent, icon: "check")
+                    case .publishing: PLBadge(text: "Publishing", tone: .accent, icon: "megaphone")
+                    case .draft, .none: PLBadge(text: "Draft", tone: .warning)
                     }
                 }
                 if service.kind != .service { setsBlock }
@@ -81,7 +79,6 @@ struct LineupEditorScreen: View {
         .plScreenBackground(takesTyping: true)
         .navigationTitle("Setlist editor")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear(perform: seed)
         .plSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
             AddToLineupSheet(songs: store.songs.filter { !lineup.contains($0.id) }, onClose: { showAdd = false }) { song in
                 showAdd = false
@@ -100,23 +97,15 @@ struct LineupEditorScreen: View {
         }
     }
 
-    private func seed() {
-        guard !seeded else { return }
-        seeded = true
-        published = service.lineup == .published
-    }
-
-    /// Every edit is kept at once as a draft (PRD 6.1 D: the leader can leave and come back).
+    /// Every edit is kept at once as a draft, also one to a published setlist: the leader publishes again (PRD 6.1 D: the leader can leave and come back).
     private func change(_ edit: (inout Lineup) -> Void) {
         var edited = lineup
         edit(&edited)
-        published = false
         store.saveLineup(edited, for: service.id)
     }
 
     private func publish() {
         store.saveLineup(lineup, for: service.id, publish: true)
-        published = true
         Analytics.shared.signal(.setlistPublished)
     }
 
@@ -210,7 +199,6 @@ struct LineupEditorScreen: View {
     private func editSets(_ edit: (inout [GigSet]) -> Void) {
         var sets = service.sets
         edit(&sets)
-        published = false
         store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, loadIn: service.loadIn, sets: sets)
     }
 
@@ -326,7 +314,16 @@ struct LineupEditorScreen: View {
     // MARK: Publish
 
     @ViewBuilder private var publishBlock: some View {
-        if published {
+        if service.lineup == .publishing {
+            PLCard(variant: .tint, padding: PLSpace.s5) {
+                HStack(alignment: .top, spacing: 12) {
+                    PLIcon(name: "megaphone", size: 20, color: PLColor.accent)
+                    Text("Publishing. Your \(store.words.group) sees these songs once your \(store.words.noun) has them.")
+                        .plText(.subhead, color: PLColor.accentSoftText)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else if service.lineup == .published {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "check", size: 20, color: PLColor.accent)
