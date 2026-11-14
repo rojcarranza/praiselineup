@@ -128,9 +128,11 @@ struct PLListRow<Trailing: View>: View {
 
     var body: some View {
         let row = HStack(spacing: PLSpace.s5) {
+            // Whole words: at the largest text size "notifications" is wider than the room beside an icon and a chevron, and a Text split it
+            // as "notification / s" (issue #407).
             let words = VStack(alignment: .leading, spacing: 2) {
-                plLocalized(title).plText(.body, color: destructive ? PLColor.danger : PLColor.textPrimary)
-                if let subtitle { plLocalized(subtitle).plText(.subhead, color: PLColor.textSecondary) }
+                PLWholeWords(plLocalizedString(title)).plText(.body, color: destructive ? PLColor.danger : PLColor.textPrimary)
+                if let subtitle { PLWholeWords(plLocalizedString(subtitle)).plText(.subhead, color: PLColor.textSecondary) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let look {

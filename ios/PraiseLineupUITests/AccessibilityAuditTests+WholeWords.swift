@@ -297,6 +297,21 @@ extension AccessibilityAuditTests {
         XCTAssertTrue(signIn.isHittable, "I already have an account is out of reach")
     }
 
+    /// Issue #407: "At the largest accessibility text size on an iPhone 18 Pro, the Notifications page's "Turn on notifications" row wraps between
+    /// words and never splits a word across lines." Before, the row read "Turn on / notification / s". The row is one element whose label holds
+    /// every word whatever the screen shows, so the test reads a picture of it. Its words follow whether the simulator has answered the
+    /// notifications question: a new one has not, and offers Turn on notifications; the other two rows start with "Notifications", as wide.
+    func testNotificationsAccessRowKeepsEveryWordWhole() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the goal is the iPhone's largest text size")
+        let app = launch(route: "notifications", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let row = app.descendants(matching: .any)["notifications-access"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Notifications did not open")
+        let words = Self.words(in: row.label)
+        XCTAssertTrue(words.contains("NOTIFICATIONS"), "the row reads \(row.label)")
+        try assertShowsWhole(words.sorted(), in: row, of: app)
+    }
+
     /// PLS-172: at the largest text size the sign-in sheet opens at full height and its words and both its buttons show whole, where the
     /// audit's text-clipped check, which the sheet skips, reads them as cut. Each holds every word whatever the screen shows, so the test
     /// reads pictures of them. The words show as the sheet opens and Sign in with Apple starts in reach under them; both buttons show whole
