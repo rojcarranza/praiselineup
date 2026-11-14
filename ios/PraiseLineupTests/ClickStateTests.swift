@@ -21,7 +21,7 @@ final class ClickStateTests: XCTestCase {
         let tools = ClickState.running(ClickRun(owner: .tools))
         // The song page leaving, or a stop from stage mode, never stops a click from Tools.
         XCTAssertEqual(tools.after(.ownerLeft(.song)), tools)
-        XCTAssertEqual(tools.after(.stop(.stage)), tools)
+        XCTAssertEqual(tools.after(.ownerLeft(.stage)), tools)
         let song = ClickState.running(ClickRun(owner: .song))
         XCTAssertEqual(song.after(.ownerLeft(.tools)), song)
         XCTAssertEqual(song.after(.ownerLeft(.song)), .stopped)

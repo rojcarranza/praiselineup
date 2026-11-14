@@ -181,10 +181,8 @@ final class MetronomeEngine {
 
     /// A screen's own stop, or its leaving: stops the click only when `owner` started it.
     func stop(for owner: ClickOwner) {
-        guard isPlaying(for: owner) else { return }
-        stop()
+        if isPlaying, state.after(.ownerLeft(owner)) == .stopped { stop() }
     }
-
 
     private func releaseSession() {
         if managesSession { PlaybackSession.shared.release(by: self) }
@@ -203,12 +201,13 @@ final class MetronomeEngine {
         return position
     }
 
-    /// The beat of the song sounding at `date`, counted in beat lights from the first beat after the count-in (0 is the first beat of the song);
-    /// nil while the click is stopped or counting in. `ChordTimeline` looks the chord up by it.
+    /// The song beat as `songBeat(at:)` reads it, or nil unless `owner` started the click that plays.
     func songBeat(for owner: ClickOwner, at date: Date = .now) -> Int? {
         isPlaying(for: owner) ? songBeat(at: date) : nil
     }
 
+    /// The beat of the song sounding at `date`, counted in beat lights from the first beat after the count-in (0 is the first beat of the song);
+    /// nil while the click is stopped or counting in. `ChordTimeline` looks the chord up by it.
     func songBeat(at date: Date = .now) -> Int? {
         guard isPlaying, let player, let schedule = player.schedule, let position = player.currentBeat(at: date), !position.isCountIn else { return nil }
         return resumedAtSongBeat + Self.songBeat(index: position.index, countInTicks: schedule.countInBeats, meter: storedMeter, sound: playingSound)

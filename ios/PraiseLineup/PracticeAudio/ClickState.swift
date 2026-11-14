@@ -19,15 +19,13 @@ struct ClickRun: Equatable {
 /// What happens to the click, as a screen sees it.
 enum ClickEvent: Equatable {
     case start(ClickOwner)
-    /// A screen's own stop button: it stops only its own click.
-    case stop(ClickOwner)
     /// A screen goes away: it stops only its own click, so a click from elsewhere carries on.
     case ownerLeft(ClickOwner)
     /// The click stops whoever owns it (the tuner opens, the audio session is taken).
     case stopAll
 }
 
-/// The click is stopped or running, and a running click names its owner. `after(_:)` is the one function every move goes through.
+/// The click is stopped or running, and a running click names its owner. `after(_:)` is the one function every start and every owner's stop goes through; the engine asks it whether a stop from a screen reaches the running click.
 enum ClickState: Equatable {
     case stopped
     case running(ClickRun)
@@ -43,7 +41,7 @@ enum ClickState: Equatable {
         switch event {
         case .start(let owner):
             return .running(ClickRun(owner: owner))
-        case .stop(let owner), .ownerLeft(let owner):
+        case .ownerLeft(let owner):
             return self.owner == owner ? .stopped : self
         case .stopAll:
             return .stopped
