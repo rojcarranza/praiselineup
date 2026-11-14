@@ -54,6 +54,8 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 
 ## 3. Architecture
 
+This is the planned architecture. As built, the local store is one JSON file with the outbox inside it, not GRDB (section 2); [ARCHITECTURE.md](ARCHITECTURE.md) has the as-built diagram.
+
 ```
 +--------------------------------------+        +--------------------------------------+
 | PraiseLineup (iPhone, iPad)          |        | praiselineup-backend       |
@@ -383,7 +385,7 @@ For how to build and run tests, see `CLAUDE.md`.
 - What is the oldest iPad the owner's team uses on Sundays?
 - Does write-only calendar access allow updating events the app wrote? Check in R1.
 - Can songs bought from the iTunes Store be read from the Music library for the own-audio player? Check on a device in R3.
-- GRDB or SwiftData for the local store, after a one-day spike? GRDB is the default.
+- ~~GRDB or SwiftData for the local store, after a one-day spike? GRDB is the default.~~ Settled as built: neither. The store is one JSON file, `church.json`, written by `ChurchStore` (section 2).
 - ~~How does a Just me player's device-only store move into the synced store when they buy Plus, and what happens to songs past 30 if Plus is refunded?~~ Settled in piece 6 (PLS-14): own songs sync as separate rows through `/plus/songs`, not through the church outbox. After a refund the songs stay on the device and the 30-song limit applies again to new songs.
 - Which short name sits under the home-screen icon? It waits for the design team's proposal (PRD risk 8).
 
