@@ -246,6 +246,34 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(owners["wayfaring"], .starter)
     }
 
+    /// Intent (PLS-400, Sync round and the open group): a song edited in a parked group and not yet sent is not replaced by the server's
+    /// copy at the next full sync, and Settings and sign-out count every group's waiting changes, not only the open group's.
+    func testAParkedGroupsUnsentSongEditSurvivesTheNextSyncAndEveryGroupsWaitingChangesAreCounted() async throws {
+        let (_, store) = try await twoGroups()
+        let id = "11111111-1111-1111-1111-111111111111"
+        let other = "22222222-2222-2222-2222-222222222222"
+        func dto(_ song: String, _ title: String, version: Int) -> SongDTO {
+            SongDTO(id: UUID(uuidString: song)!, starter: false, title: title, artist: "", writers: "", copyright: "", publisher: "", ccliSongNumber: nil,
+                    chordpro: "[D]Line", key: "D", tempo: 72, timeSignature: "4/4", stageNote: "", feel: "", countIn: false, archived: false, version: version, deletedAt: nil)
+        }
+        XCTAssertEqual(store.waitingChangeCount, 0)
+        store.mutate {
+            $0.parked?[churchID]?.songs = [Song(id: id, title: "Edited here", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line"),
+                                           Song(id: other, title: "Other", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line")]
+            $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
+            $0.parked?[churchID]?.sync?.songVersions[id] = 1
+            $0.parked?[churchID]?.sync?.outbox = [.song(id)]
+        }
+        XCTAssertEqual(store.outbox.count, 0, "the open group has nothing waiting")
+        XCTAssertEqual(store.waitingChangeCount, 1, "the parked group's change counts for Settings and sign-out")
+        store.applyParkedSongs([dto(id, "Server copy", version: 2), dto(other, "Other on server", version: 2)], to: UUID(uuidString: churchID)!)
+        let songs = Dictionary(uniqueKeysWithValues: try XCTUnwrap(store.state.parked?[churchID]?.songs).map { ($0.id, $0.title) })
+        XCTAssertEqual(songs[id], "Edited here", "the unsent edit stays")
+        XCTAssertEqual(songs[other], "Other on server", "a song with nothing waiting takes the server's copy")
+        XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[id], 1, "and keeps the version its send is based on")
+        XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[other], 2)
+    }
+
     func testTwoGroupsSurviveARelaunch() async throws {
         let (_, store) = try await twoGroups()
         let again = ChurchStore(directory: dir)

@@ -12,7 +12,7 @@ struct AccountExitDialogs: ViewModifier {
     @Binding var startingOver: Bool
     @State private var problem: String?
 
-    private var waiting: Int { store.outbox.count }
+    private var waiting: Int { store.waitingChangeCount }
     private var songs: String { store.ownSongCount == 1 ? "1 song of your own" : "\(store.ownSongCount) songs of your own" }
 
     func body(content: Content) -> some View {

@@ -170,6 +170,9 @@ extension ChurchStore {
         return roles.isEmpty ? nil : roles.joined(separator: " and ")
     }
 
+    /// Changes waiting to be sent in every group: the open one's and each parked group's.
+    var waitingChangeCount: Int { state.queue.count + (state.parked ?? [:]).values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) } }
+
     func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked?[id.uuidString]?.dates = dates } }
 
     /// The members the server listed for a group, open or parked. Answers that name a group other than the open one belong to
@@ -207,9 +210,14 @@ extension ChurchStore {
         mutate { state in
             guard state.parked?[id.uuidString] != nil else { return }
             let live = dtos.filter { !$0.starter && $0.deletedAt == nil && !$0.archived }
-            let songs = live.map { state.song(from: $0) }
+            // A song this person changed in the parked group and has not sent yet stays as they left it (and keeps its version).
+            let unsent = Set((state.parked?[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in if case .song(let song) = op { song } else { nil } })
+            let held = (state.parked?[id.uuidString]?.songs ?? []).filter { unsent.contains($0.id) }
+            var songs = live.filter { !unsent.contains($0.id.uuidString) }.map { state.song(from: $0) }
+            songs += held
             var sync = state.parked?[id.uuidString]?.sync ?? SyncState(churchID: id)
-            sync.songVersions = Dictionary(live.map { ($0.id.uuidString, $0.version) }, uniquingKeysWith: { $1 })
+            let kept = sync.songVersions.filter { unsent.contains($0.key) }
+            sync.songVersions = Dictionary(live.map { ($0.id.uuidString, $0.version) }, uniquingKeysWith: { $1 }).merging(kept) { _, mine in mine }
             state.parked?[id.uuidString]?.songs = songs
             state.parked?[id.uuidString]?.sync = sync
         }
