@@ -241,6 +241,26 @@ extension ChurchState {
         return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
     }
 
+    /// Records a removed date, so a page holding its id says it was removed.
+    mutating func noteRemoved(_ id: String) {
+        guard var sync else { return }
+        var removed = sync.removedServices ?? []
+        removed.insert(id)
+        sync.removedServices = removed
+        self.sync = sync
+    }
+
+    /// Where a date stands for a page that holds its id (PLS-400): the one reader of the renames. `here` is a date on the schedule; `ended`
+    /// is one that has passed and left the shown list; `arriving` is a server date this phone has not pulled yet (a push can name one first), so it may still come; `gone` is one that
+    /// was removed, or a local date that is no longer on the schedule.
+    func lookup(_ id: String, now: Date = .now) -> DateLookup {
+        let current = currentServiceID(id)
+        if let shown = serviceList(now: now).first(where: { $0.id == current }) { return .here(shown) }
+        if isSynced, let past = services?.first(where: { $0.id == current }) { return .ended(past) }
+        if isSynced, Self.isServerID(current), sync?.removedServices?.contains(current) != true { return .arriving }
+        return .gone
+    }
+
     /// The id a date goes by now: a page opened just before the date's first save was answered still holds the local id the server replaced.
     func currentServiceID(_ id: String) -> String { sync?.renamedServices?[id] ?? id }
 
@@ -314,6 +334,7 @@ extension ChurchState {
 
     /// Takes a date off the schedule with its lineup and drops what was queued for it, except `keepingFirst` (a send already under way).
     mutating func removeService(_ id: String, keepingFirst: Bool) {
+        noteRemoved(id)
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
         sync?.cantMake?.remove(id)
@@ -348,6 +369,7 @@ extension ChurchState {
         for d in c.sundays {
             let id = d.id.uuidString
             if d.deletedAt != nil {
+                noteRemoved(id)
                 all.removeAll { $0.id == id }
                 lineupsNow[id] = nil
             } else if !hasPendingSunday(id) {

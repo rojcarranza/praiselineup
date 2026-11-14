@@ -11,6 +11,14 @@ struct StagePlace: Hashable {
     var count: Int
 }
 
+/// What a page that holds a date's id finds (`ChurchState.lookup`).
+enum DateLookup: Equatable {
+    case here(Service)
+    case arriving
+    case gone
+    case ended(Service)
+}
+
 /// A band's gigs and rehearsals (PRD M): the leader plans a date with a place, a load-in time and sets, each with a length.
 extension ChurchStore {
     /// An id for a date made here: the time it starts, made unique against the schedule, since a rehearsal and a gig can start together.
@@ -24,8 +32,30 @@ extension ChurchStore {
 
     /// One date by the id a page was opened with, which follows the date to the server's id.
     func service(_ id: String) -> Service? {
-        let current = state.currentServiceID(id)
-        return services.first { $0.id == current }
+        if case .here(let service) = state.lookup(id) { return service }
+        return nil
+    }
+
+    /// Where a date stands for a page that holds its id: on the schedule, not yet arrived, removed, or passed.
+    func lookup(_ id: String) -> DateLookup { state.lookup(id) }
+
+    /// The whole schedule to save: every stored date, the ones that have passed too, and a shown date not stored yet (the empty one a
+    /// group with no date shows). Saving the shown list would drop every date that has passed.
+    var fullSchedule: [Service] {
+        let stored = state.services ?? []
+        return stored + services.filter { shown in !stored.contains { $0.id == shown.id } }
+    }
+
+    /// The one way to change a date: the id may be the local one a page opened before the server answered, so it is resolved first and
+    /// the change is queued under the id the date goes by now. False, with nothing changed, when the date is not on the schedule.
+    @discardableResult
+    func changeDate(_ id: String, _ change: (inout Service) -> Void) -> Bool {
+        let id = state.currentServiceID(id)
+        var all = fullSchedule
+        guard let i = all.firstIndex(where: { $0.id == id }) else { return false }
+        change(&all[i])
+        persist(all.sorted { $0.date < $1.date })
+        return true
     }
 
     /// Whether the schedule holds a date the leader planned. A group with none shows one empty date to start from.
@@ -45,20 +75,22 @@ extension ChurchStore {
 
     /// Saves a date's kind, time, place, load-in and sets. A song in a set that is gone moves into the last set left.
     func updateDate(_ id: String, kind: DateKind, date: Date, place: String, loadIn: Date?, sets: [GigSet]) {
-        var all = services
-        guard let i = all.firstIndex(where: { $0.id == id }) else { return }
-        all[i].kind = kind
-        all[i].date = date
-        all[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
-        all[i].loadIn = loadIn
-        all[i].sets = sets
-        let count = all[i].setCount
+        let id = state.currentServiceID(id)
+        var count = 0
+        let changed = changeDate(id) {
+            $0.kind = kind
+            $0.date = date
+            $0.place = place.trimmingCharacters(in: .whitespacesAndNewlines)
+            $0.loadIn = loadIn
+            $0.sets = sets
+            count = $0.setCount
+        }
+        guard changed else { return }
         var lineup = lineup(for: id)
         let clamped = lineup.entries.contains { ($0.set ?? 0) >= count }
         for j in lineup.entries.indices where (lineup.entries[j].set ?? 0) >= count { lineup.entries[j].set = count - 1 > 0 ? count - 1 : nil }
-        persist(all.sorted { $0.date < $1.date })
         enqueue(.sunday(id))
-        if clamped { saveLineup(lineup, for: id, publish: all[i].lineup == .published) }
+        if clamped { saveLineup(lineup, for: id, publish: services.first { $0.id == id }?.lineup == .published) }
     }
 
     /// The most roles a group can have; the server takes the same.

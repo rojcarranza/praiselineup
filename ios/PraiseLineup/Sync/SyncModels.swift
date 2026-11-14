@@ -374,6 +374,9 @@ struct SyncState: Codable, Equatable {
     var renamedSongs: [String: String]?
     /// Local date ids the server has replaced, old to new, so a page opened before a date's first save was answered finds it. Optional so a store saved earlier still reads.
     var renamedServices: [String: String]?
+    /// The dates removed here or by the server, so a page that holds one of their ids says it was removed, where an id this phone has not
+    /// pulled yet reads as still arriving. Optional so a store saved earlier still reads.
+    var removedServices: Set<String>?
     /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
     /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
     var songClientIDs: [String: String]?

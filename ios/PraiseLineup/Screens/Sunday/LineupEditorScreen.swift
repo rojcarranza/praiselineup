@@ -19,11 +19,40 @@ struct LineupEditorScreen: View {
     @State private var editing: LineupEntry?
     @State private var published = false
 
-    private var service: Service { serviceID.flatMap { store.service($0) } ?? store.thisSunday }
+    /// What the page finds for the date it was opened with. Only a page opened without a date reads This Sunday: a date that is gone
+    /// must not fall back to it, or the leader would edit another date's setlist (PLS-400). The editor draws only for a date that is here.
+    private var lookup: DateLookup { serviceID.map { store.lookup($0) } ?? .here(store.thisSunday) }
+    private var service: Service {
+        if case .here(let service) = lookup { return service }
+        return store.thisSunday
+    }
     private var lineup: Lineup { store.lineup(for: service.id) }
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
     var body: some View {
+        switch lookup {
+        case .here: editor
+        case .arriving:
+            lockedPage("Loading this date…", id: "date-loading")
+        case .gone:
+            lockedPage("This date was removed, so its setlist can't be changed.", id: "date-removed")
+        case .ended:
+            lockedPage("This date has passed, so its setlist can't be changed.", id: "date-ended")
+        }
+    }
+
+    /// The page for a date that cannot be edited: it says why and changes nothing.
+    private func lockedPage(_ words: String, id: String) -> some View {
+        ScrollView {
+            PLCard { Text(words).plText(.subhead, color: PLColor.textSecondary) }
+                .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier(id)
+        }
+        .plScreenBackground()
+        .navigationTitle("Setlist editor")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var editor: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 // At the accessibility text sizes the badge goes under the date, so neither breaks a word to share the width (PREB-45).
