@@ -540,14 +540,14 @@ enum SongSelectPDF {
             let isBarRow = tokens.contains(where: { SongSelectPDF.isBarMark($0.text) })
             let kept = isBarRow ? tokens.filter { SongSelectPDF.isChord($0.text) } : tokens.filter { !["-", "–", "—"].contains($0.text) }
             for _ in kept { if unsure { unsureKept.insert(chordsKept) }; chordsKept += 1 }
-            if tokens.contains(where: { SongSelectPDF.isBarMark($0.text) }) {
+            if isBarRow {
                 // A bar row, "C / / / | Dsus / D / |", stands on its own line: its chords on their beats, never over the lyric below.
                 let written = tokens.map { SongSelectPDF.isChord($0.text) ? "[\($0.text)]" : $0.text }.joined(separator: " ")
                 current.lines.append(ChartLineModel(written))
                 return
             }
             // A dash among the chords, "Bm - A/C#", only says the chord is held.
-            pending = (tokens.filter { !["-", "–", "—"].contains($0.text) }, size, y)
+            pending = (kept, size, y)
         }
 
         /// A short bracketed line between lyrics, "(Repeat)", is a note on the line above.

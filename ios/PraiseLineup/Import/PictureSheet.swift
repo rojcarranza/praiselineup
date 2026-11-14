@@ -375,7 +375,7 @@ enum PictureSheet {
 
     /// How many rows from the top of a page are its heading: lyric rows before the first row that names a section or holds chords, in
     /// either column. A heading row can carry the writers or the tempo far to its right, so it is not read as two columns. On a later
-    /// page only a repeat of the title, with up to two rows after it, is a heading, so a page that starts in the middle of a verse keeps it.
+    /// page only its top row, when it is the title alone or with "(cont.)" or a page number, is a heading, so a page that starts in the middle of a verse keeps it.
     static func headingRowCount(_ rows: [[SongSelectPDF.Run]], boundary: CGFloat?, title: String?, firstPage: Bool) -> Int {
         func isBody(_ row: [SongSelectPDF.Run]) -> Bool {
             let parts = boundary.map { b in [row.filter { $0.minX < b }, row.filter { $0.minX >= b }] } ?? [row]
@@ -387,11 +387,15 @@ enum PictureSheet {
                 }
             }
         }
-        let count = rows.prefix { !isBody($0) }.count
-        if firstPage { return count }
-        guard count > 0, let title = title?.lowercased(), !title.isEmpty, count <= 3,
-              SongSelectPDF.joined(rows[0]).lowercased().contains(title) else { return 0 }
-        return count
+        if firstPage { return rows.prefix { !isBody($0) }.count }
+        func words(_ text: String) -> String {
+            text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        guard let top = rows.first, let title = title.map(words), !title.isEmpty else { return 0 }
+        let row = words(SongSelectPDF.joined(top))
+        guard row.hasPrefix(title) else { return 0 }
+        let rest = row.dropFirst(title.count)
+        return rest.range(of: #"^( (cont|continued|page))?( \d+)?$"#, options: .regularExpression) != nil ? 1 : 0
     }
 
     /// The sheet's footer: the copyright line, the CCLI number and SongSelect's licence line. The song's own words never start with these.

@@ -70,5 +70,17 @@ final class PictureSheetRowWalkTests: XCTestCase {
         let middle = [line("More words of the verse", x: 40, y: 30), line("G", x: 40, y: 60), line("And more", x: 40, y: 72)]
         let kept = try XCTUnwrap(PictureSheet.chart(pages: [page(first), page(middle)], previews: []))
         XCTAssertTrue(lyrics(kept).contains("More words of the verse"), "a page that starts mid-verse keeps its first line")
+        let continued = [line("Song (cont.)", x: 40, y: 30), line("Words before a chord", x: 40, y: 50), line("G", x: 40, y: 80), line("Words three", x: 40, y: 92)]
+        let afterTitle = try XCTUnwrap(PictureSheet.chart(pages: [page(first), page(continued)], previews: []))
+        XCTAssertEqual(lyrics(afterTitle), ["Words one", "Words before a chord", "Words three"], "only the repeated title row is heading")
+    }
+
+    /// Intent (PLS-400): a later page's first line that holds the title's words inside a lyric is a lyric, not a repeated title.
+    func testALaterPageStartingWithTheTitlesWordsKeepsThatLine() throws {
+        let first = [line("Great Is Thy Faithfulness", x: 40, y: 30), line("Chorus", x: 40, y: 60), line("G", x: 40, y: 80), line("Words one", x: 40, y: 92)]
+        let middle = [line("Great is Thy faithfulness, Lord unto me", x: 40, y: 30), line("Morning by morning", x: 40, y: 50),
+                      line("D", x: 40, y: 80), line("New mercies I see", x: 40, y: 92)]
+        let reading = try XCTUnwrap(PictureSheet.chart(pages: [page(first), page(middle)], previews: []))
+        XCTAssertEqual(lyrics(reading), ["Words one", "Great is Thy faithfulness, Lord unto me", "Morning by morning", "New mercies I see"])
     }
 }
