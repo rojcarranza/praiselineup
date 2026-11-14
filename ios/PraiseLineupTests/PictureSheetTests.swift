@@ -42,12 +42,7 @@ final class PictureSheetTests: XCTestCase {
     func testTheScannedSheetsLyricLinesKeepTheSpacesBetweenWords() throws {
         let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
         guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
-        let document = try XCTUnwrap(PDFDocument(url: url))
-        var pages: [(lines: [PictureSheet.Line], size: CGSize)] = []
-        for index in 0..<document.pageCount {
-            let image = try XCTUnwrap(document.page(at: index).flatMap(PictureSheet.render))
-            pages.append((PictureSheet.readLines(image), CGSize(width: image.width, height: image.height)))
-        }
+        let pages = try readPages(of: url)
         let read = Set(pages.flatMap { $0.lines.flatMap { $0.text.split(separator: " ").map(String.init) } })
         let chart = try XCTUnwrap(PictureSheet.chart(pages: pages, previews: []))
         let lyrics = chart.sections.flatMap(\.lines).map(\.lyrics).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -56,6 +51,36 @@ final class PictureSheetTests: XCTestCase {
             line.split(separator: " ").filter { !read.contains(String($0)) }.map { "lyric line \(number + 1): a word of \($0.count) letters" }
         }
         XCTAssertEqual(joined, [], "words the reader read apart are run together on the chart")
+    }
+
+    /// Intent (issue #373): importing the scanned Hosanna sheet gives a chart whose title is the sheet's whole heading line and whose
+    /// sections hold no word cut from that heading. The heading runs across both columns of the first page; the heading line is
+    /// every word the reader read on the page's top row, left to right.
+    func testTheScannedSheetsTitleIsItsWholeHeadingLine() throws {
+        let url = URL(fileURLWithPath: Self.folder + "hosanna acoustic chords.pdf")
+        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
+        let pages = try readPages(of: url)
+        let top = try XCTUnwrap(pages[0].lines.min { $0.minY < $1.minY })
+        let heading = pages[0].lines.filter { ($0.minY + $0.maxY) / 2 > top.minY && ($0.minY + $0.maxY) / 2 < top.maxY }
+            .sorted { $0.minX < $1.minX }.flatMap { $0.text.split(separator: " ") }.joined(separator: " ")
+        let chart = try XCTUnwrap(PictureSheet.chart(pages: pages, previews: []))
+        XCTAssertEqual(chart.title, heading, "the title is the whole heading line")
+        // A lyric line that is some of the heading's words in the heading's order is a piece cut from the heading.
+        let pieces = chart.sections.flatMap(\.lines).enumerated().compactMap { number, line -> String? in
+            let words = line.lyrics.split(separator: " ")
+            guard !words.isEmpty, " \(heading) ".contains(" \(words.joined(separator: " ")) ") else { return nil }
+            return "chart line \(number + 1) is \(words.count) of the heading's words"
+        }
+        XCTAssertEqual(pieces, [], "words cut from the heading are in the chart's sections")
+    }
+
+    /// A picture-only PDF's pages as the picture reader reads them, before the chart is built from them.
+    private func readPages(of url: URL) throws -> [(lines: [PictureSheet.Line], size: CGSize)] {
+        let document = try XCTUnwrap(PDFDocument(url: url))
+        return try (0..<document.pageCount).map { index in
+            let image = try XCTUnwrap(document.page(at: index).flatMap(PictureSheet.render))
+            return (PictureSheet.readLines(image), CGSize(width: image.width, height: image.height))
+        }
     }
 
     /// PLS-35, the captain's answer "Pages scanned together are one song (hosanna's two pages → one song)": the typed sheet's two pages,
