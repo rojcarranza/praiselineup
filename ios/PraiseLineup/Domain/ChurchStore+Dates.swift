@@ -90,7 +90,7 @@ extension ChurchStore {
         let clamped = lineup.entries.contains { ($0.set ?? 0) >= count }
         for j in lineup.entries.indices where (lineup.entries[j].set ?? 0) >= count { lineup.entries[j].set = count - 1 > 0 ? count - 1 : nil }
         enqueue(.sunday(id))
-        if clamped { saveLineup(lineup, for: id, publish: services.first { $0.id == id }?.lineup == .published) }
+        if clamped { saveLineup(lineup, for: id, keepingPhase: services.first { $0.id == id }?.lineup == .published) }
     }
 
     /// The most roles a group can have; the server takes the same.

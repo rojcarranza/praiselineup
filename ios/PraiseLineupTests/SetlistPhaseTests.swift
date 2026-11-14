@@ -94,6 +94,18 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(store.thisSunday.lineup, .published)
     }
 
+    /// A drummer's tempo for the team is a tweak to one song, not an edit of the setlist: This Sunday stays visible to the team.
+    func testATempoSavedForTheTeamLeavesAPublishedSetlistPublishedInAServerGroup() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        XCTAssertEqual(store.thisSunday.lineup, .published)
+        store.setLineupBpm(90, for: song)
+        XCTAssertEqual(store.thisSunday.lineup, .published)
+        SyncStub.routes["POST churches/\(church)/sundays/\(sunday)/publish"] = { _ in (403, #"{"error":true,"reason":"Only leaders can publish"}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(store.thisSunday.lineup, .published, "a refused re-publish does not hide the setlist")
+    }
+
     func testARefusedPublishReturnsToDraft() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
