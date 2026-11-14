@@ -26,7 +26,7 @@ struct PLNavBar<Leading: View, Trailing: View>: View {
                             .frame(minHeight: PLLayout.navBarHeight)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(backLabel.map { "Back to \($0)" } ?? "Back")
+                        .accessibilityLabel(backLabel.map { String(localized: "Back to \($0)") } ?? String(localized: "Back"))
                     }
                     leading()
                 }

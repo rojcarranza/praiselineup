@@ -212,7 +212,7 @@ final class ChurchStore {
     /// Who is using this device (design: view as Leader or Member).
     var me: Member {
         if state.justMe == true, state.account?.church == nil {
-            return Member(name: state.account?.user.displayName ?? state.memberName ?? "You", role: "Member")
+            return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
         }
         if let account = state.account { return Member(name: account.user.displayName, role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member") }
         return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]

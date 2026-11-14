@@ -398,7 +398,7 @@ final class SyncEngine {
             let _: SundayDTO = try await api.value(.patch, "\(churchPath)/sundays/\(id)", body: body)
             return id
         }
-        guard let teamID = store.state.account?.teamID else { throw APIError(status: 400, message: "This church has no team yet.") }
+        guard let teamID = store.state.account?.teamID else { throw APIError(status: 400, message: String(localized: "This church has no team yet.")) }
         body.teamID = teamID
         body.clientID = store.sundayClientID(for: id)
         let dto: SundayDTO = try await api.value(.post, "\(churchPath)/sundays", body: body)

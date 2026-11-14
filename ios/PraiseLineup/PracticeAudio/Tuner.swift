@@ -11,6 +11,10 @@ struct StringReading: Equatable {
     static let frequencies = PitchReading.guitarStrings.map { 440 * pow(2, Double($0 - 69) / 12) }
     /// Spoken names for the string buttons.
     static let pegNames = ["low E", "A", "D", "G", "B", "high E"]
+    /// The same names in the person's language, for what is shown or spoken.
+    static func pegName(_ index: Int) -> String {
+        switch index { case 0: String(localized: "low E"); case 5: String(localized: "high E"); default: pegNames[index] }
+    }
 
     var string: Int
     var cents: Double
@@ -33,8 +37,11 @@ struct StringReading: Equatable {
     var octave: Int { Self.octaves[string] }
     var isFlat: Bool { cents < 0 }
     /// "Tighten" for a flat string, "Loosen" for a sharp one.
-    var instruction: String { isFlat ? "Tighten" : "Loosen" }
-    var centsText: String { "\(Int(abs(cents).rounded())) cents \(isFlat ? "flat" : "sharp")" }
+    var instruction: String { isFlat ? String(localized: "Tighten") : String(localized: "Loosen") }
+    var centsText: String {
+        let count = Int(abs(cents).rounded())
+        return isFlat ? String(localized: "\(count) cents flat") : String(localized: "\(count) cents sharp")
+    }
 }
 
 /// In tune is not an instant: the reading has to stay inside the window for `hold` seconds, and once there it ends
@@ -201,7 +208,8 @@ final class Tuner {
         if isInTune && !wasInTune { tuned.insert(target.string); inTuneCount += 1 }
         if now.timeIntervalSince(lastSpoken) >= 1 {
             lastSpoken = now
-            spoken = isInTune ? "\(StringReading.pegNames[target.string]) string, in tune" : "\(StringReading.pegNames[target.string]) string, \(target.instruction.lowercased()), \(target.centsText)"
+            let peg = StringReading.pegName(target.string)
+            spoken = isInTune ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
         }
     }
 

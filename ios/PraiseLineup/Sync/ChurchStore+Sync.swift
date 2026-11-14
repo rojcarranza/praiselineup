@@ -140,7 +140,7 @@ extension ChurchStore {
 
     /// Who this person tells when they can't make a service: its leader by first name, or "the leader" when none is set or they lead it themselves.
     func leaderToTell(about service: Service) -> String {
-        myRoles(in: service).contains(ServiceRole.leader.rawValue) ? "the leader" : leaderFirstName(of: service) ?? "the leader"
+        myRoles(in: service).contains(ServiceRole.leader.rawValue) ? String(localized: "the leader") : leaderFirstName(of: service) ?? String(localized: "the leader")
     }
 
     /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.

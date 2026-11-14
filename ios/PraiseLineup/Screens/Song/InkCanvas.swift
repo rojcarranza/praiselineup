@@ -32,9 +32,9 @@ private struct InkOverlay: View {
             if !shared.isEmpty {
                 // Teammates' drawings sit under this person's own, and nothing drawn here can change them.
                 let theirs = shared.flatMap(\.groups)
-                let names = shared.map(\.authorFirstName).joined(separator: " and ")
+                let names = ListFormatter.localizedString(byJoining: shared.map(\.authorFirstName))
                 InkCanvas(groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
-                          identifier: "song-ink-shared", label: "\(names)'s drawing") { _ in theirs }
+                          identifier: "song-ink-shared", label: String(localized: "\(names)'s drawing")) { _ in theirs }
             }
             InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws) { drawn in
                 let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
@@ -51,7 +51,7 @@ final class InkCanvasUIView: PKCanvasView {
     var editable = true
     /// How VoiceOver and tests name this canvas: `song-ink`, "Your drawing" for this person's own; `song-ink-shared` and the author for a teammate's.
     var identifier = "song-ink"
-    var label = "Your drawing"
+    var label = String(localized: "Your drawing")
 
     /// VoiceOver and tests can tell there is a drawing on the chart.
     func describeInk() {
@@ -59,7 +59,7 @@ final class InkCanvasUIView: PKCanvasView {
         isAccessibilityElement = count > 0
         accessibilityIdentifier = count > 0 ? identifier : nil
         accessibilityLabel = count > 0 ? label : nil
-        accessibilityValue = count == 0 ? nil : count == 1 ? "1 stroke" : "\(count) strokes"
+        accessibilityValue = count == 0 ? nil : String(localized: "\(count) strokes")
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -77,7 +77,7 @@ struct InkCanvas: UIViewRepresentable {
     var editable: Bool
     var fingerDraws: Bool
     var identifier = "song-ink"
-    var label = "Your drawing"
+    var label = String(localized: "Your drawing")
     /// Called with the groups the canvas drew; returns the groups the store now keeps.
     var onChange: ([InkGroup]) -> [InkGroup]
 

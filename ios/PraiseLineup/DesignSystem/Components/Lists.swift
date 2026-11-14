@@ -245,7 +245,7 @@ struct PLSongRow: View {
                             .foregroundStyle(notTeamKey ? PLColor.warningSoftText : PLColor.accentSoftText)
                             .padding(.horizontal, PLSpace.s4).frame(minWidth: 34, minHeight: 28)
                             .background(notTeamKey ? PLColor.warningSoft : PLColor.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .accessibilityLabel(keyLabel ?? (notTeamKey ? "Key \(keyName), not the team key" : "Key \(keyName)"))
+                            .accessibilityLabel(keyLabel ?? (notTeamKey ? String(localized: "Key \(keyName), not the team key") : String(localized: "Key \(keyName)")))
                     }
                     if let ready {
                         ZStack {

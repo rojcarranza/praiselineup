@@ -104,7 +104,7 @@ struct CapoSound: Hashable {
 
 /// "Capo 2: play G shapes, sounds in A" (PRD 6.1 C).
 func capoDescription(key: String, capo: Int) -> String {
-    capo > 0 ? "Capo \(capo): play \(KeyNames.shifted(key, by: -capo)) shapes, sounds in \(key)" : "No capo. Chords show as they sound."
+    capo > 0 ? String(localized: "Capo \(capo): play \(KeyNames.shifted(key, by: -capo)) shapes, sounds in \(key)") : String(localized: "No capo. Chords show as they sound.")
 }
 
 /// Nashville numbers: a chord as the number of its root in the key (1 to 7, with ♭ or ♯ for notes outside the major scale), then its quality

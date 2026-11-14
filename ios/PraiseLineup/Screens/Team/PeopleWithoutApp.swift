@@ -26,7 +26,7 @@ struct PeopleWithoutAppSection: View {
                                     }
                                     .accessibilityLabel("Invite \(person.displayName)")
                                 }
-                                PLIconButton(icon: "pencil", size: 36, label: "Edit \(person.displayName)") { editing = person }
+                                PLIconButton(icon: "pencil", size: 36, label: String(localized: "Edit \(person.displayName)")) { editing = person }
                             }
                         }
                     }
@@ -110,7 +110,7 @@ private struct EditPersonSheet: View {
                             }
                         }
                         if let picked {
-                            PLButton(title: "Link to \(picked.displayName)", variant: .tinted, size: .sm) {
+                            PLButton(title: String(localized: "Link to \(picked.displayName)"), variant: .tinted, size: .sm) {
                                 Task { if await account.link(person, to: picked) { done() } }
                             }
                             .disabled(account.busy).accessibilityIdentifier("link-person")

@@ -174,8 +174,8 @@ struct SpotifySettingsGroup: View {
         if spotify.isAvailable {
             PLListGroup(header: "Spotify", footer: "Plays the recording of the song you practise from your own Spotify Premium, with the chart on screen. Your sign-in stays on this device; nothing about it is sent to PraiseLineup.") {
                 if let tokens = spotify.tokens {
-                    PLListRow(icon: "music-2", tile: .sky, title: "Connected as \(tokens.displayName)",
-                              subtitle: "Sign in again by \(tokens.signInAgainBy.formatted(.dateTime.month(.wide).year()))")
+                    PLListRow(icon: "music-2", tile: .sky, title: String(localized: "Connected as \(tokens.displayName)"),
+                              subtitle: String(localized: "Sign in again by \(tokens.signInAgainBy.formatted(.dateTime.month(.wide).year()))"))
                         .accessibilityIdentifier("spotify-connected")
                     PLListRow(title: "Disconnect Spotify", destructive: true, action: { playback.stop(); spotify.disconnect() })
                         .accessibilityIdentifier("spotify-disconnect")

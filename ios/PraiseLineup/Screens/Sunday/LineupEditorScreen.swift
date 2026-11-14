@@ -31,11 +31,11 @@ struct LineupEditorScreen: View {
         switch lookup {
         case .here: editor
         case .arriving:
-            lockedPage("Loading this date…", id: "date-loading")
+            lockedPage(String(localized: "Loading this date…"), id: "date-loading")
         case .gone:
-            lockedPage("This date was removed, so its setlist can't be changed.", id: "date-removed")
+            lockedPage(String(localized: "This date was removed, so its setlist can't be changed."), id: "date-removed")
         case .ended:
-            lockedPage("This date has passed, so its setlist can't be changed.", id: "date-ended")
+            lockedPage(String(localized: "This date has passed, so its setlist can't be changed."), id: "date-ended")
         }
     }
 
@@ -129,7 +129,7 @@ struct LineupEditorScreen: View {
         if service.sets.isEmpty {
             let entries = lineup.entries
             let shown = entries.filter { store.song($0.songID) != nil }
-            PLListGroup(header: "Songs · \(entries.count)", inset: false) {
+            PLListGroup(header: String(localized: "Songs · \(entries.count)"), inset: false) {
                 ForEach(shown, id: \.songID) { entry in
                     row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
                 }
@@ -144,7 +144,7 @@ struct LineupEditorScreen: View {
                 ForEach(0..<service.setCount, id: \.self) { set in
                     let entries = lineup.entries(inSet: set, of: service.setCount)
                     VStack(alignment: .leading, spacing: 6) {
-                        PLSetHeader(set: set + 1, name: service.sets.indices.contains(set) ? service.sets[set].name : nil, count: entries.count,
+                        PLSetHeader(set: set + 1, name: service.setName(set), count: entries.count,
                                     planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: entries.compactMap { store.song($0.songID) }))
                         PLListGroup(inset: false) {
                             let shown = entries.filter { store.song($0.songID) != nil }
@@ -156,7 +156,7 @@ struct LineupEditorScreen: View {
                                 Text("No songs in this set yet.").plText(.subhead, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                        PLButton(title: "Add to \(service.setName(set))", variant: .tinted, size: .sm, icon: "plus") { addToSet = set; showAdd = true }
+                        PLButton(title: String(localized: "Add to \(service.setName(set))"), variant: .tinted, size: .sm, icon: "plus") { addToSet = set; showAdd = true }
                             .accessibilityIdentifier("add-to-set-\(set + 1)")
                     }
                 }
@@ -173,14 +173,14 @@ struct LineupEditorScreen: View {
             PLListGroup(inset: false) {
                 ForEach(service.sets.indices, id: \.self) { i in
                     VStack(alignment: .leading, spacing: PLSpace.s3) {
-                        PLTextField(placeholder: "Set \(i + 1)", text: Binding(get: { service.sets[i].name }, set: { name in editSets { $0[i].name = name } }))
+                        PLTextField(placeholder: String(localized: "Set \(i + 1)"), text: Binding(get: { service.sets[i].name }, set: { name in editSets { $0[i].name = name } }))
                         PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                             Text("Length").plText(.subhead, color: PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
                             HStack(spacing: PLSpace.s3) {
-                                PLIconButton(icon: "minus", size: 32, label: "Shorten \(service.setName(i)) by 5 minutes") { editSets { $0[i].minutes = max(5, $0[i].minutes - 5) } }
+                                PLIconButton(icon: "minus", size: 32, label: String(localized: "Shorten \(service.setName(i)) by 5 minutes")) { editSets { $0[i].minutes = max(5, $0[i].minutes - 5) } }
                                 Text("\(service.sets[i].minutes) min").font(PLFont.sans(600, 16, relativeTo: .body)).monospacedDigit().frame(minWidth: 64)
-                                PLIconButton(icon: "plus", size: 32, label: "Lengthen \(service.setName(i)) by 5 minutes") { editSets { $0[i].minutes = min(600, $0[i].minutes + 5) } }
-                                PLIconButton(icon: "trash", size: 32, label: "Remove \(service.setName(i))") { editSets { $0.remove(at: i) } }
+                                PLIconButton(icon: "plus", size: 32, label: String(localized: "Lengthen \(service.setName(i)) by 5 minutes")) { editSets { $0[i].minutes = min(600, $0[i].minutes + 5) } }
+                                PLIconButton(icon: "trash", size: 32, label: String(localized: "Remove \(service.setName(i))")) { editSets { $0.remove(at: i) } }
                             }
                         }
                     }
@@ -219,9 +219,9 @@ struct LineupEditorScreen: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(song.title).plText(.headline).lineLimit(large ? nil : 2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         PLFlowLayout(alignment: .center, spacing: 6) {
-                            PLBadge(text: keyChanged ? "Key \(played.key) · was \(song.key)" : "Key \(played.key)", tone: keyChanged ? .accent : .neutral, compact: true)
+                            PLBadge(text: keyChanged ? String(localized: "Key \(played.key) · was \(song.key)") : String(localized: "Key \(played.key)"), tone: keyChanged ? .accent : .neutral, compact: true)
                             PLBadge(text: played.time, compact: true)
-                            PLBadge(text: "\(played.bpm) BPM", tone: bpmChanged ? .accent : .neutral, compact: true)
+                            PLBadge(text: String(localized: "\(played.bpm) BPM"), tone: bpmChanged ? .accent : .neutral, compact: true)
                             if let arrangement = Self.arrangement(song) { PLBadge(text: arrangement, compact: true) }
                             if let offer { PLBadge(text: "\(offerName): \(offer.key)", icon: "mic-vocal", compact: true) }
                         }
@@ -250,7 +250,7 @@ struct LineupEditorScreen: View {
             HStack(spacing: PLSpace.s3) {
                 PLIcon(name: "grip", size: 16, color: PLColor.textTertiary).frame(width: 24, height: 36).accessibilityHidden(true)
                 if service.sets.count > 1 { moveToSet(entry, song) }
-                PLIconButton(icon: "x", size: 36, label: "Remove \(song.title)") { change { l in l.entries.removeAll { $0.songID == entry.songID } } }
+                PLIconButton(icon: "x", size: 36, label: String(localized: "Remove \(song.title)")) { change { l in l.entries.removeAll { $0.songID == entry.songID } } }
             }
         }
         .padding(.horizontal, PLSpace.s5).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.rowHeight)
@@ -276,7 +276,7 @@ struct LineupEditorScreen: View {
         let after = target > here.index
         let before: String? = after ? (target + 1 < inSet.count ? inSet[target + 1] : nil) : inSet[target]
         change { $0.move(entry.songID, toSet: set, of: count, before: before) }
-        AccessibilityNotification.Announcement("\(target + 1) of \(here.count)").post()
+        AccessibilityNotification.Announcement(String(localized: "\(target + 1) of \(here.count)")).post()
     }
 
     /// A song moves to the end of another set from its row's menu.
@@ -313,12 +313,23 @@ struct LineupEditorScreen: View {
 
     // MARK: Publish
 
+    /// What a published setlist says, a whole sentence for each kind of group.
+    private var publishedText: String {
+        if store.words.isBand {
+            return store.isSynced ? String(localized: "Published to your band. Your band sees these songs on Next gig.")
+                : String(localized: "Published on this \(device). Your band is told once you create or join a band.")
+        }
+        return store.isSynced ? String(localized: "Published to your church. Your team sees these songs on This Sunday.")
+            : String(localized: "Published on this \(device). Your team is told once you create or join a church.")
+    }
+
     @ViewBuilder private var publishBlock: some View {
         if service.lineup == .publishing {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "megaphone", size: 20, color: PLColor.accent)
-                    Text("Publishing. Your \(store.words.group) sees these songs once your \(store.words.noun) has them.")
+                    Text(store.words.isBand ? String(localized: "Publishing. Your band sees these songs once your band has them.")
+                         : String(localized: "Publishing. Your team sees these songs once your church has them."))
                         .plText(.subhead, color: PLColor.accentSoftText)
                 }
             }
@@ -327,8 +338,7 @@ struct LineupEditorScreen: View {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "check", size: 20, color: PLColor.accent)
-                    Text(store.isSynced ? "Published to your \(store.words.noun). Your \(store.words.group) sees these songs on \(store.words.homeTitle)."
-                         : "Published on this \(device). Your \(store.words.group) is told once you create or join a \(store.words.noun).")
+                    Text(publishedText)
                         .plText(.subhead, color: PLColor.accentSoftText)
                 }
             }
@@ -445,7 +455,7 @@ private struct LineupSongSheet: View {
                         Text(link.url.absoluteString).plText(.caption, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
                     }
                     Spacer(minLength: 0)
-                    PLIconButton(icon: "x", size: 36, label: "Remove \(link.service.name) link") { links.removeAll { $0 == link } }
+                    PLIconButton(icon: "x", size: 36, label: String(localized: "Remove \(link.service.name) link")) { links.removeAll { $0 == link } }
                 }
             }
             PLTextField(label: "Add a link", placeholder: "Paste a Spotify, Apple Music or YouTube link", text: $newLink)
@@ -477,7 +487,7 @@ private struct LineupSongSheet: View {
                     Text("Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     let tempoRow = songsOwnCanMove ? AnyLayout(PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3)) : AnyLayout(HStackLayout())
                     tempoRow {
-                        PLStepper(value: $bpm, unit: "BPM", caption: bpm == song.bpm ? "the song's own tempo" : "the song's own is \(song.bpm)", range: 40...220)
+                        PLStepper(value: $bpm, unit: "BPM", caption: bpm == song.bpm ? String(localized: "the song's own tempo") : String(localized: "the song's own is \(song.bpm)"), range: 40...220)
                             .frame(maxWidth: songsOwnCanMove ? .infinity : nil, alignment: .leading)
                             .accessibilityIdentifier("lineup-tempo")
                         if !songsOwnCanMove { Spacer(minLength: 0) }

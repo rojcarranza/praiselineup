@@ -57,13 +57,19 @@ struct SongSelectReading {
 /// Reads SongSelect chord-sheet PDFs. The text layer places each chord as its own run above the lyric syllable it belongs to,
 /// so the reader groups runs into lines by their position, tells chords, labels and lyrics apart, and puts each chord over the
 /// syllable whose left edge it shares. Pages may hold two columns; the SongSelect footer ends the song.
+/// The import problem messages are stored as plain text; one that is matched later is built here so the match follows the language.
+enum ImportProblem {
+    /// How a missing "Key - …" line starts; a sheet whose chart was read anyway has the message dropped by this prefix.
+    static var noKeyLine: String { String(localized: "No key line") }
+}
+
 enum SongSelectPDF {
     static let fileExtensions: Set<String> = ["pdf"]
 
     static func read(url: URL) -> SongSelectReading {
         var reading = SongSelectReading(fileName: url.lastPathComponent)
         guard let document = PDFDocument(url: url) else {
-            reading.problems.append("Not a PDF the app can open")
+            reading.problems.append(String(localized: "Not a PDF the app can open"))
             return reading
         }
         reading.pageCount = document.pageCount
@@ -78,11 +84,11 @@ enum SongSelectPDF {
         reading.chordLinesOverLyrics = builder.chordLinesOverLyrics
         reading.chordsInsideWords = builder.chordsInsideWords
         reading.guessedLigatures = builder.guessedLigatures
-        if reading.title == nil { reading.problems.append("No title") }
-        if reading.writtenKey == nil { reading.problems.append("No key line (Key - …)") }
+        if reading.title == nil { reading.problems.append(String(localized: "No title")) }
+        if reading.writtenKey == nil { reading.problems.append(ImportProblem.noKeyLine + " (Key - …)") }
         // The CCLI number and the copyright line are not required: a sheet from anywhere else has neither, and SongSelect's own always have both.
-        if reading.sections.isEmpty { reading.problems.append("No chart text; the pages may be pictures") }
-        else if reading.chordCount == 0 { reading.problems.append("No chords found") }
+        if reading.sections.isEmpty { reading.problems.append(String(localized: "No chart text; the pages may be pictures")) }
+        else if reading.chordCount == 0 { reading.problems.append(String(localized: "No chords found")) }
         return reading
     }
 

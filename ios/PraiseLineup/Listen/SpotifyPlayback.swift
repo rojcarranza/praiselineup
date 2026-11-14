@@ -93,13 +93,13 @@ final class SpotifyPlayback {
             timeoutTask = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(20))
                 if let self, session.isCurrent(start), session.phase(for: songID) == .starting {
-                    fail(songID, "Spotify did not answer. Open the Spotify app, then try Play again.")
+                    fail(songID, String(localized: "Spotify did not answer. Open the Spotify app, then try Play again."))
                 }
             }
         } catch let failure as SpotifyFailure {
             if session.isCurrent(start) { fail(songID, failure.message) }
         } catch {
-            if session.isCurrent(start) { fail(songID, "Could not reach Spotify.") }
+            if session.isCurrent(start) { fail(songID, String(localized: "Could not reach Spotify.")) }
         }
     }
 

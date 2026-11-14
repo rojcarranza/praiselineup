@@ -70,22 +70,20 @@ struct ImportReview: Hashable {
 
     /// The line at the top of the review: what was read, what is left to save, what was in the library and what the editor saved.
     var summary: String {
-        func songs(_ n: Int) -> String { n == 1 ? "song" : "songs" }
-        func files(_ n: Int) -> String { n == 1 ? "file" : "files" }
-        var parts = ["\(fileCount) \(files(fileCount)) read."]
+        var parts = [String(localized: "\(fileCount) files read.")]
         if newSongs.isEmpty {
-            if self.songs.isEmpty { parts.append("No song to save.") }
-            else if alreadyCount == 0 { parts.append("Every song is saved.") }
-            else if savedByEditorCount == 0 { parts.append("Every song is already in your library.") }
-            else { parts.append("Every song is saved or already in your library.") }
+            if self.songs.isEmpty { parts.append(String(localized: "No song to save.")) }
+            else if alreadyCount == 0 { parts.append(String(localized: "Every song is saved.")) }
+            else if savedByEditorCount == 0 { parts.append(String(localized: "Every song is already in your library.")) }
+            else { parts.append(String(localized: "Every song is saved or already in your library.")) }
         } else {
-            var line = "\(newSongs.count) \(songs(newSongs.count)) to save"
-            if alreadyCount > 0 { line += ", \(alreadyCount) already in your library" }
-            if savedByEditorCount > 0 { line += ", \(savedByEditorCount) saved in the editor" }
-            parts.append(line + ".")
+            var pieces = [String(localized: "\(newSongs.count) songs to save")]
+            if alreadyCount > 0 { pieces.append(String(localized: "\(alreadyCount) already in your library")) }
+            if savedByEditorCount > 0 { pieces.append(String(localized: "\(savedByEditorCount) saved in the editor")) }
+            parts.append(pieces.joined(separator: ", ") + ".")
         }
         if !unreadable.isEmpty {
-            parts.append("\(unreadable.count) \(files(unreadable.count)) could not be read fully and \(unreadable.count == 1 ? "is" : "are") not saved.")
+            parts.append(String(localized: "\(unreadable.count) files could not be read fully and are not saved."))
         }
         return parts.joined(separator: " ")
     }
@@ -160,7 +158,7 @@ enum SongImport {
             if let text {
                 // Some viewers print a bare "Page 1" first line; it is not the song's title.
                 let sheet = text.replacingOccurrences(of: #"\A\s*Page \d+[ \t]*\n"#, with: "", options: .regularExpression)
-                return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: "No text to read; the pages may be pictures")
+                return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: String(localized: "No text to read; the pages may be pictures"))
             }
             return candidate(from: reading, url: url)
         case .picture:
@@ -168,14 +166,14 @@ enum SongImport {
         case .chordPro, .document:
             return chordProCandidate(url: url)
         case .unknown:
-            return ImportCandidate(url: url, kind: .unknown, problems: ["Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)"])
+            return ImportCandidate(url: url, kind: .unknown, problems: [String(localized: "Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)")])
         }
     }
 
     /// A picture of a chord sheet; the review names it when nothing could be recognised.
     private static func pictureCandidate(url: URL, reading: PictureSheet.Reading?) -> ImportCandidate {
         guard let reading, reading.chordCount > 0 else {
-            return ImportCandidate(url: url, kind: kind(of: url), problems: ["No chords recognised; the picture may be too small or blurred to read"])
+            return ImportCandidate(url: url, kind: kind(of: url), problems: [String(localized: "No chords recognised; the picture may be too small or blurred to read")])
         }
         return pictureCandidate(url: url, kind: kind(of: url), reading: reading)
     }
@@ -184,7 +182,7 @@ enum SongImport {
     static func candidate(photo data: Data, name: String) -> ImportCandidate {
         let url = URL(fileURLWithPath: "/photos").appendingPathComponent(name)
         guard let reading = PictureSheet.read(imageData: data), reading.chordCount > 0 else {
-            return ImportCandidate(url: url, kind: .picture, problems: ["No chords recognised; the photo may be too small or blurred to read"])
+            return ImportCandidate(url: url, kind: .picture, problems: [String(localized: "No chords recognised; the photo may be too small or blurred to read")])
         }
         return pictureCandidate(url: url, kind: .picture, reading: reading)
     }
@@ -193,7 +191,7 @@ enum SongImport {
     static func candidate(scan pages: [CGImage], name: String, progress: (Int) -> Void = { _ in }) -> ImportCandidate {
         let url = URL(fileURLWithPath: "/scans").appendingPathComponent(name)
         guard let reading = PictureSheet.read(pages: pages, progress: progress), reading.chordCount > 0 else {
-            return ImportCandidate(url: url, kind: .picture, problems: ["No chords recognised; scan the sheet again flat and in good light"])
+            return ImportCandidate(url: url, kind: .picture, problems: [String(localized: "No chords recognised; scan the sheet again flat and in good light")])
         }
         return pictureCandidate(url: url, kind: .picture, reading: reading)
     }
@@ -210,7 +208,7 @@ enum SongImport {
     static func candidate(from reading: SongSelectReading, url: URL) -> ImportCandidate {
         // A sheet that prints no key line has the key of its first chord, as a pasted one does.
         var problems = reading.problems
-        if reading.hasChart { problems.removeAll { $0.hasPrefix("No key line") } }
+        if reading.hasChart { problems.removeAll { $0.hasPrefix(ImportProblem.noKeyLine) } }
         var c = ImportCandidate(url: url, kind: .songSelectPDF, title: reading.title, writers: reading.writers,
                                 key: reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil),
                                 tempo: reading.tempo, time: reading.time, ccliNumber: reading.ccliNumber,
@@ -258,9 +256,9 @@ enum SongImport {
     static func chordProCandidate(url: URL) -> ImportCandidate {
         let kind = kind(of: url)
         guard let text = kind == .document ? documentText(url: url) : plainText(url: url) else {
-            return ImportCandidate(url: url, kind: kind, problems: ["Not a text file the app can read"])
+            return ImportCandidate(url: url, kind: kind, problems: [String(localized: "Not a text file the app can read")])
         }
-        return textCandidate(url: url, kind: kind, text: text, emptyProblem: "No text found in the file")
+        return textCandidate(url: url, kind: kind, text: text, emptyProblem: String(localized: "No text found in the file"))
     }
 
     private static func plainText(url: URL) -> String? {
@@ -341,8 +339,8 @@ enum SongImport {
         c.ccliNumber = chart.meta["ccli"].map { $0.filter(\.isNumber) }.flatMap { $0.isEmpty ? nil : $0 }
         c.sectionCount = chart.sections.count
         c.chordCount = chart.sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } }
-        if title == nil { c.problems.append("No {title} line") }
-        if c.chordCount == 0 { c.problems.append("No chords found") }
+        if title == nil { c.problems.append(String(localized: "No {title} line")) }
+        if c.chordCount == 0 { c.problems.append(String(localized: "No chords found")) }
         guard let title, c.problems.isEmpty, let key = c.key else { return c }
         var credits: [String] = []
         if let composer = chart.meta["composer"] { credits.append("Music: \(composer)") }

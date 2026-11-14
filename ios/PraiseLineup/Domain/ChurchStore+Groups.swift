@@ -48,8 +48,8 @@ struct GroupInfo: Identifiable, Hashable {
     /// "Band · 4 people · drums" or "Church · Sunday band · drums", as Groups lists it.
     var summary: String {
         // A group this phone has not read the members of yet has none listed: no count is better than "0 people".
-        let size = members == 0 ? nil : "\(members) \(members == 1 ? "person" : "people")"
-        return [church.kind == .band ? "Band" : "Church", size, myPart?.lowercased()].compactMap { $0 }.joined(separator: " · ")
+        let size = members == 0 ? nil : String(localized: "\(members) people")
+        return [church.kind == .band ? String(localized: "Band") : String(localized: "Church"), size, myPart?.lowercased()].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -60,14 +60,14 @@ struct LineupDate: Identifiable, Hashable {
     var id: String { "\(group.id)-\(date.id)" }
     /// What the date is: the kind the date carries, else the group's usual one (a band's gig, a church's service).
     var kind: DateKind { date.kind ?? (group.church.kind == .band ? .gig : .service) }
-    var title: String { kind == .service && group.church.kind == .church ? "Sunday service" : kind.title }
+    var title: String { kind == .service && group.church.kind == .church ? String(localized: "Sunday service") : kind.title }
     /// "2 of 5 songs ready"; nil when the setlist is empty or not known.
     var progress: (ready: Int, songs: Int)? {
         guard let songs = date.songs, songs > 0 else { return nil }
         return (min(date.ready ?? 0, songs), songs)
     }
-    var kindTag: String { group.church.kind == .band ? "Band" : "Church" }
-    var subtitle: String { [group.church.name, date.myPart.map { "you: \($0.lowercased())" }].compactMap { $0 }.joined(separator: " · ") }
+    var kindTag: String { group.church.kind == .band ? String(localized: "Band") : String(localized: "Church") }
+    var subtitle: String { [group.church.name, date.myPart.map { String(localized: "you: \($0.lowercased())") }].compactMap { $0 }.joined(separator: " · ") }
 }
 
 extension ChurchState {

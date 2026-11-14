@@ -131,7 +131,7 @@ struct SetlistEditorSheet: View {
                 PLListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false) {
                     ForEach(store.songs) { song in
                         let place = draft.songIDs.firstIndex(of: song.id)
-                        PLListRow(title: song.title, subtitle: place.map { "Song \($0 + 1)" } ?? song.artist, accessory: place == nil ? .none : .check) {
+                        PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check) {
                             if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
                         }
                         .accessibilityIdentifier("setlist-pick-\(song.id)")

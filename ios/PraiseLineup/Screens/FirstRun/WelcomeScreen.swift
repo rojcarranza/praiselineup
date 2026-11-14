@@ -407,11 +407,21 @@ private struct StartBandStep: View {
 private struct InviteStep: View {
     @Environment(AccountModel.self) private var account
 
+    /// Whole sentences, so each language puts the group's name and kind where its grammar wants them.
+    private func inviteReady(band: Bool, name: String?) -> String {
+        switch (band, name) {
+        case (true, let name?): String(localized: "\(name) is ready. Share this code or link with your band.")
+        case (false, let name?): String(localized: "\(name) is ready. Share this code or link with your team.")
+        case (true, nil): String(localized: "Your band is ready. Share this code or link with your band.")
+        case (false, nil): String(localized: "Your church is ready. Share this code or link with your team.")
+        }
+    }
+
     var body: some View {
         StepPage(back: nil) {
             let band = account.snapshot?.church?.kind == .band
             Text(band ? "Invite your band" : "Invite your team").plText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("\(account.snapshot?.church?.name ?? (band ? "Your band" : "Your church")) is ready. Share this code or link with your \(band ? "band" : "team").")
+            Text(verbatim: inviteReady(band: band, name: account.snapshot?.church?.name))
                 .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
             if let code = account.snapshot?.inviteCode {
                 InviteCard(code: code, link: account.inviteLink)

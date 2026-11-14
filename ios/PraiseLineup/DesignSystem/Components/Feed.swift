@@ -3,7 +3,7 @@ import SwiftUI
 /// A post is anything a teammate shares, drawn as the design's generic `note` kind (PostCard.jsx); an announcement is the leader's.
 enum PLPostKind {
     case announcement, post
-    var label: String { self == .announcement ? "Announcement" : "Post" }
+    var label: String { self == .announcement ? String(localized: "Announcement") : String(localized: "Post") }
     var icon: String { self == .announcement ? "megaphone" : "sticky-note" }
     var color: Color { self == .announcement ? PLColor.warningSoftText : PLColor.textSecondary }
 }
@@ -39,7 +39,7 @@ struct PLPostCard: View {
             }
             HStack(spacing: 6) {
                 PLIcon(name: pinned ? "pin" : kind.icon, size: 14, color: kind.color)
-                PLWholeWords(pinned ? "Pinned · \((kindLabel ?? kind.label))" : (kindLabel ?? kind.label)).plText(.overline, color: kind.color)
+                PLWholeWords(pinned ? String(localized: "Pinned · \(kindLabel ?? kind.label)") : (kindLabel ?? kind.label)).plText(.overline, color: kind.color)
             }
             .accessibilityElement(children: .combine)
             if let title { plLocalized(title).plText(.displayS).accessibilityAddTraits(.isHeader) }

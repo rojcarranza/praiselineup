@@ -86,7 +86,7 @@ struct AppleMusicListen: View {
                 let found = try await apple.search(title: song.title)
                 if !Task.isCancelled { results = found }
             } catch {
-                if !Task.isCancelled { problem = "Could not reach Apple Music. Check your connection and try again." }
+                if !Task.isCancelled { problem = String(localized: "Could not reach Apple Music. Check your connection and try again.") }
             }
         }
     }

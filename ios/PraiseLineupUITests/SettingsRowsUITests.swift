@@ -110,4 +110,21 @@ final class SettingsRowsUITests: UITestCase {
         app.buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "one Back did not return to Settings")
     }
+
+    /// Intent (PLS-325, the captain's ask "switch Dutch in the app"): Settings has a Language row that shows the language in use and,
+    /// tapped, brings iOS Settings to the front, where iOS keeps the per-app Language choice.
+    func testTheLanguageRowOpensIOSSettings() {
+        let app = launch("settings")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        let row = app.buttons["language-row"]
+        for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.exists, "Settings shows no Language row")
+        XCTAssertTrue(row.label.contains("English"), "the Language row does not name the language in use: \(row.label)")
+        shoot("settings-language-row")
+        row.tap()
+        let preferences = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(preferences.wait(for: .runningForeground, timeout: 15), "the Language row did not bring iOS Settings to the front")
+        preferences.terminate()
+        app.activate()
+    }
 }

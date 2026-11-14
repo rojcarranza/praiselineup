@@ -63,7 +63,7 @@ struct ChordMenuSheet: View {
     var onClose: () -> Void
 
     var body: some View {
-        PLSheetContent(title: word.isEmpty ? shown : "\(shown) over “\(word)”", onClose: onClose) {
+        PLSheetContent(title: word.isEmpty ? shown : String(localized: "\(shown) over “\(word)”"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text(hint).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
                 PLListGroup(inset: false, separatorInset: 58) {
@@ -91,17 +91,17 @@ struct ChordMenuSheet: View {
     }
 
     private var hint: String {
-        if target.mark == .added { return "Added on your chart. The rest of the team does not see it." }
+        if target.mark == .added { return String(localized: "Added on your chart. The rest of the team does not see it.") }
         switch scope {
         case .me:
             switch target.mark {
-            case .hide: return "Hidden on your chart. The rest of the team still sees \(teamShown)."
-            case .strike: return "Struck through on your chart. The rest of the team still sees \(teamShown)."
+            case .hide: return String(localized: "Hidden on your chart. The rest of the team still sees \(teamShown).")
+            case .strike: return String(localized: "Struck through on your chart. The rest of the team still sees \(teamShown).")
             case .added: return ""
-            case .play: return "You play \(shown) here. The rest of the team still sees \(teamShown)."
-            case nil: return "Only your chart changes. The rest of the team still sees \(shown)."
+            case .play: return String(localized: "You play \(shown) here. The rest of the team still sees \(teamShown).")
+            case nil: return String(localized: "Only your chart changes. The rest of the team still sees \(shown).")
             }
-        case .all: return "Changes everyone's chart when you save."
+        case .all: return String(localized: "Changes everyone's chart when you save.")
         }
     }
 }
@@ -146,7 +146,7 @@ struct ChordPickerSheet: View {
                     }
                 }
                 HStack(spacing: PLSpace.s3) {
-                    PLTextField(placeholder: "Any chord, like Dsus4", text: $typed, error: typed.isEmpty || typedIsChord ? nil : "Not a chord the chart can show")
+                    PLTextField(placeholder: "Any chord, like Dsus4", text: $typed, error: typed.isEmpty || typedIsChord ? nil : String(localized: "Not a chord the chart can show"))
                         .focused($typing)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .submitLabel(.done)
@@ -165,18 +165,18 @@ struct ChordPickerSheet: View {
     }
 
     private func addHint(for word: ChartWordTarget) -> String {
-        let over = "Over “\(word.word)”"
+        let over = word.word
         switch scope {
-        case .all: return word.chord == nil ? "\(over). Everyone sees it once you save." : "\(over), in place of its chord. Everyone sees it once you save."
-        case .me: return word.chord == nil || word.mark == .added ? "\(over). Only your chart changes." : "\(over), in place of the team's chord. Only your chart changes."
+        case .all: return word.chord == nil ? String(localized: "Over “\(over)”. Everyone sees it once you save.") : String(localized: "Over “\(over)”, in place of its chord. Everyone sees it once you save.")
+        case .me: return word.chord == nil || word.mark == .added ? String(localized: "Over “\(over)”. Only your chart changes.") : String(localized: "Over “\(over)”, in place of the team's chord. Only your chart changes.")
         }
     }
 
     private func hint(for shown: String) -> String {
         switch pick {
-        case .playAnother: "On your chart, in the team's \(shown). The rest of the team still sees \(shown)."
-        case .change: "In the team's chart, in place of \(shown). Saves for everyone."
-        case .changeAdded: "On your chart, in place of \(shown). The rest of the team does not see it."
+        case .playAnother: String(localized: "On your chart, in the team's \(shown). The rest of the team still sees \(shown).")
+        case .change: String(localized: "In the team's chart, in place of \(shown). Saves for everyone.")
+        case .changeAdded: String(localized: "On your chart, in place of \(shown). The rest of the team does not see it.")
         case .add: ""
         }
     }
@@ -231,7 +231,7 @@ struct VersionsSheet: View {
                     PLListGroup(inset: false) {
                         ForEach(Array(versions.enumerated()), id: \.element.id) { index, version in
                             let versionNumber = version.number ?? (versions.count - index)
-                            PLListRow(title: "Version \(versionNumber)", subtitle: version.date.formatted(date: .abbreviated, time: .shortened)) {
+                            PLListRow(title: String(localized: "Version \(versionNumber)"), subtitle: version.date.formatted(date: .abbreviated, time: .shortened)) {
                                 PLButton(title: "Restore", variant: .tinted, size: .sm) { onRestore(version) }
                                     .accessibilityLabel("Restore version \(versionNumber)")
                             }

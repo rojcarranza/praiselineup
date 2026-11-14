@@ -13,7 +13,30 @@ struct AccountExitDialogs: ViewModifier {
     @State private var problem: String?
 
     private var waiting: Int { store.waitingChangeCount }
-    private var songs: String { store.ownSongCount == 1 ? "1 song of your own" : "\(store.ownSongCount) songs of your own" }
+    private var songs: String { String(localized: "\(store.ownSongCount) songs of your own") }
+    private var signOutMessage: String {
+        var parts: [String] = []
+        if waiting == 1 { parts.append(String(localized: "1 change is not sent yet and is lost if you sign out now.")) }
+        else if waiting > 1 { parts.append(String(localized: "\(waiting) changes are not sent yet and are lost if you sign out now.")) }
+        parts.append(String(localized: "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server."))
+        if Payments.enabled { parts.append(String(localized: "Plus stays on this iPhone.")) }
+        return parts.joined(separator: " ")
+    }
+    private var deleteMessage: String {
+        var parts = [account.snapshot?.signedInWith == .google
+            ? String(localized: "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.")
+            : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.")]
+        parts.append(store.words.isBand
+            ? String(localized: "Band songs and setlists stay with the band. Erasing this iPhone also removes \(songs).")
+            : String(localized: "Church songs and setlists stay with the church. Erasing this iPhone also removes \(songs)."))
+        if Payments.enabled { parts.append(String(localized: "Plus stays with your Apple Account and can be restored.")) }
+        return parts.joined(separator: " ")
+    }
+    private var startOverMessage: String {
+        var parts = [String(localized: "This erases \(songs), your setlist and your settings from this iPhone and shows Welcome.")]
+        if Payments.enabled { parts.append(String(localized: "Plus comes back by itself if the App Store holds it.")) }
+        return parts.joined(separator: " ")
+    }
 
     func body(content: Content) -> some View {
         content
@@ -26,22 +49,19 @@ struct AccountExitDialogs: ViewModifier {
                 Button("Sign out and erase this iPhone", role: .destructive) { Task { await account.signOut(.erase) } }
                     .accessibilityIdentifier("sign-out-erase")
             } message: {
-                Text((waiting > 0 ? (waiting == 1 ? "1 change is not sent yet and is lost" : "\(waiting) changes are not sent yet and are lost") + " if you sign out now. " : "") + "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server.\(Payments.enabled ? " Plus stays on this iPhone." : "")")
+                Text(verbatim: signOutMessage)
             }
             .confirmationDialog("Delete your account?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete and erase this iPhone", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
                 Button("Delete but keep my songs here") { delete(.keepSongs) }.accessibilityIdentifier("delete-keep")
             } message: {
                 // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
-                let removed = account.snapshot?.signedInWith == .google
-                    ? "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there."
-                    : "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app."
-                Text("\(removed) \(store.words.nounTitle) songs and setlists stay with the \(store.words.noun). Erasing this iPhone also removes \(songs).\(Payments.enabled ? " Plus stays with your Apple Account and can be restored." : "")")
+                Text(verbatim: deleteMessage)
             }
             .confirmationDialog("Start over?", isPresented: $startingOver, titleVisibility: .visible) {
                 Button("Erase this iPhone and start over", role: .destructive) { store.wipe() }.accessibilityIdentifier("start-over-confirm")
             } message: {
-                Text("This erases \(songs), your setlist and your settings from this iPhone and shows Welcome.\(Payments.enabled ? " Plus comes back by itself if the App Store holds it." : "")")
+                Text(verbatim: startOverMessage)
             }
             .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK") {}

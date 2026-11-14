@@ -63,7 +63,7 @@ struct CombineScreen: View {
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
         let well = songs.first { $0.id == "well" } ?? songs[1]
         firstID = grace.id; secondID = well.id; key = grace.key
-        name = "\(grace.title) with \(well.title.split(separator: " ").prefix(3).joined(separator: " ")) chorus"
+        name = String(localized: "\(grace.title) with \(well.title.split(separator: " ").prefix(3).joined(separator: " ")) chorus")
         let wellChorus = well.chart.sections.firstIndex { $0.label?.lowercased().hasPrefix("chorus") == true } ?? 0
         picks = [.init(songID: grace.id, sectionIndex: 0), .init(songID: well.id, sectionIndex: wellChorus),
                  .init(songID: grace.id, sectionIndex: min(1, grace.chart.sections.count - 1)), .init(songID: well.id, sectionIndex: wellChorus)]
@@ -79,7 +79,7 @@ struct CombineScreen: View {
     private func label(_ pick: ChurchStore.CombinePick) -> (section: String, song: String) {
         guard let song = store.song(pick.songID), song.chart.sections.indices.contains(pick.sectionIndex) else { return ("", "") }
         let s = song.chart.sections[pick.sectionIndex]
-        return (s.label ?? s.repeatOf.map { "\($0) again" } ?? "Section \(pick.sectionIndex + 1)", song.title)
+        return (s.label ?? s.repeatOf.map { String(localized: "\($0) again") } ?? String(localized: "Section \(pick.sectionIndex + 1)"), song.title)
     }
 
     // MARK: Pieces
@@ -100,7 +100,7 @@ struct CombineScreen: View {
                         Text(song.title).plText(.headline)
                         PLFlowLayout(alignment: .center, spacing: 6) {
                             ForEach(Array(song.chart.sections.enumerated()), id: \.offset) { i, s in
-                                let title = s.label ?? s.repeatOf.map { "\($0) again" } ?? "Section \(i + 1)"
+                                let title = s.label ?? s.repeatOf.map { String(localized: "\($0) again") } ?? String(localized: "Section \(i + 1)")
                                 Button { picks.append(.init(songID: song.id, sectionIndex: i)) } label: {
                                     Text(title).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textPrimary)
                                         .padding(.horizontal, 12).frame(minHeight: 32).background(PLColor.surfaceSunken, in: Capsule())
@@ -116,13 +116,13 @@ struct CombineScreen: View {
 
     private func songPicker(_ title: String, id: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).plText(.footnote, color: PLColor.textSecondary)
+            plLocalized(title).plText(.footnote, color: PLColor.textSecondary)
             Menu {
                 ForEach(store.songs) { s in Button(s.title) { id.wrappedValue = s.id } }
             } label: {
                 HStack(spacing: 6) {
                     // A long title wraps to a second line rather than being cut ("It Is Well with My…" beside another picker on iPhone).
-                    Text(store.song(id.wrappedValue)?.title ?? "Choose").plText(.subhead).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(verbatim: store.song(id.wrappedValue)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
@@ -210,7 +210,7 @@ struct CombineScreen: View {
             let song = ChurchStore.combined(name: name, first: first, second: second, picks: picks, key: key, id: "preview")
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
-                    Text(song.title.isEmpty ? "Preview" : song.title).plText(.displayS)
+                    Text(verbatim: song.title.isEmpty ? String(localized: "Preview") : song.title).plText(.displayS)
                     Text("Key of \(song.key) · \(song.time) · \(song.bpm) BPM").plText(.footnote, color: PLColor.textSecondary)
                     ForEach(Array(zip(picks, song.chart.sections).enumerated()), id: \.offset) { _, pair in
                         VStack(alignment: .leading, spacing: 4) {

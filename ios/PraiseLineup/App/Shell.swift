@@ -412,9 +412,9 @@ struct PlaceholderScreen: View {
     private var copy: (eyebrow: String?, message: String) {
         switch section {
         case .sunday: (nil, "")
-        case .library: (nil, "Your songs, search and filters arrive in a later build.")
-        case .tools: (nil, "The tuner, metronome and own-audio player arrive in a later build.")
-        case .team: (nil, "The team feed, schedule and members arrive in a later build.")
+        case .library: (nil, String(localized: "Your songs, search and filters arrive in a later build."))
+        case .tools: (nil, String(localized: "The tuner, metronome and own-audio player arrive in a later build."))
+        case .team: (nil, String(localized: "The team feed, schedule and members arrive in a later build."))
         case .settings: (nil, "")
         }
     }

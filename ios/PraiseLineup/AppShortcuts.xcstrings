@@ -1,0 +1,36 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Open stage mode in ${applicationName}": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open podiummodus in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Play ${applicationName}": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel ${applicationName}"
+          }
+        }
+      }
+    },
+    "Start stage in ${applicationName}": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start podiummodus in ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

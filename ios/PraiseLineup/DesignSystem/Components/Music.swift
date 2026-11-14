@@ -63,7 +63,7 @@ struct PLChordDiagram: View {
             .frame(width: width, height: height)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name) chord diagram. \(frets.map { $0 < 0 ? "muted" : $0 == 0 ? "open" : "fret \($0)" }.joined(separator: ", "))")
+        .accessibilityLabel("\(name) chord diagram. \(frets.map { $0 < 0 ? String(localized: "muted") : $0 == 0 ? String(localized: "open") : String(localized: "fret \($0)") }.joined(separator: ", "))")
     }
 }
 
@@ -181,7 +181,7 @@ struct PLKeyPicker: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(PLPressStyle(scale: PLLayout.pressScale, dims: false))
-                    .accessibilityLabel(orig ? "\(k), chart key" : k)
+                    .accessibilityLabel(orig ? String(localized: "\(k), chart key") : k)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -217,7 +217,7 @@ struct PLKeyPicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PLPressStyle(scale: PLLayout.pressScale))
-        .accessibilityLabel(label)
+        .accessibilityLabel(plLocalizedString(label))
     }
 }
 
@@ -307,14 +307,14 @@ struct PLMetronomeBar: View {
             PLIcon(name: icon, size: 15, color: PLColor.textPrimary).frame(width: 32, height: 32).background(PLColor.surfaceSunken, in: Circle())
                 .frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin).contentShape(Rectangle())
         }
-        .buttonStyle(PLPressStyle(scale: 0.94)).accessibilityLabel(label)
+        .buttonStyle(PLPressStyle(scale: 0.94)).accessibilityLabel(plLocalizedString(label))
     }
 
     private func pill(_ text: String, icon: String? = nil, on: Bool = false, warn: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { PLIcon(name: icon, size: 14, color: on ? PLColor.accentSoftText : PLColor.textPrimary) }
-                Text(text).font(PLFont.sans(600, 13, relativeTo: .footnote))
+                plLocalized(text).font(PLFont.sans(600, 13, relativeTo: .footnote))
             }
             .foregroundStyle(warn ? PLColor.warningSoftText : on ? PLColor.accentSoftText : PLColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 36)
@@ -382,17 +382,17 @@ struct PLTempoPanel: View {
             chipRow {
                 chip(time)
                 if let subdivision { chip(subdivision) }
-                if let countIn, countIn > 0 { chip("\(countIn)-bar count-in") }
-                if personal, let teamBpm { chip("Team tempo \(teamBpm)", warn: true) }
+                if let countIn, countIn > 0 { chip(String(localized: "\(countIn)-bar count-in")) }
+                if personal, let teamBpm { chip(String(localized: "Team tempo \(teamBpm)"), warn: true) }
             }
             if personal && !locked, let teamBpm {
                 teamRow {
-                    wide("Back to \(teamBpm)", tint: false) { bpm = teamBpm }
-                    if let onSaveTeam { wide("Save \(bpm) for team", tint: true, action: onSaveTeam) }
+                    wide(String(localized: "Back to \(teamBpm)"), tint: false) { bpm = teamBpm }
+                    if let onSaveTeam { wide(String(localized: "Save \(bpm) for team"), tint: true, action: onSaveTeam) }
                 }
             }
             transport
-            if let nextLabel { PLWholeWords("Next: \(nextLabel)").plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center) }
+            if let nextLabel { PLWholeWords(String(localized: "Next: \(nextLabel)")).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center) }
         }
         .padding(large ? 20 : 14)
         .background(PLColor.surfaceRaised, in: RoundedRectangle(cornerRadius: large ? 28 : 24, style: .continuous))
@@ -406,7 +406,7 @@ struct PLTempoPanel: View {
     private var teamRow: AnyLayout { typeSize.isAccessibilitySize ? AnyLayout(PLFitRow(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6)) }
 
     private var tempoWords: some View {
-        PLWholeWords("BPM · \(plTempoName(bpm))").font(PLFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase).foregroundStyle(PLColor.textSecondary)
+        PLWholeWords(String(localized: "BPM · \(plTempoName(bpm))")).font(PLFont.sans(600, 11, relativeTo: .caption)).tracking(1.1).textCase(.uppercase).foregroundStyle(PLColor.textSecondary)
     }
 
     @ViewBuilder private var transport: some View {
@@ -461,7 +461,7 @@ struct PLTempoPanel: View {
             PLIcon(name: icon, size: (size * 0.42).rounded(), color: PLColor.textPrimary).frame(width: size, height: size)
                 .background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin).contentShape(Rectangle())
         }
-        .buttonStyle(PLPressStyle(scale: 0.94)).accessibilityLabel(label)
+        .buttonStyle(PLPressStyle(scale: 0.94)).accessibilityLabel(plLocalizedString(label))
     }
 
     private func chip(_ text: String, warn: Bool = false) -> some View {

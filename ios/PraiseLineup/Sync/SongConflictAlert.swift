@@ -11,7 +11,7 @@ private struct SongConflictAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         let conflict = store.conflicts.first
-        content.alert("\(conflict?.mine.title ?? "This song") changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
+        content.alert("\(conflict?.mine.title ?? String(localized: "This song")) changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
             if let conflict {
                 Button("Keep theirs") { store.resolve(conflict, keepingMine: false) }
                 Button("Use mine") {

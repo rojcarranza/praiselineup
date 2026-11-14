@@ -26,7 +26,7 @@ enum RecordingPhase: Equatable {
     /// The message the person reads for this phase, if it is one that needs one.
     var message: String? {
         switch self {
-        case .linkLost: "Lost the connection to the recording. Press Play to start it again."
+        case .linkLost: String(localized: "Lost the connection to the recording. Press Play to start it again.")
         case .problem(.message(let text)): text
         case .problem(.notInstalled), .idle, .starting, .playing: nil
         }
@@ -82,7 +82,7 @@ final class RecordingSession {
             switch phase {
             case .playing: phase = .linkLost
             // The player was asked to start and never answered: the person is told, not left waiting.
-            case .starting: phase = .problem(.message("Could not reach the recording. Try Play again."))
+            case .starting: phase = .problem(.message(String(localized: "Could not reach the recording. Try Play again.")))
             case .idle, .linkLost, .problem: break
             }
         case .failed(let id, let service, let problem):

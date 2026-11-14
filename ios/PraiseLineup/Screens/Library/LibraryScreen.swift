@@ -169,11 +169,11 @@ struct LibraryScreen: View {
         Task.detached(priority: .userInitiated) {
             var candidates: [ImportCandidate] = []
             for (number, item) in items.enumerated() {
-                let name = "Photo \(number + 1)"
+                let name = String(localized: "Photo \(number + 1)")
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     candidates.append(SongImport.candidate(photo: data, name: name))
                 } else {
-                    candidates.append(ImportCandidate(url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture, problems: ["The photo could not be loaded"]))
+                    candidates.append(ImportCandidate(url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture, problems: [String(localized: "The photo could not be loaded")]))
                 }
                 await MainActor.run { reading = ImportProgress(done: number + 1, total: items.count, pictures: true) }
             }
@@ -190,7 +190,7 @@ struct LibraryScreen: View {
         reading = ImportProgress(total: pages.count, pictures: true, scan: true)
         let existing = store.songs
         Task.detached(priority: .userInitiated) {
-            let candidate = SongImport.candidate(scan: pages, name: "Scanned sheet") { done in
+            let candidate = SongImport.candidate(scan: pages, name: String(localized: "Scanned sheet")) { done in
                 Task { @MainActor in reading = ImportProgress(done: done, total: pages.count, pictures: true, scan: true) }
             }
             let review = SongImport.review([candidate], existing: existing)
@@ -211,8 +211,9 @@ struct ImportProgress: Equatable {
     var scan = false
 
     var label: String {
-        guard total > 0 else { return "Reading files" }
-        return "Reading \(done) of \(total) \(scan ? (total == 1 ? "page" : "pages") : pictures ? "pictures and files" : "files")"
+        guard total > 0 else { return String(localized: "Reading files") }
+        if scan { return String(localized: "Reading page \(done) of \(total)") }
+        return pictures ? String(localized: "Reading \(done) of \(total) pictures and files") : String(localized: "Reading \(done) of \(total) files")
     }
 }
 

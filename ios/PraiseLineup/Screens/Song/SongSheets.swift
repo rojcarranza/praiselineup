@@ -94,8 +94,8 @@ struct DisplaySheet: View {
                     PLListRow(title: "Show notes") { PLSwitch(isOn: Binding(get: { prefs.showNotes }, set: { v in store.update(songID) { $0.showNotes = v } }), label: "Show notes") }
                     // The leader's drawing in this view goes to everyone on this Sunday's team, who see it under their own ink (PLS-110).
                     if let shareLineupSongID, let drawn = store.ink(songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow), !drawn.groups.isEmpty {
-                        let title = "Share drawing with the \(store.words.group)"
-                        PLListRow(title: title, subtitle: "Everyone playing \(store.words.thisDate) sees it") {
+                        let title = store.words.isBand ? String(localized: "Share drawing with the band") : String(localized: "Share drawing with the team")
+                        PLListRow(title: title, subtitle: store.words.isBand ? String(localized: "Everyone playing this gig sees it") : String(localized: "Everyone playing this Sunday sees it")) {
                             PLSwitch(isOn: Binding(get: { drawn.shared == true },
                                                    set: { v in store.setInkShared(v, for: songID, key: key, capo: prefs.capo, lyricsOnly: lyricsOnlyNow, lineupSongID: shareLineupSongID) }),
                                      label: title)
@@ -202,7 +202,7 @@ struct ChordSheet: View {
         let instrument = settings.diagramInstrument, sounding = sound.name(for: name), capo = sound.capo
         // At the accessibility text sizes the switch stacks its three choices, so it goes under the diagram, which opens in view as it did before.
         let switchBelow = typeSize.isAccessibilitySize
-        PLSheetContent(title: instrument == .piano ? sounding : name + (capo > 0 ? " shape" : ""), onClose: onClose) {
+        PLSheetContent(title: instrument == .piano ? sounding : (capo > 0 ? String(localized: "\(name) shape") : name), onClose: onClose) {
             VStack(spacing: 10) {
                 if !switchBelow { instrumentSwitch }
                 if let shapes = instrument.shapes?.shapes(forName: name) {

@@ -89,6 +89,6 @@ struct PLProgressRing: View {
         }
         .frame(width: size, height: size).padding(stroke / 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? "\(value) of \(total)")
+        .accessibilityLabel(label ?? String(localized: "\(value) of \(total)"))
     }
 }

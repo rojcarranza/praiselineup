@@ -5,7 +5,7 @@ import Foundation
 /// a filtered one inside it (a place name, "class") is never held back.
 enum WordFilter {
     /// What the person sees when a post is held back. It names no word, so the filter is no guide to what slips through.
-    static let message = "This post has a word that is not allowed in a group feed. Change it and try again."
+    static var message: String { String(localized: "This post has a word that is not allowed in a group feed. Change it and try again.") }
 
     /// English and Dutch profanity and slurs, in lower case without accents. A word is one run of letters.
     static let words: Set<String> = [

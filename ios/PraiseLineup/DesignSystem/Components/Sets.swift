@@ -18,7 +18,7 @@ struct PLSetHeader: View {
 
     var body: some View {
         PLBesideOrUnder(spacing: PLSpace.s3, underSpacing: 2) {
-            Text(name ?? (set.map { "Set \($0)" } ?? "Setlist")).font(PLFont.sans(700, 17, relativeTo: .headline)).foregroundStyle(PLColor.textPrimary)
+            Text(verbatim: name ?? (set.map { String(localized: "Set \($0)") } ?? String(localized: "Setlist"))).font(PLFont.sans(700, 17, relativeTo: .headline)).foregroundStyle(PLColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             plLocalized(detail).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
         }

@@ -186,11 +186,11 @@ enum ChordMarks {
         guard let first = dropped.first else { return nil }
         if dropped.count == 1 {
             let chord = name(first.mark.chord)
-            if let now = first.now, !sameChord(now, first.mark.chord) { return "Your mark on \(chord) was removed: the team changed it to \(name(now))." }
-            return "Your mark on \(chord) was removed: the team took that chord out."
+            if let now = first.now, !sameChord(now, first.mark.chord) { return String(localized: "Your mark on \(chord) was removed: the team changed it to \(name(now)).") }
+            return String(localized: "Your mark on \(chord) was removed: the team took that chord out.")
         }
         let names = dropped.map { name($0.mark.chord) }
-        let list = names.dropLast().joined(separator: ", ") + " and " + names.last!
-        return "Your marks on \(list) were removed: the team changed those chords."
+        let list = names.dropLast().joined(separator: ", ")
+        return String(localized: "Your marks on \(list) and \(names.last!) were removed: the team changed those chords.")
     }
 }

@@ -15,7 +15,7 @@ struct PLIcon: View {
         "info": "info.circle", "calendar-check": "calendar.badge.checkmark", "calendar-x": "calendar.badge.minus",
         "circle-alert": "exclamationmark.circle", "pin": "pin", "skip-back": "backward.end.fill",
         "skip-forward": "forward.end.fill", "square": "stop.fill", "arrow-down-to-line": "arrow.down.to.line",
-        "settings": "gearshape", "presentation": "play.rectangle", "moon-star": "moon.stars",
+        "settings": "gearshape", "languages": "globe", "presentation": "play.rectangle", "moon-star": "moon.stars",
         "library": "books.vertical", "user": "person.crop.circle",
         "layers": "square.3.layers.3d", "photo-on-rectangle": "photo.on.rectangle", "scan-line": "doc.viewfinder", "file-down": "arrow.down.doc", "pencil-line": "pencil.line", "chevrons-up-down": "chevron.up.chevron.down",
         "chevron-up": "chevron.up", "chevron-down": "chevron.down", "maximize-2": "arrow.up.left.and.arrow.down.right",
@@ -46,7 +46,7 @@ struct PLIcon: View {
             .imageScale(.medium)
             .frame(width: size, height: size)
         if let label {
-            image.foregroundStyle(color ?? .primary).accessibilityLabel(label)
+            image.foregroundStyle(color ?? .primary).accessibilityLabel(plLocalizedString(label))
         } else {
             image.foregroundStyle(color ?? .primary).accessibilityHidden(true)
         }
@@ -143,7 +143,7 @@ struct PLIconButton: View {
         }
         .buttonStyle(PLPressStyle(scale: 0.94))
         .opacity(enabled ? 1 : 0.35)
-        .accessibilityLabel(label)
+        .accessibilityLabel(plLocalizedString(label))
     }
 }
 
@@ -262,7 +262,7 @@ struct PLAvatar: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ready ? "\(name), ready" : name)
+        .accessibilityLabel(ready ? String(localized: "\(name), ready") : name)
     }
 }
 

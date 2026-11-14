@@ -97,7 +97,7 @@ struct SongEditorScreen: View {
     // MARK: Pieces
 
     private var eyebrow: some View {
-        Text(existing.map { "Editing · \($0.title)" } ?? (pasting ? "New song, pasted" : "New song")).plText(.overline, color: PLColor.accent)
+        Text(verbatim: existing.map { String(localized: "Editing · \($0.title)") } ?? (pasting ? String(localized: "New song, pasted") : String(localized: "New song"))).plText(.overline, color: PLColor.accent)
     }
 
     private var chartEditor: some View {
@@ -186,7 +186,7 @@ struct SongEditorScreen: View {
                                 ForEach(Array(line.chords.enumerated()), id: \.offset) { index, chord in
                                     Menu {
                                         ForEach(Self.beatChoices, id: \.self) { n in
-                                            Button(n == 1 ? "1 beat" : "\(n) beats") { draft.setBeats(section: line.section, line: line.line, chord: index, to: n) }
+                                            Button(String(localized: "\(n) beats")) { draft.setBeats(section: line.section, line: line.line, chord: index, to: n) }
                                         }
                                     } label: {
                                         HStack(spacing: 4) {
@@ -198,7 +198,7 @@ struct SongEditorScreen: View {
                                         .background(line.entered ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
                                         .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
                                     }
-                                    .accessibilityLabel("\(chord), \(line.beats[index]) beats")
+                                    .accessibilityLabel("\(chord), \(String(localized: "\(line.beats[index]) beats"))")
                                     .accessibilityIdentifier("beats-\(line.id)-\(index)")
                                 }
                             }
@@ -217,22 +217,24 @@ struct SongEditorScreen: View {
     private var unreadable: [String] { pasting ? ChordsAboveWords.convert(pastedText).unreadable : [] }
 
     private func sectionChip(_ kind: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let title = plLocalizedString(kind)
+        let addLabel = kind == "Verse" ? String(localized: "Add verse") : kind == "Chorus" ? String(localized: "Add chorus") : String(localized: "Add bridge")
+        return Button(action: action) {
             HStack(spacing: 4) {
                 PLIcon(name: "plus", size: 13, color: PLColor.textPrimary)
-                Text(kind).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textPrimary)
+                Text(verbatim: title).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textPrimary)
             }
             .padding(.horizontal, 12).frame(minHeight: 32).background(PLColor.surfaceSunken, in: Capsule())
             .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
         }
-        .buttonStyle(PLPressStyle()).accessibilityLabel("Add \(kind.lowercased())")
+        .buttonStyle(PLPressStyle()).accessibilityLabel(addLabel)
     }
 
     private var preview: some View {
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Live preview").plText(.footnote, color: PLColor.textSecondary)
-                Text(draft.title.isEmpty ? "Untitled" : draft.title).plText(.displayS)
+                Text(verbatim: draft.title.isEmpty ? String(localized: "Untitled") : draft.title).plText(.displayS)
                 Text("Key of \(draft.key) · \(draft.time) · \(draft.bpm) BPM").plText(.footnote, color: PLColor.textSecondary)
                 if draft.hasChart {
                     PLChordChart(sections: draft.chart.sections, size: 16, credits: previewCredits)
@@ -286,7 +288,7 @@ struct SongEditorScreen: View {
     /// An empty credit the song never had is not asked for: a chord sheet often has no writers or copyright line.
     private func required(_ value: String, _ isRequired: Bool = true) -> String? {
         guard value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        return isRequired ? "Required" : "The song came without one. Add it if you know it."
+        return isRequired ? String(localized: "Required") : String(localized: "The song came without one. Add it if you know it.")
     }
 
     /// The key of the recording the group plays along with, and a link to find it. Optional.
@@ -299,7 +301,7 @@ struct SongEditorScreen: View {
                     ForEach(KeyNames.all, id: \.self) { k in Button(k) { draft.originalKey = k } }
                 } label: {
                     HStack(spacing: 6) {
-                        Text(draft.originalKey.isEmpty ? "Not set" : draft.originalKey).plText(.subhead)
+                        Text(verbatim: draft.originalKey.isEmpty ? String(localized: "Not set") : draft.originalKey).plText(.subhead)
                         Spacer(minLength: 0)
                         PLIcon(name: "chevrons-up-down", size: 14, color: PLColor.textSecondary)
                     }
@@ -307,7 +309,7 @@ struct SongEditorScreen: View {
                     .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).strokeBorder(PLColor.borderSubtle))
                 }
-                .accessibilityLabel("Original key, \(draft.originalKey.isEmpty ? "not set" : draft.originalKey)")
+                .accessibilityLabel("Original key, \(draft.originalKey.isEmpty ? String(localized: "not set") : draft.originalKey)")
                 .accessibilityIdentifier("editor-original-key")
                 if let url = lookUpURL {
                     // The 44-point frame sits inside the link, so the link is as tall as the key menu beside it, not only its words.
@@ -342,7 +344,7 @@ struct SongEditorScreen: View {
                             }
                             .accessibilityLabel("Key for \(sung.name), \(sung.key)")
                             .accessibilityIdentifier("editor-singer-key-\(sung.name)")
-                            PLIconButton(icon: "x", size: 36, label: "Remove the key for \(sung.name)") { draft.removeSingerKey(sung.name) }
+                            PLIconButton(icon: "x", size: 36, label: String(localized: "Remove the key for \(sung.name)")) { draft.removeSingerKey(sung.name) }
                         }
                     }
                 }
@@ -408,7 +410,7 @@ struct SongEditorScreen: View {
                         HStack(spacing: PLSpace.s4) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(revision.date.formatted(date: .abbreviated, time: .shortened)).plText(.body)
-                                Text("\(revision.song.chart.sections.count) sections · key of \(revision.song.key) · \(revision.song.bpm) BPM")
+                                Text(verbatim: String(localized: "\(revision.song.chart.sections.count) sections") + " · " + String(localized: "key of \(revision.song.key) · \(revision.song.bpm) BPM"))
                                     .plText(.footnote, color: PLColor.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

@@ -8,7 +8,7 @@ struct PLSwitch: View {
     let label: String
 
     var body: some View {
-        Toggle(label, isOn: $isOn).labelsHidden().toggleStyle(PLToggleStyle()).accessibilityLabel(label)
+        Toggle(label, isOn: $isOn).labelsHidden().toggleStyle(PLToggleStyle()).accessibilityLabel(plLocalizedString(label))
     }
 }
 
@@ -393,6 +393,6 @@ struct PLStepper: View {
         }
         .buttonStyle(PLPressStyle(scale: 0.94))
         .disabled(disabled).opacity(disabled ? 0.35 : 1)
-        .accessibilityLabel(label)
+        .accessibilityLabel(plLocalizedString(label))
     }
 }
