@@ -241,6 +241,16 @@ extension ChurchState {
         return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
     }
 
+    /// Where a date stands for a page that holds its id (PLS-400): the one reader of the renames. `here` is a date on the schedule; `ended`
+    /// is one that has passed and left the shown list; `arriving` is one a group has not pulled yet, so it may still come; `gone` is one that
+    /// is not on the schedule after the group's rows arrived, which is a date a leader removed.
+    func lookup(_ id: String, now: Date = .now) -> DateLookup {
+        let current = currentServiceID(id)
+        if let shown = serviceList(now: now).first(where: { $0.id == current }) { return .here(shown) }
+        if isSynced, let past = services?.first(where: { $0.id == current }) { return .ended(past) }
+        return isSynced && sync?.since == nil ? .arriving : .gone
+    }
+
     /// The id a date goes by now: a page opened just before the date's first save was answered still holds the local id the server replaced.
     func currentServiceID(_ id: String) -> String { sync?.renamedServices?[id] ?? id }
 

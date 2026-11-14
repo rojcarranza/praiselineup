@@ -246,11 +246,9 @@ final class ChurchStore {
 
     /// The leader's assign sheet: who plays what on one service.
     func assign(_ assignments: [String: String], to serviceID: String) {
-        var all = services
-        guard let i = all.firstIndex(where: { $0.id == serviceID }) else { return }
-        all[i].assignments = assignments
-        persist(all)
-        enqueue(.roles(serviceID))
+        let id = state.currentServiceID(serviceID)
+        guard changeDate(id, { $0.assignments = assignments }) else { return }
+        enqueue(.roles(id))
     }
 
     /// Saves the schedule; a Sunday made here that the server has not heard of is queued to be created first.
