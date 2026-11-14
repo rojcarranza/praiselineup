@@ -1,0 +1,176 @@
+# Set up PraiseLineup from zero
+
+A walkthrough for setting up the iPhone and iPad app, its accounts and its release on a Mac, one step at a time, without help from anyone else. It assumes nothing is installed yet. Each step names the page with the detail.
+
+Steps marked **(unverified)** have not been checked against the current tools or dashboards for this page. Check them on screen and correct this page when they differ.
+
+Plan on a day for the accounts, and longer for Apple's review of the first TestFlight build.
+
+## 0. What you need before you start
+
+- A Mac that runs the current macOS, with Xcode 27.1 or newer.
+- An iPhone and, if you use one, an iPad, both on iOS or iPadOS 27 or later.
+- A paid **Apple Developer Program** membership, with the Apple Account that holds it.
+- A **GitHub** account with access to `rojcarranza/praiselineup` and `rojcarranza/praiselineup-backend`.
+- Access to the **Infisical** project `4629619f-7f76-42b5-b5e7-b1d139449c3d`.
+- A **Google** account for the Google Cloud console, and a **Spotify** account (Premium for playing a recording in the app).
+- Optional: a **TelemetryDeck** account for the anonymous counts.
+- Optional: a **Neon** and **Google Cloud** account if you run the backend yourself. The backend's own documentation covers that.
+
+## 1. Join the Apple Developer Program
+
+1. Go to [developer.apple.com/account](https://developer.apple.com/account) and enrol, or sign in to the existing membership.
+2. Note the **Team ID**. For this project it is `GS774V78F4`. A new team has a different id, see section 2.
+3. Check the renewal date. TestFlight and App Store builds need an active membership.
+
+## 2. Register the app's identifiers
+
+If you are starting a new team, the bundle ids and the team id change in the project files too. Changing them is a code change, see [SERVICES.md](SERVICES.md), Apple Developer Program.
+
+1. In **Certificates, Identifiers & Profiles**, register the App ID `com.rojcarranza.praiselineup`.
+2. Register `com.rojcarranza.praiselineup.widget` and `com.rojcarranza.praiselineup.notifications` as App IDs of their own.
+3. Enable on the app's App ID: **Sign in with Apple**, **Push Notifications**, **App Groups**, **Associated Domains** and **MusicKit**.
+4. Create the App Group `group.com.rojcarranza.praiselineup` and add it to all three App IDs.
+5. Add the associated domains once the server hosts exist (step 8): `praiselineup-staging-640068272088.europe-west4.run.app` and `praiselineup-prod-640068272088.europe-west4.run.app`.
+
+**(unverified)** The exact names of the portal's sections and buttons change with Apple's site.
+
+## 3. Create the App Store Connect app record
+
+1. Go to [appstoreconnect.apple.com](https://appstoreconnect.apple.com). Under **Business**, accept any waiting agreement. The Account Holder must accept the latest one.
+2. Under **Apps**, add a new iOS app. Name it PraiseLineup, use bundle id `com.rojcarranza.praiselineup`, choose a SKU you will not reuse, and give it Full Access.
+3. Fill in the **Test Information** on the TestFlight tab: a beta description and a feedback email.
+4. Keep the App Privacy answers in step with [app-store/privacy-label.md](app-store/privacy-label.md).
+
+Plus (the in-app purchase) is **not** set up. Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
+
+## 4. Install Xcode and sign in
+
+1. Install Xcode 27.1 or newer from the Mac App Store or [developer.apple.com/xcode](https://developer.apple.com/xcode/).
+2. Open Xcode, then **Xcode > Settings > Apple Accounts**, and add the Apple Account that holds the membership.
+3. Open the project once to let Xcode download the Swift package (Spotify's SDK, version 5.0.1).
+
+## 5. Install the command-line tools
+
+1. Install Git, Python 3 and the `infisical` command-line tool. **(unverified)** the install commands; use the official pages for each tool.
+2. Install the GitHub command-line tool `gh` if you use it, and sign in with `gh auth login`.
+3. Install the no-mistakes gate and its review gate from the owner's dotfiles (**unverified** here). It is the path every change takes to `main`, see [SERVICES.md](SERVICES.md), no-mistakes gate.
+
+## 6. Get access to the secrets
+
+1. Sign in to Infisical with `infisical login`. Make sure you can read the project `4629619f-7f76-42b5-b5e7-b1d139449c3d`.
+2. Check that the `dev` environment holds the three keys `GOOGLE_IOS_CLIENT_ID`, `SPOTIFY_CLIENT_ID` and `TELEMETRYDECK_APP_ID`. [SECRETS.md](SECRETS.md) lists them. Their values are never printed or pasted anywhere.
+
+## 7. Create the provider settings the app needs
+
+### 7a. Google sign-in
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create or choose a project.
+2. Configure the **OAuth consent screen**. Keep it in **Testing**, and add the Google accounts of the owner and of each tester as test users.
+3. Create an OAuth client of type **iOS** for the bundle id `com.rojcarranza.praiselineup`.
+4. Put the client id into Infisical as `GOOGLE_IOS_CLIENT_ID`, `dev` environment.
+
+### 7b. Spotify
+
+1. In the [Spotify developer dashboard](https://developer.spotify.com/dashboard), create an app.
+2. Add the redirect URI `praiselineup-spotify://callback`.
+3. Put the client id into Infisical as `SPOTIFY_CLIENT_ID`, `dev` environment. Development mode allows five accounts.
+
+### 7c. TelemetryDeck (optional)
+
+1. Create a TelemetryDeck app and copy its app id. **(unverified)** the dashboard address.
+2. Put it into Infisical as `TELEMETRYDECK_APP_ID`, `dev` environment.
+
+## 8. Write the local settings and clone the code
+
+1. Clone the repository:
+
+   ```sh
+   mkdir -p ~/Dev/github.com/rojcarranza
+   git clone git@github.com:rojcarranza/praiselineup.git ~/Dev/github.com/rojcarranza/praiselineup
+   cd ~/Dev/github.com/rojcarranza/praiselineup
+   ```
+
+2. Write the two client ids from Infisical into the git-ignored files. The scripts read them straight from Infisical:
+
+   ```sh
+   sh ios/Tools/write_google_config.sh
+   sh ios/Tools/write_spotify_config.sh
+   ```
+
+3. Write the TelemetryDeck id by hand, if you use it, into `ios/Config/TelemetryDeck.local.xcconfig`, with one line: `PL_TELEMETRYDECK_APP_ID = <the id>`. The file is git-ignored.
+4. Install the gate's guard hooks once, so the gate's own copies of the hooks are the ones that run:
+
+   ```sh
+   sh scripts/install-gate-guard.sh
+   ```
+
+   Run it again after `no-mistakes init` or a change to `.githooks`.
+
+## 9. Open the app in Xcode and check signing
+
+1. Open `ios/PraiseLineup.xcodeproj`.
+2. Click the blue **PraiseLineup** project, then the **PraiseLineup** target, then **Signing & Capabilities**.
+3. Keep **Automatically manage signing** on, with team `GS774V78F4` (or your own team).
+4. Check that the capabilities listed in step 2 appear. Xcode adds the App Group and the associated domains from the entitlements files.
+
+## 10. Run the app on a simulator
+
+Simulators are for checks and tests. The per-task simulator script creates one for each task, see [CLAUDE.md](../CLAUDE.md), "Simulators per task".
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+udid=$(sh ios/Tools/task_simulator.sh up)
+xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+  -destination "platform=iOS Simulator,id=$udid" -only-testing:PraiseLineupTests test
+sh ios/Tools/task_simulator.sh down
+```
+
+Debug builds talk to the **test** server. The test sign-in only works in debug builds.
+
+## 11. Put the app on your phone
+
+Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 1. In short:
+
+1. Pair the phone, over Wi-Fi or with a cable, in Xcode's **Device Hub**.
+2. Turn on **Developer Mode** on the phone.
+3. Run `ios/Tools/install_on_iphone.sh` (or the iPad script, or the one for both). It builds `main` from GitHub and installs it.
+
+## 12. Check the server
+
+The server is a separate project. Set it up from its own documentation: [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend).
+
+Check the two hosts the app uses:
+
+- Test server: `https://praiselineup-staging-640068272088.europe-west4.run.app`
+- Live server: `https://praiselineup-prod-640068272088.europe-west4.run.app`
+
+Each should answer its health route. **(unverified)** the health route's path; the backend's documentation names it.
+
+## 13. Send a build to testers with TestFlight
+
+Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEASE.md](RELEASE.md):
+
+1. Set up an internal group with automatic distribution, and add yourself.
+2. Archive in Xcode with **Any iOS Device** selected, then **Distribute App > TestFlight & App Store**.
+3. Check the build shows no **Missing Compliance** notice.
+4. Add an external group when you want other testers. The first build of a version gets a full TestFlight App Review.
+
+## 14. Check your set-up
+
+Run these from the repository root. Each one should pass.
+
+```sh
+python3 ios/Tools/test_old_names.py
+python3 ios/Tools/secret_scan.py
+python3 ios/Tools/test_release.py
+```
+
+Then push a branch through the gate: `git push no-mistakes <branch>`, never straight to `origin`.
+
+## When a step fails
+
+- **Xcode will not sign:** check that the Apple Account is signed in under Xcode > Settings > Apple Accounts, and that the App IDs and App Group exist (steps 2 and 9).
+- **The build leaves out Google or Spotify:** the writer scripts could not read Infisical. Sign in with `infisical login` and run them again.
+- **The phone does not show up:** [iphone-and-testflight.md](iphone-and-testflight.md) lists the fixes in order.
+- **The gate refuses a push:** read which check failed. A secret in a file triggers the secret scan, see [SECRETS.md](SECRETS.md).

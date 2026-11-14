@@ -1,0 +1,193 @@
+# Services and accounts
+
+Every outside service the PraiseLineup app and its release depend on, with its dashboard, what it is used for, how to set it up from scratch, and where its settings or secrets live. Checked against the code and scripts on 14 November 2026.
+
+Values are never written here. Where a value is a secret, [SECRETS.md](SECRETS.md) says where it is kept. Bundle ids, team ids, project ids and public addresses are written out, because they are not secrets.
+
+Items marked **unverified** come from the project's own notes or from general knowledge, and nobody has checked them against the live dashboard for this page.
+
+The server is a separate repository. Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own secrets) are listed at the end, with a link to the backend's documentation.
+
+## Apple
+
+### Apple Developer Program
+
+- **Dashboard:** [developer.apple.com/account](https://developer.apple.com/account)
+- **Used for:** the paid membership that owns team `GS774V78F4`. It issues the App ID, the extension App IDs, the App Group, signing certificates and profiles, the device registrations, and it is required for TestFlight.
+- **Identifiers the project uses:**
+
+| Identifier | Value | Where |
+|---|---|---|
+| Team | `GS774V78F4` | `DEVELOPMENT_TEAM` in `ios/PraiseLineup.xcodeproj` |
+| App | `com.rojcarranza.praiselineup` | `PRODUCT_BUNDLE_IDENTIFIER` |
+| Widget | `com.rojcarranza.praiselineup.widget` | the widget target |
+| Notification service | `com.rojcarranza.praiselineup.notifications` | the notifications target |
+| App Group | `group.com.rojcarranza.praiselineup` | the three entitlements files |
+| Associated domains | the test host (Debug) and the live host (Release) | `ios/PraiseLineup.entitlements` and `ios/PraiseLineup.Release.entitlements` |
+
+- **Capabilities the App ID needs:**
+
+| Capability | Who needs it | Why |
+|---|---|---|
+| Sign in with Apple | App | `com.apple.developer.applesignin` |
+| Push Notifications | App | `aps-environment` (see APNs below) |
+| App Groups | App, widget, notification extension | Shared files for the widget and reminders |
+| Associated Domains | App | `applinks:` so invite links open the app |
+| MusicKit | App | Apple Music in Listen and setlist playlists. Ticked on the App ID in the portal; there is no entitlements key for it |
+| In-App Purchase | App | Plus, when it is switched on. Off in every shipped build |
+
+- **Set up from scratch:**
+  1. Enrol in the Apple Developer Program and pay the membership. Note the team id.
+  2. Under Identifiers, register the App ID for the app and the two extension App IDs. Give each the bundle ids above.
+  3. Enable the capabilities in the table on the App IDs. Create the App Group and add it to the App and both extension IDs.
+  4. Add the two associated domains to the App ID once the server's hosts exist (see the server section).
+  5. Under Devices, register each iPhone or iPad, or let the install script add them (see [iphone-and-testflight.md](iphone-and-testflight.md)).
+  6. In Xcode, sign in to the Apple Account that holds the membership (Xcode > Settings > Apple Accounts). Keep **Automatically manage signing** on.
+- **If the team or bundle id changes:** the team id, the bundle ids, the App Group name, both associated-domain hosts, the Keychain service names and the Focus and URL schemes all live in code. Changing them is a project change, not a portal change alone.
+
+### App Store Connect
+
+- **Dashboard:** [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
+- **Used for:** the app record named PraiseLineup, TestFlight builds and testers, the App Privacy answers, the listing, the review notes, and the Plus in-app purchase when payments are on.
+- **Set up from scratch:**
+  1. Accept any agreement waiting under **Business**. The Account Holder must accept the latest one first, and the paid-apps agreement is needed before any in-app purchase.
+  2. Under **Apps**, add a new iOS app: name PraiseLineup, bundle id `com.rojcarranza.praiselineup`, a SKU of your own that you will not reuse, and Full Access.
+  3. Fill in the Test Information (beta description and feedback email) on the TestFlight tab.
+  4. Answer App Privacy consistently with `ios/PraiseLineup/PrivacyInfo.xcprivacy` and [app-store/privacy-label.md](app-store/privacy-label.md).
+  5. For Plus, create one non-consumable product with the id `com.rojcarranza.praiselineup.plus`. **Not created, and on hold:** the captain's standing direction is that payment work stays off until the captain says otherwise. The app's switch is `ios/PraiseLineup/Purchase/Payments.swift`.
+- **Current state:** the app record and TestFlight are in the process described in [iphone-and-testflight.md](iphone-and-testflight.md). Whether a build has been uploaded is **unverified** here.
+
+### TestFlight
+
+- **Dashboard:** the TestFlight tab of the app in App Store Connect. Testers use the TestFlight app; the public overview is at [testflight.apple.com](https://testflight.apple.com).
+- **Used for:** test copies for the owner's church (internal, automatic distribution) and interview churches (external, with TestFlight App Review for the first build of a version).
+- **Set up from scratch:** create an internal group with automatic distribution, add yourself, then an external group when others need it. Steps: [iphone-and-testflight.md](iphone-and-testflight.md), part 2.
+- **Limits Apple sets:** 100 internal and 10,000 external testers; a build works for 90 days; a tester can install on up to 30 devices.
+
+### Xcode, the Apple Account and devices
+
+- **Xcode:** version 27.1 or newer, from the Mac App Store or [developer.apple.com/xcode](https://developer.apple.com/xcode/). The command-line build expects `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` ([CLAUDE.md](../CLAUDE.md), "Build and test").
+- **Used for:** building, signing, archiving, running on devices, and the simulators the tests use.
+- **Devices:** iPhone and iPad on iOS or iPadOS 27 or later. Pairing and Developer Mode are in [iphone-and-testflight.md](iphone-and-testflight.md) part 1.
+
+### Sign in with Apple
+
+- **Dashboard:** the App ID in Certificates, Identifiers & Profiles (see above). No key or secret is needed in the app.
+- **Used for:** the account. The app sends Apple's identity token, a nonce and the authorization code to `POST /auth/apple`; the backend checks them.
+- **Set up:** the capability on the App ID, and the entitlement already in `ios/PraiseLineup.entitlements`. The backend's side is in its documentation.
+
+### Apple Push Notification service (APNs)
+
+- **Dashboard:** the Push Notifications capability on the App ID, and the push key in Apple's portal (Keys). The key itself is held by the backend, see below.
+- **Used for:** lineup published, rota changes, moved dates, announcements, team posts, reports to leaders and day-before reminders.
+- **App side:** `aps-environment` is `development` in both entitlements files. Xcode switches it for distribution; the app tells the server `sandbox` for debug builds and `production` otherwise (`ios/PraiseLineup/Notifications/PushModel.swift`). Whether the live server reaches TestFlight phones is **unverified** ([iphone-and-testflight.md](iphone-and-testflight.md)).
+
+### MusicKit (Apple Music)
+
+- **Dashboard:** the MusicKit service ticked on the App ID in Certificates, Identifiers & Profiles.
+- **Used for:** the Listen sheet's Apple Music search and playback, and making an Apple Music playlist from a setlist.
+- **Set up:** tick MusicKit on the App ID. No key and no secret. The usage text is `NSAppleMusicUsageDescription` in `ios/Info.plist`. MusicKit does not play in the simulator.
+
+### StoreKit (Plus)
+
+- **Dashboard:** the product in App Store Connect (not yet created, see above).
+- **Used for:** Plus, one non-consumable purchase. The app reads entitlements at launch and sends the signed transaction to `POST /plus/purchase`.
+- **Local test file:** `ios/PraiseLineupTests/Plus.storekit`, attached to the scheme.
+- **Current state:** off in every build (`Payments.releaseEnabled = false`). Payment work is on hold.
+
+## Google
+
+### Google Cloud, OAuth client for Sign in with Google
+
+- **Dashboard:** [console.cloud.google.com](https://console.cloud.google.com), APIs and services > Credentials and OAuth consent screen. **Unverified:** the Google Cloud project's name and whether it is the same project that hosts the backend.
+- **Used for:** Sign in with Google. The app opens Google's page for the app's iOS OAuth client, asks for `openid profile`, and posts the ID token to `POST /auth/google`.
+- **Set up from scratch:**
+  1. Create or pick a Google Cloud project.
+  2. Configure the OAuth consent screen. While it is in **Testing**, only the test users you list can sign in; add the owner's and the testers' Google accounts.
+  3. Create an OAuth client of type **iOS** with the bundle id `com.rojcarranza.praiselineup`.
+  4. Copy the client id into Infisical as `GOOGLE_IOS_CLIENT_ID` in the `dev` environment. Never into git (see [SECRETS.md](SECRETS.md)).
+  5. Run `sh ios/Tools/write_google_config.sh` to write it into the git-ignored `ios/Config/Google.local.xcconfig`.
+- **Without the id:** the build offers Sign in with Apple only.
+- **Redirect:** Google returns to the client id in reversed form, `com.googleusercontent.apps.<id>:/oauthredirect`. The app's URL scheme follows from the id, so it needs no separate setting.
+
+## Spotify
+
+### Spotify for Developers
+
+- **Dashboard:** [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
+- **Used for:** the in-app player. A person connects their Spotify account in Settings. The app then plays a recording they picked, through the Spotify iOS SDK's App Remote. It also searches titles with the Web API, and reads the account's Premium status.
+- **Endpoints the app calls:** `https://accounts.spotify.com/authorize`, `https://accounts.spotify.com/api/token`, `https://api.spotify.com/v1/search`, `https://api.spotify.com/v1/me`. The app also opens `https://open.spotify.com` links, and asks iOS whether the Spotify app is installed through the `spotify` query scheme.
+- **Set up from scratch:**
+  1. Create an app in the dashboard, with a name and a description of your own.
+  2. Add the redirect URI `praiselineup-spotify://callback`. The app uses PKCE, so it needs no client secret.
+  3. Copy the client id into Infisical as `SPOTIFY_CLIENT_ID` in the `dev` environment.
+  4. Run `sh ios/Tools/write_spotify_config.sh`, which writes the git-ignored `ios/Config/Spotify.local.xcconfig`.
+- **Limits:** development mode allows five accounts, and the player needs Spotify Premium ([TECH-SPEC.md](TECH-SPEC.md) section 8; Spotify's quota modes page is in section 23).
+- **Scopes the app asks for:** `app-remote-control user-read-private`.
+- **The SDK:** `spotify/ios-sdk`, exact version 5.0.1, pinned in the project and in `ios/PraiseLineup.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. It is the only Swift package the app uses.
+
+## Anonymous usage counts
+
+### TelemetryDeck
+
+- **Dashboard:** [telemetrydeck.com](https://telemetrydeck.com). **Unverified:** the exact dashboard address for this app.
+- **Used for:** four anonymous signals while a person is signed in: screen opened, practice started, stage mode used, setlist published. The app posts them to `https://nom.telemetrydeck.com/v2/` with no SDK.
+- **Set up from scratch:**
+  1. Create a TelemetryDeck app and copy its app id.
+  2. Put the id into Infisical as `TELEMETRYDECK_APP_ID` in the `dev` environment.
+  3. Write `ios/Config/TelemetryDeck.local.xcconfig` by hand, with one line: `PL_TELEMETRYDECK_APP_ID = <the id>`. No script does this yet. The file is git-ignored.
+- **Without the id:** nothing is sent. Debug builds, tests and launches with a route send nothing either.
+- **Privacy:** the label and the manifest list the signal as product interaction, not linked, not used for tracking.
+
+## Secrets and tooling
+
+### Infisical
+
+- **Dashboard:** the Infisical project with id `4629619f-7f76-42b5-b5e7-b1d139449c3d` (the id appears in the project's scripts, so it is not a secret). **Unverified:** the web address of the Infisical instance. Use the one `infisical login` signs you in to.
+- **Used for:** every secret the iOS app needs at build time. The reader scripts call the `infisical` command-line tool. The `dev` environment holds the three values. [SECRETS.md](SECRETS.md) lists them.
+- **Set up from scratch:** create an account, get access to the project, install the `infisical` command-line tool, and run `infisical login`. Then add the three `dev` values. The owner's Mac is already set up.
+
+### GitHub
+
+- **Repository:** [github.com/rojcarranza/praiselineup](https://github.com/rojcarranza/praiselineup) (the iOS app, `origin`). The backend is [github.com/rojcarranza/praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend) (private).
+- **Used for:** the code, pull requests (each with an issue it closes), the review and checks the gate runs, and the install script's copy of `main`.
+- **Set up from scratch:** create the repositories, add your SSH key, and make sure the `gh` command-line tool is signed in if you use it.
+
+### no-mistakes gate and review
+
+- **Where it lives:** a local tool on the owner's Mac. The project's `.no-mistakes.yaml` names the commands it runs (the guard tests, the file-length lint, the secret scan, the unit tests) and a PR-Agent review gate in the owner's `~/.no-mistakes/review-gate`, from the owner's dotfiles.
+- **Used for:** every change reaches `main` through it. It checks the change, pushes the branch to GitHub, and the review runs before a pull request is merged.
+- **Set up from scratch:** install no-mistakes and its review gate from the owner's dotfiles (**unverified** exact steps here), then run `sh scripts/install-gate-guard.sh` once in the repository, and again after `no-mistakes init` or a change to `.githooks`.
+
+### Claude Design
+
+- **Dashboard:** [the PraiseLineup design system](https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194)
+- **Used for:** the design source. Its export is `design-system/delivered/` in this repository (see [design-system/README.md](../design-system/README.md)). Design and UI changes start there.
+
+### Public pages on the live server
+
+- **Address:** the live server serves a privacy policy at `/privacy` and a support page at `/support`, both under the prod host. App Store Connect needs both URLs.
+- **Status:** **planned** ([app-store/privacy-label.md](app-store/privacy-label.md) and [RELEASE.md](RELEASE.md)). Not live yet as far as this page can tell.
+
+## The server's services (summary; the backend documents them)
+
+**Planned:** issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) moves the app to the custom names `praiselineup.com` (live) and `test.praiselineup.com` (test), which the backend already serves. Until pull request #324 merges, the app uses the Cloud Run addresses above.
+
+These run the backend, not the app. Their details, secrets and set-up steps are in the backend repository: [github.com/rojcarranza/praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend), starting from its `docs/TECH-SPEC.md`. Its README is being written by the backend's own documentation task.
+
+| Service | Dashboard | What it does for the app |
+|---|---|---|
+| Google Cloud Run | [console.cloud.google.com/run](https://console.cloud.google.com/run) | Hosts the backend in region `europe-west4` (Netherlands): `praiselineup-staging-640068272088` (test) and `praiselineup-prod-640068272088` (live). The number is the Google Cloud project number in the hostnames. |
+| Cloud Build | Cloud Build in the same console | Named by `cloudbuild.yaml` in the backend repository. **Unverified:** what that file builds and deploys. |
+| Neon Postgres | [console.neon.tech](https://console.neon.tech) | The backend's database. The iOS spec names Frankfurt as its region ([TECH-SPEC.md](TECH-SPEC.md) section 3); **unverified** here. |
+| Apple push key (APNs) | Apple Developer, Keys | The backend signs the push requests. Its key is kept in the backend's secret store, not here. |
+| Apple and Google token checks | The client ids above | The backend checks the Apple and Google tokens the app sends. |
+
+Route names the app calls are the server's contract. The backend's `openapi.yaml` is its one contract, and the app's tests decode copies of its real answers (`ios/PraiseLineupTests/Contract`).
+
+## What the app does not use
+
+- **Worship Lineup**, the church's older web app and its database. The app never reads or changes them ([VISION.md](../VISION.md), [TECH-SPEC.md](TECH-SPEC.md) section 15).
+- **Analytics SDKs, ad networks, crash SDKs.** Crash and hang data come from Apple's MetricKit.
+- **A generated API client or a package for the backend.** `APIClient` is written by hand over URLSession.
+- **Any music provider's catalogue download.** Songs come from the person's own files or from the church's own sheets.

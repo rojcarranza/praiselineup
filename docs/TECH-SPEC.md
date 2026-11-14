@@ -37,7 +37,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Type | Figtree (text) and Newsreader (large titles), static TTF files with their OFL texts in the app bundle (`ios/PraiseLineup/DesignSystem/Fonts`) | The design system's choice (PRE-9). Figtree is generated from its OFL variable source, because the delivered woff2 held a single weight |
 | Design tokens | `ios/Tools/generate_tokens.py` turns `design-system/delivered/tokens/*.css` into `DesignTokens.generated.swift`; a unit test re-reads the CSS and fails on any difference | One source for colours, sizes and timings |
 | Backend client | `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`), written by hand over URLSession | The app does not use a generated client; see section 17 |
-| Local store | SQLite through GRDB (Inference) | Explicit SQL for the offline store and the outbox |
+| Local store | As built: one JSON file, `church.json` in Application Support, written atomically by `ChurchStore`, with the outbox inside it. GRDB was the plan (Inference, section 21) and is not used. | Offline store and outbox; see [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
 | Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
 | Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open guitar and ukulele fingering data; the piano keyboard is worked out from the chord, with no data |
@@ -82,6 +82,8 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 ---
 
 ## 4. Repository layout
+
+This is the planned layout. As built, the modules are folders in the app target under `ios/PraiseLineup/`, and the only Swift package is Spotify's SDK; [ARCHITECTURE.md](ARCHITECTURE.md) lists the folders as built.
 
 ```
 praiselineup/

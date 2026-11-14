@@ -1,0 +1,151 @@
+# Architecture
+
+How the PraiseLineup iPhone and iPad app is built, what runs on the device, and how it talks to the server. Checked against the code on 14 November 2026. Product scope is in [VISION.md](../VISION.md) and [PRD.md](PRD.md); the full technical spec is [TECH-SPEC.md](TECH-SPEC.md), which this page summarises and cites by section.
+
+The server is a separate repository: [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend) (private). Its own documentation covers its routes, database, deploys and secrets. This page only says how the app reaches it.
+
+## The picture
+
+```mermaid
+flowchart LR
+  subgraph Phone["iPhone or iPad (PraiseLineup app)"]
+    UI["Screens: Sunday, Library, Practice, Team, Settings, Stage"]
+    Store["ChurchStore: church.json in Application Support"]
+    Sync["Sync: outbox and rounds"]
+    API["APIClient (URLSession)"]
+    KC["Keychain: session token"]
+    Widget["Widget and Live Activity"]
+    NSE["Notification service extension"]
+    AG["App Group container: this-sunday.json, reminder-songs.json"]
+    UI --> Store
+    Sync --> Store
+    Store --> Sync
+    Sync --> API
+    API --> KC
+    Widget --> AG
+    NSE --> AG
+    UI --> AG
+  end
+  API -->|"HTTPS JSON"| Server["praiselineup-backend on Cloud Run, europe-west4"]
+  Server -->|"push: a fetch is asked"| APNs["Apple Push Notification service"]
+  APNs --> NSE
+  Phone -->|"sign-in"| Apple["Sign in with Apple"]
+  Phone -->|"sign-in, PKCE"| Google["Google sign-in"]
+  Phone -->|"Listen, Spotify SDK and Web API"| Spotify["Spotify"]
+  Phone -->|"Listen, MusicKit"| AppleMusic["Apple Music on device"]
+  Phone -->|"anonymous counts, signed in only"| TD["TelemetryDeck intake"]
+  Phone -->|"crash and hang reports, anonymous"| Server
+  Phone -->|"events written to"| EK["EventKit calendar"]
+```
+
+The Worship Lineup web app and its database are not connected to this app in any way ([TECH-SPEC.md](TECH-SPEC.md) section 15).
+
+## The parts
+
+| Part | Where | What it does |
+|---|---|---|
+| App target `PraiseLineup` | `ios/PraiseLineup/` | The whole app. Swift 6 language mode. Bundle `com.rojcarranza.praiselineup`. |
+| Widget extension `PraiseLineupWidget` | `ios/PraiseLineupWidget/` | The This Sunday widget (small and medium) and the Lock Screen and Dynamic Island "now and next" Live Activity. Reads a file, makes no network call. Bundle `com.rojcarranza.praiselineup.widget`. |
+| Notification service extension `PraiseLineupNotifications` | `ios/PraiseLineupNotifications/` | Rewrites a day-before reminder's text with song titles from `reminder-songs.json`. Bundle `com.rojcarranza.praiselineup.notifications`. |
+| Unit tests | `ios/PraiseLineupTests/` | Bundle `com.rojcarranza.praiselineup.tests`. Run by `ios/Tools/gate_unit_tests.sh` and by hand. |
+| UI tests | `ios/PraiseLineupUITests/` | Bundle `com.rojcarranza.praiselineup.uitests`. Run per suite, see [ios/README.md](../ios/README.md). |
+| Shared code | `ios/Shared/` | Compiled into the app and the extensions: the This Sunday snapshot, the reminder song list and the Live Activity's state. |
+| Design system | `design-system/` and `ios/PraiseLineup/DesignSystem/` | Tokens are generated into Swift by `ios/Tools/generate_tokens.py`; fonts are bundled with their OFL licence texts. |
+
+Folders inside the app target, as built:
+
+| Folder | Responsibility |
+|---|---|
+| `App/` | Launch, root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control. |
+| `Domain/` | `ChurchStore` (the one state object, saved to `church.json`), the models, and the rules as plain functions: roles, schedule, chord marks, ink, song tags, word filter. |
+| `Sync/` | The outbox (queued changes that name a thing, not a request body), light and full sync rounds, conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
+| `Account/` | `APIClient` (hand-written, no generated client), account and session state, Sign in with Apple, Google sign-in, the Keychain session store, server choice, app status and banners. |
+| `Screens/` | Every screen, including the song page, chart editor, stage mode, Settings, Members, Owner admin. |
+| `ChordKit/` | ChordPro parsing, transposing with sharps and flats, capo, Nashville numbers, arrangement, the SongSelect and paste readers' output. |
+| `ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON, and a piano keyboard worked out from the chord. |
+| `PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), own-audio player with key and tempo change, stage pad. |
+| `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
+| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), and setlist playlists. |
+| `Import/` | SongSelect PDFs (PDFKit), ChordPro files, pictures of sheets (Vision), document camera scans (VisionKit). |
+| `Notifications/` | Push registration and mutes, notification settings, reminder song file, calendar sync (EventKit). |
+| `Analytics/` | Four anonymous signals sent to TelemetryDeck, with no SDK. |
+| `Diagnostics/` | MetricKit crash, hang, launch and disk-write reports, queued as files and sent anonymously. |
+| `Purchase/` | Plus, a StoreKit 2 product. Off in every shipped build (`Payments.releaseEnabled` is `false`). See [TECH-SPEC.md](TECH-SPEC.md) section 22. |
+
+Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages/` layout that was planned. The code as built is the folders above. ChordKit and the other modules are folders in the app target, not Swift packages. The only Swift package is Spotify's SDK.
+
+## Data on the phone
+
+| What | Where | Notes |
+|---|---|---|
+| Songs, dates, groups, own songs, preferences, ink, chord marks | `church.json` in Application Support | One JSON file, written atomically by `ChurchStore`. GRDB was the plan ([TECH-SPEC.md](TECH-SPEC.md) section 2); it is not used. |
+| Changes waiting to be sent | The outbox, inside the same store | Sent in order when online. |
+| Session token | Keychain (`KeychainSessionStorage`) | Never in defaults or files. |
+| Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. |
+| This Sunday and reminder songs | App Group `group.com.rojcarranza.praiselineup`: `this-sunday.json`, `reminder-songs.json` | Written by the app, read by the widget and the extension. |
+| Diagnostics waiting to go | A folder in Application Support | Removed once the server answers 2xx, or 400, 404, 413 or 422. Any other answer keeps it for the next launch or sign-in. |
+| Copied own audio files | The app's private storage | Never uploaded. |
+| Small settings | User defaults | Includes the server override `plServer` (a launch argument `-plServer` sets it for tests) and the owner flag per account. |
+
+## Which server a build talks to
+
+| Build | Server | Entitlements file | Invite links |
+|---|---|---|---|
+| Debug (Run from Xcode) | Test server `https://praiselineup-staging-640068272088.europe-west4.run.app` | `ios/PraiseLineup.entitlements` (`applinks:` the staging host) | Staging host |
+| Release (TestFlight, App Store) | Live server `https://praiselineup-prod-640068272088.europe-west4.run.app` | `ios/PraiseLineup.Release.entitlements` (`applinks:` the prod host) | Prod host |
+| Any build with `-plServer <url>` | That address | Unchanged | Unchanged |
+
+The choice is made in `ios/PraiseLineup/Account/APIClient.swift` (`ServerConfig`). Both hosts are Google Cloud Run services in `europe-west4` (Netherlands).
+
+**Planned, not on `main` yet:** issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) and pull request [#324](https://github.com/rojcarranza/praiselineup/pull/324) move the app to `https://praiselineup.com` (Release) and `https://test.praiselineup.com` (Debug), with the invite-link hosts following. When that merges, update this table, the entitlements and [SERVICES.md](SERVICES.md). Release must not ship before 13 December 2026, as #314 records.
+
+## Sign-in
+
+- **Sign in with Apple:** AuthenticationServices. The app sends Apple's identity token, a random nonce (Apple receives its SHA-256 hex) and the authorization code to `POST /auth/apple`. The server returns its own session token, which the app keeps in the Keychain.
+- **Google:** no Google SDK. The app opens Google's sign-in page in SwiftUI's web sign-in sheet (`https://accounts.google.com/o/oauth2/v2/auth`), scope `openid profile`, with PKCE (S256). Google returns to the iOS client's reversed id URL scheme, the app trades the code at `https://oauth2.googleapis.com/token`, then sends Google's ID token and the nonce to `POST /auth/google`. The server keeps no Google token and no email address.
+- **Test sign-in** (`/auth/test`) exists only for automated tests in debug builds.
+- The two sign-ins are separate accounts until linked in Settings. Details: [TECH-SPEC.md](TECH-SPEC.md) section 7.
+
+## Sync
+
+- A **light round** sends the queued changes, then makes one `GET churches/{id}/changes?since=` call. It runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued.
+- A **full refresh** adds the members, the groups, other groups' dates, starter songs, the team feed, blocks, away dates and, for a leader, the reports and the unavailable list. It runs on launch, on return, on pull-to-refresh, on Sync now, on a push, on a group switch, and as the loop's round once 5 minutes have passed.
+- Stage mode reads only the local store, so it never waits on the network.
+- The server answers `426` when the app is older than its minimum version; the app then says "Update the app" and keeps the outbox.
+
+Full rules: [TECH-SPEC.md](TECH-SPEC.md) section 6.
+
+## Push
+
+1. The app asks for notification permission when the person taps Turn on in Settings.
+2. It sends its APNs token to `PUT /devices/{token}` with `environment` (`sandbox` in a debug build, `production` otherwise) and the list of muted kinds. It removes the token with `DELETE` on sign-out.
+3. The backend sends a push for each kind the person has not muted. The push asks the app to fetch changes; a tap opens the right screen.
+4. Day-before reminders arrive with a title and a count. The notification service extension adds the song titles from `reminder-songs.json`, so no song title goes through Apple.
+
+## Diagnostics and analytics
+
+- **Diagnostics:** MetricKit payloads are reduced to crash, hang, launch and disk-write data with the region removed, saved as files, and posted to `POST {server}/diagnostics` with no `Authorization` header. Only while a person is signed in, and in the background.
+- **Analytics:** four signals (screen opened, practice started, stage mode used, setlist published) posted to `https://nom.telemetrydeck.com/v2/`. No titles, text, names or ids. Sent only while signed in, and only when the app id is set in the build.
+- **App privacy:** [app-store/privacy-label.md](app-store/privacy-label.md) and `ios/PraiseLineup/PrivacyInfo.xcprivacy` must agree.
+
+## Apple frameworks and third-party code
+
+Apple frameworks imported by the app and its extensions (from the source imports): SwiftUI, Observation, UIKit, Foundation, AVFoundation (audio and the metronome), AuthenticationServices, PDFKit, Vision, VisionKit, PencilKit (ink), MusicKit (Apple Music), StoreKit (Plus), EventKit (calendar), ActivityKit (Live Activity), WidgetKit, AppIntents (Shortcuts, Siri, Focus), UserNotifications, MetricKit, CryptoKit (nonce hash and anonymous id), Security (Keychain), Accelerate (pitch and key analysis), UniformTypeIdentifiers, PhotosUI, ImageIO, CoreGraphics, Compression, Network, os, Combine.
+
+Third-party code:
+
+| Code | Version or source | Where | Licence |
+|---|---|---|---|
+| Spotify iOS SDK (`ios-sdk`) | Exact version 5.0.1, Swift Package Manager, pinned in the project and `Package.resolved` | App target, `Listen/SpotifyPlayback.swift` | Spotify's terms |
+| chords-db | MIT, from `@tombatossals/chords-db`; `ios/Tools/generate_chords.py` turns it into the bundled JSON | `ChordDiagrams/` | MIT (`chords-db-LICENSE.txt`) |
+| Figtree, Newsreader, JetBrains Mono | Static TTF files | `DesignSystem/Fonts/` | SIL Open Font License (texts bundled) |
+| Starter songs | Public-domain hymns, checked folk songs and CC BY 3.0 worship songs | Bundled data | See [VISION.md](../VISION.md) |
+
+The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SPEC.md) section 1, principle 5).
+
+## Build and release shape
+
+- Targets build from `ios/PraiseLineup.xcodeproj`, scheme `PraiseLineup`. Team `GS774V78F4`, automatic signing, iOS and iPadOS 27.0 minimum, marketing version `0.1.0` (set with `ios/Tools/release.py`, never by hand).
+- Entitlements on the App ID and the app: Sign in with Apple, Push Notifications (`aps-environment`), App Groups, Associated Domains, and MusicKit (ticked on the App ID in Apple's portal, not in an entitlements file). Details and set-up: [SERVICES.md](SERVICES.md).
+- Release steps: [RELEASE.md](RELEASE.md) and [RELEASING.md](RELEASING.md). Testing layers: [TECH-SPEC.md](TECH-SPEC.md) section 16.
+- Every change reaches `main` through the no-mistakes gate on the owner's Mac ([CLAUDE.md](../CLAUDE.md)).
