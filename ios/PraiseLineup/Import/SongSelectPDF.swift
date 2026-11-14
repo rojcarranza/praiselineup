@@ -520,6 +520,10 @@ enum SongSelectPDF {
         private(set) var chordLinesOverLyrics = 0
         private(set) var chordsInsideWords = 0
         private(set) var guessedLigatures = 0
+        /// Chords the chart keeps, counted in the order they are written; a dash or bar mark among a row's tokens is not one.
+        private(set) var chordsKept = 0
+        /// The places in that order of the chords the picture reader was unsure of, set by `chords(_:size:y:unsure:)`.
+        private(set) var unsureKept: Set<Int> = []
 
         mutating func label(_ label: String) {
             // "Intro > Verse > Chorus (2x)" is the sheet's roadmap, not a part of the song.
@@ -529,9 +533,13 @@ enum SongSelectPDF {
             current = ChartSectionModel(label: label)
         }
 
-        mutating func chords(_ tokens: [ChordToken], size: CGFloat, y: CGFloat) {
+        mutating func chords(_ tokens: [ChordToken], size: CGFloat, y: CGFloat, unsure: Bool = false) {
             flush()
             chordLines += 1
+            // A bar row writes only its chords; any other row keeps every token but its dashes.
+            let isBarRow = tokens.contains(where: { SongSelectPDF.isBarMark($0.text) })
+            let kept = isBarRow ? tokens.filter { SongSelectPDF.isChord($0.text) } : tokens.filter { !["-", "–", "—"].contains($0.text) }
+            for _ in kept { if unsure { unsureKept.insert(chordsKept) }; chordsKept += 1 }
             if tokens.contains(where: { SongSelectPDF.isBarMark($0.text) }) {
                 // A bar row, "C / / / | Dsus / D / |", stands on its own line: its chords on their beats, never over the lyric below.
                 let written = tokens.map { SongSelectPDF.isChord($0.text) ? "[\($0.text)]" : $0.text }.joined(separator: " ")

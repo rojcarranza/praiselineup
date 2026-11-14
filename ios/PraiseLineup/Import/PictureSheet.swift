@@ -318,8 +318,6 @@ enum PictureSheet {
     static func chart(pages: [(lines: [Line], size: CGSize)], previews: [CGImage]) -> Reading? {
         var builder = SongSelectPDF.ChartBuilder()
         var reading = Reading(previews: previews)
-        var chordOrder = 0
-        var unsureOrder: Set<Int> = []
         for (pageIndex, page) in pages.enumerated() {
             guard page.size.width > 0 else { continue }
             let scale = 612 / page.size.width
@@ -331,17 +329,19 @@ enum PictureSheet {
             let sizes = runs.map(\.size).sorted()
             let typical = sizes[sizes.count / 2]
             let rows = rows(of: runs)
+            let boundary = columnBoundary(runs)
+            // The sheet's heading: the rows from the top of the page up to the first that names a section or holds chords. On the first
+            // page it holds the title and is read across the whole page; on a later page it repeats the title and is dropped.
+            let heading = headingRowCount(rows, boundary: boundary, title: reading.title, firstPage: pageIndex == 0)
             var columns = [rows]
-            if let boundary = columnBoundary(runs) {
-                // The sheet's heading sits above both columns and can run past the boundary: its rows from the top of the first page,
-                // up to the first that is two columns side by side or names a section or chords, are read across the whole page, so
-                // no word of the heading falls into the right column.
-                let heading = pageIndex == 0 ? Array(rows.prefix { isOneLine($0, boundary: boundary) && classified($0).kind == .lyrics }) : []
-                let body = rows.dropFirst(heading.count)
-                columns = [heading, body.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty }, body.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty }]
+            if let boundary {
+                let body = rows.dropFirst(heading)
+                columns = [Array(rows.prefix(heading)), body.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty }, body.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty }]
             }
-            var started = pageIndex > 0 || false // the rows above the first section name or chord row are the sheet's heading
+            if pageIndex > 0 { columns[0] = boundary == nil ? Array(rows.dropFirst(heading)) : [] } // a later page's heading repeats the title
+            var started = pageIndex > 0 // the rows above the first section name or chord row are the sheet's heading
             for column in columns {
+                var inFooter = false // from the copyright line to the foot of a column, nothing is the song's
                 for row in column {
                     let (text, kind, trimmed) = classified(row)
                     let size = row.first?.size ?? typical, y = row.first?.minY ?? 0
@@ -351,16 +351,15 @@ enum PictureSheet {
                         builder.label(name)
                     case .chords(let tokens):
                         started = true
-                        builder.chords(tokens, size: size, y: y)
-                        let unsure = trimmed || row.contains { $0.isUnsure }
-                        for _ in tokens { if unsure { unsureOrder.insert(chordOrder) }; chordOrder += 1 }
+                        builder.chords(tokens, size: size, y: y, unsure: trimmed || row.contains { $0.isUnsure })
                     case .lyrics:
+                        if started, isFooterLine(text) { inFooter = true }
                         if let said = keyLine(text) {
                             reading.key = said
                         } else if !started {
                             // The top line of the sheet, before any chord or section name, is its title; the rest of the heading is dropped.
                             if reading.title == nil, pageIndex == 0 { reading.title = text }
-                        } else {
+                        } else if !inFooter {
                             builder.lyrics(lyricGlyphs(row), size: size, y: y)
                         }
                     }
@@ -369,9 +368,37 @@ enum PictureSheet {
         }
         reading.sections = builder.finish()
         guard reading.chordCount > 0 || !reading.sections.isEmpty else { return nil }
-        // Marks follow the chords in reading order; when the count differs the marks cannot be trusted and none are shown.
-        reading.unsureChords = reading.chordCount == chordOrder ? unsureOrder : []
+        // The builder marked each chord it wrote, so the marks follow the chart's chords in reading order; the count is a guard.
+        reading.unsureChords = reading.chordCount == builder.chordsKept ? builder.unsureKept : []
         return reading
+    }
+
+    /// How many rows from the top of a page are its heading: lyric rows before the first row that names a section or holds chords, in
+    /// either column. A heading row can carry the writers or the tempo far to its right, so it is not read as two columns. On a later
+    /// page only a repeat of the title, with up to two rows after it, is a heading, so a page that starts in the middle of a verse keeps it.
+    static func headingRowCount(_ rows: [[SongSelectPDF.Run]], boundary: CGFloat?, title: String?, firstPage: Bool) -> Int {
+        func isBody(_ row: [SongSelectPDF.Run]) -> Bool {
+            let parts = boundary.map { b in [row.filter { $0.minX < b }, row.filter { $0.minX >= b }] } ?? [row]
+            return ([row] + parts).contains { part in
+                guard !part.isEmpty else { return false }
+                switch classified(part).kind {
+                case .lyrics: return false
+                default: return true
+                }
+            }
+        }
+        let count = rows.prefix { !isBody($0) }.count
+        if firstPage { return count }
+        guard count > 0, let title = title?.lowercased(), !title.isEmpty, count <= 3,
+              SongSelectPDF.joined(rows[0]).lowercased().contains(title) else { return 0 }
+        return count
+    }
+
+    /// The sheet's footer: the copyright line, the CCLI number and SongSelect's licence line. The song's own words never start with these.
+    static func isFooterLine(_ text: String) -> Bool {
+        let lower = text.lowercased().trimmingCharacters(in: .whitespaces)
+        return lower.hasPrefix("©") || lower.hasPrefix("(c)") || lower.hasPrefix("copyright") || lower.contains("ccli")
+            || lower.contains("for use solely with the songselect") || lower.contains("all rights reserved") || lower.contains("used by permission")
     }
 
     /// What a row is on the chart, with its text: a section name, a chord row or words. `trimmed` is true for a chord row whose marks
@@ -395,14 +422,6 @@ enum PictureSheet {
             if chords.count >= 2, chords.count * 10 >= tokens.count * 6 { kind = .chords(chords); trimmed = true }
         }
         return (text, kind, trimmed)
-    }
-
-    /// A row that is one line running past the column boundary, not two columns side by side: nothing of it starts right of the
-    /// boundary, or what does starts no further from its left part than the words of one run are apart.
-    private static func isOneLine(_ row: [SongSelectPDF.Run], boundary: CGFloat) -> Bool {
-        guard let right = row.first(where: { $0.minX >= boundary }) else { return true }
-        guard let left = row.last(where: { $0.minX < boundary }) else { return false }
-        return right.minX - left.maxX <= min(left.size, right.size) * runGap
     }
 
     /// An observation about twice as tall as the usual line holds two lines of writing, such as chords written above the words;
