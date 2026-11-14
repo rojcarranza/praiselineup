@@ -56,7 +56,8 @@ extension SongScreen {
     func autoScrollTick(_ date: Date, song: Song, prefs: SongPrefs) {
         let bpm = Double(prefs.practiceBpm ?? song.bpm)
         let secondsPerLine = 60 / bpm * Double(Meter(time: song.time).beatsPerBar) * 2
-        let shown = layout.pages[min(page, layout.pages.count - 1)]
+        // A scrolling chart may have no pages; only a paged chart reads its shown page.
+        let shown = layout.pages.indices.contains(page) ? layout.pages[page] : layout.pages.last ?? []
         let pace = ChartFollow.Pace(
             paged: layout.isPaged, secondsPerLine: secondsPerLine, lineHeight: layout.size * (lyricsOnly(prefs) ? 1.45 : 2.85),
             pageLines: max(1, shown.flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) }), hasNextPage: page < layout.pages.count - 1)
