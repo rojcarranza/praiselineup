@@ -374,7 +374,7 @@ struct AssignSheet: View {
             }
         } footer: {
             VStack(spacing: PLSpace.s4) {
-                PLButton(title: store.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify the team"), full: true) { onSave(assignments) }
+                PLButton(title: store.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify team"), full: true) { onSave(assignments) }
                 if !captionScrolls { caption }
             }
         }
