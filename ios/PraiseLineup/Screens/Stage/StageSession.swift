@@ -124,6 +124,12 @@ final class StageRun {
         return before == after ? .none : .songChanged
     }
 
+    /// The songs a run draws: each pinned song as the date's lineup plays it (its key, tempo, time and note), and, for one the lineup no
+    /// longer holds, the library's own copy, so a lineup emptied or changed under a set still leaves the set playing.
+    static func songs(for ids: [String], lineup: [Song], library: (String) -> Song?) -> [Song] {
+        ids.compactMap { id in lineup.first { $0.id == id } ?? library(id) }
+    }
+
     @discardableResult
     func exit() -> Answer {
         guard phase != .closed else { return .none }

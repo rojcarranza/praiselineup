@@ -85,6 +85,16 @@ final class StageSessionTests: XCTestCase {
         XCTAssertEqual(r.play?.songIDs, ["a"])
     }
 
+    func testASetDrawsEachSongAsTheLineupPlaysItAndFallsBackToTheLibraryOnlyForARemovedOne() {
+        func song(_ id: String, key: String, bpm: Int) -> Song { Song(id: id, title: id, artist: "", key: key, time: "4/4", bpm: bpm, chordPro: "") }
+        let library = [song("a", key: "C", bpm: 68), song("b", key: "C", bpm: 80)]
+        let lineup = [song("a", key: "D", bpm: 72)]
+        let drawn = StageRun.songs(for: ["a", "b"], lineup: lineup, library: { id in library.first { $0.id == id } })
+        XCTAssertEqual(drawn.map(\.id), ["a", "b"])
+        XCTAssertEqual(drawn[0].key, "D"); XCTAssertEqual(drawn[0].bpm, 72, "the lineup's key and tempo, not the library's master")
+        XCTAssertEqual(drawn[1].bpm, 80, "a song the lineup dropped is still played from the library")
+    }
+
     func testNothingOfOursShowsOverAChartThatIsPlaying() {
         let push = PushModel(settings: NotificationSettings(defaults: UserDefaults(suiteName: "StageRunPush-\(UUID().uuidString)")!))
         let payload: [AnyHashable: Any] = ["kind": "lineup"]

@@ -231,7 +231,7 @@ private struct StageRunHost: ViewModifier {
         content
             .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
                 if let play = run.play ?? shown {
-                    StageView(songs: play.songIDs.compactMap(store.song), places: places(for: play), session: run.session) { run.exit() }
+                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session) { run.exit() }
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
