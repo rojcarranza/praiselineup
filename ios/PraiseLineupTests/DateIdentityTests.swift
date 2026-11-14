@@ -44,16 +44,24 @@ final class DateIdentityTests: SyncTestCase {
         XCTAssertFalse(store.outbox.contains(.roles(sunday)), "nothing is queued for a removed date")
     }
 
-    func testARemovedDateReadsAsGoneAndAFreshGroupsDateAsArriving() async {
+    func testARemovedDateReadsAsGoneAndADateNotPulledYetAsArriving() async {
         let (store, local) = await renamedDate()
         if case .here = store.lookup(local) {} else { XCTFail("the date is here under its old id") }
         store.removeService(local)
-        XCTAssertEqual(store.lookup(local), .gone, "after the group's rows arrived, a missing date was removed")
-        XCTAssertEqual(store.lookup("no-such-date"), .gone)
+        XCTAssertEqual(store.lookup(local), .gone, "the old id follows the date to its removal")
+        XCTAssertEqual(store.lookup(sunday), .gone)
+        XCTAssertEqual(store.lookup("s-no-such-date"), .gone, "a local date that is not on the schedule is gone")
+        XCTAssertEqual(store.lookup(other), .arriving, "a push can name a date another leader added before this phone pulls it")
+    }
 
-        var fresh = store.state
-        fresh.sync?.since = nil
-        XCTAssertEqual(fresh.lookup("not-yet-pulled"), .arriving, "a group that has pulled nothing may still bring the date")
+    func testADateTheServerDeletedReadsAsGone() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        XCTAssertNotNil(store.service(sunday))
+        let deleted = changesJSON().replacingOccurrences(of: #""id":"\#(sunday)","#, with: #""id":"\#(sunday)","deletedAt":"2026-10-30T11:00:00Z","#)
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, deleted) }
+        await engine.syncNow()
+        XCTAssertEqual(store.lookup(sunday), .gone)
     }
 
     func testAPassedDateReadsAsEnded() async {
