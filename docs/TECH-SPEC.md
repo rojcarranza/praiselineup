@@ -39,7 +39,7 @@ A native SwiftUI app for iPhone and iPad. It is a client of its own backend, `pr
 | Backend client | `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`), written by hand over URLSession | The app does not use a generated client; see section 17 |
 | Local store | As built: one JSON file, `church.json` in Application Support, written atomically by `ChurchStore`, with the outbox inside it. GRDB was the plan (Inference, section 21) and is not used. | Offline store and outbox; see [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Audio | AVAudioEngine; AVAudioUnitTimePitch; AVAudioPlayerNode | Sample-accurate click, tuner input, key and tempo change on owned audio (source 2) |
-| Chord engine | `ChordKit`, new Swift package | No GPL dependency (source 1) |
+| Chord engine | `ChordKit`, new Swift code; as built a folder in the app target (`ios/PraiseLineup/ChordKit`), not a Swift package (section 4) | No GPL dependency (source 1) |
 | Chord diagrams | chords-db JSON (MIT, source 1), bundled | Open guitar and ukulele fingering data; the piano keyboard is worked out from the chord, with no data |
 | Sign-in | AuthenticationServices (Sign in with Apple; Google's sign-in page in the system's web sign-in sheet) | The Apple or Google token is exchanged for the server's session token (backend spec section 9) |
 | Push | APNs registration; tokens sent to `PUT /devices/{token}` | Sent by the backend; a push also triggers a fetch |
