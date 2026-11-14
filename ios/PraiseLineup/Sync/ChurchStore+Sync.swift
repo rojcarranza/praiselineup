@@ -67,6 +67,10 @@ extension ChurchStore {
 
     /// The server refused the first change for good (this person may not, or it is gone): drop it and say so; the next pull restores the truth.
     func refuseFirst(because message: String) {
+        if case .publish(let id)? = outbox.first {
+            let current = state.currentServiceID(id)
+            mutate { $0.setlistEvent(.publishRefused, for: current) }
+        }
         finishFirst()
         mutate { $0.sync?.lastRefusal = message }
     }
@@ -212,6 +216,8 @@ extension ChurchStore {
     }
     func renameService(_ old: String, to new: String) { mutate { $0.renameService(old, to: new) } }
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
+    /// The server took a publish: the team now sees the songs.
+    func serverPublished(_ serviceID: String) { mutate { $0.setlistEvent(.serverPublished, for: serviceID) } }
     func adoptLineupIDs(_ d: SundayDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }
 

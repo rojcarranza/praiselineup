@@ -22,8 +22,46 @@ enum ServiceRole: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-enum LineupState: String, Codable {
-    case published, draft, none
+/// How far a date's setlist is. One value, one function (`after`) for every move, so the editor, the Schedule and the team read the same phase.
+/// The raw values are the ones saved before `publishing` existed, so a saved file reads as it was.
+enum SetlistPhase: String, Codable {
+    /// No songs.
+    case none
+    /// Songs saved on this device (and on the server), not shown to the team.
+    case draft
+    /// Publish was tapped and the server has not answered yet: the team does not see the songs.
+    case publishing
+    /// The team sees the songs.
+    case published
+
+    /// What happens to a setlist (PLS-374).
+    enum Event: Equatable {
+        /// A leader changed the setlist, which now holds this many songs.
+        case edited(songCount: Int)
+        case publishTapped
+        /// The server took the publish, or this group has no server to ask.
+        case serverPublished
+        /// The server refused the publish for good.
+        case publishRefused
+        /// The server's copy arrived: when it was published (nil when it was not) and how many songs it holds.
+        case pulled(publishedAt: Date?, songCount: Int)
+    }
+
+    /// The phase after an event. An edit returns a published setlist to draft until the leader publishes again; an edit that leaves songs while a publish
+    /// waits leaves it waiting, since the publish sends the setlist as it stands then.
+    func after(_ event: Event) -> SetlistPhase {
+        switch (self, event) {
+        case (.publishing, .edited(let count)) where count > 0: .publishing
+        case (_, .edited(let count)): count == 0 ? .none : .draft
+        case (.none, .publishTapped): .none
+        case (_, .publishTapped): .publishing
+        case (_, .serverPublished): .published
+        case (.publishing, .publishRefused): .draft
+        case (_, .publishRefused): self
+        case (_, .pulled(let publishedAt, let count)):
+            if publishedAt != nil { .published } else if self == .publishing { .publishing } else { count == 0 ? .none : .draft }
+        }
+    }
 }
 
 /// What a date is (PRD M): a church's service, or a band's gig or rehearsal.
@@ -44,7 +82,7 @@ struct GigSet: Hashable, Codable {
 struct Service: Identifiable, Hashable, Codable {
     var id: String
     var date: Date
-    var lineup: LineupState = .none
+    var lineup: SetlistPhase = .none
     /// Part name to member name.
     var assignments: [String: String] = [:]
     var kind: DateKind = .service
@@ -152,7 +190,7 @@ extension Service {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(String.self, forKey: .id), date: try c.decode(Date.self, forKey: .date),
-                  lineup: try c.decodeIfPresent(LineupState.self, forKey: .lineup) ?? .none,
+                  lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
                   assignments: try c.decodeIfPresent([String: String].self, forKey: .assignments) ?? [:],
                   kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
                   loadIn: try c.decodeIfPresent(Date.self, forKey: .loadIn), sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])

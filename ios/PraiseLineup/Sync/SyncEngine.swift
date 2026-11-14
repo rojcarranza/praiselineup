@@ -137,6 +137,7 @@ final class SyncEngine {
             let sid = ChurchState.isServerID(id) ? id : try await sendLineup(id)
             let dto: SundayDTO = try await api.value(.post, "\(churchPath)/sundays/\(sid)/publish")
             store.adoptLineupIDs(dto, for: sid)
+            store.serverPublished(sid)
         case .tempo(let id, let songID):
             guard let (sid, lineupSongID, entry) = try await lineupSong(id, songID) else { return }
             let bpm = entry.bpm ?? store.song(songID)?.bpm

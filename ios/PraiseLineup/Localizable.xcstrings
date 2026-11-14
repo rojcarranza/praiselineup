@@ -4779,6 +4779,26 @@
         }
       }
     },
+    "Publishing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gepubliceerd"
+          }
+        }
+      }
+    },
+    "Publishing. Your %@ sees these songs once your %@ has them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gepubliceerd. Je %1$@ ziet deze nummers zodra je %2$@ ze heeft."
+          }
+        }
+      }
+    },
     "Published on this %@. Your %@ is told once you create or join a %@.": {
       "localizations": {
         "nl": {
@@ -5397,6 +5417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Setlisteditor"
+          }
+        }
+      }
+    },
+    "Setlist publishing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setlist wordt gepubliceerd"
           }
         }
       }

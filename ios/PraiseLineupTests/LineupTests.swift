@@ -13,7 +13,7 @@ final class LineupTests: XCTestCase {
     func testALineupIsBuiltReorderedAndPublished() {
         let (store, dir) = makeStore()
         let service = store.services[2] // 15 November, no lineup yet
-        XCTAssertEqual(service.lineup, LineupState.none)
+        XCTAssertEqual(service.lineup, SetlistPhase.none)
         XCTAssertTrue(store.lineup(for: service.id).entries.isEmpty)
         var lineup = Lineup(entries: [LineupEntry(songID: "grace"), LineupEntry(songID: "holy")], scriptNote: "Pray after Amazing Grace.")
         store.saveLineup(lineup, for: service.id)
