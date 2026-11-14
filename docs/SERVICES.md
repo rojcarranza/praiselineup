@@ -136,7 +136,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
   1. Create a TelemetryDeck app and copy its app id.
   2. Put the id into Infisical as `TELEMETRYDECK_APP_ID` in the `dev` environment.
   3. Write `ios/Config/TelemetryDeck.local.xcconfig` by hand, with one line: `PL_TELEMETRYDECK_APP_ID = <the id>`. No script does this yet. The file is git-ignored.
-- **Without the id:** nothing is sent. Debug builds, tests and launches with a route send nothing either.
+- **Without the id:** nothing is sent. Tests and launches with a route send nothing.
 - **Privacy:** the label and the manifest list the signal as product interaction, not linked, not used for tracking.
 
 ## Secrets and tooling
