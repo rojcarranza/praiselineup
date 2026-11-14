@@ -9,7 +9,7 @@ final class ClickStateTests: XCTestCase {
         XCTAssertEqual(state, .running(ClickRun(owner: .tools)))
         XCTAssertTrue(state.isRunning(for: .tools))
         XCTAssertFalse(state.isRunning(for: .song("a")))
-        XCTAssertFalse(state.isRunning(for: .stage("a")))
+        XCTAssertFalse(state.isRunning(for: .stage))
     }
 
     func testLeavingToolsStopsAToolsClick() {
@@ -20,22 +20,23 @@ final class ClickStateTests: XCTestCase {
         let tools = ClickState.running(ClickRun(owner: .tools))
         // The song page leaving, or a stop from stage mode, never stops a click from Tools.
         XCTAssertEqual(tools.after(.ownerLeft(.song("a"))), tools)
-        XCTAssertEqual(tools.after(.stop(.stage("a"))), tools)
+        XCTAssertEqual(tools.after(.stop(.stage)), tools)
         // A page for another song does not stop this song's click either.
         let song = ClickState.running(ClickRun(owner: .song("a")))
         XCTAssertEqual(song.after(.ownerLeft(.song("b"))), song)
         XCTAssertEqual(song.after(.ownerLeft(.song("a"))), .stopped)
     }
 
-    func testASongOrStageClickFollowsItsScreenToTheNextSong() {
+    func testASongClickFollowsItsPageAndAStageClickKeepsItsOwnerWhateverSongShows() {
         XCTAssertEqual(ClickState.running(ClickRun(owner: .song("a"))).after(.songChanged("b")), .running(ClickRun(owner: .song("b"))))
-        XCTAssertEqual(ClickState.running(ClickRun(owner: .stage("a"))).after(.songChanged("b")), .running(ClickRun(owner: .stage("b"))))
+        // Stage mode's list of songs changes under it in a sync: the owner of its click does not move, so Exit still stops it.
+        XCTAssertEqual(ClickState.running(ClickRun(owner: .stage)).after(.songChanged("b")), .running(ClickRun(owner: .stage)))
         XCTAssertEqual(ClickState.running(ClickRun(owner: .tools)).after(.songChanged("b")), .running(ClickRun(owner: .tools)))
         XCTAssertEqual(ClickState.stopped.after(.songChanged("b")), .stopped)
     }
 
     func testStopAllStopsWhoeverOwnsTheClick() {
-        XCTAssertEqual(ClickState.running(ClickRun(owner: .stage("a"))).after(.stopAll), .stopped)
+        XCTAssertEqual(ClickState.running(ClickRun(owner: .stage)).after(.stopAll), .stopped)
     }
 
     @MainActor func testAStoppedEngineIsPlayingForNoOwner() {

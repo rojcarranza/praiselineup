@@ -6,8 +6,8 @@ enum ClickOwner: Equatable, Hashable {
     case tools
     /// The song page's click, for the song the page shows.
     case song(String)
-    /// Stage mode's click, for the song the stage shows.
-    case stage(String)
+    /// Stage mode's click. It carries no song: the stage's list of songs changes under it (a sync), and stage mode owns its click whichever song it shows.
+    case stage
 }
 
 /// What a running click is: its owner. The tempo, time signature and sound stay with `MetronomeEngine`, so a later
@@ -23,7 +23,7 @@ enum ClickEvent: Equatable {
     case stop(ClickOwner)
     /// A screen goes away: it stops only its own click, so a click from elsewhere carries on.
     case ownerLeft(ClickOwner)
-    /// The song page moved to another song, or stage mode did: the click of the song or stage follows it.
+    /// The song page moved to another song: its click follows it.
     case songChanged(String)
     /// The click stops whoever owns it (the tuner opens, the audio session is taken).
     case stopAll
@@ -48,11 +48,8 @@ enum ClickState: Equatable {
         case .stop(let owner), .ownerLeft(let owner):
             return self.owner == owner ? .stopped : self
         case .songChanged(let id):
-            switch owner {
-            case .song?: return .running(ClickRun(owner: .song(id)))
-            case .stage?: return .running(ClickRun(owner: .stage(id)))
-            case .tools?, nil: return self
-            }
+            if case .song? = owner { return .running(ClickRun(owner: .song(id))) }
+            return self
         case .stopAll:
             return .stopped
         }

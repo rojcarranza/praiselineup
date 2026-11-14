@@ -221,7 +221,7 @@ struct StageView: View {
     }
 
     /// The click stage mode started: a click from Tools is not its own.
-    private var clickOwner: ClickOwner { .stage(song?.id ?? "") }
+    private var clickOwner: ClickOwner { .stage }
     private var clicking: Bool { metronome.isPlaying(for: clickOwner) }
 
     private func page(_ song: Song) -> some View {
@@ -502,17 +502,16 @@ struct StageView: View {
         if clicking {
             metronome.stop()
         } else {
-            metronome.start(owner: .stage(song.id), bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: song.countInBars, sound: .click)
+            metronome.start(owner: .stage, bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: song.countInBars, sound: .click)
         }
     }
 
     /// A running click follows the next song's tempo without a count-in.
     private func restartClickIfPlaying() {
         guard let song else { return }
-        metronome.songChanged(to: song.id)
         guard clicking else { return }
         metronome.stop()
-        metronome.start(owner: .stage(song.id), bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
+        metronome.start(owner: .stage, bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
     }
 
     private func exit() {
