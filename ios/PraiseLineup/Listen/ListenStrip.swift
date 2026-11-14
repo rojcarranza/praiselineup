@@ -10,6 +10,7 @@ struct ListenStrip: View {
     var onPlayInOriginal: () -> Void
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
+    @Environment(RecordingSession.self) private var session
     @Environment(\.openURL) private var openURL
     @State private var scrubbing: Double?
     private let store = RememberedRecordings()
@@ -22,14 +23,18 @@ struct ListenStrip: View {
         var openLink: URL?
     }
 
+    /// What plays for this song, only while the session says its recording plays: another song's recording never shows here.
     private var now: Now? {
-        if let state = playback.state, playback.songID == song.id {
+        guard session.phase(for: song.id) == .playing else { return nil }
+        switch session.service {
+        case .spotify?:
+            guard let state = playback.state else { return nil }
             return Now(state: state, toggle: playback.toggle, seek: { playback.seek(to: $0) }, openLink: SpotifyListen.parse(state.uri))
-        }
-        if let state = apple.state, apple.songID == song.id {
+        case .appleMusic?:
+            guard let state = apple.state else { return nil }
             return Now(state: state, toggle: apple.toggle, seek: { apple.seek(to: $0) }, openLink: SpotifyListen.url(title: song.title, remembered: store.track(for: song.id)?.link ?? store.link(for: song.id)))
+        case nil: return nil
         }
-        return nil
     }
 
     var body: some View {
@@ -67,13 +72,16 @@ struct ListenStrip: View {
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).stroke(PLColor.surfaceSunken, lineWidth: 1))
             .accessibilityElement(children: .contain).accessibilityIdentifier("listen-strip")
-        } else if case .failed(let message) = playback.status {
-            Text(message).plText(.footnote, color: PLColor.danger).padding(.horizontal, 12)
-        } else if case .failed(let message) = apple.status {
-            Text(message).plText(.footnote, color: PLColor.danger).padding(.horizontal, 12)
-        } else if playback.status == .notInstalled {
-            Button("Spotify is not on this phone. Get it from the App Store.") { openURL(URL(string: "https://apps.apple.com/app/spotify-music-and-podcasts/id324684580")!) }
-                .font(PLFont.sans(600, 13, relativeTo: .footnote)).padding(.horizontal, 12)
+        } else {
+            switch session.phase(for: song.id) {
+            case .starting: Text("Starting the recording…").plText(.footnote, color: PLColor.textSecondary).padding(.horizontal, 12)
+                    .accessibilityIdentifier("strip-starting")
+            case .problem(.notInstalled):
+                Button("Spotify is not on this phone. Get it from the App Store.") { openURL(URL(string: "https://apps.apple.com/app/spotify-music-and-podcasts/id324684580")!) }
+                    .font(PLFont.sans(600, 13, relativeTo: .footnote)).padding(.horizontal, 12)
+            case let phase:
+                if let message = phase.message { Text(message).plText(.footnote, color: PLColor.danger).padding(.horizontal, 12) }
+            }
         }
     }
 }
@@ -85,30 +93,39 @@ struct StagePlayControl: View {
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
-    private let store = RememberedRecordings()
+    @Environment(RecordingSession.self) private var session
 
     var body: some View {
         Group {
-            if spotify.isConnected, let uri = store.playableURI(for: song.id) {
-                control(playingThis: playback.songID == song.id && playback.hasRecording, isPlaying: playback.isPlaying,
-                        toggle: playback.toggle, start: { Task { await playback.play(uri: uri, songID: song.id, account: spotify) } })
-            } else if !spotify.isConnected, apple.access == .ready, let track = store.appleTrack(for: song.id) {
-                control(playingThis: apple.songID == song.id && apple.hasRecording, isPlaying: apple.isPlaying,
-                        toggle: apple.toggle, start: { Task { await apple.play(track, songID: song.id) } })
+            if let source = RecordingSession.source(for: song.id, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready) {
+                control(source)
             }
         }
         .background(Color.clear)
         .task { if !spotify.isConnected { await apple.refreshAccess() } }
     }
 
-    private func control(playingThis: Bool, isPlaying: Bool, toggle: @escaping () -> Void, start: @escaping () -> Void) -> some View {
-        let playing = playingThis && isPlaying
+    private func control(_ source: RecordingSession.Source) -> some View {
+        let phase = session.phase(for: song.id)
+        let player = phase == .playing || phase == .linkLost ? session.service : nil
+        let isPlaying = player == .spotify ? playback.isPlaying : player == .appleMusic ? apple.isPlaying : false
+        let starting = phase == .starting
+        let playing = phase == .playing && isPlaying
+        let failed = phase.message != nil || phase == .problem(.notInstalled)
         return Button {
-            if playingThis { toggle() } else { start() }
+            switch (phase, source) {
+            // A tap while it starts does nothing: a second one would start it again.
+            case (.starting, _): break
+            case (.playing, .spotify): playback.toggle()
+            case (.playing, .appleMusic): apple.toggle()
+            case (_, .spotify(let uri)): Task { await playback.play(uri: uri, songID: song.id, account: spotify) }
+            case (_, .appleMusic(let track)): Task { await apple.play(track, songID: song.id) }
+            }
         } label: {
             HStack(spacing: 6) {
-                PLIcon(name: playing ? "pause" : "play", size: 13, color: PLColor.textSecondary)
-                Text(playing ? "Pause recording" : "Play recording").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                PLIcon(name: playing ? "pause" : failed ? "circle-alert" : "play", size: 13, color: failed ? PLColor.danger : PLColor.textSecondary)
+                Text(starting ? "Starting…" : playing ? "Pause recording" : failed ? "Recording did not start" : "Play recording")
+                    .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(failed ? PLColor.danger : PLColor.textSecondary)
             }
             .padding(.horizontal, 14).frame(minHeight: 30)
             .background(PLColor.surfaceRaised, in: Capsule())

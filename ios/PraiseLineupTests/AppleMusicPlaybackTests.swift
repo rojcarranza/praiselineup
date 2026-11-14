@@ -62,7 +62,7 @@ final class AppleMusicPlaybackTests: XCTestCase {
         let apple = AppleMusicPlayback(service: service)
         await apple.play(track, songID: "song-1")
         XCTAssertEqual(service.playedIDs, ["1"])
-        XCTAssertEqual(apple.songID, "song-1")
+        XCTAssertEqual(apple.session.phase(for: "song-1"), .playing)
         XCTAssertEqual(apple.state?.title, "Who You Say I Am")
         XCTAssertEqual(apple.state?.duration, 303)
         XCTAssertTrue(apple.isPlaying)
@@ -86,8 +86,7 @@ final class AppleMusicPlaybackTests: XCTestCase {
         let apple = AppleMusicPlayback(service: service)
         await apple.play(track, songID: "song-1")
         XCTAssertNil(apple.state)
-        XCTAssertNil(apple.songID)
-        if case .failed = apple.status {} else { XCTFail("no message") }
+        if case .problem(.message) = apple.session.phase(for: "song-1") {} else { XCTFail("no message") }
     }
 
     // Intent: the pick is remembered per song on this device, one per service, so a Spotify pick and an Apple Music pick do not replace each other.
