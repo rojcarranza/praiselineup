@@ -73,6 +73,7 @@ final class AppleMusicPlayback {
     /// What each song's recording is doing; the strip, the stage control and Listen read it.
     let session: RecordingSession
     private var current: AppleMusicTrack?
+    private var lastStart: Task<Void, Never>?
     private let service: AppleMusicService
     /// Where a date's playlist is made: MusicKit, or the stand-in a test or the demo launch gives.
     let library: AppleMusicLibrary
@@ -113,14 +114,29 @@ final class AppleMusicPlayback {
         state = nil
         current = track
         let start = session.handle(.start(songID: songID, service: .appleMusic))
+        // Starts run one at a time, so the newest start is the last to give Apple's player its queue.
+        let previous = lastStart
+        previous?.cancel()
+        let run = Task {
+            await previous?.value
+            await begin(track, songID: songID, start: start)
+        }
+        lastStart = run
+        await run.value
+    }
+
+    private func begin(_ track: AppleMusicTrack, songID: String, start: Int) async {
         do {
             try await service.play(track)
-            // A newer start took the player over while this one waited: it owns the sound now.
-            guard session.isCurrent(start) else { return }
+            guard session.isCurrent(start), session.plays(.appleMusic) else {
+                // The recording was stopped or another player took over while this one waited: it must not sound.
+                if !session.plays(.appleMusic) { service.stop() }
+                return
+            }
             refresh()
             session.handle(.playing(.appleMusic))
         } catch {
-            guard session.isCurrent(start) else { return }
+            guard session.isCurrent(start), session.plays(.appleMusic) else { return }
             // The old recording must not go on sounding with no strip to stop it.
             service.stop()
             current = nil; state = nil
@@ -133,7 +149,7 @@ final class AppleMusicPlayback {
     func pause() { if isPlaying { service.pause(); refresh() } }
     func seek(to seconds: TimeInterval) { service.seek(to: seconds); refresh() }
 
-    func stop() { service.stop(); current = nil; state = nil; session.handle(.stopped(.appleMusic)) }
+    func stop() { lastStart?.cancel(); service.stop(); current = nil; state = nil; session.handle(.stopped(.appleMusic)) }
 
     /// Rebuilds what the strip shows from Apple's player.
     func refresh() {
@@ -210,6 +226,7 @@ final class MusicKitService: AppleMusicService {
     func play(_ track: AppleMusicTrack) async throws {
         let request = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, equalTo: MusicItemID(track.id))
         guard let song = try await request.response().items.first else { throw CocoaError(.fileNoSuchFile) }
+        try Task.checkCancellation()
         player.queue = [song]
         if observation == nil {
             // MusicKit tells before the change lands, so read the player on the next turn.

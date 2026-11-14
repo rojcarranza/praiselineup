@@ -11,6 +11,8 @@ final class RecordingSessionTests: XCTestCase {
         var isAuthorized: Bool? = true
         var playing = false
         var stops = 0
+        /// The tracks given to the player, in order: the last one is what sounds while `playing`.
+        var queued: [String] = []
         var failNext = false
         /// A start waits here until the test lets it go, to play a song change mid-start.
         var gate: CheckedContinuation<Void, Never>?
@@ -24,12 +26,28 @@ final class RecordingSessionTests: XCTestCase {
         func play(_ track: AppleMusicTrack) async throws {
             if holdNext { holdNext = false; await withCheckedContinuation { gate = $0 } }
             if failNext { failNext = false; throw CocoaError(.fileNoSuchFile) }
+            queued.append(track.id)
             playing = true
         }
         func pause() { playing = false }
         func resume() { playing = true }
         func seek(to seconds: TimeInterval) {}
         func stop() { playing = false; stops += 1 }
+        /// Waits until a held start is waiting at the gate.
+        func held() async { while gate == nil { await Task.yield() } }
+    }
+
+    final class Remote: SpotifyRemote {
+        var onState: ((SpotifyPlayerState) -> Void)?
+        var onConnection: ((Bool) -> Void)?
+        var pauses = 0
+        var disconnects = 0
+        func play(uri: String, token: String) {}
+        func pause() { pauses += 1 }
+        func resume() {}
+        func seek(to seconds: TimeInterval) {}
+        func disconnect() { disconnects += 1 }
+        func handle(url: URL) -> Bool { false }
     }
 
     // Intent: one song's error shows on that song only (it showed on every song).
@@ -62,7 +80,7 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertEqual(apple.state?.title, "Who You Say I Am")
         service.holdNext = true
         let start = Task { await apple.play(other, songID: "b") }
-        await Task.yield(); await Task.yield()
+        await service.held()
         XCTAssertEqual(apple.session.phase(for: "b"), .starting)
         XCTAssertNil(apple.state, "the last song's title waits for the new one")
         service.gate?.resume()
@@ -71,19 +89,53 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertEqual(apple.state?.title, "Another")
     }
 
-    // Intent: a start that answers after the person moved to another song does not take over the session.
+    // Intent: a start that answers after the person moved to another song does not take over the session or the sound.
     func testALateStartDoesNotReplaceANewerOne() async {
         let service = Service()
         let apple = AppleMusicPlayback(service: service)
         service.holdNext = true
         let late = Task { await apple.play(track, songID: "a") }
-        await Task.yield(); await Task.yield()
-        await apple.play(other, songID: "b")
+        await service.held()
+        let newer = Task { await apple.play(other, songID: "b") }
+        for _ in 0..<20 { await Task.yield() }
         service.gate?.resume()
         await late.value
+        await newer.value
         XCTAssertEqual(apple.session.phase(for: "b"), .playing)
         XCTAssertEqual(apple.session.phase(for: "a"), .idle)
         XCTAssertEqual(apple.state?.title, "Another")
+        XCTAssertTrue(service.playing)
+        XCTAssertEqual(service.queued.last, other.id, "the newer song is the one that sounds")
+    }
+
+    // Intent: an Apple Music start that answers after a Spotify start took over does not sound with no strip to stop it.
+    func testALateAppleStartAfterSpotifyTookOverStaysSilent() async {
+        let service = Service()
+        let apple = AppleMusicPlayback(service: service)
+        service.holdNext = true
+        let late = Task { await apple.play(track, songID: "a") }
+        await service.held()
+        apple.session.handle(.start(songID: "b", service: .spotify))
+        service.gate?.resume()
+        await late.value
+        XCTAssertFalse(service.playing)
+        XCTAssertNil(apple.state)
+        XCTAssertEqual(apple.session.phase(for: "b"), .starting)
+    }
+
+    // Intent: a Spotify start that failed is dropped, and a late answer from Spotify is paused instead of sounding with no control.
+    func testAFailedSpotifyStartNeverSounds() async {
+        let remote = Remote()
+        let spotify = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { _ in (Data(), 500) })
+        await spotify.play(uri: "spotify:track:x", songID: "a", account: account)
+        XCTAssertNotNil(spotify.session.phase(for: "a").message)
+        XCTAssertEqual(remote.disconnects, 1, "the connect that was asked for is dropped")
+        let pauses = remote.pauses
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 0, duration: 100, isPaused: false, readAt: Date()))
+        XCTAssertEqual(remote.pauses, pauses + 1)
+        XCTAssertNil(spotify.state)
+        XCTAssertNotNil(spotify.session.phase(for: "a").message)
     }
 
     // Intent: the Spotify app closing under a recording that plays says so; a stop afterwards is silent.

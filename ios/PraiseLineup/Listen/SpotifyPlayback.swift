@@ -52,6 +52,8 @@ final class SpotifyPlayback {
         self.installed = installed
         self.remote.onState = { [weak self] in
             guard let self, session.plays(.spotify) else { return }
+            // A start that failed must not sound when Spotify answers it late.
+            if let id = session.songID, case .problem = session.phase(for: id) { self.remote.pause(); return }
             // The recording that played before this start may still push its state: it is not this song's.
             if let id = session.songID, session.phase(for: id) == .starting, let old = replacedURI, $0.uri == old, old != requestedURI { return }
             state = $0
@@ -102,7 +104,7 @@ final class SpotifyPlayback {
 
     /// The start failed: say so on that song, and stop what was playing before it.
     private func fail(_ songID: String, _ message: String) {
-        remote.pause()
+        remote.pause(); remote.disconnect()
         state = nil
         session.handle(.failed(songID: songID, service: .spotify, .message(message)))
     }
