@@ -68,9 +68,6 @@ struct SongScreen: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let metronome = MetronomeEngine.shared
-    /// The click this page started and follows: a click from Tools or stage mode is not its own.
-    var clickOwner: ClickOwner { .song }
-    var clicking: Bool { metronome.isPlaying(for: clickOwner) }
 
     private enum EditLeave { case done, text }
 
