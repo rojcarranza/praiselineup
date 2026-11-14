@@ -74,6 +74,12 @@ final class StageSessionTests: XCTestCase {
         XCTAssertEqual(r.session.page, 1, "and the page it was on")
     }
 
+    func testASongPlayedTwiceKeepsTheCopyNearestWhereItWas() {
+        let r = run(["a", "b", "a"], at: 2)
+        XCTAssertEqual(r.lineupChanged(["x", "a", "b", "a"]), .none)
+        XCTAssertEqual(r.session.index, 3, "the later copy stays on screen, not the first")
+    }
+
     func testARemovedSongMovesToItsPlaceAndNeverStrandsTheRun() {
         let r = run(["a", "b", "c"], at: 1)
         XCTAssertEqual(r.lineupChanged(["a", "c"]), .songChanged, "the song on screen is gone: the next one takes its place")

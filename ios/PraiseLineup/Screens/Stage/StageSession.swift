@@ -115,10 +115,13 @@ final class StageRun {
         guard case .playing(var play) = phase else { return .none }
         guard !songIDs.isEmpty, songIDs != play.songIDs else { return .none }
         let before = play.songIDs.indices.contains(session.index) ? play.songIDs[session.index] : nil
-        let target = before.flatMap { songIDs.firstIndex(of: $0) } ?? session.index
+        // A song can stand twice in a lineup (once in each set): the copy nearest the old place is the one on screen.
+        let copies = songIDs.indices.filter { songIDs[$0] == before }
+        let nearest = copies.min { abs($0 - session.index) < abs($1 - session.index) }
+        let target = nearest ?? session.index
         play.songIDs = songIDs
         phase = .playing(play)
-        let found = before.flatMap { songIDs.firstIndex(of: $0) } != nil
+        let found = nearest != nil
         session.follow(count: songIDs.count, index: target, sameSong: found)
         let after = songIDs.indices.contains(session.index) ? songIDs[session.index] : nil
         return before == after ? .none : .songChanged
