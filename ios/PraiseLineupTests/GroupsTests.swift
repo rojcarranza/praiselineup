@@ -103,7 +103,6 @@ final class GroupsTests: XCTestCase {
         let church = UUID(uuidString: churchID)!
         store.mutate {
             $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": "Ruth Jansen"])]
-            $0.parked?[self.churchID]?.services = [Service(id: "sun-1", date: day(5), assignments: ["Drums": "Ruth Jansen"])]
             $0.parked?[self.churchID]?.dates = [GroupDate(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
                                                 GroupDate(id: "sun-2", groupID: church, date: day(12), myPart: nil)]
         }
@@ -114,6 +113,23 @@ final class GroupsTests: XCTestCase {
         // The leader moves the parked group's date and takes the person off it: the sync answer replaces its dates.
         store.applyDates([GroupDate(id: "sun-1", groupID: church, date: day(6), myPart: nil)], to: church)
         XCTAssertEqual(wanted().map(\.title), ["The Wanderers · Drums"], "the parked group's stale snapshot is not used once it has fresh dates")
+    }
+
+    /// A group parked before sync listed its dates still counts for Calendar, and a sync answer with no dates takes its events away.
+    func testParkingSeedsTheGroupsDatesAndAnEmptySyncAnswerRemovesThem() async throws {
+        let (_, store) = try await twoGroups()
+        let church = UUID(uuidString: churchID)!
+        let now = Date()
+        store.open(group: church)
+        store.mutate { $0.services = [Service(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": "Ruth Jansen"])] }
+        store.open(group: UUID(uuidString: bandID)!)
+        XCTAssertEqual(store.state.parked?[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
+        func wanted() -> [String] {
+            store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: "Ruth Jansen", team: $0.team, now: now).values.map(\.title) }
+        }
+        XCTAssertEqual(wanted(), ["Sunday band · Drums"])
+        store.applyDates([], to: church)
+        XCTAssertEqual(wanted(), [], "every date deleted on the server: the event goes, no stale snapshot")
     }
 
     func testLineupListsEveryGroupsComingDatesSoonestFirstEachTaggedWithItsKind() async throws {

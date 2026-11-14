@@ -86,6 +86,14 @@ extension ChurchState {
         group.sync = sync; sync = nil
         group.sharedInk = sharedInk; sharedInk = nil
         group.dates = parked?[church.id.uuidString]?.dates ?? []
+        // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.
+        if group.dates.isEmpty {
+            let me = account.user.displayName
+            group.dates = (group.services ?? []).compactMap { service in
+                let parts = service.roles(of: me, in: church.parts)
+                return GroupDate(id: service.id, groupID: church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
+            }
+        }
         var all = parked ?? [:]
         all[church.id.uuidString] = group
         parked = all
@@ -114,8 +122,7 @@ extension ChurchStore {
     var calendarGroups: [CalendarGroup] {
         // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
         let parkedGroups = (state.parked ?? [:]).values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
-            // Until sync has listed its dates, what was saved when it was parked is the best there is.
-            group.dates.isEmpty ? CalendarGroup(services: group.services ?? [], team: group.teamName ?? SampleChurch.teamName) : CalendarGroup(services: group.dates.compactMap { date -> Service? in
+            CalendarGroup(services: group.dates.compactMap { date -> Service? in
                 let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
                 guard !parts.isEmpty else { return nil }
                 return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.name) }, uniquingKeysWith: { first, _ in first }))
