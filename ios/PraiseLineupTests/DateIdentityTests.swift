@@ -72,4 +72,13 @@ final class DateIdentityTests: SyncTestCase {
         state.services = [past]
         XCTAssertEqual(state.lookup(sunday), .ended(past))
     }
+
+    func testChangingADateKeepsAPassedDateAndItStillReadsEnded() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        let past = Service(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
+        store.mutate { $0.services = ($0.services ?? []) + [past] }
+        store.assign(["Keys": "Daniel Bakker"], to: sunday)
+        XCTAssertEqual(store.lookup(other), .ended(past), "editing another date must not prune a date that has passed")
+    }
 }

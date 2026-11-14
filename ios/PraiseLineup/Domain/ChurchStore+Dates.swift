@@ -44,7 +44,8 @@ extension ChurchStore {
     @discardableResult
     func changeDate(_ id: String, _ change: (inout Service) -> Void) -> Bool {
         let id = state.currentServiceID(id)
-        var all = services
+        // The whole saved schedule, not the shown list: saving the shown list would drop every date that has passed.
+        var all = state.services ?? services
         guard let i = all.firstIndex(where: { $0.id == id }) else { return false }
         change(&all[i])
         persist(all.sorted { $0.date < $1.date })
