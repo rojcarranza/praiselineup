@@ -36,7 +36,7 @@ struct PLChordChart: View {
                 ForEach(Array(cols.enumerated()), id: \.offset) { index, col in
                     VStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: size * ChartSpacing.section) {
-                            ForEach(Array(col.enumerated()), id: \.offset) { _, section in sectionView(section) }
+                            ForEach(Array(col.enumerated()), id: \.offset) { i, section in sectionView(section, first: i == 0) }
                         }
                         // The credits and Mark ready stand under the last column, the one the sections fill last (ChartFitter leaves it the room).
                         if index == cols.count - 1 {
@@ -53,17 +53,23 @@ struct PLChordChart: View {
         }
     }
 
-    private func sectionView(_ s: ChartSectionModel) -> some View {
+    /// `first`: the section heads its column, so nothing of the chart stands above it.
+    private func sectionView(_ s: ChartSectionModel, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
             if s.label != nil || (showNotes && s.note != nil) {
                 HStack(spacing: PLSpace.s4) {
                     if let label = s.label {
                         Text(label).font(PLFont.sans(700, size * 0.62, relativeTo: .caption)).tracking(size * 0.62 * 0.08)
                             .textCase(.uppercase).foregroundStyle(PLColor.sectionLabel).accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("chart-section-name")
                     }
                     if showNotes, let note = s.note { noteChip(note) }
                 }
-                .noteTap(onNoteTap, section: s.origin, line: LineNote.heading, label: "Add a note to \(s.label ?? "this section")")
+                // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
+                // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
+                // the page) and the gap over its first line. The chart lays out as before.
+                .noteTap(onNoteTap, section: s.origin, line: LineNote.heading, label: "Add a note to \(s.label ?? "this section")",
+                         reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
             }
             if let again = s.repeatOf {
                 HStack(spacing: 6) {
@@ -82,6 +88,7 @@ struct PLChordChart: View {
     private func noteChip(_ text: String) -> some View {
         Text(text).font(PLFont.display(size * 0.72, italic: true, relativeTo: .caption)).foregroundStyle(PLColor.note)
             .padding(.horizontal, 8).padding(.vertical, 1).background(PLColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .accessibilityIdentifier("chart-note")
     }
 
     @ViewBuilder private func lineView(_ line: ChartLineModel, at anchor: InkAnchor) -> some View {
@@ -350,20 +357,35 @@ struct ChartEditing {
 }
 
 extension View {
-    /// Opens a typed note on a tap, and as an action for VoiceOver; leaves the view alone without one.
-    @ViewBuilder func noteTap(_ tap: ((Int, Int) -> Void)?, section: Int, line: Int, label: LocalizedStringKey) -> some View {
+    /// Opens a typed note on a tap, and as an action for VoiceOver; leaves the view alone without one. With `reach` the tap spans the whole
+    /// width the view is offered and reaches past its top and bottom edges, while the view lays out as it would without it.
+    @ViewBuilder func noteTap(_ tap: ((Int, Int) -> Void)?, section: Int, line: Int, label: LocalizedStringKey, reach: NoteReach? = nil) -> some View {
         if let tap {
-            contentShape(Rectangle()).onTapGesture { tap(section, line) }.accessibilityAction(named: Text(label)) { tap(section, line) }
+            Group {
+                if let reach {
+                    frame(maxWidth: .infinity, alignment: .leading).contentShape(ReachUp(by: reach.above, below: reach.below))
+                } else {
+                    contentShape(Rectangle())
+                }
+            }
+            .onTapGesture { tap(section, line) }.accessibilityAction(named: Text(label)) { tap(section, line) }
         } else {
             self
         }
     }
 }
 
-/// A tap area that reaches `height` above a view, over the chord row.
+/// How far a note's tap reaches over and under the view it is on.
+struct NoteReach {
+    var above: CGFloat
+    var below: CGFloat
+}
+
+/// A tap area that reaches `by` above a view, over the chord row, and `below` under it.
 struct ReachUp: Shape {
     var by: CGFloat
-    func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.minY - by, width: rect.width, height: rect.height + by)) }
+    var below: CGFloat = 0
+    func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.minY - by, width: rect.width, height: rect.height + by + below)) }
 }
 
 /// The vertical spacing of a chart, in text sizes. ChartFitter measures the same gaps, and stage mode draws them too.

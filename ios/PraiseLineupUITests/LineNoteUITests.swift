@@ -65,6 +65,29 @@ final class LineNoteUITests: UITestCase {
         XCTAssertFalse(chip.waitForExistence(timeout: 2), "the deleted note is still on the chart")
     }
 
+    /// Intent (PLS-372): a section's heading, whose words stand 13 to 18 points tall, takes the tap that adds its note across its column and
+    /// in the space above it, not only on its words. Holy, Holy, Holy's Verse 2 heading reads "VERSE 2" with the chart's "full band" note
+    /// beside it; one tap lands right of that note and one between Verse 1's last line and the heading, and each opens Verse 2's note.
+    func testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords() {
+        let app = launch(route: "song-holy")
+        let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 2'")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "no Verse 2 heading on the chart")
+        let note = app.staticTexts["full band"]
+        XCTAssertTrue(note.exists, "Verse 2's heading shows no full band note")
+        let row = heading.frame.union(note.frame)
+        let sheetTitle = app.staticTexts["Note on Verse 2"]
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for (place, point) in [("right of its note", CGVector(dx: row.maxX + 40, dy: row.midY)), ("above its words", CGVector(dx: row.minX + 8, dy: row.minY - 5))] {
+            XCTAssertLessThan(point.dx, app.frame.maxX - 30, "the tap \(place) would land off the chart")
+            shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))")
+            origin.withOffset(point).tap()
+            XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5), "a tap \(place) did not open Verse 2's note")
+            shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))-opened")
+            app.buttons["Close"].firstMatch.tap()
+            XCTAssertTrue(sheetTitle.waitForNonExistence(timeout: 5), "Verse 2's note did not close")
+        }
+    }
+
     func testALeaderOpeningASongFromTheLineupCanShareANote() {
         let app = launch(route: "lineup-song-grace", state: "sharedInk=1")
         let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 1'")).firstMatch
