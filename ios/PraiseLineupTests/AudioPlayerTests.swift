@@ -62,6 +62,25 @@ final class AudioPlayerTests: XCTestCase {
 
     private func rms(_ samples: ArraySlice<Float>) -> Float { sqrt(samples.reduce(0) { $0 + $1 * $1 } / Float(max(1, samples.count))) }
 
+    /// Source: PLS-400 candidate 11. The recording holds the audio session while it plays, so the click stopping does not let it go.
+    func testTheRecordingHoldsTheAudioSessionWhileItPlays() async throws {
+        let rig = try Rig()
+        var calls: [String] = []
+        let session = PlaybackSession(activate: { _ in calls.append("active") }, deactivate: { calls.append("inactive") })
+        let player = AudioPlayer(engine: rig.engine, managesSession: true, session: session)
+        try player.load(try toneFile(hz: 220, seconds: 6))
+        let click = NSObject()
+        player.play()
+        session.claim(by: click)
+        session.release(by: click)
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(session.state, .playing, "the click's stop let the session go under the recording")
+        XCTAssertFalse(calls.contains("inactive"))
+        player.pause()
+        XCTAssertEqual(session.state, .inactive)
+        XCTAssertEqual(calls.last, "inactive")
+    }
+
     func testKeyChangeMovesThePitchWhilePlaybackContinues() async throws {
         var rig = try Rig()
         let player = AudioPlayer(engine: rig.engine, managesSession: false)

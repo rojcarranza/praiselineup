@@ -40,6 +40,7 @@ final class AudioPlayer {
     @ObservationIgnored private let node = AVAudioPlayerNode()
     @ObservationIgnored private let timePitch = AVAudioUnitTimePitch()
     @ObservationIgnored private let managesSession: Bool
+    @ObservationIgnored private let session: PlaybackSession
     @ObservationIgnored private var file: AVAudioFile?
     @ObservationIgnored private var connected = false
     /// Each scheduled segment: where it starts on the node's own timeline, where it starts in the file, its length.
@@ -49,10 +50,11 @@ final class AudioPlayer {
     @ObservationIgnored private var pausedAt: Double = 0
     @ObservationIgnored private var practiceCounted = false
 
-    /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there.
-    init(engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true) {
+    /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, or a test passes its own `session`.
+    init(engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true, session: PlaybackSession = .shared) {
         self.engine = engine
         self.managesSession = managesSession
+        self.session = session
         engine.attach(node)
         engine.attach(timePitch)
     }
@@ -88,17 +90,13 @@ final class AudioPlayer {
 
     func play() {
         guard file != nil, !isPlaying else { return }
-        if managesSession {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .default, options: [])
-            try? session.setActive(true)
-        }
+        if managesSession { session.claim(by: self, mixesWithOthers: false) }
         if !engine.isRunning {
             engine.prepare()
-            do { try engine.start() } catch { return }
+            do { try engine.start() } catch { releaseSession(); return }
         }
         schedule(from: loops ? max(loopA, min(pausedAt, loopB)) : pausedAt)
-        guard (try? node.playAudio()) != nil else { return }
+        guard (try? node.playAudio()) != nil else { releaseSession(); return }
         isPlaying = true
         if !practiceCounted {
             practiceCounted = true
@@ -111,6 +109,7 @@ final class AudioPlayer {
         pausedAt = currentPosition()
         node.stop()
         isPlaying = false
+        releaseSession()
     }
 
     func toggle() { isPlaying ? pause() : play() }
@@ -118,6 +117,7 @@ final class AudioPlayer {
     func stop() {
         if isPlaying { node.stop() }
         isPlaying = false
+        releaseSession()
         pausedAt = 0
         practiceCounted = false
         segments = []
@@ -133,6 +133,11 @@ final class AudioPlayer {
         if let a { loopA = max(0, min(a, loopB - 1)) }
         if let b { loopB = min(duration, max(b, loopA + 1)) }
         if isPlaying, loops { restart(at: loopA) }
+    }
+
+    /// Lets the audio session go when the recording is done sounding; the click or the pad may still hold it.
+    private func releaseSession() {
+        if managesSession { session.release(by: self) }
     }
 
     // MARK: - Scheduling
@@ -166,6 +171,7 @@ final class AudioPlayer {
             append(file: file, from: start, length: length, generation: scheduled) { [weak self] in
                 guard let self, self.generation == scheduled, self.isPlaying else { return }
                 self.isPlaying = false
+                self.releaseSession()
                 self.pausedAt = 0
                 self.practiceCounted = false
                 self.segments = []

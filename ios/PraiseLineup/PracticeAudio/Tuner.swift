@@ -115,12 +115,10 @@ final class Tuner {
         guard status != .listening else { return }
         let granted = await AVAudioApplication.requestRecordPermission()
         guard granted else { status = .denied; return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.record, mode: .measurement, options: [])
-        try? session.setActive(true)
+        PlaybackSession.shared.startListening(by: self)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { status = .unavailable; return }
+        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); status = .unavailable; return }
         let detector = PitchDetector(sampleRate: format.sampleRate)
         let windows = self.windows
         windows.reset()
@@ -137,6 +135,7 @@ final class Tuner {
                 }
             }
         } catch {
+            PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
             return
         }
@@ -146,6 +145,7 @@ final class Tuner {
             status = .listening
         } catch {
             input.removeTap(onBus: 0)
+            PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
         }
     }
@@ -155,7 +155,7 @@ final class Tuner {
         guard status == .listening else { if status != .denied { status = .idle }; return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        PlaybackSession.shared.stopListening(by: self)
         status = .idle
     }
 

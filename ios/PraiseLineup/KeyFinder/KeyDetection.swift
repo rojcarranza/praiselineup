@@ -49,12 +49,14 @@ final class KeyDetection {
         state = .listening
         guard await AVAudioApplication.requestRecordPermission() else { state = .denied; return }
         guard state == .listening else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.record, mode: .measurement, options: [])
-        try? session.setActive(true)
+        PlaybackSession.shared.startListening(by: self)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { state = .failed(String(localized: "This device has no microphone input.")); return }
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            PlaybackSession.shared.stopListening(by: self)
+            state = .failed(String(localized: "This device has no microphone input."))
+            return
+        }
         let analyzer = ChromaAnalyzer(sampleRate: format.sampleRate)
         self.analyzer = analyzer
         heard = 0
@@ -69,6 +71,7 @@ final class KeyDetection {
             try engine.start()
         } catch {
             input.removeTap(onBus: 0)
+            PlaybackSession.shared.stopListening(by: self)
             state = .failed(String(localized: "The microphone could not start."))
             return
         }
@@ -93,7 +96,7 @@ final class KeyDetection {
         ticker?.cancel(); ticker = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        PlaybackSession.shared.stopListening(by: self)
     }
 
     // MARK: An audio file
