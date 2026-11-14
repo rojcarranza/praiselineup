@@ -136,9 +136,20 @@ struct Service: Identifiable, Hashable, Codable {
     /// "Friday 6 November · 20:30", the line above a date's title.
     var whenLine: String { "\(longDate) · \(time)" }
 
-    /// A date at the service's hour on that day in the current calendar.
+    /// A date at the service's hour on that day. The numbers are Gregorian, so they are read in the Gregorian calendar where the phone
+    /// is: in the phone's own Japanese or Buddhist calendar, 2026 is another year and 1 November no Sunday.
     static func sunday(year: Int, month: Int, day: Int, hour: Int = 10) -> Date {
-        Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .now
+        Calendar.gregorianHere.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .now
+    }
+}
+
+extension Calendar {
+    /// The Gregorian calendar in the phone's time zone, whichever calendar the phone is set to: for dates written as Gregorian numbers,
+    /// such as the server's day names and the sample church's Sundays.
+    static var gregorianHere: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
     }
 }
 

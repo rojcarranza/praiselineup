@@ -154,6 +154,24 @@ final class SundayUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #406): on a phone set to the Japanese or Buddhist calendar, the sample church's November services show the
+    /// Gregorian dates and weekdays a Gregorian phone shows. Read with the phone's calendar, 2026 was another year there and every
+    /// Sunday fell on a Tuesday (Japanese) or a Saturday (Buddhist).
+    func testSampleSundaysKeepTheirDatesOnAJapaneseOrBuddhistCalendar() {
+        for calendar in ["japanese", "buddhist"] {
+            let app = launch(route: "schedule", extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB@calendar=\(calendar)"])
+            // The next date shows whole, the rest as rows that read their date first.
+            XCTAssertTrue(app.buttons["Fold Sunday 1 November"].waitForExistence(timeout: 10),
+                          "on the \(calendar) calendar the 1 November card reads \(element(app, "service-n1").buttons.firstMatch.label)")
+            for day in [8, 15, 22] {
+                let row = app.buttons["service-n\(day)"]
+                XCTAssertTrue(row.waitForExistence(timeout: 10), "the Schedule did not show the \(day) November row")
+                XCTAssertTrue(row.label.hasPrefix("Sunday \(day) November, 10:00"), "on the \(calendar) calendar the \(day) November row reads \(row.label)")
+            }
+            app.terminate()
+        }
+    }
+
     func testMemberSeesWhoIsOnWithoutEditing() {
         let app = launch(route: "schedule", state: "me=member")
         XCTAssertTrue(element(app, "You're on").waitForExistence(timeout: 10), "the member's card did not say You're on")
