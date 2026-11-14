@@ -123,16 +123,17 @@ struct PLListRow<Trailing: View>: View {
     var detail: String?
     var accessory: PLRowAccessory = .none
     var destructive = false
+    /// True for a row whose title and subtitle are the app's own words: at the accessibility text sizes they then break only between
+    /// words, and a word wider than the row scales down to fit (issue #407). Rows that show what people typed keep the system's wrapping.
+    var wholeWords = false
     var action: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
         let row = HStack(spacing: PLSpace.s5) {
-            // Whole words: at the largest text size "notifications" is wider than the room beside an icon and a chevron, and a Text split it
-            // as "notification / s" (issue #407).
             let words = VStack(alignment: .leading, spacing: 2) {
-                PLWholeWords(plLocalizedString(title)).plText(.body, color: destructive ? PLColor.danger : PLColor.textPrimary)
-                if let subtitle { PLWholeWords(plLocalizedString(subtitle)).plText(.subhead, color: PLColor.textSecondary) }
+                line(title, .body, color: destructive ? PLColor.danger : PLColor.textPrimary)
+                if let subtitle { line(subtitle, .subhead, color: PLColor.textSecondary) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let look {
@@ -170,13 +171,21 @@ struct PLListRow<Trailing: View>: View {
             row
         }
     }
+
+    @ViewBuilder private func line(_ text: String, _ style: PLText, color: Color) -> some View {
+        if wholeWords {
+            PLWholeWords(plLocalizedString(text)).plText(style, color: color)
+        } else {
+            plLocalized(text).plText(style, color: color)
+        }
+    }
 }
 
 extension PLListRow where Trailing == EmptyView {
     init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
-         accessory: PLRowAccessory = .none, destructive: Bool = false, action: (() -> Void)? = nil) {
+         accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, action: (() -> Void)? = nil) {
         self.init(icon: icon, tile: tile, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
-                  destructive: destructive, action: action, trailing: { EmptyView() })
+                  destructive: destructive, wholeWords: wholeWords, action: action, trailing: { EmptyView() })
     }
 }
 
