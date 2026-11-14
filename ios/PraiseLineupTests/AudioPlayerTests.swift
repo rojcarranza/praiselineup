@@ -87,16 +87,17 @@ final class AudioPlayerTests: XCTestCase {
         let player = AudioPlayer(engine: rig.engine, managesSession: false)
         try player.load(try toneFile(hz: 220, seconds: 8))
         player.play()
-        _ = try await rig.render(1)
-        let before = player.position
-        XCTAssertGreaterThan(before, 0.5)
+        // Nothing reads `position` here, as when the Play along page is off screen.
+        _ = try await rig.render(2)
+        try await Task.sleep(for: .milliseconds(500))
+        let before = 2.0
         rig.engine.stop()
         NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: rig.engine)
         XCTAssertTrue(rig.engine.isRunning, "the engine was not started again")
         XCTAssertTrue(player.isPlaying)
         let out = try await rig.render(1)
         XCTAssertGreaterThan(rms(out.suffix(4_096)), 0.1, "the recording is silent after the engine restarted")
-        XCTAssertEqual(player.position, before + 1, accuracy: 0.3, "the recording did not carry on from where it was")
+        XCTAssertEqual(player.position, before + 1, accuracy: 0.4, "the recording did not carry on from where it was")
     }
 
     func testKeyChangeMovesThePitchWhilePlaybackContinues() async throws {

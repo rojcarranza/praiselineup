@@ -49,6 +49,7 @@ final class AudioPlayer {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pausedAt: Double = 0
     @ObservationIgnored private var practiceCounted = false
+    @ObservationIgnored private var positionTimer: Timer?
     @ObservationIgnored private nonisolated(unsafe) var observer: NSObjectProtocol?
 
     /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, or a test passes its own `session`.
@@ -66,6 +67,17 @@ final class AudioPlayer {
 
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 
+    /// Keeps `pausedAt` near the playing position even when no screen reads `position`: a stopped engine reports no render time, and
+    /// the resume after it then starts from this.
+    private func followPosition() {
+        positionTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.currentPosition() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        positionTimer = timer
+    }
+
     /// The engine stopped while the recording was playing: start it again and carry on from where the recording was.
     private func resumeAfterConfigurationChange() {
         guard isPlaying, !engine.isRunning else { return }
@@ -75,10 +87,11 @@ final class AudioPlayer {
             node.stop()
             isPlaying = false
             pausedAt = at
-            releaseSession()
+            endedSounding()
             return
         }
         restart(at: at)
+        followPosition()
     }
 
     var sampleRate: Double { file?.processingFormat.sampleRate ?? 44_100 }
@@ -115,11 +128,12 @@ final class AudioPlayer {
         if managesSession { session.claim(by: self, mixesWithOthers: false) }
         if !engine.isRunning {
             engine.prepare()
-            do { try engine.start() } catch { releaseSession(); return }
+            do { try engine.start() } catch { endedSounding(); return }
         }
         schedule(from: loops ? max(loopA, min(pausedAt, loopB)) : pausedAt)
-        guard (try? node.playAudio()) != nil else { releaseSession(); return }
+        guard (try? node.playAudio()) != nil else { endedSounding(); return }
         isPlaying = true
+        followPosition()
         if !practiceCounted {
             practiceCounted = true
             Analytics.shared.signal(.practiceStarted(.playAlong))
@@ -131,7 +145,7 @@ final class AudioPlayer {
         pausedAt = currentPosition()
         node.stop()
         isPlaying = false
-        releaseSession()
+        endedSounding()
     }
 
     func toggle() { isPlaying ? pause() : play() }
@@ -139,7 +153,7 @@ final class AudioPlayer {
     func stop() {
         if isPlaying { node.stop() }
         isPlaying = false
-        releaseSession()
+        endedSounding()
         pausedAt = 0
         practiceCounted = false
         segments = []
@@ -157,8 +171,11 @@ final class AudioPlayer {
         if isPlaying, loops { restart(at: loopA) }
     }
 
-    /// Lets the audio session go when the recording is done sounding; the click or the pad may still hold it.
-    private func releaseSession() {
+    /// The recording is done sounding: its position stops being followed and the audio session goes, unless the click or the pad
+    /// still hold it.
+    private func endedSounding() {
+        positionTimer?.invalidate()
+        positionTimer = nil
         if managesSession { session.release(by: self) }
     }
 
@@ -193,7 +210,7 @@ final class AudioPlayer {
             append(file: file, from: start, length: length, generation: scheduled) { [weak self] in
                 guard let self, self.generation == scheduled, self.isPlaying else { return }
                 self.isPlaying = false
-                self.releaseSession()
+                self.endedSounding()
                 self.pausedAt = 0
                 self.practiceCounted = false
                 self.segments = []
