@@ -178,6 +178,16 @@ final class ChartFollowTests: XCTestCase {
         XCTAssertEqual(off.mode, .byChord)
     }
 
+    /// A drummer has no pill to press, so a tap must not hold the chord follow.
+    func testADrummersTapDoesNotHoldTheChordFollow() {
+        var follow = playing(timeline: true, drums: true)
+        follow.send(.chord(anchor, onShownPage: true))
+        follow.send(.tapped)
+        XCTAssertEqual(follow.mode, .byChord)
+        XCTAssertFalse(follow.tapped)
+        XCTAssertEqual(follow.send(.chord(anchor, onShownPage: true)), .show(anchor))
+    }
+
     func testANewSongOrClickStartDropsAHold() {
         var follow = playing(timeline: true)
         follow.send(.tapped)

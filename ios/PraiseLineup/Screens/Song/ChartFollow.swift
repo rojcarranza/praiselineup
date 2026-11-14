@@ -122,7 +122,7 @@ struct ChartFollow: Equatable {
             touching = on
             if !on { lastTick = nil }
         case .tapped:
-            if clicking, pause == nil, following { pause = .tap }
+            if clicking, pause == nil, pill, !drums { pause = .tap }
         case .swiped:
             if hasTimeline { if clicking, following, pause == nil { pause = .swipe } } else { pageElapsed = 0 }
         case .drawing(let on):
