@@ -37,10 +37,9 @@ final class SongTagsUITests: UITestCase {
     /// The checks the Library and the editor pass in AccessibilityAuditTests, here with tags on the page. The text-clipped check is left out
     /// as it is on the Library (it reads one-line song titles as cut although they draw whole), and the contrast check as on the lineup
     /// editor beside a song: the tab bar's glass blurs whatever scrolls under it. The hit-area, label, trait, element and Dynamic Type checks stay.
-    /// Three findings on what was there before the tags are ignored: a hit area on text, as AccessibilityAuditTests does, since text is
-    /// never a target; the original key's Look it up link above the tags, whose tap area is its words alone (PLS-360); and Dynamic Type on
-    /// the toolbar's Save pill, which it reads as fixed although the text scales, as on Combine songs. AccessibilityAuditTests sees neither
-    /// of the last two on the editor, since it audits the editor's top and skips Dynamic Type on song pages.
+    /// Two findings on what was there before the tags are ignored: a hit area on text, as AccessibilityAuditTests does, since text is
+    /// never a target; and Dynamic Type on the toolbar's Save pill, which it reads as fixed although the text scales, as on Combine songs.
+    /// AccessibilityAuditTests does not see the second on the editor, since it skips Dynamic Type on song pages.
     /// The element check runs alone and first, as in AccessibilityAuditTests (PREB-34): run in one audit with the Dynamic Type check, it
     /// reads the page while that check has grown its text and reports texts with no element.
     /// On the iPad the song's chart is drawn on these pages too: the editor's live preview, the song the Library opens beside the list, and
@@ -58,7 +57,7 @@ final class SongTagsUITests: UITestCase {
     private func judge(_ page: String) -> (XCUIAccessibilityAuditIssue) -> Bool {
         { issue in
             if let element = issue.element {
-                if issue.auditType == .hitRegion, element.elementType == .staticText || element.identifier == "editor-original-key-lookup" { return true }
+                if issue.auditType == .hitRegion, element.elementType == .staticText { return true }
                 if issue.auditType == .dynamicType, element.elementType == .button, element.label == "Save" { return true }
             }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.identifier) \($0.frame)" } ?? "nil"
