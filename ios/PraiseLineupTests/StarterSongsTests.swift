@@ -41,7 +41,7 @@ final class StarterSongsTests: XCTestCase {
         let store = ChurchStore(directory: dir)
         store.startJustMe()
         store.saveSetlist(PersonalSetlist(name: "x", songIDs: ["river-pray", "grace"]))
-        XCTAssertEqual(store.stageSongs.map(\.id), ["river-pray", "grace"], "a setlist still plays a hidden starter song")
+        XCTAssertEqual(store.stageSongs(on: nil).map(\.id), ["river-pray", "grace"], "a setlist still plays a hidden starter song")
         XCTAssertNotNil(store.song("holy"), "a Sunday finds a hidden starter song by id")
         XCTAssertNotNil(store.song("mighty-fortress"), "and so does a song of the larger starter library")
         XCTAssertFalse(store.lineup.isEmpty, "the sample Sunday keeps its lineup")

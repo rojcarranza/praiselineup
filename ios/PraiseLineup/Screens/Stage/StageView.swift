@@ -18,7 +18,8 @@ struct StageView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var session: StageSession
+    /// Where the run is in the lineup and on the page; the run that opened this view owns it and follows lineup changes.
+    let session: StageSession
     @State private var layout = ChartLayout(size: 22, pages: [[[]]])
     @State private var chartArea: CGSize = .zero
     /// The screen the singer's scrolling page has, where its chart sits on that page, how tall its footer is and how far it is scrolled.
@@ -41,11 +42,11 @@ struct StageView: View {
 
     static let holdDuration: TimeInterval = 0.9
 
-    init(songs: [Song], places: [StagePlace] = [], start: Int = 0, onExit: @escaping () -> Void) {
+    init(songs: [Song], places: [StagePlace] = [], session: StageSession, onExit: @escaping () -> Void) {
         self.songs = songs
         self.places = places.count == songs.count ? places : []
+        self.session = session
         self.onExit = onExit
-        _session = State(initialValue: StageSession(count: songs.count, start: start))
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -59,6 +60,10 @@ struct StageView: View {
     /// no strip: an iPhone on its side has the same inset on each side, and how the Duo's cover display turns could not be seen on its simulator.
     private var rail: CGFloat { verticalSizeClass == .compact ? 0 : max(sideInsetGap, 0) }
 
+    /// Which song is on screen, and when the person last moved.
+    /// A move by the person stamps `movedAt`; a lineup change that only shifts the same song's place does not, so its click and recording play on.
+    private struct OnScreen: Equatable { var movedAt: Date; var songID: String? }
+    private var onScreen: OnScreen { OnScreen(movedAt: session.movedAt, songID: song?.id) }
     private var song: Song? { songs.indices.contains(session.index) ? songs[session.index] : nil }
     private var next: Song? { songs.indices.contains(session.index + 1) ? songs[session.index + 1] : nil }
     private var place: StagePlace? { places.indices.contains(session.index) ? places[session.index] : nil }
@@ -81,7 +86,12 @@ struct StageView: View {
             if let song {
                 content(song).ignoresSafeArea(.container, edges: rail > 0 ? .trailing : [])
             } else {
-                ContentUnavailableView("No setlist yet", systemImage: "music.note.list")
+                // A lineup can empty under a running set: the way out stays, since only the hold leaves stage mode.
+                VStack(spacing: 0) {
+                    holdToExit.frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, wide ? 28 : 16).padding(.trailing, rail)
+                    ContentUnavailableView("No setlist yet", systemImage: "music.note.list").frame(maxHeight: .infinity)
+                }
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing - $0.safeAreaInsets.leading }) { sideInsetGap = $0 }
@@ -104,10 +114,12 @@ struct StageView: View {
         .onChange(of: [String(session.index)] + songs.map(shownKey), initial: true) { _, _ in showActivity() }
         // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
         // song, so a pad a call stopped comes back on the next song even in the same key; a key change on the same song follows too.
-        .onChange(of: session.index) { _, _ in
+        .onChange(of: onScreen) { _, _ in
             restartClickIfPlaying(); playback.pause(); appleMusic.pause()
             if let song { pad.follow(key: shownKey(song)) }
         }
+        // The same song with another tempo or time: the click that is playing follows it.
+        .onChange(of: song.map { "\($0.bpm)|\($0.time)|\($0.countInBars)" }) { _, _ in restartClickIfPlaying() }
         .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
     }
 

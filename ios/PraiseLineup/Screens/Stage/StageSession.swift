@@ -6,7 +6,7 @@ import UIKit
 @Observable
 @MainActor
 final class StageSession {
-    let count: Int
+    private(set) var count: Int
     private(set) var index: Int
     private(set) var page = 0
     /// How many pages the current song has, set by the view once it has fitted the chart.
@@ -21,6 +21,14 @@ final class StageSession {
     init(count: Int, start: Int = 0) {
         self.count = max(count, 0)
         index = min(max(start, 0), max(count - 1, 0))
+    }
+
+    /// The lineup changed under a running set: the count and the song on screen follow it. A move to another song opens on its first
+    /// page; the same song, wherever the lineup put it, keeps its page.
+    func follow(count newCount: Int, index newIndex: Int, sameSong: Bool) {
+        count = max(newCount, 0)
+        index = min(max(newIndex, 0), max(count - 1, 0))
+        if !sameSong { page = 0; movedAt = Date() }
     }
 
     var hasNext: Bool { index + 1 < count }
@@ -58,5 +66,77 @@ final class StageSession {
         guard let move = Self.move(for: key) else { return false }
         switch move { case .next: advance(); case .previous: back() }
         return true
+    }
+}
+
+/// One run of stage mode, from the request to the hold that ends it, and the one owner of what it plays. A set is pinned when it
+/// starts (which date, which songs); a change to the lineup while it plays is followed at once and the song on screen
+/// stays on screen, wherever the lineup moved it. Nothing but `exit` ends a run, so an empty or shrinking lineup never strands it.
+@Observable
+@MainActor
+final class StageRun {
+    /// What a run pinned when it started. `songIDs` is never empty.
+    struct Play: Equatable {
+        let dateID: String?
+        var songIDs: [String]
+    }
+
+    enum Phase: Equatable { case closed, playing(Play) }
+    enum Refusal: Equatable { case noSongs, firstRun, alreadyPlaying }
+    enum Answer: Equatable {
+        case none
+        case refused(Refusal)
+        /// The song on screen is another song than before, though the person did not move: its click and recording no longer fit.
+        case songChanged
+        case closed
+    }
+
+    private(set) var phase: Phase = .closed
+    private(set) var session = StageSession(count: 0)
+
+    var isPlaying: Bool { if case .playing = phase { true } else { false } }
+    var play: Play? { if case .playing(let play) = phase { play } else { nil } }
+
+    /// Opens the run on the songs a request resolved to. No songs, or a person still on first run, refuse it.
+    @discardableResult
+    func start(dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0) -> Answer {
+        if isPlaying { return .refused(.alreadyPlaying) }
+        if firstRun { phase = .closed; return .refused(.firstRun) }
+        if songIDs.isEmpty { phase = .closed; return .refused(.noSongs) }
+        session = StageSession(count: songIDs.count, start: index)
+        phase = .playing(Play(dateID: dateID, songIDs: songIDs))
+        return .none
+    }
+
+    /// The lineup now holds `songIDs`. The song on screen stays on screen when it is still there; when it is gone, the run stays at its place
+    /// (or the new last song). A lineup left empty keeps the pinned songs: only the hold exits.
+    @discardableResult
+    func lineupChanged(_ songIDs: [String]) -> Answer {
+        guard case .playing(var play) = phase else { return .none }
+        guard !songIDs.isEmpty, songIDs != play.songIDs else { return .none }
+        let before = play.songIDs.indices.contains(session.index) ? play.songIDs[session.index] : nil
+        // A song can stand twice in a lineup (once in each set): the copy nearest the old place is the one on screen, the later one when two are as near.
+        let copies = songIDs.indices.filter { songIDs[$0] == before }
+        let nearest = copies.min { (abs($0 - session.index), -$0) < (abs($1 - session.index), -$1) }
+        let target = nearest ?? session.index
+        play.songIDs = songIDs
+        phase = .playing(play)
+        let found = nearest != nil
+        session.follow(count: songIDs.count, index: target, sameSong: found)
+        let after = songIDs.indices.contains(session.index) ? songIDs[session.index] : nil
+        return before == after ? .none : .songChanged
+    }
+
+    /// The songs a run draws: each pinned song as the date's lineup plays it (its key, tempo, time and note), and, for one the lineup no
+    /// longer holds, the library's own copy, so a lineup emptied or changed under a set still leaves the set playing.
+    static func songs(for ids: [String], lineup: [Song], library: (String) -> Song?) -> [Song] {
+        ids.compactMap { id in lineup.first { $0.id == id } ?? library(id) }
+    }
+
+    @discardableResult
+    func exit() -> Answer {
+        guard phase != .closed else { return .none }
+        phase = .closed
+        return .closed
     }
 }

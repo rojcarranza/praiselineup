@@ -37,15 +37,15 @@ struct RootView: View {
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
     @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
-    @State private var stage = LaunchRoute.current.stage
+    /// Stage mode's one run: what it plays, where it is, and whether it is open (`StageRun`).
+    @State private var run = StageRun()
+    @State private var launchedStage = false
     /// A Just me player who chose to start or join a group: first run opens again on that step.
     @State private var groupStep: FirstRunStep?
-    @State private var stageStart = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
 
-    var body: some View {
-        let startStage = { stageStart = 0; StageSession.requestedAt = Date(); stage = true; Analytics.shared.signal(.stageModeUsed) }
-        let startDate = StartStageAction { id in store.stageDateID = id; startStage() }
-        Group {
+    private var shell: some View {
+        let startStage = { self.startStage(on: nil) }
+        return Group {
             if store.identity == nil || account.invitingAfterCreate || groupStep != nil {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(start: groupStep ?? LaunchRoute.current.firstRun, close: groupStep == nil ? nil : { groupStep = nil })
@@ -58,10 +58,12 @@ struct RootView: View {
         .background(PLColor.bgApp)
         .onChange(of: section, initial: true) { _, section in reportScreen(section) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
-        .fullScreenCover(isPresented: $stage) {
-            StageView(songs: store.stageSongs, places: store.stageSets, start: stageStart) { stage = false; store.stageDateID = nil }
-        }
-        .environment(\.startStage, startDate)
+        .stageRun(run, launch: { launchStage() }, openPush: openPush)
+    }
+
+    var body: some View {
+        shell
+        .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
         .environment(\.openFirstRun, { groupStep = $0 })
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
@@ -80,7 +82,7 @@ struct RootView: View {
         .onChange(of: StageRequest.shared.pending, initial: true) { _, pending in
             guard pending else { return }
             StageRequest.shared.pending = false
-            if store.identity != nil, !stage { startStage() }
+            startStage(on: nil)
         }
         .keepsWidgetCurrent()
         .keepsReminderSongsCurrent()
@@ -110,21 +112,41 @@ struct RootView: View {
         }
         // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
         // Lineup or Groups does, then its page: the screen showing the section takes the page. Initial, for a tap that launched the app.
-        .onChange(of: push.opened, initial: true) { _, opened in
-            guard let opened else { return }
-            push.opened = nil
-            if let group = store.group(holdingDate: opened.date, team: opened.team), group != store.account?.church?.id {
-                store.open(group: group)
-                Task { await account.refresh() }
-            }
-            section = opened.section
-            push.page = store.identity == nil || store.isJustMe ? nil : opened.page
-        }
+        .onChange(of: push.opened, initial: true) { _, _ in openPush() }
         // Add my services to Calendar: written again whenever the schedule or this person's parts change.
         .task(id: CalendarKey(groups: store.calendarGroups, synced: store.isSynced, me: store.me.name, team: store.teamName, link: calendar.link, phase: scenePhase)) {
             calendar.refresh(from: store)
         }
         .songConflictAlert()
+    }
+
+    /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.
+    private func startStage(on dateID: String?, index: Int = 0) {
+        let date = store.isJustMe ? nil : (dateID ?? store.thisSunday.id)
+        let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
+        let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
+        guard answer == .none else { return }
+        StageSession.requestedAt = Date()
+        Analytics.shared.signal(.stageModeUsed)
+    }
+
+    /// A tapped push opens the part of the app it is about, once no set is running: a set in progress is never moved to another group.
+    private func openPush() {
+        guard !run.isPlaying, let opened = push.opened else { return }
+        push.opened = nil
+        if let group = store.group(holdingDate: opened.date, team: opened.team), group != store.account?.church?.id {
+            store.open(group: group)
+            Task { await account.refresh() }
+        }
+        section = opened.section
+        push.page = store.identity == nil || store.isJustMe ? nil : opened.page
+    }
+
+    /// The launch route `stage` opens stage mode on the song `-plState stageSong=` names.
+    private func launchStage() {
+        guard !launchedStage, LaunchRoute.current.stage else { return }
+        launchedStage = true
+        startStage(on: nil, index: LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0)
     }
 
     private func reportScreen(_ section: AppSection) {
@@ -184,4 +206,47 @@ struct LaunchRoute {
         if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review)]) }
         return LaunchRoute(section: AppSection(rawValue: raw) ?? .sunday)
     }()
+}
+
+/// Stage mode's cover and what keeps it in step with the app: the set follows the lineup, nothing of ours shows over it, and a tapped
+/// push waits for its end.
+private struct StageRunHost: ViewModifier {
+    let run: StageRun
+    let launch: () -> Void
+    let openPush: () -> Void
+    @Environment(ChurchStore.self) private var store
+    @Environment(PushModel.self) private var push
+    /// The last set that played, kept so the cover still draws it while it slides away.
+    @State private var shown: StageRun.Play?
+
+    private var playingSongIDs: [String]? { run.play.map { store.stageSongs(on: $0.dateID).map(\.id) } }
+
+    /// The run's own songs are what the cover draws, so they change in the same step as its position. Set labels come from the lineup, and
+    /// only while it still matches (between a lineup change and the run following it, there are none).
+    private func places(for play: StageRun.Play) -> [StagePlace] {
+        store.stageSongs(on: play.dateID).map(\.id) == play.songIDs ? store.stageSets(on: play.dateID) : []
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
+                if let play = run.play ?? shown {
+                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session) { run.exit() }
+                }
+            }
+            // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
+            .onChange(of: run.play, initial: true) { _, play in if let play { shown = play } }
+            .onChange(of: playingSongIDs) { _, ids in if let ids { run.lineupChanged(ids) } }
+            .onChange(of: run.isPlaying, initial: true) { _, playing in
+                push.holdsStage = playing
+                if !playing { openPush() }
+            }
+            .onAppear(perform: launch)
+    }
+}
+
+private extension View {
+    func stageRun(_ run: StageRun, launch: @escaping () -> Void, openPush: @escaping () -> Void) -> some View {
+        modifier(StageRunHost(run: run, launch: launch, openPush: openPush))
+    }
 }

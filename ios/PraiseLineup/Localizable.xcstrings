@@ -7430,13 +7430,13 @@
         }
       }
     },
-    "PraiseLineup is in stage mode and hides new-post badges": {
+    "PraiseLineup hides new-post badges, and stage mode opens when you start it": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "PraiseLineup staat in podiummodus en verbergt nieuwe-berichtbadges"
+            "value": "PraiseLineup verbergt nieuwe-berichtbadges en de podiummodus opent wanneer je start"
           }
         }
       }

@@ -78,7 +78,7 @@ final class JustMeTests: XCTestCase {
         store.startJustMe()
         store.saveSetlist(PersonalSetlist(name: "  Open mic, Friday ", songIDs: ["river-pray", "wayfaring", "scarborough"]))
         XCTAssertEqual(store.setlist.name, "Open mic, Friday")
-        XCTAssertEqual(store.stageSongs.map(\.id), ["river-pray", "wayfaring", "scarborough"])
+        XCTAssertEqual(store.stageSongs(on: nil).map(\.id), ["river-pray", "wayfaring", "scarborough"])
         XCTAssertEqual(ChurchStore.setlistSummary(count: 5), "5 songs · about 20 minutes")
     }
 
