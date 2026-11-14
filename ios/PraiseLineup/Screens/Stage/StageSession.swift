@@ -6,7 +6,7 @@ import UIKit
 @Observable
 @MainActor
 final class StageSession {
-    let count: Int
+    private(set) var count: Int
     private(set) var index: Int
     private(set) var page = 0
     /// How many pages the current song has, set by the view once it has fitted the chart.
@@ -21,6 +21,14 @@ final class StageSession {
     init(count: Int, start: Int = 0) {
         self.count = max(count, 0)
         index = min(max(start, 0), max(count - 1, 0))
+    }
+
+    /// The lineup changed under a running set: the count and the song on screen follow it. A move to another song opens on its first
+    /// page; the same song, wherever the lineup put it, keeps its page.
+    func follow(count newCount: Int, index newIndex: Int, sameSong: Bool) {
+        count = max(newCount, 0)
+        index = min(max(newIndex, 0), max(count - 1, 0))
+        if !sameSong { page = 0; movedAt = Date() }
     }
 
     var hasNext: Bool { index + 1 < count }
@@ -58,5 +66,80 @@ final class StageSession {
         guard let move = Self.move(for: key) else { return false }
         switch move { case .next: advance(); case .previous: back() }
         return true
+    }
+}
+
+/// One run of stage mode, from the request to the hold that ends it, and the one owner of what it plays. A set is pinned when it
+/// starts (which group, which date, which songs); a change to the lineup while it plays is followed at once and the song on screen
+/// stays on screen, wherever the lineup moved it. Nothing but `exit` ends a run, so an empty or shrinking lineup never strands it.
+@Observable
+@MainActor
+final class StageRun {
+    /// What a run pinned when it started. `songIDs` is never empty.
+    struct Play: Equatable {
+        let groupID: String?
+        let dateID: String?
+        var songIDs: [String]
+    }
+
+    enum Phase: Equatable { case closed, requested(dateID: String?), playing(Play) }
+    enum Refusal: Equatable { case noSongs, firstRun, alreadyPlaying }
+    enum Answer: Equatable {
+        case none
+        case refused(Refusal)
+        /// The song on screen is another song than before, though the person did not move: its click and recording no longer fit.
+        case songChanged
+        case closed
+    }
+
+    private(set) var phase: Phase = .closed
+    private(set) var session = StageSession(count: 0)
+
+    var isPlaying: Bool { if case .playing = phase { true } else { false } }
+    var play: Play? { if case .playing(let play) = phase { play } else { nil } }
+
+    /// Someone asked for stage mode (a button, a widget, Siri, Stage Focus); `dateID` is the date whose page asked, nil for this Sunday's.
+    @discardableResult
+    func request(dateID: String? = nil) -> Answer {
+        if isPlaying { return .refused(.alreadyPlaying) }
+        phase = .requested(dateID: dateID)
+        return .none
+    }
+
+    /// The date a waiting request named, nil for this Sunday's.
+    var requestedDateID: String? { if case .requested(let id) = phase { id } else { nil } }
+
+    /// Opens the run on the songs the request resolved to. No songs, or a person still on first run, close the request.
+    @discardableResult
+    func start(groupID: String?, dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0) -> Answer {
+        if isPlaying { return .refused(.alreadyPlaying) }
+        if firstRun { phase = .closed; return .refused(.firstRun) }
+        if songIDs.isEmpty { phase = .closed; return .refused(.noSongs) }
+        session = StageSession(count: songIDs.count, start: index)
+        phase = .playing(Play(groupID: groupID, dateID: dateID, songIDs: songIDs))
+        return .none
+    }
+
+    /// The lineup now holds `songIDs`. The song on screen stays on screen when it is still there; when it is gone, the run stays at its place
+    /// (or the new last song). A lineup left empty keeps the pinned songs: only the hold exits.
+    @discardableResult
+    func lineupChanged(_ songIDs: [String]) -> Answer {
+        guard case .playing(var play) = phase else { return .none }
+        guard !songIDs.isEmpty, songIDs != play.songIDs else { return .none }
+        let before = play.songIDs.indices.contains(session.index) ? play.songIDs[session.index] : nil
+        let target = before.flatMap { songIDs.firstIndex(of: $0) } ?? session.index
+        play.songIDs = songIDs
+        phase = .playing(play)
+        let found = before.flatMap { songIDs.firstIndex(of: $0) } != nil
+        session.follow(count: songIDs.count, index: target, sameSong: found)
+        let after = songIDs.indices.contains(session.index) ? songIDs[session.index] : nil
+        return before == after ? .none : .songChanged
+    }
+
+    @discardableResult
+    func exit() -> Answer {
+        guard phase != .closed else { return .none }
+        phase = .closed
+        return .closed
     }
 }

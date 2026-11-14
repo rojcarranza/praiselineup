@@ -95,8 +95,6 @@ struct PersonalSetlist: Codable, Hashable {
 @MainActor
 final class ChurchStore {
     private(set) var state: ChurchState
-    /// The date stage mode is playing while it is open from a date's own page; nil plays this Sunday's. Never saved.
-    var stageDateID: String?
     private let fileURL: URL?
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?

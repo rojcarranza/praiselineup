@@ -94,6 +94,8 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     private(set) var deviceToken: String?
     /// Where a tapped push goes; the root view takes it, opens its group and section, and hands its page on.
     var opened: PushDestination?
+    /// Stage mode is playing: nothing of ours shows over the chart, no banner and no sound; the app still fetches.
+    var holdsStage = false
     /// The page a tapped push opens inside its section: the review list or a date's page.
     var page: PushPage?
     /// Runs when a push arrives or is tapped: fetches what changed.
@@ -159,9 +161,9 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
         return await present(userInfo: userInfo)
     }
 
-    private func present(userInfo: [AnyHashable: Any]) -> UNNotificationPresentationOptions {
+    func present(userInfo: [AnyHashable: Any]) -> UNNotificationPresentationOptions {
         Task { await onPush?() }
-        return settings.allows(userInfo: userInfo) ? [.banner, .sound] : []
+        return !holdsStage && settings.allows(userInfo: userInfo) ? [.banner, .sound] : []
     }
 
     /// A tap on a push opens the part of the app it is about. The system's completion runs on the main thread: called from a

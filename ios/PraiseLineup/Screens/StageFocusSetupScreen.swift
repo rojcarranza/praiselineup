@@ -30,7 +30,7 @@ struct StageFocusSetupScreen: View {
             VStack(spacing: 22) {
                 PLListGroup(footer: "iOS does not let an app turn a Focus on by itself, so this takes one time of three steps. Stage mode works with no signal, and so does this.") {
                     PLListRow(icon: "moon-star", tile: .sky, title: state.isOn ? "Stage Focus is on" : "Stage Focus is off",
-                              subtitle: state.isOn ? "PraiseLineup is in stage mode and hides new-post badges" : "Turns on when you start it, or from step 3 when PraiseLineup opens")
+                              subtitle: state.isOn ? "PraiseLineup hides new-post badges, and stage mode opens when you start it" : "Turns on when you start it, or from step 3 when PraiseLineup opens")
                         .accessibilityIdentifier("stage-focus-status")
                 }
                 PLListGroup(header: "Set up", footer: "To undo it, delete the automation in Shortcuts. Turning Stage off in Control Center ends it for now.") {
