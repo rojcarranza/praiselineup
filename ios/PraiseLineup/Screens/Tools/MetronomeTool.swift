@@ -10,6 +10,8 @@ struct MetronomeTool: View {
     @State private var freeBpm = 72
     @State private var freeTime = "4/4"
     private let metronome = MetronomeEngine.shared
+    /// The click this page started: a click from the song page or stage mode is not its own.
+    private var clicking: Bool { metronome.isPlaying(for: .tools) }
     private static let times = ["2/4", "3/4", "4/4", "6/8"]
 
     private var lineup: [Song] { store.lineup }
@@ -20,20 +22,20 @@ struct MetronomeTool: View {
         VStack(spacing: PLSpace.s5) {
             PLSegmentedControl(["This Sunday", "Free"], selection: $mode, compact: true)
                 .onChange(of: mode) { _, _ in restartIfPlaying() }
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { context in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { context in
                 let beat = metronome.beatPosition(at: context.date)?.beatInBar ?? -1
                 if isLineup, let song {
                     let prefs = store.prefs(song.id)
                     PLTempoPanel(title: song.title, feel: song.feel,
                                  bpm: Binding(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) }),
                                  teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                                 playing: metronome.isPlaying, beat: beat,
+                                 playing: clicking, beat: beat,
                                  onToggle: { toggle() }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                                  onPrev: index > 0 ? { load(index - 1) } : nil, onNext: index + 1 < lineup.count ? { load(index + 1) } : nil,
                                  onSaveTeam: store.isLeader ? { store.setTeamBpm(prefs.practiceBpm ?? song.bpm, for: song.id) } : nil)
                 } else {
                     VStack(spacing: PLSpace.s5) {
-                        PLTempoPanel(title: "Free tempo", bpm: $freeBpm, time: freeTime, playing: metronome.isPlaying, beat: beat,
+                        PLTempoPanel(title: "Free tempo", bpm: $freeBpm, time: freeTime, playing: clicking, beat: beat,
                                      onToggle: { toggle() }, onTap: { metronome.tap(); freeBpm = metronome.bpm },
                                      showsPrev: false, showsNext: false)
                         PLSegmentedControl(Self.times, selection: $freeTime, compact: true).frame(maxWidth: 240)
@@ -42,7 +44,7 @@ struct MetronomeTool: View {
                 }
             }
             .padding(PLSpace.s6).background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.card)
-            .onChange(of: freeBpm) { _, now in if !isLineup, metronome.isPlaying { metronome.bpm = now } }
+            .onChange(of: freeBpm) { _, now in if !isLineup, clicking { metronome.bpm = now } }
             PLCard { MetronomeSoundControls() }
             if isLineup {
                 Text("\(store.thisSunday.longDate) · tap a song to load it").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
@@ -87,28 +89,28 @@ struct MetronomeTool: View {
     }
 
     private func restartIfPlaying() {
-        guard metronome.isPlaying else { return }
+        guard clicking else { return }
         metronome.stop()
         start()
     }
 
     private func toggle() {
-        if metronome.isPlaying { metronome.stop(); return }
+        if clicking { metronome.stop(); return }
         Analytics.shared.signal(.practiceStarted(.metronome))
         start()
     }
 
     private func start() {
         if isLineup, let song {
-            metronome.start(bpm: store.prefs(song.id).practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
+            metronome.start(owner: .tools, bpm: store.prefs(song.id).practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
         } else {
-            metronome.start(bpm: freeBpm, time: freeTime, countInBars: 0)
+            metronome.start(owner: .tools, bpm: freeBpm, time: freeTime, countInBars: 0)
         }
     }
 
     private func setPractice(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
-        if metronome.isPlaying { metronome.bpm = clamped }
+        if clicking { metronome.bpm = clamped }
     }
 }

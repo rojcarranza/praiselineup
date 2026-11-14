@@ -68,6 +68,9 @@ struct SongScreen: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let metronome = MetronomeEngine.shared
+    /// The click this page started and follows: a click from Tools or stage mode is not its own.
+    var clickOwner: ClickOwner { .song(currentID) }
+    var clicking: Bool { metronome.isPlaying(for: clickOwner) }
 
     private enum EditLeave { case done, text }
 
@@ -154,7 +157,7 @@ struct SongScreen: View {
     @ViewBuilder private func content(_ song: Song) -> some View {
         let prefs = store.prefs(song.id)
         let part = settings.myPart
-        let playing = metronome.isPlaying
+        let playing = clicking
         let floats = playing && !voiceOver
         let bpm = Binding<Int>(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) })
         // The team's song as saved: a change to it finds this person's marks their chords again (PLS-112).
@@ -314,13 +317,13 @@ struct SongScreen: View {
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
-        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
+        .onChange(of: currentID) { _, now in metronome.songChanged(to: now); page = 0; scroll.scrollTo(edge: .top) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         // A closed menu leaves its chord unlit.
         .onChange(of: sheet) { _, new in if new == nil, edit?.selected != nil { withEdit { $0.selected = nil } } }
         .onAppear { applyLaunchState(song, prefs) }
-        .onDisappear { drawing = false; if metronome.isPlaying { metronome.stop() }; store.clearMarkNotice(song.id) }
+        .onDisappear { drawing = false; metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
@@ -518,9 +521,9 @@ struct SongScreen: View {
         return PLFitRow(whenTooWide: .shrink) {
             DockButton(label: "Key", value: key) { sheet = .key }
             if part == .chords { DockButton(label: "Capo", value: prefs.capo > 0 ? "\(prefs.capo)" : "–") { sheet = .capo } }
-            if metronome.isPlaying {
+            if clicking {
                 // The tempo you hear and the beat, with beat 1 in gold. With the bar hidden a tap brings it back; with it shown a tap stops the click.
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
                     DockButton(label: "Click", value: "\(metronome.bpm)", active: true, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup,
                                beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1) {
                         if barShown { toggleClick(song, prefs) } else { showBar() }
@@ -542,9 +545,9 @@ struct SongScreen: View {
     }
 
     private func metronomeBar(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
-            PLMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: metronome.isPlaying, beat: position?.beatInBar ?? -1,
+            PLMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: clicking, beat: position?.beatInBar ?? -1,
                            countIn: position?.isCountIn == true, autoScroll: prefs.autoScroll,
                            onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                            onAutoScroll: { store.update(song.id) { $0.autoScroll.toggle() } },
@@ -563,10 +566,10 @@ struct SongScreen: View {
                 PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
                 PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
             }
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
                 let position = metronome.beatPosition(at: ctx.date)
                 PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                             playing: metronome.isPlaying, beat: position?.beatInBar ?? -1,
+                             playing: clicking, beat: position?.beatInBar ?? -1,
                              nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
                              onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                              onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
@@ -577,7 +580,7 @@ struct SongScreen: View {
     }
 
     private func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
             DrumStrip(bpm: metronome.bpm, teamBpm: song.bpm, beats: metronome.beatsPerBar, group: metronome.meter.lightGroup, beat: metronome.beatPosition(at: ctx.date)?.beatInBar ?? -1,
                       onOpen: showBar, onStop: { toggleClick(song, prefs) })
         }
@@ -585,11 +588,11 @@ struct SongScreen: View {
 
     /// One tap starts the click at the song's tempo, or this person's practice tempo if they set one.
     private func toggleClick(_ song: Song, _ prefs: SongPrefs) {
-        if metronome.isPlaying {
+        if clicking {
             metronome.stop()
             barShown = false
         } else {
-            metronome.start(bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
+            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
             lastTick = nil; pageElapsed = 0
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
@@ -605,7 +608,7 @@ struct SongScreen: View {
     private func hideBarLater() async {
         guard barShown, !voiceOver else { return }
         do {
-            while metronome.isPlaying, metronome.beatPosition()?.isCountIn != false { try await Task.sleep(for: .milliseconds(100)) }
+            while clicking, metronome.beatPosition()?.isCountIn != false { try await Task.sleep(for: .milliseconds(100)) }
             try await Task.sleep(for: Self.barShowsFor)
         } catch { return }
         guard !voiceOver else { return }
@@ -619,7 +622,7 @@ struct SongScreen: View {
     private func setPractice(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
-        if metronome.isPlaying { metronome.bpm = clamped }
+        if clicking { metronome.bpm = clamped }
     }
 
     // MARK: Launch state (screenshots and tests)
@@ -723,7 +726,7 @@ struct SongScreen: View {
     private func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }
         drawing = false
-        if metronome.isPlaying { metronome.stop(); barShown = false }
+        if clicking { metronome.stop(); barShown = false }
         savedNote = nil
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
