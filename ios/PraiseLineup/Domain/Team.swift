@@ -60,8 +60,10 @@ enum SampleTeam {
 
     static func role(of name: String) -> String? { SampleChurch.people.first { $0.name == name }?.role }
 
-    /// The three posts the design shows, dated from `now` so they read "1h", "3h" and "Yesterday" at any hour: the devotion is posted at
-    /// the start of the day before, so it is a whole day old and on yesterday's date even just after midnight.
+    /// The three posts the design shows, dated from `now` so they read "1h", "3h" and "Yesterday" at any hour of an ordinary day: the
+    /// devotion is posted at the start of the day before, so it is a whole day old and on yesterday's date even just after midnight. In
+    /// the first hour after a spring-forward night it reads "23h" instead, because that yesterday was only 23 hours long and
+    /// `Post.timeLabel` shows hours under 24.
     static func posts(now: Date, calendar: Calendar = .current) -> [Post] {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(-26 * 3_600)
         return [

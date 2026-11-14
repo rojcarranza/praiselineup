@@ -131,7 +131,9 @@ final class TeamFeedTests: XCTestCase {
     }
 
     /// Intent (the design's Team feed, PRD 7.5): the sample posts read "1h", "3h" and "Yesterday". The bug: a devotion dated 26 hours back
-    /// read a weekday from midnight to 2 AM, so the Team page's approved picture failed then.
+    /// read a weekday from midnight to 2 AM, so the Team page's approved picture failed then. This checks an ordinary day: in the first
+    /// hour after a spring-forward night the devotion reads "23h", because that yesterday was only 23 hours long and `Post.timeLabel`
+    /// shows hours under 24.
     func testSampleFeedReadsLikeTheDesignAtAnyHour() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
