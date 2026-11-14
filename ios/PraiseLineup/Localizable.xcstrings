@@ -3378,6 +3378,16 @@
         }
       }
     },
+    "Members": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leden"
+          }
+        }
+      }
+    },
     "Metronome sound": {
       "extractionState": "manual",
       "localizations": {
