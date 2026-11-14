@@ -333,28 +333,17 @@ enum PictureSheet {
             let rows = rows(of: runs)
             var columns = [rows]
             if let boundary = columnBoundary(runs) {
-                columns = [rows.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty }, rows.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty }]
+                // The sheet's heading sits above both columns and can run past the boundary: its rows from the top of the first page,
+                // up to the first that is two columns side by side or names a section or chords, are read across the whole page, so
+                // no word of the heading falls into the right column.
+                let heading = pageIndex == 0 ? Array(rows.prefix { isOneLine($0, boundary: boundary) && classified($0).kind == .lyrics }) : []
+                let body = rows.dropFirst(heading.count)
+                columns = [heading, body.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty }, body.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty }]
             }
             var started = pageIndex > 0 || false // the rows above the first section name or chord row are the sheet's heading
             for column in columns {
                 for row in column {
-                    let text = SongSelectPDF.joined(row).trimmingCharacters(in: CharacterSet(charactersIn: "[]J "))
-                    var kind = SongSelectPDF.classify(row, bodyHasBold: false)
-                    if case .label = kind { kind = .lyrics }
-                    // A section name read with a digit for a letter inside the word ("So1o 2", "Ch0rus") is still that section name.
-                    let named = text.replacingOccurrences(of: #"(?<=[A-Za-z])[1|](?=[A-Za-z])"#, with: "l", options: .regularExpression)
-                        .replacingOccurrences(of: #"(?<=[A-Za-z])0(?=[A-Za-z])"#, with: "o", options: .regularExpression)
-                    if ChordsAboveWords.isLabel(named) || named.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
-                        kind = .label(SongSelectPDF.sectionTitle(named))
-                    }
-                    // Handwriting leaves a stray mark or two on a row of chords: a row that is mostly chords is a chord row, and
-                    // the marks that are no chord are left out. Its chords are marked for the check page.
-                    var trimmed = false
-                    if case .lyrics = kind {
-                        let tokens = SongSelectPDF.tokens(of: row)
-                        let chords = tokens.filter { SongSelectPDF.isChord($0.text) }
-                        if chords.count >= 2, chords.count * 10 >= tokens.count * 6 { kind = .chords(chords); trimmed = true }
-                    }
+                    let (text, kind, trimmed) = classified(row)
                     let size = row.first?.size ?? typical, y = row.first?.minY ?? 0
                     switch kind {
                     case .label(let name):
@@ -383,6 +372,37 @@ enum PictureSheet {
         // Marks follow the chords in reading order; when the count differs the marks cannot be trusted and none are shown.
         reading.unsureChords = reading.chordCount == chordOrder ? unsureOrder : []
         return reading
+    }
+
+    /// What a row is on the chart, with its text: a section name, a chord row or words. `trimmed` is true for a chord row whose marks
+    /// that are no chord were left out.
+    private static func classified(_ row: [SongSelectPDF.Run]) -> (text: String, kind: SongSelectPDF.LineKind, trimmed: Bool) {
+        let text = SongSelectPDF.joined(row).trimmingCharacters(in: CharacterSet(charactersIn: "[]J "))
+        var kind = SongSelectPDF.classify(row, bodyHasBold: false)
+        if case .label = kind { kind = .lyrics }
+        // A section name read with a digit for a letter inside the word ("So1o 2", "Ch0rus") is still that section name.
+        let named = text.replacingOccurrences(of: #"(?<=[A-Za-z])[1|](?=[A-Za-z])"#, with: "l", options: .regularExpression)
+            .replacingOccurrences(of: #"(?<=[A-Za-z])0(?=[A-Za-z])"#, with: "o", options: .regularExpression)
+        if ChordsAboveWords.isLabel(named) || named.range(of: #"^(Solo|Outro|Intro|Bridge|Verse|Chorus|Tag|Ending|Interlude)\s*\d*$"#, options: [.regularExpression, .caseInsensitive]) != nil {
+            kind = .label(SongSelectPDF.sectionTitle(named))
+        }
+        // Handwriting leaves a stray mark or two on a row of chords: a row that is mostly chords is a chord row, and
+        // the marks that are no chord are left out. Its chords are marked for the check page.
+        var trimmed = false
+        if case .lyrics = kind {
+            let tokens = SongSelectPDF.tokens(of: row)
+            let chords = tokens.filter { SongSelectPDF.isChord($0.text) }
+            if chords.count >= 2, chords.count * 10 >= tokens.count * 6 { kind = .chords(chords); trimmed = true }
+        }
+        return (text, kind, trimmed)
+    }
+
+    /// A row that is one line running past the column boundary, not two columns side by side: nothing of it starts right of the
+    /// boundary, or what does starts no further from its left part than the words of one run are apart.
+    private static func isOneLine(_ row: [SongSelectPDF.Run], boundary: CGFloat) -> Bool {
+        guard let right = row.first(where: { $0.minX >= boundary }) else { return true }
+        guard let left = row.last(where: { $0.minX < boundary }) else { return false }
+        return right.minX - left.maxX <= min(left.size, right.size) * runGap
     }
 
     /// An observation about twice as tall as the usual line holds two lines of writing, such as chords written above the words;
@@ -501,6 +521,9 @@ enum PictureSheet {
         return out
     }
 
+    /// A recognised line is cut into runs where the gap between its letters is wider than this many times the line's height.
+    private static let runGap: CGFloat = 1.2
+
     /// One recognised line as runs: split where the gap between letters is wider than a letter or so, so a chord row of
     /// "G/B      C" is two runs at their own places, as a PDF draws them. Points of a 612-wide page, y up.
     private static func runs(of line: Line, scale: CGFloat, pageHeight: CGFloat) -> [SongSelectPDF.Run] {
@@ -535,7 +558,7 @@ enum PictureSheet {
         var lastInk: CGFloat?
         for point in points {
             let isSpace = point.char == " "
-            if !isSpace, let lastInk, point.minX - lastInk > size * 1.2 { flush() }
+            if !isSpace, let lastInk, point.minX - lastInk > size * runGap { flush() }
             current.append(SongSelectPDF.Glyph(text: point.char, minX: point.minX, maxX: point.maxX, startsRun: current.isEmpty))
             if !isSpace { lastInk = point.maxX }
         }
