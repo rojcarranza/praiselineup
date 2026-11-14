@@ -3,20 +3,23 @@ import SwiftUI
 /// The check page for a song read off a picture: the picture beside the chart the app read, chords it was unsure of marked, so
 /// a wrong chord or a missed line is seen before anything is saved. The pictures are held in memory for this page only.
 struct PictureCheckScreen: View {
-    /// The picture songs of this import, in order.
+    /// The picture songs of this import, in order, as the walk began.
     let songs: [ImportSong]
+    /// Where the walk is; the review owns it.
+    let walk: PictureCheckWalk
+    /// The song looks right.
+    var onLooksRight: () -> Void
     /// The song the person chose to edit: the editor opens filled in with it and saves it itself.
     var onEdit: (ImportSong) -> Void
-    /// Called after the last song is checked.
-    var onDone: () -> Void
-    @State private var index = 0
+    /// Skip to review: the songs not yet checked stay in the review.
+    var onSkip: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    private var item: ImportSong { songs[min(index, songs.count - 1)] }
+    private var item: ImportSong { songs[min(walk.index, songs.count - 1)] }
     private var unsure: Set<Int> { item.picture?.unsureChords ?? [] }
 
     var body: some View {
-        if songs.isEmpty { Color.clear.onAppear(perform: onDone) } else { content }
+        if songs.isEmpty { Color.clear.onAppear(perform: onSkip) } else { content }
     }
 
     private var content: some View {
@@ -33,15 +36,18 @@ struct PictureCheckScreen: View {
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s6)
         }
-        .navigationTitle(songs.count > 1 ? "Check song \(index + 1) of \(songs.count)" : "Check song")
+        .navigationTitle(songs.count > 1 ? "Check song \(walk.position) of \(walk.total)" : "Check song")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if walk.hasMore {
+                ToolbarItem(placement: .topBarTrailing) { Button("Skip to review", action: onSkip).accessibilityIdentifier("check-skip") }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: PLSpace.s3) {
                 PLButton(title: "Edit", variant: .secondary, size: .lg, icon: "pencil", full: true) { onEdit(item) }
                     .accessibilityIdentifier("check-edit")
-                PLButton(title: index + 1 < songs.count ? "Looks right" : "Continue", size: .lg, icon: "check", full: true) {
-                    if index + 1 < songs.count { index += 1 } else { onDone() }
-                }
+                PLButton(title: walk.index + 1 < songs.count ? "Looks right" : "Continue", size: .lg, icon: "check", full: true, action: onLooksRight)
                 .accessibilityIdentifier("check-looks-right")
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.vertical, PLSpace.s4)

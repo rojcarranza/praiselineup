@@ -49,6 +49,8 @@ struct ImportSong: Identifiable, Hashable {
     /// Keys of the other files of this song, which the app changes to itself.
     var otherKeys: [String] = []
     var alreadyInLibrary = false
+    /// Set when the song editor saved it from the check page: it is in the library, but it was not there before this import.
+    var savedByEditor = false
     /// Set when the song was read off a picture: it opens on the check page before it can be saved.
     var picture: PictureCheck?
 
@@ -61,9 +63,32 @@ struct ImportReview: Hashable {
     var fileCount = 0
 
     /// The songs read off pictures, which the check page shows before the review.
-    var pictureSongs: [ImportSong] { songs.filter { $0.picture != nil && !$0.alreadyInLibrary } }
-    var newSongs: [Song] { songs.filter { !$0.alreadyInLibrary }.map(\.song) }
+    var pictureSongs: [ImportSong] { songs.filter { $0.picture != nil && !$0.alreadyInLibrary && !$0.savedByEditor } }
+    var newSongs: [Song] { songs.filter { !$0.alreadyInLibrary && !$0.savedByEditor }.map(\.song) }
     var alreadyCount: Int { songs.filter(\.alreadyInLibrary).count }
+    var savedByEditorCount: Int { songs.filter(\.savedByEditor).count }
+
+    /// The line at the top of the review: what was read, what is left to save, what was in the library and what the editor saved.
+    var summary: String {
+        func songs(_ n: Int) -> String { n == 1 ? "song" : "songs" }
+        func files(_ n: Int) -> String { n == 1 ? "file" : "files" }
+        var parts = ["\(fileCount) \(files(fileCount)) read."]
+        if newSongs.isEmpty {
+            if self.songs.isEmpty { parts.append("No song to save.") }
+            else if alreadyCount == 0 { parts.append("Every song is saved.") }
+            else if savedByEditorCount == 0 { parts.append("Every song is already in your library.") }
+            else { parts.append("Every song is saved or already in your library.") }
+        } else {
+            var line = "\(newSongs.count) \(songs(newSongs.count)) to save"
+            if alreadyCount > 0 { line += ", \(alreadyCount) already in your library" }
+            if savedByEditorCount > 0 { line += ", \(savedByEditorCount) saved in the editor" }
+            parts.append(line + ".")
+        }
+        if !unreadable.isEmpty {
+            parts.append("\(unreadable.count) \(files(unreadable.count)) could not be read fully and \(unreadable.count == 1 ? "is" : "are") not saved.")
+        }
+        return parts.joined(separator: " ")
+    }
 }
 
 enum SongImport {
