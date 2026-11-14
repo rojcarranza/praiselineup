@@ -7,6 +7,7 @@ struct AppleMusicListen: View {
     let song: Song
     var onClose: () -> Void
     @Environment(AppleMusicPlayback.self) private var apple
+    @Environment(RecordingSession.self) private var session
     @Environment(\.openURL) private var openURL
     @State private var track: AppleMusicTrack?
     @State private var results: [AppleMusicTrack] = []
@@ -61,7 +62,7 @@ struct AppleMusicListen: View {
             Text("Plays your saved recording of \(song.title) from your Apple Music, with the chart still on screen.").plText(.callout, color: PLColor.textSecondary)
             RecordingRow(title: track.title, artist: track.artist)
             PLButton(title: "Play here", icon: "play", full: true) { play(track) }.accessibilityIdentifier("listen-play")
-            if case .failed(let message) = apple.status { Text(message).plText(.footnote, color: PLColor.danger) }
+            if let message = session.phase(for: song.id).message { Text(message).plText(.footnote, color: PLColor.danger) }
             HStack(spacing: 10) {
                 PLButton(title: "Change recording", variant: .secondary, size: .sm) { choosing = true; startSearch() }.accessibilityIdentifier("listen-change")
                 PLButton(title: "Forget", variant: .plain, size: .sm) { forget() }.accessibilityIdentifier("listen-forget")

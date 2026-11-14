@@ -36,32 +36,37 @@ protocol SpotifyRemote: AnyObject {
 /// The recording that plays from the Spotify app while the chart stays on screen (PLS-64 piece two).
 @MainActor @Observable
 final class SpotifyPlayback {
-    enum Status: Equatable { case idle, connecting, ready, notInstalled, failed(String) }
-
     private(set) var state: SpotifyPlayerState?
-    private(set) var status: Status = .idle
-    /// The song whose recording was started, so stage mode can tell a song change from the same song.
-    private(set) var songID: String?
+    /// What each song's recording is doing; the strip, the stage control and Listen read it.
+    let session: RecordingSession
     private let remote: SpotifyRemote
     private let installed: @MainActor () -> Bool
     private var timeoutTask: Task<Void, Never>?
+    /// The track asked for, and the one that played before it, so a late push of the old one is not taken for the new one.
+    private var requestedURI: String?
+    private var replacedURI: String?
 
-    init(remote: SpotifyRemote? = nil, installed: @escaping @MainActor () -> Bool = SpotifyPlayback.spotifyInstalled) {
+    init(remote: SpotifyRemote? = nil, installed: @escaping @MainActor () -> Bool = SpotifyPlayback.spotifyInstalled, session: RecordingSession = RecordingSession()) {
+        self.session = session
         self.remote = remote ?? AppRemoteSpotify()
         self.installed = installed
         self.remote.onState = { [weak self] in
-            self?.state = $0
-            self?.status = .ready
-            self?.timeoutTask?.cancel()
+            guard let self, session.plays(.spotify) else { return }
+            // The recording that played before this start may still push its state: it is not this song's.
+            if let id = session.songID, session.phase(for: id) == .starting, let old = replacedURI, $0.uri == old, old != requestedURI { return }
+            state = $0
+            session.handle(.playing(.spotify))
+            timeoutTask?.cancel()
         }
         self.remote.onConnection = { [weak self] ok in
             guard let self else { return }
             guard !ok else { return }
             timeoutTask?.cancel()
-            // Only a connection the person is waiting for fails; a disconnect after stop() or while playing is not an error.
-            if status == .connecting { status = .failed("Could not reach the Spotify app.") }
+            // The session tells a start nobody answered from a recording that was playing; a disconnect after stop() is nothing.
+            session.handle(.linkLost(.spotify))
             state = nil
         }
+        session.register(.spotify) { [weak self] in self?.stop() }
     }
 
     /// Whether the Spotify app is on this phone (the Info.plist lists the spotify scheme for this check).
@@ -71,23 +76,35 @@ final class SpotifyPlayback {
     var hasRecording: Bool { state != nil }
 
     func play(uri: String, songID: String, account: SpotifyAccount) async {
-        guard installed() else { status = .notInstalled; return }
         timeoutTask?.cancel()
-        status = .connecting
+        replacedURI = state?.uri ?? replacedURI; requestedURI = uri
+        state = nil
+        let start = session.handle(.start(songID: songID, service: .spotify))
+        guard installed() else { session.handle(.failed(songID: songID, service: .spotify, .notInstalled)); return }
         do {
             let token = try await account.validAccessToken()
-            self.songID = songID
+            // Another song's start came while the token was fetched: it plays, this one does not.
+            guard session.isCurrent(start) else { return }
             remote.play(uri: uri, token: token)
             // Waking the Spotify app can end with the person never coming back: say so instead of waiting for ever.
             timeoutTask = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(20))
-                if let self, status == .connecting { status = .failed("Spotify did not answer. Open the Spotify app, then try Play again.") }
+                if let self, session.isCurrent(start), session.phase(for: songID) == .starting {
+                    fail(songID, "Spotify did not answer. Open the Spotify app, then try Play again.")
+                }
             }
         } catch let failure as SpotifyFailure {
-            status = .failed(failure.message)
+            if session.isCurrent(start) { fail(songID, failure.message) }
         } catch {
-            status = .failed("Could not reach Spotify.")
+            if session.isCurrent(start) { fail(songID, "Could not reach Spotify.") }
         }
+    }
+
+    /// The start failed: say so on that song, and stop what was playing before it.
+    private func fail(_ songID: String, _ message: String) {
+        remote.pause()
+        state = nil
+        session.handle(.failed(songID: songID, service: .spotify, .message(message)))
     }
 
     func toggle() { guard let state else { return }; state.isPaused ? remote.resume() : remote.pause() }
@@ -96,16 +113,15 @@ final class SpotifyPlayback {
 
     func stop() {
         timeoutTask?.cancel()
-        remote.pause(); remote.disconnect(); state = nil; songID = nil; status = .idle
+        remote.pause(); remote.disconnect(); state = nil; session.handle(.stopped(.spotify))
     }
 
     func handle(url: URL) { _ = remote.handle(url: url) }
 
     /// Test launches only (`-plSpotify demo`): a recording already playing for the song, so the strip and the stage control can be seen without Spotify.
     func showDemo(songID: String) {
-        self.songID = songID
+        session.showDemo(songID: songID, service: .spotify)
         state = SpotifyPlayerState(uri: "spotify:track:demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
-        status = .ready
     }
 }
 

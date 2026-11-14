@@ -66,25 +66,24 @@ protocol AppleMusicLibrary: AnyObject {
 /// The recording that plays from Apple Music while the chart stays on screen. Shaped like `SpotifyPlayback` so the strip and stage control show either.
 @MainActor @Observable
 final class AppleMusicPlayback {
-    enum Status: Equatable { case idle, failed(String) }
-
     static let searchLimit = 10
 
     private(set) var access: AppleMusicAccess = .unknown
     private(set) var state: SpotifyPlayerState?
-    private(set) var status: Status = .idle
-    /// The song whose recording was started, so stage mode can tell a song change from the same song.
-    private(set) var songID: String?
+    /// What each song's recording is doing; the strip, the stage control and Listen read it.
+    let session: RecordingSession
     private var current: AppleMusicTrack?
     private let service: AppleMusicService
     /// Where a date's playlist is made: MusicKit, or the stand-in a test or the demo launch gives.
     let library: AppleMusicLibrary
 
-    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil) {
+    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, session: RecordingSession = RecordingSession()) {
+        self.session = session
         let musicKit = MusicKitService()
         self.service = service ?? musicKit
         self.library = library ?? musicKit
         self.service.onChange = { [weak self] in self?.refresh() }
+        session.register(.appleMusic) { [weak self] in self?.stop() }
     }
 
     var isPlaying: Bool { state.map { !$0.isPaused } ?? false }
@@ -110,15 +109,23 @@ final class AppleMusicPlayback {
     }
 
     func play(_ track: AppleMusicTrack, songID: String) async {
-        status = .idle
+        // The last song's title and position must not show under this song while Apple Music starts.
+        state = nil
+        current = track
+        let start = session.handle(.start(songID: songID, service: .appleMusic))
         do {
-            current = track
-            self.songID = songID
             try await service.play(track)
+            // A newer start took the player over while this one waited: it owns the sound now.
+            guard session.isCurrent(start) else { return }
             refresh()
+            session.handle(.playing(.appleMusic))
         } catch {
-            current = nil; state = nil; self.songID = nil
-            status = .failed("Apple Music could not play that recording. Check your connection and try again.")
+            guard session.isCurrent(start) else { return }
+            // The old recording must not go on sounding with no strip to stop it.
+            service.stop()
+            current = nil; state = nil
+            session.handle(.failed(songID: songID, service: .appleMusic,
+                                   .message("Apple Music could not play that recording. Check your connection and try again.")))
         }
     }
 
@@ -126,7 +133,7 @@ final class AppleMusicPlayback {
     func pause() { if isPlaying { service.pause(); refresh() } }
     func seek(to seconds: TimeInterval) { service.seek(to: seconds); refresh() }
 
-    func stop() { service.stop(); current = nil; state = nil; songID = nil; status = .idle }
+    func stop() { service.stop(); current = nil; state = nil; session.handle(.stopped(.appleMusic)) }
 
     /// Rebuilds what the strip shows from Apple's player.
     func refresh() {
@@ -138,7 +145,7 @@ final class AppleMusicPlayback {
     /// Test launches only (`-plState appleMusic=demo`): a recording already playing for the song, so the strip and stage control can be seen without Apple Music.
     func showDemo(songID: String) {
         access = .ready
-        self.songID = songID
+        session.showDemo(songID: songID, service: .appleMusic)
         state = SpotifyPlayerState(uri: "demo", title: "Who You Say I Am", artist: "Hillsong Worship", position: 74, duration: 303, isPaused: false, readAt: Date())
     }
 }

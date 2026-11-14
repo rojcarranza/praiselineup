@@ -1,0 +1,129 @@
+import Foundation
+
+/// Which player plays a recording.
+enum RecordingService: Equatable {
+    case spotify, appleMusic
+}
+
+/// Why a song's recording did not start or stopped.
+enum RecordingProblem: Equatable {
+    /// The Spotify app is not on this phone.
+    case notInstalled
+    case message(String)
+}
+
+/// Where one song's recording stands.
+enum RecordingPhase: Equatable {
+    /// Nothing is playing for this song and nothing went wrong.
+    case idle
+    /// A start was asked for and the player has not answered yet.
+    case starting
+    case playing
+    /// The recording was playing and the player went away (the Spotify app closed, say).
+    case linkLost
+    case problem(RecordingProblem)
+
+    /// The message the person reads for this phase, if it is one that needs one.
+    var message: String? {
+        switch self {
+        case .linkLost: "Lost the connection to the recording. Press Play to start it again."
+        case .problem(.message(let text)): text
+        case .problem(.notInstalled), .idle, .starting, .playing: nil
+        }
+    }
+}
+
+/// What each song's recording is doing (PLS-400, candidate 8). One recording plays at a time, from Spotify or from Apple Music; the
+/// session knows which song it is for, so one song's error or title never shows on another, and both players tell it what happened.
+/// The rule for which service plays a song is written once, in `source(for:)`.
+@MainActor @Observable
+final class RecordingSession {
+    /// What can happen to the recording. `service` names the player that says it, so a player that was already replaced is not heard.
+    enum Event: Equatable {
+        case start(songID: String, service: RecordingService)
+        case playing(RecordingService)
+        case linkLost(RecordingService)
+        case failed(songID: String, service: RecordingService, RecordingProblem)
+        case stopped(RecordingService)
+    }
+
+    /// The song of the latest start, and the player that plays it.
+    private(set) var songID: String?
+    private(set) var service: RecordingService?
+    private var phase: RecordingPhase = .idle
+    /// Counts the starts, so a start that answers after a newer one began knows it is late.
+    private(set) var generation = 0
+    /// Stops a player; the session calls the one that is not playing the new recording.
+    private var stoppers: [RecordingService: () -> Void] = [:]
+
+    /// Where this song's recording stands.
+    func phase(for id: String) -> RecordingPhase { songID == id ? phase : .idle }
+
+    /// Whether `service` is the player of the recording now.
+    func plays(_ service: RecordingService) -> Bool { self.service == service }
+
+    func register(_ service: RecordingService, stop: @escaping () -> Void) { stoppers[service] = stop }
+
+    /// Applies an event. Returns the start's number for `.start`, so its caller can tell later whether it was replaced.
+    @discardableResult
+    func handle(_ event: Event) -> Int {
+        switch event {
+        case .start(let id, let service):
+            // A recording from the other player stops: two recordings never sound together, and the strip shows one.
+            if let other = self.service, other != service { stoppers[other]?() }
+            generation += 1
+            songID = id; self.service = service; phase = .starting
+        case .playing(let service):
+            // A late push from a recording that failed or was stopped must not bring it back.
+            guard self.service == service, phase != .idle, !isProblem else { break }
+            phase = .playing
+        case .linkLost(let service):
+            guard self.service == service else { break }
+            switch phase {
+            case .playing: phase = .linkLost
+            // The player was asked to start and never answered: the person is told, not left waiting.
+            case .starting: phase = .problem(.message("Could not reach the recording. Try Play again."))
+            case .idle, .linkLost, .problem: break
+            }
+        case .failed(let id, let service, let problem):
+            // Only the start that is current can fail: a failure that answers after a newer start changes nothing.
+            guard songID == id, self.service == service else { break }
+            phase = .problem(problem)
+        case .stopped(let service):
+            guard self.service == service else { break }
+            songID = nil; self.service = nil; phase = .idle
+        }
+        return generation
+    }
+
+    private var isProblem: Bool { if case .problem = phase { true } else { false } }
+
+    /// Whether the start numbered `generation` is still the newest.
+    func isCurrent(_ generation: Int) -> Bool { self.generation == generation }
+
+    // MARK: Which service plays a song
+
+    /// What plays a song: a Spotify track or an Apple Music one.
+    enum Source: Equatable {
+        case spotify(uri: String)
+        case appleMusic(AppleMusicTrack)
+
+        var service: RecordingService {
+            switch self { case .spotify: .spotify; case .appleMusic: .appleMusic }
+        }
+    }
+
+    /// Spotify plays the song's remembered track when this person is connected to it; otherwise Apple Music plays the remembered track
+    /// when it is allowed with a subscription. nil when neither can.
+    static func source(for songID: String, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Source? {
+        if spotifyConnected { return remembered.playableURI(for: songID).map(Source.spotify) }
+        if appleReady { return remembered.appleTrack(for: songID).map(Source.appleMusic) }
+        return nil
+    }
+
+    /// Test launches only: a recording already playing for the song.
+    func showDemo(songID: String, service: RecordingService) {
+        handle(.start(songID: songID, service: service))
+        handle(.playing(service))
+    }
+}

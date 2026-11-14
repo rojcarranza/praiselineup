@@ -15,6 +15,8 @@ struct PraiseLineupApp: App {
     /// Connect Spotify and the recording playing from it (PLS-64): kept on this device only, never sent to the server.
     @State private var spotify: SpotifyAccount
     @State private var playback: SpotifyPlayback
+    /// What each song's recording is doing, shared by both players (PLS-400).
+    @State private var recordings: RecordingSession
     /// Apple Music through MusicKit (PLS-64 piece three): the person's own Apple account, nothing of it stored or sent by this app.
     @State private var appleMusic: AppleMusicPlayback
     /// Crash, hang, launch and disk-write reports from MetricKit for our own server (PLS-125): anonymous, and only while signed in.
@@ -42,23 +44,25 @@ struct PraiseLineupApp: App {
         }
         if LaunchState.resetsStore { RememberedPlaylists().forgetAll() }
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
+        let recordings = RecordingSession()
+        _recordings = State(initialValue: recordings)
         if LaunchState.current["spotify"] == "demo" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
             let tokens = SpotifyTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")
             _spotify = State(initialValue: SpotifyAccount(clientID: "demo", storage: MemorySpotifyStorage(tokens: tokens)))
-            let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true })
+            let playback = SpotifyPlayback(remote: DemoRemote(), installed: { true }, session: recordings)
             if let id = LaunchRoute.current.songID { playback.showDemo(songID: id) }
             _playback = State(initialValue: playback)
         } else {
             _spotify = State(initialValue: SpotifyAccount(storage: LaunchState.resetsStore ? MemorySpotifyStorage() : KeychainSpotifyStorage()))
-            _playback = State(initialValue: SpotifyPlayback())
+            _playback = State(initialValue: SpotifyPlayback(session: recordings))
         }
         if LaunchState.current["appleMusic"] == "demo" {
-            let apple = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary())
+            let apple = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), session: recordings)
             if let id = LaunchRoute.current.songID { apple.showDemo(songID: id) }
             _appleMusic = State(initialValue: apple)
         } else {
-            _appleMusic = State(initialValue: AppleMusicPlayback())
+            _appleMusic = State(initialValue: AppleMusicPlayback(session: recordings))
         }
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
@@ -100,6 +104,7 @@ struct PraiseLineupApp: App {
                 .environment(spotify)
                 .environment(playback)
                 .environment(appleMusic)
+                .environment(recordings)
                 .preferredColorScheme(settings.appearance.colorScheme)
                 .tint(PLColor.accent)
                 .onChange(of: account.isSignedIn) { _, signedIn in if signedIn { diagnostics?.flush() } }
