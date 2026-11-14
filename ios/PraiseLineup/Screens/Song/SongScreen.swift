@@ -384,9 +384,11 @@ struct SongScreen: View {
         return VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 14) {
+                    // ViewThatFits picks this row only when the title and byline fit on one line, so they need no line limit; with one, the
+                    // audit's text-clipped check read them as cut beside This Sunday and the Schedule on the iPad, though the stack below takes over.
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(song.title).plText(.displayS).lineLimit(1).accessibilityAddTraits(.isHeader)
-                        Text(song.subtitle).plText(.subhead, color: PLColor.textSecondary).lineLimit(1)
+                        Text(song.title).plText(.displayS).accessibilityAddTraits(.isHeader)
+                        Text(song.subtitle).plText(.subhead, color: PLColor.textSecondary)
                     }
                     Spacer(minLength: 8)
                     if hasBadges { HStack(spacing: 6) { badges() } }

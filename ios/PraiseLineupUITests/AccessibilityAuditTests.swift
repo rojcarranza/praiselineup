@@ -141,7 +141,11 @@ final class AccessibilityAuditTests: UITestCase {
         // after it, on the forms gallery, it reported two texts with no element while that check left the ChordPro box at its
         // tallest (PREB-40 fixed the box). It runs alone and first, so what it reads is the page as it opened.
         if types.contains(.elementDetection) { try app.performAccessibilityAudit(for: .elementDetection, judge) }
-        try app.performAccessibilityAudit(for: types.subtracting(.elementDetection), judge)
+        // The hit-area check runs alone next. In one audit with the Dynamic Type check, on the iPad, it named no element for the
+        // chart's lines and section names beside This Sunday, the Schedule and the lineup editor (each takes a tap to add a line
+        // note), so the static-text rule above could not apply; alone it names them as text, as on the song page.
+        if types.contains(.hitRegion) { try app.performAccessibilityAudit(for: .hitRegion, judge) }
+        try app.performAccessibilityAudit(for: types.subtracting([.elementDetection, .hitRegion]), judge)
         return findings
     }
 
