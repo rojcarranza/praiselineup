@@ -705,9 +705,7 @@ struct SongScreen: View {
             let pickScope: ChartEditSession.Scope = if case .add(let word) = pick, !(edit?.allows(.addChord, word: word) ?? false) { .me } else { edit?.scope ?? .me }
             ChordPickerSheet(pick: pick, shown: shown, suggestions: ChartEditSession.suggestions(for: shown, songChords: (edit?.song ?? song).chart.chords.map(spell.name(for:))),
                              scope: pickScope, onPick: { picked($0, for: pick, spell: spell); close() },
-                             onEditWord: pick.word.flatMap { word in
-                                 (edit?.allows(.editWord, word: word) ?? false) ? { switchSheet(to: .editWord(word)) } : nil
-                             }, onClose: close)
+                             onEditWord: pick.word.flatMap { word in (edit?.allows(.editWord, word: word) ?? false) ? { switchSheet(to: .editWord(word)) } : nil }, onClose: close)
         case .editWord(let word):
             WordEditSheet(word: word, onSave: { text in withEdit { $0.editWord(word, to: text) }; close() }, onClose: close)
         case .note(let section, let line):
