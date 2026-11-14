@@ -51,7 +51,7 @@ struct SettingsScreen: View {
     }
 
     private var syncGroup: some View {
-        let waiting = store.outbox.count
+        let waiting = store.waitingChangeCount
         let title: String = switch sync.status {
         case .syncing: "Syncing"
         case .offline: "Offline"

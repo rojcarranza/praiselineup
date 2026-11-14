@@ -12,7 +12,7 @@ struct AccountExitDialogs: ViewModifier {
     @Binding var startingOver: Bool
     @State private var problem: String?
 
-    private var waiting: Int { store.outbox.count }
+    private var waiting: Int { store.waitingChangeCount }
     private var songs: String { store.ownSongCount == 1 ? "1 song of your own" : "\(store.ownSongCount) songs of your own" }
 
     func body(content: Content) -> some View {
@@ -26,7 +26,7 @@ struct AccountExitDialogs: ViewModifier {
                 Button("Sign out and erase this iPhone", role: .destructive) { Task { await account.signOut(.erase) } }
                     .accessibilityIdentifier("sign-out-erase")
             } message: {
-                Text((waiting > 0 ? "\(waiting) changes are not sent yet and are lost if you sign out now. " : "") + "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server.\(Payments.enabled ? " Plus stays on this iPhone." : "")")
+                Text((waiting > 0 ? (waiting == 1 ? "1 change is not sent yet and is lost" : "\(waiting) changes are not sent yet and are lost") + " if you sign out now. " : "") + "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server.\(Payments.enabled ? " Plus stays on this iPhone." : "")")
             }
             .confirmationDialog("Delete your account?", isPresented: $deleting, titleVisibility: .visible) {
                 Button("Delete and erase this iPhone", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
