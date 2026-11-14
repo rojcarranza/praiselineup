@@ -284,6 +284,22 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(writer.saves, 2)
     }
 
+    func testRefusingAccessAgainDoesNotForgetEventsOwedForRemoval() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        writer.hasAccess = false
+        calendar.turnOff()
+        XCTAssertEqual(calendar.link, .removalOwed)
+        writer.allows = false
+        await calendar.turnOn()
+        XCTAssertEqual(calendar.link, .removalOwed, "the owed removal is not forgotten")
+        writer.hasAccess = true
+        calendar.refresh(services: [], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertTrue(writer.events.isEmpty)
+    }
+
     func testFailedWriteMessageClearsOnceEveryWriteSucceeds() async {
         let writer = RecordingCalendar()
         let calendar = CalendarSync(writer: writer, defaults: suite)

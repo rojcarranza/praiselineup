@@ -118,7 +118,8 @@ final class CalendarSync {
         link = .asking
         guard await writer.requestAccess() else {
             problem = Self.accessOff
-            link = .refused
+            // Back to what the switch and the written events say, so an owed removal or a blocked link is not forgotten.
+            link = wished ? .blocked : (written.isEmpty ? .refused : .removalOwed)
             return
         }
         link = .on
