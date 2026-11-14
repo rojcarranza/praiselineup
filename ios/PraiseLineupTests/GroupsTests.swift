@@ -252,6 +252,7 @@ final class GroupsTests: XCTestCase {
         let (_, store) = try await twoGroups()
         let id = "11111111-1111-1111-1111-111111111111"
         let other = "22222222-2222-2222-2222-222222222222"
+        let removed = "33333333-3333-3333-3333-333333333333"
         func dto(_ song: String, _ title: String, version: Int) -> SongDTO {
             SongDTO(id: UUID(uuidString: song)!, starter: false, title: title, artist: "", writers: "", copyright: "", publisher: "", ccliSongNumber: nil,
                     chordpro: "[D]Line", key: "D", tempo: 72, timeSignature: "4/4", stageNote: "", feel: "", countIn: false, archived: false, version: version, deletedAt: nil)
@@ -262,14 +263,17 @@ final class GroupsTests: XCTestCase {
                                            Song(id: other, title: "Other", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line")]
             $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
             $0.parked?[churchID]?.sync?.songVersions[id] = 1
-            $0.parked?[churchID]?.sync?.outbox = [.song(id)]
+            $0.parked?[churchID]?.sync?.songVersions[removed] = 1
+            $0.parked?[churchID]?.sync?.outbox = [.song(id), .removeSong(removed)]
         }
         XCTAssertEqual(store.outbox.count, 0, "the open group has nothing waiting")
-        XCTAssertEqual(store.waitingChangeCount, 1, "the parked group's change counts for Settings and sign-out")
-        store.applyParkedSongs([dto(id, "Server copy", version: 2), dto(other, "Other on server", version: 2)], to: UUID(uuidString: churchID)!)
+        XCTAssertEqual(store.waitingChangeCount, 2, "the parked group's changes count for Settings and sign-out")
+        store.applyParkedSongs([dto(id, "Server copy", version: 2), dto(other, "Other on server", version: 2), dto(removed, "Removed here", version: 2)],
+                               to: UUID(uuidString: churchID)!)
         let songs = Dictionary(uniqueKeysWithValues: try XCTUnwrap(store.state.parked?[churchID]?.songs).map { ($0.id, $0.title) })
         XCTAssertEqual(songs[id], "Edited here", "the unsent edit stays")
         XCTAssertEqual(songs[other], "Other on server", "a song with nothing waiting takes the server's copy")
+        XCTAssertNil(songs[removed], "a song removed here and not yet sent does not come back")
         XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[id], 1, "and keeps the version its send is based on")
         XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[other], 2)
     }

@@ -210,8 +210,13 @@ extension ChurchStore {
         mutate { state in
             guard state.parked?[id.uuidString] != nil else { return }
             let live = dtos.filter { !$0.starter && $0.deletedAt == nil && !$0.archived }
-            // A song this person changed in the parked group and has not sent yet stays as they left it (and keeps its version).
-            let unsent = Set((state.parked?[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in if case .song(let song) = op { song } else { nil } })
+            // A song this person changed or removed in the parked group and has not sent yet stays as they left it (and keeps its version).
+            let unsent = Set((state.parked?[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in
+                switch op {
+                case .song(let song), .removeSong(let song): song
+                default: nil
+                }
+            })
             let held = (state.parked?[id.uuidString]?.songs ?? []).filter { unsent.contains($0.id) }
             var songs = live.filter { !unsent.contains($0.id.uuidString) }.map { state.song(from: $0) }
             songs += held
