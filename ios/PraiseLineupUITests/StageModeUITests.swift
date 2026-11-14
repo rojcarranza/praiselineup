@@ -79,7 +79,6 @@ final class StageModeUITests: UITestCase {
         app.terminate()
     }
 
-    /// Captain's ask: play only the first part of a song, then go straight to the next without paging through the rest.
     /// PLS-400, Stage run: a request for stage mode with no songs to play (a widget, Siri, Stage Focus) never opens a page with no way out.
     func testARequestWithNoSongsDoesNotOpenStageMode() {
         let app = launch(route: "stage", state: "justMe=1")
@@ -90,6 +89,7 @@ final class StageModeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["No setlist yet"].exists, "the Practice page says there is no setlist yet")
     }
 
+    /// Captain's ask: play only the first part of a song, then go straight to the next without paging through the rest.
     func testNextLabelOpensTheNextSongFromTheFirstPage() {
         let app = launch(route: "stage")
         XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")

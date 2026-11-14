@@ -122,10 +122,9 @@ struct RootView: View {
 
     /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.
     private func startStage(on dateID: String?, index: Int = 0) {
-        run.request(dateID: dateID)
         let date = store.isJustMe ? nil : (dateID ?? store.thisSunday.id)
         let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
-        let answer = run.start(groupID: store.account?.church?.id.uuidString, dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
+        let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
         guard answer == .none else { return }
         StageSession.requestedAt = Date()
         Analytics.shared.signal(.stageModeUsed)
@@ -220,11 +219,17 @@ private struct StageRunHost: ViewModifier {
 
     private var playingSongIDs: [String]? { run.play.map { store.stageSongs(on: $0.dateID).map(\.id) } }
 
+    /// The run's own songs are what the cover draws, so they change in the same step as its position. Set labels come from the lineup, and
+    /// only while it still matches (between a lineup change and the run following it, there are none).
+    private func places(for play: StageRun.Play) -> [StagePlace] {
+        store.stageSongs(on: play.dateID).map(\.id) == play.songIDs ? store.stageSets(on: play.dateID) : []
+    }
+
     func body(content: Content) -> some View {
         content
             .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
                 if let play = run.play {
-                    StageView(songs: store.stageSongs(on: play.dateID), places: store.stageSets(on: play.dateID), session: run.session) { run.exit() }
+                    StageView(songs: play.songIDs.compactMap(store.song), places: places(for: play), session: run.session) { run.exit() }
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.

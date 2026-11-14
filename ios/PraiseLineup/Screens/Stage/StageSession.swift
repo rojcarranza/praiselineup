@@ -70,19 +70,18 @@ final class StageSession {
 }
 
 /// One run of stage mode, from the request to the hold that ends it, and the one owner of what it plays. A set is pinned when it
-/// starts (which group, which date, which songs); a change to the lineup while it plays is followed at once and the song on screen
+/// starts (which date, which songs); a change to the lineup while it plays is followed at once and the song on screen
 /// stays on screen, wherever the lineup moved it. Nothing but `exit` ends a run, so an empty or shrinking lineup never strands it.
 @Observable
 @MainActor
 final class StageRun {
     /// What a run pinned when it started. `songIDs` is never empty.
     struct Play: Equatable {
-        let groupID: String?
         let dateID: String?
         var songIDs: [String]
     }
 
-    enum Phase: Equatable { case closed, requested(dateID: String?), playing(Play) }
+    enum Phase: Equatable { case closed, playing(Play) }
     enum Refusal: Equatable { case noSongs, firstRun, alreadyPlaying }
     enum Answer: Equatable {
         case none
@@ -98,25 +97,14 @@ final class StageRun {
     var isPlaying: Bool { if case .playing = phase { true } else { false } }
     var play: Play? { if case .playing(let play) = phase { play } else { nil } }
 
-    /// Someone asked for stage mode (a button, a widget, Siri, Stage Focus); `dateID` is the date whose page asked, nil for this Sunday's.
+    /// Opens the run on the songs a request resolved to. No songs, or a person still on first run, refuse it.
     @discardableResult
-    func request(dateID: String? = nil) -> Answer {
-        if isPlaying { return .refused(.alreadyPlaying) }
-        phase = .requested(dateID: dateID)
-        return .none
-    }
-
-    /// The date a waiting request named, nil for this Sunday's.
-    var requestedDateID: String? { if case .requested(let id) = phase { id } else { nil } }
-
-    /// Opens the run on the songs the request resolved to. No songs, or a person still on first run, close the request.
-    @discardableResult
-    func start(groupID: String?, dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0) -> Answer {
+    func start(dateID: String?, songIDs: [String], firstRun: Bool = false, index: Int = 0) -> Answer {
         if isPlaying { return .refused(.alreadyPlaying) }
         if firstRun { phase = .closed; return .refused(.firstRun) }
         if songIDs.isEmpty { phase = .closed; return .refused(.noSongs) }
         session = StageSession(count: songIDs.count, start: index)
-        phase = .playing(Play(groupID: groupID, dateID: dateID, songIDs: songIDs))
+        phase = .playing(Play(dateID: dateID, songIDs: songIDs))
         return .none
     }
 

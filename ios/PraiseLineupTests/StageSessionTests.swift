@@ -46,21 +46,19 @@ final class StageSessionTests: XCTestCase {
 
     private func run(_ ids: [String], at index: Int = 0) -> StageRun {
         let run = StageRun()
-        run.request()
-        XCTAssertEqual(run.start(groupID: "g", dateID: "d", songIDs: ids, index: index), .none)
+        XCTAssertEqual(run.start(dateID: "d", songIDs: ids, index: index), .none)
         return run
     }
 
     func testARunWithNoSongsOrNoSignInNeverOpensAndASecondRequestKeepsTheFirst() {
         let none = StageRun()
-        XCTAssertEqual(none.start(groupID: nil, dateID: nil, songIDs: []), .refused(.noSongs))
+        XCTAssertEqual(none.start(dateID: nil, songIDs: []), .refused(.noSongs))
         XCTAssertFalse(none.isPlaying, "stage mode opened with no songs would show a page with no way out")
-        XCTAssertEqual(none.start(groupID: nil, dateID: nil, songIDs: ["a"], firstRun: true), .refused(.firstRun))
+        XCTAssertEqual(none.start(dateID: nil, songIDs: ["a"], firstRun: true), .refused(.firstRun))
         XCTAssertFalse(none.isPlaying)
         let playing = run(["a", "b"], at: 1)
-        XCTAssertEqual(playing.request(dateID: "other"), .refused(.alreadyPlaying))
-        XCTAssertEqual(playing.start(groupID: "h", dateID: "x", songIDs: ["z"]), .refused(.alreadyPlaying))
-        XCTAssertEqual(playing.play, StageRun.Play(groupID: "g", dateID: "d", songIDs: ["a", "b"]))
+        XCTAssertEqual(playing.start(dateID: "x", songIDs: ["z"]), .refused(.alreadyPlaying))
+        XCTAssertEqual(playing.play, StageRun.Play(dateID: "d", songIDs: ["a", "b"]))
         XCTAssertEqual(playing.session.index, 1)
         XCTAssertEqual(playing.exit(), .closed); XCTAssertFalse(playing.isPlaying)
     }
