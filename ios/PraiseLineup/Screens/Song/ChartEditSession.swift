@@ -17,7 +17,16 @@ struct ChartEditSession: Equatable {
         var added: [AddedChord] = []
     }
 
-    var scope: Scope
+    /// What a change can be, as far as the rule for the two sides goes (PLS-374 machine 1).
+    enum Edit {
+        case mark, addMine, removeMine
+        case changeChord, removeChord, addChord, moveChord, editWord, restore
+    }
+
+    /// Whether this person may save a change to the team's song: a leader, or the one who made the song, and never a starter song.
+    let mayChangeTeam: Bool
+    /// The side the session is on. Change it with `setSide(_:)`, which keeps it to what this person can save.
+    private(set) var scope: Scope
     private(set) var saved: Snapshot
     private(set) var draft: Snapshot
     private(set) var past: [Snapshot] = []
@@ -27,8 +36,9 @@ struct ChartEditSession: Equatable {
     /// A chord on its way to another word.
     var moving: ChartChordTarget?
 
-    init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope) {
-        self.scope = scope
+    init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope, mayChangeTeam: Bool = true) {
+        self.mayChangeTeam = mayChangeTeam
+        self.scope = mayChangeTeam ? scope : .me
         saved = Snapshot(song: song, marks: marks, added: added)
         draft = saved
     }
@@ -44,6 +54,36 @@ struct ChartEditSession: Equatable {
     var changeCount: Int { past.count }
     var songChanged: Bool { draft.song != saved.song }
     var marksChanged: Bool { draft.marks != saved.marks || draft.added != saved.added }
+
+    // MARK: The rule
+
+    /// The one rule for what each side may change: Just for me holds this person's marks and added chords; For everyone changes the team's
+    /// song, and only for someone who can save that. A word that carries this person's own added chord cannot be edited, since the chord
+    /// would be dropped with the old word. `word` is the word an Edit the word is for.
+    func allows(_ edit: Edit, word: ChartWordTarget? = nil) -> Bool {
+        switch edit {
+        case .mark: return scope == .me
+        case .addMine, .removeMine: return true
+        case .changeChord, .removeChord, .addChord, .moveChord, .restore: return scope == .all && mayChangeTeam
+        case .editWord:
+            guard scope == .all, mayChangeTeam else { return false }
+            guard let word else { return true }
+            return !draft.added.contains {
+                $0.sectionIndex == word.anchor.section && $0.lineIndex == word.anchor.line
+                    && $0.offset >= word.offset && $0.offset < word.offset + max(word.text.count, 1)
+            }
+        }
+    }
+
+    /// Moves to a side. For everyone is refused without permission to change the team's song. A chord on its way to another word, and the
+    /// chord whose menu is open, belong to the side they began on, so both end here.
+    @discardableResult
+    mutating func setSide(_ side: Scope) -> Bool {
+        if side == .all, !mayChangeTeam { return false }
+        if side != scope { moving = nil; selected = nil }
+        scope = side
+        return true
+    }
 
     // MARK: Steps
 
@@ -82,17 +122,22 @@ struct ChartEditSession: Equatable {
     // MARK: Just for me
 
     /// Sets this person's mark on a chord; nil takes it away (Back to the team's chord). The mark remembers the team's chord and the word under it.
-    mutating func setMark(_ kind: ChordMarkKind?, on target: ChartChordTarget) {
+    @discardableResult
+    mutating func setMark(_ kind: ChordMarkKind?, on target: ChartChordTarget) -> Bool {
+        guard allows(.mark) else { return false }
         change { snap in
             snap.marks.removeAll { $0.anchor == target.anchor }
             guard let kind else { return }
             let word = ChordMarks.segment(at: target.anchor, in: snap.song.chart.sections).map(ChordMarks.word(of:)) ?? ""
             snap.marks.append(ChordMark(anchor: target.anchor, chord: target.teamChord, word: word, kind: kind))
         }
+        return true
     }
 
     /// Adds, or changes, this person's own chord over a word. It is theirs alone: the team's chart stays as it is.
-    mutating func addPersonalChord(_ chord: String, at word: ChartWordTarget) {
+    @discardableResult
+    mutating func addPersonalChord(_ chord: String, at word: ChartWordTarget) -> Bool {
+        guard allows(.addMine) else { return false }
         change { snap in
             let a = word.anchor
             guard snap.song.chart.sections.indices.contains(a.section), snap.song.chart.sections[a.section].lines.indices.contains(a.line),
@@ -100,13 +145,17 @@ struct ChartEditSession: Equatable {
             snap.added.removeAll { $0.sectionIndex == a.section && $0.lineIndex == a.line && $0.offset == word.offset }
             snap.added.append(AddedChord(sectionIndex: a.section, lineIndex: a.line, offset: word.offset, chord: chord, word: text))
         }
+        return true
     }
 
-    mutating func removePersonalChord(_ target: ChartChordTarget) {
+    @discardableResult
+    mutating func removePersonalChord(_ target: ChartChordTarget) -> Bool {
+        guard allows(.removeMine) else { return false }
         change { snap in
             let a = target.anchor
             snap.added.removeAll { $0.sectionIndex == a.section && $0.lineIndex == a.line && $0.offset == target.offset }
         }
+        return true
     }
 
     // MARK: For everyone
@@ -126,20 +175,31 @@ struct ChartEditSession: Equatable {
         }
     }
 
-    mutating func changeChord(_ target: ChartChordTarget, to chord: String) {
+    @discardableResult
+    mutating func changeChord(_ target: ChartChordTarget, to chord: String) -> Bool {
+        guard allows(.changeChord) else { return false }
         editLine(at: target.anchor) { $0.settingChord(at: target.offset, segment: target.anchor.segment, to: chord) }
+        return true
     }
 
-    mutating func removeChord(_ target: ChartChordTarget) {
+    @discardableResult
+    mutating func removeChord(_ target: ChartChordTarget) -> Bool {
+        guard allows(.removeChord) else { return false }
         editLine(at: target.anchor) { $0.settingChord(at: target.offset, segment: target.anchor.segment, to: nil) }
+        return true
     }
 
-    mutating func addChord(_ chord: String, at word: ChartWordTarget) {
+    @discardableResult
+    mutating func addChord(_ chord: String, at word: ChartWordTarget) -> Bool {
+        guard allows(.addChord) else { return false }
         editLine(at: word.anchor) { $0.settingChord(at: word.offset, to: chord) }
+        return true
     }
 
     /// The chord goes to the start of `word`, on its own line or another; a chord already there gives way.
-    mutating func moveChord(_ target: ChartChordTarget, to word: ChartWordTarget) {
+    @discardableResult
+    mutating func moveChord(_ target: ChartChordTarget, to word: ChartWordTarget) -> Bool {
+        guard allows(.moveChord) else { return false }
         if target.anchor.section == word.anchor.section, target.anchor.line == word.anchor.line {
             editLine(at: target.anchor) { $0.movingChord(from: target.offset, segment: target.anchor.segment, to: word.offset) }
         } else {
@@ -150,18 +210,24 @@ struct ChartEditSession: Equatable {
             if past.count >= 2, past[past.count - 2] == before { past.removeLast() }
         }
         moving = nil
+        return true
     }
 
-    mutating func editWord(_ word: ChartWordTarget, to text: String) {
+    @discardableResult
+    mutating func editWord(_ word: ChartWordTarget, to text: String) -> Bool {
+        guard allows(.editWord, word: word) else { return false }
         // The spaces after the word stay, so the next word keeps its distance.
         let trailing = String(word.text.reversed().prefix { $0.isWhitespace }.reversed())
         let cleaned = Self.typedWord(text)
-        guard !cleaned.isEmpty else { return }
+        guard !cleaned.isEmpty else { return false }
         editLine(at: word.anchor) { $0.replacingWord(at: word.offset, length: word.text.count, with: cleaned + trailing) }
+        return true
     }
 
     /// A saved version back in the editor, until Save; the person's marks find their chords in it where they can.
-    mutating func restore(_ version: Song) {
+    @discardableResult
+    mutating func restore(_ version: Song) -> Bool {
+        guard allows(.restore) else { return false }
         change { snap in
             var song = version
             song.id = snap.song.id
@@ -169,6 +235,7 @@ struct ChartEditSession: Equatable {
             snap.marks = ChordMarks.settle(snap.marks, with: song.chart.sections)
             snap.added = AddedChords.reconcile(snap.added, with: song.chart.sections)
         }
+        return true
     }
 
     /// For each line whose segments changed since the last save, where each old segment's words are now: ink addressed by segment follows them.

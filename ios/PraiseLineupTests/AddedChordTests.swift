@@ -77,10 +77,10 @@ final class AddedChordTests: XCTestCase {
         XCTAssertTrue(AddedChords.reconcile(added, with: changed.chart.sections).isEmpty)
         changed.chordPro = song.chordPro.replacingOccurrences(of: "are God", with: "are [Bm]God")
         XCTAssertTrue(AddedChords.reconcile(added, with: changed.chart.sections).isEmpty)
-        // Editing the team's line in a session reconciles the person's chords too.
+        // Editing the word under the person's chord is refused, so Save cannot drop the chord (PLS-374); another change on the line keeps it.
         var session = ChartEditSession(song: song, marks: [], added: added, scope: .all)
-        session.editWord(godTarget(song), to: "Lord")
-        XCTAssertTrue(session.added.isEmpty)
+        XCTAssertFalse(session.editWord(godTarget(song), to: "Lord"))
+        XCTAssertEqual(session.added, added)
     }
 
     func testAnAddedChordMovesWithTheKeyAndTravelsWithThePrefs() throws {
@@ -114,5 +114,65 @@ final class AddedChordTests: XCTestCase {
         XCTAssertEqual(DisplaySettings(defaults: suite).lastEditScope, .me, "a fresh device opens on Just for me")
         DisplaySettings(defaults: suite).lastEditScope = .all
         XCTAssertEqual(DisplaySettings(defaults: suite).lastEditScope, .all)
+    }
+
+    // MARK: The rule for the two sides (PLS-374, machine 1)
+
+    /// Fault 1: someone who cannot save a change to the team's song is refused Edit the word, on either side, and nothing is drafted.
+    func testASessionWithoutTeamPermissionRefusesEditTheWord() {
+        let song = still
+        var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: false)
+        XCTAssertEqual(session.scope, .me, "no permission opens on Just for me")
+        XCTAssertFalse(session.setSide(.all), "For everyone is refused")
+        XCTAssertEqual(session.scope, .me)
+        XCTAssertFalse(session.allows(.editWord, word: godTarget(song)))
+        XCTAssertFalse(session.editWord(godTarget(song), to: "Lord"))
+        XCTAssertFalse(session.hasChanges)
+        XCTAssertFalse(session.addChord("F#m", at: godTarget(song)), "a team chord is refused too")
+        XCTAssertEqual(session.song, song)
+    }
+
+    /// Fault 3: a leader on Just for me cannot change the team's words; the only change a word offers there is a chord of their own.
+    func testAWordOnJustForMeOffersOnlyAddAChord() {
+        let song = still
+        var session = ChartEditSession(song: song, marks: [], scope: .me, mayChangeTeam: true)
+        let word = godTarget(song)
+        XCTAssertTrue(session.allows(.addMine))
+        XCTAssertFalse(session.allows(.editWord, word: word))
+        XCTAssertFalse(session.allows(.addChord))
+        XCTAssertFalse(session.editWord(word, to: "Lord"))
+        XCTAssertEqual(session.song.chordPro, song.chordPro)
+        XCTAssertFalse(session.songChanged)
+        XCTAssertTrue(session.setSide(.all))
+        XCTAssertTrue(session.allows(.editWord, word: word))
+        XCTAssertTrue(session.editWord(word, to: "Lord"))
+        XCTAssertTrue(session.songChanged)
+    }
+
+    /// Fault 2: a word that carries the person's own added chord cannot be edited, so the chord is never deleted by Save.
+    func testAWordWithMyOwnChordCannotBeEdited() {
+        let song = still
+        let word = godTarget(song)
+        let added = [AddedChord(sectionIndex: 0, lineIndex: 1, offset: word.offset, chord: "F♯m", word: "God")]
+        var session = ChartEditSession(song: song, marks: [], added: added, scope: .all, mayChangeTeam: true)
+        XCTAssertFalse(session.allows(.editWord, word: word))
+        XCTAssertFalse(session.editWord(word, to: "Lord"))
+        XCTAssertEqual(session.added, added, "the added chord stands")
+        XCTAssertFalse(session.hasChanges)
+    }
+
+    /// Fault 4: a chord on its way to another word ends when the side changes, so a later chord tap cannot move the team's chord.
+    func testAChordMoveEndsWhenTheSideChanges() {
+        let song = still
+        var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        session.moving = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
+        session.selected = anchor(0, 1, 0)
+        session.setSide(.me)
+        XCTAssertNil(session.moving)
+        XCTAssertNil(session.selected)
+        // Even a move set by hand on Just for me is refused.
+        session.moving = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
+        XCTAssertFalse(session.moveChord(session.moving!, to: godTarget(song)))
+        XCTAssertEqual(session.song.chordPro, song.chordPro)
     }
 }

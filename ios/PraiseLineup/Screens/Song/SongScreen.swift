@@ -410,8 +410,8 @@ struct SongScreen: View {
                         PLSegmentedControl(ChartEditSession.Scope.allCases.map(\.rawValue),
                                            selection: Binding(get: { edit.scope.rawValue }, set: { v in
                                                let scope = ChartEditSession.Scope(rawValue: v) ?? .me
-                                               withEdit { $0.scope = scope }
-                                               settings.lastEditScope = scope
+                                               withEdit { $0.setSide(scope) }
+                                               if let side = self.edit?.scope { settings.lastEditScope = side }
                                            }))
                             .accessibilityIdentifier("edit-scope")
                     }
@@ -704,7 +704,9 @@ struct SongScreen: View {
             let shown = pick.current.map(spell.name(for:))
             ChordPickerSheet(pick: pick, shown: shown, suggestions: ChartEditSession.suggestions(for: shown, songChords: (edit?.song ?? song).chart.chords.map(spell.name(for:))),
                              scope: edit?.scope ?? .me, onPick: { picked($0, for: pick, spell: spell); close() },
-                             onEditWord: pick.word.map { word in { switchSheet(to: .editWord(word)) } }, onClose: close)
+                             onEditWord: pick.word.flatMap { word in
+                                 (edit?.allows(.editWord, word: word) ?? false) ? { switchSheet(to: .editWord(word)) } : nil
+                             }, onClose: close)
         case .editWord(let word):
             WordEditSheet(word: word, onSave: { text in withEdit { $0.editWord(word, to: text) }; close() }, onClose: close)
         case .note(let section, let line):
@@ -726,7 +728,7 @@ struct SongScreen: View {
         savedNote = nil
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
-                                scope: canEditTeam(master) ? scope ?? settings.lastEditScope : .me)
+                                scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master))
     }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
@@ -753,7 +755,7 @@ struct SongScreen: View {
     private func save(_ song: Song) {
         guard var e = edit else { return }
         if e.marksChanged { store.setMarks(e.marks, for: e.song.id); store.setAddedChords(e.added, for: e.song.id) }
-        if e.songChanged, canEditTeam(e.song) {
+        if e.songChanged, e.mayChangeTeam {
             for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
             let number = store.saveEdited(e.song)
             savedNote = "Saved as version \(number)"
@@ -784,6 +786,7 @@ struct SongScreen: View {
     private func chordTapped(_ target: ChartChordTarget) {
         guard let e = edit else { return }
         if let moving = e.moving {
+            guard e.allows(.moveChord) else { withEdit { $0.moving = nil }; return }
             withEdit { $0.moveChord(moving, to: ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")) }
             return
         }
@@ -795,7 +798,7 @@ struct SongScreen: View {
     private func wordTapped(_ word: ChartWordTarget) {
         guard let e = edit else { return }
         if let moving = e.moving {
-            guard e.scope == .all else { return }
+            guard e.allows(.moveChord) else { withEdit { $0.moving = nil }; return }
             withEdit { $0.moveChord(moving, to: word) }
             return
         }

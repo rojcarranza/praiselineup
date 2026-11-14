@@ -142,12 +142,13 @@ final class ChartEditUITests: UITestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 10), "the song page has no Edit chart button")
         edit.tap()
         XCTAssertTrue(app.buttons["edit-done"].waitForExistence(timeout: 5), "Edit chart did not open")
-        // "how" has no chord over it in Amazing Grace: one tap on the word opens the picker, with Edit the word inside it.
+        // "how" has no chord over it in Amazing Grace: one tap on the word opens the picker. A member cannot save a change to the word (PLS-374),
+        // so the picker does not offer Edit the word.
         let word = app.staticTexts["how"].firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 5), "no word without a chord on the chart")
         word.tap()
         XCTAssertTrue(app.textFields["Any chord, like Dsus4"].waitForExistence(timeout: 5), "tapping the word did not open the chord picker")
-        XCTAssertTrue(app.buttons["Edit the word"].exists, "the picker does not offer Edit the word")
+        XCTAssertFalse(app.buttons["Edit the word"].exists, "the picker offers Edit the word to someone who cannot save it")
         shot(app, "add-picker")
         app.buttons["Chord Em"].tap()
         let added = piece(app, startingWith: "chord Em, added by you")
