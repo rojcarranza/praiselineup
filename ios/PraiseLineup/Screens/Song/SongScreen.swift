@@ -787,7 +787,9 @@ struct SongScreen: View {
         guard let e = edit else { return }
         if let moving = e.moving {
             guard e.allows(.moveChord) else { withEdit { $0.moving = nil }; return }
-            withEdit { $0.moveChord(moving, to: ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")) }
+            let word = ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")
+            guard e.allows(.moveChord, word: word) else { return }
+            withEdit { $0.moveChord(moving, to: word) }
             return
         }
         withEdit { $0.selected = target.anchor }
@@ -799,6 +801,7 @@ struct SongScreen: View {
         guard let e = edit else { return }
         if let moving = e.moving {
             guard e.allows(.moveChord) else { withEdit { $0.moving = nil }; return }
+            guard e.allows(.moveChord, word: word) else { return }
             withEdit { $0.moveChord(moving, to: word) }
             return
         }
@@ -813,9 +816,9 @@ struct SongScreen: View {
             case .playAnother(let target): e.setMark(.play(written), on: target)
             case .change(let target): e.changeChord(target, to: written)
             case .add(let word):
-                if e.scope == .all {
+                if e.allows(.addChord, word: word) {
                     e.addChord(written, at: word)
-                } else if let team = word.chord, word.mark != .added {
+                } else if e.scope == .me, let team = word.chord, word.mark != .added {
                     // A word under the team's chord: on their own chart they play another chord there.
                     e.setMark(.play(written), on: ChartChordTarget(anchor: word.anchor, chord: team, mark: word.mark, offset: word.offset))
                 } else {
