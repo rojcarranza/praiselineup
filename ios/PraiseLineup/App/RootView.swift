@@ -216,6 +216,8 @@ private struct StageRunHost: ViewModifier {
     let openPush: () -> Void
     @Environment(ChurchStore.self) private var store
     @Environment(PushModel.self) private var push
+    /// The last set that played, kept so the cover still draws it while it slides away.
+    @State private var shown: StageRun.Play?
 
     private var playingSongIDs: [String]? { run.play.map { store.stageSongs(on: $0.dateID).map(\.id) } }
 
@@ -228,11 +230,12 @@ private struct StageRunHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
-                if let play = run.play {
+                if let play = run.play ?? shown {
                     StageView(songs: play.songIDs.compactMap(store.song), places: places(for: play), session: run.session) { run.exit() }
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
+            .onChange(of: run.play, initial: true) { _, play in if let play { shown = play } }
             .onChange(of: playingSongIDs) { _, ids in if let ids { run.lineupChanged(ids) } }
             .onChange(of: run.isPlaying, initial: true) { _, playing in
                 push.holdsStage = playing

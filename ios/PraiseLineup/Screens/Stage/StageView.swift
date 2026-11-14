@@ -60,9 +60,10 @@ struct StageView: View {
     /// no strip: an iPhone on its side has the same inset on each side, and how the Duo's cover display turns could not be seen on its simulator.
     private var rail: CGFloat { verticalSizeClass == .compact ? 0 : max(sideInsetGap, 0) }
 
-    /// Which song is on screen: a move changes the index, a lineup change under a running set changes the song at the same index.
-    private struct OnScreen: Equatable { var index: Int; var songID: String? }
-    private var onScreen: OnScreen { OnScreen(index: session.index, songID: song?.id) }
+    /// Which song is on screen, and when the person last moved.
+    /// A move by the person stamps `movedAt`; a lineup change that only shifts the same song's place does not, so its click and recording play on.
+    private struct OnScreen: Equatable { var movedAt: Date; var songID: String? }
+    private var onScreen: OnScreen { OnScreen(movedAt: session.movedAt, songID: song?.id) }
     private var song: Song? { songs.indices.contains(session.index) ? songs[session.index] : nil }
     private var next: Song? { songs.indices.contains(session.index + 1) ? songs[session.index + 1] : nil }
     private var place: StagePlace? { places.indices.contains(session.index) ? places[session.index] : nil }
