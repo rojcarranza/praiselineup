@@ -25,44 +25,46 @@ extension SongScreen {
         lit = nil
     }
 
+    /// The lit chord changed: the follow hears it, and answers whether the chart moves to it.
+    func followChordPage(_ anchor: InkAnchor?) {
+        let target = anchor.flatMap(pageHolding)
+        let move = follow.send(.chord(anchor, onShownPage: target == nil || target == page))
+        guard case .show = move, layout.isPaged, let target, target != page else { return }
+        withAnimation(reduceMotion ? nil : PLMotion.easeOutSlow) { page = target }
+    }
+
+    /// The page of a paged chart that holds the chord's line.
+    private func pageHolding(_ anchor: InkAnchor) -> Int? {
+        guard layout.isPaged else { return nil }
+        let holds = { (section: ChartSectionModel) in
+            section.origin == anchor.section && anchor.line >= section.lineOffset && anchor.line < section.lineOffset + section.lines.count
+        }
+        return layout.pages.firstIndex(where: { $0.joined().contains(where: holds) })
+    }
+
     /// The chord's line is brought into view when it falls out of the top part of the chart.
     func followChord(at frame: CGRect) {
-        guard !userScrolling, !layout.isPaged else { return }
+        guard follow.mode == .byChord, !layout.isPaged else { return }
         let room = max(chartArea.height - headerHeight, 200)
         guard frame.minY < scrollY + 24 || frame.maxY > scrollY + room * 0.65 else { return }
         withAnimation(reduceMotion ? nil : PLMotion.easeOutSlow) { scroll.scrollTo(y: max(frame.minY - room * 0.3, 0)) }
     }
 
-    /// A paged chart turns to the page holding the lit chord's line.
-    func showPage(of anchor: InkAnchor) {
-        guard layout.isPaged, !userScrolling else { return }
-        let holds = { (section: ChartSectionModel) in
-            section.origin == anchor.section && anchor.line >= section.lineOffset && anchor.line < section.lineOffset + section.lines.count
-        }
-        guard let target = layout.pages.firstIndex(where: { $0.joined().contains(where: holds) }), target != page else { return }
-        withAnimation(reduceMotion ? nil : PLMotion.easeOutSlow) { page = target }
-    }
-
     // MARK: Auto-scroll
 
-    /// Lines per minute follow the tempo: a hymn line is about two bars (tech spec 8), paused while the person scrolls.
+    /// Lines per minute follow the tempo: a hymn line is about two bars (tech spec 8). The follow decides whether it moves: not while a hand holds the chart.
     func autoScrollTick(_ date: Date, song: Song, prefs: SongPrefs) {
-        defer { lastTick = date }
-        guard let last = lastTick, !userScrolling, metronome.beatPosition(at: date)?.isCountIn != true else { return }
-        let dt = date.timeIntervalSince(last)
         let bpm = Double(prefs.practiceBpm ?? song.bpm)
         let secondsPerLine = 60 / bpm * Double(Meter(time: song.time).beatsPerBar) * 2
-        if layout.isPaged {
-            let lines = max(1, layout.pages[min(page, layout.pages.count - 1)].flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) })
-            pageElapsed += dt
-            if pageElapsed >= secondsPerLine * Double(lines), page < layout.pages.count - 1 {
-                pageElapsed = 0
-                withAnimation(PLMotion.easeOutSlow) { page += 1 }
-            }
-        } else {
-            let lineHeight = layout.size * (lyricsOnly(prefs) ? 1.45 : 2.85)
-            let y = scrollY + lineHeight / secondsPerLine * dt
-            scroll.scrollTo(y: y)
+        // A scrolling chart may have no pages; only a paged chart reads its shown page.
+        let shown = layout.pages.indices.contains(page) ? layout.pages[page] : layout.pages.last ?? []
+        let pace = ChartFollow.Pace(
+            paged: layout.isPaged, secondsPerLine: secondsPerLine, lineHeight: layout.size * (lyricsOnly(prefs) ? 1.45 : 2.85),
+            pageLines: max(1, shown.flatMap { $0 }.reduce(0) { $0 + max($1.lines.count, 1) }), hasNextPage: page < layout.pages.count - 1)
+        switch follow.send(.tick(date, countIn: metronome.beatPosition(at: date)?.isCountIn == true, pace: pace)) {
+        case .scroll(let by): scroll.scrollTo(y: scrollY + by)
+        case .nextPage: withAnimation(PLMotion.easeOutSlow) { page += 1 }
+        case .none, .show: break
         }
     }
 }

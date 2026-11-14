@@ -53,9 +53,8 @@ struct SongScreen: View {
     @State var page = 0
     @State var scroll = ScrollPosition(edge: .top)
     @State var scrollY: CGFloat = 0
-    @State var userScrolling = false
-    @State var lastTick: Date?
-    @State var pageElapsed: TimeInterval = 0
+    /// Whether the chart moves by itself while the click plays (PLS-400).
+    @State var follow = ChartFollow()
     @State private var appliedLaunchState = false
     /// Where each chord falls in time, read from the song's chart when it changes; nil for a song with no beats entered (nothing lights then).
     @State var timeline: ChordTimeline?
@@ -165,6 +164,8 @@ struct SongScreen: View {
                 if layout.isPaged { pagedChart(song, prefs) } else { scrollingChart(song, prefs) }
             }
             .onChange(of: geo.size, initial: true) { _, size in chartArea = size }
+            // A tap on the chart holds the auto-scroll until the pill is pressed (PRD 6.3).
+            .simultaneousGesture(TapGesture().onEnded { follow.send(.tapped) })
         }
         // The click's bar floats over the chart, so the chart keeps its fit and its text size while the bar comes and goes.
         .overlay(alignment: .bottom) {
@@ -314,7 +315,7 @@ struct SongScreen: View {
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
-        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top) }
+        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         .onAppear { applyLaunchState(song, prefs) }
@@ -323,10 +324,15 @@ struct SongScreen: View {
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
             lit = nil
+            follow.send(.song(hasTimeline: timeline != nil, drums: part == .drums))
         }
+        .onChange(of: part) { _, new in follow.send(.song(hasTimeline: timeline != nil, drums: new == .drums)) }
+        .onChange(of: prefs.autoScroll, initial: true) { _, on in follow.send(.pill(on)) }
+        .onChange(of: playing, initial: true) { _, on in follow.send(.click(on)) }
+        .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
         // While the click plays the chord sounding is lit and the chart follows it, from the audio clock, not a timer of the screen's own.
         .task(id: playing ? timeline : nil) { await followClick() }
-        .onChange(of: lit) { _, new in if let new { showPage(of: new) } }
+        .onChange(of: lit) { _, new in followChordPage(new) }
         .onChange(of: voiceOver) { _, on in
             if on { barShown = true }
             barTouch += 1
@@ -481,7 +487,7 @@ struct SongScreen: View {
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in scrollY = y }
-        .onScrollPhaseChange { _, new in userScrolling = new == .interacting || new == .decelerating || new == .tracking }
+        .onScrollPhaseChange { _, new in follow.send(.touching(new == .interacting || new == .decelerating || new == .tracking)) }
         .scrollBounceBehavior(.basedOnSize)
     }
 
@@ -489,7 +495,7 @@ struct SongScreen: View {
         VStack(spacing: 0) {
             // The header takes the height it needs, so a tall one at the largest text sizes does not cut its title to one line (PREB-49). When too little is left to page the chart, refit scrolls it.
             header(song, prefs).fixedSize(horizontal: false, vertical: true).padding(.horizontal, margin).padding(.top, 4)
-            TabView(selection: $page) {
+            TabView(selection: Binding(get: { page }, set: { new in if new != page { follow.send(.swiped) }; page = new })) {
                 ForEach(Array(layout.pages.enumerated()), id: \.offset) { i, columns in
                     VStack(alignment: .leading, spacing: 0) {
                         chart(song, prefs, columns: columns, credits: i == layout.pages.count - 1)
@@ -543,9 +549,9 @@ struct SongScreen: View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
             PLMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: clicking, beat: position?.beatInBar ?? -1,
-                           countIn: position?.isCountIn == true, autoScroll: prefs.autoScroll,
+                           countIn: position?.isCountIn == true, autoScroll: follow.pillShows(prefs.autoScroll),
                            onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
-                           onAutoScroll: { store.update(song.id) { $0.autoScroll.toggle() } },
+                           onAutoScroll: { if follow.tapped { follow.send(.resume) } else { store.update(song.id) { $0.autoScroll.toggle() } } },
                            onSound: { sheet = .sound })
         }
     }
@@ -588,7 +594,6 @@ struct SongScreen: View {
             barShown = false
         } else {
             metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
-            lastTick = nil; pageElapsed = 0
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
         }
@@ -946,25 +951,5 @@ struct DockButton: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-extension DynamicTypeSize {
-    var uiCategory: UIContentSizeCategory {
-        switch self {
-        case .xSmall: .extraSmall
-        case .small: .small
-        case .medium: .medium
-        case .large: .large
-        case .xLarge: .extraLarge
-        case .xxLarge: .extraExtraLarge
-        case .xxxLarge: .extraExtraExtraLarge
-        case .accessibility1: .accessibilityMedium
-        case .accessibility2: .accessibilityLarge
-        case .accessibility3: .accessibilityExtraLarge
-        case .accessibility4: .accessibilityExtraExtraLarge
-        case .accessibility5: .accessibilityExtraExtraExtraLarge
-        @unknown default: .large
-        }
     }
 }
