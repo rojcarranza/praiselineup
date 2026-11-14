@@ -13,11 +13,7 @@ struct AwayRange: Codable, Hashable, Identifiable, Comparable {
     static let maxDays = 366
 
     /// The calendar the server's day names are written in, Gregorian whichever calendar the phone is set to, in the phone's time zone.
-    static var dayCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        return calendar
-    }
+    static var dayCalendar: Calendar { .gregorianHere }
 
     init(startsOn: String, endsOn: String) {
         self.startsOn = startsOn
