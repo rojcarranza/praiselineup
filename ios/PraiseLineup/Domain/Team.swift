@@ -60,16 +60,18 @@ enum SampleTeam {
 
     static func role(of name: String) -> String? { SampleChurch.people.first { $0.name == name }?.role }
 
-    /// The three posts the design shows, dated from `now` so they read "1h", "3h" and "Yesterday".
-    static func posts(now: Date) -> [Post] {
-        [
+    /// The three posts the design shows, dated from `now` so they read "1h", "3h" and "Yesterday" at any hour: the devotion is posted at
+    /// the start of the day before, so it is a whole day old and on yesterday's date even just after midnight.
+    static func posts(now: Date, calendar: Calendar = .current) -> [Post] {
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(-26 * 3_600)
+        return [
             Post(id: "sample-announcement", kind: .announcement, author: "Anna Visser",
                  body: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.", createdAt: now.addingTimeInterval(-3_600), pinned: true),
             Post(id: "sample-prayer", kind: .post, author: "Esther de Vries",
                  body: "Please pray for my mum's surgery on Thursday.", createdAt: now.addingTimeInterval(-3 * 3_600)),
             Post(id: "sample-devotion", kind: .post, author: "Daniel Bakker",
                  body: "A thought for this week as we learn Be Thou My Vision together.",
-                 verse: "“Behold, I am making all things new.” Revelation 21:5", createdAt: now.addingTimeInterval(-26 * 3_600)),
+                 verse: "“Behold, I am making all things new.” Revelation 21:5", createdAt: yesterday),
         ]
     }
 }

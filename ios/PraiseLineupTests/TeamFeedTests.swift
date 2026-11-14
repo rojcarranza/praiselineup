@@ -129,4 +129,16 @@ final class TeamFeedTests: XCTestCase {
         let weekday = post(3 * 86_400).timeLabel(now: now)
         XCTAssertFalse(weekday.isEmpty); XCTAssertFalse(weekday.contains("h"), "a few days ago shows the weekday: \(weekday)")
     }
+
+    /// Intent (the design's Team feed, PRD 7.5): the sample posts read "1h", "3h" and "Yesterday". The bug: a devotion dated 26 hours back
+    /// read a weekday from midnight to 2 AM, so the Team page's approved picture failed then.
+    func testSampleFeedReadsLikeTheDesignAtAnyHour() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
+        for (hour, minute) in [(0, 0), (0, 30), (1, 59), (12, 0), (23, 59)] {
+            let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 14, hour: hour, minute: minute))!
+            let labels = SampleTeam.posts(now: now, calendar: calendar).map { $0.timeLabel(now: now, calendar: calendar) }
+            XCTAssertEqual(labels, ["1h", "3h", "Yesterday"], "at \(hour):\(minute)")
+        }
+    }
 }
