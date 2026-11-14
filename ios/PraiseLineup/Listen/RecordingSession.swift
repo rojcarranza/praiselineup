@@ -44,8 +44,6 @@ final class RecordingSession {
         case playing(RecordingService)
         case linkLost(RecordingService)
         case failed(songID: String, service: RecordingService, RecordingProblem)
-        /// The Spotify app is not on this phone, so nothing started: the song says so, and a recording that plays goes on with its player.
-        case notInstalled(songID: String)
         case stopped(RecordingService)
     }
 
@@ -91,9 +89,6 @@ final class RecordingSession {
             // Only the start that is current can fail: a failure that answers after a newer start changes nothing.
             guard songID == id, self.service == service else { break }
             phase = .problem(problem)
-        case .notInstalled(let id):
-            generation += 1
-            songID = id; phase = .problem(.notInstalled)
         case .stopped(let service):
             guard self.service == service else { break }
             songID = nil; self.service = nil; phase = .idle

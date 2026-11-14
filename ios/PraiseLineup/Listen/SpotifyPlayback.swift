@@ -78,11 +78,12 @@ final class SpotifyPlayback {
     var hasRecording: Bool { state != nil }
 
     func play(uri: String, songID: String, account: SpotifyAccount) async {
-        guard installed() else { session.handle(.notInstalled(songID: songID)); return }
         timeoutTask?.cancel()
         replacedURI = state?.uri ?? replacedURI; requestedURI = uri
         state = nil
         let start = session.handle(.start(songID: songID, service: .spotify))
+        // The start stops the other player's recording with its strip, so nothing sounds without a control; the song then says Spotify is missing.
+        guard installed() else { session.handle(.failed(songID: songID, service: .spotify, .notInstalled)); return }
         do {
             let token = try await account.validAccessToken()
             // Another song's start came while the token was fetched: it plays, this one does not.
