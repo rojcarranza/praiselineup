@@ -107,6 +107,15 @@ extension ChurchState {
 }
 
 extension ChurchStore {
+    /// Every group's schedule for Add my services to Calendar: the open group's and each parked group's, so opening another group
+    /// takes none of the first group's events away.
+    var calendarGroups: [CalendarGroup] {
+        [CalendarGroup(services: services, team: teamName)]
+            + (state.parked ?? [:]).values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.compactMap { group in
+                group.services.map { CalendarGroup(services: $0, team: group.teamName ?? group.church.name) }
+            }
+    }
+
     /// Every group this person is in: the open one and the parked ones, by name.
     var groups: [GroupInfo] {
         var all: [GroupInfo] = []

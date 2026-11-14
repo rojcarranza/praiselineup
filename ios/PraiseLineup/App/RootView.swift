@@ -121,7 +121,7 @@ struct RootView: View {
             push.page = store.identity == nil || store.isJustMe ? nil : opened.page
         }
         // Add my services to Calendar: written again whenever the schedule or this person's parts change.
-        .task(id: CalendarKey(services: store.services, synced: store.isSynced, me: store.me.name, team: store.teamName, isOn: calendar.isOn, phase: scenePhase)) {
+        .task(id: CalendarKey(groups: store.calendarGroups, synced: store.isSynced, me: store.me.name, team: store.teamName, link: calendar.link, phase: scenePhase)) {
             calendar.refresh(from: store)
         }
         .songConflictAlert()
@@ -134,7 +134,7 @@ struct RootView: View {
 
 private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
 private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
-private struct CalendarKey: Equatable { var services: [Service]; var synced: Bool; var me: String; var team: String; var isOn: Bool; var phase: ScenePhase }
+private struct CalendarKey: Equatable { var groups: [CalendarGroup]; var synced: Bool; var me: String; var team: String; var link: CalendarLink; var phase: ScenePhase }
 
 /// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
 /// settings|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.

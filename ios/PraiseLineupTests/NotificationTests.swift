@@ -205,10 +205,13 @@ final class NotificationTests: XCTestCase {
 
     private final class RecordingCalendar: CalendarWriting {
         var allows = true
+        var hasAccess = true
+        var failing = false
         var events: [String: CalendarEntry] = [:]
         var saves = 0
         func requestAccess() async -> Bool { allows }
         func save(_ entry: CalendarEntry, replacing id: String?) throws -> String {
+            if failing { throw NSError(domain: "calendar", code: 1) }
             saves += 1
             let key = id ?? "event-\(events.count + saves)"
             events[key] = entry
@@ -261,7 +264,72 @@ final class NotificationTests: XCTestCase {
         let calendar = CalendarSync(writer: writer, defaults: suite)
         await calendar.turnOn()
         XCTAssertFalse(calendar.isOn)
+        XCTAssertEqual(calendar.link, .refused)
         XCTAssertNotNil(calendar.problem)
+    }
+
+    /// Intent (PLS-400 candidate 7): opening another group must not remove the first group's events, which may hold alerts or notes the
+    /// person added; every group's services are wanted at once.
+    func testEveryGroupsServicesStayInTheCalendarWhenAnotherGroupIsOpened() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        let first = CalendarGroup(services: [sunday(1, ["Keys": "Daniel Bakker"])], team: "Morning band")
+        let second = CalendarGroup(services: [sunday(8, ["Bass": "Daniel Bakker"])], team: "Youth band")
+        calendar.refresh(groups: [first], me: "Daniel Bakker", now: now)
+        let firstEvent = writer.events.keys.first
+        calendar.refresh(groups: [first, second], me: "Daniel Bakker", now: now)
+        XCTAssertEqual(writer.events.values.map(\.title).sorted(), ["Morning band · Keys", "Youth band · Bass"])
+        XCTAssertNotNil(firstEvent.flatMap { writer.events[$0] }, "the first group's event is kept, not removed and written again")
+        XCTAssertEqual(writer.saves, 2)
+    }
+
+    func testFailedWriteMessageClearsOnceEveryWriteSucceeds() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        let services = [sunday(1, ["Keys": "Daniel Bakker"])]
+        writer.failing = true
+        calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(calendar.problem, "Could not write to your calendar.")
+        writer.failing = false
+        calendar.refresh(services: services, me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertNil(calendar.problem)
+        XCTAssertEqual(writer.events.count, 1)
+    }
+
+    func testTakingCalendarAccessAwayShowsOffAndWritesNothingMoreUntilAllowedAgain() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(calendar.link, .on)
+        writer.hasAccess = false
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(calendar.link, .blocked)
+        XCTAssertFalse(calendar.isOn, "the switch no longer reads On")
+        XCTAssertNotNil(calendar.problem)
+        XCTAssertEqual(writer.saves, 1)
+        writer.hasAccess = true
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"]), sunday(8, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(calendar.link, .on)
+        XCTAssertNil(calendar.problem)
+        XCTAssertEqual(writer.events.count, 2, "the first event was updated in place, not copied")
+    }
+
+    func testTurningItOffWithoutAccessRemovesTheEventsOnceAccessIsBack() async {
+        let writer = RecordingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: suite)
+        await calendar.turnOn()
+        calendar.refresh(services: [sunday(1, ["Keys": "Daniel Bakker"])], me: "Daniel Bakker", team: "Sunday band", now: now)
+        writer.hasAccess = false
+        calendar.turnOff()
+        XCTAssertEqual(calendar.link, .removalOwed)
+        XCTAssertEqual(writer.events.count, 1)
+        writer.hasAccess = true
+        calendar.refresh(services: [], me: "Daniel Bakker", team: "Sunday band", now: now)
+        XCTAssertEqual(calendar.link, .off)
+        XCTAssertTrue(writer.events.isEmpty)
     }
 
     // MARK: Calendar, once the person has gone
