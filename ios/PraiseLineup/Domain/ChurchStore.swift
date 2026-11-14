@@ -260,7 +260,7 @@ final class ChurchStore {
 
     /// Adds the Sunday after the last one on the schedule, with nothing assigned and no lineup yet.
     @discardableResult func addService() -> Service {
-        var all = services
+        var all = fullSchedule
         let last = all.last?.date ?? Service.sunday(year: 2026, month: 11, day: 1)
         let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
         let service = Service(id: "s-\(Int(date.timeIntervalSince1970))", date: date)

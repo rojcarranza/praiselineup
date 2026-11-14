@@ -39,13 +39,19 @@ extension ChurchStore {
     /// Where a date stands for a page that holds its id: on the schedule, not yet arrived, removed, or passed.
     func lookup(_ id: String) -> DateLookup { state.lookup(id) }
 
+    /// The whole schedule to save: every stored date, the ones that have passed too, and a shown date not stored yet (the empty one a
+    /// group with no date shows). Saving the shown list would drop every date that has passed.
+    var fullSchedule: [Service] {
+        let stored = state.services ?? []
+        return stored + services.filter { shown in !stored.contains { $0.id == shown.id } }
+    }
+
     /// The one way to change a date: the id may be the local one a page opened before the server answered, so it is resolved first and
     /// the change is queued under the id the date goes by now. False, with nothing changed, when the date is not on the schedule.
     @discardableResult
     func changeDate(_ id: String, _ change: (inout Service) -> Void) -> Bool {
         let id = state.currentServiceID(id)
-        // The whole saved schedule, not the shown list: saving the shown list would drop every date that has passed.
-        var all = state.services ?? services
+        var all = fullSchedule
         guard let i = all.firstIndex(where: { $0.id == id }) else { return false }
         change(&all[i])
         persist(all.sorted { $0.date < $1.date })

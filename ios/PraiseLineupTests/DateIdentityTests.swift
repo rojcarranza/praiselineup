@@ -81,4 +81,22 @@ final class DateIdentityTests: SyncTestCase {
         store.assign(["Keys": "Daniel Bakker"], to: sunday)
         XCTAssertEqual(store.lookup(other), .ended(past), "editing another date must not prune a date that has passed")
     }
+
+    func testSavingASetlistKeepsAPassedDate() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        let past = Service(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
+        store.mutate { $0.services = ($0.services ?? []) + [past] }
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday)
+        XCTAssertEqual(store.lookup(other), .ended(past), "a setlist save must not prune a date that has passed")
+    }
+
+    func testAssigningTheEmptyDateAGroupWithNoDateShowsStillSaves() async {
+        let (store, _, engine) = await signedIn(changes: empty)
+        await engine.syncNow()
+        let shown = store.thisSunday
+        store.assign(["Keys": "Daniel Bakker"], to: shown.id)
+        XCTAssertEqual(store.service(shown.id)?.assignments, ["Keys": "Daniel Bakker"], "the empty date is created by its first save")
+        XCTAssertTrue(store.outbox.contains(.roles(shown.id)))
+    }
 }
