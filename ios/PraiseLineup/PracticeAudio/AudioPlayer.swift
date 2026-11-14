@@ -49,6 +49,7 @@ final class AudioPlayer {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pausedAt: Double = 0
     @ObservationIgnored private var practiceCounted = false
+    @ObservationIgnored private nonisolated(unsafe) var observer: NSObjectProtocol?
 
     /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, or a test passes its own `session`.
     init(engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true, session: PlaybackSession = .shared) {
@@ -57,6 +58,27 @@ final class AudioPlayer {
         self.session = session
         engine.attach(node)
         engine.attach(timePitch)
+        // A listen on the microphone, a route change or a call stops the engine under a recording that still reads as playing.
+        observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resumeAfterConfigurationChange() }
+        }
+    }
+
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+
+    /// The engine stopped while the recording was playing: start it again and carry on from where the recording was.
+    private func resumeAfterConfigurationChange() {
+        guard isPlaying, !engine.isRunning else { return }
+        let at = currentPosition()
+        engine.prepare()
+        guard (try? engine.start()) != nil else {
+            node.stop()
+            isPlaying = false
+            pausedAt = at
+            releaseSession()
+            return
+        }
+        restart(at: at)
     }
 
     var sampleRate: Double { file?.processingFormat.sampleRate ?? 44_100 }
@@ -202,7 +224,9 @@ final class AudioPlayer {
         let played = playerTime.sampleTime
         guard let segment = segments.last(where: { $0.timeline <= played }) else { return pausedAt }
         let frame = segment.file + min(played - segment.timeline, AVAudioFramePosition(segment.length))
-        return Double(frame) / file.processingFormat.sampleRate
+        // Kept so a stopped engine, which no longer reports a render time, can be resumed from here.
+        pausedAt = Double(frame) / file.processingFormat.sampleRate
+        return pausedAt
     }
 
     // MARK: - Waveform

@@ -81,6 +81,24 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertEqual(calls.last, "inactive")
     }
 
+    /// Source: gate review of PLS-400 candidate 11 - a listen on the microphone stops the engine under a recording that still shows Pause.
+    func testARecordingWhoseEngineWasStoppedPlaysOnFromWhereItWas() async throws {
+        var rig = try Rig()
+        let player = AudioPlayer(engine: rig.engine, managesSession: false)
+        try player.load(try toneFile(hz: 220, seconds: 8))
+        player.play()
+        _ = try await rig.render(1)
+        let before = player.position
+        XCTAssertGreaterThan(before, 0.5)
+        rig.engine.stop()
+        NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: rig.engine)
+        XCTAssertTrue(rig.engine.isRunning, "the engine was not started again")
+        XCTAssertTrue(player.isPlaying)
+        let out = try await rig.render(1)
+        XCTAssertGreaterThan(rms(out.suffix(4_096)), 0.1, "the recording is silent after the engine restarted")
+        XCTAssertEqual(player.position, before + 1, accuracy: 0.3, "the recording did not carry on from where it was")
+    }
+
     func testKeyChangeMovesThePitchWhilePlaybackContinues() async throws {
         var rig = try Rig()
         let player = AudioPlayer(engine: rig.engine, managesSession: false)
