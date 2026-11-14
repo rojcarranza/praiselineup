@@ -123,8 +123,16 @@ final class AccessibilityAuditTests: UITestCase {
         let screenBottom = app.frame.maxY
         var findings: [String] = []
         let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
-            // The chart's syllables are text, not targets, yet the hit-area check measures each one (a 10 pt "A" fails);
-            // text is never a target, so that finding is ignored.
+            // On a song's chart a section's name and a note chip take the tap that adds a typed note (PLS-293), and the hit-area check
+            // measures their words, 13 to 18 points tall. Their tap area is larger than the words: a heading's spans its column and the
+            // gaps between it and the lines around it (LineNoteUITests' testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords), and a chip's is the
+            // whole line it stands on, chord row included. A full 44 points would set every section about 26 to 31 points further apart, and
+            // the fit would shrink the chart to keep a song on one screen, so these two are exempt by name (PLS-372). VoiceOver reaches the
+            // same note through the Add a note action.
+            if issue.auditType == .hitRegion, let id = issue.element?.identifier, ["chart-section-name", "chart-note"].contains(id) { return true }
+            // A chart syllable reads as text: a tap on it opens its chord's diagram or its line's note, which VoiceOver reaches as the
+            // Show chord diagram and Add a note actions. The hit-area check measures each syllable (a 10 pt "A" fails), whose size is
+            // the chart's text size, so a hit-area finding on any other text is ignored.
             if issue.auditType == .hitRegion, issue.element?.elementType == .staticText { return true }
             // A disabled control draws in the design's disabled colour; WCAG 1.4.3 sets no contrast requirement on an
             // inactive control, so that finding is ignored too.
@@ -143,7 +151,7 @@ final class AccessibilityAuditTests: UITestCase {
         if types.contains(.elementDetection) { try app.performAccessibilityAudit(for: .elementDetection, judge) }
         // The hit-area check runs alone next. In one audit with the Dynamic Type check, on the iPad, it named no element for the
         // chart's lines and section names beside This Sunday, the Schedule and the lineup editor (each takes a tap to add a line
-        // note), so the static-text rule above could not apply; alone it names them as text, as on the song page.
+        // note), so the chart rules above could not apply; alone it names each one, as on the song page.
         if types.contains(.hitRegion) { try app.performAccessibilityAudit(for: .hitRegion, judge) }
         try app.performAccessibilityAudit(for: types.subtracting([.elementDetection, .hitRegion]), judge)
         return findings
