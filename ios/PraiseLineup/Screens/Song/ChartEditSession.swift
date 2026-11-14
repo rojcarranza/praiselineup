@@ -58,14 +58,14 @@ struct ChartEditSession: Equatable {
     // MARK: The rule
 
     /// The one rule for what each side may change: Just for me holds this person's marks and added chords; For everyone changes the team's
-    /// song, and only for someone who can save that. A word that carries this person's own added chord cannot be edited, since the chord
-    /// would be dropped with the old word. `word` is the word an Edit the word is for.
+    /// song, and only for someone who can save that. A word that carries this person's own added chord cannot be edited or given a team
+    /// chord, since the added chord would be dropped. `word` is the word an Edit the word, Add a chord or Move is for.
     func allows(_ edit: Edit, word: ChartWordTarget? = nil) -> Bool {
         switch edit {
         case .mark: return scope == .me
         case .addMine, .removeMine: return true
-        case .changeChord, .removeChord, .addChord, .moveChord, .restore: return scope == .all && mayChangeTeam
-        case .editWord:
+        case .changeChord, .removeChord, .restore: return scope == .all && mayChangeTeam
+        case .addChord, .moveChord, .editWord:
             guard scope == .all, mayChangeTeam else { return false }
             guard let word else { return true }
             return !draft.added.contains {
@@ -191,7 +191,7 @@ struct ChartEditSession: Equatable {
 
     @discardableResult
     mutating func addChord(_ chord: String, at word: ChartWordTarget) -> Bool {
-        guard allows(.addChord) else { return false }
+        guard allows(.addChord, word: word) else { return false }
         editLine(at: word.anchor) { $0.settingChord(at: word.offset, to: chord) }
         return true
     }
@@ -199,7 +199,7 @@ struct ChartEditSession: Equatable {
     /// The chord goes to the start of `word`, on its own line or another; a chord already there gives way.
     @discardableResult
     mutating func moveChord(_ target: ChartChordTarget, to word: ChartWordTarget) -> Bool {
-        guard allows(.moveChord) else { return false }
+        guard allows(.moveChord, word: word) else { return false }
         if target.anchor.section == word.anchor.section, target.anchor.line == word.anchor.line {
             editLine(at: target.anchor) { $0.movingChord(from: target.offset, segment: target.anchor.segment, to: word.offset) }
         } else {

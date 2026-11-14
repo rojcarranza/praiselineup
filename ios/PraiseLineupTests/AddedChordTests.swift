@@ -161,6 +161,50 @@ final class AddedChordTests: XCTestCase {
         XCTAssertFalse(session.hasChanges)
     }
 
+    /// An invented song whose second line has no team chord over "lantern", where the person keeps a chord of their own.
+    private var harbour: Song {
+        Song(id: "harbour", title: "Harbour", artist: "Test", key: "G", time: "4/4", bpm: 80, chordPro: """
+        {start_of_verse: Verse 1}
+        [G]Tide comes [C]in across the [D]bay
+        [Em]Light the lantern by the door
+        {end_of_verse}
+        """)
+    }
+
+    private func lanternTarget(_ song: Song) -> ChartWordTarget {
+        let line = song.chart.sections[0].lines[1]
+        let offset = line.lyrics.range(of: "lantern").map { line.lyrics.distance(from: line.lyrics.startIndex, to: $0.lowerBound) }!
+        return ChartWordTarget(anchor: anchor(0, 1, 0), offset: offset, text: "lantern ")
+    }
+
+    /// A team chord moved onto a word with the person's own added chord is refused, so Save cannot drop that chord.
+    func testATeamChordCannotMoveOntoMyOwnChord() {
+        let song = harbour
+        let word = lanternTarget(song)
+        let added = [AddedChord(sectionIndex: 0, lineIndex: 1, offset: word.offset, chord: "Am", word: "lantern")]
+        var session = ChartEditSession(song: song, marks: [], added: added, scope: .all, mayChangeTeam: true)
+        let team = ChartChordTarget(anchor: anchor(0, 0, 0), chord: "G", mark: nil, offset: 0)
+        session.moving = team
+        XCTAssertFalse(session.allows(.moveChord, word: word))
+        XCTAssertFalse(session.moveChord(team, to: word))
+        XCTAssertEqual(session.added, added, "the added chord stands")
+        XCTAssertEqual(session.song, song)
+        XCTAssertFalse(session.hasChanges)
+    }
+
+    /// A team chord added to a word with the person's own added chord is refused, so Save cannot drop that chord.
+    func testATeamChordCannotBeAddedOverMyOwnChord() {
+        let song = harbour
+        let word = lanternTarget(song)
+        let added = [AddedChord(sectionIndex: 0, lineIndex: 1, offset: word.offset, chord: "Am", word: "lantern")]
+        var session = ChartEditSession(song: song, marks: [], added: added, scope: .all, mayChangeTeam: true)
+        XCTAssertFalse(session.allows(.addChord, word: word))
+        XCTAssertFalse(session.addChord("D", at: word))
+        XCTAssertEqual(session.added, added, "the added chord stands")
+        XCTAssertEqual(session.song, song)
+        XCTAssertFalse(session.hasChanges)
+    }
+
     /// Fault 4: a chord on its way to another word ends when the side changes, so a later chord tap cannot move the team's chord.
     func testAChordMoveEndsWhenTheSideChanges() {
         let song = still
