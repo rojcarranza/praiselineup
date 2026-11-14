@@ -140,7 +140,7 @@ final class ChordTimelineTests: XCTestCase {
             RunLoop.main.run(until: .now + MetronomeEngine.schedulingInterval * 2.5)
         }
         let metronome = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
-        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        metronome.start(owner: .tools, bpm: 120, time: "4/4", countInBars: 1, sound: .click)
         defer { metronome.stop() }
         // A beat every half second from 0.1 s: four count-in beats, then song beat 1 sounds at 3 s.
         try render(seconds: 3)
@@ -150,12 +150,12 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(metronome.songBeat(), 4, "the first beat of the next bar, not the song's first beat")
         try render(seconds: 0.5)
         XCTAssertEqual(metronome.songBeat(), 5)
-        metronome.start(bpm: 120, time: "4/4", countInBars: 0, sound: .click)
+        metronome.start(owner: .tools, bpm: 120, time: "4/4", countInBars: 0, sound: .click)
         try render(seconds: 0.3)
         XCTAssertEqual(metronome.songBeat(), 0, "starting again starts the song again")
 
         // Late in a bar's last beat the next bar's first beat is already queued, but it has not sounded: the song carries on from that bar.
-        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        metronome.start(owner: .tools, bpm: 120, time: "4/4", countInBars: 1, sound: .click)
         try render(seconds: 3.95)
         XCTAssertEqual(metronome.songBeat(), 3)
         metronome.sound = .click == metronome.sound ? .soft : .click
@@ -163,7 +163,7 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(metronome.songBeat(), 4, "the bar after the one sounding, not the one after the queued beat")
 
         // Late in the count-in's last beat the song's first beat is queued: the song still starts from its first bar.
-        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        metronome.start(owner: .tools, bpm: 120, time: "4/4", countInBars: 1, sound: .click)
         try render(seconds: 1.95)
         XCTAssertNil(metronome.songBeat(), "still counting in")
         metronome.sound = .click == metronome.sound ? .soft : .click
@@ -171,7 +171,7 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(metronome.songBeat(), 0)
 
         // Headphones put in: the system stops the engine and says its configuration changed, and the click resumes on its own.
-        metronome.start(bpm: 120, time: "4/4", countInBars: 1, sound: .click)
+        metronome.start(owner: .tools, bpm: 120, time: "4/4", countInBars: 1, sound: .click)
         try render(seconds: 4.5)
         XCTAssertEqual(metronome.songBeat(), 4)
         offline.stop()

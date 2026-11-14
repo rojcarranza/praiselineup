@@ -2,14 +2,20 @@ import SwiftUI
 
 /// How the chart follows the song: chord lights on the beat, and time-based auto-scroll.
 extension SongScreen {
+    // MARK: Click owner
+
+    /// The click this page started and follows: a click from Tools or stage mode is not its own.
+    var clickOwner: ClickOwner { .song }
+    var clicking: Bool { metronome.isPlaying(for: clickOwner) }
+
     // MARK: Chord lights
 
     /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.
     func followClick() async {
-        guard let timeline, metronome.isPlaying else { lit = nil; return }
+        guard let timeline, clicking else { lit = nil; return }
         var last: ChordTimeline.Entry?
-        while !Task.isCancelled, metronome.isPlaying {
-            let entry = metronome.songBeat().flatMap { timeline.entry(atBeat: $0) }
+        while !Task.isCancelled, clicking {
+            let entry = metronome.songBeat(for: clickOwner).flatMap { timeline.entry(atBeat: $0) }
             if entry != last {
                 last = entry
                 lit = entry?.anchor

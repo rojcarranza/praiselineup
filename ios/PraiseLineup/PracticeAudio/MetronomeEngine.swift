@@ -99,6 +99,10 @@ final class MetronomeEngine {
 
     private var ticksPerBeat: Int { storedMeter.ticksPerBeat(for: playingSound) }
     private(set) var isPlaying = false
+    /// Who started the click that plays, or stopped. Read it through `isPlaying(for:)` and `songBeat(for:)`.
+    private(set) var state = ClickState.stopped
+    /// True while the click plays and `owner` started it: a screen shows and follows only its own click.
+    func isPlaying(for owner: ClickOwner) -> Bool { isPlaying && state.isRunning(for: owner) }
 
     @ObservationIgnored private let engine: AVAudioEngine
     @ObservationIgnored private let managesSession: Bool
@@ -126,7 +130,7 @@ final class MetronomeEngine {
 
     /// Starts with these settings (or the current ones), restarting if it is already playing.
     /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
-    func start(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
+    func start(owner: ClickOwner, bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
         if isPlaying { stop() }
         resumedAtSongBeat = 0
         lastSounding = nil
@@ -157,6 +161,7 @@ final class MetronomeEngine {
             return
         }
         isPlaying = true
+        state = state.after(.start(owner))
         let timer = Timer(timeInterval: Self.schedulingInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.scheduleAhead() }
         }
@@ -170,15 +175,17 @@ final class MetronomeEngine {
         player?.stop()
         engine.stop()
         isPlaying = false
+        state = state.after(.stopAll)
         releaseSession()
+    }
+
+    /// A screen's own stop, or its leaving: stops the click only when `owner` started it.
+    func stop(for owner: ClickOwner) {
+        if isPlaying, state.after(.ownerLeft(owner)) == .stopped { stop() }
     }
 
     private func releaseSession() {
         if managesSession { PlaybackSession.shared.release(by: self) }
-    }
-
-    func toggle(bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
-        if isPlaying { stop() } else { start(bpm: bpm, time: time, countInBars: countInBars, sound: sound) }
     }
 
     /// Tap tempo: sets `bpm` from the recent taps once there are two of them.
@@ -192,6 +199,11 @@ final class MetronomeEngine {
         guard isPlaying, var position = player?.currentBeat(at: date) else { return nil }
         position.beatInBar = storedMeter.light(tick: position.beatInBar, sound: playingSound)
         return position
+    }
+
+    /// The song beat as `songBeat(at:)` reads it, or nil unless `owner` started the click that plays.
+    func songBeat(for owner: ClickOwner, at date: Date = .now) -> Int? {
+        isPlaying(for: owner) ? songBeat(at: date) : nil
     }
 
     /// The beat of the song sounding at `date`, counted in beat lights from the first beat after the count-in (0 is the first beat of the song);

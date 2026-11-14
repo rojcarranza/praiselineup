@@ -97,7 +97,9 @@ struct StageView: View {
             }
             .allowsHitTesting(false)
         }
-        .onDisappear { if metronome.isPlaying { metronome.stop() }; pad.stop(); StageActivity.shared.end() }
+        // Stage mode shows its own click only: a click another screen started does not carry in.
+        .onAppear { if metronome.isPlaying, !clicking { metronome.stop() } }
+        .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end() }
         // The Lock Screen and Dynamic Island show the song being played and the one after it.
         .onChange(of: [String(session.index)] + songs.map(shownKey), initial: true) { _, _ in showActivity() }
         // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
@@ -217,6 +219,10 @@ struct StageView: View {
     private func forward() {
         if !scrollThroughChart() { session.advance() }
     }
+
+    /// The click stage mode started: a click from Tools is not its own.
+    private var clickOwner: ClickOwner { .stage }
+    private var clicking: Bool { metronome.isPlaying(for: clickOwner) }
 
     private func page(_ song: Song) -> some View {
         let bpm = session.tempos[song.id] ?? song.bpm
@@ -473,10 +479,10 @@ struct StageView: View {
                 }
                 .buttonStyle(PLPressStyle()).accessibilityLabel(adjust ? "Done adjusting tempo" : "Adjust tempo")
             }
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isPlaying)) { ctx in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
                 let position = metronome.beatPosition(at: ctx.date)
                 PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
-                             playing: metronome.isPlaying, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
+                             playing: clicking, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
                              nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? "Last song",
                              onToggle: { toggleClick(song) }, onTap: { metronome.tap(); setTempo(metronome.bpm, song: song) },
                              onPrev: session.hasPrevious ? { session.go(to: session.index - 1) } : nil,
@@ -489,26 +495,27 @@ struct StageView: View {
     private func setTempo(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         session.tempos[song.id] = clamped == song.bpm ? nil : clamped
-        if metronome.isPlaying { metronome.bpm = clamped }
+        if clicking { metronome.bpm = clamped }
     }
 
     private func toggleClick(_ song: Song) {
-        if metronome.isPlaying {
+        if clicking {
             metronome.stop()
         } else {
-            metronome.start(bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: song.countInBars, sound: .click)
+            metronome.start(owner: .stage, bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: song.countInBars, sound: .click)
         }
     }
 
     /// A running click follows the next song's tempo without a count-in.
     private func restartClickIfPlaying() {
-        guard metronome.isPlaying, let song else { return }
+        guard let song else { return }
+        guard clicking else { return }
         metronome.stop()
-        metronome.start(bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
+        metronome.start(owner: .stage, bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
     }
 
     private func exit() {
-        if metronome.isPlaying { metronome.stop() }
+        metronome.stop(for: clickOwner)
         pad.stop()
         onExit()
     }
