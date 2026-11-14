@@ -138,6 +138,21 @@ final class RecordingSessionTests: XCTestCase {
         XCTAssertNotNil(spotify.session.phase(for: "a").message)
     }
 
+    // Intent: trying Spotify on a phone without it says so on that song and leaves Apple Music playing; the next start still stops it.
+    func testSpotifyNotInstalledLeavesTheOtherPlayerPlaying() async {
+        let service = Service()
+        let apple = AppleMusicPlayback(service: service)
+        let spotify = SpotifyPlayback(remote: Remote(), installed: { false }, session: apple.session)
+        await apple.play(track, songID: "a")
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { _ in (Data(), 500) })
+        await spotify.play(uri: "spotify:track:x", songID: "b", account: account)
+        XCTAssertEqual(apple.session.phase(for: "b"), .problem(.notInstalled))
+        XCTAssertTrue(service.playing)
+        XCTAssertEqual(service.stops, 0)
+        apple.session.handle(.start(songID: "c", service: .spotify))
+        XCTAssertFalse(service.playing, "two recordings never sound together")
+    }
+
     // Intent: the Spotify app closing under a recording that plays says so; a stop afterwards is silent.
     func testLinkLostAndStop() {
         let session = RecordingSession()
