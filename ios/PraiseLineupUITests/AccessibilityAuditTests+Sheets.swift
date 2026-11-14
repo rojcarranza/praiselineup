@@ -298,12 +298,16 @@ extension AccessibilityAuditTests {
     }
 
     /// Drags a list until the element stands wholly inside it, and fails where the list is too short to show it whole.
+    /// A text field scrolled wholly above the screen's top edge has no frame: XCUITest gives it a null rectangle, whose infinite edges read as below the list,
+    /// so every drag went the wrong way. One scrolled below the screen keeps its frame, so a field without one is above and the list is dragged down to it.
+    /// Bringing the song sheet's caption, at the list's end, into view left its note there on an iPhone 18 Pro on its side at the second largest size,
+    /// once the reference links came between the two.
     private func bring(_ element: XCUIElement, into list: XCUIElement) {
         let label = element.label
         XCTAssertLessThanOrEqual(element.frame.height, list.frame.height, "the list is too short to show \(label) whole")
         for attempt in 0..<12 {
             let area = list.frame, frame = element.frame
-            let below = frame.maxY - area.maxY, above = area.minY - frame.minY
+            let below = frame.isNull ? -.infinity : frame.maxY - area.maxY, above = frame.isNull ? .infinity : area.minY - frame.minY
             if below <= 0.5, above <= 0.5 { break }
             // A touch travels some way before a list moves, so even a short way takes a longer drag; the list settles back from its end.
             let shift = min(max(max(below, above) + 8, 30), area.height * 0.6)
