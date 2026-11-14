@@ -17,6 +17,31 @@ struct ChartEditSession: Equatable {
         var added: [AddedChord] = []
     }
 
+    /// What a tap on the chart does, and which edit sheet shows: the chord whose menu is open, the picker, the word editor, the saved versions,
+    /// or a chord on its way to another word. The sheet is derived from it, never kept beside it.
+    enum Focus: Equatable {
+        case none
+        case menu(ChartChordTarget)
+        case picking(ChartChordPick)
+        case word(ChartWordTarget)
+        case versions
+        case moving(ChartChordTarget)
+    }
+
+    /// Everything that moves the focus.
+    enum Send {
+        case tapChord(ChartChordTarget)
+        case tapWord(ChartWordTarget)
+        case openVersions
+        case startMove(ChartChordTarget)
+        case cancelMove
+        /// A sheet closes, then another opens: the focus is none between, and `arrive` completes it only if nothing else happened.
+        case switchTo(Focus)
+        case arrive
+        /// The open sheet was closed.
+        case close
+    }
+
     /// What a change can be, as far as the rule for the two sides goes (PLS-374 machine 1).
     enum Edit {
         case mark, addMine, removeMine
@@ -31,10 +56,10 @@ struct ChartEditSession: Equatable {
     private(set) var draft: Snapshot
     private(set) var past: [Snapshot] = []
     private(set) var future: [Snapshot] = []
-    /// The chord whose menu is open.
-    var selected: InkAnchor?
-    /// A chord on its way to another word.
-    var moving: ChartChordTarget?
+    /// What the next tap is for, and which edit sheet is open: one value, so a tap never reads two that disagree (PLS-400).
+    private(set) var focus: Focus = .none
+    /// The place a sheet is on its way to, for the moment between one sheet closing and the next opening. Anything else the person does ends it.
+    private(set) var arriving: Focus?
 
     init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope, mayChangeTeam: Bool = true) {
         self.mayChangeTeam = mayChangeTeam
@@ -80,9 +105,52 @@ struct ChartEditSession: Equatable {
     @discardableResult
     mutating func setSide(_ side: Scope) -> Bool {
         if side == .all, !mayChangeTeam { return false }
-        if side != scope { moving = nil; selected = nil }
+        if side != scope { endFocus() }
         scope = side
         return true
+    }
+
+    /// The chord whose menu is open.
+    var selected: InkAnchor? { if case .menu(let target) = focus { target.anchor } else { nil } }
+    /// A chord on its way to another word.
+    var moving: ChartChordTarget? { if case .moving(let target) = focus { target } else { nil } }
+
+    private mutating func endFocus() { focus = .none; arriving = nil }
+
+    /// The one place a tap or a sheet changes the focus. A chord tap or a word tap while a chord is on the move puts the chord there (when
+    /// the side allows it); otherwise it opens the chord's menu or the picker.
+    mutating func send(_ event: Send) {
+        if case .arrive = event {
+            if let next = arriving, focus == .none { focus = next }
+            arriving = nil
+            return
+        }
+        arriving = nil
+        switch event {
+        case .tapChord(let target):
+            if let chord = moving {
+                guard allows(.moveChord) else { endFocus(); return }
+                let word = ChartWordTarget(anchor: target.anchor, offset: target.offset, text: "")
+                guard allows(.moveChord, word: word) else { return }
+                moveChord(chord, to: word)
+            } else {
+                focus = .menu(target)
+            }
+        case .tapWord(let word):
+            if let chord = moving {
+                guard allows(.moveChord) else { endFocus(); return }
+                guard allows(.moveChord, word: word) else { return }
+                moveChord(chord, to: word)
+            } else {
+                focus = .picking(.add(word))
+            }
+        case .openVersions: focus = .versions
+        case .startMove(let target): focus = .moving(target)
+        case .cancelMove: if moving != nil { focus = .none }
+        case .switchTo(let next): focus = .none; arriving = next
+        case .arrive: break
+        case .close: if moving == nil { focus = .none }
+        }
     }
 
     // MARK: Steps
@@ -99,18 +167,21 @@ struct ChartEditSession: Equatable {
         guard let last = past.popLast() else { return }
         future.append(draft)
         draft = last
+        endFocus()
     }
 
     mutating func redo() {
         guard let next = future.popLast() else { return }
         past.append(draft)
         draft = next
+        endFocus()
     }
 
     /// Back to the last save, as one step Undo can take back.
     mutating func revert() {
         guard hasChanges else { return }
         let back = saved
+        endFocus()
         change { $0 = back }
     }
 
@@ -209,7 +280,7 @@ struct ChartEditSession: Equatable {
             // Two lines, one step.
             if past.count >= 2, past[past.count - 2] == before { past.removeLast() }
         }
-        moving = nil
+        if moving != nil { focus = .none }
         return true
     }
 
@@ -228,6 +299,7 @@ struct ChartEditSession: Equatable {
     @discardableResult
     mutating func restore(_ version: Song) -> Bool {
         guard allows(.restore) else { return false }
+        endFocus()
         change { snap in
             var song = version
             song.id = snap.song.id

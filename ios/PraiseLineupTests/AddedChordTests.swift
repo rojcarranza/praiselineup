@@ -184,7 +184,7 @@ final class AddedChordTests: XCTestCase {
         let added = [AddedChord(sectionIndex: 0, lineIndex: 1, offset: word.offset, chord: "Am", word: "lantern")]
         var session = ChartEditSession(song: song, marks: [], added: added, scope: .all, mayChangeTeam: true)
         let team = ChartChordTarget(anchor: anchor(0, 0, 0), chord: "G", mark: nil, offset: 0)
-        session.moving = team
+        session.send(.startMove(team))
         XCTAssertFalse(session.allows(.moveChord, word: word))
         XCTAssertFalse(session.moveChord(team, to: word))
         XCTAssertEqual(session.added, added, "the added chord stands")
@@ -209,14 +209,64 @@ final class AddedChordTests: XCTestCase {
     func testAChordMoveEndsWhenTheSideChanges() {
         let song = still
         var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
-        session.moving = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
-        session.selected = anchor(0, 1, 0)
+        let chord = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
+        session.send(.tapChord(chord))
+        XCTAssertEqual(session.selected, anchor(0, 1, 0))
+        session.send(.startMove(chord))
         session.setSide(.me)
         XCTAssertNil(session.moving)
         XCTAssertNil(session.selected)
         // Even a move set by hand on Just for me is refused.
-        session.moving = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
+        session.send(.startMove(ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)))
         XCTAssertFalse(session.moveChord(session.moving!, to: godTarget(song)))
         XCTAssertEqual(session.song.chordPro, song.chordPro)
+    }
+
+    /// PLS-400 candidate 4, fault 1: Undo, Redo, Revert and Restore end a chord move, so the next tap does not move the wrong chord.
+    func testUndoRedoRevertAndRestoreEndAChordMove() {
+        let song = still
+        let chord = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
+        let word = godTarget(song)
+        for step in ["undo", "redo", "revert", "restore"] {
+            var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+            session.addChord("D", at: word)
+            if step == "redo" { session.undo() }
+            session.send(.startMove(chord))
+            XCTAssertNotNil(session.moving, step)
+            switch step {
+            case "undo": session.undo()
+            case "redo": session.redo()
+            case "revert": session.revert()
+            default: session.restore(song)
+            }
+            XCTAssertNil(session.moving, "\(step) ends the move")
+            XCTAssertEqual(session.focus, .none, step)
+            session.send(.tapWord(word))
+            XCTAssertEqual(session.focus, .picking(.add(word)), "\(step): the next word tap opens the picker, not a move")
+        }
+    }
+
+    /// PLS-400 candidate 4, fault 3: a picker on its way is dropped when anything else happens first (Done, another tap, Undo).
+    func testASheetOnItsWayDoesNotOpenAfterSomethingElseHappens() {
+        let song = still
+        let chord = ChartChordTarget(anchor: anchor(0, 1, 0), chord: "E/G♯", mark: nil, offset: 0)
+        let word = godTarget(song)
+        var session = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        session.send(.tapChord(chord))
+        session.send(.switchTo(.picking(.change(chord))))
+        XCTAssertEqual(session.focus, .none)
+        session.send(.arrive)
+        XCTAssertEqual(session.focus, .picking(.change(chord)))
+        // The person taps elsewhere in the gap: the picker no longer arrives.
+        session.send(.close)
+        session.send(.tapChord(chord))
+        session.send(.switchTo(.picking(.change(chord))))
+        session.send(.tapWord(word))
+        session.send(.close)
+        session.send(.arrive)
+        XCTAssertEqual(session.focus, .none)
+        // A late arrive with nothing on its way does nothing.
+        session.send(.arrive)
+        XCTAssertEqual(session.focus, .none)
     }
 }
