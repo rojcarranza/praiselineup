@@ -236,25 +236,26 @@ struct ChordSheet: View {
     private static let diagramHeight: CGFloat = 190
 
     @ViewBuilder private func fingerings(_ lookup: ChordLookup) -> some View {
-        let shapes = lookup.shapes
+        let shapes = lookup.shapes, hasNote = lookup.notes.contains { $0 != nil }
         if shapes.isEmpty {
             Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
         } else {
-            // A chord with no fingering of its own shows a simpler one and says so; a slash chord says when its bass is not in the shape.
-            if let note = lookup.note {
+            // A chord with no fingering of its own shows a simpler one and says so; a slash chord says, for the fingering in view, whether its
+            // bass is in the shape.
+            if let note = lookup.notes[min(index, shapes.count - 1)] {
                 Text(note).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("chord-diagram-note")
             }
             TabView(selection: $index) {
                 ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
                     PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
-                                   barre: shape.barre, width: lookup.note == nil ? 160 : 130, showName: false)
+                                   barre: shape.barre, width: hasNote ? 130 : 160, showName: false)
                         .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             // The line takes room from the diagram, so "Swipe for other fingerings" stays whole under it.
-            .frame(height: lookup.note == nil ? Self.diagramHeight : Self.diagramHeight - 45)
+            .frame(height: hasNote ? Self.diagramHeight - 45 : Self.diagramHeight)
             .accessibilityIdentifier("chord-diagram")
             if shapes.count > 1 {
                 HStack(spacing: 6) {

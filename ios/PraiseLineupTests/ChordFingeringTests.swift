@@ -97,7 +97,8 @@ import Testing
                     let chord = try #require(Chord.parse(name))
                     let lookup = shapes.lookup(for: chord)
                     #expect(!lookup.shapes.isEmpty, "\(instrument.rawValue) shows no diagram for \(name)")
-                    if let note = lookup.note {
+                    #expect(lookup.notes.count == lookup.shapes.count && Set(lookup.notes).count <= 1, "\(name) has one line for all its shapes")
+                    if let note = lookup.notes.first ?? nil {
                         simpler += 1
                         #expect(note.hasPrefix("Showing") && note.contains(name), "\(name) says \(note)")
                         // The simpler chord is inside the asked one and keeps its third or suspended note.
@@ -149,9 +150,9 @@ import Testing
     @Test func aChordWithNoFingeringShowsASimplerOneAndSaysSo() throws {
         let am13 = ChordShapes.shared.lookup(forName: "Am13")
         #expect(!am13.shapes.isEmpty)
-        #expect(am13.note?.contains("Am11") == true && am13.note?.contains("Am13") == true, "\(am13.note ?? "no line")")
-        #expect(ChordShapes.shared.lookup(forName: "Am11").note == nil, "a chord with its own fingering shows no line")
-        #expect(ChordShapes.shared.lookup(forName: "G").note == nil)
+        #expect(am13.notes.allSatisfy { $0?.contains("Am11") == true && $0?.contains("Am13") == true }, "\(am13.notes)")
+        #expect(ChordShapes.shared.lookup(forName: "Am11").notes.allSatisfy { $0 == nil }, "a chord with its own fingering shows no line")
+        #expect(ChordShapes.shared.lookup(forName: "G").notes.allSatisfy { $0 == nil })
         #expect(ChordShapes.shared.lookup(forName: "Cxyz").shapes.isEmpty, "text that is not a chord keeps its No diagram")
     }
 
@@ -163,7 +164,7 @@ import Testing
                     let name = Self.flats[root] + quality + "/" + Self.flats[bass]
                     let lookup = ChordShapes.shared.lookup(forName: name)
                     let first = try #require(lookup.shapes.first, "\(name)")
-                    #expect(Self.lowestNote(first, .guitar) == bass && lookup.note == nil, "\(name) has no shape with its bass lowest")
+                    #expect(Self.lowestNote(first, .guitar) == bass && lookup.notes.allSatisfy { $0 == nil }, "\(name) has no shape with its bass lowest")
                 }
             }
         }
@@ -171,8 +172,9 @@ import Testing
         #expect(Self.sounds(g7b, .guitar).contains(5), "G7/B has its F")
     }
 
-    /// A slash chord with no fingering that has its bass lowest says why, judged by the notes the first shape's frets sound: a bass the shape
-    /// plays is there but not lowest, any other bass is missing from it. Db7/Ab and Eb9/Bb leave out the fifth that is their bass.
+    /// A slash chord with no fingering that has its bass lowest says why under each fingering, judged by the notes that fingering's frets sound:
+    /// a bass the shape plays is there but not lowest, any other bass is missing from it. Db7/Ab's first C#7 shape leaves out its A♭ and its
+    /// second plays it; Eb9/Bb's shapes go without, with, without and with B♭.
     @Test func theBassLineSaysWhetherTheBassIsInTheShape() throws {
         var played = 0, missing = 0, chordToneMissing = 0
         for kind in ChordSpellingTable.kinds where ["7", "maj7", "m7", "sus4", "add9", "9"].contains(kind.name) {
@@ -181,22 +183,26 @@ import Testing
                 for bass in 0..<12 where bass != root {
                     let name = Self.flats[root] + spelling + "/" + Self.flats[bass]
                     let lookup = ChordShapes.shared.lookup(forName: name)
-                    guard let note = lookup.note, note.hasPrefix("Bass note"), let first = lookup.shapes.first else { continue }
-                    if Self.sounds(first, .guitar).contains(bass) {
-                        played += 1
-                        #expect(note.hasSuffix("is not the lowest note in this shape."), "\(name) says \(note)")
-                    } else {
-                        missing += 1
-                        if kind.notes.map({ ($0 + root) % 12 }).contains(bass) { chordToneMissing += 1 }
-                        #expect(note.hasSuffix("is not in this shape."), "\(name) says \(note)")
+                    #expect(lookup.notes.count == lookup.shapes.count, "\(name) has a line for each shape")
+                    for (shape, note) in zip(lookup.shapes, lookup.notes) {
+                        guard let note, note.hasPrefix("Bass note") else { continue }
+                        if Self.sounds(shape, .guitar).contains(bass) {
+                            played += 1
+                            #expect(note.hasSuffix("is not the lowest note in this shape."), "\(name) \(shape.absoluteFrets) says \(note)")
+                        } else {
+                            missing += 1
+                            if kind.notes.map({ ($0 + root) % 12 }).contains(bass) { chordToneMissing += 1 }
+                            #expect(note.hasSuffix("is not in this shape."), "\(name) \(shape.absoluteFrets) says \(note)")
+                        }
                     }
                 }
             }
         }
         #expect(played > 0 && missing > 0 && chordToneMissing > 0, "\(played) played, \(missing) missing (\(chordToneMissing) chord tones)")
-        for name in ["D♭7/A♭", "E♭9/B♭"] {
-            #expect(ChordShapes.shared.lookup(forName: name).note?.hasSuffix("is not in this shape.") == true, "\(name)")
-        }
+        let notIn = "is not in this shape.", playedLine = "is not the lowest note in this shape."
+        let db7 = ChordShapes.shared.lookup(forName: "D♭7/A♭").notes, eb9 = ChordShapes.shared.lookup(forName: "E♭9/B♭").notes
+        #expect(db7.count >= 2 && db7[0]?.hasSuffix(notIn) == true && db7[1]?.hasSuffix(playedLine) == true, "\(db7)")
+        #expect(eb9.count >= 2 && eb9[0]?.hasSuffix(notIn) == true && eb9[1]?.hasSuffix(playedLine) == true, "\(eb9)")
     }
 
     /// A 13sus4 keyboard keeps its suspended fourth and drops only the eleventh above the octave: C F G B♭ D A.

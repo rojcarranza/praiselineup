@@ -21,10 +21,16 @@ struct ChordShape: Hashable, Decodable {
     }
 }
 
-/// What a chord shows: its fingerings, best first, and a line to print under them when they are not exactly the chord asked for.
+/// What a chord shows: its fingerings, best first, and for each one a line to print with it when it is not exactly the chord asked for.
 struct ChordLookup: Equatable {
     var shapes: [ChordShape]
-    var note: String?
+    /// One per shape.
+    var notes: [String?]
+
+    init(shapes: [ChordShape], note: String?) {
+        self.shapes = shapes
+        notes = Array(repeating: note, count: shapes.count)
+    }
 }
 
 /// The bundled chord shapes, looked up by the chord a chart shows. Works with networking off (PRD 6.1 C).
@@ -118,10 +124,12 @@ final class ChordShapes: Sendable {
         }
 
         var result = plainLookup(quality: quality, kind: kind, bySuffix: bySuffix, root: root, asked: chord)
-        if let bass = chord.bass, !isUkulele, !result.shapes.isEmpty, result.note == nil {
-            result.note = sounds(result.shapes[0]).contains(bass.pitchClass)
-                ? String(localized: "Bass note \(bass.name()) is not the lowest note in this shape.")
-                : String(localized: "Bass note \(bass.name()) is not in this shape.")
+        if let bass = chord.bass, !isUkulele, result.notes.allSatisfy({ $0 == nil }) {
+            result.notes = result.shapes.map { shape in
+                sounds(shape).contains(bass.pitchClass)
+                    ? String(localized: "Bass note \(bass.name()) is not the lowest note in this shape.")
+                    : String(localized: "Bass note \(bass.name()) is not in this shape.")
+            }
         }
         return result
     }
