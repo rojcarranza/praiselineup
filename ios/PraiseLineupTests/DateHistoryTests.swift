@@ -37,10 +37,10 @@ final class DateHistoryTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
         SyncStub.offline = true
-        let mine = Service(id: other, date: Date.now.addingTimeInterval(-86_400 * 9), place: "My hall")
-        store.mutate { $0.services = [mine]; $0.sync?.outbox.append(.sunday(other)) }
+        store.mutate { $0.sync?.outbox.append(.sunday(self.other)) }
+        XCTAssertNil(store.state.services?.first { $0.id == other }, "the date is queued but not held")
         store.applyDateHistory([dto(pastJSON(id: other))])
-        XCTAssertEqual(store.state.services?.first { $0.id == other }?.place, "My hall")
+        XCTAssertNil(store.state.services?.first { $0.id == other }, "the server's copy is not taken over a queued change")
     }
 
     func testARemovedDateStaysRemoved() async {
