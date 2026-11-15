@@ -59,26 +59,29 @@ final class StarterSongsTests: XCTestCase {
         XCTAssertTrue(store.songs.isEmpty)
     }
 
-    /// The device's switch at a Just me player's first sign-in goes to the account, so the songs do not vanish when the server's value is off.
-    func testAJustMePlayersSwitchWinsAtTheirFirstSignIn() {
-        let store = ChurchStore(directory: dir)
-        store.startJustMe()
-        let wasJustMe = store.isJustMe
-        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
-        XCTAssertTrue(wasJustMe)
-        store.keepDeviceStarterSongs()
-        XCTAssertTrue(store.starterSongsUnsent)
-        store.adoptStarterSongs(from: try! JSONDecoder().decode(UserDTO.self, from: Data(user(false).utf8)))
-        XCTAssertTrue(store.showStarterSongs, "the server's off does not replace it")
+    private func stubSignIn(_ on: Bool?) {
+        StubServer.routes = ["POST auth/test": (200, #"{"user":\#(user(on)),"token":"tok"}"#), "PATCH me": (200, user(true)), "GET churches": (200, "[]")]
     }
 
-    func testAFreshAccountTakesTheServersSwitchAtSignIn() {
-        let store = ChurchStore(directory: dir)
-        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
-        store.keepDeviceStarterSongs()
-        XCTAssertFalse(store.starterSongsUnsent, "no value was ever set here, so there is nothing to carry")
-        store.adoptStarterSongs(from: try! JSONDecoder().decode(UserDTO.self, from: Data(user(true).utf8)))
+    /// The device's switch at a Just me player's sign-in goes to the account, so the songs do not vanish when the server's value is off.
+    func testAJustMePlayersSwitchWinsAtTheirSignIn() async {
+        stubSignIn(false)
+        let (account, store) = model()
+        store.startJustMe()
+        await account.signInForTest(id: "anna", name: "Anna")
+        XCTAssertNotNil(account.snapshot, "the sign-in went through")
+        XCTAssertTrue(store.showStarterSongs, "the server's off does not replace it")
+        XCTAssertEqual(try? JSONSerialization.jsonObject(with: StubServer.bodies["PATCH me"] ?? Data()) as? [String: Bool], ["showStarterSongs": true])
+        XCTAssertFalse(store.starterSongsUnsent)
+    }
+
+    func testAFreshAccountTakesTheServersSwitchAtSignIn() async {
+        stubSignIn(true)
+        let (account, store) = model()
+        await account.signInForTest(id: "anna", name: "Anna")
+        XCTAssertNotNil(account.snapshot, "the sign-in went through")
         XCTAssertTrue(store.showStarterSongs, "a new band or church account the server starts on shows the songs")
+        XCTAssertFalse(StubServer.log.contains("PATCH me"), "no value was ever set here, so there is nothing to carry")
     }
 
     func testSwitchingOnListsThemAndStageAndSetlistsFindThemEitherWay() {

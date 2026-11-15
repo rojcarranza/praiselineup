@@ -154,7 +154,7 @@ final class ChurchStore {
         mutate { $0.showStarterSongs = on }
     }
 
-    /// A Just me player's first sign-in: the switch they have on this device goes to the account instead of the account's value replacing it.
+    /// A Just me player's sign-in: the switch they have on this device goes to the account instead of the account's value replacing it.
     func keepDeviceStarterSongs() { if state.showStarterSongs != nil { mutate { $0.starterSongsUnsent = true } } }
 
     func starterSongsSent() { mutate { $0.starterSongsUnsent = nil } }

@@ -128,7 +128,7 @@ struct SettingsScreen: View {
                     })
                     .accessibilityIdentifier("language-row")
                 }
-                PLListGroup(header: "Library", footer: String(localized: "\(SampleChurch.allStarters.count) songs that come with the app. Turn this off to hide them, and the switch follows your sign-in. A Sunday or setlist that already uses one still plays it.")) {
+                PLListGroup(header: "Library", footer: String(localized: "\(SampleChurch.allStarters.count) songs come with the app. The switch follows your sign-in. A Sunday or setlist that already uses one still plays it.")) {
                     PLListRow(icon: "music-2", tile: .dawn, title: "Starter songs") {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
                     }
