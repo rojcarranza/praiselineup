@@ -872,7 +872,7 @@ Each piece gives people something they can use on its own, and the risky parts g
 13. A key change in the library is personal. In a setlist the leader's key is the team's key, and a member's own key shows a "Not the team key" badge. Capo, lyrics only and text size are always personal.
 14. Column choice, fit, text size and notes visibility are personal and remembered per song. Light or dark is chosen per device, so a phone can be light while the stage iPad is dark.
 15. The smallest text size Fit may use is 14 points by default, adjustable in Settings. It needs checking on a music stand at the owner's church.
-16. The green design system stays. The app shows the PraiseLineup lockup (logo and reversed logo, app icon in light, dark and tinted versions; PLS-214).
+16. The green design system stays. The app shows the PraiseLineup lockup (logo and reversed logo; PLS-214); its app icon follows the light theme (PLS-455).
 17. Church groups keep every church feature: CCLI, SongSelect import, prayer requests and This Sunday.
 18. Group songs never count toward the 30 free songs, and joining any group stays free.
 19. The 16-or-older check applies to starting or joining any group. Just me asks nothing, because nothing leaves the device.
