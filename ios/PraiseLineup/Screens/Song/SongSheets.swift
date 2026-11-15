@@ -241,7 +241,7 @@ struct ChordSheet: View {
     private static let pianoHeight: CGFloat = 190
 
     @ViewBuilder private func fingerings(_ lookup: ChordLookup) -> some View {
-        let shapes = lookup.shapes, hasNote = lookup.notes.contains { $0 != nil }
+        let shapes = lookup.shapes
         if shapes.isEmpty {
             Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
         } else {
