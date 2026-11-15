@@ -65,19 +65,32 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(self.repo.tmp.cleanup)
         self.root = self.repo.root
 
-    def test_bump_sets_both_values_everywhere_and_the_build_always_rises(self):
+    def test_bump_numbers_builds_upload_dot_attempt_from_the_reset_and_never_goes_back(self):
+        # The captain's words (PLS-433): "i want a build like in infinitary it test flight it says 0.15.0(21.1)".
         for s in SUBJECTS:
-            self.repo.commit(s)
-        self.assertEqual(release.cmd_bump(self.root, "1.0.0", None), ("1.0.0", 9))
-        self.assertEqual(release.read_version(self.root), ("1.0.0", 9))
+            self.repo.commit(s)  # the commit count plays no part any more
         with self.assertRaises(release.ReleaseError):
-            release.cmd_bump(self.root, "1.0.1", 9)  # not above the current build
-        with self.assertRaises(release.ReleaseError):
-            release.cmd_bump(self.root, "1.0", None)  # not a version
+            release.cmd_bump(self.root, "0.1.0", None)  # still a whole-number build under 0.1.0
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", None), ("0.2.0", "1.1"))
+        self.assertEqual(release.read_version(self.root), ("0.2.0", "1.1"))
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", None), ("0.2.0", "2.1"))
+        self.assertEqual(release.cmd_bump(self.root, "0.3.0", None), ("0.3.0", "3.1"))
+        for version, build in (("0.2.0", None), ("0.3.1", "3.1"), ("0.3.1", "2.1"), ("0.3.1", "5"), ("0.3.1", "5.2"),
+                               ("0.3.1", "10000.1"), ("0.3.1", "0.1"), ("1.0", None)):
+            with self.assertRaises(release.ReleaseError, msg=(version, build)):
+                release.cmd_bump(self.root, version, build)
+        self.assertEqual(release.cmd_bump(self.root, "0.3.1", "10.1"), ("0.3.1", "10.1"))
+        self.assertEqual(release.cmd_bump(self.root, "0.3.1", None), ("0.3.1", "11.1"))  # 11 above 10, not text order
 
-    def test_bump_never_goes_backwards_when_the_commit_count_is_lower(self):
-        release.write_version(self.root, "0.1.0", 50)
-        self.assertEqual(release.cmd_bump(self.root, "0.2.0", None)[1], 51)
+    def test_status_and_tags_name_the_dotted_build(self):
+        release.write_version(self.root, "0.2.0", "1.1")
+        self.assertEqual(release.read_version(self.root), ("0.2.0", "1.1"))
+        self.repo.write("docs/release-notes/0.2.0/en.txt", "New.\n")
+        self.repo.write("docs/release-notes/0.2.0/nl.txt", "Nieuw.\n")
+        release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
+        self.repo.commit("chore(release): 0.2.0 (1.1)")
+        self.assertEqual(release.cmd_tag(self.root, False), ["v0.2.0-b1.1"])
+        self.assertEqual(release.RELEASE_TAG.match("v0.2.0-b1.1"), None)  # a build tag is never a release tag
 
     def test_changelog_keeps_user_visible_commits_and_drops_chores(self):
         for s in SUBJECTS:
@@ -117,7 +130,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(release.check_notes(self.root, "1.0.0"), [])
 
     def test_tag_refuses_until_notes_changelog_and_a_clean_tree_are_ready(self):
-        release.cmd_bump(self.root, "1.0.0", 9)
+        release.cmd_bump(self.root, "1.0.0", "9.1")
         with self.assertRaises(release.ReleaseError) as raised:
             release.cmd_tag(self.root, True)
         self.assertIn("en.txt is missing", str(raised.exception))
@@ -126,9 +139,9 @@ class ReleaseTests(unittest.TestCase):
         self.repo.write("docs/release-notes/1.0.0/en.txt", "New: lineups.\n")
         self.repo.write("docs/release-notes/1.0.0/nl.txt", "Nieuw: lineups.\n")
         release.cmd_changelog(self.root, "1.0.0", "2026-12-01")
-        self.repo.commit("chore(release): 1.0.0 (9)")
-        self.assertEqual(release.cmd_tag(self.root, True), ["v1.0.0-b9", "v1.0.0"])
-        self.assertIn("v1.0.0-b9", self.repo.git("tag"))
+        self.repo.commit("chore(release): 1.0.0 (9.1)")
+        self.assertEqual(release.cmd_tag(self.root, True), ["v1.0.0-b9.1", "v1.0.0"])
+        self.assertIn("v1.0.0-b9.1", self.repo.git("tag"))
         with self.assertRaises(release.ReleaseError):
             release.cmd_tag(self.root, False)  # same build again
 

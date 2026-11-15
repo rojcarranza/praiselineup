@@ -5,10 +5,15 @@ The version lives in one place: MARKETING_VERSION and CURRENT_PROJECT_VERSION in
 (both targets inherit them). Every release step goes through this script, so a build number is never typed by hand.
 
   release.py status                    print the version, the build number and the last release tag
-  release.py bump 1.0.0 [--build N]    set the version; the build number defaults to the commit count (always rises)
+  release.py bump 1.0.0 [--build U.A]  set the version; the build number defaults to the next upload, written U.1
   release.py changelog [VERSION]       draft CHANGELOG.md's next section from the commit subjects since the last release tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
   release.py tag [--release]           check everything, then tag this commit v<VERSION>-b<BUILD>; --release also tags v<VERSION>
+
+A build number is <upload>.<attempt>, like Infinitary's TestFlight builds (0.15.0 (21.1)): the upload counts every build
+made for TestFlight, from 1 at the reset to 0.2.0, and keeps counting across versions (0.2.0 (1.1), 0.2.0 (2.1), 0.3.0 (3.1)).
+The attempt is always 1. Upload 1 to 9999 and attempt 1 to 99 are the limits App Store Connect takes for CFBundleVersion.
+Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/ExportOptions.plist tell Xcode not to change them.
 
 Nothing here pushes: tag pushes are the captain's step, and `tag` prints the command.
 Run the tests with: python3 ios/Tools/test_release.py
@@ -28,6 +33,9 @@ LANGUAGES = ("en", "nl")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+# A build number is <upload>.<attempt>: the upload counts every build made for upload since the reset, across versions;
+# the attempt is always 1. The limits are the ones App Store Connect takes for CFBundleVersion.
+BUILD = re.compile(r"^([1-9]\d{0,3})\.([1-9]\d?)$")
 SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (?P<summary>.+)$")
 # Which commit types reach the change log, under which heading. Chores, docs, tests, refactors and gate fixes do not.
 SECTIONS = (("breaking", "Changed (breaking)"), ("feat", "Added"), ("fix", "Fixed"), ("perf", "Improved"))
@@ -70,7 +78,17 @@ def read_version(root):
     builds = set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", text))
     if len(versions) != 1 or len(builds) != 1:
         raise ReleaseError(f"{PBXPROJ} must hold exactly one version and one build number, found {sorted(versions)} and {sorted(builds)}")
-    return versions.pop().strip(), int(builds.pop().strip())
+    return versions.pop().strip(), builds.pop().strip()
+
+
+def build_key(build):
+    """(upload, attempt) of a dotted build number; None for a whole number from before the reset."""
+    m = BUILD.match(build)
+    return (int(m[1]), int(m[2])) if m else None
+
+
+def version_key(version):
+    return tuple(int(part) for part in version.split("."))
 
 
 def write_version(root, version, build):
@@ -158,9 +176,16 @@ def check_notes(root, version):
 def cmd_bump(root, version, build):
     if not SEMVER.match(version):
         raise ReleaseError(f"{version!r} is not a version like 1.0.0")
-    _, current = read_version(root)
-    wanted = build if build is not None else max(int(git(root, "rev-list", "--count", "HEAD")), current + 1)
-    if wanted <= current:
+    current_version, current = read_version(root)
+    if version_key(version) < version_key(current_version):
+        raise ReleaseError(f"{version} is below the current version {current_version}")
+    last = build_key(current)
+    if last is None and version == current_version:
+        raise ReleaseError(f"{version} holds the whole-number build {current}; the dotted builds start under a new version")
+    wanted = build if build is not None else f"{last[0] + 1 if last else 1}.1"
+    if build_key(wanted) is None or build_key(wanted)[1] != 1:
+        raise ReleaseError(f"{wanted!r} is not a build number like 3.1 (upload 1 to 9999, then .1)")
+    if last and build_key(wanted) <= last:
         raise ReleaseError(f"build {wanted} does not rise above the current build {current}")
     write_version(root, version, wanted)
     return version, wanted
@@ -180,7 +205,7 @@ def cmd_tag(root, release):
     if existing:
         raise ReleaseError(f"tag {existing[0]} already exists; bump the build number first")
     for tag in tags:
-        git(root, "tag", "-a", tag, "-m", f"PraiseLineup {version} (build {build})")
+        git(root, "tag", "-a", tag, "-m", f"PraiseLineup {version} ({build})")
     return tags
 
 
@@ -190,7 +215,7 @@ def main(argv=None):
     sub.add_parser("status")
     b = sub.add_parser("bump")
     b.add_argument("version")
-    b.add_argument("--build", type=int)
+    b.add_argument("--build")
     c = sub.add_parser("changelog")
     c.add_argument("version", nargs="?")
     n = sub.add_parser("notes-check")
@@ -202,7 +227,7 @@ def main(argv=None):
     try:
         if args.cmd == "status":
             version, build = read_version(root)
-            print(f"PraiseLineup {version} (build {build}); last release tag: {last_release_tag(root) or 'none'}")
+            print(f"PraiseLineup {version} ({build}); last release tag: {last_release_tag(root) or 'none'}")
         elif args.cmd == "bump":
             version, build = cmd_bump(root, args.version, args.build)
             print(f"Set version {version}, build {build}.")

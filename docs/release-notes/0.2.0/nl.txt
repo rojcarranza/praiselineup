@@ -1,0 +1,6 @@
+Dit is een frisse start voor de testbuilds van PraiseLineup. Het buildnummer ziet er nu uit als 0.2.0 (1.1), zodat je makkelijk ziet welke upload je hebt.
+
+- Alles uit de eerdere testbuilds zit erin: nummers, akkoordbladen, lineups, podiumweergave, klik, pad en stemapparaat.
+- Nederlands staat in Instellingen onder Taal.
+
+Probeer er een hele zondag mee en laat ons weten waar je tegenaan liep.

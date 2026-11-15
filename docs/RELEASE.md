@@ -15,7 +15,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 
 ## Versions, change log and What's New
 
-[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`bump`, `changelog`, `notes-check`, `tag`). Do not type the version or build number by hand, and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
+[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`bump`, `changelog`, `notes-check`, `tag`). Do not type the version or build number by hand (the build reads `upload.attempt`, such as `0.2.0 (1.1)`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
 
 - The app sends its version to the server as `X-App-Version`. The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message. Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
 - `release.py tag` tags the commit; pushing the tag is a separate step you do after the upload succeeds.
