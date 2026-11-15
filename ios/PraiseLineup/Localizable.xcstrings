@@ -2,6 +2,46 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "Earlier": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eerder"
+          }
+        }
+      }
+    },
+    "All earlier dates": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle eerdere data"
+          }
+        }
+      }
+    },
+    "Passed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voorbij"
+          }
+        }
+      }
+    },
+    "No earlier dates yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen eerdere data."
+          }
+        }
+      }
+    },
     " ": {},
     " ›": {},
     "%@ %@": {},
