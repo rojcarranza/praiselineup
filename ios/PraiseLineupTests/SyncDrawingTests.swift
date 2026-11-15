@@ -246,4 +246,59 @@ final class SyncDrawingTests: SyncTestCase {
         store.applyChanges(try XCTUnwrap(APIClient.decode(ChangesDTO.self, from: data)))
         XCTAssertEqual(store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups, [mine], "what was drawn here stands until it is sent")
     }
+
+    // Intent (PLS-422, drawings part; PLS-460 trace): a drawing erased, undone or cleared while its first post is in flight stays erased. The
+    // layer has no note id yet, so it must wait for the server's answer, and the note the server made is looked up and deleted.
+    func testADrawingErasedWhileItsFirstPostIsInFlightIsDeletedFromTheServerAndStaysErased() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var made: [String] = [], deleted = 0
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[\(made.joined(separator: ","))]") }
+        SyncStub.routes["POST \(inkPath)"] = { body in
+            made.append(self.storedNote(from: body, id: self.note1, authorID: self.me))
+            // The person erases the line while this request is out.
+            DispatchQueue.main.sync { store.setInk([], for: self.song, key: "D", capo: 0, lyricsOnly: false) }
+            return (200, made.last!)
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; made = []; return (204, "") }
+        store.setInk([inkGroup(9)], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        await engine.syncNow()
+        XCTAssertEqual(deleted, 1, "the note the server made is deleted")
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false), "nothing is drawn and nothing is waiting")
+    }
+
+    func testADrawingErasedAfterItsFirstPostLostItsAnswerIsDeletedOnTheServer() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var made: [String] = [], deleted = 0
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[\(made.joined(separator: ","))]") }
+        SyncStub.routes["POST \(inkPath)"] = { body in made.append(self.storedNote(from: body, id: self.note1, authorID: self.me)); return (200, made.last!) }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; made = []; return (204, "") }
+        SyncStub.lostAnswers = ["POST \(inkPath)"]
+        store.setInk([inkGroup(11)], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.ink(song)], "the answer never came, so the change waits")
+        XCTAssertEqual(made.count, 1, "but the server made the note")
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.noteID)
+        store.setInk([], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(deleted, 1, "the note the lost post made is looked up and deleted")
+        XCTAssertEqual(made, [], "the server keeps no copy of the erased drawing")
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false), "nothing is drawn and nothing is waiting")
+    }
+
+    func testAnErasedDrawingTheServerNeverHeardOfLooksUpAndFindsNothingToDelete() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
+        store.setInk([inkGroup(10)], for: song, key: "D", capo: 0, lyricsOnly: false)
+        store.setInk([], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false))
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE") }, "no note existed, so none is deleted")
+    }
 }

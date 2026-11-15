@@ -208,10 +208,10 @@ extension ChurchStore {
 
     /// The layer's note is gone from the server (deleted here, or found gone): a layer with nothing drawn leaves, one with ink is sent again as new.
     func forgetInkNote(for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false) { $0.noteID = nil }
+        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false, settled: true) { $0.noteID = nil }
     }
 
-    private func updateInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, _ change: (inout InkLayer) -> Void) {
+    private func updateInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, settled: Bool = false, _ change: (inout InkLayer) -> Void) {
         mutate { state in
             var layers = state.ink?[songID] ?? []
             if let i = layers.firstIndex(where: { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }) {
@@ -221,7 +221,10 @@ extension ChurchStore {
                 change(&layer)
                 layers.append(layer)
             }
-            layers.removeAll { $0.groups.isEmpty && $0.noteID == nil && $0.replacesNoteID == nil }
+            // On a song the server has, an erased layer without a note id stays until a send has looked for its note: its first post may be in
+            // flight, and the note it makes must be deleted, not left for the next pull to bring back (PLS-422).
+            let waiting = !settled && ChurchState.isServerID(songID)
+            layers.removeAll { $0.groups.isEmpty && $0.noteID == nil && $0.replacesNoteID == nil && !waiting }
             var all = state.ink ?? [:]
             all[songID] = layers.isEmpty ? nil : layers
             state.ink = all.isEmpty ? nil : all
