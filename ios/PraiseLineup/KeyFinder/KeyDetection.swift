@@ -49,26 +49,26 @@ final class KeyDetection {
         state = .listening
         guard await AVAudioApplication.requestRecordPermission() else { state = .denied; return }
         guard state == .listening else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.record, mode: .measurement, options: [])
-        try? session.setActive(true)
+        PlaybackSession.shared.startListening(by: self)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { state = .failed(String(localized: "This device has no microphone input.")); return }
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            PlaybackSession.shared.stopListening(by: self)
+            state = .failed(String(localized: "This device has no microphone input."))
+            return
+        }
         let analyzer = ChromaAnalyzer(sampleRate: format.sampleRate)
         self.analyzer = analyzer
         heard = 0
         input.removeTap(onBus: 0)
         do {
             // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
-            try input.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: ()) { buffer, _ in
-                guard let channel = buffer.floatChannelData?[0] else { return }
-                analyzer.append(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
-            }
+            try input.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: (), block: Self.tap(analyzer: analyzer))
             engine.prepare()
             try engine.start()
         } catch {
             input.removeTap(onBus: 0)
+            PlaybackSession.shared.stopListening(by: self)
             state = .failed(String(localized: "The microphone could not start."))
             return
         }
@@ -89,11 +89,20 @@ final class KeyDetection {
         show(analyzer)
     }
 
+    /// The tap runs on an audio thread of its own. Made outside the main actor, so the closure does not take on its isolation
+    /// and trap on the audio thread.
+    nonisolated private static func tap(analyzer: ChromaAnalyzer) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            guard let channel = buffer.floatChannelData?[0] else { return }
+            analyzer.append(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+        }
+    }
+
     private func stopListening() {
         ticker?.cancel(); ticker = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        PlaybackSession.shared.stopListening(by: self)
     }
 
     // MARK: An audio file

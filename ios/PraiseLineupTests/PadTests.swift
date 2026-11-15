@@ -100,7 +100,7 @@ struct PadTests {
     /// go stops every engine still playing, so the pad holds its own claim and the session goes only when both are done.
     @Test func stoppingTheClickLeavesThePadItsSession() {
         var calls: [String] = []
-        let session = PlaybackSession(activate: { calls.append("active") }, deactivate: { calls.append("inactive") })
+        let session = PlaybackSession(activate: { _ in calls.append("active") }, deactivate: { calls.append("inactive") })
         let click = NSObject(), pad = NSObject()
         session.claim(by: pad)
         session.claim(by: click)

@@ -40,6 +40,7 @@ final class AudioPlayer {
     @ObservationIgnored private let node = AVAudioPlayerNode()
     @ObservationIgnored private let timePitch = AVAudioUnitTimePitch()
     @ObservationIgnored private let managesSession: Bool
+    @ObservationIgnored private let session: PlaybackSession
     @ObservationIgnored private var file: AVAudioFile?
     @ObservationIgnored private var connected = false
     /// Each scheduled segment: where it starts on the node's own timeline, where it starts in the file, its length.
@@ -48,13 +49,49 @@ final class AudioPlayer {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pausedAt: Double = 0
     @ObservationIgnored private var practiceCounted = false
+    @ObservationIgnored private var positionTimer: Timer?
+    @ObservationIgnored private nonisolated(unsafe) var observer: NSObjectProtocol?
 
-    /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there.
-    init(engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true) {
+    /// `engine` is the test rig's hook for offline rendering; `managesSession` is false there, or a test passes its own `session`.
+    init(engine: AVAudioEngine = AVAudioEngine(), managesSession: Bool = true, session: PlaybackSession = .shared) {
         self.engine = engine
         self.managesSession = managesSession
+        self.session = session
         engine.attach(node)
         engine.attach(timePitch)
+        // A listen on the microphone, a route change or a call stops the engine under a recording that still reads as playing.
+        observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resumeAfterConfigurationChange() }
+        }
+    }
+
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+
+    /// Keeps `pausedAt` near the playing position even when no screen reads `position`: a stopped engine reports no render time, and
+    /// the resume after it then starts from this.
+    private func followPosition() {
+        positionTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.currentPosition() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        positionTimer = timer
+    }
+
+    /// The engine stopped while the recording was playing: start it again and carry on from where the recording was.
+    private func resumeAfterConfigurationChange() {
+        guard isPlaying, !engine.isRunning else { return }
+        let at = currentPosition()
+        engine.prepare()
+        guard (try? engine.start()) != nil else {
+            node.stop()
+            isPlaying = false
+            pausedAt = at
+            endedSounding()
+            return
+        }
+        restart(at: at)
+        followPosition()
     }
 
     var sampleRate: Double { file?.processingFormat.sampleRate ?? 44_100 }
@@ -88,18 +125,15 @@ final class AudioPlayer {
 
     func play() {
         guard file != nil, !isPlaying else { return }
-        if managesSession {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .default, options: [])
-            try? session.setActive(true)
-        }
+        if managesSession { session.claim(by: self, mixesWithOthers: false) }
         if !engine.isRunning {
             engine.prepare()
-            do { try engine.start() } catch { return }
+            do { try engine.start() } catch { endedSounding(); return }
         }
         schedule(from: loops ? max(loopA, min(pausedAt, loopB)) : pausedAt)
-        guard (try? node.playAudio()) != nil else { return }
+        guard (try? node.playAudio()) != nil else { endedSounding(); return }
         isPlaying = true
+        followPosition()
         if !practiceCounted {
             practiceCounted = true
             Analytics.shared.signal(.practiceStarted(.playAlong))
@@ -111,6 +145,7 @@ final class AudioPlayer {
         pausedAt = currentPosition()
         node.stop()
         isPlaying = false
+        endedSounding()
     }
 
     func toggle() { isPlaying ? pause() : play() }
@@ -118,6 +153,7 @@ final class AudioPlayer {
     func stop() {
         if isPlaying { node.stop() }
         isPlaying = false
+        endedSounding()
         pausedAt = 0
         practiceCounted = false
         segments = []
@@ -133,6 +169,14 @@ final class AudioPlayer {
         if let a { loopA = max(0, min(a, loopB - 1)) }
         if let b { loopB = min(duration, max(b, loopA + 1)) }
         if isPlaying, loops { restart(at: loopA) }
+    }
+
+    /// The recording is done sounding: its position stops being followed and the audio session goes, unless the click or the pad
+    /// still hold it.
+    private func endedSounding() {
+        positionTimer?.invalidate()
+        positionTimer = nil
+        if managesSession { session.release(by: self) }
     }
 
     // MARK: - Scheduling
@@ -166,6 +210,7 @@ final class AudioPlayer {
             append(file: file, from: start, length: length, generation: scheduled) { [weak self] in
                 guard let self, self.generation == scheduled, self.isPlaying else { return }
                 self.isPlaying = false
+                self.endedSounding()
                 self.pausedAt = 0
                 self.practiceCounted = false
                 self.segments = []
@@ -196,7 +241,9 @@ final class AudioPlayer {
         let played = playerTime.sampleTime
         guard let segment = segments.last(where: { $0.timeline <= played }) else { return pausedAt }
         let frame = segment.file + min(played - segment.timeline, AVAudioFramePosition(segment.length))
-        return Double(frame) / file.processingFormat.sampleRate
+        // Kept so a stopped engine, which no longer reports a render time, can be resumed from here.
+        pausedAt = Double(frame) / file.processingFormat.sampleRate
+        return pausedAt
     }
 
     // MARK: - Waveform

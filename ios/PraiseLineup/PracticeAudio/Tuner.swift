@@ -122,28 +122,20 @@ final class Tuner {
         guard status != .listening else { return }
         let granted = await AVAudioApplication.requestRecordPermission()
         guard granted else { status = .denied; return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.record, mode: .measurement, options: [])
-        try? session.setActive(true)
+        PlaybackSession.shared.startListening(by: self)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { status = .unavailable; return }
+        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); status = .unavailable; return }
         let detector = PitchDetector(sampleRate: format.sampleRate)
         let windows = self.windows
         windows.reset()
         input.removeTap(onBus: 0)
         // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
         do {
-            try input.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: ()) { [weak self] buffer, _ in
-                // The tap runs on an audio thread of its own: gather full windows there and hand each reading to the main actor.
-                guard let channel = buffer.floatChannelData?[0] else { return }
-                windows.append(channel, count: Int(buffer.frameLength))
-                while let window = windows.next() {
-                    let reading = detector.reading(in: window)
-                    Task { @MainActor [weak self] in self?.ingest(reading) }
-                }
-            }
+            try input.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
+                                   block: Self.tap(windows: windows, detector: detector, tuner: self))
         } catch {
+            PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
             return
         }
@@ -153,7 +145,21 @@ final class Tuner {
             status = .listening
         } catch {
             input.removeTap(onBus: 0)
+            PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
+        }
+    }
+
+    /// The tap runs on an audio thread of its own: gather full windows there and hand each reading to the main actor.
+    /// Made outside the main actor, so the closure does not take on its isolation and trap on the audio thread.
+    nonisolated private static func tap(windows: WindowAccumulator, detector: PitchDetector, tuner: Tuner) -> AVAudioNodeTapBlock {
+        { [weak tuner] buffer, _ in
+            guard let channel = buffer.floatChannelData?[0] else { return }
+            windows.append(channel, count: Int(buffer.frameLength))
+            while let window = windows.next() {
+                let reading = detector.reading(in: window)
+                Task { @MainActor [weak tuner] in tuner?.ingest(reading) }
+            }
         }
     }
 
@@ -162,7 +168,7 @@ final class Tuner {
         guard status == .listening else { if status != .denied { status = .idle }; return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        PlaybackSession.shared.stopListening(by: self)
         status = .idle
     }
 
