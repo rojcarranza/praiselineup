@@ -63,9 +63,12 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["All earlier dates"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).count, 4, "every past date")
         shoot("earlier-all")
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).element(boundBy: 0).tap()
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).element(boundBy: 0)
+        // The seed gives the band's gig the second song and each past Sunday the first.
+        let expected = first.identifier.contains("gig-past-1") ? "House of the Rising Sun" : "Great Is Thy Faithfulness"
+        first.tap()
         XCTAssertTrue(app.staticTexts["Passed"].waitForExistence(timeout: 5), "the page says it has passed")
-        XCTAssertTrue(app.staticTexts["Great Is Thy Faithfulness"].exists || app.staticTexts["House of the Rising Sun"].exists, "the setlist shows")
+        XCTAssertTrue(app.staticTexts[expected].exists, "the tapped date's setlist shows")
         XCTAssertFalse(app.buttons["date-stage"].exists, "no Start stage mode")
         XCTAssertFalse(app.buttons["edit-date"].exists)
         XCTAssertFalse(app.buttons["edit-setlist"].exists)

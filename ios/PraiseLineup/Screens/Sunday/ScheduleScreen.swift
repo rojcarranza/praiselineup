@@ -79,12 +79,12 @@ struct ScheduleList: View {
                 }
             }
             // A person in one group has no Lineup page, so the Earlier list ends their Schedule.
-            if store.isSynced, !store.hasSeveralGroups, let id = store.state.account?.church?.id {
-                EarlierDatesBlock(onOpen: { pastDate = $0.date.id }, onAll: { showingEarlier = true }, group: id)
+            if store.isSynced, !store.hasSeveralGroups, store.state.account?.church != nil {
+                EarlierDatesBlock(onOpen: { pastDate = $0.date.id }, onAll: { showingEarlier = true })
             }
         }
         .navigationDestination(item: $pastDate) { DatePageScreen(serviceID: $0) }
-        .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen(group: store.state.account?.church?.id) }
+        .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen() }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
             DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
         }

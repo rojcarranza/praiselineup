@@ -5,13 +5,10 @@ import SwiftUI
 struct EarlierDatesBlock: View {
     var onOpen: (LineupDate) -> Void
     var onAll: () -> Void
-    /// Set for Schedule, which shows the open group's dates only.
-    var group: UUID?
-
     @Environment(ChurchStore.self) private var store
 
     var body: some View {
-        let dates = store.earlierDates(perGroup: 2, group: group)
+        let dates = store.earlierDates(perGroup: 2)
         if !dates.isEmpty {
             PLListGroup(header: "Earlier", inset: false) {
                 ForEach(dates) { date in
@@ -37,13 +34,12 @@ struct EarlierDatesBlock: View {
 struct EarlierDatesScreen: View {
     /// Lineup opens the date's group and pushes its page itself; nil (Schedule) lets this page push the date's page above it.
     var onOpen: ((LineupDate) -> Void)?
-    var group: UUID?
 
     @Environment(ChurchStore.self) private var store
     @State private var opened: String?
 
     var body: some View {
-        let months = Self.months(store.earlierDates(group: group))
+        let months = Self.months(store.earlierDates())
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 if months.isEmpty {

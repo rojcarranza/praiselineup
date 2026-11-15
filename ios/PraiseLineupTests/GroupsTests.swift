@@ -165,7 +165,6 @@ final class GroupsTests: XCTestCase {
         let last2 = store.earlierDates(perGroup: 2, now: now)
         XCTAssertEqual(last2.map(\.date.id), ["gig-a", "sun-1", "sun-2", "gig-b"], "newest first, two per group, today and coming dates left out")
         XCTAssertEqual(store.earlierDates(now: now).map(\.date.id), ["gig-a", "sun-1", "sun-2", "gig-b", "gig-c", "sun-3"], "every earlier date of every group")
-        XCTAssertEqual(store.earlierDates(group: church, now: now).map(\.date.id), ["sun-1", "sun-2", "sun-3"], "one group's dates only")
         XCTAssertEqual(last2[2].earlierSubtitle, "New Life Church · 5 songs · you: drums")
         XCTAssertEqual(last2[1].earlierSubtitle, "New Life Church · 1 song")
         XCTAssertEqual(store.lineupDates(now: now).map(\.date.id), ["gig-now", "gig-next", "sun-next"], "Coming up is unchanged")

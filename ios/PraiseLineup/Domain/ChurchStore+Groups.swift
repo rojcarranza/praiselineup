@@ -181,9 +181,9 @@ extension ChurchStore {
 
     /// The dates before today, newest first, for Lineup's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
     /// latest few. A removed date is not on the schedule, so it never shows.
-    func earlierDates(perGroup: Int? = nil, group only: UUID? = nil, now: Date = .now) -> [LineupDate] {
+    func earlierDates(perGroup: Int? = nil, now: Date = .now) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
-        var all = allGroupDates().filter { $0.date.date < start && (only == nil || $0.group.id == only) }
+        var all = allGroupDates().filter { $0.date.date < start }
             .sorted { $0.date.date != $1.date.date ? $0.date.date > $1.date.date : $0.group.church.name < $1.group.church.name }
         if let perGroup {
             var seen: [UUID: Int] = [:]
