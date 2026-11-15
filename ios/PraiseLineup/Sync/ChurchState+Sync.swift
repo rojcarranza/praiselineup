@@ -391,6 +391,23 @@ extension ChurchState {
         refreshMyReady()
     }
 
+    /// The group's whole date list from the server, read once: every date this phone does not hold is kept with its setlist and parts. A date
+    /// with a change still waiting to be sent is not overwritten, a held date is left as it is, and a removed date stays out.
+    mutating func applyDateHistory(_ dtos: [SundayDTO]) {
+        var all = services ?? []
+        var lineupsNow = lineups ?? [:]
+        for d in dtos where d.deletedAt == nil {
+            let id = d.id.uuidString
+            guard !all.contains(where: { $0.id == id }), sync?.removedServices?.contains(id) != true, !hasPendingSunday(id) else { continue }
+            let (service, lineup) = apply(d)
+            all.append(service)
+            lineupsNow[id] = lineup
+        }
+        services = all.sorted { $0.date < $1.date }
+        lineups = lineupsNow
+        sync?.pastDatesRead = true
+    }
+
     // MARK: Drawings
 
     /// One song note from the server: this person's own drawing (another device drew or erased it) replaces the layer in its view, unless a

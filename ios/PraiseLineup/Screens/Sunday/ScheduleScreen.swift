@@ -29,6 +29,9 @@ struct ScheduleList: View {
     @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
     @State private var planned: Service?
+    /// The past date opened from the Earlier list, and whether "All earlier dates" is open.
+    @State private var pastDate: String?
+    @State private var showingEarlier = false
 
     var body: some View {
         let services = store.services
@@ -75,7 +78,13 @@ struct ScheduleList: View {
                     }
                 }
             }
+            // A person in one group has no Lineup page, so the Earlier list ends their Schedule.
+            if store.isSynced, !store.hasSeveralGroups, store.state.account?.church != nil {
+                EarlierDatesBlock(onOpen: { pastDate = $0.date.id }, onAll: { showingEarlier = true })
+            }
         }
+        .navigationDestination(item: $pastDate) { DatePageScreen(serviceID: $0) }
+        .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen() }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
             DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
         }

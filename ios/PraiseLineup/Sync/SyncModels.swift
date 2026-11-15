@@ -377,6 +377,9 @@ struct SyncState: Codable, Equatable {
     /// The dates removed here or by the server, so a page that holds one of their ids says it was removed, where an id this phone has not
     /// pulled yet reads as still arriving. Optional so a store saved earlier still reads.
     var removedServices: Set<String>?
+    /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Lineup's
+    /// Earlier list). Optional so a store saved earlier still reads; nil reads as not yet.
+    var pastDatesRead: Bool?
     /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
     /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
     var songClientIDs: [String: String]?

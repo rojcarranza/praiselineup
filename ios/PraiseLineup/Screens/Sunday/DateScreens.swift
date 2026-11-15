@@ -3,10 +3,13 @@ import SwiftUI
 /// A gig's or rehearsal's place and load-in time as small facts under its date (PRD 7.3 screens 26 and 28).
 struct DateFacts: View {
     let service: Service
+    /// A date before today, as its read-only page shows it.
+    var passed = false
 
     var body: some View {
         PLFlowLayout(alignment: .center, spacing: 6) {
             PLBadge(text: service.kind.title, tone: .accent)
+            if passed { PLBadge(text: "Passed", icon: "check") }
             if !service.place.isEmpty { PLBadge(text: service.place, icon: "map-pin") }
             if let loadIn = service.loadInTime { PLBadge(text: String(localized: "Load-in \(loadIn)"), icon: "truck") }
         }
@@ -136,19 +139,24 @@ struct DatePageScreen: View {
     @State private var editingParts = false
     @State private var assigning = false
 
-    private var service: Service? { store.service(serviceID) }
+    private var service: Service? { store.service(serviceID) ?? past }
+    /// A date before today: its page only shows the setlist, who played what and the notes, with no way to start, edit or assign.
+    private var past: Service? { if case .ended(let service) = store.lookup(serviceID) { service } else { nil } }
+    private var isPast: Bool { past != nil }
 
     var body: some View {
         ScrollView {
             if let service {
                 VStack(alignment: .leading, spacing: PLSpace.s6) {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
-                    DateFacts(service: service)
+                    DateFacts(service: service, passed: isPast)
                     let songs = store.lineupSongs(for: service.id)
-                    PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
-                        .accessibilityIdentifier("date-stage")
+                    if !isPast {
+                        PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) { startStage(service.id) }.disabled(songs.isEmpty)
+                            .accessibilityIdentifier("date-stage")
+                    }
                     setlist(service)
-                    SetlistPlaylistButton(serviceID: service.id)
+                    if !isPast { SetlistPlaylistButton(serviceID: service.id) }
                     parts(service)
                     notes
                 }
@@ -158,9 +166,6 @@ struct DatePageScreen: View {
                 case .gone:
                     PLCard { Text("This date was removed.").plText(.subhead, color: PLColor.textSecondary) }
                         .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("date-removed")
-                case .ended:
-                    PLCard { Text("This date has passed.").plText(.subhead, color: PLColor.textSecondary) }
-                        .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("date-ended")
                 default:
                     // A date of a group opened just now: the group's own rows arrive from the server a moment later.
                     PLCard { Text("Loading this date…").plText(.subhead, color: PLColor.textSecondary) }
@@ -172,7 +177,7 @@ struct DatePageScreen: View {
         .navigationTitle(service.map { $0.place.isEmpty ? $0.kind.title : $0.place } ?? String(localized: "Date"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if store.isLeader, service != nil {
+            if store.isLeader, service != nil, !isPast {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Edit") { editing = true }.accessibilityIdentifier("edit-date")
                 }
@@ -194,7 +199,7 @@ struct DatePageScreen: View {
         return VStack(alignment: .leading, spacing: PLSpace.s4) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                 Text("Setlist").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
-                if store.isLeader {
+                if store.isLeader, !isPast {
                     NavigationLink { LineupEditorScreen(serviceID: service.id) } label: {
                         HStack(spacing: 4) {
                             PLIcon(name: "pencil", size: 14, color: PLColor.accent)
@@ -229,7 +234,7 @@ struct DatePageScreen: View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                 Text("Who plays what").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
-                if store.isLeader {
+                if store.isLeader, !isPast {
                     HStack(spacing: PLSpace.s3) {
                         PLButton(title: "Assign", variant: .secondary, size: .sm) { assigning = true }.accessibilityIdentifier("assign-parts")
                         PLButton(title: "Roles", variant: .plain, size: .sm) { editingParts = true }.accessibilityIdentifier("edit-parts")
