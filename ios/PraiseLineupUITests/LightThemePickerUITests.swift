@@ -8,9 +8,21 @@ import UIKit
 final class LightThemePickerUITests: UITestCase {
     private static let fills = ["volt": (0xc8, 0xf5, 0x42), "evergreen": (0x05, 0x72, 0x2f), "sunrise": (0xff, 0xc9, 0x27)]
 
+    /// How many of iOS's "You have changed the icon" alerts the monitor `launch` registers has dismissed in this test.
+    private var iconAlerts = 0
+    private var monitorsIconAlerts = false
+
     override func setUpWithError() throws { continueAfterFailure = false }
 
     private func launch(_ extra: [String], appearance: String = "Light", title: String = "Settings") -> XCUIApplication {
+        if !monitorsIconAlerts {
+            monitorsIconAlerts = true
+            addUIInterruptionMonitor(withDescription: "icon changed") { [unowned self] alert in
+                iconAlerts += 1
+                alert.buttons.firstMatch.tap()
+                return true
+            }
+        }
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", "settings", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", appearance] + extra
         app.launch()
@@ -31,6 +43,21 @@ final class LightThemePickerUITests: UITestCase {
         for _ in 0..<6 where !clear() { app.swipeUp() }
         XCTAssertTrue(tile.exists, "Settings shows no \(id) light theme tile")
         return tile
+    }
+
+    /// Taps a theme tile, then waits until iOS's icon-changed alert, if the tap changed the icon, has come and been dismissed, so later taps
+    /// and screenshots reach the page. Taps on the navigation bar let a pending alert interrupt and never land on a setting. Returns whether
+    /// an alert came.
+    @discardableResult
+    private func pick(_ id: String, in app: XCUIApplication) -> Bool {
+        let before = iconAlerts
+        tile(id, in: app).tap()
+        let deadline = Date().addingTimeInterval(8)
+        while iconAlerts == before && Date() < deadline {
+            app.navigationBars.firstMatch.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        return iconAlerts > before
     }
 
     /// The colour of the Chord diagrams row's icon tile, drawn in `accent-fill`: a point inside its left edge, clear of the glyph.
@@ -68,12 +95,12 @@ final class LightThemePickerUITests: UITestCase {
 
     func testTappingAThemeRecolorsAtOnceAndStaysAfterRelaunch() {
         var app = launch([])
-        tile("volt", in: app).tap()
+        pick("volt", in: app)
         XCTAssertTrue(tile("volt", in: app).isSelected)
         assertTile(app, is: Self.fills["volt"]!, "Volt by day")
         shoot("light-theme-volt")
 
-        tile("evergreen", in: app).tap()
+        pick("evergreen", in: app)
         XCTAssertTrue(tile("evergreen", in: app).isSelected, "Fresh evergreen is not selected after tapping it")
         XCTAssertFalse(tile("volt", in: app).isSelected)
         assertTile(app, is: Self.fills["evergreen"]!, "after tapping Fresh evergreen")
@@ -85,7 +112,7 @@ final class LightThemePickerUITests: UITestCase {
         assertTile(app, is: Self.fills["evergreen"]!, "after relaunch")
         shoot("light-theme-evergreen-after-relaunch")
 
-        tile("sunrise", in: app).tap()
+        pick("sunrise", in: app)
         XCTAssertTrue(tile("sunrise", in: app).isSelected)
         assertTile(app, is: Self.fills["sunrise"]!, "after tapping Sunrise")
         shoot("light-theme-sunrise")
@@ -97,7 +124,7 @@ final class LightThemePickerUITests: UITestCase {
         assertTile(app, is: (0xc8, 0xf5, 0x42), "dark mode with Sunrise chosen")
         shoot("light-theme-sunrise-dark-mode")
 
-        tile("volt", in: app).tap()
+        pick("volt", in: app)
     }
 
     func testThemeNamesAreDutchInDutch() {
@@ -107,5 +134,21 @@ final class LightThemePickerUITests: UITestCase {
         XCTAssertEqual(tile("sunrise", in: app).label, "Zonsopgang")
         XCTAssertTrue(app.staticTexts["Licht thema"].exists, "the picker's heading is not Dutch")
         shoot("light-theme-picker-dutch")
+    }
+
+    /// Intent (captain, PLS-455 piece 2): picking a theme sets the app icon it names. iOS answers a changed icon with its own alert,
+    /// so the alert showing is the proof it accepted the new icon; the Home Screen is photographed with the icon on it.
+    func testPickingAThemeChangesTheAppIconAndBackAgain() {
+        let app = launch([])
+        // A run that stopped part way can leave another icon set; picking Volt by day puts the default icon back first.
+        pick("volt", in: app)
+        for (id, home) in [("sunrise", "app-icon-sunrise-home"), ("evergreen", "app-icon-evergreen-home"), ("volt", "app-icon-volt-home")] {
+            XCTAssertTrue(pick(id, in: app), "iOS did not report changing the app icon for \(id)")
+            XCUIDevice.shared.press(.home)
+            sleep(1)
+            shoot(home)
+            app.activate()
+            XCTAssertTrue(tile(id, in: app).isSelected)
+        }
     }
 }

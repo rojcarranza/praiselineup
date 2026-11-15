@@ -131,8 +131,9 @@ final class DesignTokenParityTests: XCTestCase {
         XCTAssertEqual(PLLightTheme.defaultID, themes.first(where: \.isDefault)?.id)
         for (token, theme) in zip(DesignTokens.lightThemes, themes) {
             XCTAssertEqual(token.name, theme.values["theme-name"], theme.id)
+            XCTAssertEqual(token.appIcon, theme.values["theme-icon"], theme.id)
             let lightCSS = css.root.merging(theme.values) { _, theme in theme }
-            for name in theme.values.keys where name != "theme-name" && name != "shadow-accent" {
+            for name in theme.values.keys where name != "theme-name" && name != "theme-icon" && name != "shadow-accent" {
                 XCTAssertEqual(token.colors[name], color(lightCSS[name]!) { lightCSS[$0] }, "\(theme.id) \(name)")
             }
             XCTAssertEqual(Set(token.colors.keys), Set(DesignTokens.light.keys), "\(theme.id) holds every light alias")
@@ -154,8 +155,9 @@ final class DesignTokenParityTests: XCTestCase {
         XCTAssertEqual(listed.map { $0["id"] as? String }, themes.map(\.id))
         for (entry, theme) in zip(listed, themes) {
             XCTAssertEqual(entry["name"] as? String, theme.values["theme-name"], theme.id)
+            XCTAssertEqual(entry["icon"] as? String, theme.values["theme-icon"], theme.id)
             let light = try XCTUnwrap(entry["light"] as? [String: String], theme.id)
-            XCTAssertEqual(light, theme.values.filter { $0.key != "theme-name" }, "\(theme.id) in tokens.json")
+            XCTAssertEqual(light, theme.values.filter { $0.key != "theme-name" && $0.key != "theme-icon" }, "\(theme.id) in tokens.json")
         }
     }
 

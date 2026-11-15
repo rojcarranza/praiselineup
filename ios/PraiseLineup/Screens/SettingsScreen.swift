@@ -132,7 +132,6 @@ struct SettingsScreen: View {
                     PLListRow(icon: "type", title: "Smallest text size", subtitle: "Charts never shrink below this") {
                         PLStepper(value: $settings.smallestTextSize, unit: "pt", range: DisplaySettings.minTextSize...DisplaySettings.maxTextSize, size: 32)
                     }
-                    AppIconPicker()
                 }
                 if store.guideIsHidden {
                     PLListGroup(header: "Help", footer: "Brings the Getting started card back to the top of Practice.") {
