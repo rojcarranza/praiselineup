@@ -260,7 +260,7 @@ struct ChordSheet: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             // The line takes room from the diagram, so "Swipe for other fingerings" stays whole under it.
-            .frame(height: 198 + keyLine * (typeSize.isAccessibilitySize ? 3 : 1) - (hasNote ? 45 : 0))
+            .frame(height: fingeringHeight - (hasNote ? 45 : 0))
             .accessibilityIdentifier("chord-diagram")
             if shapes.count > 1 {
                 HStack(spacing: 6) {
