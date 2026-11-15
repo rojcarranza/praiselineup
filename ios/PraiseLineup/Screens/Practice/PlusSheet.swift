@@ -28,7 +28,7 @@ struct PlusSheet: View {
                     ForEach(["Unlimited songs of your own", "Sync and backup on iPhone and iPad", "Group songs never count toward the 30"], id: \.self) { line in
                         HStack(alignment: .firstTextBaseline, spacing: PLSpace.s4) {
                             PLIcon(name: "check", size: 14, color: PLColor.accent)
-                            Text(line).plText(.body)
+                            plLocalized(line).plText(.body)
                         }
                     }
                 }

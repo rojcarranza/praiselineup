@@ -30,7 +30,7 @@ struct ImportReviewScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 Text(summary).plText(.body, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
                 if !review.songs.isEmpty {
-                    PLListGroup(header: "Songs (\(review.songs.count))", inset: false) {
+                    PLListGroup(header: String(localized: "Songs (\(review.songs.count))"), inset: false) {
                         ForEach(review.songs) { item in
                             PLListRow(title: item.song.title, subtitle: subtitle(item)) {
                                 if item.alreadyInLibrary { PLBadge(text: "In library", tone: .neutral, compact: true) }
@@ -41,7 +41,7 @@ struct ImportReviewScreen: View {
                     }
                 }
                 if !review.unreadable.isEmpty {
-                    PLListGroup(header: "Could not read fully (\(review.unreadable.count))",
+                    PLListGroup(header: String(localized: "Could not read fully (\(review.unreadable.count))"),
                                 footer: "These files are left out so no song is saved with its chords missing. Open them in the app that made them and save the chord sheet again, or type the song.",
                                 inset: false, separatorInset: 58) {
                         ForEach(review.unreadable) { file in
@@ -58,7 +58,7 @@ struct ImportReviewScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if !newSongs.isEmpty {
-                PLButton(title: "Save \(newSongs.count) \(newSongs.count == 1 ? "song" : "songs")", size: .lg, icon: "check", full: true) {
+                PLButton(title: String(localized: "Save \(newSongs.count) songs"), size: .lg, icon: "check", full: true) {
                     // A Just me player saves up to their 30 free songs; the rest wait behind the Plus offer.
                     let saved = newSongs.filter { store.add($0) }
                     if saved.count < newSongs.count { showPlus = true } else { onSaved(saved) }
@@ -95,9 +95,9 @@ struct ImportReviewScreen: View {
     private func subtitle(_ item: ImportSong) -> String {
         var parts: [String] = []
         if !item.song.artist.isEmpty { parts.append(item.song.artist) }
-        parts.append("Key \(item.song.key)")
-        if !item.otherKeys.isEmpty { parts.append("also in \(item.otherKeys.joined(separator: ", "))") }
-        if item.files.count > 1 { parts.append("\(item.files.count) files") }
+        parts.append(String(localized: "Key \(item.song.key)"))
+        if !item.otherKeys.isEmpty { parts.append(String(localized: "also in \(item.otherKeys.joined(separator: ", "))")) }
+        if item.files.count > 1 { parts.append(String(localized: "\(item.files.count) files")) }
         return parts.joined(separator: " · ")
     }
 }

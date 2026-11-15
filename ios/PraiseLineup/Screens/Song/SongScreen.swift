@@ -309,7 +309,7 @@ struct SongScreen: View {
             Button("Discard changes", role: .destructive) { finishLeaving() }
             Button("Keep editing", role: .cancel) { leaving = nil }
         } message: {
-            let msg = edit?.songChanged == true ? "You changed everyone's chart and have not saved." : "You changed the chart and have not saved."
+            let msg = edit?.songChanged == true ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved.")
             Text(msg)
         }
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
@@ -365,22 +365,25 @@ struct SongScreen: View {
         @ViewBuilder func badges() -> some View {
             if notTeam {
                 Button { store.update(song.id) { $0.key = nil } } label: {
-                    PLBadge(text: "\(store.words.notGroupKey) · back to \(song.key)", tone: .warning, icon: "undo-2")
+                    PLBadge(text: String(localized: "\(store.words.notGroupKey) · back to \(song.key)"), tone: .warning, icon: "undo-2")
                 }
                 .buttonStyle(PLPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
             }
             if let other {
                 // The same key with another capo is the one other way a drawing can be out of view here.
-                let drawnIn = other.key != key ? "in \(other.key)" : other.capo > 0 ? "at capo \(other.capo)" : "without capo"
-                let back = other.key != key ? other.key : other.capo > 0 ? "capo \(other.capo)" : "no capo"
+                let drawn: (badge: String, spoken: String) = other.key != key
+                    ? (String(localized: "Drawn in \(other.key) · back to \(other.key)"), String(localized: "Drawn in \(other.key). Back to \(other.key)."))
+                    : other.capo > 0
+                    ? (String(localized: "Drawn at capo \(other.capo) · back to capo \(other.capo)"), String(localized: "Drawn at capo \(other.capo). Back to capo \(other.capo)."))
+                    : (String(localized: "Drawn without capo · back to no capo"), String(localized: "Drawn without capo. Back to no capo."))
                 Button { store.update(song.id) { $0.key = other.key == song.key ? nil : other.key; $0.capo = other.capo } } label: {
-                    PLBadge(text: "Drawn \(drawnIn) · back to \(back)", tone: .accent, icon: "pen-tool")
+                    PLBadge(text: drawn.badge, tone: .accent, icon: "pen-tool")
                 }
-                .buttonStyle(PLPressStyle()).accessibilityLabel("Drawn \(drawnIn). Back to \(back)").accessibilityIdentifier("song-ink-badge")
+                .buttonStyle(PLPressStyle()).accessibilityLabel(drawn.spoken).accessibilityIdentifier("song-ink-badge")
             }
-            if sharedMine { PLBadge(text: "Shared with the \(store.words.group)", tone: .accent, icon: "users").accessibilityIdentifier("song-ink-shared-badge") }
+            if sharedMine { PLBadge(text: store.words.isBand ? String(localized: "Shared with the band") : String(localized: "Shared with the team"), tone: .accent, icon: "users").accessibilityIdentifier("song-ink-shared-badge") }
             ForEach(theirs, id: \.noteID) { layer in
-                PLBadge(text: "\(layer.authorFirstName)'s drawing", tone: .accent, icon: "pen-tool").accessibilityIdentifier("song-ink-teammate-badge")
+                PLBadge(text: String(localized: "\(layer.authorFirstName)'s drawing"), tone: .accent, icon: "pen-tool").accessibilityIdentifier("song-ink-teammate-badge")
             }
             if prefs.capo > 0 { PLBadge(text: capoDescription(key: key, capo: prefs.capo), tone: .accent) }
             if lyricsOnly { PLBadge(text: "Lyrics only") }
@@ -661,7 +664,7 @@ struct SongScreen: View {
         let shareID = inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil
         let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
         return LineNoteSheet(place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, wasShared: mine?.shared == true,
-                             shareTitle: shareID == nil ? nil : String(localized: "Share with the \(store.words.group)"),
+                             shareTitle: shareID == nil ? nil : (store.words.isBand ? String(localized: "Share with the band") : String(localized: "Share with the team")),
                              onSave: { text, share in
                                  store.setLineNote(text, for: song.id, section: section, line: line)
                                  if let shareID, share != (mine?.shared == true) { store.setLineNoteShared(share, for: song.id, section: section, line: line, lineupSongID: shareID) }
@@ -760,28 +763,27 @@ struct SongScreen: View {
         if e.songChanged, e.mayChangeTeam {
             for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
             let number = store.saveEdited(e.song)
-            savedNote = "Saved as version \(number)"
+            savedNote = String(localized: "Saved as version \(number)")
         } else if e.marksChanged {
-            savedNote = "Saved your marks"
+            savedNote = String(localized: "Saved your marks")
         }
         e.markSaved()
         edit = e
     }
 
     private func editHint(_ edit: ChartEditSession) -> String {
-        if edit.moving != nil { return "Tap the word to move the chord to." }
+        if edit.moving != nil { return String(localized: "Tap the word to move the chord to.") }
         switch edit.scope {
-        case .me: return "Tap a word to add a chord, or a chord to hide it, strike it or play another one. Only your chart changes."
-        case .all: return "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it. Everyone sees it."
+        case .me: return String(localized: "Tap a word to add a chord, or a chord to hide it, strike it or play another one. Only your chart changes.")
+        case .all: return String(localized: "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it. Everyone sees it.")
         }
     }
 
     private func editStatus(_ edit: ChartEditSession) -> String {
         if edit.hasChanges {
-            let suffix = edit.songChanged ? " for everyone" : ""
-            return edit.changeCount == 1 ? "1 change\(suffix)" : "\(edit.changeCount) changes\(suffix)"
+            return edit.songChanged ? String(localized: "\(edit.changeCount) changes for everyone") : String(localized: "\(edit.changeCount) changes")
         }
-        return savedNote ?? "No changes"
+        return savedNote ?? String(localized: "No changes")
     }
 
     /// Tapped a chord: while one is on the move it goes here; otherwise the chord's menu opens.
@@ -892,14 +894,14 @@ private struct EditTool: View {
         Button(action: action) {
             VStack(spacing: 1) {
                 PLIcon(name: icon, size: 18, color: PLColor.textPrimary)
-                Text(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(PLColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
+                plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(PLColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(minWidth: 50, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(PLPressStyle(dims: false))
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
-        .accessibilityLabel(label)
+        .accessibilityLabel(plLocalizedString(label))
     }
 }
 
@@ -925,7 +927,7 @@ struct DockButton: View {
                 } else {
                     Text(value ?? "").font(PLFont.sans(700, 17, relativeTo: .body)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.chord)
                 }
-                Text(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.textPrimary).opacity(0.85)
+                plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(active ? PLColor.textOnAccent : PLColor.textPrimary).opacity(0.85)
                     .opacity(beats == nil ? 1 : 0)
                     .overlay { if let beats { beatDots(beats) } }
             }
@@ -938,7 +940,7 @@ struct DockButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: false))
-        .accessibilityLabel(value.map { "\(label), \($0)" } ?? label)
+        .accessibilityLabel(value.map { "\(plLocalizedString(label)), \($0)" } ?? plLocalizedString(label))
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 

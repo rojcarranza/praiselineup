@@ -98,14 +98,14 @@ struct LineupScreen: View {
                     PLGroupMark(look: store.look(of: next.group.id), size: 34)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(next.group.church.name).plText(.headline)
-                        Text(next.date.myPart.map { "You're on \($0.lowercased())" } ?? "Not serving this time").plText(.subhead, color: PLColor.textSecondary)
+                        Text(next.date.myPart.map { String(localized: "You're on \(plRoleText($0).lowercased())") } ?? String(localized: "Not serving this time")).plText(.subhead, color: PLColor.textSecondary)
                     }
                     .accessibilityElement(children: .combine)
                 }
                 if let progress = next.progress {
                     HStack(spacing: PLSpace.s4) {
-                        PLProgressRing(value: progress.ready, total: progress.songs, size: 40, label: "\(progress.ready) of \(progress.songs) songs ready")
-                        Text(progress.ready == progress.songs ? "You're ready: all \(progress.songs) songs" : "\(progress.ready) of \(progress.songs) songs ready").plText(.subhead, color: PLColor.textSecondary)
+                        PLProgressRing(value: progress.ready, total: progress.songs, size: 40, label: songsReadyText(progress.ready, of: progress.songs))
+                        Text(progress.ready == progress.songs ? allSongsReadyText(progress.songs) : songsReadyText(progress.ready, of: progress.songs)).plText(.subhead, color: PLColor.textSecondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lineup-progress")

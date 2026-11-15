@@ -86,7 +86,7 @@ extension ChurchStore {
     /// The line under a teammate's name on the feed: their church role.
     func role(of name: String) -> String? {
         guard isSynced else { return SampleTeam.role(of: name) }
-        return state.account?.members.first { $0.displayName == name }.map { $0.role.detail(in: kind, part: $0.part) }
+        return state.account?.members.first { $0.displayName == name }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
     }
 
     /// Everyone the leader can put on a service: the church's members when there is a church, else the sample band.
@@ -140,7 +140,7 @@ extension ChurchStore {
 
     /// Who this person tells when they can't make a service: its leader by first name, or "the leader" when none is set or they lead it themselves.
     func leaderToTell(about service: Service) -> String {
-        myRoles(in: service).contains(ServiceRole.leader.rawValue) ? "the leader" : leaderFirstName(of: service) ?? "the leader"
+        myRoles(in: service).contains(ServiceRole.leader.rawValue) ? String(localized: "the leader") : leaderFirstName(of: service) ?? String(localized: "the leader")
     }
 
     /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.

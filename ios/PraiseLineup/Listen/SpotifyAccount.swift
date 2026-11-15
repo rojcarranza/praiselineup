@@ -117,11 +117,11 @@ enum SpotifyFailure: Error, Equatable {
     /// What a person reads, in plain words.
     var message: String {
         switch self {
-        case .notConfigured: "Spotify is not set up in this build."
-        case .cancelled: "Spotify sign-in was cancelled."
-        case .notOnList: "This Spotify account is not on the list that can use Spotify here yet. Listen still opens the Spotify app."
-        case .notPremium: "Playing songs from inside the app needs Spotify Premium. Listen still opens the Spotify app."
-        case .signedOut: "Spotify needs you to sign in again."
+        case .notConfigured: String(localized: "Spotify is not set up in this build.")
+        case .cancelled: String(localized: "Spotify sign-in was cancelled.")
+        case .notOnList: String(localized: "This Spotify account is not on the list that can use Spotify here yet. Listen still opens the Spotify app.")
+        case .notPremium: String(localized: "Playing songs from inside the app needs Spotify Premium. Listen still opens the Spotify app.")
+        case .signedOut: String(localized: "Spotify needs you to sign in again.")
         case .network(let m): m
         }
     }
@@ -180,17 +180,17 @@ final class SpotifyAccount {
             // Who this is, and whether the account may play: Spotify refuses an account that is not on this app's list, and Free cannot choose a track.
             let (data, status) = try await send(SpotifyRequests.me(token: granted.accessToken))
             if status == 403 { throw SpotifyFailure.notOnList }
-            guard status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) else { throw SpotifyFailure.network("Spotify did not answer. Try again.") }
+            guard status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) else { throw SpotifyFailure.network(String(localized: "Spotify did not answer. Try again.")) }
             if me.product != "premium" { throw SpotifyFailure.notPremium }
             // Without a refresh token the sign-in would end after an hour, so it is not kept.
-            guard let refresh = granted.refreshToken, !refresh.isEmpty else { throw SpotifyFailure.network("Spotify did not give a lasting sign-in. Try again.") }
+            guard let refresh = granted.refreshToken, !refresh.isEmpty else { throw SpotifyFailure.network(String(localized: "Spotify did not give a lasting sign-in. Try again.")) }
             let value = SpotifyTokens(accessToken: granted.accessToken, refreshToken: refresh, expiresAt: now().addingTimeInterval(granted.expiresIn),
                                       signedInAt: now(), displayName: me.displayName ?? me.id)
             tokens = value; storage.tokens = value
         } catch let failure as SpotifyFailure {
             problem = failure
         } catch {
-            problem = .network("Could not reach Spotify. Check your connection and try again.")
+            problem = .network(String(localized: "Could not reach Spotify. Check your connection and try again."))
         }
     }
 
@@ -205,7 +205,7 @@ final class SpotifyAccount {
         let (data, status) = try await send(SpotifyRequests.refresh(token: current.refreshToken, clientID: clientID))
         // Only Spotify saying the refresh token is no longer good (revoked, or the six months are over) signs the person out.
         if status == 400 || status == 401, String(decoding: data, as: UTF8.self).contains("invalid_grant") { disconnect(); problem = .signedOut; throw SpotifyFailure.signedOut }
-        guard status == 200, let granted = try? JSONDecoder().decode(Granted.self, from: data) else { throw SpotifyFailure.network("Spotify did not answer. Try again.") }
+        guard status == 200, let granted = try? JSONDecoder().decode(Granted.self, from: data) else { throw SpotifyFailure.network(String(localized: "Spotify did not answer. Try again.")) }
         current.accessToken = granted.accessToken
         current.expiresAt = now().addingTimeInterval(granted.expiresIn)
         if let r = granted.refreshToken, !r.isEmpty { current.refreshToken = r }
@@ -223,14 +223,14 @@ final class SpotifyAccount {
     }
 
     private func send(_ request: URLRequest) async throws -> (Data, Int) {
-        do { return try await transport(request) } catch { throw SpotifyFailure.network("Could not reach Spotify. Check your connection and try again.") }
+        do { return try await transport(request) } catch { throw SpotifyFailure.network(String(localized: "Could not reach Spotify. Check your connection and try again.")) }
     }
 
     private func token(_ request: URLRequest) async throws -> Granted {
         let (data, status) = try await send(request)
         guard status == 200, let granted = try? JSONDecoder().decode(Granted.self, from: data) else {
             // In development mode Spotify can refuse a sign-in itself when the account is not on the list.
-            throw status == 403 ? SpotifyFailure.notOnList : SpotifyFailure.network("Spotify did not accept the sign-in. Try again.")
+            throw status == 403 ? SpotifyFailure.notOnList : SpotifyFailure.network(String(localized: "Spotify did not accept the sign-in. Try again."))
         }
         return granted
     }

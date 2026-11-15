@@ -28,8 +28,24 @@ enum GroupIcon: String, CaseIterable, Codable, Hashable {
 
     var title: String {
         switch self {
-        case .mic: "Microphone"
-        default: rawValue.capitalized
+        case .church: String(localized: "Church")
+        case .cross: String(localized: "Cross")
+        case .dove: String(localized: "Dove")
+        case .bible: String(localized: "Bible")
+        case .praise: String(localized: "Praise")
+        case .flame: String(localized: "Flame")
+        case .heart: String(localized: "Heart")
+        case .sunrise: String(localized: "Sunrise")
+        case .star: String(localized: "Star")
+        case .house: String(localized: "House")
+        case .leaf: String(localized: "Leaf")
+        case .mountain: String(localized: "Mountain")
+        case .water: String(localized: "Water")
+        case .note: String(localized: "Music note")
+        case .mic: String(localized: "Microphone")
+        case .guitars: String(localized: "Guitars")
+        case .keys: String(localized: "Keys")
+        case .wave: String(localized: "Wave")
         }
     }
 

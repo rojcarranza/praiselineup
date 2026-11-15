@@ -65,6 +65,8 @@
 			</dict>
 		</dict>
 	</array>
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The tuner listens to your instrument to show the note it hears. Nothing is recorded or sent anywhere.</string>
 	<key>NSCameraUsageDescription</key>

@@ -81,21 +81,21 @@ struct LeaveGroupSheet: View {
     private var isLast: Bool { LeaveRule.of(store.account) == .deletesGroup }
 
     var body: some View {
-        PLSheetContent(title: "Leave \(name)?", onClose: onClose) {
+        PLSheetContent(title: String(localized: "Leave \(name)?"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLListGroup(inset: false) {
                     PLListRow(icon: "music-2", title: "Your own songs stay yours")
                     if isLast {
                         PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed are deleted")
                     } else {
-                        PLListRow(icon: "users", title: "Songs you added stay with the \(store.words.noun)", subtitle: "They remain its copies.")
+                        PLListRow(icon: "users", title: store.words.isBand ? String(localized: "Songs you added stay with the band") : String(localized: "Songs you added stay with the church"), subtitle: "They remain its copies.")
                         PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed leave this phone")
                     }
                 }
                 if isLast {
-                    Text("You are the last person in this \(store.words.noun). Leaving deletes it for good.").plText(.subhead, color: PLColor.textSecondary)
+                    Text(store.words.isBand ? String(localized: "You are the last person in this band. Leaving deletes it for good.") : String(localized: "You are the last person in this church. Leaving deletes it for good.")).plText(.subhead, color: PLColor.textSecondary)
                 } else if mustHandOver {
-                    Text("You are the \(store.words.isBand ? "band's" : "church's") only admin. Hand it to another member first, from Settings, then leave.").plText(.subhead, color: PLColor.textSecondary)
+                    Text(store.words.isBand ? String(localized: "You are the band's only admin. Hand it to another member first, from Settings, then leave.") : String(localized: "You are the church's only admin. Hand it to another member first, from Settings, then leave.")).plText(.subhead, color: PLColor.textSecondary)
                 } else {
                     Text("Join again any time with a new code.").plText(.subhead, color: PLColor.textSecondary)
                 }

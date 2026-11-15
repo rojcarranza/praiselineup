@@ -38,13 +38,16 @@ struct SettingsScreen: View {
     @State private var confirmingDelete = false
     @State private var startingOver = false
     @Environment(\.openFirstRun) private var openFirstRun
+    @Environment(\.openURL) private var openURL
     @State private var signInRequest = SignInRequest()
     @Environment(\.webAuthenticationSession) private var webAuthentication
     @State private var linkProblem: String?
 
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
-            ? "Handing over makes another member the \(store.words.isBand ? "band's leader" : "church admin") and you a leader. Deleting your account needs a \(store.words.noun) you lead to have another admin first."
+            ? (store.words.isBand
+                ? String(localized: "Handing over makes another member the band's leader and you a leader. Deleting your account needs a band you lead to have another admin first.")
+                : String(localized: "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first."))
             : store.account == nil
                 ? "You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome."
                 : "Deleting your account removes you from the server."
@@ -61,12 +64,12 @@ struct SettingsScreen: View {
         }
         var lines: [String] = []
         if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
-        if let at = store.lastSyncedAt { lines.append("Last synced \(at.formatted(date: .omitted, time: .shortened))") }
+        if let at = store.lastSyncedAt { lines.append(String(localized: "Last synced \(at.formatted(date: .omitted, time: .shortened))")) }
         if case .failed(let message) = sync.status { lines.append(message) }
         if case .updateRequired(let minimum) = sync.status {
-            lines.append(minimum.map { "This version is too old to sync. Update PraiseLineup to \($0) or later." } ?? "This version is too old to sync. Update PraiseLineup.")
+            lines.append(minimum.map { String(localized: "This version is too old to sync. Update PraiseLineup to \($0) or later.") } ?? String(localized: "This version is too old to sync. Update PraiseLineup."))
         }
-        if let refusal = store.lastRefusal { lines.append("The server did not take a change: \(refusal)") }
+        if let refusal = store.lastRefusal { lines.append(String(localized: "The server did not take a change: \(refusal)")) }
         return PLListGroup(header: "Sync", footer: "Everything you change is saved on this device first, so the app works with no signal.") {
             PLListRow(icon: "refresh-cw", tile: .sky, title: title, subtitle: lines.isEmpty ? nil : lines.joined(separator: " · "))
                 .accessibilityIdentifier("sync-status")
@@ -119,6 +122,12 @@ struct SettingsScreen: View {
                     }
                     AppIconPicker()
                 }
+                PLListGroup(header: "Language", footer: "iOS restarts PraiseLineup in the language you pick.") {
+                    PLListRow(icon: "languages", tile: .sky, title: "Language", detail: AppLanguage.currentName, accessory: .chevron, action: {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    })
+                    .accessibilityIdentifier("language-row")
+                }
                 PLListGroup(header: "Library", footer: "Eight songs that come with the app. They stay hidden until you turn this on, and they follow your sign-in. A Sunday or setlist that already uses one still plays it.") {
                     PLListRow(icon: "music-2", tile: .dawn, title: "Starter songs") {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
@@ -144,17 +153,17 @@ struct SettingsScreen: View {
                 SpotifySettingsGroup()
                 AppleMusicSettingsGroup()
                 if store.isSynced { syncGroup }
-                if Payments.enabled { PLListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.") {
+                if Payments.enabled { PLListGroup(header: "Plus", footer: store.hasPlus ? "Plus is bought once. There is nothing to renew." : String(localized: "One purchase of \(plus.price): unlimited songs of your own, and sync between iPhone and iPad.")) {
                     if store.hasPlus {
                         PLListRow(icon: "check", tile: .sky, title: "Plus bought",
-                                  subtitle: plus.needsSignIn ? "Sign in to sync your songs" : plus.syncProblem.map { "Your songs did not sync. \($0)" })
+                                  subtitle: plus.needsSignIn ? "Sign in to sync your songs" : plus.syncProblem.map { String(localized: "Your songs did not sync. \($0)") })
                             .accessibilityIdentifier("plus-row")
                         PLListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
                             Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }) }
                         })
                         .accessibilityIdentifier("restore-plus-settings")
                     } else {
-                        PLListRow(icon: "sparkles", tile: .dawn, title: "PraiseLineup Plus", detail: "\(plus.price) once", accessory: .chevron, action: { showPlus = true })
+                        PLListRow(icon: "sparkles", tile: .dawn, title: "PraiseLineup Plus", detail: String(localized: "\(plus.price) once"), accessory: .chevron, action: { showPlus = true })
                             .accessibilityIdentifier("plus-row")
                         PLListRow(title: plus.status == .restoring ? "Restoring…" : "Restore purchase", action: {
                             Task { await plus.restore(signIn: { await signInRequest.signIn(account, authorization) }); if store.hasPlus == false { showPlus = true } }
@@ -164,15 +173,15 @@ struct SettingsScreen: View {
                 } }
                 PLListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
                     if let id = store.account?.church?.id {
-                        PLListRow(look: store.look(of: id), title: "Icon and color", subtitle: "How \(store.churchName) looks to you", accessory: .chevron, action: { changingLook = true })
+                        PLListRow(look: store.look(of: id), title: "Icon and color", subtitle: String(localized: "How \(store.churchName) looks to you"), accessory: .chevron, action: { changingLook = true })
                             .accessibilityIdentifier("group-look")
                     }
                     if store.account?.church?.role == .churchAdmin {
-                        PLListRow(title: "Rename the \(store.words.noun)", accessory: .chevron, action: { renaming = true })
+                        PLListRow(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), accessory: .chevron, action: { renaming = true })
                             .accessibilityIdentifier("rename-group")
-                        PLListRow(title: "Remove someone from the \(store.words.noun)", accessory: .chevron, action: { removing = true })
+                        PLListRow(title: store.words.isBand ? String(localized: "Remove someone from the band") : String(localized: "Remove someone from the church"), accessory: .chevron, action: { removing = true })
                             .accessibilityIdentifier("remove-member")
-                        PLListRow(title: "Hand the \(store.words.noun) to another member", accessory: .chevron, action: { handingOver = true })
+                        PLListRow(title: store.words.isBand ? String(localized: "Hand the band to another member") : String(localized: "Hand the church to another member"), accessory: .chevron, action: { handingOver = true })
                             .accessibilityIdentifier("hand-over")
                     }
                     NavigationLink(value: SettingsRoute.contactAndPrivacy) {
@@ -252,10 +261,10 @@ extension SettingsScreen {
     @ViewBuilder fileprivate func linkRow(_ provider: SignInProvider, _ signedIn: AccountSnapshot) -> some View {
         let id = "link-\(provider.rawValue)"
         if signedIn.isLinked(provider) {
-            PLListRow(title: "Sign in with \(provider.name)", detail: "Linked", accessory: .check)
+            PLListRow(title: String(localized: "Sign in with \(provider.name)"), detail: "Linked", accessory: .check)
                 .accessibilityElement(children: .combine).accessibilityIdentifier(id)
         } else {
-            PLListRow(title: "Link \(provider.name) sign-in", accessory: .chevron, action: {
+            PLListRow(title: String(localized: "Link \(provider.name) sign-in"), accessory: .chevron, action: {
                 Task {
                     switch provider {
                     case .apple: await SignInRequest.linkApple(account, authorization)
@@ -283,17 +292,17 @@ private struct HandOverSheet: View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             Text("Hand over \(store.churchName)").plText(.title2).accessibilityAddTraits(.isHeader)
             if others.isEmpty {
-                Text("Nobody else is in the \(store.words.noun) yet. Invite someone from \(store.words.groupTab), then hand it over.").plText(.callout, color: PLColor.textSecondary)
+                Text(verbatim: store.words.isBand ? String(localized: "Nobody else is in the band yet. Invite someone from Band, then hand it over.") : String(localized: "Nobody else is in the church yet. Invite someone from Team, then hand it over.")).plText(.callout, color: PLColor.textSecondary)
             } else {
-                Text("They become the \(store.words.isBand ? "band's leader" : "church admin"). You stay a leader.").plText(.callout, color: PLColor.textSecondary)
+                Text(verbatim: store.words.isBand ? String(localized: "They become the band's leader. You stay a leader.") : String(localized: "They become the church admin. You stay a leader.")).plText(.callout, color: PLColor.textSecondary)
                 PLListGroup(inset: false) {
                     ForEach(others, id: \.userID) { member in
-                        PLListRow(title: member.displayName, subtitle: member.role.detail, accessory: picked == member ? .check : .none, action: { picked = member })
+                        PLListRow(title: member.displayName, subtitle: plRoleText(member.role.detail), accessory: picked == member ? .check : .none, action: { picked = member })
                     }
                 }
             }
             if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
-            PLButton(title: picked.map { "Hand over to \($0.displayName)" } ?? "Hand over", size: .lg, full: true) {
+            PLButton(title: picked.map { String(localized: "Hand over to \($0.displayName)") } ?? String(localized: "Hand over"), size: .lg, full: true) {
                 guard let picked else { return }
                 Task { if await account.handOver(to: picked) { done() } }
             }
@@ -315,10 +324,10 @@ private struct RenameGroupSheet: View {
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        PLSheetContent(title: "Rename the \(store.words.noun)", onClose: done) {
+        PLSheetContent(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                PLTextField(label: "\(store.words.nounTitle) name", placeholder: store.churchName, text: $name,
-                            helper: "Everyone in the \(store.words.noun) sees the new name.")
+                PLTextField(label: store.words.isBand ? String(localized: "Band name") : String(localized: "Church name"), placeholder: store.churchName, text: $name,
+                            helper: store.words.isBand ? String(localized: "Everyone in the band sees the new name.") : String(localized: "Everyone in the church sees the new name."))
                     .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("group-name")
                 if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             }
@@ -346,13 +355,13 @@ private struct RemoveMemberSheet: View {
         PLSheetContent(title: "Remove someone", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
-                    Text("Nobody else is in the \(store.words.noun) yet.").plText(.callout, color: PLColor.textSecondary)
+                    Text(verbatim: store.words.isBand ? String(localized: "Nobody else is in the band yet.") : String(localized: "Nobody else is in the church yet.")).plText(.callout, color: PLColor.textSecondary)
                 } else {
                     Text("They leave \(store.churchName), and its songs, dates and feed leave their phone. They can join again with a new code.")
                         .plText(.callout, color: PLColor.textSecondary)
                     PLListGroup(inset: false) {
                         ForEach(others, id: \.userID) { member in
-                            PLListRow(title: member.displayName, subtitle: member.role.detail(in: store.kind, part: member.part),
+                            PLListRow(title: member.displayName, subtitle: plRoleText(member.role.detail(in: store.kind, part: member.part)),
                                       accessory: picked == member ? .check : .none, action: { picked = member })
                         }
                     }
@@ -360,7 +369,7 @@ private struct RemoveMemberSheet: View {
                 if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             }
         } footer: {
-            PLButton(title: picked.map { "Remove \($0.displayName)" } ?? "Remove", variant: .destructive, size: .lg, full: true) {
+            PLButton(title: picked.map { String(localized: "Remove \($0.displayName)") } ?? String(localized: "Remove"), variant: .destructive, size: .lg, full: true) {
                 guard let picked else { return }
                 Task { if await account.remove(picked) { done() } }
             }
@@ -368,5 +377,15 @@ private struct RemoveMemberSheet: View {
             .accessibilityIdentifier("remove-confirm")
         }
         .onAppear { account.failure = nil }
+    }
+}
+
+/// The language PraiseLineup reads in now, named in that language ("English", "Nederlands"). The choice is iOS's own per-app
+/// Language page, which Settings opens; the app has no switch of its own (docs/TECH-SPEC.md section 10a).
+enum AppLanguage {
+    static var currentName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        let name = Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
+        return name.prefix(1).uppercased() + name.dropFirst()
     }
 }

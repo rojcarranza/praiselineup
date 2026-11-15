@@ -21,7 +21,7 @@ struct TeamScreen: View {
         page
             .plScreenBackground()
             .navigationTitle(store.words.isBand ? store.churchName : store.teamName)
-            .navigationSubtitle(store.words.isBand ? "Band · \(store.people.count) \(store.people.count == 1 ? "person" : "people")" : store.churchName)
+            .navigationSubtitle(store.words.isBand ? String(localized: "Band · \(store.people.count) people") : store.churchName)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
             .plSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
@@ -144,13 +144,13 @@ enum PostConfirm: Identifiable {
     @MainActor func alert(store: ChurchStore) -> Alert {
         switch self {
         case .report(let post):
-            let keeps = store.isLeader ? "stays in your reported list" : "the leader sees it"
-            return Alert(title: Text("Report this post?"), message: Text("It leaves the feed and \(keeps)."),
+            let message = store.isLeader ? String(localized: "It leaves the feed and stays in your reported list.") : String(localized: "It leaves the feed and the leader sees it.")
+            return Alert(title: Text("Report this post?"), message: Text(message),
                          primaryButton: .destructive(Text("Report")) { store.report(post.id) }, secondaryButton: .cancel())
         case .remove(let post):
             let mine = post.author == store.me.name
-            return Alert(title: Text(mine ? "Delete this post?" : "Remove this post?"), message: Text("It leaves the feed for everyone."),
-                         primaryButton: .destructive(Text(mine ? "Delete" : "Remove")) { store.remove(post.id) }, secondaryButton: .cancel())
+            return Alert(title: Text(mine ? String(localized: "Delete this post?") : String(localized: "Remove this post?")), message: Text("It leaves the feed for everyone."),
+                         primaryButton: .destructive(Text(mine ? String(localized: "Delete") : String(localized: "Remove"))) { store.remove(post.id) }, secondaryButton: .cancel())
         case .block(let post):
             return Alert(title: Text("Block \(post.author)?"), message: Text("Their posts leave your feed. You can unblock them from Members."),
                          primaryButton: .destructive(Text("Block")) { store.setBlocked(true, post.author) }, secondaryButton: .cancel())

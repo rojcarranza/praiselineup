@@ -162,6 +162,7 @@ Run these from the repository root. Each one should pass.
 
 ```sh
 python3 ios/Tools/test_old_names.py
+python3 ios/Tools/test_dutch_words.py
 python3 ios/Tools/secret_scan.py
 python3 ios/Tools/test_release.py
 ```

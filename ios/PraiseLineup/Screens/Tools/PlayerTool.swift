@@ -18,9 +18,9 @@ struct PlayerTool: View {
                 VStack(alignment: .leading, spacing: PLSpace.s6) {
                     VStack(alignment: .leading, spacing: 2) {
                         // One line in the middle-truncated file-name way at the default text size; larger sizes wrap.
-                        Text(player.fileURL?.lastPathComponent ?? "No file yet").plText(.headline)
+                        Text(player.fileURL?.lastPathComponent ?? String(localized: "No file yet")).plText(.headline)
                             .lineLimit(typeSize <= .large ? 1 : nil).truncationMode(.middle)
-                            .accessibilityLabel(player.fileURL.map(AudioLibrary.spokenName) ?? "No file yet")
+                            .accessibilityLabel(player.fileURL.map(AudioLibrary.spokenName) ?? String(localized: "No file yet"))
                             .accessibilityIdentifier("player-file")
                         Text(player.hasFile ? "Stays on this \(deviceName). Never uploaded." : "Pick a recording from Files. It is copied here and never uploaded.")
                             .plText(.footnote, color: PLColor.textSecondary)

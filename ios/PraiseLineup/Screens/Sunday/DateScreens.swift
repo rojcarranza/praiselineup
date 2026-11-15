@@ -8,7 +8,7 @@ struct DateFacts: View {
         PLFlowLayout(alignment: .center, spacing: 6) {
             PLBadge(text: service.kind.title, tone: .accent)
             if !service.place.isEmpty { PLBadge(text: service.place, icon: "map-pin") }
-            if let loadIn = service.loadInTime { PLBadge(text: "Load-in \(loadIn)", icon: "truck") }
+            if let loadIn = service.loadInTime { PLBadge(text: String(localized: "Load-in \(loadIn)"), icon: "truck") }
         }
     }
 }
@@ -50,7 +50,10 @@ struct DateFormSheet: View {
         Calendar.current.nextDate(after: now, matching: DateComponents(hour: 20, minute: 30, weekday: 6), matchingPolicy: .nextTime) ?? now.addingTimeInterval(7 * 86400)
     }
 
-    private var title: String { editing == nil ? "New date" : "Edit \(kind.title.lowercased())" }
+    private var title: String {
+        if editing == nil { return String(localized: "New date") }
+        return switch kind { case .service: String(localized: "Edit service"); case .gig: String(localized: "Edit gig"); case .rehearsal: String(localized: "Edit rehearsal") }
+    }
     private var sets: [GigSet] {
         kind == .rehearsal && minutes.isEmpty ? [] : minutes.enumerated().map { i, m in
             GigSet(name: editing?.sets.indices.contains(i) == true ? editing!.sets[i].name : "Set \(i + 1)", minutes: m)
@@ -93,9 +96,9 @@ struct DateFormSheet: View {
                 PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                     Text("Set \(i + 1)").plText(.body).frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: PLSpace.s3) {
-                        PLIconButton(icon: "minus", size: 32, label: "Shorten set \(i + 1) by 5 minutes") { minutes[i] = max(5, minutes[i] - 5) }
+                        PLIconButton(icon: "minus", size: 32, label: String(localized: "Shorten set \(i + 1) by 5 minutes")) { minutes[i] = max(5, minutes[i] - 5) }
                         Text("\(minutes[i]) min").font(PLFont.sans(600, 16, relativeTo: .body)).monospacedDigit().frame(minWidth: 64)
-                        PLIconButton(icon: "plus", size: 32, label: "Lengthen set \(i + 1) by 5 minutes") { minutes[i] = min(600, minutes[i] + 5) }
+                        PLIconButton(icon: "plus", size: 32, label: String(localized: "Lengthen set \(i + 1) by 5 minutes")) { minutes[i] = min(600, minutes[i] + 5) }
                     }
                 }
                 .accessibilityElement(children: .contain)
@@ -166,7 +169,7 @@ struct DatePageScreen: View {
             }
         }
         .plScreenBackground()
-        .navigationTitle(service.map { $0.place.isEmpty ? $0.kind.title : $0.place } ?? "Date")
+        .navigationTitle(service.map { $0.place.isEmpty ? $0.kind.title : $0.place } ?? String(localized: "Date"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if store.isLeader, service != nil {
@@ -209,7 +212,7 @@ struct DatePageScreen: View {
                 let songs = lineup.entries(inSet: set, of: service.setCount).compactMap { store.lineupSong($0) }
                 if !(songs.isEmpty && lineup.entries.isEmpty) {
                     VStack(alignment: .leading, spacing: 6) {
-                        PLSetHeader(set: service.sets.isEmpty ? nil : set + 1, name: service.sets.indices.contains(set) ? service.sets[set].name : nil, count: songs.count,
+                        PLSetHeader(set: service.sets.isEmpty ? nil : set + 1, name: service.sets.isEmpty ? String(localized: "Setlist") : service.setName(set), count: songs.count,
                                     planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: songs))
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
@@ -275,8 +278,8 @@ struct PartsListSheet: View {
                     ForEach(parts, id: \.self) { part in
                         HStack(spacing: PLSpace.s4) {
                             PLIcon(name: ServiceRole.icon(forPart: part), size: 16, color: PLColor.textSecondary)
-                            Text(part).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
-                            if !readOnly { PLIconButton(icon: "x", size: 36, label: "Remove \(part)") { parts.removeAll { $0 == part } }.disabled(parts.count <= 1) }
+                            Text(plLocalizedString(part)).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
+                            if !readOnly { PLIconButton(icon: "x", size: 36, label: String(localized: "Remove \(plLocalizedString(part))")) { parts.removeAll { $0 == part } }.disabled(parts.count <= 1) }
                         }
                         .padding(.horizontal, PLSpace.s5).padding(.vertical, PLSpace.s2).frame(minHeight: PLLayout.rowHeight)
                     }

@@ -34,11 +34,11 @@ struct NewPostSheet: View {
             if postInTitleRow {
                 // Beside the title, a long team name or a large text size leaves room only for the one word.
                 ViewThatFits(in: .horizontal) {
-                    postButton("Post to \(store.teamName)", size: .sm)
+                    postButton(String(localized: "Post to \(store.teamName)"), size: .sm)
                     postButton("Post", size: .sm)
                 }
             } else {
-                postButton("Post to \(store.teamName)", size: .lg, full: true)
+                postButton(String(localized: "Post to \(store.teamName)"), size: .lg, full: true)
             }
         }
         .onAppear { focused = true }

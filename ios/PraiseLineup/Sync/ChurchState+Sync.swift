@@ -409,7 +409,7 @@ extension ChurchState {
                 mine.removeAll { $0.noteID == noteID || $0.matches(layer) }
                 mine.append(layer)
             }
-        } else if let author = n.authorID, let layer = InkLayer(note: n, author: name(of: author) ?? "A teammate") {
+        } else if let author = n.authorID, let layer = InkLayer(note: n, author: name(of: author) ?? String(localized: "A teammate")) {
             theirs.append(layer)
         }
         var all = ink ?? [:]
@@ -438,7 +438,7 @@ extension ChurchState {
             return
         } else if let author = n.authorID {
             theirs.append(LineNote(section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
-                                   lineupSongID: n.lineupSongID?.uuidString, shared: true, author: name(of: author) ?? "A teammate"))
+                                   lineupSongID: n.lineupSongID?.uuidString, shared: true, author: name(of: author) ?? String(localized: "A teammate")))
         }
         var shared = sharedLineNotes ?? [:]
         shared[songID] = theirs.isEmpty ? nil : theirs

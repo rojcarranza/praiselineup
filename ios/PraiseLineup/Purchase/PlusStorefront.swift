@@ -47,12 +47,12 @@ struct StoreKitStorefront: PlusStorefront {
 
     func purchase() async throws -> PlusPurchaseResult {
         guard let product = try await Product.products(for: [PlusProduct.id]).first else {
-            throw StoreProblem(message: "Plus is not available in the App Store right now. Try again later.")
+            throw StoreProblem(message: String(localized: "Plus is not available in the App Store right now. Try again later."))
         }
         switch try await product.purchase() {
         case .success(let verification):
             guard let receipt = await Self.accept(verification) else {
-                throw StoreProblem(message: "The App Store could not confirm this purchase. You were not charged twice; try Restore purchase.")
+                throw StoreProblem(message: String(localized: "The App Store could not confirm this purchase. You were not charged twice; try Restore purchase."))
             }
             return .bought(receipt)
         case .userCancelled: return .cancelled

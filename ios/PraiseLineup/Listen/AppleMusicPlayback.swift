@@ -141,7 +141,7 @@ final class AppleMusicPlayback {
             service.stop()
             current = nil; state = nil
             session.handle(.failed(songID: songID, service: .appleMusic,
-                                   .message("Apple Music could not play that recording. Check your connection and try again.")))
+                                   .message(String(localized: "Apple Music could not play that recording. Check your connection and try again."))))
         }
     }
 

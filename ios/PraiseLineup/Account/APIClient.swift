@@ -134,10 +134,10 @@ struct APIClient: Sendable {
     private static func words(status: Int, reason: String?) -> String {
         if let reason, !reason.isEmpty { return reason }
         switch status {
-        case 401: return "Your sign-in has ended. Sign in again."
-        case 404: return "That was not found."
-        case APIError.updateRequiredStatus: return "This version of PraiseLineup is too old to sync. Update the app."
-        default: return "Something went wrong on the server. Try again."
+        case 401: return String(localized: "Your sign-in has ended. Sign in again.")
+        case 404: return String(localized: "That was not found.")
+        case APIError.updateRequiredStatus: return String(localized: "This version of PraiseLineup is too old to sync. Update the app.")
+        default: return String(localized: "Something went wrong on the server. Try again.")
         }
     }
 }

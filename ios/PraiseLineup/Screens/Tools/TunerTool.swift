@@ -31,7 +31,7 @@ struct TunerTool: View {
                         .padding(.horizontal, PLSpace.s2)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Flat to sharp meter")
-                        .accessibilityValue(target?.centsText ?? "No reading")
+                        .accessibilityValue(target?.centsText ?? String(localized: "No reading"))
                     status(target, inTune: inTune, demo: demo != nil)
                     Headstock(tuner: tuner, activeString: target?.string ?? tuner.lockedString, live: live, inTune: inTune)
                 }
@@ -78,22 +78,22 @@ struct TunerTool: View {
         .foregroundStyle(inTune ? PLColor.accent : (target == nil ? PLColor.textTertiary : PLColor.textPrimary))
         .frame(height: 80).contentTransition(.identity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(target.map { "\($0.name)\($0.octave)" } ?? "No note")
+        .accessibilityLabel(target.map { "\($0.name)\($0.octave)" } ?? String(localized: "No note"))
         .accessibilityIdentifier("tuner-note")
     }
 
     private func status(_ target: StringReading?, inTune: Bool, demo: Bool) -> some View {
         let word: String, sub: String
         if let target {
-            word = inTune ? "In tune" : target.instruction
-            sub = inTune ? (tuner.tuned.count == 6 ? "All six strings in tune" : "Play the next string") : target.centsText
+            word = inTune ? String(localized: "In tune") : target.instruction
+            sub = inTune ? (tuner.tuned.count == 6 ? String(localized: "All six strings in tune") : String(localized: "Play the next string")) : target.centsText
         } else {
-            word = tuner.status == .listening ? "Play a string" : "Not listening"
-            sub = tuner.status == .listening ? (tuner.lockedString.map { "Tuning the \(StringReading.pegNames[$0]) string" } ?? "Listening") : " "
+            word = tuner.status == .listening ? String(localized: "Play a string") : String(localized: "Not listening")
+            sub = tuner.status == .listening ? (tuner.lockedString.map { String(localized: "Tuning the \(StringReading.pegName($0)) string") } ?? String(localized: "Listening")) : " "
         }
         let spoken: String = {
             guard let target else { return word }
-            if demo { return "\(StringReading.pegNames[target.string]) string, \(word.lowercased()), \(target.centsText)" }
+            if demo { return String(localized: "\(StringReading.pegName(target.string)) string, \(word.lowercased()), \(target.centsText)") }
             return tuner.spoken.isEmpty ? word : tuner.spoken
         }()
         let color: Color = inTune ? PLColor.accent : (target == nil ? PLColor.textSecondary : PLColor.palette("dawn-600"))
@@ -260,7 +260,7 @@ private struct StringButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(StringReading.pegNames[index]) string" + (tuned ? ", in tune" : ""))
+        .accessibilityLabel(Text(verbatim: tuned ? String(localized: "\(StringReading.pegName(index)) string, in tune") : String(localized: "\(StringReading.pegName(index)) string")))
         .accessibilityValue(locked ? "Locked" : "")
         .accessibilityHint("Tunes this string only")
         .accessibilityIdentifier("tuner-string-\(index)")

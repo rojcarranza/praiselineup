@@ -319,7 +319,7 @@ struct StageView: View {
         return columns {
             VStack(alignment: .leading, spacing: 2) {
                 // The overline style uppercases what it draws, but only a plain Text's label with it: this reads "SONG 1 OF 5" on every page.
-                detailText((place.map { "\($0.setName) · Song \($0.number) of \($0.count)" } ?? "Song \(session.index + 1) of \(songs.count)").uppercased(), whole: singerPageScrolls).plText(.overline, color: PLColor.accent)
+                detailText((place.map { String(localized: "\($0.setName) · Song \($0.number) of \($0.count)") } ?? String(localized: "Song \(session.index + 1) of \(songs.count)")).uppercased(), whole: singerPageScrolls).plText(.overline, color: PLColor.accent)
                     .accessibilityValue(Self.showsTiming ? String(openMillis ?? -1) + " ms" : "")
                 detailText(song.title, whole: pageScrolls).font(PLFont.display(wide ? 28 : 24, relativeTo: .title)).foregroundStyle(PLColor.textPrimary)
                     .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
@@ -458,7 +458,7 @@ struct StageView: View {
             // One plain tap opens the next song at its first page from any page of this one (the tap zones turn a page at a time).
             Button { session.go(to: session.index + 1) } label: {
                 VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
-                    Text(nextOpensSet.map { "After the break · \($0.setName)" } ?? "Next").plText(.overline, color: nextOpensSet == nil ? PLColor.textTertiary : PLColor.accent)
+                    Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(.overline, color: nextOpensSet == nil ? PLColor.textTertiary : PLColor.accent)
                     (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PLColor.chord) + Text(" ›").foregroundStyle(PLColor.textTertiary))
                         .font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PLColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
                 }
@@ -495,7 +495,7 @@ struct StageView: View {
                 let position = metronome.beatPosition(at: ctx.date)
                 PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
                              playing: clicking, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
-                             nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? "Last song",
+                             nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? String(localized: "Last song"),
                              onToggle: { toggleClick(song) }, onTap: { metronome.tap(); setTempo(metronome.bpm, song: song) },
                              onPrev: session.hasPrevious ? { session.go(to: session.index - 1) } : nil,
                              onNext: session.hasNext ? { session.go(to: session.index + 1) } : nil)

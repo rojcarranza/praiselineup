@@ -13,8 +13,8 @@ struct MembersSegment: View {
 
     /// The code in the footer: the signed-in team's live code for a leader, nothing for a member, the sample's before sign-in.
     private var footer: String? {
-        guard let snapshot = store.account, snapshot.church != nil else { return "Invite with a link or the code \(SampleTeam.inviteCode)." }
-        return snapshot.inviteCode.map { "Invite with a link or the code \(InviteCode.format($0))." }
+        guard let snapshot = store.account, snapshot.church != nil else { return String(localized: "Invite with a link or the code \(SampleTeam.inviteCode).") }
+        return snapshot.inviteCode.map { String(localized: "Invite with a link or the code \(InviteCode.format($0)).") }
     }
 
     var body: some View {
@@ -22,7 +22,7 @@ struct MembersSegment: View {
         VStack(spacing: PLSpace.s7) {
             PLListGroup(header: String(localized: "\(people.count) members"), footer: footer, inset: false) {
                 ForEach(Array(people.enumerated()), id: \.offset) { _, person in
-                    let subtitle = person.name == store.me.name ? "\(person.role) · You" : person.role
+                    let subtitle = person.name == store.me.name ? "\(plRoleText(person.role)) · \(String(localized: "You"))" : plRoleText(person.role)
                     PLListRow(title: person.name, subtitle: subtitle) {
                         if store.isBlocked(person.name) {
                             PLButton(title: "Unblock", variant: .secondary, size: .sm) { store.setBlocked(false, person.name) }
@@ -35,7 +35,7 @@ struct MembersSegment: View {
             PeopleWithoutAppSection()
             PLListGroup(inset: false) {
                 Button { showingRoles = true } label: {
-                    PLListRow(title: "Roles", subtitle: store.parts.joined(separator: ", "), accessory: .chevron)
+                    PLListRow(title: "Roles", subtitle: store.parts.map(plLocalizedString).joined(separator: ", "), accessory: .chevron)
                 }
                 .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("members-roles")
             }
@@ -45,7 +45,7 @@ struct MembersSegment: View {
                 }
             }
             if store.isSynced {
-                PLButton(title: "Leave \(store.churchName)", variant: .plain, full: true) { leaving = true }
+                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plain, full: true) { leaving = true }
                     .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("leave-group")
             }
             if store.isLeader, !store.reportedPosts.isEmpty {

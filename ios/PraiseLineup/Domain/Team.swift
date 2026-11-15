@@ -11,7 +11,7 @@ enum Identity {
 enum PostKind: String, Codable, CaseIterable, Identifiable {
     case post, announcement
     var id: String { rawValue }
-    var title: String { self == .post ? "Post" : "Announcement" }
+    var title: String { self == .post ? String(localized: "Post") : String(localized: "Announcement") }
 
     /// Anything but an announcement is a post, a devotion or prayer request saved by an earlier version included.
     init(named name: String) { self = name == PostKind.announcement.rawValue ? .announcement : .post }
@@ -34,10 +34,10 @@ struct Post: Identifiable, Codable, Hashable {
     /// "Now", "12m", "3h", "Yesterday", "Mon" or "26 Oct", as the design's cards show it.
     func timeLabel(now: Date, calendar: Calendar = .current) -> String {
         let seconds = now.timeIntervalSince(createdAt)
-        if seconds < 60 { return "Now" }
-        if seconds < 3_600 { return "\(Int(seconds / 60))m" }
-        if seconds < 24 * 3_600 { return "\(Int(seconds / 3_600))h" }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(createdAt, inSameDayAs: yesterday) { return "Yesterday" }
+        if seconds < 60 { return String(localized: "Now") }
+        if seconds < 3_600 { return String(localized: "\(Int(seconds / 60))m") }
+        if seconds < 24 * 3_600 { return String(localized: "\(Int(seconds / 3_600))h") }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(createdAt, inSameDayAs: yesterday) { return String(localized: "Yesterday") }
         if seconds < 7 * 24 * 3_600 { return createdAt.formatted(.dateTime.weekday(.abbreviated)) }
         return createdAt.formatted(.dateTime.day().month(.abbreviated))
     }
@@ -58,7 +58,7 @@ struct TeamState: Codable, Hashable {
 enum SampleTeam {
     static let inviteCode = "RVS-4K2"
 
-    static func role(of name: String) -> String? { SampleChurch.people.first { $0.name == name }?.role }
+    static func role(of name: String) -> String? { SampleChurch.people.first { $0.name == name }.map { plRoleText($0.role) } }
 
     /// The three posts the design shows, dated from `now` so they read "1h", "3h" and "Yesterday" at any hour of an ordinary day: the
     /// devotion is posted at the start of the day before, so it is a whole day old and on yesterday's date even just after midnight. In
@@ -68,12 +68,12 @@ enum SampleTeam {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(-26 * 3_600)
         return [
             Post(id: "sample-announcement", kind: .announcement, author: "Anna Visser",
-                 body: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.", createdAt: now.addingTimeInterval(-3_600), pinned: true),
+                 body: String(localized: "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week."), createdAt: now.addingTimeInterval(-3_600), pinned: true),
             Post(id: "sample-prayer", kind: .post, author: "Esther de Vries",
-                 body: "Please pray for my mum's surgery on Thursday.", createdAt: now.addingTimeInterval(-3 * 3_600)),
+                 body: String(localized: "Please pray for my mum's surgery on Thursday."), createdAt: now.addingTimeInterval(-3 * 3_600)),
             Post(id: "sample-devotion", kind: .post, author: "Daniel Bakker",
-                 body: "A thought for this week as we learn Be Thou My Vision together.",
-                 verse: "“Behold, I am making all things new.” Revelation 21:5", createdAt: yesterday),
+                 body: String(localized: "A thought for this week as we learn Be Thou My Vision together."),
+                 verse: String(localized: "“Behold, I am making all things new.” Revelation 21:5"), createdAt: yesterday),
         ]
     }
 }

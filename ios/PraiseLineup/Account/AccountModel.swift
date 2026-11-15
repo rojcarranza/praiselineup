@@ -75,7 +75,7 @@ final class AccountModel {
     private func signInRequest(_ path: String, _ body: some Encodable & Sendable, existingOnly: Bool) async throws -> SessionDTO {
         do { return try await client.value(.post, path, body: body) }
         catch let error as APIError where existingOnly && error.isNotFound {
-            throw APIError(status: 404, message: "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started.")
+            throw APIError(status: 404, message: String(localized: "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started."))
         }
     }
 
@@ -105,7 +105,7 @@ final class AccountModel {
                 let user: UserDTO = try await self.client.value(.post, "me/links/\(path)", body: body)
                 if var s = self.snapshot { s.user = user; self.store.setAccount(s) }
             } catch let error as APIError where error.status == 409 {
-                throw APIError(status: 409, message: "That \(provider.name) sign-in already opens another PraiseLineup account, so it cannot be added to this one. Sign out and sign in with it to use that account instead.")
+                throw APIError(status: 409, message: String(localized: "That \(provider.name) sign-in already opens another PraiseLineup account, so it cannot be added to this one. Sign out and sign in with it to use that account instead."))
             }
         }
     }

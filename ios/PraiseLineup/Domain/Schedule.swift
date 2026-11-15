@@ -76,6 +76,12 @@ enum DateKind: String, Codable, CaseIterable {
 struct GigSet: Hashable, Codable {
     var name: String
     var minutes: Int
+
+    /// The name a person reads. A set kept under its default "Set 2" is saved in English and shown in the phone's language; a name the leader typed shows as typed.
+    static func displayName(_ name: String) -> String {
+        if name.hasPrefix("Set "), let n = Int(name.dropFirst(4)), name == "Set \(n)" { return String(localized: "Set \(n)") }
+        return name
+    }
 }
 
 /// One Sunday, gig or rehearsal on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
@@ -130,7 +136,7 @@ struct Service: Identifiable, Hashable, Codable {
     var isGig: Bool { kind == .gig }
     var loadInTime: String? { loadIn.map { Self.clock.string(from: $0) } }
     /// "Set 1" for the set at that index, or the leader's own name for it.
-    func setName(_ index: Int) -> String { sets.indices.contains(index) ? sets[index].name : "Set \(index + 1)" }
+    func setName(_ index: Int) -> String { sets.indices.contains(index) ? GigSet.displayName(sets[index].name) : String(localized: "Set \(index + 1)") }
     func setMinutes(_ index: Int) -> Int? { sets.indices.contains(index) ? sets[index].minutes : nil }
 
     /// "Friday 6 November · 20:30", the line above a date's title.
@@ -181,8 +187,8 @@ extension SampleChurch {
 
     /// This Sunday's lineup, in order.
     static let lineup = ["holy", "fount", "vision", "well", "grace"]
-    static let announcement = (from: "Anna Visser", text: "Run-through at 9:15. Ruth, the click is on in-ears this week.")
-    static let scriptNote = (from: "Anna Visser", text: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.")
+    static let announcement = (from: "Anna Visser", text: String(localized: "Run-through at 9:15. Ruth, the click is on in-ears this week."))
+    static let scriptNote = (from: "Anna Visser", text: String(localized: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella."))
 
     static let schedule: [Service] = [
         Service(id: "n1", date: Service.sunday(year: 2026, month: 11, day: 1), lineup: .published, assignments: [
@@ -226,4 +232,20 @@ extension ServiceRole {
         if has(["kid", "youth", "child", "choir", "team"]) { return "users" }
         return "user"
     }
+}
+
+/// A part or the line under a person's name ("Leader · Acoustic guitar") as a person reads it. The English words are what is saved and
+/// compared; a role a leader typed has no entry in the catalog and shows as typed.
+func plRoleText(_ role: String) -> String {
+    role.components(separatedBy: " · ").map(plLocalizedString).joined(separator: " · ")
+}
+
+/// "3 of 5 songs ready", with the singular for a setlist of one.
+func songsReadyText(_ ready: Int, of songs: Int) -> String {
+    songs == 1 ? String(localized: "\(ready) of 1 song ready") : String(localized: "\(ready) of \(songs) songs ready")
+}
+
+/// "You're ready: all 5 songs", for a setlist of one "You're ready: the song".
+func allSongsReadyText(_ songs: Int) -> String {
+    songs == 1 ? String(localized: "You're ready: the song") : String(localized: "You're ready: all \(songs) songs")
 }

@@ -67,7 +67,7 @@ enum LineNotes {
     /// The words one note shows on the chart: a teammate's carries their first name.
     static func shownText(_ note: LineNote) -> String {
         guard let author = note.author else { return note.text }
-        return "\(String(author.split(separator: " ").first ?? "A teammate")): \(note.text)"
+        return "\(String(author.split(separator: " ").first ?? Substring(String(localized: "A teammate")))): \(note.text)"
     }
 
     /// The chart's sections (repeats folded, each with its place in the song) with the notes on their lines and headings, shown as the

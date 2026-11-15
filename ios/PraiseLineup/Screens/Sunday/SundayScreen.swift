@@ -40,10 +40,10 @@ struct SundayScreen: View {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
                     if service.kind != .service { DateFacts(service: service) }
                     if case .updateRequired = sync.status {
-                        PLBanner(tone: .danger, title: "Update the app", message: "This version is too old to sync. Your songs and setlist stay on this \(device); update PraiseLineup to share changes again.")
+                        PLBanner(tone: .danger, title: "Update the app", message: String(localized: "This version is too old to sync. Your songs and setlist stay on this \(device); update PraiseLineup to share changes again."))
                             .accessibilityIdentifier("update-required-banner")
                     } else if connectivity.isOffline {
-                        PLBanner(tone: .offline, title: "Offline", message: "Showing the setlist saved on this \(device).")
+                        PLBanner(tone: .offline, title: "Offline", message: String(localized: "Showing the setlist saved on this \(device)."))
                     }
                     banner(roles: roles)
                     readyCard(songs: songs, roles: roles)
@@ -77,17 +77,20 @@ struct SundayScreen: View {
     /// The leader's announcement until it is dismissed, then whether this person is scheduled (design SundayScreen).
     @ViewBuilder private func banner(roles: [String]) -> some View {
         if store.showsAnnouncement, let announcement = store.announcement {
-            let leaderFirst = announcement.from.split(separator: " ").first.map(String.init) ?? "the leader"
-            PLBanner(tone: .announcement, title: "From \(leaderFirst)", message: announcement.text, onClose: { store.dismissAnnouncement() })
+            let leaderFirst = announcement.from.split(separator: " ").first.map(String.init) ?? String(localized: "the leader")
+            PLBanner(tone: .announcement, title: String(localized: "From \(leaderFirst)"), message: announcement.text, onClose: { store.dismissAnnouncement() })
         } else if !roles.isEmpty {
-            let runThrough = store.isSynced ? "" : " · run-through \(SampleChurch.runThrough)"
-            PLBanner(tone: .scheduled, title: "You're scheduled \(store.words.thisDate)",
-                     message: "\(roles.joined(separator: " and "))\(runThrough), service \(store.thisSunday.time).") {
+            let roleList = ListFormatter.localizedString(byJoining: roles.map(plLocalizedString))
+            let message = store.isSynced ? String(localized: "\(roleList), service \(store.thisSunday.time).")
+                : String(localized: "\(roleList) · run-through \(SampleChurch.runThrough), service \(store.thisSunday.time).")
+            PLBanner(tone: .scheduled, title: store.words.isBand ? String(localized: "You're scheduled this gig") : String(localized: "You're scheduled this Sunday"),
+                     message: message) {
                 seeSchedule
             }
         } else {
-            let next = store.nextServiceOfMine.map { "Next: \($0.shortDate) \(Self.rolePhrase(store.myRoles(in: $0))). " } ?? ""
-            PLBanner(tone: .unscheduled, title: "You're not scheduled \(store.words.thisDate)", message: "\(next)You can still practise the setlist.") {
+            let next = store.nextServiceOfMine.map { Self.nextLine($0.shortDate, roles: store.myRoles(in: $0)) } ?? ""
+            let message = [next, String(localized: "You can still practise the setlist.")].filter { !$0.isEmpty }.joined(separator: " ")
+            PLBanner(tone: .unscheduled, title: store.words.isBand ? String(localized: "You're not scheduled this gig") : String(localized: "You're not scheduled this Sunday"), message: message) {
                 seeSchedule
             }
         }
@@ -101,12 +104,12 @@ struct SundayScreen: View {
         .buttonStyle(PLPressStyle())
     }
 
-    /// "on keys", "on acoustic guitar and bass", or "as leader" when that is the only role.
-    static func rolePhrase(_ roles: [String]) -> String {
+    /// "Next: Sun 15 Nov on keys.", "Next: Sun 15 Nov on acoustic guitar and bass." or "Next: Sun 15 Nov as leader." when that is the only role.
+    static func nextLine(_ date: String, roles: [String]) -> String {
         let leader = ServiceRole.leader.rawValue
-        let playing = roles.filter { $0 != leader }.map { $0.lowercased() }
-        if playing.isEmpty { return roles.contains(leader) ? "as leader" : "" }
-        return "on " + playing.joined(separator: " and ")
+        let playing = roles.filter { $0 != leader }.map { plLocalizedString($0).lowercased() }
+        if playing.isEmpty { return roles.contains(leader) ? String(localized: "Next: \(date) as leader.") : "" }
+        return String(localized: "Next: \(date) on \(ListFormatter.localizedString(byJoining: playing)).")
     }
 
     // MARK: Ready card
@@ -116,17 +119,17 @@ struct SundayScreen: View {
         let left = songs.count - mine
         let team = store.people
         let teamReady = team.filter { store.isTeammateReady($0) }.count
-        let playing = roles.filter { $0 != ServiceRole.leader.rawValue }.map { $0.lowercased() }
+        let playing = ListFormatter.localizedString(byJoining: roles.filter { $0 != ServiceRole.leader.rawValue }.map { plLocalizedString($0).lowercased() })
         // At the largest text size the ring goes above its words, which beside it would break a word to share the width (PREB-44).
         let ringAndWords = typeSize >= .accessibility5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
         return PLCard(padding: 18) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 ringAndWords {
-                    PLProgressRing(value: mine, total: songs.count, size: 56, label: "\(mine) of \(songs.count) songs ready")
+                    PLProgressRing(value: mine, total: songs.count, size: 56, label: songsReadyText(mine, of: songs.count))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(left == 0 ? String(localized: "You're ready for \(store.words.isBand ? String(localized: "the gig") : String(localized: "Sunday"))") : String(localized: "\(left) songs left to practise")).plText(.headline)
-                        Text(roles.isEmpty ? "\(store.teamName) · not playing \(store.words.isBand ? "this gig" : "this week")"
-                             : "\(store.teamName) · you're \(playing.isEmpty ? "leading" : "on " + playing.joined(separator: ", "))")
+                        Text(left == 0 ? (store.words.isBand ? String(localized: "You're ready for the gig") : String(localized: "You're ready for Sunday")) : String(localized: "\(left) songs left to practise")).plText(.headline)
+                        Text(roles.isEmpty ? (store.words.isBand ? String(localized: "\(store.teamName) · not playing this gig") : String(localized: "\(store.teamName) · not playing this week"))
+                             : playing.isEmpty ? String(localized: "\(store.teamName) · you're leading") : String(localized: "\(store.teamName) · you're on \(playing)"))
                             .plText(.subhead, color: PLColor.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,8 +185,7 @@ struct SundayScreen: View {
                 PLCard {
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         Text("No setlist yet").plText(.headline)
-                        Text(store.isLeader ? "Add \(store.words.isBand ? "this gig" : "this Sunday")'s songs from the library and publish them to the \(store.words.group)."
-                             : "\(leaderFirst) hasn't published \(store.words.isBand ? "this gig" : "this Sunday")'s songs yet.").plText(.subhead, color: PLColor.textSecondary)
+                        Text(emptyLineupText).plText(.subhead, color: PLColor.textSecondary)
                         if store.isLeader { PLButton(title: "Build setlist", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
                     }
                 }
@@ -207,7 +209,7 @@ struct SundayScreen: View {
                 let entries = lineup.entries(inSet: set, of: service.setCount)
                 let songs = entries.compactMap { store.lineupSong($0) }
                 VStack(alignment: .leading, spacing: 6) {
-                    PLSetHeader(set: set + 1, name: service.sets.indices.contains(set) ? service.sets[set].name : nil, count: songs.count,
+                    PLSetHeader(set: set + 1, name: service.setName(set), count: songs.count,
                                 planned: service.setMinutes(set), estimate: Self.minutes(of: songs))
                     PLListGroup(inset: false) {
                         ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in songRow(i, song, drums: drums) }
@@ -234,14 +236,24 @@ struct SundayScreen: View {
     private func plainSongRow(_ i: Int, _ song: Song, drums: Bool) -> some View {
         PLSongRow(index: i + 1, title: song.title, artist: drums ? song.feel ?? song.artist : song.artist,
                   keyName: drums ? "\(song.bpm)" : song.key, tempo: drums ? nil : song.bpm, time: song.time,
-                  ready: store.isReady(song.id), keyLabel: drums ? "\(song.bpm) beats per minute" : nil) { onOpen(.song(song.id)) }
+                  ready: store.isReady(song.id), keyLabel: drums ? String(localized: "\(song.bpm) beats per minute") : nil) { onOpen(.song(song.id)) }
             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
             .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")
     }
 
     /// This Sunday's leader by first name, for the script note and the empty lineup; "The leader" when a church on the server has none set.
-    private var leaderFirst: String { store.leaderFirstName(of: store.thisSunday) ?? "The leader" }
+    private var leaderFirst: String { store.leaderFirstName(of: store.thisSunday) ?? String(localized: "The leader") }
+
+    /// The empty setlist's line, a whole sentence for each kind of group and each reader.
+    private var emptyLineupText: String {
+        if store.isLeader {
+            return store.words.isBand ? String(localized: "Add this gig's songs from the library and publish them to the band.")
+                : String(localized: "Add this Sunday's songs from the library and publish them to the team.")
+        }
+        return store.words.isBand ? String(localized: "\(leaderFirst) hasn't published this gig's songs yet.")
+            : String(localized: "\(leaderFirst) hasn't published this Sunday's songs yet.")
+    }
 
     private func avatars(_ team: [Member]) -> some View {
         // They wrap: on one line five of them at the accessibility text sizes, or a big team at any size, stood wider than the column,

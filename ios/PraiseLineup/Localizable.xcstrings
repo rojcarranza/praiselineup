@@ -111,7 +111,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ op piano: %@"
+            "value": "%1$@ op piano: %2$@"
           }
         }
       }
@@ -121,7 +121,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ op piano: bas %@, dan %@"
+            "value": "%1$@ op piano: bas %2$@, daarna %3$@"
           }
         }
       }
@@ -800,7 +800,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld, %@, toonsoort %@, %@, %lld BPM"
+            "value": "%1$lld, %2$@, toonsoort %3$@, %4$@, %5$lld BPM"
           }
         }
       }
@@ -3378,6 +3378,16 @@
         }
       }
     },
+    "Members": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leden"
+          }
+        }
+      }
+    },
     "Metronome sound": {
       "extractionState": "manual",
       "localizations": {
@@ -4763,7 +4773,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Publiceren en het team informeren"
+            "value": "Publiceren en het team op de hoogte brengen"
           }
         }
       }
@@ -5121,7 +5131,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herstel de versie die %@ is opgeslagen"
+            "value": "Versie herstellen die is bewaard op %@"
           }
         }
       }
@@ -8128,6 +8138,5746 @@
           "stringUnit": {
             "state": "translated",
             "value": "afwezig"
+          }
+        }
+      }
+    },
+    "Leave %@?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verlaten?"
+          }
+        }
+      }
+    },
+    "Leave": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlaten"
+          }
+        }
+      }
+    },
+    "Leave %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verlaten"
+          }
+        }
+      }
+    },
+    "Hand over first": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eerst overdragen"
+          }
+        }
+      }
+    },
+    "Delete and leave": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijderen en verlaten"
+          }
+        }
+      }
+    },
+    "Songs you added stay with the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers die je hebt toegevoegd blijven bij de band"
+          }
+        }
+      }
+    },
+    "Songs you added stay with the church": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers die je hebt toegevoegd blijven bij de kerk"
+          }
+        }
+      }
+    },
+    "You are the last person in this band. Leaving deletes it for good.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent de laatste persoon in deze band. Als je vertrekt, wordt de band definitief verwijderd."
+          }
+        }
+      }
+    },
+    "You are the last person in this church. Leaving deletes it for good.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent de laatste persoon in deze kerk. Als je vertrekt, wordt de kerk definitief verwijderd."
+          }
+        }
+      }
+    },
+    "You are the band's only admin. Hand it to another member first, from Settings, then leave.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent de enige beheerder van de band. Draag de band eerst over aan een ander lid, via Instellingen, en vertrek dan."
+          }
+        }
+      }
+    },
+    "You are the church's only admin. Hand it to another member first, from Settings, then leave.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent de enige beheerder van de kerk. Draag de kerk eerst over aan een ander lid, via Instellingen, en vertrek dan."
+          }
+        }
+      }
+    },
+    "%lld of 1 song ready": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld van 1 nummer klaar"
+          }
+        }
+      }
+    },
+    "%lld of %lld songs ready": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld nummers klaar"
+          }
+        }
+      }
+    },
+    "You're ready: the song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent klaar: het nummer"
+          }
+        }
+      }
+    },
+    "You're ready: all %lld songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent klaar: alle %lld nummers"
+          }
+        }
+      }
+    },
+    "Load-in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opbouw %@"
+          }
+        }
+      }
+    },
+    "New date": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe datum"
+          }
+        }
+      }
+    },
+    "Edit service": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dienst bewerken"
+          }
+        }
+      }
+    },
+    "Edit gig": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optreden bewerken"
+          }
+        }
+      }
+    },
+    "Edit rehearsal": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetitie bewerken"
+          }
+        }
+      }
+    },
+    "Next: build the setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende: de setlist maken"
+          }
+        }
+      }
+    },
+    "Shorten set %lld by 5 minutes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set %lld 5 minuten korter maken"
+          }
+        }
+      }
+    },
+    "Lengthen set %lld by 5 minutes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set %lld 5 minuten langer maken"
+          }
+        }
+      }
+    },
+    "This date was removed.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum is verwijderd."
+          }
+        }
+      }
+    },
+    "This date has passed.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum is voorbij."
+          }
+        }
+      }
+    },
+    "Loading this date…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum wordt geladen…"
+          }
+        }
+      }
+    },
+    "This date was removed, so its setlist can't be changed.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum is verwijderd, dus de setlist kan niet meer worden gewijzigd."
+          }
+        }
+      }
+    },
+    "This date has passed, so its setlist can't be changed.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum is voorbij, dus de setlist kan niet meer worden gewijzigd."
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Add a role, such as Sax": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg een rol toe, bijvoorbeeld sax"
+          }
+        }
+      }
+    },
+    "Add a role, such as Devotion": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg een rol toe, bijvoorbeeld overdenking"
+          }
+        }
+      }
+    },
+    "set": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "set"
+          }
+        }
+      }
+    },
+    "sets": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sets"
+          }
+        }
+      }
+    },
+    "Count in from the click, then straight into the next song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tel in met de click en ga direct door naar het volgende nummer."
+          }
+        }
+      }
+    },
+    "Pray after the second song, then keys pad into the next.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bid na het tweede nummer, daarna gaat een toetsenpad over in het volgende."
+          }
+        }
+      }
+    },
+    "Songs · %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers · %lld"
+          }
+        }
+      }
+    },
+    "Add to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toevoegen aan %@"
+          }
+        }
+      }
+    },
+    "Shorten %@ by 5 minutes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 5 minuten korter maken"
+          }
+        }
+      }
+    },
+    "Lengthen %@ by 5 minutes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 5 minuten langer maken"
+          }
+        }
+      }
+    },
+    "Key %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort %@"
+          }
+        }
+      }
+    },
+    "Key %@ · was %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort %1$@ · was %2$@"
+          }
+        }
+      }
+    },
+    "%lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld BPM"
+          }
+        }
+      }
+    },
+    "Reference links": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijzingslinks"
+          }
+        }
+      }
+    },
+    "Remove %@ link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-link verwijderen"
+          }
+        }
+      }
+    },
+    "Add a link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link toevoegen"
+          }
+        }
+      }
+    },
+    "Paste a Spotify, Apple Music or YouTube link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plak een Spotify-, Apple Music- of YouTube-link"
+          }
+        }
+      }
+    },
+    "Only Spotify, Apple Music and YouTube links work here.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier werken alleen links van Spotify, Apple Music en YouTube."
+          }
+        }
+      }
+    },
+    "Add link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link toevoegen"
+          }
+        }
+      }
+    },
+    "the song's own tempo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "het eigen tempo van het nummer"
+          }
+        }
+      }
+    },
+    "the song's own is %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "het eigen tempo van het nummer is %lld"
+          }
+        }
+      }
+    },
+    "Start soft, build on verse 3.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin zacht, bouw op in couplet 3."
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld"
+          }
+        }
+      }
+    },
+    "Publishing. Your band sees these songs once your band has them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gepubliceerd. Je band ziet deze nummers zodra de band ze heeft."
+          }
+        }
+      }
+    },
+    "Publishing. Your team sees these songs once your church has them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gepubliceerd. Je team ziet deze nummers zodra je kerk ze heeft."
+          }
+        }
+      }
+    },
+    "Published to your band. Your band sees these songs on Next gig.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepubliceerd voor je band. Je band ziet deze nummers onder Volgend optreden."
+          }
+        }
+      }
+    },
+    "Published on this %@. Your band is told once you create or join a band.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepubliceerd op dit %@. Je band krijgt bericht zodra je een band aanmaakt of je aansluit bij een band."
+          }
+        }
+      }
+    },
+    "Published to your church. Your team sees these songs on This Sunday.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepubliceerd voor je kerk. Je team ziet deze nummers onder Deze zondag."
+          }
+        }
+      }
+    },
+    "Published on this %@. Your team is told once you create or join a church.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepubliceerd op dit %@. Je team krijgt bericht zodra je een kerk aanmaakt of je aansluit bij een kerk."
+          }
+        }
+      }
+    },
+    "%lld open": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld open"
+          }
+        }
+      }
+    },
+    "you play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "je speelt"
+          }
+        }
+      }
+    },
+    "Parts for %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollen voor %@"
+          }
+        }
+      }
+    },
+    "Edit %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bewerken"
+          }
+        }
+      }
+    },
+    "Parts": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollen"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jij"
+          }
+        }
+      }
+    },
+    "you": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jij"
+          }
+        }
+      }
+    },
+    "unassigned": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "niet ingedeeld"
+          }
+        }
+      }
+    },
+    "Save and notify the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opslaan en de band op de hoogte brengen"
+          }
+        }
+      }
+    },
+    "Such as Sax": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijvoorbeeld sax"
+          }
+        }
+      }
+    },
+    "Such as Devotion": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijvoorbeeld overdenking"
+          }
+        }
+      }
+    },
+    "Remove this date?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum verwijderen?"
+          }
+        }
+      }
+    },
+    "Acoustic guitar": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akoestische gitaar"
+          }
+        }
+      }
+    },
+    "Keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toetsen"
+          }
+        }
+      }
+    },
+    "Bass": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas"
+          }
+        }
+      }
+    },
+    "Update the app": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werk de app bij"
+          }
+        }
+      }
+    },
+    "This version is too old to sync. Your songs and setlist stay on this %@; update PraiseLineup to share changes again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze versie is te oud om te synchroniseren. Je nummers en setlist blijven op deze %@; werk PraiseLineup bij om wijzigingen weer te delen."
+          }
+        }
+      }
+    },
+    "Showing the setlist saved on this %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De setlist die op deze %@ is bewaard wordt getoond."
+          }
+        }
+      }
+    },
+    "From %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Van %@"
+          }
+        }
+      }
+    },
+    "the leader": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de leider"
+          }
+        }
+      }
+    },
+    "The leader": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De leider"
+          }
+        }
+      }
+    },
+    "You're scheduled this gig": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je staat ingepland voor dit optreden"
+          }
+        }
+      }
+    },
+    "You're scheduled this Sunday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je staat ingepland voor deze zondag"
+          }
+        }
+      }
+    },
+    "You're not scheduled this gig": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je staat niet ingepland voor dit optreden"
+          }
+        }
+      }
+    },
+    "You're not scheduled this Sunday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je staat niet ingepland voor deze zondag"
+          }
+        }
+      }
+    },
+    "%@, service %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, dienst %2$@."
+          }
+        }
+      }
+    },
+    "%@ · run-through %@, service %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · doorloop %2$@, dienst %3$@."
+          }
+        }
+      }
+    },
+    "You can still practise the setlist.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kunt de setlist nog steeds oefenen."
+          }
+        }
+      }
+    },
+    "Next: %@ as leader.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hierna: %@ als leider."
+          }
+        }
+      }
+    },
+    "Next: %@ on %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hierna: %1$@ speel je %2$@."
+          }
+        }
+      }
+    },
+    "You're ready for the gig": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent klaar voor het optreden"
+          }
+        }
+      }
+    },
+    "You're ready for Sunday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent klaar voor zondag"
+          }
+        }
+      }
+    },
+    "%@ · not playing this gig": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · je speelt niet bij dit optreden"
+          }
+        }
+      }
+    },
+    "%@ · not playing this week": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · je speelt deze week niet"
+          }
+        }
+      }
+    },
+    "%@ · you're leading": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · jij leidt"
+          }
+        }
+      }
+    },
+    "%@ · you're on %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · je speelt %2$@"
+          }
+        }
+      }
+    },
+    "Add this gig's songs from the library and publish them to the band.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg de nummers van dit optreden toe vanuit de bibliotheek en publiceer ze voor de band."
+          }
+        }
+      }
+    },
+    "Add this Sunday's songs from the library and publish them to the team.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg de nummers van deze zondag toe vanuit de bibliotheek en publiceer ze voor het team."
+          }
+        }
+      }
+    },
+    "%@ hasn't published this gig's songs yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heeft de nummers van dit optreden nog niet gepubliceerd."
+          }
+        }
+      }
+    },
+    "%@ hasn't published this Sunday's songs yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heeft de nummers van deze zondag nog niet gepubliceerd."
+          }
+        }
+      }
+    },
+    "New note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe notitie"
+          }
+        }
+      }
+    },
+    "New post": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuw bericht"
+          }
+        }
+      }
+    },
+    "Post": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht"
+          }
+        }
+      }
+    },
+    "Announcement": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mededeling"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu"
+          }
+        }
+      }
+    },
+    "%lldm": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lldh": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld u"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gisteren"
+          }
+        }
+      }
+    },
+    "It leaves the feed and stays in your reported list.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het verdwijnt uit de feed en blijft in je lijst met gemelde berichten."
+          }
+        }
+      }
+    },
+    "It leaves the feed and the leader sees it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het verdwijnt uit de feed en de leider ziet het."
+          }
+        }
+      }
+    },
+    "Link to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppelen aan %@"
+          }
+        }
+      }
+    },
+    "Invite with a link or the code %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nodig uit met een link of de code %@."
+          }
+        }
+      }
+    },
+    "They show when you assign a role. Invite them, and when they join their dates move to them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ze verschijnen zodra je een rol toewijst. Nodig ze uit, en zodra ze meedoen gaan hun datums naar hen over."
+          }
+        }
+      }
+    },
+    "Such as Maya on keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijvoorbeeld Maya op toetsen"
+          }
+        }
+      }
+    },
+    "Such as Maya Jansen": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijvoorbeeld Maya Jansen"
+          }
+        }
+      }
+    },
+    "A teammate": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een teamgenoot"
+          }
+        }
+      }
+    },
+    "This song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit nummer"
+          }
+        }
+      }
+    },
+    "Run-through at 9:15. Ruth, the click is on in-ears this week.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorloop om 9:15. Ruth, de click staat deze week op in-ears."
+          }
+        }
+      }
+    },
+    "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bid na Be Thou My Vision, daarna gaat een toetsenpad over in It Is Well. Laatste refrein a capella."
+          }
+        }
+      }
+    },
+    "Run-through at 9:15 on Sunday. Ruth, the click is on in-ears this week.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorloop zondag om 9:15. Ruth, de click staat deze week op in-ears."
+          }
+        }
+      }
+    },
+    "Please pray for my mum's surgery on Thursday.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bid je mee voor de operatie van mijn moeder donderdag?"
+          }
+        }
+      }
+    },
+    "A thought for this week as we learn Be Thou My Vision together.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een gedachte voor deze week, nu we samen Be Thou My Vision leren."
+          }
+        }
+      }
+    },
+    "“Behold, I am making all things new.” Revelation 21:5": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Zie, Ik maak alle dingen nieuw.” Openbaring 21:5"
+          }
+        }
+      }
+    },
+    "Band · %lld people": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Band · %lld person"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Band · %lld people"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Band · %lld persoon"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Band · %lld personen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your sign-in has ended. Sign in again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je login is verlopen. Log opnieuw in."
+          }
+        }
+      }
+    },
+    "That was not found.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is niet gevonden."
+          }
+        }
+      }
+    },
+    "This version of PraiseLineup is too old to sync. Update the app.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze versie van PraiseLineup is te oud om te synchroniseren. Werk de app bij."
+          }
+        }
+      }
+    },
+    "Something went wrong on the server. Try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er ging iets mis op de server. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "There is no PraiseLineup account for this sign-in. Try the other sign-in, or choose Get started.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er is geen PraiseLineup-account voor deze login. Probeer de andere login, of kies Aan de slag."
+          }
+        }
+      }
+    },
+    "Leader · Church admin": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leider · Kerkbeheerder"
+          }
+        }
+      }
+    },
+    "Church admin": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerkbeheerder"
+          }
+        }
+      }
+    },
+    "%lld people": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld person"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld people"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld persoon"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld personen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sunday service": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zondagsdienst"
+          }
+        }
+      }
+    },
+    "you: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jij: %@"
+          }
+        }
+      }
+    },
+    "Reference links for this Sunday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referentielinks voor deze zondag"
+          }
+        }
+      }
+    },
+    "Spotify did not answer. Try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify antwoordde niet. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Could not reach Spotify. Check your connection and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify is niet bereikbaar. Controleer je verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Kept on this device only.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blijft alleen op dit apparaat."
+          }
+        }
+      }
+    },
+    "That is not a Spotify link.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is geen Spotify-link."
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauzeer"
+          }
+        }
+      }
+    },
+    "Starting the recording…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De opname wordt gestart…"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten…"
+          }
+        }
+      }
+    },
+    "Recording did not start": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De opname is niet gestart"
+          }
+        }
+      }
+    },
+    "Connected as %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbonden als %@"
+          }
+        }
+      }
+    },
+    "Sign in again by %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log opnieuw in vóór %@"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden…"
+          }
+        }
+      }
+    },
+    "Connect Spotify": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify verbinden"
+          }
+        }
+      }
+    },
+    "Open in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Openen in %@"
+          }
+        }
+      }
+    },
+    "Spotify did not answer. Open the Spotify app, then try Play again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify antwoordde niet. Open de Spotify-app en probeer opnieuw af te spelen."
+          }
+        }
+      }
+    },
+    "Could not reach Spotify.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify is niet bereikbaar."
+          }
+        }
+      }
+    },
+    "Apple Music could not play that recording. Check your connection and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music kon die opname niet afspelen. Controleer je verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Could not reach Apple Music. Check your connection and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music is niet bereikbaar. Controleer je verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Lost the connection to the recording. Press Play to start it again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De verbinding met de opname is verbroken. Druk op Speel om opnieuw te beginnen."
+          }
+        }
+      }
+    },
+    "Could not reach the recording. Try Play again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De opname is niet bereikbaar. Druk nog eens op Speel."
+          }
+        }
+      }
+    },
+    "Spotify is not set up in this build.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify is niet ingesteld in deze versie van de app."
+          }
+        }
+      }
+    },
+    "Spotify sign-in was cancelled.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen bij Spotify is geannuleerd."
+          }
+        }
+      }
+    },
+    "This Spotify account is not on the list that can use Spotify here yet. Listen still opens the Spotify app.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit Spotify-account staat nog niet op de lijst die Spotify hier mag gebruiken. Luisteren opent nog wel de Spotify-app."
+          }
+        }
+      }
+    },
+    "Playing songs from inside the app needs Spotify Premium. Listen still opens the Spotify app.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers afspelen vanuit de app vraagt Spotify Premium. Luisteren opent nog wel de Spotify-app."
+          }
+        }
+      }
+    },
+    "Spotify needs you to sign in again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify wil dat je opnieuw inlogt."
+          }
+        }
+      }
+    },
+    "Spotify did not give a lasting sign-in. Try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify gaf geen blijvende login. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Spotify did not accept the sign-in. Try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify accepteerde de login niet. Probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Tighten": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aanspannen"
+          }
+        }
+      }
+    },
+    "Loosen": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Losdraaien"
+          }
+        }
+      }
+    },
+    "%lld cents flat": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cent flat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cents flat"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cent te laag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cent te laag"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cents sharp": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cent sharp"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cents sharp"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cent te hoog"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cent te hoog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "low E": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lage E"
+          }
+        }
+      }
+    },
+    "high E": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoge E"
+          }
+        }
+      }
+    },
+    "%@ string, in tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, gestemd"
+          }
+        }
+      }
+    },
+    "%@ string, %@, %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, %@, %@"
+          }
+        }
+      }
+    },
+    "%@ string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar"
+          }
+        }
+      }
+    },
+    "Tuning the %@ string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je stemt de %@-snaar"
+          }
+        }
+      }
+    },
+    "No reading": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen meting"
+          }
+        }
+      }
+    },
+    "In tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestemd"
+          }
+        }
+      }
+    },
+    "All six strings in tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle zes de snaren zijn gestemd"
+          }
+        }
+      }
+    },
+    "Play the next string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel de volgende snaar"
+          }
+        }
+      }
+    },
+    "Play a string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel een snaar"
+          }
+        }
+      }
+    },
+    "Not listening": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luistert niet"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luistert"
+          }
+        }
+      }
+    },
+    "No file yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen bestand"
+          }
+        }
+      }
+    },
+    "Loop A to B": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herhaal A tot B"
+          }
+        }
+      }
+    },
+    "Looping A to B": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herhaalt A tot B"
+          }
+        }
+      }
+    },
+    "Metronome": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metronoom"
+          }
+        }
+      }
+    },
+    "Tuner": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stemmer"
+          }
+        }
+      }
+    },
+    "Play along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meespelen"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrij"
+          }
+        }
+      }
+    },
+    "Drum beat": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drumbeat"
+          }
+        }
+      }
+    },
+    "Soft drum beat": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zachte drumbeat"
+          }
+        }
+      }
+    },
+    "Thank you. Your songs sync between your iPhone and iPad.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedankt. Je nummers synchroniseren tussen je iPhone en iPad."
+          }
+        }
+      }
+    },
+    "Waiting for approval": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachten op goedkeuring"
+          }
+        }
+      }
+    },
+    "Apple will finish the purchase once it is approved. Plus turns on by itself.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple rondt de aankoop af zodra die is goedgekeurd. Plus gaat dan vanzelf aan."
+          }
+        }
+      }
+    },
+    "Nothing to restore": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niets om te herstellen"
+          }
+        }
+      }
+    },
+    "This Apple ID has not bought Plus.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze Apple ID heeft Plus niet gekocht."
+          }
+        }
+      }
+    },
+    "No network": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen netwerk"
+          }
+        }
+      }
+    },
+    "Connect to the internet and try again. Your songs are safe on this device.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak verbinding met internet en probeer het opnieuw. Je nummers staan veilig op dit apparaat."
+          }
+        }
+      }
+    },
+    "That did not work": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is niet gelukt"
+          }
+        }
+      }
+    },
+    "Unlimited songs of your own": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onbeperkt eigen nummers"
+          }
+        }
+      }
+    },
+    "Sync and backup on iPhone and iPad": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniseren en back-up op iPhone en iPad"
+          }
+        }
+      }
+    },
+    "Group songs never count toward the 30": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groepsnummers tellen nooit mee voor de 30"
+          }
+        }
+      }
+    },
+    "Buying…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopen…"
+          }
+        }
+      }
+    },
+    "Buy Plus": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus kopen"
+          }
+        }
+      }
+    },
+    "Restoring…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstellen…"
+          }
+        }
+      }
+    },
+    "Restore purchase": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aankoop herstellen"
+          }
+        }
+      }
+    },
+    "Start a band or a church team, or join one with a code. Joining is always free.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start een band of kerkteam, of doe mee met een code. Meedoen is altijd gratis."
+          }
+        }
+      }
+    },
+    "Open mic, Friday": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open podium, vrijdag"
+          }
+        }
+      }
+    },
+    "Song %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummer %lld"
+          }
+        }
+      }
+    },
+    "My setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn setlist"
+          }
+        }
+      }
+    },
+    "The tuner, metronome and own-audio player arrive in a later build.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De stemmer, de metronoom en de speler voor je eigen audio komen in een latere versie."
+          }
+        }
+      }
+    },
+    "Your songs, search and filters arrive in a later build.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nummers, zoeken en filters komen in een latere versie."
+          }
+        }
+      }
+    },
+    "The team feed, schedule and members arrive in a later build.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De teamfeed, het rooster en de leden komen in een latere versie."
+          }
+        }
+      }
+    },
+    "%lld songs of your own": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song of your own"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs of your own"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld eigen nummer"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld eigen nummers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1 change is not sent yet and is lost if you sign out now.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 wijziging is nog niet verstuurd en gaat verloren als je nu uitlogt."
+          }
+        }
+      }
+    },
+    "%lld changes are not sent yet and are lost if you sign out now.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change is not sent yet and is lost if you sign out now."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes are not sent yet and are lost if you sign out now."
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wijziging is nog niet verstuurd en gaat verloren als je nu uitlogt."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wijzigingen zijn nog niet verstuurd en gaan verloren als je nu uitlogt."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als je je nummers bewaart, blijven je eigen nummers, setlist en instellingen hier; de nummers, datums en feed van elke groep verdwijnen. Er wordt niets van de server verwijderd."
+          }
+        }
+      }
+    },
+    "Plus stays on this iPhone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus blijft op deze iPhone."
+          }
+        }
+      }
+    },
+    "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit verwijdert jou, je berichten en je notities van de server. Je Google-account vermeldt PraiseLineup totdat je het daar verwijdert."
+          }
+        }
+      }
+    },
+    "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit verwijdert jou, je berichten en je notities van de server en beëindigt je koppeling met Inloggen met Apple voor deze app."
+          }
+        }
+      }
+    },
+    "Band songs and setlists stay with the band. Erasing this iPhone also removes %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De nummers en setlists van de band blijven bij de band. Als je deze iPhone wist, verdwijnen ook %@."
+          }
+        }
+      }
+    },
+    "Church songs and setlists stay with the church. Erasing this iPhone also removes %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De nummers en setlists van de kerk blijven bij de kerk. Als je deze iPhone wist, verdwijnen ook %@."
+          }
+        }
+      }
+    },
+    "Plus stays with your Apple Account and can be restored.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus blijft bij je Apple Account en kan worden hersteld."
+          }
+        }
+      }
+    },
+    "This erases %@, your setlist and your settings from this iPhone and shows Welcome.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit wist %@, je setlist en je instellingen van deze iPhone en toont Welkom."
+          }
+        }
+      }
+    },
+    "Plus comes back by itself if the App Store holds it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus komt vanzelf terug als de App Store het bewaart."
+          }
+        }
+      }
+    },
+    "Sign out?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitloggen?"
+          }
+        }
+      }
+    },
+    "Sign out anyway, keep my songs here": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toch uitloggen, mijn nummers hier houden"
+          }
+        }
+      }
+    },
+    "Sign out, keep my songs here": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitloggen, mijn nummers hier houden"
+          }
+        }
+      }
+    },
+    "Sign out and erase this iPhone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitloggen en deze iPhone wissen"
+          }
+        }
+      }
+    },
+    "Delete and erase this iPhone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijderen en deze iPhone wissen"
+          }
+        }
+      }
+    },
+    "Delete but keep my songs here": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijderen, maar mijn nummers hier houden"
+          }
+        }
+      }
+    },
+    "Start over?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw beginnen?"
+          }
+        }
+      }
+    },
+    "Erase this iPhone and start over": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze iPhone wissen en opnieuw beginnen"
+          }
+        }
+      }
+    },
+    "Contact": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact"
+          }
+        }
+      }
+    },
+    "Questions, problems, and reports about a post or a person.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vragen, problemen en meldingen over een bericht of een persoon."
+          }
+        }
+      }
+    },
+    "Write to us": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijf ons"
+          }
+        }
+      }
+    },
+    "If a song in PraiseLineup is yours and you did not agree to it being shared, write to this address and we remove it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als een nummer in PraiseLineup van jou is en je geen toestemming gaf om het te delen, schrijf dan naar dit adres en wij verwijderen het."
+          }
+        }
+      }
+    },
+    "Song takedown": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummer laten verwijderen"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacybeleid"
+          }
+        }
+      }
+    },
+    "Just me stays on your phone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen ik blijft op je telefoon"
+          }
+        }
+      }
+    },
+    "If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Nothing is sent to us.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als je PraiseLineup gebruikt zonder in te loggen, blijven je nummers, setlists en instellingen op dit apparaat. Er wordt niets naar ons gestuurd."
+          }
+        }
+      }
+    },
+    "What we keep when you sign in": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat we bewaren als je inlogt"
+          }
+        }
+      }
+    },
+    "When you sign in to start or join a team, or to buy Plus, we keep your display name, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als je inlogt om een team te starten of lid te worden, of om Plus te kopen, bewaren we je weergavenaam, je login met Apple of Google, je teamlidmaatschappen en de nummers, setlists, datums, berichten en notities die jij of je team toevoegt. Als je Plus koopt, synchroniseren je eigen nummers tussen je apparaten."
+          }
+        }
+      }
+    },
+    "Where it is kept": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waar het wordt bewaard"
+          }
+        }
+      }
+    },
+    "Our server and database are in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onze server en database staan in de Europese Unie. Alleen de eigenaar van de app kan bij de gegevens, ze worden niet doorgebladerd en toegang wordt gelogd. We hebben een verwerkersovereenkomst met onze hostingpartij."
+          }
+        }
+      }
+    },
+    "Who sees it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie het ziet"
+          }
+        }
+      }
+    },
+    "Your team sees what you add to the team. A note or drawing is private to you until a leader shares it. We do not sell your data and do not show ads.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je team ziet wat je aan het team toevoegt. Een notitie of tekening is privé tot een leider die deelt. We verkopen je gegevens niet en tonen geen advertenties."
+          }
+        }
+      }
+    },
+    "Analytics": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistieken"
+          }
+        }
+      }
+    },
+    "While you are signed in, we count anonymous usage with TelemetryDeck, a service that keeps no personal data: which screen was opened, and that practice, stage mode or a published setlist was used. Each count carries a random number made on your device, not linked to your name or account. We never put song titles, post text, names or notes in logs or analytics.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zolang je ingelogd bent, tellen we anoniem gebruik met TelemetryDeck, een dienst die geen persoonsgegevens bewaart: welk scherm is geopend, en dat oefenen, podiummodus of een gepubliceerde setlist is gebruikt. Elke telling bevat een willekeurig nummer dat op jouw apparaat is gemaakt en niet aan je naam of account is gekoppeld. We zetten nooit titels van nummers, berichttekst, namen of notities in logs of statistieken."
+          }
+        }
+      }
+    },
+    "Age": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeftijd"
+          }
+        }
+      }
+    },
+    "You must be 16 or older to start or join a team.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je moet 16 jaar of ouder zijn om een team te starten of lid te worden."
+          }
+        }
+      }
+    },
+    "Removing your data": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je gegevens verwijderen"
+          }
+        }
+      }
+    },
+    "Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this phone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn account verwijderen in Instellingen verwijdert jou van de server, beëindigt je login en verwijdert je berichten. Opnieuw beginnen wist alles op deze telefoon."
+          }
+        }
+      }
+    },
+    "Safety": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veiligheid"
+          }
+        }
+      }
+    },
+    "You can report a post, block a member, and a leader can remove posts. Write to the contact address if something is wrong.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kunt een bericht melden, een lid blokkeren, en een leider kan berichten verwijderen. Schrijf naar het contactadres als er iets niet klopt."
+          }
+        }
+      }
+    },
+    "Write to %@ with any question about your data.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijf naar %@ met elke vraag over je gegevens."
+          }
+        }
+      }
+    },
+    "Use the same sign-in on each of your devices. An Apple sign-in and a Google sign-in are separate accounts until you link them in Settings.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik op elk van je apparaten dezelfde login. Inloggen met Apple en inloggen met Google zijn aparte accounts totdat je ze koppelt in Instellingen."
+          }
+        }
+      }
+    },
+    "Delete this account": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit account verwijderen"
+          }
+        }
+      }
+    },
+    "You can add a band or a church team later.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kunt later een band of kerkteam toevoegen."
+          }
+        }
+      }
+    },
+    "Join": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meedoen"
+          }
+        }
+      }
+    },
+    "Netherlands": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nederland"
+          }
+        }
+      }
+    },
+    "The group you will invite first.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De groep die je als eerste uitnodigt."
+          }
+        }
+      }
+    },
+    "Create church": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerk aanmaken"
+          }
+        }
+      }
+    },
+    "Your bandmates join free.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bandleden doen gratis mee."
+          }
+        }
+      }
+    },
+    "Start band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band starten"
+          }
+        }
+      }
+    },
+    "%@ is ready. Share this code or link with your band.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is klaar. Deel deze code of link met je band."
+          }
+        }
+      }
+    },
+    "%@ is ready. Share this code or link with your team.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is klaar. Deel deze code of link met je team."
+          }
+        }
+      }
+    },
+    "Your band is ready. Share this code or link with your band.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je band is klaar. Deel deze code of link met je band."
+          }
+        }
+      }
+    },
+    "Your church is ready. Share this code or link with your team.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kerk is klaar. Deel deze code of link met je team."
+          }
+        }
+      }
+    },
+    "Rota changes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roosterwijzigingen"
+          }
+        }
+      }
+    },
+    "Day-before reminders": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herinneringen de dag ervoor"
+          }
+        }
+      }
+    },
+    "Announcements": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mededelingen"
+          }
+        }
+      }
+    },
+    "Team posts": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teamberichten"
+          }
+        }
+      }
+    },
+    "A Sunday you play on has its songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een zondag waarop je speelt heeft nummers gekregen"
+          }
+        }
+      }
+    },
+    "Your part on a Sunday changes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je partij op een zondag verandert"
+          }
+        }
+      }
+    },
+    "The songs you haven't marked Ready": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De nummers die je niet als Klaar hebt gemarkeerd"
+          }
+        }
+      }
+    },
+    "A leader posts to the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een leider plaatst iets voor het team"
+          }
+        }
+      }
+    },
+    "A teammate shares a post": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een teamgenoot deelt een bericht"
+          }
+        }
+      }
+    },
+    "Calendar access is off. Allow it for PraiseLineup in the Settings app, then try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toegang tot de agenda staat uit. Sta het toe voor PraiseLineup in de Instellingen-app en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Could not write to your calendar.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kon niet naar je agenda schrijven."
+          }
+        }
+      }
+    },
+    "Handing over makes another member the band's leader and you a leader. Deleting your account needs a band you lead to have another admin first.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Door over te dragen wordt een ander lid de leider van de band en word jij leider. Om je account te verwijderen moet een band die jij leidt eerst een andere beheerder hebben."
+          }
+        }
+      }
+    },
+    "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Door over te dragen wordt een ander lid de kerkbeheerder en word jij leider. Om je account te verwijderen moet een kerk die jij leidt eerst een andere beheerder hebben."
+          }
+        }
+      }
+    },
+    "You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt geen account, dus er staat niets van jou op de server. Met Opnieuw beginnen wordt deze iPhone gewist en zie je Welkom."
+          }
+        }
+      }
+    },
+    "Deleting your account removes you from the server.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als je je account verwijdert, word je van de server verwijderd."
+          }
+        }
+      }
+    },
+    "Syncing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniseren"
+          }
+        }
+      }
+    },
+    "Could not sync": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniseren mislukt"
+          }
+        }
+      }
+    },
+    "Up to date": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijgewerkt"
+          }
+        }
+      }
+    },
+    "Waiting to send": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wacht op verzenden"
+          }
+        }
+      }
+    },
+    "Last synced %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatst gesynchroniseerd om %@"
+          }
+        }
+      }
+    },
+    "This version is too old to sync. Update PraiseLineup to %@ or later.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze versie is te oud om te synchroniseren. Werk PraiseLineup bij naar %@ of nieuwer."
+          }
+        }
+      }
+    },
+    "This version is too old to sync. Update PraiseLineup.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze versie is te oud om te synchroniseren. Werk PraiseLineup bij."
+          }
+        }
+      }
+    },
+    "The server did not take a change: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De server nam een wijziging niet aan: %@"
+          }
+        }
+      }
+    },
+    "Just me · Not signed in": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen ik · Niet ingelogd"
+          }
+        }
+      }
+    },
+    "Signing in brings back your groups and syncs your own songs. It makes no new account.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Door in te loggen krijg je je groepen terug en synchroniseren je eigen nummers. Er wordt geen nieuw account gemaakt."
+          }
+        }
+      }
+    },
+    "Not signed in": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet ingelogd"
+          }
+        }
+      }
+    },
+    "Sign in with Apple or Google": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen met Apple of Google"
+          }
+        }
+      }
+    },
+    "A band, a church team or a code. Your own songs stay on this iPhone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een band, een kerkteam of een code. Je eigen nummers blijven op deze iPhone."
+          }
+        }
+      }
+    },
+    "Start or join a group": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een groep starten of lid worden"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taal"
+          }
+        }
+      }
+    },
+    "iOS restarts PraiseLineup in the language you pick.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS start PraiseLineup opnieuw op in de taal die je kiest."
+          }
+        }
+      }
+    },
+    "Plus is bought once. There is nothing to renew.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus koop je één keer. Er is niets te verlengen."
+          }
+        }
+      }
+    },
+    "One purchase of %@: unlimited songs of your own, and sync between iPhone and iPad.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén aankoop van %@: onbeperkt eigen nummers en synchroniseren tussen iPhone en iPad."
+          }
+        }
+      }
+    },
+    "Your songs did not sync. %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nummers zijn niet gesynchroniseerd. %@"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "How %@ looks to you": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoe %@ er voor jou uitziet"
+          }
+        }
+      }
+    },
+    "Rename the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De band hernoemen"
+          }
+        }
+      }
+    },
+    "Rename the church": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De kerk hernoemen"
+          }
+        }
+      }
+    },
+    "Remove someone from the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iemand uit de band verwijderen"
+          }
+        }
+      }
+    },
+    "Remove someone from the church": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iemand uit de kerk verwijderen"
+          }
+        }
+      }
+    },
+    "Hand the band to another member": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De band overdragen aan een ander lid"
+          }
+        }
+      }
+    },
+    "Hand the church to another member": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De kerk overdragen aan een ander lid"
+          }
+        }
+      }
+    },
+    "Start over": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw beginnen"
+          }
+        }
+      }
+    },
+    "Sign-ins": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logins"
+          }
+        }
+      }
+    },
+    "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppel beide logins en elk van de twee opent dit account en de bijbehorende bibliotheek. Koppelen voegt een login toe aan dit account; twee accounts worden nooit samengevoegd."
+          }
+        }
+      }
+    },
+    "Owner": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenaar"
+          }
+        }
+      }
+    },
+    "Announcements, the maintenance message, the minimum app version, feature switches, blocked groups and usage counts.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mededelingen, het onderhoudsbericht, de minimale appversie, functieschakelaars, geblokkeerde groepen en gebruikstellingen."
+          }
+        }
+      }
+    },
+    "Owner admin": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenaarsbeheer"
+          }
+        }
+      }
+    },
+    "Every component, light and dark": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elk onderdeel, licht en donker"
+          }
+        }
+      }
+    },
+    "Could not link the sign-in": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De login kon niet worden gekoppeld"
+          }
+        }
+      }
+    },
+    "Sign in with %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen met %@"
+          }
+        }
+      }
+    },
+    "Linked": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppeld"
+          }
+        }
+      }
+    },
+    "Link %@ sign-in": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-login koppelen"
+          }
+        }
+      }
+    },
+    "Nobody else is in the band yet. Invite someone from Band, then hand it over.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er zit nog niemand anders in de band. Nodig iemand uit via Band en draag de band daarna over."
+          }
+        }
+      }
+    },
+    "Nobody else is in the church yet. Invite someone from Team, then hand it over.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er zit nog niemand anders in de kerk. Nodig iemand uit via Team en draag de kerk daarna over."
+          }
+        }
+      }
+    },
+    "They become the band's leader. You stay a leader.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zij worden de leider van de band. Jij blijft leider."
+          }
+        }
+      }
+    },
+    "They become the church admin. You stay a leader.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zij worden de kerkbeheerder. Jij blijft leider."
+          }
+        }
+      }
+    },
+    "Hand over to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdragen aan %@"
+          }
+        }
+      }
+    },
+    "Hand over": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdragen"
+          }
+        }
+      }
+    },
+    "Everyone in the band sees the new name.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen in de band ziet de nieuwe naam."
+          }
+        }
+      }
+    },
+    "Everyone in the church sees the new name.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen in de kerk ziet de nieuwe naam."
+          }
+        }
+      }
+    },
+    "Nobody else is in the band yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er zit nog niemand anders in de band."
+          }
+        }
+      }
+    },
+    "Nobody else is in the church yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er zit nog niemand anders in de kerk."
+          }
+        }
+      }
+    },
+    "No key line": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen toonsoortregel"
+          }
+        }
+      }
+    },
+    "Not a PDF the app can open": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen pdf die de app kan openen"
+          }
+        }
+      }
+    },
+    "No title": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen titel"
+          }
+        }
+      }
+    },
+    "No chart text; the pages may be pictures": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen tekst van het blad gevonden; de pagina's zijn misschien foto's"
+          }
+        }
+      }
+    },
+    "No chords found": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoorden gevonden"
+          }
+        }
+      }
+    },
+    "No text to read; the pages may be pictures": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen tekst om te lezen; de pagina's zijn misschien foto's"
+          }
+        }
+      }
+    },
+    "Not a chord sheet the app can read (PDF, picture, ChordPro, OnSong, text, Word or RTF)": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoordenblad dat de app kan lezen (pdf, foto, ChordPro, OnSong, tekst, Word of RTF)"
+          }
+        }
+      }
+    },
+    "No chords recognised; the picture may be too small or blurred to read": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoorden herkend; de foto is misschien te klein of te onscherp om te lezen"
+          }
+        }
+      }
+    },
+    "No chords recognised; the photo may be too small or blurred to read": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoorden herkend; de foto is misschien te klein of te onscherp om te lezen"
+          }
+        }
+      }
+    },
+    "No chords recognised; scan the sheet again flat and in good light": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoorden herkend; scan het blad opnieuw, plat en bij goed licht"
+          }
+        }
+      }
+    },
+    "Not a text file the app can read": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen tekstbestand dat de app kan lezen"
+          }
+        }
+      }
+    },
+    "No text found in the file": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen tekst gevonden in het bestand"
+          }
+        }
+      }
+    },
+    "No {title} line": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen {title}-regel"
+          }
+        }
+      }
+    },
+    "The photo could not be loaded": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De foto kon niet worden geladen"
+          }
+        }
+      }
+    },
+    "Photo %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto %lld"
+          }
+        }
+      }
+    },
+    "Scanned sheet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gescand blad"
+          }
+        }
+      }
+    },
+    "%lld files read.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file read."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files read."
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bestand gelezen."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bestanden gelezen."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "No song to save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummer om te bewaren."
+          }
+        }
+      }
+    },
+    "Every song is saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elk nummer is bewaard."
+          }
+        }
+      }
+    },
+    "Every song is already in your library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elk nummer staat al in je bibliotheek."
+          }
+        }
+      }
+    },
+    "Every song is saved or already in your library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elk nummer is bewaard of staat al in je bibliotheek."
+          }
+        }
+      }
+    },
+    "%lld songs to save": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song to save"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs to save"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nummer om te bewaren"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nummers om te bewaren"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld already in your library": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld al in je bibliotheek"
+          }
+        }
+      }
+    },
+    "%lld saved in the editor": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bewaard in de editor"
+          }
+        }
+      }
+    },
+    "%lld files could not be read fully and are not saved.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file could not be read fully and is not saved."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files could not be read fully and are not saved."
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bestand kon niet volledig worden gelezen en is niet bewaard."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bestanden konden niet volledig worden gelezen en zijn niet bewaard."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "First song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eerste nummer"
+          }
+        }
+      }
+    },
+    "Second song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tweede nummer"
+          }
+        }
+      }
+    },
+    "Reading files": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestanden lezen"
+          }
+        }
+      }
+    },
+    "Reading page %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina %1$lld van %2$lld lezen"
+          }
+        }
+      }
+    },
+    "Reading %lld of %lld pictures and files": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld foto's en bestanden lezen"
+          }
+        }
+      }
+    },
+    "Reading %lld of %lld files": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld bestanden lezen"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voorbeeld"
+          }
+        }
+      }
+    },
+    "%@ with %@ chorus": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ met het refrein van %2$@"
+          }
+        }
+      }
+    },
+    "%@ again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ opnieuw"
+          }
+        }
+      }
+    },
+    "%@ again ×%lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ opnieuw ×%2$lld"
+          }
+        }
+      }
+    },
+    "Section %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sectie %lld"
+          }
+        }
+      }
+    },
+    "Songs (%lld)": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers (%lld)"
+          }
+        }
+      }
+    },
+    "Could not read fully (%lld)": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet volledig gelezen (%lld)"
+          }
+        }
+      }
+    },
+    "Save %lld songs": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Save %lld song"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Save %lld songs"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bewaar %lld nummer"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bewaar %lld nummers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "also in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ook in %@"
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bestand"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld bestanden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaard"
+          }
+        }
+      }
+    },
+    "The app was sure of every chord.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De app was zeker van elk akkoord."
+          }
+        }
+      }
+    },
+    "Looks right": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziet er goed uit"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ga verder"
+          }
+        }
+      }
+    },
+    "Skip to review": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ga naar het overzicht"
+          }
+        }
+      }
+    },
+    "Archive song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummer archiveren"
+          }
+        }
+      }
+    },
+    "Delete song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummer verwijderen"
+          }
+        }
+      }
+    },
+    "Archive “%@”?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” archiveren?"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” verwijderen?"
+          }
+        }
+      }
+    },
+    "A setlist uses this song. It leaves the Library and keeps playing in that setlist.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een setlist gebruikt dit nummer. Het verdwijnt uit de bibliotheek en blijft in die setlist staan."
+          }
+        }
+      }
+    },
+    "This frees a place in your 30 free songs.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zo komt er een plek vrij in je 30 gratis nummers."
+          }
+        }
+      }
+    },
+    "This removes the song from the group's library for everyone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zo verdwijnt het nummer voor iedereen uit de bibliotheek van de groep."
+          }
+        }
+      }
+    },
+    "Beats per chord": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slagen per akkoord"
+          }
+        }
+      }
+    },
+    "How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered plays a bar a chord.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoeveel slagen elk akkoord duurt. Terwijl de klik speelt, licht het blad het akkoord op dat wordt gespeeld en volgt het dat. Een regel zonder invoer speelt een maat per akkoord."
+          }
+        }
+      }
+    },
+    "%lld beats": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld beat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld beats"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld slag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld slagen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Untitled": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonder titel"
+          }
+        }
+      }
+    },
+    "not set": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "niet ingesteld"
+          }
+        }
+      }
+    },
+    "Original key, %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originele toonsoort, %@"
+          }
+        }
+      }
+    },
+    "Leave it empty for a public domain song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat het leeg voor een nummer uit het publiek domein."
+          }
+        }
+      }
+    },
+    "Remove the key for %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort van %@ verwijderen"
+          }
+        }
+      }
+    },
+    "%lld sections": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld section"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sections"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sectie"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld secties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "key of %@ · %lld BPM": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toonsoort %1$@ · %2$lld BPM"
+          }
+        }
+      }
+    },
+    "Required": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verplicht"
+          }
+        }
+      }
+    },
+    "The song came without one. Add it if you know it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het nummer had er geen. Voeg het toe als je het weet."
+          }
+        }
+      }
+    },
+    "Verse": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couplet"
+          }
+        }
+      }
+    },
+    "Chorus": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refrein"
+          }
+        }
+      }
+    },
+    "Bridge": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bridge"
+          }
+        }
+      }
+    },
+    "Add verse": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couplet toevoegen"
+          }
+        }
+      }
+    },
+    "Add chorus": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refrein toevoegen"
+          }
+        }
+      }
+    },
+    "Add bridge": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bridge toevoegen"
+          }
+        }
+      }
+    },
+    "Add a chord": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoord toevoegen"
+          }
+        }
+      }
+    },
+    "chord %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "akkoord %@"
+          }
+        }
+      }
+    },
+    "held": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aangehouden"
+          }
+        }
+      }
+    },
+    "%@, ready": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, klaar"
+          }
+        }
+      }
+    },
+    "Pinned · %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vastgezet · %@"
+          }
+        }
+      }
+    },
+    "Key %@, not the team key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort %@, niet de toonsoort van het team"
+          }
+        }
+      }
+    },
+    "muted": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gedempt"
+          }
+        }
+      }
+    },
+    "open": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open"
+          }
+        }
+      }
+    },
+    "fret %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fret %lld"
+          }
+        }
+      }
+    },
+    "%@, chart key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, toonsoort van het blad"
+          }
+        }
+      }
+    },
+    "Play in %@, the original key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel in %@, de originele toonsoort"
+          }
+        }
+      }
+    },
+    "%lld min planned": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min gepland"
+          }
+        }
+      }
+    },
+    "about %lld min": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ongeveer %lld min"
+          }
+        }
+      }
+    },
+    "%@, start of %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, begin van %2$@"
+          }
+        }
+      }
+    },
+    "%@, end of %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, einde van %2$@"
+          }
+        }
+      }
+    },
+    "%@, in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, in %2$@"
+          }
+        }
+      }
+    },
+    "%@, under %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, onder %2$@"
+          }
+        }
+      }
+    },
+    "%@, struck through for you": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, voor jou doorgehaald"
+          }
+        }
+      }
+    },
+    "%@, hidden for you": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, voor jou verborgen"
+          }
+        }
+      }
+    },
+    "%@ for you, the team plays %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ voor jou, het team speelt %2$@"
+          }
+        }
+      }
+    },
+    "%@, added by you": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, door jou toegevoegd"
+          }
+        }
+      }
+    },
+    "%@, playing now": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, speelt nu"
+          }
+        }
+      }
+    },
+    "%lld-bar count-in": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inteller van %lld maten"
+          }
+        }
+      }
+    },
+    "Team tempo %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teamtempo %lld"
+          }
+        }
+      }
+    },
+    "Back to %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terug naar %lld"
+          }
+        }
+      }
+    },
+    "Save %lld for team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar %lld voor het team"
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende: %@"
+          }
+        }
+      }
+    },
+    "BPM · %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM · %@"
+          }
+        }
+      }
+    },
+    "Slower": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langzamer"
+          }
+        }
+      }
+    },
+    "Faster": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sneller"
+          }
+        }
+      }
+    },
+    "Decrease": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlagen"
+          }
+        }
+      }
+    },
+    "Increase": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verhogen"
+          }
+        }
+      }
+    },
+    "½ step down": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "½ toon omlaag"
+          }
+        }
+      }
+    },
+    "½ step up": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "½ toon omhoog"
+          }
+        }
+      }
+    },
+    "Previous song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorig nummer"
+          }
+        }
+      }
+    },
+    "Next song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgend nummer"
+          }
+        }
+      }
+    },
+    "Cross": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kruis"
+          }
+        }
+      }
+    },
+    "Dove": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duif"
+          }
+        }
+      }
+    },
+    "Bible": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bijbel"
+          }
+        }
+      }
+    },
+    "Praise": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lofprijs"
+          }
+        }
+      }
+    },
+    "Flame": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlam"
+          }
+        }
+      }
+    },
+    "Heart": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hart"
+          }
+        }
+      }
+    },
+    "Sunrise": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonsopgang"
+          }
+        }
+      }
+    },
+    "Star": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ster"
+          }
+        }
+      }
+    },
+    "House": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huis"
+          }
+        }
+      }
+    },
+    "Leaf": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blad"
+          }
+        }
+      }
+    },
+    "Mountain": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berg"
+          }
+        }
+      }
+    },
+    "Water": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water"
+          }
+        }
+      }
+    },
+    "Music note": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muzieknoot"
+          }
+        }
+      }
+    },
+    "Microphone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfoon"
+          }
+        }
+      }
+    },
+    "Guitars": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitaren"
+          }
+        }
+      }
+    },
+    "Wave": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Golf"
+          }
+        }
+      }
+    },
+    "Your mark on %@ was removed: the team changed it to %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markering op %1$@ is verwijderd: het team heeft die gewijzigd in %2$@."
+          }
+        }
+      }
+    },
+    "Your mark on %@ was removed: the team took that chord out.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markering op %@ is verwijderd: het team heeft dat akkoord eruit gehaald."
+          }
+        }
+      }
+    },
+    "Your marks on %@ and %@ were removed: the team changed those chords.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markeringen op %1$@ en %2$@ zijn verwijderd: het team heeft die akkoorden gewijzigd."
+          }
+        }
+      }
+    },
+    "This post has a word that is not allowed in a group feed. Change it and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit bericht bevat een woord dat niet is toegestaan in de feed van een groep. Pas het aan en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Capo %lld: play %@ shapes, sounds in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capo %1$lld: speel %2$@-vormen, klinkt in %3$@"
+          }
+        }
+      }
+    },
+    "No capo. Chords show as they sound.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen capo. Akkoorden worden getoond zoals ze klinken."
+          }
+        }
+      }
+    },
+    "%lld strokes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stroke"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld strokes"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld streek"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld streken"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@'s drawing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekening van %@"
+          }
+        }
+      }
+    },
+    "Your drawing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouw tekening"
+          }
+        }
+      }
+    },
+    "%@ · back to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · terug naar %2$@"
+          }
+        }
+      }
+    },
+    "Drawn in %@ · back to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getekend in %1$@ · terug naar %2$@"
+          }
+        }
+      }
+    },
+    "Drawn in %@. Back to %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getekend in %1$@. Terug naar %2$@."
+          }
+        }
+      }
+    },
+    "Drawn at capo %lld · back to capo %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getekend bij capo %1$lld · terug naar capo %2$lld"
+          }
+        }
+      }
+    },
+    "Drawn at capo %lld. Back to capo %lld.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getekend bij capo %1$lld. Terug naar capo %2$lld."
+          }
+        }
+      }
+    },
+    "Drawn without capo · back to no capo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getekend zonder capo · terug naar geen capo"
+          }
+        }
+      }
+    },
+    "Drawn without capo. Back to no capo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getekend zonder capo. Terug naar geen capo."
+          }
+        }
+      }
+    },
+    "Shared with the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedeeld met de band"
+          }
+        }
+      }
+    },
+    "Shared with the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedeeld met het team"
+          }
+        }
+      }
+    },
+    "Share with the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delen met de band"
+          }
+        }
+      }
+    },
+    "Share with the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delen met het team"
+          }
+        }
+      }
+    },
+    "Share drawing with the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekening delen met de band"
+          }
+        }
+      }
+    },
+    "Share drawing with the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekening delen met het team"
+          }
+        }
+      }
+    },
+    "Everyone playing this gig sees it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen die dit optreden speelt, ziet het"
+          }
+        }
+      }
+    },
+    "Everyone playing this Sunday sees it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen die deze zondag speelt, ziet het"
+          }
+        }
+      }
+    },
+    "%@ shape": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-vorm"
+          }
+        }
+      }
+    },
+    "Saved as version %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaard als versie %lld"
+          }
+        }
+      }
+    },
+    "Saved your marks": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markeringen zijn bewaard"
+          }
+        }
+      }
+    },
+    "%lld changes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wijziging"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wijzigingen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld changes for everyone": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change for everyone"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes for everyone"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wijziging voor iedereen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wijzigingen voor iedereen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Tap the word to move the chord to.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik op het woord waarheen je het akkoord wilt verplaatsen."
+          }
+        }
+      }
+    },
+    "Tap a word to add a chord, or a chord to hide it, strike it or play another one. Only your chart changes.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik op een woord om een akkoord toe te voegen, of op een akkoord om het te verbergen, door te halen of een ander akkoord te spelen. Alleen jouw blad verandert."
+          }
+        }
+      }
+    },
+    "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it. Everyone sees it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik op een akkoord om het te wijzigen, te verplaatsen of te verwijderen. Tik op een woord om een akkoord toe te voegen of het woord te corrigeren. Iedereen ziet het."
+          }
+        }
+      }
+    },
+    "You changed everyone's chart and have not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt het blad van iedereen gewijzigd en nog niet bewaard."
+          }
+        }
+      }
+    },
+    "You changed the chart and have not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt het blad gewijzigd en nog niet bewaard."
+          }
+        }
+      }
+    },
+    "Show setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setlist tonen"
+          }
+        }
+      }
+    },
+    "Full screen chart": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoordenblad op volledig scherm"
+          }
+        }
+      }
+    },
+    "For everyone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor iedereen"
+          }
+        }
+      }
+    },
+    "Version %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versie %lld"
+          }
+        }
+      }
+    },
+    "%@ over “%@”": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ boven “%2$@”"
+          }
+        }
+      }
+    },
+    "Not a chord the chart can show": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen akkoord dat het blad kan tonen"
+          }
+        }
+      }
+    },
+    "Added on your chart. The rest of the team does not see it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toegevoegd aan jouw blad. De rest van het team ziet het niet."
+          }
+        }
+      }
+    },
+    "Hidden on your chart. The rest of the team still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verborgen op jouw blad. De rest van het team ziet nog steeds %@."
+          }
+        }
+      }
+    },
+    "Struck through on your chart. The rest of the team still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorgehaald op jouw blad. De rest van het team ziet nog steeds %@."
+          }
+        }
+      }
+    },
+    "You play %@ here. The rest of the team still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jij speelt hier %1$@. De rest van het team ziet nog steeds %2$@."
+          }
+        }
+      }
+    },
+    "Only your chart changes. The rest of the team still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jouw blad verandert. De rest van het team ziet nog steeds %@."
+          }
+        }
+      }
+    },
+    "Changes everyone's chart when you save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzigt het blad van iedereen zodra je bewaart."
+          }
+        }
+      }
+    },
+    "Over “%@”. Everyone sees it once you save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boven “%@”. Iedereen ziet het zodra je bewaart."
+          }
+        }
+      }
+    },
+    "Over “%@”, in place of its chord. Everyone sees it once you save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boven “%@”, in plaats van het akkoord. Iedereen ziet het zodra je bewaart."
+          }
+        }
+      }
+    },
+    "Over “%@”. Only your chart changes.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boven “%@”. Alleen jouw blad verandert."
+          }
+        }
+      }
+    },
+    "Over “%@”, in place of the team's chord. Only your chart changes.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boven “%@”, in plaats van het akkoord van het team. Alleen jouw blad verandert."
+          }
+        }
+      }
+    },
+    "On your chart, in the team's %@. The rest of the team still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op jouw blad, in plaats van het akkoord %1$@ van het team. De rest van het team ziet nog steeds %2$@."
+          }
+        }
+      }
+    },
+    "In the team's chart, in place of %@. Saves for everyone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In het blad van het team, in plaats van %@. Wordt voor iedereen bewaard."
+          }
+        }
+      }
+    },
+    "On your chart, in place of %@. The rest of the team does not see it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op jouw blad, in plaats van %@. De rest van het team ziet het niet."
+          }
+        }
+      }
+    },
+    "Chord diagrams": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorddiagrammen"
+          }
+        }
+      }
+    },
+    "Nashville numbers": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nashville-nummers"
+          }
+        }
+      }
+    },
+    "New announcement in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe mededeling in %@"
+          }
+        }
+      }
+    },
+    "New post in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuw bericht in %@"
+          }
+        }
+      }
+    },
+    "New note in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe notitie in %@"
+          }
+        }
+      }
+    },
+    "Setlist published for %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setlist gepubliceerd voor %@"
+          }
+        }
+      }
+    },
+    "Someone can't make the gig in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iemand kan niet bij het optreden in %@"
+          }
+        }
+      }
+    },
+    "Someone can't make the rehearsal in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iemand kan niet bij de repetitie in %@"
+          }
+        }
+      }
+    },
+    "Someone can't make the service in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iemand kan niet bij de dienst in %@"
+          }
+        }
+      }
+    },
+    "A post was reported in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een bericht is gemeld in %@"
+          }
+        }
+      }
+    },
+    "A note was reported in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een notitie is gemeld in %@"
+          }
+        }
+      }
+    },
+    "Schedule changed for %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planning gewijzigd voor %@"
+          }
+        }
+      }
+    },
+    "Rota changed for %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rooster gewijzigd voor %@"
+          }
+        }
+      }
+    },
+    "You play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je speelt"
+          }
+        }
+      }
+    },
+    "That %@ sign-in already opens another PraiseLineup account, so it cannot be added to this one. Sign out and sign in with it to use that account instead.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die %@-login opent al een ander PraiseLineup-account en kan daarom niet aan dit account worden toegevoegd. Log uit en log daarmee in om dat account te gebruiken."
+          }
+        }
+      }
+    },
+    "Save and notify team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opslaan en het team op de hoogte brengen"
+          }
+        }
+      }
+    },
+    "%@ · Song %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · Nummer %2$lld van %3$lld"
+          }
+        }
+      }
+    },
+    "Song %lld of %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummer %1$lld van %2$lld"
+          }
+        }
+      }
+    },
+    "The server has not confirmed your Plus purchase yet. Tap Restore purchase to send it again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De server heeft je Plus-aankoop nog niet bevestigd. Tik op Aankoop herstellen om hem opnieuw te sturen."
+          }
+        }
+      }
+    },
+    "A song is too large for the server. Shorten your longest song and the next sync tries again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een nummer is te groot voor de server. Maak je langste nummer korter, dan probeert de volgende synchronisatie het opnieuw."
+          }
+        }
+      }
+    },
+    "This purchase is already used by another account. Sign in with that account, or contact support.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze aankoop wordt al gebruikt door een ander account. Log in met dat account of neem contact op met support."
+          }
+        }
+      }
+    },
+    "The App Store could not finish this. Try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De App Store kon dit niet afronden. Probeer het opnieuw."
           }
         }
       }
