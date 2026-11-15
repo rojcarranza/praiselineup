@@ -46,16 +46,7 @@ struct GroupsScreen: View {
                             .accessibilityAction(named: "Icon and color") { changingLook = LookTarget(id: group.id) }
                     }
                 }
-                PLCard(variant: .tint) {
-                    VStack(alignment: .leading, spacing: PLSpace.s4) {
-                        Text("Play with others").plText(.headline)
-                        Text("Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
-                        PLButton(title: "Start a band", variant: .tinted, full: true) { onGroups(.band) }
-                        PLButton(title: "Create a church team", variant: .tinted, full: true) { onGroups(.create) }
-                        PLButton(title: "Join with a code", variant: .plain, full: true) { onGroups(.join) }
-                            .accessibilityIdentifier("groups-join")
-                    }
-                }
+                PlayWithOthersCard(onGroups: onGroups)
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
             .frame(maxWidth: 760).frame(maxWidth: .infinity)

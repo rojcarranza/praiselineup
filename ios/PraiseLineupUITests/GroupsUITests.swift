@@ -1,7 +1,7 @@
 import XCTest
 
 /// Intent (PLS-12, PRD L "Several groups"): "With two or more groups the first tab is Lineup and lists every group's coming dates soonest
-/// first, each tagged with its group's kind; Groups lists your groups and offers Start a band, Create a church team and Join with a code;
+/// first, each tagged with its group's kind; Groups lists your groups and offers Start a group and Join with a code;
 /// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." Ruth Jansen, a drummer
 /// in New Life Church and The Wanderers, is seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the
 /// journey also photographs each step, for the pictures that go with the change.
@@ -61,8 +61,8 @@ final class GroupsUITests: UITestCase {
         let app = launch("team")
         XCTAssertTrue(app.staticTexts["Church · 2 people · drums"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Band · 4 people · drums"].exists)
-        XCTAssertTrue(app.buttons["Start a band"].exists)
-        XCTAssertTrue(app.buttons["Create a church team"].exists)
+        XCTAssertTrue(app.buttons["Start a group"].exists)
+        XCTAssertFalse(app.buttons["Start a band"].exists || app.buttons["Create a church team"].exists, "the card names no kind")
         XCTAssertTrue(app.buttons["Join with a code"].exists)
         shoot("groups")
         app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"].tap()
@@ -123,7 +123,7 @@ final class GroupsUITests: UITestCase {
         app.buttons["look-color-berry"].tap()
         app.buttons["look-icon-cross"].tap()
         app.buttons["look-save"].tap()
-        XCTAssertTrue(app.buttons["Start a band"].waitForExistence(timeout: 3), "Save closes the sheet")
+        XCTAssertTrue(app.buttons["Start a group"].waitForExistence(timeout: 3), "Save closes the sheet")
         shoot("look-groups-after")
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
@@ -157,7 +157,7 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8))
         try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]))
         let again = launch("team")
-        XCTAssertTrue(again.buttons["Start a band"].waitForExistence(timeout: 8))
+        XCTAssertTrue(again.buttons["Start a group"].waitForExistence(timeout: 8))
         try again.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]))
     }
 }
