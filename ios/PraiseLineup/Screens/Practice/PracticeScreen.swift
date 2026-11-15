@@ -105,17 +105,7 @@ struct PracticeScreen: View {
 
     // MARK: Play with others
 
-    private var playWithOthers: some View {
-        PLCard(variant: .tint) {
-            VStack(alignment: .leading, spacing: PLSpace.s4) {
-                Text("Play with others").plText(.headline)
-                Text("Start a band or a church team, or join one with a code. Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
-                PLButton(title: "Start a band", variant: .tinted, full: true) { onGroups(.band) }
-                PLButton(title: "Start a church team", variant: .tinted, full: true) { onGroups(.create) }
-                PLButton(title: "Join with a code", variant: .plain, full: true) { onGroups(.join) }
-            }
-        }
-    }
+    private var playWithOthers: some View { PlayWithOthersCard(onGroups: onGroups) }
 }
 
 /// Name the setlist and pick its songs in order. Tapping a song adds it at the end or takes it out.
@@ -152,14 +142,7 @@ struct JustMeGroupsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
-                PLCard {
-                    VStack(alignment: .leading, spacing: PLSpace.s4) {
-                        Text("Play with others").plText(.headline)
-                        Text("Start a church team, or join a group with a code. Joining is always free.").plText(.subhead, color: PLColor.textSecondary)
-                        PLButton(title: "Create a church team", size: .lg, full: true) { onGroups(.create) }
-                        PLButton(title: "Join with a code", variant: .secondary, size: .lg, full: true) { onGroups(.join) }
-                    }
-                }
+                PlayWithOthersCard(look: .plain, onGroups: onGroups)
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
         }

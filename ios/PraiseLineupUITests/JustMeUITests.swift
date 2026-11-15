@@ -61,7 +61,8 @@ final class JustMeUITests: UITestCase {
         // Groups for a Just me player: only the card to play with others.
         let groups = launch(state: "justMe=1", route: "team")
         groups.tabBars.buttons["Groups"].tap()
-        XCTAssertTrue(groups.buttons["Create a church team"].waitForExistence(timeout: 5))
+        XCTAssertTrue(groups.buttons["Start a group"].waitForExistence(timeout: 5))
+        XCTAssertFalse(groups.buttons["Create a church team"].exists, "the card names no kind")
         XCTAssertTrue(groups.buttons["Join with a code"].exists)
         shoot(groups, "7-groups")
     }
@@ -111,6 +112,45 @@ final class JustMeUITests: UITestCase {
         app.buttons["choice-just-me"].tap()
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me closes first run and returns to Practice")
         XCTAssertFalse(app.staticTexts["What do you play?"].exists, "an installed Just me player is not asked again")
+    }
+
+    /// Groups is a tab on iPhone and a row of the sidebar on iPad.
+    private func openGroups(_ app: XCUIApplication) {
+        let tab = app.tabBars.buttons["Groups"]
+        let row = app.collectionViews["Sidebar"].staticTexts["Groups"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10) || row.exists, "Groups is reachable")
+        if tab.exists { tab.tap() } else { row.tap() }
+    }
+
+    /// Intent (PLS-447, "make it generic and not only for a called church"): Start a group asks band or church team, a row opens that
+    /// kind's form, Back returns to Groups, and closing the sheet changes nothing.
+    func testStartAGroupAsksTheKindAndBackReturns() throws {
+        let app = launch(state: "justMe=1", route: "team")
+        openGroups(app)
+        app.buttons["start-group"].tap()
+        XCTAssertTrue(app.buttons["start-group-band"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["start-group-church"].exists)
+        shoot(app, "8-start-group-sheet")
+        // On an iPad the sheet leaves the page beside it in view and hides it from VoiceOver, so element detection finds no element for
+        // that page's text; there it is left out, as in AccessibilityAuditTests' sheets. On an iPhone, where the sheet covers the page, it stays.
+        let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
+        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]).subtracting(pageBehind))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "closing the sheet changes nothing")
+        XCTAssertFalse(app.buttons["start-group-band"].exists)
+        app.buttons["start-group"].tap()
+        app.buttons["start-group-band"].tap()
+        XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "Back from the band form returns to Groups")
+        XCTAssertFalse(app.navigationBars["Practice"].exists)
+        app.buttons["start-group"].tap()
+        app.buttons["start-group-church"].tap()
+        XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 5))
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "Back from the church form returns to Groups")
+        XCTAssertFalse(app.navigationBars["Practice"].exists)
+        XCTAssertTrue(app.buttons["start-group"].exists)
     }
 
     /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):

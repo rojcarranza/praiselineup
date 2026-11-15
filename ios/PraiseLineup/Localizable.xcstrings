@@ -2058,17 +2058,6 @@
         }
       }
     },
-    "Create a church team": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kerkteam aanmaken"
-          }
-        }
-      }
-    },
     "Credits from both songs are kept.": {
       "localizations": {
         "nl": {
@@ -2927,16 +2916,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al aangesloten? Koppel ze aan hun lid. Elke datum die ze hebben gaat naar het lid."
-          }
-        }
-      }
-    },
-    "Joining is always free.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aansluiten is altijd gratis."
           }
         }
       }
@@ -6080,48 +6059,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standaard stemming"
-          }
-        }
-      }
-    },
-    "Start a band": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een band starten"
-          }
-        }
-      }
-    },
-    "Start a church team": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een kerkteam starten"
-          }
-        }
-      }
-    },
-    "Start a church team, or join a group with a code. Joining is always free.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start een kerkteam, of sluit je aan bij een groep met een code. Aansluiten is altijd gratis."
-          }
-        }
-      }
-    },
-    "Start a church team, or join one with a code. Joining is always free.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start een kerkteam, of sluit je aan bij een team met een code. Aansluiten is altijd gratis."
           }
         }
       }
@@ -10262,16 +10199,6 @@
         }
       }
     },
-    "Start a band or a church team, or join one with a code. Joining is always free.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start een band of kerkteam, of doe mee met een code. Meedoen is altijd gratis."
-          }
-        }
-      }
-    },
     "Open mic, Friday": {
       "localizations": {
         "nl": {
@@ -13918,6 +13845,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "PraiseLineup past je akkoordbladen hierop aan. Je kunt dit later wijzigen in Instellingen."
+          }
+        }
+      }
+    },
+    "Start a group": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een groep starten"
+          }
+        }
+      }
+    },
+    "Start a group, or join one with a code. Joining is always free.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start een groep, of sluit je aan met een code. Aansluiten is altijd gratis."
           }
         }
       }
