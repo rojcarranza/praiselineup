@@ -50,7 +50,7 @@ enum PLRowAccessory { case none, chevron, check }
 /// a glyph can read on it, with the glyph in night where white cannot, as on the design's gold group tile. On green-500 and sky-500
 /// neither white nor night reaches 4.5:1, so those tiles move a step darker, where white does.
 enum PLRowTile {
-    /// App features: the accent, its glyph in text-on-accent (white on green, night on dark mode's lime, where white read at 1.3:1).
+    /// App features: the accent fill, its glyph in text-on-accent (the light theme's own, night on dark mode's lime, where white read at 1.3:1).
     case accent
     /// Dawn gold (dawn-500), with a night glyph: white read at 2.9:1.
     case dawn
@@ -74,9 +74,9 @@ enum PLRowTile {
 
     /// The tile's colour in light or dark, from the design's tokens.
     func tile(dark: Bool) -> PLColorValue {
-        let theme = dark ? DesignTokens.dark : DesignTokens.light
+        let theme = dark ? DesignTokens.dark : PLLightTheme.current.colors
         let value: PLColorValue? = switch self {
-        case .accent: theme["accent"]
+        case .accent: theme["accent-fill"]
         case .dawn: DesignTokens.palette["dawn-500"]
         case .warning: theme["warning"]
         case .shout: DesignTokens.palette["shout-500"]
@@ -95,7 +95,7 @@ enum PLRowTile {
     /// The glyph's colour on the tile in light or dark.
     func glyph(dark: Bool) -> PLColorValue {
         let value: PLColorValue? = switch self {
-        case .accent: (dark ? DesignTokens.dark : DesignTokens.light)["text-on-accent"]
+        case .accent: (dark ? DesignTokens.dark : PLLightTheme.current.colors)["text-on-accent"]
         case .dawn, .warning, .shout: DesignTokens.palette["night-900"]
         case .secondary: DesignTokens.palette[dark ? "night-900" : "linen-0"]
         case .green, .sky, .red, .danger, .night: DesignTokens.palette["linen-0"]

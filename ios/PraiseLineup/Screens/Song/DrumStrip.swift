@@ -26,7 +26,7 @@ struct DrumStrip: View {
             .accessibilityLabel("Tempo panel, \(bpm) beats per minute")
             .accessibilityHint("Shows the whole tempo panel")
             Button(action: onStop) {
-                PLIcon(name: "square", size: 18, color: PLColor.textOnAccent).frame(width: 44, height: 44).background(PLColor.accent, in: Circle())
+                PLIcon(name: "square", size: 18, color: PLColor.textOnAccent).frame(width: 44, height: 44).background(PLColor.accentFill, in: Circle())
             }
             .buttonStyle(PLPressStyle(scale: 0.94, dims: false)).accessibilityLabel("Stop click")
         }

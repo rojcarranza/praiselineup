@@ -288,7 +288,7 @@ struct RoleRow: View {
         let mine = person != nil && person == me
         let row = HStack(spacing: 12) {
             PLIcon(name: ServiceRole.icon(forPart: role), size: 15, color: mine ? PLColor.textOnAccent : PLColor.textSecondary).frame(width: 28, height: 28)
-                .background(mine ? PLColor.accent : PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(mine ? PLColor.accentFill : PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             // The role and the person on one line where they fit, then the person under the role, then the avatar under the name,
             // since side by side a word broke to share the width (PREB-54). The person keeps to the row's right edge throughout.
             PLBesideOrUnder(spacing: 12, underSpacing: PLSpace.s2, underAlignment: .trailing) {
@@ -474,7 +474,7 @@ struct PartsPicker: View {
                 }
             }
             .padding(.leading, person == nil ? 12 : 4).padding(.trailing, 12).frame(minHeight: 32)
-            .background(on ? PLColor.accent : PLColor.surfaceSunken, in: Capsule())
+            .background(on ? PLColor.accentFill : PLColor.surfaceSunken, in: Capsule())
             .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: false))

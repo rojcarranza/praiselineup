@@ -30,6 +30,10 @@ final class DisplaySettings {
 
     var appearance: PLAppearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
     var stageAppearance: PLStageAppearance { didSet { defaults.set(stageAppearance.rawValue, forKey: "stageAppearance") } }
+    /// The light mode theme (`PLLightTheme.all`); dark mode ignores it. Changing it recolors every screen at once.
+    var lightTheme: String {
+        didSet { defaults.set(lightTheme, forKey: "lightTheme"); PLLightThemeState.shared.id = lightTheme }
+    }
     var smallestTextSize: Int { didSet { defaults.set(smallestTextSize, forKey: "smallestTextSize") } }
     var myPart: PLPart { didSet { defaults.set(myPart.rawValue, forKey: "myPart") } }
     /// The side Edit chart opened on last on this device (PLS-171).
@@ -41,6 +45,9 @@ final class DisplaySettings {
         self.defaults = defaults
         appearance = defaults.string(forKey: "appearance").flatMap(PLAppearance.init) ?? .automatic
         stageAppearance = defaults.string(forKey: "stageAppearance").flatMap(PLStageAppearance.init) ?? .dark
+        let theme = PLLightTheme.resolved(defaults.string(forKey: "lightTheme")).id
+        lightTheme = theme
+        PLLightThemeState.shared.id = theme
         let size = defaults.integer(forKey: "smallestTextSize")
         smallestTextSize = size == 0 ? Self.defaultTextSize : min(max(size, Self.minTextSize), Self.maxTextSize)
         myPart = defaults.string(forKey: "myPart").flatMap(PLPart.init) ?? .chords

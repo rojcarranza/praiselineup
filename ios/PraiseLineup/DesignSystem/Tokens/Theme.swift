@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Observation
 
 // Everything here reads DesignTokens (generated from the delivered CSS); no literal colours, sizes or timings.
 
@@ -10,10 +11,28 @@ extension PLColorValue {
     var color: Color { Color(uiColor: uiColor) }
 }
 
+/// The light mode theme in use. Themes are data: each is a block in `design-system/delivered/tokens/themes.css`, generated into
+/// `DesignTokens.lightThemes`; nothing here names one. A colour read while a view's body runs makes that body redraw when the theme changes.
+@Observable
+final class PLLightThemeState {
+    nonisolated(unsafe) static let shared = PLLightThemeState()
+    var id: String = PLLightTheme.defaultID
+}
+
+enum PLLightTheme {
+    static var all: [PLLightThemeToken] { DesignTokens.lightThemes }
+    static var defaultID: String { DesignTokens.lightThemes.first { $0.isDefault }!.id }
+    /// The theme to use for an id saved on the device, or the default one when it is gone or unknown.
+    static func resolved(_ id: String?) -> PLLightThemeToken {
+        DesignTokens.lightThemes.first { $0.id == id } ?? DesignTokens.lightThemes.first { $0.isDefault }!
+    }
+    static var current: PLLightThemeToken { resolved(PLLightThemeState.shared.id) }
+}
+
 enum PLColor {
-    /// A semantic alias (`--accent`, `--surface-card` ...) that follows light and dark.
+    /// A semantic alias (`--accent`, `--surface-card` ...) that follows light and dark, and the light theme in use.
     static func uiColor(_ name: String) -> UIColor {
-        guard let light = DesignTokens.light[name], let dark = DesignTokens.dark[name] else {
+        guard let light = PLLightTheme.current.colors[name], let dark = DesignTokens.dark[name] else {
             preconditionFailure("Unknown colour token \(name)")
         }
         return UIColor { $0.userInterfaceStyle == .dark ? dark.uiColor : light.uiColor }
@@ -43,6 +62,8 @@ enum PLColor {
     static var borderStrong: Color { token("border-strong") }
     static var separator: Color { token("separator") }
     static var accent: Color { token("accent") }
+    /// The fill under a label (`--accent-fill`): main buttons, selected items and row icon tiles, with `textOnAccent` on it.
+    static var accentFill: Color { token("accent-fill") }
     static var accentHover: Color { token("accent-hover") }
     static var accentPressed: Color { token("accent-pressed") }
     static var accentSoft: Color { token("accent-soft") }
@@ -87,7 +108,7 @@ enum PLColor {
          ("surface-sunken", surfaceSunken), ("surface-tint", surfaceTint), ("surface-glass", surfaceGlass),
          ("text-primary", textPrimary), ("text-secondary", textSecondary), ("text-tertiary", textTertiary),
          ("text-on-accent", textOnAccent), ("text-link", textLink), ("border-subtle", borderSubtle),
-         ("border-strong", borderStrong), ("separator", separator), ("accent", accent), ("accent-hover", accentHover),
+         ("border-strong", borderStrong), ("separator", separator), ("accent", accent), ("accent-fill", accentFill), ("accent-hover", accentHover),
          ("accent-pressed", accentPressed), ("accent-soft", accentSoft), ("accent-soft-text", accentSoftText),
          ("focus-ring", focusRing), ("chord", chord), ("lyric", lyric), ("note", note), ("note-bg", noteBg),
          ("section-label", sectionLabel), ("success", success), ("warning", warning), ("danger", danger),
@@ -138,12 +159,15 @@ enum PLLayout {
 enum PLShadow: String, CaseIterable {
     case xs = "shadow-xs", card = "shadow-card", raised = "shadow-raised", sheet = "shadow-sheet", accent = "shadow-accent"
     var layers: [PLShadowLayer] { DesignTokens.shadows[rawValue]! }
+    /// The layers in light or dark: the accent glow takes the light theme's colour in light and keeps its own in dark.
+    func layers(dark: Bool) -> [PLShadowLayer] { self == .accent && !dark ? PLLightTheme.current.accentShadow : layers }
 }
 
 private struct PLShadowModifier: ViewModifier {
     let shadow: PLShadow
+    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        shadow.layers.reduce(AnyView(content)) { view, l in
+        shadow.layers(dark: scheme == .dark).reduce(AnyView(content)) { view, l in
             AnyView(view.shadow(color: l.color.color, radius: l.blur / 2, x: l.x, y: l.y))
         }
     }

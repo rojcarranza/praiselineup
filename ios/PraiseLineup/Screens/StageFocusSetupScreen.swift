@@ -12,8 +12,8 @@ struct StageFocusSetupScreen: View {
 
     private func step(_ number: Int, _ title: LocalizedStringKey, _ detail: LocalizedStringKey, button: String? = nil, action: (() -> Void)? = nil) -> some View {
         HStack(alignment: .top, spacing: PLSpace.s5) {
-            Text("\(number)").plText(.headline, color: .white).frame(width: 28, height: 28)
-                .background(PLColor.accent, in: Circle()).accessibilityHidden(true)
+            Text("\(number)").plText(.headline, color: PLColor.textOnAccent).frame(width: 28, height: 28)
+                .background(PLColor.accentFill, in: Circle()).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: PLSpace.s3) {
                 Text(title).plText(.headline)
                 Text(detail).plText(.callout, color: PLColor.textSecondary)

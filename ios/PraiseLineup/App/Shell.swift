@@ -327,7 +327,7 @@ struct PadSidebar: View {
     }
 
     @ViewBuilder private func rowFill(_ item: SidebarItem) -> some View {
-        if selected == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent).padding(.horizontal, 4) }
+        if selected == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accentFill).padding(.horizontal, 4) }
         else if pressed == item { RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).fill(PLColor.accent.opacity(0.16)).padding(.horizontal, 4) }
         else { Color.clear }
     }

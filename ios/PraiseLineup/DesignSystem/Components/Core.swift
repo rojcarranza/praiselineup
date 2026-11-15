@@ -77,7 +77,7 @@ struct PLButton: View {
 
     private var colors: (bg: Color, fg: Color) {
         switch variant {
-        case .filled: (PLColor.accent, PLColor.textOnAccent)
+        case .filled: (PLColor.accentFill, PLColor.textOnAccent)
         case .tinted: (PLColor.accentSoft, PLColor.accentSoftText)
         case .secondary: (PLColor.surfaceSunken, PLColor.textPrimary)
         case .plain: (.clear, PLColor.accent)
@@ -123,11 +123,11 @@ struct PLIconButton: View {
     @Environment(\.isEnabled) private var enabled
 
     private var colors: (bg: Color, fg: Color) {
-        if active { return (PLColor.accent, PLColor.textOnAccent) }
+        if active { return (PLColor.accentFill, PLColor.textOnAccent) }
         switch variant {
         case .plain: return (.clear, PLColor.accent)
         case .tinted: return (PLColor.accentSoft, PLColor.accentSoftText)
-        case .filled: return (PLColor.accent, PLColor.textOnAccent)
+        case .filled: return (PLColor.accentFill, PLColor.textOnAccent)
         case .secondary: return (PLColor.surfaceSunken, PLColor.textPrimary)
         case .glass: return (.clear, PLColor.textPrimary)
         }
@@ -176,7 +176,7 @@ struct PLBadge: View {
         switch tone {
         case .neutral: (PLColor.surfaceSunken, PLColor.textPrimary, PLColor.textSecondary, nil)
         case .accent: (PLColor.accentSoft, PLColor.accentSoftText, PLColor.accentSoftText, nil)
-        case .solid: (PLColor.accent, PLColor.textOnAccent, PLColor.textOnAccent, nil)
+        case .solid: (PLColor.accentFill, PLColor.textOnAccent, PLColor.textOnAccent, nil)
         case .starter: (.clear, PLColor.accent, PLColor.accent, PLColor.accent)
         case .warning: (PLColor.warningSoft, PLColor.textPrimary, PLColor.warningSoftText, nil)
         case .danger: (PLColor.dangerSoft, PLColor.dangerSoftText, PLColor.dangerSoftText, nil)
