@@ -157,8 +157,7 @@ final class InkUITests: UITestCase {
             scribble(app, from: CGVector(dx: 0.15, dy: y), to: CGVector(dx: 0.85, dy: y + 0.01))
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 5))
             let want = i == 0 ? "1 stroke" : "\(i + 1) strokes"
-            let ink = app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch
-            XCTAssertTrue(NSPredicate(format: "value == %@", want).evaluate(with: ink) || ink.waitForExistence(timeout: 3))
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == %@", want)).firstMatch.waitForExistence(timeout: 5), "line \(i + 1)")
         }
     }
 

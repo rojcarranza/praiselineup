@@ -42,7 +42,8 @@ struct InkSteps: Equatable {
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
 
-    /// The Share setting is not a step, so it is read from the store again before each step: what Undo brings back shares as the drawing did when it was taken away.
+    /// The Share setting is not a step, so it is read from the store again before each step. A step keeps the stored setting; only a layer that
+    /// had left the store (a cleared shared drawing whose note was deleted) is shared again as it was.
     mutating func carry(_ now: InkState) {
         standing.shared = now.shared
         standing.lineupSongID = now.lineupSongID
@@ -143,8 +144,9 @@ extension ChurchStore {
         guard var steps = currentInkSteps(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return false }
         steps.carry(inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly))
         guard let target = move(&steps) else { return false }
+        let gone = ink(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) == nil
         setInk(target.groups, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
-        if target.shared, let lineup = target.lineupSongID ?? thisSundayLineupSongID(songID) {
+        if gone, target.shared, let lineup = target.lineupSongID ?? thisSundayLineupSongID(songID) {
             setInkShared(true, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, lineupSongID: lineup)
         }
         inkSteps = steps

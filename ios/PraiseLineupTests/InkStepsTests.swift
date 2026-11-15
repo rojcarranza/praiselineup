@@ -108,4 +108,21 @@ final class InkStepsTests: XCTestCase {
         XCTAssertTrue(undo(store))
         XCTAssertEqual(strokes(store), 2)
     }
+
+    /// A leader turned Share off after drawing: neither Undo nor Redo shares the drawing with the team again.
+    func testUndoAndRedoKeepTheShareSettingTheLeaderLastChose() {
+        let store = ChurchStore(directory: nil)
+        let (a, b) = (line(1), line(2))
+        func shared() -> Bool? { store.ink(song, key: key, capo: 0, lyricsOnly: false)?.shared }
+        draw(store, [a])
+        store.setInkShared(true, for: song, key: key, capo: 0, lyricsOnly: false, lineupSongID: "lineup-song")
+        draw(store, [a, b])
+        store.setInkShared(false, for: song, key: key, capo: 0, lyricsOnly: false, lineupSongID: "lineup-song")
+        XCTAssertTrue(undo(store))
+        XCTAssertEqual(strokes(store), 1)
+        XCTAssertEqual(shared(), false, "Undo does not share what the leader made private")
+        XCTAssertTrue(redo(store))
+        XCTAssertEqual(strokes(store), 2)
+        XCTAssertEqual(shared(), false, "nor does Redo")
+    }
 }
