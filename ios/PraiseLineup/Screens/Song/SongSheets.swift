@@ -215,7 +215,7 @@ struct ChordSheet: View {
                                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .frame(minHeight: diagramHeight)
+                    .frame(minHeight: Self.pianoHeight)
                     .accessibilityIdentifier("piano-diagram")
                 } else {
                     Text("No diagram for \(sounding) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
@@ -235,9 +235,10 @@ struct ChordSheet: View {
     private static let diagramWidth: CGFloat = 220
     /// One line of the key under the drawing; the key wraps to more lines as the text grows, and the page makes room for them.
     @ScaledMetric(relativeTo: .footnote) private var keyLine: CGFloat = 17
-    /// Every instrument draws in the same height, so switching keeps the sheet's layout still: the guitar and ukulele page, with its string names
-    /// and key of fingers, and the piano's keyboard and capo note.
-    private var diagramHeight: CGFloat { 198 + keyLine * (typeSize.isAccessibilitySize ? 3 : 1) }
+    /// The guitar and ukulele page is taller than the piano's on purpose, to hold the string names and the key of fingers under the drawing.
+    private var fingeringHeight: CGFloat { 198 + keyLine * (typeSize.isAccessibilitySize ? 3 : 1) }
+    /// The piano page keeps the height it had before the string names and key of fingers came in.
+    private static let pianoHeight: CGFloat = 190
 
     @ViewBuilder private func fingerings(_ shapes: [ChordShape]) -> some View {
         if shapes.isEmpty {
@@ -251,7 +252,7 @@ struct ChordSheet: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: diagramHeight)
+            .frame(height: fingeringHeight)
             .accessibilityIdentifier("chord-diagram")
             if shapes.count > 1 {
                 HStack(spacing: 6) {

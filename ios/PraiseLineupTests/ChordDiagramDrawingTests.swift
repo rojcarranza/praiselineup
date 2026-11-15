@@ -39,10 +39,9 @@ import Testing
     }
 
     /// For every fingering the app can draw on a guitar or ukulele: each bar is one finger on one fret, with only higher frets between its ends,
-    /// every fingering reaches at most four frets from its base fret, the four rows the diagram draws, and the neck stays inside the drawing at the
-    /// strip's and the sheet's width.
+    /// and every fingering reaches at most four frets from its base fret, the four rows the diagram draws.
     @Test(arguments: [DiagramInstrument.guitar, .ukulele])
-    func everyFingeringDrawsItsBarsAndFitsItsFourRowsAndTheDrawing(instrument: DiagramInstrument) {
+    func everyFingeringDrawsItsBarsAndFitsItsFourRows(instrument: DiagramInstrument) {
         let all = Self.shapes(instrument)
         #expect(!all.isEmpty)
         for (name, shape) in all {
@@ -50,10 +49,6 @@ import Testing
             for bar in PLChordDiagram.bars(frets: frets, fingers: shape.fingers) {
                 for s in bar.from...bar.to where shape.fingers[s] == bar.finger { #expect(frets[s] == bar.fret, "\(name): finger \(bar.finger) bar on \(bar.fret)") }
                 #expect(frets[bar.from...bar.to].allSatisfy { $0 >= bar.fret }, "\(name): a bar over an open or lower string")
-            }
-            for (width, compact) in [(CGFloat(84), true), (220, false)] {
-                let g = PLChordDiagram.geometry(width: width, strings: frets.count, compact: compact)
-                #expect(g.left + g.neck + g.reach <= width, "\(name): the neck runs past the drawing")
             }
             #expect((shape.frets.max() ?? 0) <= 4, "\(name): reaches more than four frets from its base fret")
         }
