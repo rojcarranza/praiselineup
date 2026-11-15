@@ -269,6 +269,27 @@ final class SyncDrawingTests: SyncTestCase {
         XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false), "nothing is drawn and nothing is waiting")
     }
 
+    func testADrawingErasedAfterItsFirstPostLostItsAnswerIsDeletedOnTheServer() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var made: [String] = [], deleted = 0
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[\(made.joined(separator: ","))]") }
+        SyncStub.routes["POST \(inkPath)"] = { body in made.append(self.storedNote(from: body, id: self.note1, authorID: self.me)); return (200, made.last!) }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; made = []; return (204, "") }
+        SyncStub.lostAnswers = ["POST \(inkPath)"]
+        store.setInk([inkGroup(11)], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.ink(song)], "the answer never came, so the change waits")
+        XCTAssertEqual(made.count, 1, "but the server made the note")
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.noteID)
+        store.setInk([], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(deleted, 1, "the note the lost post made is looked up and deleted")
+        XCTAssertEqual(made, [], "the server keeps no copy of the erased drawing")
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false), "nothing is drawn and nothing is waiting")
+    }
+
     func testAnErasedDrawingTheServerNeverHeardOfLooksUpAndFindsNothingToDelete() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
