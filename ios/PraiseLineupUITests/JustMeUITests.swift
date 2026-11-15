@@ -238,7 +238,7 @@ final class JustMeUITests: UITestCase {
         shoot(app, "12-where-things-are")
         app.buttons["Close"].tap()
         app.buttons["guide-buildSetlist"].tap()
-        app.buttons["setlist-pick-wayfaring"].tap()
+        app.buttons["setlist-pick-mighty-fortress"].tap()
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "the setlist step ticked itself")
