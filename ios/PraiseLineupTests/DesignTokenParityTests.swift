@@ -136,8 +136,26 @@ final class DesignTokenParityTests: XCTestCase {
                 XCTAssertEqual(token.colors[name], color(lightCSS[name]!) { lightCSS[$0] }, "\(theme.id) \(name)")
             }
             XCTAssertEqual(Set(token.colors.keys), Set(DesignTokens.light.keys), "\(theme.id) holds every light alias")
-            // A theme changes light mode only: it names no value that dark mode has to follow.
-            XCTAssertFalse(token.accentShadow.isEmpty, theme.id)
+            // The glow under the main button, read from the theme's own --shadow-accent.
+            let value = try XCTUnwrap(theme.values["shadow-accent"], theme.id)
+            let layer = try NSRegularExpression(pattern: "(-?\\d+)(?:px)?\\s+(-?\\d+)(?:px)?\\s+(\\d+)(?:px)?\\s*(?:(-?\\d+)(?:px)?\\s+)?rgba\\(([^)]*)\\)")
+            let matches = layer.matches(in: value, range: NSRange(value.startIndex..., in: value))
+            XCTAssertEqual(token.accentShadow.count, matches.count, "\(theme.id) shadow-accent")
+            for (l, m) in zip(token.accentShadow, matches) {
+                func g(_ i: Int) -> String? { Range(m.range(at: i), in: value).map { String(value[$0]) } }
+                XCTAssertEqual([Double(l.x), Double(l.y), Double(l.blur), Double(l.spread)], [Double(g(1)!)!, Double(g(2)!)!, Double(g(3)!)!, Double(g(4) ?? "0")!], "\(theme.id) shadow-accent")
+                let rgba = g(5)!.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces))! }
+                XCTAssertEqual(l.color, PLColorValue(Int(rgba[0]), Int(rgba[1]), Int(rgba[2]), rgba[3]), "\(theme.id) shadow-accent")
+            }
+        }
+        // tokens.json carries the same themes for the design system's own tools; it must not drift from themes.css.
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.tokensDir.deletingLastPathComponent().appendingPathComponent("tokens.json"))) as! [String: Any]
+        let listed = try XCTUnwrap(json["lightThemes"] as? [[String: Any]])
+        XCTAssertEqual(listed.map { $0["id"] as? String }, themes.map(\.id))
+        for (entry, theme) in zip(listed, themes) {
+            XCTAssertEqual(entry["name"] as? String, theme.values["theme-name"], theme.id)
+            let light = try XCTUnwrap(entry["light"] as? [String: String], theme.id)
+            XCTAssertEqual(light, theme.values.filter { $0.key != "theme-name" }, "\(theme.id) in tokens.json")
         }
     }
 

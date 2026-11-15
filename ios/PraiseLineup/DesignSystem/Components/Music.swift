@@ -41,21 +41,21 @@ struct PLChordDiagram: View {
                     }
                     if let b = barre {
                         let r = CGRect(x: x(b.from) - cell * 0.32, y: y(b.fret) - cell * 0.32, width: x(b.to) - x(b.from) + cell * 0.64, height: cell * 0.64)
-                        ctx.fill(Path(roundedRect: r, cornerRadius: cell * 0.32), with: .color(PLColor.accentFill))
+                        ctx.fill(Path(roundedRect: r, cornerRadius: cell * 0.32), with: .color(PLColor.accent))
                     }
                     for (s, f) in frets.enumerated() where f == 0 {
                         ctx.stroke(Path(ellipseIn: CGRect(x: x(s) - 3.6, y: top - 12 - 3.6, width: 7.2, height: 7.2)), with: .color(secondary), lineWidth: 1.3)
                     }
                     for (s, f) in frets.enumerated() where f > 0 {
                         let c = CGRect(x: x(s) - cell * 0.36, y: y(f) - cell * 0.36, width: cell * 0.72, height: cell * 0.72)
-                        ctx.fill(Path(ellipseIn: c), with: .color(PLColor.accentFill))
+                        ctx.fill(Path(ellipseIn: c), with: .color(PLColor.accent))
                     }
                 }
                 .frame(width: width, height: height)
                 ForEach(Array(frets.enumerated()), id: \.offset) { s, f in
                     if f < 0 { Text("×").font(PLFont.sans(600, 11, relativeTo: .caption)).foregroundStyle(PLColor.textTertiary).position(x: x(s), y: top - 9) }
                     else if f > 0, s < fingers.count, fingers[s] > 0 {
-                        Text("\(fingers[s])").font(PLFont.sans(700, cell * 0.42, relativeTo: .caption)).foregroundStyle(PLColor.textOnAccent).position(x: x(s), y: y(f))
+                        Text("\(fingers[s])").font(PLFont.sans(700, cell * 0.42, relativeTo: .caption)).foregroundStyle(PLColor.surfaceCard).position(x: x(s), y: y(f))
                     }
                 }
                 if baseFret > 1 { Text("\(baseFret)fr").font(PLFont.sans(400, 11, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary).position(x: max(12, left - 14), y: top + rowH * 0.62) }

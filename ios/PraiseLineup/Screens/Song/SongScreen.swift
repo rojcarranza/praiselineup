@@ -949,7 +949,8 @@ struct DockButton: View {
         HStack(spacing: 3) {
             ForEach(0..<beats, id: \.self) { i in
                 let long = i == 0 || (group > 0 && i % group == 0)
-                Capsule().fill(i == beat ? (long ? PLColor.palette("dawn-400") : PLColor.textOnAccent) : PLColor.textOnAccent.opacity(0.35))
+                // The lit beat and the downbeat read on every theme's fill in its label color; the downbeat is the longer dot.
+                Capsule().fill(i == beat ? PLColor.textOnAccent : PLColor.textOnAccent.opacity(0.35))
                     .frame(width: long ? 10 : 5, height: 5)
             }
         }

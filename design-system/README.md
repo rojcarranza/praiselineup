@@ -1,6 +1,6 @@
 # PraiseLineup design system
 
-The design team's design system for the PraiseLineup iPhone and iPad app. Everything in [`delivered/`](delivered/) is as the team delivered it, with one mechanical edit: Claude Design still generates the component namespace under the design system's earlier name, so every use is renamed to `PraiseLineupDesignSystem_3c8864`. This README is the only file added.
+The design team's design system for the PraiseLineup iPhone and iPad app. Everything in [`delivered/`](delivered/) is as the team delivered it, with one mechanical edit (and the light themes below, which are ahead of the team's delivery): Claude Design still generates the component namespace under the design system's earlier name, so every use is renamed to `PraiseLineupDesignSystem_3c8864`. This README is the only file added.
 
 - Live design: [PraiseLineup design system in Claude Design](https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194?via=share), the source of truth. Design and UI changes start on that page; export it and replace `delivered/` as below.
 - Source: `Praise Lineup Design System_v2.zip`, exported 11 November 2026 (299 files; 276 are committed). It replaces the earlier delivery of the same day, which stays in this project's git history. It changes only the logo: the songbook-in-raised-hands mark, its lockups and wordmark, the app icons (with a new volt alternate, `app-icon-volt.svg`) and the brand pages and text that describe them; the tokens, fonts and components are unchanged. The design system has no `window.PE` helpers (now `window.PL`), no old folder or repo paths, and one "formerly named" line, in its README and SKILL.md. The zip's `uploads/` folder (duplicate fonts and pasted reference pictures: screenshots, a stock image and other artwork of unknown licence) is left out.
@@ -25,4 +25,4 @@ The app's light mode has three themes, as data in [`delivered/tokens/themes.css`
 
 ## Updating
 
-When the team sends a new version, replace `delivered/` with the new zip's contents as a whole, then update the source lines above.
+When the team sends a new version, replace `delivered/` with the new zip's contents as a whole, then re-apply the light themes: restore `tokens/themes.css`, the `accent-fill` lines in `tokens/colors.css`, the `themes.css` import in `styles.css`, `tokens.json`'s `lightThemes` and the README lines about them (they are in git history under feat(ios): three light mode themes), unless the team's export already carries them; then run `python3 ios/Tools/generate_tokens.py`. Update the source lines above.
