@@ -86,6 +86,8 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(part.isSelected, "My part is on Drums")
         shoot(app, "2c-settings-my-part")
         XCTAssertTrue(app.staticTexts["Chord diagrams"].exists, "Settings has the Chord diagrams row")
+        app.buttons["Chords"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Chords"].firstMatch.isSelected, "My part is back on Chords for the tests that follow")
         app.terminate()
 
         // The launch arguments stand in for earlier choices (this device keeps My part between runs): Skip must leave both as they are.
@@ -107,7 +109,8 @@ final class JustMeUITests: UITestCase {
         app.buttons["start-or-join-group"].tap()
         XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5))
         app.buttons["choice-just-me"].tap()
-        XCTAssertFalse(app.staticTexts["What do you play?"].waitForExistence(timeout: 2), "an installed Just me player is not asked again")
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me closes first run and returns to Practice")
+        XCTAssertFalse(app.staticTexts["What do you play?"].exists, "an installed Just me player is not asked again")
     }
 
     /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):
