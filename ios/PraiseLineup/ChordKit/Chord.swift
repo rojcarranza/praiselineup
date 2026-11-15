@@ -12,13 +12,20 @@ struct Chord: Hashable {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard let (root, rest) = Note.parse(trimmed) else { return nil }
         let parts = rest.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
-        let quality = parts.isEmpty ? "" : String(parts[0])
-        guard quality.allSatisfy({ !$0.isWhitespace }) else { return nil }
+        var quality = parts.isEmpty ? "" : String(parts[0])
         var bass: Note?
         if parts.count > 1 {
-            guard let (b, _) = Note.parse(parts[1]) else { return nil }
-            bass = b
+            if let (b, _) = Note.parse(parts[1]) {
+                bass = b
+            } else if !quality.isEmpty {
+                // What follows the slash is not a note, so it belongs to the quality: 6/9, m/maj7.
+                quality = String(rest)
+                guard ChordQuality.read(quality) != nil else { return nil }
+            } else {
+                return nil
+            }
         }
+        guard quality.allSatisfy({ !$0.isWhitespace }) else { return nil }
         return Chord(root: root, quality: quality, bass: bass)
     }
 
@@ -36,7 +43,8 @@ struct Chord: Hashable {
         Chord(root: t.apply(root), quality: quality, bass: bass.map(t.apply))
     }
 
-    var isMinor: Bool { quality.hasPrefix("m") && !quality.hasPrefix("maj") }
+    /// What the quality's notes say: "m", "min", "m7b5" and "ø" are minor; "ma7" and "maj7" are not. Text the reader does not know keeps the old rule.
+    var isMinor: Bool { ChordQuality.read(quality)?.isMinor ?? (quality.hasPrefix("m") && !quality.hasPrefix("maj")) }
 }
 
 /// Spells a chart's chords for the key a person plays in, with a capo if any (PRD 6.1 C).
