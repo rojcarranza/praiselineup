@@ -1,8 +1,10 @@
 /* Light mode themes. Each block holds every light value its theme changes; a name it leaves out keeps colors.css's light value.
    Dark mode never reads this file (every selector excludes [data-theme="dark"]).
-   To add a theme: copy a block, change its data-light-theme, --theme-name and values, and add the same entry to tokens.json lightThemes. */
+   To add a theme: copy a block, change its data-light-theme, --theme-name, --theme-icon and values, add the icon's asset set (and a tile image set named <icon>Tile) to the app's Assets.xcassets, and add the same entry to tokens.json lightThemes.
+   --theme-icon names the app icon the theme sets: AppIcon is the main icon, any other name is an alternate icon. */
 :root:not([data-theme="dark"]),[data-light-theme="volt"]:not([data-theme="dark"]){
 --theme-name:Volt by day;
+--theme-icon:AppIcon;
 --bg-app:#f6f9ec;
 --bg-grouped:#f6f9ec;
 --surface-sunken:#ebf0dc;
@@ -30,6 +32,7 @@
 }
 [data-light-theme="evergreen"]:not([data-theme="dark"]){
 --theme-name:Fresh evergreen;
+--theme-icon:AppIconEvergreen;
 --bg-app:#f1f9f1;
 --bg-grouped:#f1f9f1;
 --surface-sunken:#e7f1e7;
@@ -57,6 +60,7 @@
 }
 [data-light-theme="sunrise"]:not([data-theme="dark"]){
 --theme-name:Sunrise;
+--theme-icon:AppIconSunrise;
 --bg-app:#fdf8ea;
 --bg-grouped:#fdf8ea;
 --surface-sunken:#f5eedb;

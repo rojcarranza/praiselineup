@@ -19,6 +19,13 @@ final class PLLightThemeState {
     var id: String = PLLightTheme.defaultID
 }
 
+extension PLLightThemeToken {
+    /// The name iOS knows the theme's icon by: nil for the main icon (`AppIcon`), the asset set's name for an alternate one.
+    var alternateIconName: String? { icon == "AppIcon" ? nil : icon }
+    /// The picture of the icon shown in the theme's tile (`<icon>Tile` in the asset catalog).
+    var iconTileImage: String { icon + "Tile" }
+}
+
 enum PLLightTheme {
     static var all: [PLLightThemeToken] { DesignTokens.lightThemes }
     static var defaultID: String { DesignTokens.lightThemes.first { $0.isDefault }!.id }

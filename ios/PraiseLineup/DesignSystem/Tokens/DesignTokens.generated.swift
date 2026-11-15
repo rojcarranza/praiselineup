@@ -11,7 +11,7 @@ struct PLShadowLayer: Equatable {
 }
 
 struct PLLightThemeToken: Equatable {
-    let id: String, name: String, isDefault: Bool
+    let id: String, name: String, icon: String, isDefault: Bool
     let colors: [String: PLColorValue]
     let accentShadow: [PLShadowLayer]
 }
@@ -255,7 +255,7 @@ enum DesignTokens {
 
     /// The light mode themes, in the order Settings lists them. Each holds every light alias with the theme's values applied.
     static let lightThemes: [PLLightThemeToken] = [
-        PLLightThemeToken(id: "volt", name: "Volt by day", isDefault: true, colors: [
+        PLLightThemeToken(id: "volt", name: "Volt by day", icon: "AppIcon", isDefault: true, colors: [
             "brand-green": PLColorValue(38, 113, 59, 1),
             "brand-ink": PLColorValue(23, 69, 39, 1),
             "brand-cream": PLColorValue(251, 251, 247, 1),
@@ -345,7 +345,7 @@ enum DesignTokens {
         ], accentShadow: [
             PLShadowLayer(x: 0, y: 8, blur: 22, spread: -8, color: PLColorValue(120, 170, 10, 0.55)),
         ]),
-        PLLightThemeToken(id: "evergreen", name: "Fresh evergreen", isDefault: false, colors: [
+        PLLightThemeToken(id: "evergreen", name: "Fresh evergreen", icon: "AppIconEvergreen", isDefault: false, colors: [
             "brand-green": PLColorValue(38, 113, 59, 1),
             "brand-ink": PLColorValue(23, 69, 39, 1),
             "brand-cream": PLColorValue(251, 251, 247, 1),
@@ -435,7 +435,7 @@ enum DesignTokens {
         ], accentShadow: [
             PLShadowLayer(x: 0, y: 8, blur: 22, spread: -8, color: PLColorValue(38, 113, 59, 0.55)),
         ]),
-        PLLightThemeToken(id: "sunrise", name: "Sunrise", isDefault: false, colors: [
+        PLLightThemeToken(id: "sunrise", name: "Sunrise", icon: "AppIconSunrise", isDefault: false, colors: [
             "brand-green": PLColorValue(38, 113, 59, 1),
             "brand-ink": PLColorValue(23, 69, 39, 1),
             "brand-cream": PLColorValue(251, 251, 247, 1),

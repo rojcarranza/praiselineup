@@ -108,4 +108,29 @@ final class LightThemePickerUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Licht thema"].exists, "the picker's heading is not Dutch")
         shoot("light-theme-picker-dutch")
     }
+
+    /// Intent (captain, PLS-455 piece 2): picking a theme sets the app icon it names. iOS answers a changed icon with its own alert,
+    /// so the alert showing is the proof it accepted the new icon; the Home Screen is photographed with the icon on it.
+    func testPickingAThemeChangesTheAppIconAndBackAgain() {
+        var alerts = 0
+        addUIInterruptionMonitor(withDescription: "icon changed") { alert in
+            alerts += 1
+            alert.buttons.firstMatch.tap()
+            return true
+        }
+        let app = launch([])
+        for (id, home) in [("sunrise", "app-icon-sunrise-home"), ("evergreen", "app-icon-evergreen-home"), ("volt", "app-icon-volt-home")] {
+            let before = alerts
+            tile(id, in: app).tap()
+            app.tap() // lets a pending alert interrupt
+            let deadline = Date().addingTimeInterval(8)
+            while alerts == before && Date() < deadline { app.swipeDown(); RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+            XCTAssertEqual(alerts, before + 1, "iOS did not report changing the app icon for \(id)")
+            XCUIDevice.shared.press(.home)
+            sleep(1)
+            shoot(home)
+            app.activate()
+            XCTAssertTrue(tile(id, in: app).isSelected)
+        }
+    }
 }
