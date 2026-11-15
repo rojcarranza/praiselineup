@@ -33,6 +33,8 @@ struct SongScreen: View {
     @Environment(DisplaySettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.
+    private var chordSheetNeedsRoom: Bool { if case .chord = openSheet, typeSize.isAccessibilitySize { true } else { false } }
     @State private var currentID: String
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
@@ -302,7 +304,7 @@ struct SongScreen: View {
             }
         }
         // A sheet that takes typing is full height, so it stands still when the keyboard comes up under its field.
-        .plSheet(item: shownSheet, detent: openSheet == .key || openSheet == .sound ? .medium : openSheet == .listen || openSheet == .versions || openSheet == .display || openSheet?.takesTyping == true ? .large : .auto,
+        .plSheet(item: shownSheet, detent: openSheet == .key || openSheet == .sound ? .medium : openSheet == .listen || openSheet == .versions || openSheet == .display || openSheet?.takesTyping == true || chordSheetNeedsRoom ? .large : .auto,
                  takesTyping: openSheet?.takesTyping == true) { item in sheetView(item, song: song, prefs: prefs) }
         // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
         .alert("Save your changes?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } })) {

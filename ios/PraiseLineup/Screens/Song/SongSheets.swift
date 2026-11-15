@@ -159,7 +159,7 @@ struct ChordDiagramStrip: View {
                     let sounding = sound.name(for: name)
                     Button { onTap(name) } label: {
                         if let shape = instrument.shapes?.shapes(forName: name).first {
-                            PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret, barre: shape.barre, width: 84)
+                            PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret, width: 84, compact: true)
                         } else if instrument == .piano, let chord = PianoChord(name: sounding) {
                             PLKeyboardDiagram(name: sounding, chord: chord, width: 126)
                         } else {
@@ -234,6 +234,10 @@ struct ChordSheet: View {
     /// Every instrument draws in the same height, so switching keeps the sheet's layout still. The sheet's height is fixed, so the diagram is a
     /// little smaller than before the instrument switch came in, which keeps "Swipe for other fingerings" whole under it.
     private static let diagramHeight: CGFloat = 190
+    /// The guitar and ukulele drawing is wider, to give each fret row a number beside it, and taller, for the string names and key of fingers under it.
+    private static let diagramWidth: CGFloat = 220
+    /// One line of the key under the drawing; the key wraps to more lines as the text grows, and the page makes room for them.
+    @ScaledMetric(relativeTo: .footnote) private var keyLine: CGFloat = 17
 
     @ViewBuilder private func fingerings(_ shapes: [ChordShape]) -> some View {
         if shapes.isEmpty {
@@ -242,12 +246,12 @@ struct ChordSheet: View {
             TabView(selection: $index) {
                 ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
                     PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
-                                   barre: shape.barre, width: 160, showName: false)
+                                   width: Self.diagramWidth, showName: false)
                         .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: Self.diagramHeight)
+            .frame(height: 198 + keyLine * (typeSize.isAccessibilitySize ? 3 : 1))
             .accessibilityIdentifier("chord-diagram")
             if shapes.count > 1 {
                 HStack(spacing: 6) {

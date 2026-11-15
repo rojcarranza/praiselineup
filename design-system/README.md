@@ -17,6 +17,7 @@ The delivered files sit one folder down so that this README stays the project's 
 - Icons are Lucide stand-ins for SF Symbols; the app uses the SF Symbol.
 - The component gallery (Design system) is not in Settings; it shows only when a run is launched with `-plDesignSystem 1`, which the accessibility tests do.
 - The generator skips italic type styles, so `type-tagline` and `type-scripture` have no `PLText` case; the app draws them with `PLFont.display(_, italic: true)`.
+- Chord diagrams differ from `delivered/` until the Claude Design page is updated (PLS-465, the captain's choice to build in the app first): every fret row is numbered in a column of its own left of the neck (the first row reads "fret N"), the large drawing names its strings (E A D G B E, or G C E A) under the neck with the finger key (1 index, 2 middle, 3 ring, 4 pinky) under that, a finger across strings is one bar carrying one number, and the strip shows "3fr" beside its first row and no finger numbers. The delivered `ChordDiagram.jsx` puts "3fr" on the lowest string, which can sit behind a dot or bar.
 - No keys, tokens, passwords or email addresses are in any text file of the zip.
 
 ## Light themes
