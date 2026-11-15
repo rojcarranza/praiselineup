@@ -108,7 +108,7 @@ struct LaunchState {
         if flag("plus") == true { store.grantPlus() }
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true { store.startSampleBand() }
-        if seedsGroups { store.seedTwoGroups(); if flag("earlier") == true { store.seedEarlierDates() } }
+        if seedsGroups { store.seedTwoGroups(); if flag("earlier") == true { store.seedEarlierDates(); if flag("lastused") == true { store.seedLastUsed() } } }
         seedAway(in: store)
         if let linked = values["appleLink"] { for id in linked.split(separator: "+") { store.seedAppleMusicLink(on: String(id)) } }
     }

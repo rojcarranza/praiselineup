@@ -464,4 +464,13 @@ extension ChurchStore {
             }
         }
     }
+
+    /// `lastused=1` (after `earlier=1`): this person leads New Life Church, whose last service used Great Is Thy Faithfulness and whose
+    /// third-last used "Wayfaring Stranger (my version)", so the setlist editor for the next Sunday shows one amber and one grey mark.
+    func seedLastUsed() {
+        mutate {
+            $0.account?.church?.role = .leader
+            $0.lineups?["sun-past-3"] = Lineup(entries: [LineupEntry(songID: "own-wayfaring")])
+        }
+    }
 }
