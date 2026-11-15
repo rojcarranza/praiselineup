@@ -114,16 +114,27 @@ final class JustMeUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["What do you play?"].exists, "an installed Just me player is not asked again")
     }
 
+    /// Groups is a tab on iPhone and a row of the sidebar on iPad.
+    private func openGroups(_ app: XCUIApplication) {
+        let tab = app.tabBars.buttons["Groups"]
+        let row = app.collectionViews["Sidebar"].staticTexts["Groups"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10) || row.exists, "Groups is reachable")
+        if tab.exists { tab.tap() } else { row.tap() }
+    }
+
     /// Intent (PLS-447, "make it generic and not only for a called church"): Start a group asks band or church team, a row opens that
     /// kind's form, Back returns to Groups, and closing the sheet changes nothing.
     func testStartAGroupAsksTheKindAndBackReturns() throws {
         let app = launch(state: "justMe=1", route: "team")
-        app.tabBars.buttons["Groups"].tap()
+        openGroups(app)
         app.buttons["start-group"].tap()
         XCTAssertTrue(app.buttons["start-group-band"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["start-group-church"].exists)
         shoot(app, "8-start-group-sheet")
-        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]))
+        // On an iPad the sheet leaves the page beside it in view and hides it from VoiceOver, so element detection finds no element for
+        // that page's text; there it is left out, as in AccessibilityAuditTests' sheets. On an iPhone, where the sheet covers the page, it stays.
+        let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
+        try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]).subtracting(pageBehind))
         app.buttons["Close"].tap()
         XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "closing the sheet changes nothing")
         XCTAssertFalse(app.buttons["start-group-band"].exists)
