@@ -1,0 +1,6 @@
+This is a fresh start for PraiseLineup's test builds. The build number now reads like 0.2.0 (1.1), so it is easy to see which upload you have.
+
+- Everything from the earlier test builds is included: songs, charts, lineups, stage view, click, pad and tuner.
+- Dutch is available in Settings under Language.
+
+Please try a full Sunday with it and tell us what got in your way.

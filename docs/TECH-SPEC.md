@@ -338,7 +338,7 @@ English and Dutch. `ios/PraiseLineup/Localizable.xcstrings` holds the app's word
 ## 17. CI and release
 
 - Every pull request goes through the no-mistakes gate on the owner's Mac (`CLAUDE.md`), which runs the checks and unit tests before it pushes the branch. There is no Xcode Cloud; releases are archived in Xcode and uploaded from the same Mac (PLS-311 plan A).
-- The app has a version and a build number that rises with every upload, a `CHANGELOG.md`, What's New text in English and Dutch, and release tags. `docs/RELEASING.md` has the steps; `ios/Tools/release.py` does them.
+- The app has a version and a build number, `upload.attempt` such as `0.2.0 (1.1)`, whose upload part rises with every upload and keeps counting across versions, a `CHANGELOG.md`, What's New text in English and Dutch, and release tags. `docs/RELEASING.md` has the steps; `ios/Tools/release.py` does them.
 - The app talks to the backend through its own `APIClient` (`ios/PraiseLineup/Account/APIClient.swift`). There is no generated client or pinned package tag; the app and server stay compatible through additive-only server changes and the server's minimum app version (a `426` answer).
 - Releases: TestFlight internal (the owner's church, on the live server), then external TestFlight (interview churches), then the App Store with a phased release.
 - Feature switches ship code dark, then switch on per church.
