@@ -104,6 +104,17 @@ struct SettingsScreen: View {
                 PLListGroup(header: "My part", footer: "Sets what song screens and stage mode show you. Drums: tempo first, lyrics only. Vocals: lyrics only, bigger text.") {
                     PLSegmentedControl(options: PLPart.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.myPart, compact: true)
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
+                    // The same setting as the chord sheet's switch (PLS-332), so "What do you play?" can be changed after first run.
+                    VStack(alignment: .leading, spacing: PLSpace.s4) {
+                        HStack(spacing: PLSpace.s5) {
+                            PLIcon(name: "guitar", size: 17, color: .white).frame(width: 30, height: 30)
+                                .background(PLColor.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            Text("Chord diagrams").plText(.body)
+                        }
+                        PLSegmentedControl(options: DiagramInstrument.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.diagramInstrument, compact: true)
+                            .accessibilityIdentifier("settings-chord-diagrams")
+                    }
+                    .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
                 }
                 PLListGroup(header: "Appearance", footer: "Stage mode stays dark unless you choose light.") {
                     PLSegmentedControl(options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true)

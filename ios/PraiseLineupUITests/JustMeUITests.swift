@@ -33,6 +33,9 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5))
         shoot(app, "2-how-will-you-play")
         app.buttons["choice-just-me"].tap()
+        XCTAssertTrue(app.staticTexts["What do you play?"].waitForExistence(timeout: 5), "a new install is asked what they play")
+        shoot(app, "2b-what-do-you-play")
+        app.buttons["instrument-skip"].tap()
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me opens Practice")
         XCTAssertTrue(app.staticTexts["free-songs-count"].exists)
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
@@ -61,6 +64,50 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(groups.buttons["Create a church team"].waitForExistence(timeout: 5))
         XCTAssertTrue(groups.buttons["Join with a code"].exists)
         shoot(groups, "7-groups")
+    }
+
+    /// Intent (PLS-435, the captain: Just me "don't ask if im guitar player, pianist or ukulele, drums etc"): a new install's Just me asks
+    /// what they play; Drums sets My part, which Settings then shows; Back starts nothing; Skip changes nothing.
+    func testWhatDoYouPlaySetsMyPartAndBackAndSkipChangeNothing() {
+        let app = launch(starterSwitch: nil)
+        app.buttons["Get started"].tap()
+        app.buttons["choice-just-me"].tap()
+        XCTAssertTrue(app.staticTexts["What do you play?"].waitForExistence(timeout: 5))
+        for answer in ["guitar", "piano", "ukulele", "bass", "drums", "vocals"] { XCTAssertTrue(app.buttons["instrument-\(answer)"].exists, answer) }
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5), "Back returns, and Just me was not started")
+        app.buttons["choice-just-me"].tap()
+        app.buttons["instrument-drums"].tap()
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "an answer opens Practice")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        let part = app.buttons["Drums"].firstMatch
+        XCTAssertTrue(part.waitForExistence(timeout: 5))
+        XCTAssertTrue(part.isSelected, "My part is on Drums")
+        shoot(app, "2c-settings-my-part")
+        XCTAssertTrue(app.staticTexts["Chord diagrams"].exists, "Settings has the Chord diagrams row")
+        app.terminate()
+
+        // The launch arguments stand in for earlier choices (this device keeps My part between runs): Skip must leave both as they are.
+        let skipped = launch(extra: ["-myPart", "Vocals", "-diagramInstrument", "Ukulele"], starterSwitch: nil)
+        skipped.buttons["Get started"].tap()
+        skipped.buttons["choice-just-me"].tap()
+        skipped.buttons["instrument-skip"].tap()
+        XCTAssertTrue(skipped.navigationBars["Practice"].waitForExistence(timeout: 10), "Skip opens Practice")
+        skipped.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
+        XCTAssertTrue(skipped.buttons["Vocals"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(skipped.buttons["Vocals"].firstMatch.isSelected, "Skip leaves My part as it was")
+        XCTAssertTrue(skipped.buttons["Ukulele"].firstMatch.isSelected, "Skip leaves the chord diagrams as they were")
+    }
+
+    /// Intent (PLS-435): the question is for a new install's first run only, never when a Just me player reopens first run from Settings.
+    func testReopenedFirstRunDoesNotAskWhatYouPlay() {
+        let app = launch(state: "justMe=1", route: "settings")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        app.buttons["start-or-join-group"].tap()
+        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5))
+        app.buttons["choice-just-me"].tap()
+        XCTAssertFalse(app.staticTexts["What do you play?"].waitForExistence(timeout: 2), "an installed Just me player is not asked again")
     }
 
     /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):

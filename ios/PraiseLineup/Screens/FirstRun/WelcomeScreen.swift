@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-enum FirstRunStep: Hashable { case welcome, choose, join, create, band, invite }
+enum FirstRunStep: Hashable { case welcome, choose, join, create, band, invite, instrument }
 
 /// First run (PRD 7.3 screens 1 to 4): Welcome with no sign-in, How will you play? (Just me, a church team or a code), then
 /// Create a church or Join with a code. Signing in (Apple or Google, `SignInSheet`) moves to the step that creates or joins. Just me needs no account.
@@ -9,6 +9,7 @@ enum FirstRunStep: Hashable { case welcome, choose, join, create, band, invite }
 struct WelcomeScreen: View {
     @Environment(AccountModel.self) private var account
     @Environment(ChurchStore.self) private var store
+    @Environment(DisplaySettings.self) private var settings
     @Environment(\.authorizationController) private var authorization
     /// Where first run starts when a launch route says so, or Practice sends a Just me player; otherwise it follows the account.
     var start: FirstRunStep?
@@ -36,12 +37,21 @@ struct WelcomeScreen: View {
     @ViewBuilder private var steps: some View {
         switch step {
         case .welcome: welcome
-        case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: { store.startJustMe(); close?() })
+        case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: justMe)
+        case .instrument: InstrumentStep(back: { chosen = .choose }, pick: { answer in
+            if let answer { answer.apply(to: settings) }
+            store.startJustMe(); close?()
+        })
         case .join: JoinStep(back: close ?? { chosen = .welcome }, onJoined: { close?() }, onSignedIn: { chosen = $0 ? nil : .choose; if $0 { close?() } })
         case .create: CreateChurchStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite }, onRestored: { close?() })
         case .band: StartBandStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite }, onRestored: { close?() })
         case .invite: InviteStep()
         }
+    }
+
+    /// Just me: a new install is asked what they play first; one that reopened first run from inside the app (`close` is set) is not.
+    private func justMe() {
+        if close == nil { chosen = .instrument } else { store.startJustMe(); close?() }
     }
 
     /// Signing in from Welcome: a person with groups lands in the app (RootView ends first run); one with none goes on to choose.
@@ -224,6 +234,35 @@ private struct ChooseStep: View {
             }
         } bottom: {
             PLButton(title: "Join with a code or link", variant: .secondary, size: .lg, full: true) { go(.join) }
+        }
+    }
+}
+
+/// What do you play? (PLS-435): one tap saves My part and the chord diagrams' instrument and opens Practice; Skip opens Practice and saves nothing.
+private struct InstrumentStep: View {
+    let back: () -> Void
+    let pick: (InstrumentAnswer?) -> Void
+
+    var body: some View {
+        StepPage(back: back) {
+            Text("What do you play?").plText(.displayL).accessibilityAddTraits(.isHeader)
+            Text("PraiseLineup sets up your charts to match. You can change this in Settings.").plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 10) {
+                ForEach(InstrumentAnswer.allCases) { answer in
+                    Button { pick(answer) } label: {
+                        Text(String(localized: answer.title)).plText(.headline)
+                            .frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: PLLayout.hitMin)
+                            .padding(.horizontal, 14).padding(.vertical, 6)
+                            .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.xs)
+                            .contentShape(RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous))
+                    }
+                    .buttonStyle(PLPressStyle())
+                    .accessibilityIdentifier("instrument-\(answer.rawValue)")
+                }
+            }
+        } bottom: {
+            PLButton(title: "Skip", variant: .secondary, size: .lg, full: true) { pick(nil) }
+                .accessibilityIdentifier("instrument-skip")
         }
     }
 }

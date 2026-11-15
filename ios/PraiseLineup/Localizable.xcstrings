@@ -13881,6 +13881,46 @@
           }
         }
       }
+    },
+    "Piano or keys": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piano of keyboard"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overslaan"
+          }
+        }
+      }
+    },
+    "What do you play?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat bespeel je?"
+          }
+        }
+      }
+    },
+    "PraiseLineup sets up your charts to match. You can change this in Settings.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PraiseLineup past je akkoordbladen hierop aan. Je kunt dit later wijzigen in Instellingen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
