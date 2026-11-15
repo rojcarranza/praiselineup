@@ -224,4 +224,42 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["free-songs-count"].waitForExistence(timeout: 10) ? app.staticTexts["free-songs-count"].label : "", "8 of 30 free songs")
         shoot(app, "10-practice-8-of-30")
     }
+
+    /// Intent (PLS-435, the captain: "a guide on how to use the app ... guiding how to navigate and build list"): Practice shows a Getting started
+    /// card whose steps tick themselves; building a setlist ticks its step; Hide removes the card and Settings shows it again; with no songs
+    /// the setlist sheet says to add a song first.
+    func testGettingStartedCardTicksHidesAndComesBackFromSettings() {
+        let app = launch(state: "justMe=1")
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "0 of 4 done")
+        shoot(app, "11-practice-getting-started")
+        app.buttons["guide-where"].tap()
+        XCTAssertTrue(app.staticTexts["Groups"].waitForExistence(timeout: 5), "Where things are names the places")
+        shoot(app, "12-where-things-are")
+        app.buttons["Close"].tap()
+        app.buttons["guide-buildSetlist"].tap()
+        app.buttons["setlist-pick-wayfaring"].tap()
+        app.buttons["save-setlist"].tap()
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "the setlist step ticked itself")
+        app.buttons["guide-hide"].tap()
+        XCTAssertFalse(app.staticTexts["guide-count"].exists, "Hide removes the card")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
+        let show = app.buttons["show-getting-started"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "Show Getting started brings the card back with its ticks")
+    }
+
+    func testBuildSetlistWithNoSongsSaysToAddASongFirst() {
+        let app = launch(state: "justMe=1", starterSwitch: "0")
+        XCTAssertTrue(app.buttons["guide-starter-songs"].waitForExistence(timeout: 10), "with no songs the card offers the starter songs")
+        XCTAssertEqual(app.buttons["guide-addSong"].frame.minY < app.buttons["guide-openSong"].frame.minY, true, "Add a song comes first")
+        app.buttons["build-setlist"].tap()
+        XCTAssertTrue(app.staticTexts["Add a song first"].waitForExistence(timeout: 5))
+        shoot(app, "13-setlist-no-songs")
+        app.buttons["setlist-go-library"].tap()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5), "the button goes to the Library")
+    }
 }

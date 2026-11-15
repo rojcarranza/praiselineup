@@ -63,6 +63,8 @@ struct ChurchState: Codable {
     var setlist: PersonalSetlist?
     /// The Starter songs switch: nil or false hides the bundled songs (and the server's starter list) from every list.
     var showStarterSongs: Bool?
+    /// What the Getting started card on Practice remembers (PLS-435). Optional so a store saved before still reads.
+    var guide: GettingStartedState?
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
     /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
@@ -102,6 +104,8 @@ final class ChurchStore {
     @ObservationIgnored var sendingFirst = false
     /// Where Add song puts the next new song (PRD L); not saved. Mine unless a leader picked one of their groups.
     var addTarget: AddTarget = .mine
+    /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.
+    var pendingAddSong = false
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)

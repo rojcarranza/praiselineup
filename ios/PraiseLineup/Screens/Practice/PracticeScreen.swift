@@ -6,10 +6,13 @@ struct PracticeScreen: View {
     var onOpen: (String) -> Void
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
+    /// Shows the Library tab, where a Getting started step happens.
+    var onLibrary: () -> Void = {}
 
     @Environment(ChurchStore.self) private var store
     @State private var showPlus = false
     @State private var editingSetlist = false
+    @State private var showWhere = false
 
     /// Their own songs first, then the traditional starter songs, then the hymns, up to five.
     private var practising: [Song] {
@@ -23,6 +26,7 @@ struct PracticeScreen: View {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 AppStatusBanners()
                 Text("Your songs").plText(.overline, color: PLColor.accent)
+                if store.showsGuide { GettingStartedCard(onStep: step, onWhere: { showWhere = true }) }
                 freeSongs
                 if store.songs.isEmpty {
                     PLCard(variant: .tint) {
@@ -44,7 +48,18 @@ struct PracticeScreen: View {
         .plScreenBackground()
         .navigationTitle("Practice")
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-        .plSheet(isPresented: $editingSetlist, detent: .large, takesTyping: true) { SetlistEditorSheet { editingSetlist = false } }
+        .plSheet(isPresented: $editingSetlist, detent: .large, takesTyping: true) { SetlistEditorSheet(onClose: { editingSetlist = false }, onLibrary: { editingSetlist = false; onLibrary() }) }
+        .plSheet(isPresented: $showWhere, detent: .large) { WhereThingsSheet { showWhere = false } }
+    }
+
+    /// A Getting started step goes to where it happens.
+    private func step(_ step: GuideStep) {
+        switch step {
+        case .openSong: onLibrary()
+        case .addSong: store.pendingAddSong = true; onLibrary()
+        case .buildSetlist: editingSetlist = true
+        case .playStage: if store.setlistSongs.isEmpty { editingSetlist = true } else { onStage() }
+        }
     }
 
     // MARK: Free songs
@@ -111,27 +126,46 @@ struct PracticeScreen: View {
 /// Name the setlist and pick its songs in order. Tapping a song adds it at the end or takes it out.
 struct SetlistEditorSheet: View {
     var onClose: () -> Void
+    /// Shows the Library, for a person with no songs to pick.
+    var onLibrary: () -> Void = {}
     @Environment(ChurchStore.self) private var store
     @State private var draft = PersonalSetlist()
 
     var body: some View {
         PLSheetContent(title: "Setlist", onClose: onClose) {
-            VStack(alignment: .leading, spacing: PLSpace.s6) {
-                PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("setlist-name")
-                PLListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false) {
-                    ForEach(store.songs) { song in
-                        let place = draft.songIDs.firstIndex(of: song.id)
-                        PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check) {
-                            if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
-                        }
-                        .accessibilityIdentifier("setlist-pick-\(song.id)")
-                    }
-                }
-            }
+            if store.songs.isEmpty { noSongs } else { picker }
         } footer: {
-            PLButton(title: "Save setlist", size: .lg, full: true) { store.saveSetlist(draft); onClose() }.accessibilityIdentifier("save-setlist")
+            if !store.songs.isEmpty {
+                PLButton(title: "Save setlist", size: .lg, full: true) { store.saveSetlist(draft); onClose() }.accessibilityIdentifier("save-setlist")
+            }
         }
         .onAppear { draft = store.setlist; if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" } }
+    }
+
+    /// A setlist is made of songs: with none to pick, the sheet says so instead of showing an empty list (PLS-435).
+    private var noSongs: some View {
+        PLCard(variant: .tint) {
+            VStack(alignment: .leading, spacing: PLSpace.s4) {
+                Text("Add a song first").plText(.headline)
+                Text("A setlist is made of songs. Add one in the Library, then come back.").plText(.subhead, color: PLColor.textSecondary)
+                PLButton(title: "Go to Library", variant: .tinted, full: true, action: onLibrary).accessibilityIdentifier("setlist-go-library")
+            }
+        }
+    }
+
+    private var picker: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s6) {
+            PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("setlist-name")
+            PLListGroup(header: "Songs", footer: "Songs play in the order you tap them.", inset: false) {
+                ForEach(store.songs) { song in
+                    let place = draft.songIDs.firstIndex(of: song.id)
+                    PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check) {
+                        if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
+                    }
+                    .accessibilityIdentifier("setlist-pick-\(song.id)")
+                }
+            }
+        }
     }
 }
 

@@ -133,6 +133,12 @@ struct SettingsScreen: View {
                     }
                     AppIconPicker()
                 }
+                if store.guideIsHidden {
+                    PLListGroup(header: "Help", footer: "Brings the Getting started card back to the top of Practice.") {
+                        PLListRow(icon: "info", tile: .sky, title: "Show Getting started", action: { store.showGuide() })
+                            .accessibilityIdentifier("show-getting-started")
+                    }
+                }
                 PLListGroup(header: "Language", footer: "iOS restarts PraiseLineup in the language you pick.") {
                     PLListRow(icon: "languages", tile: .sky, title: "Language", detail: AppLanguage.currentName, accessory: .chevron, action: {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
