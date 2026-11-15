@@ -3725,6 +3725,16 @@
         }
       }
     },
+    "No songs to play yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers om te spelen"
+          }
+        }
+      }
+    },
     "No songs yet. Add them from the library.": {
       "localizations": {
         "nl": {
@@ -6571,6 +6581,16 @@
         }
       }
     },
+    "This date has no songs on this device. Add songs to its lineup, or wait a moment if they are still arriving.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum heeft nog geen nummers op dit apparaat. Voeg nummers toe aan de lineup, of wacht even als ze nog binnenkomen."
+          }
+        }
+      }
+    },
     "this line": {
       "extractionState": "manual",
       "localizations": {
@@ -7150,6 +7170,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jouw keuze bij Luisteren · %@"
+          }
+        }
+      }
+    },
+    "Your setlist has no songs yet. Add songs to it from the library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je setlist heeft nog geen nummers. Voeg nummers toe vanuit de bibliotheek."
           }
         }
       }
