@@ -29,10 +29,27 @@ final class StarterSongsTests: XCTestCase {
 
     func testAFreshInstallHidesEveryStarterSongFromEveryList() {
         let store = ChurchStore(directory: dir)
-        XCTAssertEqual(SampleChurch.songs.count, 8, "five hymns and the three copyright-checked folk songs (PRD 8)")
-        XCTAssertGreaterThan(starterIDs.count, 8, "the approved library of PLS-341 comes with them")
         XCTAssertFalse(store.showStarterSongs)
         XCTAssertTrue(store.songs.isEmpty)
+    }
+
+    /// PLS-445, the captain's words: "lets remove the old starter song in our list", pointing at Holy, Holy, Holy, Come Thou Fount and
+    /// Be Thou My Vision. The eight first starter songs leave the Library and every list that offers songs; the starter library of
+    /// PLS-347 is what the switch lists. A setlist saved with one of them before the update still plays it after a relaunch.
+    func testTheOldStarterSongsAreInNoListButASetlistThatUsesOneStillPlaysIt() throws {
+        let old = Set(SampleChurch.songs.map(\.id))
+        let kept = try XCTUnwrap(StarterLibrary.songs.first)
+        let store = ChurchStore(directory: dir)
+        store.startJustMe()
+        store.saveSetlist(PersonalSetlist(name: "Sunday at home", songIDs: ["grace", "wayfaring", kept.id]))
+        store.setReady(true, for: "grace")
+
+        let again = ChurchStore(directory: dir)
+        XCTAssertEqual(again.songs.map(\.id), StarterLibrary.songs.map(\.id), "the Library lists the starter library and nothing else, in its order")
+        XCTAssertTrue(again.librarySongs.allSatisfy { !old.contains($0.song.id) }, "no old starter song is listed")
+        XCTAssertEqual(again.stageSongs(on: nil).map(\.id), ["grace", "wayfaring", kept.id], "the setlist still plays every song it had")
+        XCTAssertEqual(again.song("grace")?.chordPro, SampleChurch.songs.first { $0.id == "grace" }?.chordPro, "with its chart")
+        XCTAssertTrue(again.isReady("grace"), "and its ready mark")
     }
 
     /// PLS-435, the captain's words: "there's no songs so let's all disabled the starter by default now", answered "Turn them on for everyone new".
@@ -107,14 +124,14 @@ final class StarterSongsTests: XCTestCase {
     /// An edit to a starter song made while signed out is the song every page then opens: the bundled one does not hide it.
     func testAStarterEditedWhileSignedOutOpensAsEdited() throws {
         let store = ChurchStore(directory: dir)
-        var well = try XCTUnwrap(store.song("well"))
-        XCTAssertFalse(well.chordPro.contains("{x_beats: 2 4 4}"))
-        well.chordPro = "{x_beats: 2 4 4}\n" + well.chordPro
-        XCTAssertTrue(store.add(well))
-        XCTAssertEqual(store.song("well")?.chordPro, well.chordPro)
-        XCTAssertEqual(ChurchStore(directory: dir).song("well")?.chordPro, well.chordPro, "and after a relaunch")
+        var abide = try XCTUnwrap(store.song("abide"))
+        XCTAssertFalse(abide.chordPro.contains("{x_beats: 2 4 4}"))
+        abide.chordPro = "{x_beats: 2 4 4}\n" + abide.chordPro
+        XCTAssertTrue(store.add(abide))
+        XCTAssertEqual(store.song("abide")?.chordPro, abide.chordPro)
+        XCTAssertEqual(ChurchStore(directory: dir).song("abide")?.chordPro, abide.chordPro, "and after a relaunch")
         store.setShowStarterSongs(true)
-        XCTAssertEqual(store.songs.filter { $0.id == "well" }.count, 1, "the list shows it once")
+        XCTAssertEqual(store.songs.filter { $0.id == "abide" }.count, 1, "the list shows it once")
     }
 
     func testTheSettingSurvivesARelaunch() {

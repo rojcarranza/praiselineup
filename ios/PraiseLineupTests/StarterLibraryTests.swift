@@ -44,11 +44,11 @@ final class StarterLibraryTests: XCTestCase {
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
         XCTAssertEqual(approved.count, 105)
         XCTAssertEqual(library.map(\.id).sorted(), approved.sorted())
-        XCTAssertEqual(Set(SampleChurch.allStarters.map(\.id)).count, SampleChurch.allStarters.count, "no id repeats across the eight and the library")
+        XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
     func testTheHeldAndTheNotFreeSongsAreLeftOut() {
-        let ids = Set(SampleChurch.allStarters.map(\.id))
+        let ids = Set(SampleChurch.bundled.map(\.id))
         for id in leftOut { XCTAssertFalse(ids.contains(id), "\(id) must not be bundled") }
     }
 

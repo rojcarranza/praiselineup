@@ -277,11 +277,11 @@ final class GroupsTests: XCTestCase {
 
     func testTheLibraryHoldsEverySongPersonCanSeeWithWhoseItIs() async throws {
         let (_, store) = try await twoGroups()
-        XCTAssertNil(store.librarySongs.first { $0.song.id == "wayfaring" }, "Starter songs is off until the person turns it on")
+        XCTAssertNil(store.librarySongs.first { $0.song.id == "mighty-fortress" }, "Starter songs is off until the person turns it on")
         store.setShowStarterSongs(true)
         let owners = Dictionary(uniqueKeysWithValues: store.librarySongs.map { ($0.song.id, $0.owner) })
         XCTAssertEqual(owners["11111111-1111-1111-1111-111111111111"], .group("New Life Church"), "a parked group's songs are listed too")
-        XCTAssertEqual(owners["wayfaring"], .starter)
+        XCTAssertEqual(owners["mighty-fortress"], .starter)
     }
 
     /// Intent (PLS-400, Sync round and the open group): a song edited in a parked group and not yet sent is not replaced by the server's
