@@ -208,7 +208,7 @@ Song chart, practice song and stage mode share one toolbar.
   - The click keeps playing with the screen locked (area F).
   - Lighting up each chord on the beat it is played needs the beats of each chord entered in the song. That is open question Q16.
 - **The whole song on one screen** (owner's request, round 7). Scrolling or turning pages is hard while playing, so every song screen tries to show the whole song at once.
-  - **Fit to screen** is on by default. The app picks one or two columns and the largest text that shows the whole song.
+  - **Fit to screen** is on by default. The app picks one or two columns and the largest text that shows the whole song. On an iPhone it never enlarges a short song past 18 pt, the app's normal chart size; a song too long for 18 pt still shrinks to the smallest text size in Settings, then pages, and a smallest size above 18 pt wins. iPad and stage mode are unchanged.
   - **Columns:** Auto, 1 or 2. Auto usually picks two columns on an iPad or a phone held sideways.
   - A section is never split across two columns unless it is longer than a column.
   - Repeated sections print once, then show as one line such as "Chorus again", so more fits. The person can print repeats in full instead.
