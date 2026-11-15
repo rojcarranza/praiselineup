@@ -126,14 +126,8 @@ final class Tuner {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); status = .unavailable; return }
-        let detector = PitchDetector(sampleRate: format.sampleRate)
-        let windows = self.windows
-        windows.reset()
-        input.removeTap(onBus: 0)
-        // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
         do {
-            try input.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
-                                   block: Self.tap(windows: windows, detector: detector, tuner: self))
+            try listen(to: input, format: format)
         } catch {
             PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
@@ -148,6 +142,15 @@ final class Tuner {
             PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
         }
+    }
+
+    /// Puts the tap on `node`: the microphone's input in `start()`, and an engine that plays a recording in the unit tests.
+    func listen(to node: AVAudioNode, format: AVAudioFormat) throws {
+        windows.reset()
+        node.removeTap(onBus: 0)
+        // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
+        try node.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
+                              block: Self.tap(windows: windows, detector: PitchDetector(sampleRate: format.sampleRate), tuner: self))
     }
 
     /// The tap runs on an audio thread of its own: gather full windows there and hand each reading to the main actor.

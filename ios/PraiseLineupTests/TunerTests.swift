@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import PraiseLineup
 
@@ -77,6 +78,39 @@ final class TunerTests: XCTestCase {
         for i in 0..<4 { tuner.ingest(PitchReading(frequency: hz(1, cents: -20)), at: t0.addingTimeInterval(Double(i) * 0.05)) }
         tuner.ingest(PitchReading(frequency: hz(1, cents: 30)), at: t0.addingTimeInterval(0.25))
         XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
+    }
+
+    /// Issue #412: the engine calls the microphone tap on an audio thread of its own, and the tap the Tuner put on the microphone
+    /// stopped the app at its first buffer, because it was made on the main actor. Here the Tuner puts its tap on an engine that
+    /// renders a synthesised A string (with two overtones, as in `PitchDetectorTests`) in place of the microphone, and the reading
+    /// reaches the Tuner.
+    func testTheTapRunsOnTheEnginesAudioThreadAndItsReadingReachesTheTuner() async throws {
+        let rate = 48_000.0, count = 4 * PitchDetector.windowSize
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
+        let aString = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
+        aString.frameLength = AVAudioFrameCount(count)
+        let a = StringReading.frequencies[1]
+        for i in 0..<count {
+            let t = Double(i) / rate
+            aString.floatChannelData![0][i] = 0.3 * Float(sin(2 * .pi * a * t) + 0.35 * sin(4 * .pi * a * t + 0.4) + 0.1 * sin(6 * .pi * a * t))
+        }
+        let engine = AVAudioEngine(), player = AVAudioPlayerNode()
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        try tuner.listen(to: player, format: format)
+        try engine.start()
+        defer { engine.stop() }
+        player.scheduleBuffer(aString, at: nil, options: [], completionHandler: nil)
+        player.play()
+        let out = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: 4_096))
+        for _ in 0..<(count / 4_096) { XCTAssertEqual(try engine.renderOffline(4_096, to: out), .success) }
+        // The engine hands the tap its buffers on its own thread, and each reading reaches the Tuner in a main-actor task.
+        for _ in 0..<200 where tuner.target == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(tuner.target?.string, 1, "the A string")
+        XCTAssertEqual(tuner.target?.cents ?? 100, 0, accuracy: 2)
     }
 
     func testTappingAStringLocksUntilAuto() {

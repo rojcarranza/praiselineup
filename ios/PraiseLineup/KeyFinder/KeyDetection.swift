@@ -60,10 +60,8 @@ final class KeyDetection {
         let analyzer = ChromaAnalyzer(sampleRate: format.sampleRate)
         self.analyzer = analyzer
         heard = 0
-        input.removeTap(onBus: 0)
         do {
-            // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
-            try input.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: (), block: Self.tap(analyzer: analyzer))
+            try Self.listen(to: input, format: format, feeding: analyzer)
             engine.prepare()
             try engine.start()
         } catch {
@@ -87,6 +85,13 @@ final class KeyDetection {
         guard state == .listening, let analyzer else { return }
         stopListening()
         show(analyzer)
+    }
+
+    /// Puts the tap on `node`: the microphone's input in `listen()`, and an engine that plays a recording in the unit tests.
+    static func listen(to node: AVAudioNode, format: AVAudioFormat, feeding analyzer: ChromaAnalyzer) throws {
+        node.removeTap(onBus: 0)
+        // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
+        try node.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: (), block: tap(analyzer: analyzer))
     }
 
     /// The tap runs on an audio thread of its own. Made outside the main actor, so the closure does not take on its isolation
