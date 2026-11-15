@@ -143,7 +143,8 @@ struct SongScreen: View {
         let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
         let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup && !editing ? Self.readyBlock : 0,
-                               pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true)
+                               pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true,
+                               largest: UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
         largestSize = fitter.largestWholeSize(from: ChartFitter.largestSize, smallest: smallest, columns: prefs.columns, in: area)
     }

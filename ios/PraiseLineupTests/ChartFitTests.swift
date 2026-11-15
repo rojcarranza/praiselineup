@@ -111,6 +111,21 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(layout.pages.flatMap { $0 }.flatMap { $0 }.reduce(0) { $0 + $1.lines.count }, 12, "all 12 lines are on some page")
     }
 
+    func testFitNeverEnlargesAShortSongPastTheLimitButStillShrinksALongOne() {
+        let well = SampleChurch.songs.first { $0.id == "well" }!
+        let area = CGSize(width: 362, height: 900)  // a tall iPhone page: room enough for the song at more than 18 pt
+        let open = fitter(well).layout(in: area, smallest: 14, columns: 1, fit: true)
+        let limited = fitter(well).layout(in: area, smallest: 14, columns: 1, fit: true, largest: 18)
+        XCTAssertGreaterThan(open.size, 18, "without a limit a short song fills the screen")
+        XCTAssertEqual(limited.size, 18)
+        XCTAssertEqual(limited.pages.count, 1)
+        XCTAssertEqual(fitter(well).layout(in: area, smallest: 20, columns: 1, fit: true, largest: 18).size, 20, "the smallest size wins over the limit")
+        let grace = SampleChurch.songs.first { $0.id == "grace" }!
+        let a = fitter(grace).layout(in: Self.iphoneChartArea, smallest: 14, columns: 1, fit: true)
+        let b = fitter(grace).layout(in: Self.iphoneChartArea, smallest: 14, columns: 1, fit: true, largest: 18)
+        XCTAssertEqual(a, b, "a long song is laid out the same with and without the limit")
+    }
+
     func testFitTurnsOffForAFixedSize() {
         let song = SampleChurch.songs.first { $0.id == "well" }!
         let layout = fitter(song).layout(in: Self.iphoneChartArea, smallest: 14, columns: 0, fit: false, fixedSize: 24)

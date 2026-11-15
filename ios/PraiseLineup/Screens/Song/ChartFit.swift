@@ -24,13 +24,15 @@ struct ChartFitter {
     var beatsPerBar = 4
 
     static let largestSize: CGFloat = 30
+    /// The largest size Fit to screen enlarges a short song to on an iPhone: the app's normal chart size. Long songs still shrink below it.
+    static let iphoneFitLimit: CGFloat = 18
     /// Analytic measuring is a point or two off SwiftUI's; this keeps the fitted chart inside the screen.
     static let slack: CGFloat = 0.97
 
     /// `columns` 0 means auto: the column count (1 or 2 where the area is wide enough, up to `maxColumns` where it is wider) that lets the biggest text fit.
     /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
     /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
-    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false) -> ChartLayout {
+    func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize) -> ChartLayout {
         let cap = max(maxColumns, 1)
         let options = columns == 0 ? Array(1...(area.width >= 900 ? cap : area.width >= 600 ? min(cap, 2) : 1)) : [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
@@ -42,7 +44,7 @@ struct ChartFitter {
         for cols in options {
             // A chart that does not fit at the smallest size fits at no larger one, so one check ends what was 17 failed tries.
             guard fits(size: smallest, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) else { continue }
-            var size = Self.largestSize
+            var size = max(min(largest, Self.largestSize), smallest)  // the smallest size wins over a limit below it
             while size >= smallest {
                 if fits(size: size, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) { break }
                 size -= 1
