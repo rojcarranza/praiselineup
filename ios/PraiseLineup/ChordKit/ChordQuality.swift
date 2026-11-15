@@ -30,7 +30,7 @@ struct ChordQuality: Hashable {
     var keyboardTones: [ChordTone] {
         tones.filter { tone in
             if extensionNumber == 11 && hasMajorThird && tone.letters == 2 { return false }
-            if extensionNumber == 13 && tone.letters == 3 { return false }
+            if extensionNumber == 13 && tone.letters == 3 && tone.semitones > 12 { return false }
             return true
         }
     }

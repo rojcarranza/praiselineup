@@ -104,7 +104,7 @@ final class ChordShapes: Sendable {
             let bassNames = [Self.keyNames[bass.pitchClass]] + (["C#": ["Db"], "Eb": ["D#"], "F#": ["Gb"], "Ab": ["G#"], "Bb": ["A#"]][Self.keyNames[bass.pitchClass]] ?? [])
             let withBass = all.union([bass.pitchClass])
             var found = bassNames.flatMap { bySuffix[slash + $0] ?? [] }
-            let rest = bySuffix.flatMap { $0.value }.enumerated().sorted {
+            let rest = bySuffix.keys.sorted().flatMap { bySuffix[$0] ?? [] }.enumerated().sorted {
                 let a = Self.position($0.element), b = Self.position($1.element)
                 return a == b ? $0.offset < $1.offset : a < b
             }.map(\.element)
@@ -119,7 +119,9 @@ final class ChordShapes: Sendable {
 
         var result = plainLookup(quality: quality, kind: kind, bySuffix: bySuffix, root: root, asked: chord)
         if let bass = chord.bass, !isUkulele, !result.shapes.isEmpty, result.note == nil {
-            result.note = String(localized: "Bass note \(bass.name()) is not in this shape.")
+            result.note = all.contains(bass.pitchClass)
+                ? String(localized: "Bass note \(bass.name()) is not the lowest note in this shape.")
+                : String(localized: "Bass note \(bass.name()) is not in this shape.")
         }
         return result
     }
@@ -132,7 +134,7 @@ final class ChordShapes: Sendable {
             let own = (bySuffix[suffix] ?? []).filter { fits($0, all: all, required: required) }
             if !own.isEmpty { return ChordLookup(shapes: own, note: nil) }
         }
-        let found = bySuffix.filter { !$0.key.contains("/") }.flatMap { $0.value }.enumerated().filter { fits($0.element, all: all, required: required) }
+        let found = bySuffix.keys.filter { !$0.contains("/") }.sorted().flatMap { bySuffix[$0] ?? [] }.enumerated().filter { fits($0.element, all: all, required: required) }
             .sorted {
                 let a = Self.position($0.element), b = Self.position($1.element)
                 return a == b ? $0.offset < $1.offset : a < b

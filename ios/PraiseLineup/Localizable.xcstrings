@@ -1431,6 +1431,16 @@
         }
       }
     },
+    "Bass note %@ is not the lowest note in this shape.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De basnoot %@ is niet de laagste noot in deze vingerzetting."
+          }
+        }
+      }
+    },
     "BPM": {
       "localizations": {
         "nl": {

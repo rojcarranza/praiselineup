@@ -171,6 +171,37 @@ import Testing
         #expect(Self.sounds(g7b, .guitar).contains(5), "G7/B has its F")
     }
 
+    /// A slash chord with no fingering that has its bass lowest says why: a bass from the chord is there but not lowest, any other bass is
+    /// missing from the shape.
+    @Test func theBassLineSaysWhetherTheBassIsInTheShape() throws {
+        var inChord = 0, outside = 0
+        for kind in ChordSpellingTable.kinds where ["7", "maj7", "m7", "sus4", "add9", "9"].contains(kind.name) {
+            let spelling = try #require(kind.spellings.first)
+            for root in 0..<12 {
+                for bass in 0..<12 where bass != root {
+                    let name = Self.flats[root] + spelling + "/" + Self.flats[bass]
+                    guard let note = ChordShapes.shared.lookup(forName: name).note, note.hasPrefix("Bass note") else { continue }
+                    if kind.notes.map({ ($0 + root) % 12 }).contains(bass) {
+                        inChord += 1
+                        #expect(note.hasSuffix("is not the lowest note in this shape."), "\(name) says \(note)")
+                    } else {
+                        outside += 1
+                        #expect(note.hasSuffix("is not in this shape."), "\(name) says \(note)")
+                    }
+                }
+            }
+        }
+        #expect(inChord > 0 && outside > 0, "\(inChord) chord-tone and \(outside) other basses with a line")
+    }
+
+    /// A 13sus4 keyboard keeps its suspended fourth and drops only the eleventh above the octave: C F G B♭ D A.
+    @Test func aThirteenthSus4KeyboardKeepsItsFourth() throws {
+        for name in ["C13sus4", "C13sus"] {
+            let keys = Set(try #require(PianoChord(name: name), "\(name)").keys.map { $0 % 12 })
+            #expect(keys == [0, 5, 7, 10, 2, 9], "\(name) holds \(keys.sorted())")
+        }
+    }
+
     @Test func ukulelePowerChordsSoundOnlyTheRootAndFifth() throws {
         for (rootPC, root) in Self.flats.enumerated() {
             let shape = try #require(ChordShapes.ukulele.shapes(forName: root + "5").first, "\(root)5")
