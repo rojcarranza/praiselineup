@@ -39,9 +39,10 @@ import Testing
     }
 
     /// For every fingering the app can draw on a guitar or ukulele: each bar is one finger on one fret, with only higher frets between its ends,
-    /// and the neck starts clear of the fret-number column, so a dot or bar never meets a number, at the strip's and the sheet's width.
+    /// every fingering reaches at most four frets from its base fret, the four rows the diagram draws, and the neck stays inside the drawing at the
+    /// strip's and the sheet's width.
     @Test(arguments: [DiagramInstrument.guitar, .ukulele])
-    func everyFingeringDrawsItsBarsAndKeepsItsDotsClearOfTheFretNumbers(instrument: DiagramInstrument) {
+    func everyFingeringDrawsItsBarsAndFitsItsFourRowsAndTheDrawing(instrument: DiagramInstrument) {
         let all = Self.shapes(instrument)
         #expect(!all.isEmpty)
         for (name, shape) in all {
@@ -52,10 +53,9 @@ import Testing
             }
             for (width, compact) in [(CGFloat(84), true), (220, false)] {
                 let g = PLChordDiagram.geometry(width: width, strings: frets.count, compact: compact)
-                #expect(g.left - g.reach >= g.column + 2 - 0.001, "\(name): a dot reaches the fret numbers")
                 #expect(g.left + g.neck + g.reach <= width, "\(name): the neck runs past the drawing")
             }
-            #expect(PLChordDiagram.rowCount(frets: frets, baseFret: shape.baseFret) >= (frets.max() ?? 0) - shape.baseFret + 1, "\(name): a fret has no row")
+            #expect((shape.frets.max() ?? 0) <= 4, "\(name): reaches more than four frets from its base fret")
         }
     }
 

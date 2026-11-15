@@ -215,7 +215,7 @@ struct ChordSheet: View {
                                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .frame(minHeight: Self.diagramHeight)
+                    .frame(minHeight: diagramHeight)
                     .accessibilityIdentifier("piano-diagram")
                 } else {
                     Text("No diagram for \(sounding) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
@@ -231,13 +231,13 @@ struct ChordSheet: View {
                            selection: Binding(get: { settings.diagramInstrument }, set: { settings.diagramInstrument = $0; index = 0 }), compact: true)
     }
 
-    /// Every instrument draws in the same height, so switching keeps the sheet's layout still. The sheet's height is fixed, so the diagram is a
-    /// little smaller than before the instrument switch came in, which keeps "Swipe for other fingerings" whole under it.
-    private static let diagramHeight: CGFloat = 190
     /// The guitar and ukulele drawing is wider, to give each fret row a number beside it, and taller, for the string names and key of fingers under it.
     private static let diagramWidth: CGFloat = 220
     /// One line of the key under the drawing; the key wraps to more lines as the text grows, and the page makes room for them.
     @ScaledMetric(relativeTo: .footnote) private var keyLine: CGFloat = 17
+    /// Every instrument draws in the same height, so switching keeps the sheet's layout still: the guitar and ukulele page, with its string names
+    /// and key of fingers, and the piano's keyboard and capo note.
+    private var diagramHeight: CGFloat { 198 + keyLine * (typeSize.isAccessibilitySize ? 3 : 1) }
 
     @ViewBuilder private func fingerings(_ lookup: ChordLookup) -> some View {
         let shapes = lookup.shapes, hasNote = lookup.notes.contains { $0 != nil }
