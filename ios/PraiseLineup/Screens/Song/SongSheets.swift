@@ -240,15 +240,21 @@ struct ChordSheet: View {
         if shapes.isEmpty {
             Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
         } else {
+            // A chord with no fingering of its own shows a simpler one and says so; a slash chord says when its bass is not in the shape.
+            if let note = lookup.note {
+                Text(note).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("chord-diagram-note")
+            }
             TabView(selection: $index) {
                 ForEach(Array(shapes.enumerated()), id: \.offset) { i, shape in
                     PLChordDiagram(name: name, frets: shape.absoluteFrets, fingers: shape.fingers, baseFret: shape.baseFret,
-                                   barre: shape.barre, width: 160, showName: false)
+                                   barre: shape.barre, width: lookup.note == nil ? 160 : 130, showName: false)
                         .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: Self.diagramHeight)
+            // The line takes room from the diagram, so "Swipe for other fingerings" stays whole under it.
+            .frame(height: lookup.note == nil ? Self.diagramHeight : Self.diagramHeight - 45)
             .accessibilityIdentifier("chord-diagram")
             if shapes.count > 1 {
                 HStack(spacing: 6) {
@@ -258,11 +264,6 @@ struct ChordSheet: View {
                 }
                 .accessibilityHidden(true)
                 Text("Swipe for other fingerings").plText(.footnote, color: PLColor.textSecondary)
-            }
-            // A chord with no fingering of its own shows a simpler one and says so; a slash chord says when its bass is not in the shape.
-            if let note = lookup.note {
-                Text(note).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("chord-diagram-note")
             }
         }
     }
