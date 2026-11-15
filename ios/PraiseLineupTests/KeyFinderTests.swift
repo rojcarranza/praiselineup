@@ -76,6 +76,40 @@ final class KeyFinderTests: XCTestCase {
         for (a, b) in zip(whole.chroma, pieces.chroma) { XCTAssertEqual(a, b, accuracy: 1e-6) }
     }
 
+    /// Issue #412: the engine calls the microphone tap on an audio thread of its own, and the tap the key finder put on the
+    /// microphone stopped the app at its first buffer, because it was made on the main actor. Here the key finder puts its tap on an
+    /// engine that renders the progression in place of the microphone, and the analyzer hears all of it.
+    @MainActor
+    func testTheTapRunsOnTheEnginesAudioThreadAndFeedsTheAnalyzer() async throws {
+        let samples = play(progression(up: 0))
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1))
+        let recording = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)))
+        recording.frameLength = AVAudioFrameCount(samples.count)
+        for (i, sample) in samples.enumerated() { recording.floatChannelData![0][i] = sample }
+        let engine = AVAudioEngine(), player = AVAudioPlayerNode()
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
+        let analyzer = ChromaAnalyzer(sampleRate: sampleRate)
+        try KeyDetection.listen(to: player, format: format, feeding: analyzer)
+        try engine.start()
+        defer { engine.stop() }
+        player.scheduleBuffer(recording, at: nil, options: [], completionHandler: nil)
+        player.play()
+        let out = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: 4_096))
+        // The engine hands the tap its buffers on its own thread and drops what that thread has not taken in time, so the test
+        // renders no more than eight buffers ahead of what the analyzer has heard, as a microphone delivers them in real time.
+        var rendered = 0
+        while rendered < samples.count {
+            for _ in 0..<200 where rendered - Int(analyzer.seconds * sampleRate) > 8 * 4_096 { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertEqual(try engine.renderOffline(4_096, to: out), .success)
+            rendered += 4_096
+        }
+        let length = Double(samples.count) / sampleRate
+        for _ in 0..<200 where analyzer.seconds < length { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertGreaterThanOrEqual(analyzer.seconds, length, "the analyzer heard the whole recording")
+    }
+
     func testReadsAnImportedAudioFile() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("key-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: url) }
