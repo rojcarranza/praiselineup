@@ -126,6 +126,7 @@ struct RootView: View {
         let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
         let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
         guard answer == .none else { return }
+        store.noteStageStarted()
         StageSession.requestedAt = Date()
         Analytics.shared.signal(.stageModeUsed)
     }

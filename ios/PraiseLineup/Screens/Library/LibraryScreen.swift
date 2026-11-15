@@ -108,6 +108,13 @@ struct LibraryScreen: View {
         .refreshable { await sync.syncNow() }
         .plScreenBackground(takesTyping: true)
         .navigationTitle("Library")
+        // A Getting started step asked for Add song.
+        .onChange(of: store.pendingAddSong, initial: true) { _, asked in
+            guard asked else { return }
+            store.pendingAddSong = false
+            store.addTarget = .mine
+            showAdd = true
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 PLIconButton(icon: "plus", variant: .tinted, size: 36, label: "Add song") { store.addTarget = .mine; showAdd = true }

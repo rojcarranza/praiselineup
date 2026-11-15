@@ -13870,6 +13870,246 @@
           }
         }
       }
+    },
+    "Getting started": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aan de slag"
+          }
+        }
+      }
+    },
+    "%lld of %lld done": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld van %2$lld klaar"
+          }
+        }
+      }
+    },
+    "Open a song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open een nummer"
+          }
+        }
+      }
+    },
+    "Add a song of your own": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg een eigen nummer toe"
+          }
+        }
+      }
+    },
+    "Build a setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak een setlist"
+          }
+        }
+      }
+    },
+    "Play it in stage mode": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel hem in podiummodus"
+          }
+        }
+      }
+    },
+    "See a chart in the Library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk een akkoordenblad in de bibliotheek."
+          }
+        }
+      }
+    },
+    "Paste chords and lyrics, or import a file.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plak akkoorden en tekst, of importeer een bestand."
+          }
+        }
+      }
+    },
+    "Pick the songs you play, in order.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies de nummers die je speelt, op volgorde."
+          }
+        }
+      }
+    },
+    "Play your setlist full screen.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel je setlist beeldvullend."
+          }
+        }
+      }
+    },
+    "Turn on starter songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet startnummers aan"
+          }
+        }
+      }
+    },
+    "Where things are": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waar je wat vindt"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verberg"
+          }
+        }
+      }
+    },
+    "Your songs to keep practising, your setlist and stage mode.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nummers om te blijven oefenen, je setlist en podiummodus."
+          }
+        }
+      }
+    },
+    "Every song. Search, add your own and open a chart.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle nummers. Zoek, voeg je eigen nummers toe en open een akkoordenblad."
+          }
+        }
+      }
+    },
+    "A metronome, a tuner and a player for your own audio.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een metronoom, een stemmer en een speler voor je eigen audio."
+          }
+        }
+      }
+    },
+    "Start a band or a church team, or join one with a code.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start een band of een kerkteam, of word lid met een code."
+          }
+        }
+      }
+    },
+    "Text size, My part and Starter songs. Tap your name at the top of Practice, or use the sidebar on iPad.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekstgrootte, Mijn deel en Startnummers. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
+          }
+        }
+      }
+    },
+    "Add a song first": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg eerst een nummer toe"
+          }
+        }
+      }
+    },
+    "A setlist is made of songs. Add one in the Library, then come back.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een setlist bestaat uit nummers. Voeg er een toe in de bibliotheek en kom dan terug."
+          }
+        }
+      }
+    },
+    "Go to Library": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naar de bibliotheek"
+          }
+        }
+      }
+    },
+    "Help": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hulp"
+          }
+        }
+      }
+    },
+    "Show Getting started": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toon Aan de slag"
+          }
+        }
+      }
+    },
+    "Brings the Getting started card back to the top of Practice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet de kaart Aan de slag weer bovenaan Oefenen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

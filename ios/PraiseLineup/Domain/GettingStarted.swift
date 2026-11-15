@@ -1,0 +1,54 @@
+import Foundation
+
+/// The four steps of the Getting started card on a Just me player's Practice (PLS-435, piece 3).
+enum GuideStep: String, CaseIterable, Identifiable {
+    case openSong, addSong, buildSetlist, playStage
+    var id: String { rawValue }
+}
+
+/// What the Getting started card remembers on this device. The steps that can be read from the songs and the setlist are not stored.
+struct GettingStartedState: Codable, Hashable {
+    var hidden: Bool?
+    var openedSong: Bool?
+    var playedStage: Bool?
+}
+
+extension ChurchStore {
+    /// Whether the step has been done. Own songs and the setlist are read from what is saved; the other two were noted when they happened.
+    func isDone(_ step: GuideStep) -> Bool {
+        switch step {
+        case .openSong: state.guide?.openedSong == true
+        case .addSong: ownSongCount > 0
+        case .buildSetlist: !setlistSongs.isEmpty
+        case .playStage: state.guide?.playedStage == true
+        }
+    }
+
+    /// The steps in the order the card lists them: with no songs in the Library, Add a song comes first.
+    var guideSteps: [GuideStep] {
+        songs.isEmpty ? [.addSong, .openSong, .buildSetlist, .playStage] : [.openSong, .addSong, .buildSetlist, .playStage]
+    }
+
+    var guideDoneCount: Int { GuideStep.allCases.filter(isDone).count }
+
+    /// The card shows for a Just me player with steps left, until they hide it.
+    var showsGuide: Bool { isJustMe && state.guide?.hidden != true && guideDoneCount < GuideStep.allCases.count }
+
+    /// Settings offers the card again only while it is hidden with steps left.
+    var guideIsHidden: Bool { isJustMe && state.guide?.hidden == true && guideDoneCount < GuideStep.allCases.count }
+
+    func hideGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = true; $0.guide = g } }
+    func showGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = nil; $0.guide = g } }
+
+    /// A Just me player opened a song's chart.
+    func noteSongOpened() {
+        guard isJustMe, state.guide?.openedSong != true else { return }
+        mutate { var g = $0.guide ?? GettingStartedState(); g.openedSong = true; $0.guide = g }
+    }
+
+    /// A Just me player started stage mode on their setlist.
+    func noteStageStarted() {
+        guard isJustMe, state.guide?.playedStage != true else { return }
+        mutate { var g = $0.guide ?? GettingStartedState(); g.playedStage = true; $0.guide = g }
+    }
+}

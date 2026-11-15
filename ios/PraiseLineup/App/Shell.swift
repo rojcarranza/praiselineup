@@ -32,7 +32,7 @@ struct PhoneShell: View {
                         LineupTab(onStage: onStage)
                     } else if s == .sunday && store.isJustMe {
                         NavigationStack(path: $sundayNav) {
-                            PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups)
+                            PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
                                 .toolbar {
                                     ToolbarItem(placement: .topBarTrailing) {
                                         NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
@@ -250,7 +250,7 @@ struct PadShell: View {
                         case .tools: ToolsScreen(segment: LaunchRoute.current.toolSegment ?? .metronome)
                         case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
                         case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
-                        case .sunday: PadPractice(onStage: onStage, onGroups: onGroups)
+                        case .sunday: PadPractice(onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
                         default: PlaceholderScreen(section: section)
                         }
                     }
@@ -394,11 +394,12 @@ struct PadSidebar: View {
 struct PadPractice: View {
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
+    var onLibrary: () -> Void = {}
     @State private var path: [String] = []
 
     var body: some View {
         NavigationStack(path: $path) {
-            PracticeScreen(onOpen: { path.append($0) }, onStage: onStage, onGroups: onGroups)
+            PracticeScreen(onOpen: { path.append($0) }, onStage: onStage, onGroups: onGroups, onLibrary: onLibrary)
                 .navigationDestination(for: String.self) { SongScreen(songID: $0) }
         }
     }
