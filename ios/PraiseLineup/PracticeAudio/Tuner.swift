@@ -125,15 +125,8 @@ final class Tuner {
         input.removeTap(onBus: 0)
         // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
         do {
-            try input.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: ()) { [weak self] buffer, _ in
-                // The tap runs on an audio thread of its own: gather full windows there and hand each reading to the main actor.
-                guard let channel = buffer.floatChannelData?[0] else { return }
-                windows.append(channel, count: Int(buffer.frameLength))
-                while let window = windows.next() {
-                    let reading = detector.reading(in: window)
-                    Task { @MainActor [weak self] in self?.ingest(reading) }
-                }
-            }
+            try input.__installTap(onBus: 0, bufferSize: AVAudioFrameCount(PitchDetector.windowSize), format: format, error: (),
+                                   block: Self.tap(windows: windows, detector: detector, tuner: self))
         } catch {
             PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
@@ -147,6 +140,19 @@ final class Tuner {
             input.removeTap(onBus: 0)
             PlaybackSession.shared.stopListening(by: self)
             status = .unavailable
+        }
+    }
+
+    /// The tap runs on an audio thread of its own: gather full windows there and hand each reading to the main actor.
+    /// Made outside the main actor, so the closure does not take on its isolation and trap on the audio thread.
+    nonisolated private static func tap(windows: WindowAccumulator, detector: PitchDetector, tuner: Tuner) -> AVAudioNodeTapBlock {
+        { [weak tuner] buffer, _ in
+            guard let channel = buffer.floatChannelData?[0] else { return }
+            windows.append(channel, count: Int(buffer.frameLength))
+            while let window = windows.next() {
+                let reading = detector.reading(in: window)
+                Task { @MainActor [weak tuner] in tuner?.ingest(reading) }
+            }
         }
     }
 

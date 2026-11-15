@@ -63,10 +63,7 @@ final class KeyDetection {
         input.removeTap(onBus: 0)
         do {
             // iOS 27's installTap reports an error; its Swift refinement is missing from this SDK, so the imported name is used.
-            try input.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: ()) { buffer, _ in
-                guard let channel = buffer.floatChannelData?[0] else { return }
-                analyzer.append(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
-            }
+            try input.__installTap(onBus: 0, bufferSize: 4_096, format: format, error: (), block: Self.tap(analyzer: analyzer))
             engine.prepare()
             try engine.start()
         } catch {
@@ -90,6 +87,15 @@ final class KeyDetection {
         guard state == .listening, let analyzer else { return }
         stopListening()
         show(analyzer)
+    }
+
+    /// The tap runs on an audio thread of its own. Made outside the main actor, so the closure does not take on its isolation
+    /// and trap on the audio thread.
+    nonisolated private static func tap(analyzer: ChromaAnalyzer) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            guard let channel = buffer.floatChannelData?[0] else { return }
+            analyzer.append(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+        }
     }
 
     private func stopListening() {
