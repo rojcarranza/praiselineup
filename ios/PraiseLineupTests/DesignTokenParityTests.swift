@@ -131,7 +131,7 @@ final class DesignTokenParityTests: XCTestCase {
         XCTAssertEqual(PLLightTheme.defaultID, themes.first(where: \.isDefault)?.id)
         for (token, theme) in zip(DesignTokens.lightThemes, themes) {
             XCTAssertEqual(token.name, theme.values["theme-name"], theme.id)
-            XCTAssertEqual(token.icon, theme.values["theme-icon"], theme.id)
+            XCTAssertEqual(token.appIcon, theme.values["theme-icon"], theme.id)
             let lightCSS = css.root.merging(theme.values) { _, theme in theme }
             for name in theme.values.keys where name != "theme-name" && name != "theme-icon" && name != "shadow-accent" {
                 XCTAssertEqual(token.colors[name], color(lightCSS[name]!) { lightCSS[$0] }, "\(theme.id) \(name)")

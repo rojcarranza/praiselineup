@@ -23,12 +23,12 @@ final class AppIconAndLogoTests: XCTestCase {
     /// that exists with a light and a tinted version that App Store upload accepts, the default theme sets the main icon, every other
     /// theme's icon is an alternate icon of the build, and each theme's tile picture exists.
     func testEveryThemeSetsAnIconThatExistsAndTheDefaultSetsTheMainOne() throws {
-        XCTAssertEqual(PLLightTheme.resolved(PLLightTheme.defaultID).icon, "AppIcon", "the main icon belongs to the default theme")
-        XCTAssertEqual(Set(PLLightTheme.all.map(\.icon)).count, PLLightTheme.all.count, "two themes share an icon")
+        XCTAssertEqual(PLLightTheme.resolved(PLLightTheme.defaultID).appIcon, "AppIcon", "the main icon belongs to the default theme")
+        XCTAssertEqual(Set(PLLightTheme.all.map(\.appIcon)).count, PLLightTheme.all.count, "two themes share an icon")
         let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any]
         let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any]
         for theme in PLLightTheme.all {
-            let set = catalog.appendingPathComponent("\(theme.icon).appiconset")
+            let set = catalog.appendingPathComponent("\(theme.appIcon).appiconset")
             let data = try Data(contentsOf: set.appendingPathComponent("Contents.json"))
             let images = try XCTUnwrap((JSONSerialization.jsonObject(with: data) as? [String: Any])?["images"] as? [[String: Any]], theme.id)
             var looks = Set<String>()
@@ -42,12 +42,12 @@ final class AppIconAndLogoTests: XCTestCase {
                 // App Store upload refuses an icon with an alpha channel.
                 XCTAssertTrue([.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo), "\(file) has alpha \(image.alphaInfo)")
             }
-            XCTAssertTrue(looks.isSuperset(of: ["light", "tinted"]), "\(theme.icon) lacks a light or tinted version")
+            XCTAssertTrue(looks.isSuperset(of: ["light", "tinted"]), "\(theme.appIcon) lacks a light or tinted version")
             if theme.id == PLLightTheme.defaultID {
                 XCTAssertNil(theme.alternateIconName)
             } else {
-                XCTAssertEqual(theme.alternateIconName, theme.icon)
-                XCTAssertNotNil(alternates?[theme.icon], "\(theme.icon) is not an alternate icon of the build")
+                XCTAssertEqual(theme.alternateIconName, theme.appIcon)
+                XCTAssertNotNil(alternates?[theme.appIcon], "\(theme.appIcon) is not an alternate icon of the build")
             }
             XCTAssertNotNil(UIImage(named: theme.iconTileImage), theme.iconTileImage)
         }
