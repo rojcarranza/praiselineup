@@ -2920,16 +2920,6 @@
         }
       }
     },
-    "Joining is always free.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aansluiten is altijd gratis."
-          }
-        }
-      }
-    },
     "For the team": {
       "localizations": {
         "nl": {

@@ -125,15 +125,21 @@ final class JustMeUITests: UITestCase {
         shoot(app, "8-start-group-sheet")
         try app.performAccessibilityAudit(for: .all.subtracting([.textClipped, .contrast, .dynamicType]))
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["start-group"].waitForExistence(timeout: 5), "closing the sheet changes nothing")
+        XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "closing the sheet changes nothing")
+        XCTAssertFalse(app.buttons["start-group-band"].exists)
         app.buttons["start-group"].tap()
         app.buttons["start-group-band"].tap()
         XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
         app.buttons["Back"].tap()
-        XCTAssertTrue(app.buttons["start-group"].waitForExistence(timeout: 5), "Back returns to Groups")
+        XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "Back from the band form returns to Groups")
+        XCTAssertFalse(app.navigationBars["Practice"].exists)
         app.buttons["start-group"].tap()
         app.buttons["start-group-church"].tap()
         XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 5))
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.navigationBars["Groups"].waitForExistence(timeout: 5), "Back from the church form returns to Groups")
+        XCTAssertFalse(app.navigationBars["Practice"].exists)
+        XCTAssertTrue(app.buttons["start-group"].exists)
     }
 
     /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):
