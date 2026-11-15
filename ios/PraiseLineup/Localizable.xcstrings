@@ -14180,6 +14180,66 @@
           }
         }
       }
+    },
+    "Undo drawing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekening ongedaan maken"
+          }
+        }
+      }
+    },
+    "Redo drawing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekening opnieuw"
+          }
+        }
+      }
+    },
+    "Clear drawing": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekening wissen"
+          }
+        }
+      }
+    },
+    "Clear your drawing?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je tekening wissen?"
+          }
+        }
+      }
+    },
+    "This removes everything you drew on %@ in this key and view. Undo brings it back until you leave the song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit wist alles wat je op %@ hebt getekend in deze toonsoort en weergave. Met Ongedaan maken komt het terug tot je het nummer verlaat."
+          }
+        }
+      }
+    },
+    "It also leaves your %@'s charts.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het verdwijnt ook van de bladen van je %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
