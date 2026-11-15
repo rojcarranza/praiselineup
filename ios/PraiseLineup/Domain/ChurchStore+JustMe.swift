@@ -21,8 +21,10 @@ extension ChurchStore {
     /// Songs of this person's own past the free limit need Plus, in a group or not (PRD L: group songs never count).
     var canAddMine: Bool { !Payments.enabled || hasPlus || ownSongCount < Self.freeSongLimit }
 
-    /// Just me: this device is the whole app, no sign-in, no network.
-    func startJustMe() { mutate { $0.justMe = true } }
+    /// Just me: this device is the whole app, no sign-in, no network. Starter songs start on for a new start (PLS-435), so Practice and
+    /// the Library are not empty; a switch already set, on or off, keeps its value.
+    /// Test launches and pictures start with `starterSongs: false` so their lists stay as they were.
+    func startJustMe(starterSongs: Bool = true) { mutate { $0.justMe = true; if starterSongs, $0.showStarterSongs == nil { $0.showStarterSongs = true } } }
 
     /// Plus is on: the App Store holds the purchase (or restored it), or a launch argument set it for a picture.
     func grantPlus() { if !hasPlus { mutate { $0.plus = true } } }

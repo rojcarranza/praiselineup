@@ -61,7 +61,7 @@ struct ChurchState: Codable {
     var plus: Bool?
     /// The setlist a Just me player practises and plays in stage mode.
     var setlist: PersonalSetlist?
-    /// The Starter songs switch: nil or false hides the eight bundled songs (and the server's starter list) from every list.
+    /// The Starter songs switch: nil or false hides the bundled songs (and the server's starter list) from every list.
     var showStarterSongs: Bool?
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
@@ -153,6 +153,9 @@ final class ChurchStore {
         guard state.starterSongsUnsent != true, LaunchState.forcedStarterSongs == nil, let on = user.showStarterSongs, on != showStarterSongs else { return }
         mutate { $0.showStarterSongs = on }
     }
+
+    /// A Just me player's sign-in: the switch they have on this device goes to the account instead of the account's value replacing it.
+    func keepDeviceStarterSongs() { if state.showStarterSongs != nil { mutate { $0.starterSongsUnsent = true } } }
 
     func starterSongsSent() { mutate { $0.starterSongsUnsent = nil } }
     var starterSongsUnsent: Bool { state.starterSongsUnsent == true }

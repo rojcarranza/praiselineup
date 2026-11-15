@@ -112,7 +112,9 @@ final class AccountModel {
 
     private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
         storage.token = session.token
+        let wasJustMe = store.isJustMe
         store.setAccount(AccountSnapshot(user: session.user, signedInWith: provider))
+        if wasJustMe { store.keepDeviceStarterSongs() }
         await followStarterSongs(session.user)
         let churches: [ChurchDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
