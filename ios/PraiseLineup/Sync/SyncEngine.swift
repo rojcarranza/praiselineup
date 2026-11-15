@@ -458,6 +458,10 @@ final class SyncEngine {
         let changes: ChangesDTO = try await api.value(.get, path)
         guard stillOpen() else { return }
         store.applyChanges(changes)
+        // Once per group: a phone that dropped its past dates before they were kept reads them back, so Lineup can show them.
+        if full, store.state.sync?.pastDatesRead != true, let sundays: [SundayDTO] = try? await api.value(.get, "\(churchPath)/sundays"), stillOpen() {
+            store.applyDateHistory(sundays)
+        }
         if full {
             let starters: [SongDTO] = try await api.value(.get, "starter-songs")
             guard stillOpen() else { return }

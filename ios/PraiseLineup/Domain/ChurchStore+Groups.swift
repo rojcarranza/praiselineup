@@ -67,6 +67,10 @@ struct LineupDate: Identifiable, Hashable {
         return (min(date.ready ?? 0, songs), songs)
     }
     var kindTag: String { group.church.kind == .band ? String(localized: "Band") : String(localized: "Church") }
+    /// "Riverside · 5 songs · you: keys", under a past date; the song count is left out when this phone does not know it.
+    var earlierSubtitle: String {
+        [group.church.name, date.songs.map { String(localized: "\($0) songs") }, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }].compactMap { $0 }.joined(separator: " · ")
+    }
     var subtitle: String { [group.church.name, date.myPart.map { String(localized: "you: \(plRoleText($0).lowercased())") }].compactMap { $0 }.joined(separator: " · ") }
 }
 
@@ -172,6 +176,24 @@ extension ChurchStore {
     /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
     func lineupDates(now: Date = .now) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
+        return allGroupDates().filter { $0.date.date >= start }.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
+    }
+
+    /// The dates before today, newest first, for Lineup's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
+    /// latest few. A removed date is not on the schedule, so it never shows.
+    func earlierDates(perGroup: Int? = nil, now: Date = .now) -> [LineupDate] {
+        let start = Calendar.current.startOfDay(for: now)
+        var all = allGroupDates().filter { $0.date.date < start }
+            .sorted { $0.date.date != $1.date.date ? $0.date.date > $1.date.date : $0.group.church.name < $1.group.church.name }
+        if let perGroup {
+            var seen: [UUID: Int] = [:]
+            all = all.filter { seen[$0.group.id, default: 0] += 1; return seen[$0.group.id]! <= perGroup }
+        }
+        return all
+    }
+
+    /// Every date of every group this person is in, the open group's from its own rows and a parked group's from the list kept for Lineup.
+    private func allGroupDates() -> [LineupDate] {
         var all: [LineupDate] = []
         for group in groups {
             let dates: [GroupDate]
@@ -184,9 +206,9 @@ extension ChurchStore {
             } else {
                 dates = state.parked?[group.id.uuidString]?.dates ?? []
             }
-            all += dates.filter { $0.date >= start }.map { LineupDate(group: group, date: $0) }
+            all += dates.map { LineupDate(group: group, date: $0) }
         }
-        return all.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
+        return all
     }
 
     private func myPart(in service: Service) -> String? {
@@ -414,6 +436,32 @@ extension ChurchStore {
             $0.services = sundays
             $0.lineups = lineups
             $0.parked = [bandID.uuidString: band]
+        }
+    }
+
+    /// `earlier=1`: three past Sundays of New Life Church, each with a song, and a past gig of The Wanderers, so Lineup's Earlier list has
+    /// something to show. Run after `seedTwoGroups`.
+    func seedEarlierDates(now: Date = .now) {
+        let calendar = Calendar.current
+        func last(_ weekday: Int, hour: Int, minute: Int = 0, weeks: Int = 0) -> Date {
+            let day = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(weekday: weekday), matchingPolicy: .nextTime, direction: .backward) ?? now
+            let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+            return calendar.date(byAdding: .day, value: -7 * weeks, to: at) ?? at
+        }
+        let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
+        let past = (0..<3).map { Service(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": "Ruth Jansen"] : [:]) }
+        let gig = Service(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": "Ruth Jansen"], kind: .gig, place: "The Rusty Anchor")
+        mutate {
+            $0.services = ($0.services ?? []) + past
+            var lineups = $0.lineups ?? [:]
+            for service in past { lineups[service.id] = Lineup(entries: [LineupEntry(songID: "11111111-1111-1111-1111-111111111111")]) }
+            $0.lineups = lineups
+            if var band = $0.parked?[bandID] {
+                band.services = (band.services ?? []) + [gig]
+                band.lineups = [gig.id: Lineup(entries: [LineupEntry(songID: "22222222-2222-2222-2222-222222222222")])]
+                band.dates += [GroupDate(id: gig.id, groupID: UUID(uuidString: bandID)!, date: gig.date, myPart: "Drums", kind: .gig, songs: 1, ready: 0)]
+                $0.parked?[bandID] = band
+            }
         }
     }
 }

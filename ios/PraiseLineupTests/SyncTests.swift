@@ -103,7 +103,8 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(Set(full), ["GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
                                    "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
                                    "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
-                                   "GET me/away", "GET churches/\(church)/away"],
+                                   "GET me/away", "GET churches/\(church)/away",
+                                   "GET churches/\(church)/sundays"], // the one-time read of past dates, asked again while this stub answers 404
                        "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
     }
 
