@@ -192,7 +192,14 @@ final class SyncEngine {
                 store.clearInkReplacement(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
             }
             if layer.groups.isEmpty {
-                if let noteID = layer.noteID {
+                var noteID = layer.noteID
+                if noteID == nil {
+                    // An erased layer with no note id may have a first post that went out before the erase, or that the phone gave up on.
+                    if existing == nil { existing = try await api.value(.get, notesPath) }
+                    let me = store.myUserID
+                    noteID = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body).map { $0.key == key && $0.capo == capo && $0.lyricsOnly == lyricsOnly } == true })?.id.uuidString
+                }
+                if let noteID {
                     do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
                 }
                 store.forgetInkNote(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
