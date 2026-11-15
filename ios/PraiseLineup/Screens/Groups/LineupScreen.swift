@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Where Lineup's stack goes: the page of the date a person tapped, in the group it belongs to (PRD 7.3 screen 28).
-enum LineupRoute: Hashable { case date(String) }
+enum LineupRoute: Hashable { case date(String), earlier }
 
 /// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
 struct LineupTab: View {
@@ -11,13 +11,15 @@ struct LineupTab: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var path = NavigationPath()
 
+    private func open(_ date: LineupDate) {
+        store.open(group: date.group.id)
+        path.append(LineupRoute.date(date.date.id))
+        Task { await account.refresh() }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
-            LineupScreen(onOpen: { date in
-                store.open(group: date.group.id)
-                path.append(LineupRoute.date(date.date.id))
-                Task { await account.refresh() }
-            })
+            LineupScreen(onOpen: open, onAll: { path.append(LineupRoute.earlier) })
             .toolbar {
                 if sizeClass == .compact {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -27,7 +29,10 @@ struct LineupTab: View {
                 }
             }
             .navigationDestination(for: LineupRoute.self) { route in
-                if case .date(let id) = route { DatePageScreen(serviceID: id) }
+                switch route {
+                case .date(let id): DatePageScreen(serviceID: id)
+                case .earlier: EarlierDatesScreen(onOpen: open)
+                }
             }
             .navigationDestination(for: SundayRoute.self) { route in
                 switch route {
@@ -54,6 +59,7 @@ struct LineupTab: View {
 /// Lineup: the next date in any group as a large card, then every group's dates soonest first, each tagged with its group's kind.
 struct LineupScreen: View {
     var onOpen: (LineupDate) -> Void
+    var onAll: () -> Void = {}
 
     @Environment(\.startStage) private var startStage
     @Environment(ChurchStore.self) private var store
@@ -78,6 +84,7 @@ struct LineupScreen: View {
                     }
                     .accessibilityIdentifier("lineup-empty")
                 }
+                EarlierDatesBlock(onOpen: onOpen, onAll: onAll)
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
@@ -122,6 +129,8 @@ struct LineupScreen: View {
 struct LineupDateRow: View {
     let date: LineupDate
     var highlight = false
+    /// A date before today: the line under the title says how many songs it had, and the row reads as a past date.
+    var earlier = false
     var action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -150,7 +159,7 @@ struct LineupDateRow: View {
                         Text(date.title).plText(.headline)
                         PLGroupTag(look: look, name: displayTagName, spoken: date.group.church.name)
                     }
-                    Text("\(date.subtitle) · \(service.time)").plText(.subhead, color: PLColor.textSecondary)
+                    Text("\(earlier ? date.earlierSubtitle : date.subtitle) · \(service.time)").plText(.subhead, color: PLColor.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)
@@ -161,7 +170,7 @@ struct LineupDateRow: View {
         }
         .buttonStyle(PLRowPressStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(service.longDate), \(date.title), \(date.kindTag), \(date.subtitle)")
-        .accessibilityIdentifier("lineup-date-\(date.id)")
+        .accessibilityLabel("\(service.longDate), \(date.title), \(date.kindTag), \(earlier ? date.earlierSubtitle : date.subtitle)")
+        .accessibilityIdentifier("\(earlier ? "earlier-date" : "lineup-date")-\(date.id)")
     }
 }

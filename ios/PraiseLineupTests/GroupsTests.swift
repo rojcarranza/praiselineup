@@ -147,6 +147,46 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(dates.last?.subtitle, "The Wanderers · you: drums")
     }
 
+    /// Intent (the captain: "see the last 2 sundays line up"): Lineup's Earlier list shows each group's last two dates before today, newest
+    /// first across the groups; today's date and a group's older dates are left out of it, and "All earlier dates" holds them all.
+    func testEarlierListsEachGroupsLastTwoDatesBeforeTodayNewestFirst() async throws {
+        let (_, store) = try await twoGroups()
+        let now = Date(timeIntervalSince1970: 1_793_000_000 + 3 * 3_600) // 26 Oct 2026, after midnight
+        let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
+        let church = UUID(uuidString: churchID)!
+        store.mutate {
+            $0.services = [Service(id: "gig-a", date: day(-2)), Service(id: "gig-b", date: day(-9), kind: .rehearsal), Service(id: "gig-c", date: day(-16)),
+                           Service(id: "gig-now", date: Calendar.current.startOfDay(for: now).addingTimeInterval(3_600)), Service(id: "gig-next", date: day(4))]
+            $0.parked?[self.churchID]?.dates = [GroupDate(id: "sun-3", groupID: church, date: day(-23), myPart: nil, songs: 1),
+                                                GroupDate(id: "sun-2", groupID: church, date: day(-9), myPart: "Drums", songs: 5),
+                                                GroupDate(id: "sun-1", groupID: church, date: day(-3), myPart: nil, songs: 1),
+                                                GroupDate(id: "sun-next", groupID: church, date: day(5), myPart: nil)]
+        }
+        let last2 = store.earlierDates(perGroup: 2, now: now)
+        XCTAssertEqual(last2.map(\.date.id), ["gig-a", "sun-1", "sun-2", "gig-b"], "newest first, two per group, today and coming dates left out")
+        XCTAssertEqual(store.earlierDates(now: now).map(\.date.id), ["gig-a", "sun-1", "sun-2", "gig-b", "gig-c", "sun-3"], "every earlier date of every group")
+        XCTAssertEqual(store.earlierDates(group: church, now: now).map(\.date.id), ["sun-1", "sun-2", "sun-3"], "one group's dates only")
+        XCTAssertEqual(last2[2].earlierSubtitle, "New Life Church · 5 songs · you: drums")
+        XCTAssertEqual(last2[1].earlierSubtitle, "New Life Church · 1 song")
+        XCTAssertEqual(store.lineupDates(now: now).map(\.date.id), ["gig-now", "gig-next", "sun-next"], "Coming up is unchanged")
+    }
+
+    func testEarlierMonthsCarryTheYearOnlyForAnotherYear() async throws {
+        let (_, store) = try await twoGroups()
+        let calendar = Calendar.current
+        let thisYear = calendar.component(.year, from: .now)
+        let church = UUID(uuidString: churchID)!
+        func date(_ year: Int, _ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 10))! }
+        store.mutate {
+            $0.parked?[self.churchID]?.dates = [GroupDate(id: "a", groupID: church, date: date(thisYear, 3, 8), myPart: nil), GroupDate(id: "b", groupID: church, date: date(thisYear, 3, 1), myPart: nil),
+                                                GroupDate(id: "c", groupID: church, date: date(thisYear - 1, 12, 7), myPart: nil)]
+        }
+        let months = EarlierDatesScreen.months(store.earlierDates(now: date(thisYear, 4, 1)), thisYear: thisYear)
+        XCTAssertEqual(months.map { $0.dates.map(\.date.id) }, [["a", "b"], ["c"]])
+        XCTAssertFalse(months[0].title.contains("\(thisYear)"))
+        XCTAssertTrue(months[1].title.contains("\(thisYear - 1)"))
+    }
+
     /// Intent (PRD 7.3 screen 27: the card names the date's kind and shows my practice progress; today every band date says Gig):
     /// a rehearsal is named Rehearsal, a church service Sunday service, and an open group's progress counts its ready songs.
     func testLineupNamesEachDatesKindAndCountsMyReadySongs() async throws {

@@ -45,6 +45,34 @@ final class GroupsUITests: UITestCase {
         shoot("lineup")
     }
 
+    /// Intent (the captain: "see the last 2 sundays line up"): Lineup lists each group's last two past dates under Earlier without a tap, a
+    /// tap opens that date's songs as a read-only page, and "All earlier dates" lists every one.
+    func testEarlierListsPastDatesAndOpensAReadOnlyPage() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8), "an Earlier list sits under Coming up")
+        app.swipeUp()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertEqual(rows.count, 3, "New Life's last two Sundays and the band's last gig")
+        XCTAssertTrue(rows.element(boundBy: 0).label.contains("1 song"), rows.element(boundBy: 0).label)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-'")).count, 5, "Coming up is unchanged")
+        shoot("earlier-list")
+        app.buttons["earlier-all"].tap()
+        XCTAssertTrue(app.navigationBars["All earlier dates"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).count, 4, "every past date")
+        shoot("earlier-all")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'")).element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Passed"].waitForExistence(timeout: 5), "the page says it has passed")
+        XCTAssertTrue(app.staticTexts["Great Is Thy Faithfulness"].exists || app.staticTexts["House of the Rising Sun"].exists, "the setlist shows")
+        XCTAssertFalse(app.buttons["date-stage"].exists, "no Start stage mode")
+        XCTAssertFalse(app.buttons["edit-date"].exists)
+        XCTAssertFalse(app.buttons["edit-setlist"].exists)
+        XCTAssertFalse(app.buttons["assign-parts"].exists)
+        shoot("earlier-date-page")
+    }
+
     func testTappingALineupDateOpensThatDatesOwnPageAndTheCardShowsProgressAndKind() {
         let app = launch()
         XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8))
