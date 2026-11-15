@@ -6561,12 +6561,12 @@
         }
       }
     },
-    "This date has no songs on this phone. Add songs to its lineup, or wait a moment if they are still arriving.": {
+    "This date has no songs on this device. Add songs to its lineup, or wait a moment if they are still arriving.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deze datum heeft nog geen nummers op deze telefoon. Voeg nummers toe aan de lineup, of wacht even als ze nog binnenkomen."
+            "value": "Deze datum heeft nog geen nummers op dit apparaat. Voeg nummers toe aan de lineup, of wacht even als ze nog binnenkomen."
           }
         }
       }
@@ -7150,6 +7150,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jouw keuze bij Luisteren · %@"
+          }
+        }
+      }
+    },
+    "Your setlist has no songs yet. Add songs to it from the library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je setlist heeft nog geen nummers. Voeg nummers toe vanuit de bibliotheek."
           }
         }
       }

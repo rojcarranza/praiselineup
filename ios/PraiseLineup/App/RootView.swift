@@ -70,7 +70,11 @@ struct RootView: View {
         .alert("No songs to play yet", isPresented: $nothingToPlay) {
             Button("OK") {}
         } message: {
-            Text("This date has no songs on this phone. Add songs to its lineup, or wait a moment if they are still arriving.")
+            if store.isJustMe {
+                Text("Your setlist has no songs yet. Add songs to it from the library.")
+            } else {
+                Text("This date has no songs on this device. Add songs to its lineup, or wait a moment if they are still arriving.")
+            }
         }
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
