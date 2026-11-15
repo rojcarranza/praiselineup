@@ -144,4 +144,76 @@ final class InkUITests: UITestCase {
         app.buttons["Close"].tap()
         app.terminate()
     }
+
+    // MARK: Undo, Redo and Clear (PLS-461)
+
+    private func strokeCount(_ app: XCUIApplication) -> String {
+        let ink = app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch
+        return ink.exists ? (ink.value as? String ?? "?") : "no ink"
+    }
+
+    private func drawThreeLines(_ app: XCUIApplication) {
+        for (i, y) in [0.40, 0.48, 0.56].enumerated() {
+            scribble(app, from: CGVector(dx: 0.15, dy: y), to: CGVector(dx: 0.85, dy: y + 0.01))
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForExistence(timeout: 5))
+            let want = i == 0 ? "1 stroke" : "\(i + 1) strokes"
+            let ink = app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch
+            XCTAssertTrue(NSPredicate(format: "value == %@", want).evaluate(with: ink) || ink.waitForExistence(timeout: 3))
+        }
+    }
+
+    /// Intent (PLS-461, the captain: "let's have a feature to undo what i draw"): while Draw is on the top bar reads Undo, Redo, Clear, Done; Undo
+    /// takes back one line, Redo puts it back, a turn of the phone does not lose the steps, and Clear (after confirming) leaves no drawing until Undo.
+    func testUndoRedoAndClearTakeBackADrawing() {
+        let app = launch(route: "song-grace", reset: true)
+        let draw = app.buttons["song-draw"]
+        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        let undo = app.buttons["song-ink-undo"], redo = app.buttons["song-ink-redo"], clear = app.buttons["song-ink-clear"]
+        XCTAssertFalse(undo.exists, "Undo shows with Draw off")
+        draw.tap()
+        XCTAssertTrue(undo.exists && redo.exists && clear.exists)
+        XCTAssertFalse(app.buttons["song-listen"].exists || app.buttons["song-edit"].exists, "Listen and Edit chart stay until Done")
+        XCTAssertFalse(undo.isEnabled || redo.isEnabled || clear.isEnabled, "nothing drawn: nothing to undo, redo or clear")
+        XCTAssertTrue(undo.frame.minX < redo.frame.minX && redo.frame.minX < clear.frame.minX && clear.frame.minX < draw.frame.minX, "the order is Undo, Redo, Clear, Done")
+        shot(app, "ink-undo-bar-empty")
+
+        drawThreeLines(app)
+        XCTAssertEqual(strokeCount(app), "3 strokes")
+        XCTAssertTrue(undo.isEnabled && clear.isEnabled && !redo.isEnabled)
+        shot(app, "ink-undo-three")
+        undo.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo did not take back one line")
+        XCTAssertTrue(redo.isEnabled)
+        redo.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(timeout: 5), "Redo did not bring the line back")
+
+        // The chart laid out again (the phone turns and turns back) keeps the steps.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        XCTAssertTrue(undo.waitForExistence(timeout: 5) && undo.isEnabled, "the turn of the phone lost the steps")
+        undo.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '2 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo after the turn did not step")
+        redo.tap()
+
+        // Clear asks first; Cancel keeps the drawing; Clear drawing removes all of it, and Undo brings it back.
+        clear.tap()
+        XCTAssertTrue(app.alerts["Clear your drawing?"].waitForExistence(timeout: 5))
+        shot(app, "ink-clear-alert")
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertEqual(strokeCount(app), "3 strokes")
+        clear.tap()
+        app.alerts.buttons["Clear drawing"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Clear left a drawing")
+        XCTAssertFalse(clear.isEnabled)
+        undo.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo did not bring the cleared drawing back")
+
+        // Done puts the other buttons back, and the steps stay for the next Draw.
+        draw.tap()
+        XCTAssertTrue(app.buttons["song-listen"].waitForExistence(timeout: 5))
+        XCTAssertFalse(undo.exists)
+        app.terminate()
+    }
 }

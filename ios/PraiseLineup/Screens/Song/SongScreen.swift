@@ -39,6 +39,8 @@ struct SongScreen: View {
     @State private var sheet: SongSheet?
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State private var drawing = false
+    /// The Clear drawing alert is up (PLS-461).
+    @State private var clearingInk = false
     /// Edit chart (PLS-112): the draft while the chart is edited by tapping, nil while it is read.
     @State private var edit: ChartEditSession?
     /// Done, or Edit as text, with unsaved changes: Save, Discard changes or Keep editing.
@@ -228,7 +230,7 @@ struct SongScreen: View {
                 .sharedBackgroundVisibility(.hidden) // the design's plain circle, not a circle inside the bar's glass
             }
             // A song of my own can be given to a group I lead: the group gets its own copy (PRD L).
-            if song.own == true, !store.groupsToAddTo.isEmpty, edit == nil {
+            if song.own == true, !store.groupsToAddTo.isEmpty, edit == nil, !drawing {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         ForEach(store.groupsToAddTo) { group in
@@ -243,7 +245,7 @@ struct SongScreen: View {
                 .sharedBackgroundVisibility(.hidden)
             }
             // A song shared under an open licence (CC BY 3.0) can always be taken out as text; the licence forbids locking it away.
-            if edit == nil, song.isOpenLicence {
+            if edit == nil, !drawing, song.isOpenLicence {
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareLink(item: song.sharedText, subject: Text(song.title)) {
                         Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .medium)).foregroundStyle(PLColor.textPrimary)
@@ -253,7 +255,7 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            if edit == nil, store.canRemove(song.id) {
+            if edit == nil, !drawing, store.canRemove(song.id) {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
@@ -265,6 +267,19 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            if drawing, edit == nil {
+                // Undo, Redo and Clear take back what was drawn; the other buttons wait until Done (PLS-461).
+                let key = prefs.key ?? song.key, only = lyricsOnly(prefs)
+                inkStepButton("undo-2", label: "Undo drawing", id: "song-ink-undo", enabled: store.canUndoInk(song.id, key: key, capo: prefs.capo, lyricsOnly: only)) {
+                    store.undoInk(for: song.id, key: key, capo: prefs.capo, lyricsOnly: only)
+                }
+                inkStepButton("redo-2", label: "Redo drawing", id: "song-ink-redo", enabled: store.canRedoInk(song.id, key: key, capo: prefs.capo, lyricsOnly: only)) {
+                    store.redoInk(for: song.id, key: key, capo: prefs.capo, lyricsOnly: only)
+                }
+                inkStepButton("trash", label: "Clear drawing", id: "song-ink-clear", enabled: store.hasInk(song.id, key: key, capo: prefs.capo, lyricsOnly: only)) {
+                    clearingInk = true
+                }
+            }
             if edit == nil {
                 // Draw: ink on the chart, kept on this device. Apple Pencil draws at once; this button lets a finger draw too.
                 ToolbarItem(placement: .topBarTrailing) {
@@ -275,6 +290,7 @@ struct SongScreen: View {
                     .accessibilityLabel(drawing ? "Done drawing" : "Draw").accessibilityIdentifier("song-draw")
                 }
                 .sharedBackgroundVisibility(.hidden)
+                if !drawing {
                 // Listen: the song in Spotify, for everyone (PLS-64).
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { sheet = .listen } label: {
@@ -294,6 +310,7 @@ struct SongScreen: View {
                     .accessibilityLabel("Edit chart").accessibilityIdentifier("song-edit")
                 }
                 .sharedBackgroundVisibility(.hidden)
+                }
             } else {
                 ToolbarItem(placement: .topBarTrailing) {
                     PLButton(title: "Done", size: .sm) { leave(.done) }.fixedSize().accessibilityIdentifier("edit-done")
@@ -313,6 +330,15 @@ struct SongScreen: View {
             let msg = edit?.songChanged == true ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved.")
             Text(msg)
         }
+        // An alert, so Cancel and the destructive choice sit where the others do; Undo brings the drawing back until the person leaves the song.
+        .alert("Clear your drawing?", isPresented: $clearingInk) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear drawing", role: .destructive) {
+                store.clearInk(for: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))
+            }
+        } message: {
+            Text(clearMessage(song, prefs))
+        }
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
@@ -320,7 +346,8 @@ struct SongScreen: View {
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         .onAppear { applyLaunchState(song, prefs); store.noteSongOpened() }
-        .onDisappear { drawing = false; metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
+        .onChange(of: inkPlace(song, prefs)) { _, _ in store.endInkSteps() }
+        .onDisappear { drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
@@ -441,6 +468,29 @@ struct SongScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
     }
+
+    private func inkStepButton(_ icon: String, label: LocalizedStringKey, id: String, enabled: Bool, action: @escaping () -> Void) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(action: action) {
+                PLIcon(name: icon, size: 17, color: PLColor.textPrimary).frame(width: 34, height: 34)
+                    .background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
+            }
+            .disabled(!enabled).opacity(enabled ? 1 : 0.4)
+            .accessibilityLabel(label).accessibilityIdentifier(id)
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+
+    /// What Clear says it removes, and for a drawing shared with the team that it leaves their charts too.
+    private func clearMessage(_ song: Song, _ prefs: SongPrefs) -> String {
+        let base = String(localized: "This removes everything you drew on \(song.title) in this key and view. Undo brings it back until you leave the song.")
+        let shared = store.ink(song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))?.shared == true
+        guard shared else { return base }
+        return base + " " + String(localized: "It also leaves your \(store.words.group)'s charts.")
+    }
+
+    /// The song, key, capo and view the drawing is on: the steps end when any of them changes.
+    private func inkPlace(_ song: Song, _ prefs: SongPrefs) -> String { "\(song.id)|\(prefs.key ?? song.key)|\(prefs.capo)|\(lyricsOnly(prefs))" }
 
     /// The Show notes switch hides drawings with the typed notes; Draw brings them up to draw on.
     private func inkShown(_ prefs: SongPrefs) -> Bool { prefs.showNotes || drawing }
