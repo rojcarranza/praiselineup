@@ -2,7 +2,8 @@ import Foundation
 
 /// The bigger starter library (PLS-347, from PLS-341's approved list): public-domain hymns, carols and spirituals, a few songs
 /// that are free in one version only, and C. Michael Pilato's CC BY 3.0 worship songs. The chords are written by us from the public
-/// melody; `StarterLibrary.json` holds the charts, `SampleChurch.songs` the eight bundled first.
+/// melody; `StarterLibrary.json` holds the charts. It is the whole starter library: the eight first starter songs (`SampleChurch.songs`)
+/// left it in PLS-445.
 enum StarterLibrary {
     private struct Entry: Decodable {
         var id: String, title: String, artist: String, key: String, time: String, bpm: Int

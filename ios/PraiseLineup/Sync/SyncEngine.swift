@@ -365,7 +365,7 @@ final class SyncEngine {
     /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
     private func sendSong(_ id: String) async throws {
         guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
-        let bundled = SampleChurch.allStarters.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
+        let bundled = SampleChurch.bundled.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
         if ChurchState.isServerID(id), let version = store.state.sync?.songVersions[id] {
             do {
                 let dto: SongDTO = try await api.value(.put, "\(churchPath)/songs/\(id)", body: store.state.songBody(song, baseVersion: version))
@@ -377,7 +377,8 @@ final class SyncEngine {
             return
         }
         var body = store.state.songBody(song, baseVersion: nil)
-        if bundled { body.source = "public_domain" }
+        // A bundled song a lineup uses becomes an ordinary church song, listed in the church's library, even one of the eight retired starter songs.
+        if bundled { body.source = "public_domain"; body.archived = nil }
         body.clientID = store.songClientID(for: id)
         let dto: SongDTO = try await api.value(.post, "\(churchPath)/songs", body: body)
         let mine = store.song(id)

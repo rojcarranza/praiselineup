@@ -227,7 +227,8 @@ final class EditorUITests: UITestCase {
         let app = launch(route: "lineup-editor")
         XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 10), "the lineup editor did not open on this Sunday's five songs")
         XCTAssertTrue(app.staticTexts["Published"].exists, "the sample lineup starts published")
-        // Build: take Amazing Grace out, then add it back from the library.
+        // Build: take Amazing Grace out, then add a starter hymn from the library. Amazing Grace is one of the old starter songs, which
+        // the library no longer offers (PLS-445); the lineup keeps playing the ones it has.
         let remove = app.buttons["Remove Amazing Grace"]
         reveal(remove, in: app)
         remove.tap()
@@ -235,25 +236,25 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Draft"].exists, "an edit makes the lineup a draft")
         for _ in 0..<6 where !app.buttons["Add from library"].isHittable { app.swipeDown() }
         app.buttons["Add from library"].tap()
-        let grace = element(app, "add-grace")
-        XCTAssertTrue(grace.waitForExistence(timeout: 5), "the library sheet did not show the song that is out")
-        XCTAssertFalse(element(app, "add-holy").exists, "a song already in the lineup is not offered")
-        grace.tap()
+        let fortress = element(app, "add-mighty-fortress")
+        XCTAssertTrue(fortress.waitForExistence(timeout: 5), "the library sheet did not show the starter hymn")
+        XCTAssertFalse(element(app, "add-grace").exists, "the library sheet offers an old starter song")
+        fortress.tap()
         XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 5))
         // Reorder: Come Thou Fount to the top.
         // Press and hold the song, then drag it above the first one (PLS-61: drag instead of the arrows).
         let fountRow = element(app, "lineup-fount"), firstRow = element(app, "lineup-holy")
         fountRow.press(forDuration: 1.0, thenDragTo: firstRow, withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssertTrue(element(app, "lineup-fount").frame.minY < element(app, "lineup-holy").frame.minY, "Come Thou Fount did not move above Holy, Holy, Holy")
-        // This Sunday's tempo for Amazing Grace: 74, two steps up from its own 72.
-        let graceRow = element(app, "lineup-grace")
-        reveal(graceRow, in: app)
-        graceRow.tap()
+        // This Sunday's tempo for A Mighty Fortress Is Our God: 86, two steps up from its own 84.
+        let fortressRow = element(app, "lineup-mighty-fortress")
+        reveal(fortressRow, in: app)
+        fortressRow.tap()
         XCTAssertTrue(app.buttons["Save for this Sunday"].waitForExistence(timeout: 5), "the song's sheet did not open")
         app.buttons["Increase"].tap()
         app.buttons["Increase"].tap()
         app.buttons["Save for this Sunday"].tap()
-        XCTAssertTrue(app.staticTexts["74 BPM"].waitForExistence(timeout: 5), "the row did not show this Sunday's tempo")
+        XCTAssertTrue(app.staticTexts["86 BPM"].waitForExistence(timeout: 5), "the row did not show this Sunday's tempo")
         // Publish.
         let publish = app.buttons["Publish and notify the team"]
         reveal(publish, in: app)
@@ -267,10 +268,10 @@ final class EditorUITests: UITestCase {
         let fount = element(app, "song-fount"), holy = element(app, "song-holy")
         XCTAssertTrue(fount.exists && holy.exists)
         XCTAssertTrue(fount.frame.minY < holy.frame.minY, "This Sunday does not show Come Thou Fount first")
-        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 74 BPM"].exists, "This Sunday does not show the lineup's tempo")
+        XCTAssertTrue(app.staticTexts["Martin Luther; tr. Frederic H. Hedge · 4/4 · 86 BPM"].exists, "This Sunday does not show the lineup's tempo")
         app.terminate()
         let library = launch(route: "library", reset: false)
-        XCTAssertTrue(library.staticTexts["John Newton · 3/4 · 72 BPM"].waitForExistence(timeout: 10), "the library's own tempo changed")
+        XCTAssertTrue(library.staticTexts["Martin Luther; tr. Frederic H. Hedge · 4/4 · 84 BPM"].waitForExistence(timeout: 10), "the library's own tempo changed")
         library.terminate()
     }
 }

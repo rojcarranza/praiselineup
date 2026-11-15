@@ -14,11 +14,9 @@ struct PracticeScreen: View {
     @State private var editingSetlist = false
     @State private var showWhere = false
 
-    /// Their own songs first, then the traditional starter songs, then the hymns, up to five.
+    /// Their own songs first, then the other songs as the Library lists them, up to five.
     private var practising: [Song] {
-        let folk: Set = ["wayfaring", "scarborough", "river-pray"]
-        let rest = store.songs.filter { $0.own != true }
-        return Array((store.songs.filter { $0.own == true } + rest.filter { folk.contains($0.id) } + rest.filter { !folk.contains($0.id) }).prefix(5))
+        Array((store.songs.filter { $0.own == true } + store.songs.filter { $0.own != true }).prefix(5))
     }
 
     var body: some View {

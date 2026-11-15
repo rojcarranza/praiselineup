@@ -57,13 +57,13 @@ final class SundayUITests: UITestCase {
     }
 
     /// Intent (the captain, 2 November 2026): remove the Mark ready toggle from the Library: "I only want that features when I'm
-    /// practicing the current lineup only, not all the songs in the library". Amazing Grace is in the lineup and in the Library;
-    /// opened from the Library no page of its chart offers Mark ready, and opened from This Sunday its last page still does.
-    /// The Library lists the starter hymn only with the Starter songs switch on, which is off by default.
+    /// practicing the current lineup only, not all the songs in the library". A starter hymn opened from the Library offers Mark ready
+    /// on no page of its chart, and the lineup's Amazing Grace opened from This Sunday still does on its last page. The Library lists
+    /// starter songs only with the Starter songs switch on, which is off by default, and no longer lists the lineup's old starter hymns (PLS-445).
     func testMarkReadyShowsOnlyOnASongOpenedFromTheLineup() {
         let library = launch(route: "library", extra: ["-showStarterSongs", "1"])
-        element(library, "song-grace").tap()
-        XCTAssertTrue(library.buttons["Display"].waitForExistence(timeout: 10), "Amazing Grace did not open from the Library")
+        element(library, "song-mighty-fortress").tap()
+        XCTAssertTrue(library.buttons["Display"].waitForExistence(timeout: 10), "A Mighty Fortress Is Our God did not open from the Library")
         let chart = library.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         // Every page, up to the last one, where the lineup's song keeps the toggle.
         for _ in 0..<5 {

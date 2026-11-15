@@ -40,21 +40,21 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["free-songs-count"].exists)
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
         XCTAssertTrue(app.tabBars.buttons["Practice"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Practice and Groups")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Wayfaring Stranger")).firstMatch.exists, "the traditional starter songs are there")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A Mighty Fortress Is Our God")).firstMatch.exists, "the starter songs are there")
         shoot(app, "3-practice-new")
 
         // The setlist: build one, then it starts stage mode.
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Open mic, Friday\n")
-        for id in ["wayfaring", "scarborough", "river-pray"] { app.buttons["setlist-pick-\(id)"].tap() }
+        for id in ["mighty-fortress", "all-hail", "praise-to-the-lord"] { app.buttons["setlist-pick-\(id)"].tap() }
         shoot(app, "4-setlist-editor")
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Open mic, Friday"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["3 songs · about 12 minutes"].exists)
         shoot(app, "5-practice-setlist")
         app.buttons["Start stage mode"].tap()
-        XCTAssertTrue(app.staticTexts["Wayfaring Stranger"].waitForExistence(timeout: 10), "stage mode opens on the setlist's first song")
+        XCTAssertTrue(app.staticTexts["A Mighty Fortress Is Our God"].waitForExistence(timeout: 10), "stage mode opens on the setlist's first song")
         shoot(app, "6-stage")
         app.terminate()
 
@@ -238,7 +238,7 @@ final class JustMeUITests: UITestCase {
         shoot(app, "12-where-things-are")
         app.buttons["Close"].tap()
         app.buttons["guide-buildSetlist"].tap()
-        app.buttons["setlist-pick-wayfaring"].tap()
+        app.buttons["setlist-pick-mighty-fortress"].tap()
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "the setlist step ticked itself")

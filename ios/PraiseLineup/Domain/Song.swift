@@ -58,7 +58,10 @@ struct Song: Identifiable, Hashable, Codable {
     var subtitle: String { [artist, time, "\(bpm) BPM"].filter { !$0.isEmpty }.joined(separator: " · ") }
 }
 
-/// New Life Church's starter songs: the five public-domain hymns charted in the design (PRD 7.5, PRE-9 assumption).
+/// New Life Church's songs: the five public-domain hymns charted in the design (PRD 7.5, PRE-9 assumption) and three traditional
+/// folk songs. They were the first starter songs; PLS-445 took them out of the starter library, so no list offers them (`retired`).
+/// The app keeps their charts for the sample church's Sunday, which pictures and tests play, and so a setlist, lineup or mark that
+/// already uses one keeps playing it.
 enum SampleChurch {
     static let churchName = "New Life Church"
     static let ccliLicence = "CCLI Licence 1234567"
@@ -227,6 +230,17 @@ enum SampleChurch {
              stageNote: nil, feel: "Easy 8ths, claps on 2 and 4", subdivision: "8ths", countInBars: 1),
     ]
 
-    /// Every bundled starter song: the eight above, then the larger library of StarterLibrary.json (PLS-347).
-    static let allStarters: [Song] = songs + StarterLibrary.songs
+    /// The starter library the Starter songs switch lists: StarterLibrary.json (PLS-347), without the eight above (PLS-445).
+    static let allStarters: [Song] = StarterLibrary.songs
+
+    /// The eight above as the library carries them: archived, so every list leaves them out, while a setlist or lineup that uses one
+    /// still plays it.
+    static let retired: [Song] = songs.map { song in
+        var s = song
+        s.archived = true
+        return s
+    }
+
+    /// Every song the app carries, for looking one up by id: the retired eight, then the starter library.
+    static let bundled: [Song] = retired + allStarters
 }

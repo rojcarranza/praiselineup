@@ -83,9 +83,9 @@ extension AccessibilityAuditTests {
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
         let library = launch(route: "library", extra: largest)
-        let songRow = library.buttons["song-fount"]
-        XCTAssertTrue(songRow.waitForExistence(timeout: 10), "the Library did not show Come Thou Fount")
-        try assertShowsWhole(["Come", "Fount", "Starter", "Robert", "Robinson"], in: songRow, of: library)
+        let songRow = library.buttons["song-mighty-fortress"]
+        XCTAssertTrue(songRow.waitForExistence(timeout: 10), "the Library did not show A Mighty Fortress Is Our God")
+        try assertShowsWhole(["Mighty", "Fortress", "Starter", "Martin", "Luther"], in: songRow, of: library)
         library.terminate()
 
         let tools = launch(route: "tools", extra: largest)
