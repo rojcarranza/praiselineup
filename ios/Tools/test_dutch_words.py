@@ -42,6 +42,8 @@ ALLOWED_ENGLISH = {
     "Holy, Holy, Holy", "Reginald Heber", "Robert Robinson", "Be Thou My Vision", "Traditional Irish", "Horatio Spafford",
     "It Is Well with My Soul", "John Newton", "Wayfaring Stranger", "Scarborough Fair", "Down to the River to Pray",
     "Hillsong Worship", "Who You Say I Am", "Demo recording", "Linked recording", "New Life Church", "The Wanderers", "De Kroeg, Utrecht",
+    # The light theme picker's type sample: two letters that show the theme's ink, not a word.
+    "Aa",
     "typed", "verse", "pdf", "My song \\(\u2022)", "cho", "Terms of Use", "open.spotify.com/track/\u2026",
 }
 # Files whose sentences are shown wherever they are written: the server's error messages, the import and the music services' messages.

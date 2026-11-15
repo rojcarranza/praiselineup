@@ -25,7 +25,7 @@ struct LightThemePicker: View {
                 ZStack(alignment: .leading) {
                     ground
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Aa").font(PLFont.sans(700, 15, relativeTo: .subheadline)).foregroundStyle(ink)
+                        Text(verbatim: "Aa").font(PLFont.sans(700, 15, relativeTo: .subheadline)).foregroundStyle(ink)
                         Capsule().fill(fill).frame(width: 40, height: 16)
                             .overlay { Text("Play").font(PLFont.sans(700, 9, relativeTo: .caption)).foregroundStyle(label) }
                     }
