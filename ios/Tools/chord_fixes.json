@@ -1,0 +1,281 @@
+{
+ "about": "Corrections to the bundled fingerings, found by checking the notes each one sounds against its chord (PLS-463). Frets are absolute, low string to high, x muted. patch_chords.py applies them.",
+ "replace": [
+  {
+   "instrument": "guitar",
+   "chord": "C9",
+   "old": "0 3 2 0 3 0",
+   "new": "x 3 2 3 3 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C9",
+   "old": "8 10 8 7 8 10",
+   "new": "8 10 8 9 8 10"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#aug",
+   "old": "x 4 4 4 2 2",
+   "new": "x 4 3 2 2 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#aug",
+   "old": "4 4 6 4 7 4",
+   "new": "x x 7 6 6 5"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#11",
+   "old": "x 4 3 0 0 4",
+   "new": "x 4 3 4 2 2"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#11",
+   "old": "x 4 5 4 6 4",
+   "new": "x 4 4 4 6 4"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#11",
+   "old": "9 8 9 8 8 9",
+   "new": "x 8 6 6 7 7"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#11",
+   "old": "9 10 9 10 9 9",
+   "new": "9 9 9 10 9 9"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Dmaj9",
+   "old": "x 5 4 6 4 x",
+   "new": "x 5 4 6 5 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Dmmaj7",
+   "old": "x 5 3 2 2 0",
+   "new": "x 5 3 2 2 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Eb11",
+   "old": "0 6 6 6 8 6",
+   "new": "x 6 6 6 8 6"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Emadd9",
+   "old": "x x 3 1 1 3",
+   "new": "0 2 4 0 0 0"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Emadd9",
+   "old": "x 8 6 5 8 x",
+   "new": "x x 2 0 0 2"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Emadd9",
+   "old": "x 8 6 0 6 8",
+   "new": "x 7 5 4 7 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Emadd9",
+   "old": "x 8 10 0 9 8",
+   "new": "x 7 9 0 7 0"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "F/A",
+   "old": "5 3 3 5 6 0",
+   "new": "x 0 7 5 6 5"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Gadd9",
+   "old": "x x 3 2 1 4",
+   "new": "x x 5 4 3 5"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Adim",
+   "old": "5 3 x 4 3 x",
+   "new": "5 3 x 5 4 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Am/G#",
+   "old": "x x 4 5 5 5",
+   "new": "x x 6 5 5 5"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Bb6",
+   "old": "x 13 11 11 10 x",
+   "new": "x 13 12 12 11 x"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Baug",
+   "old": "x 14 13 12 12 0",
+   "new": "x 14 13 12 12 x"
+  },
+  {
+   "instrument": "ukulele",
+   "chord": "F11",
+   "old": "1 2 2 0",
+   "new": "2 3 3 1"
+  },
+  {
+   "instrument": "ukulele",
+   "chord": "Bmadd9",
+   "old": "2 0 0 2",
+   "new": "4 2 2 4"
+  },
+  {
+   "instrument": "ukulele",
+   "chord": "Bmadd9",
+   "old": "5 4 5 2",
+   "new": "7 6 7 4"
+  },
+  {
+   "instrument": "ukulele",
+   "chord": "Bmadd9",
+   "old": "4 4 5 3",
+   "new": "6 6 7 5"
+  }
+ ],
+ "drop": [
+  {
+   "instrument": "guitar",
+   "chord": "C#7b5",
+   "frets": "x x 12 13 13 14"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "C#9#11",
+   "frets": "x 3 2 0 0 3"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "D7#9",
+   "frets": "0 0 0 10 7 8"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Dmmaj11",
+   "frets": "5 5 5 7 7 5"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Eb7b5",
+   "frets": "x 6 7 6 8 6"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Ebmaj7b5",
+   "frets": "x 6 7 7 8 6"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Ebm69",
+   "frets": "11 9 10 10 9 9"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Gm11",
+   "frets": "x x 5 5 7 7"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "Abmaj7b5",
+   "frets": "0 0 6 7 8 8"
+  },
+  {
+   "instrument": "guitar",
+   "chord": "F#alt",
+   "frets": "x 9 10 11 11 9"
+  }
+ ],
+ "ukulelePowerChords": {
+  "C": [
+   0,
+   0,
+   3,
+   3
+  ],
+  "C#": [
+   1,
+   1,
+   4,
+   4
+  ],
+  "D": [
+   2,
+   2,
+   5,
+   0
+  ],
+  "Eb": [
+   3,
+   3,
+   6,
+   6
+  ],
+  "E": [
+   4,
+   4,
+   0,
+   2
+  ],
+  "F": [
+   5,
+   0,
+   8,
+   8
+  ],
+  "F#": [
+   6,
+   6,
+   9,
+   9
+  ],
+  "G": [
+   0,
+   2,
+   3,
+   5
+  ],
+  "Ab": [
+   8,
+   8,
+   11,
+   11
+  ],
+  "A": [
+   2,
+   4,
+   0,
+   0
+  ],
+  "Bb": [
+   10,
+   10,
+   13,
+   13
+  ],
+  "B": [
+   11,
+   11,
+   14,
+   14
+  ]
+ }
+}

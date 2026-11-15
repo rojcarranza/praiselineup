@@ -1421,6 +1421,16 @@
       }
     },
     "B": {},
+    "Bass note %@ is not in this shape.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De basnoot %@ zit niet in deze vingerzetting."
+          }
+        }
+      }
+    },
     "BPM": {
       "localizations": {
         "nl": {
@@ -5653,6 +5663,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notities tonen"
+          }
+        }
+      }
+    },
+    "Showing %@: no shape for %@ yet.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit is %1$@: voor %2$@ is er nog geen vingerzetting."
           }
         }
       }

@@ -205,8 +205,8 @@ struct ChordSheet: View {
         PLSheetContent(title: instrument == .piano ? sounding : (capo > 0 ? String(localized: "\(name) shape") : name), onClose: onClose) {
             VStack(spacing: 10) {
                 if !switchBelow { instrumentSwitch }
-                if let shapes = instrument.shapes?.shapes(forName: name) {
-                    fingerings(shapes)
+                if let lookup = instrument.shapes?.lookup(forName: name) {
+                    fingerings(lookup)
                 } else if let chord = PianoChord(name: sounding) {
                     VStack(spacing: 10) {
                         PLKeyboardDiagram(name: sounding, chord: chord, width: 322, showName: false, showNotes: true)
@@ -235,7 +235,8 @@ struct ChordSheet: View {
     /// little smaller than before the instrument switch came in, which keeps "Swipe for other fingerings" whole under it.
     private static let diagramHeight: CGFloat = 190
 
-    @ViewBuilder private func fingerings(_ shapes: [ChordShape]) -> some View {
+    @ViewBuilder private func fingerings(_ lookup: ChordLookup) -> some View {
+        let shapes = lookup.shapes
         if shapes.isEmpty {
             Text("No diagram for \(name) yet.").plText(.body, color: PLColor.textSecondary).padding(30)
         } else {
@@ -257,6 +258,11 @@ struct ChordSheet: View {
                 }
                 .accessibilityHidden(true)
                 Text("Swipe for other fingerings").plText(.footnote, color: PLColor.textSecondary)
+            }
+            // A chord with no fingering of its own shows a simpler one and says so; a slash chord says when its bass is not in the shape.
+            if let note = lookup.note {
+                Text(note).plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("chord-diagram-note")
             }
         }
     }
