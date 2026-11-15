@@ -84,7 +84,7 @@ struct ScheduleList: View {
             }
         }
         .navigationDestination(item: $pastDate) { DatePageScreen(serviceID: $0) }
-        .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen(onOpen: { pastDate = $0.date.id }, group: store.state.account?.church?.id) }
+        .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen(group: store.state.account?.church?.id) }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
             DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
         }

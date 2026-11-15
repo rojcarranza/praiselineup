@@ -35,10 +35,12 @@ struct EarlierDatesBlock: View {
 
 /// Every date before today of every group, newest first under month headings. The year joins a month of another year, as Schedule does.
 struct EarlierDatesScreen: View {
-    var onOpen: (LineupDate) -> Void
+    /// Lineup opens the date's group and pushes its page itself; nil (Schedule) lets this page push the date's page above it.
+    var onOpen: ((LineupDate) -> Void)?
     var group: UUID?
 
     @Environment(ChurchStore.self) private var store
+    @State private var opened: String?
 
     var body: some View {
         let months = Self.months(store.earlierDates(group: group))
@@ -49,7 +51,7 @@ struct EarlierDatesScreen: View {
                 }
                 ForEach(months, id: \.id) { month in
                     PLListGroup(header: month.title, inset: false) {
-                        ForEach(month.dates) { date in LineupDateRow(date: date, earlier: true) { onOpen(date) } }
+                        ForEach(month.dates) { date in LineupDateRow(date: date, earlier: true) { if let onOpen { onOpen(date) } else { opened = date.date.id } } }
                     }
                 }
             }
@@ -57,6 +59,7 @@ struct EarlierDatesScreen: View {
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .plScreenBackground()
+        .navigationDestination(item: $opened) { DatePageScreen(serviceID: $0) }
         .navigationTitle("All earlier dates")
         .navigationBarTitleDisplayMode(.inline)
     }
