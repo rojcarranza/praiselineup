@@ -7,9 +7,9 @@ final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     /// `-plPayments` turns the purchase code on for the run (PLS-320: it is off in every shipped build); the tests of the free app leave it out.
-    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true) -> XCUIApplication {
+    private func launch(state: String? = nil, route: String? = nil, extra: [String] = [], payments: Bool = true, starterSwitch: String? = "1") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light", "-showStarterSongs", "1"] + extra
+        app.launchArguments = ["-plResetStore", "-plServer", "http://127.0.0.1:9", "-smallestTextSize", "14", "-appearance", "Light"] + (starterSwitch.map { ["-showStarterSongs", $0] } ?? []) + extra
         if payments { app.launchArguments.append("-plPayments") }
         if let state { app.launchArguments += ["-plState", state] }
         if let route { app.launchArguments += ["-plRoute", route] }
@@ -24,7 +24,8 @@ final class JustMeUITests: UITestCase {
     }
 
     func testJustMeStartsWithNoSignInAndReachesPractice() {
-        let app = launch()
+        // No -showStarterSongs here: choosing Just me itself turns the Starter songs on (PLS-435).
+        let app = launch(starterSwitch: nil)
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "a fresh app opens on Welcome")
         XCTAssertFalse(app.buttons["sign-in-apple"].exists || app.buttons["sign-in-google"].exists, "Welcome asks for no sign-in")
         shoot(app, "1-welcome")

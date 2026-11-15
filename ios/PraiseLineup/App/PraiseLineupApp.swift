@@ -37,7 +37,7 @@ struct PraiseLineupApp: App {
         // A routed launch (tests and pictures) skips first run as the leader, or as the member with `-plIdentity member`.
         if store.identity == nil, LaunchRoute.isRouted, LaunchRoute.current.firstRun == nil, LaunchState.testSignIn == nil {
             switch UserDefaults.standard.string(forKey: "plIdentity") {
-            case "justme": store.startJustMe()
+            case "justme": store.startJustMe(starterSongs: false)
             case "member": store.setIdentity(.member)
             default: store.setIdentity(.leader)
             }

@@ -33,8 +33,52 @@ final class StarterSongsTests: XCTestCase {
         XCTAssertGreaterThan(starterIDs.count, 8, "the approved library of PLS-341 comes with them")
         XCTAssertFalse(store.showStarterSongs)
         XCTAssertTrue(store.songs.isEmpty)
+    }
+
+    /// PLS-435, the captain's words: "there's no songs so let's all disabled the starter by default now", answered "Turn them on for everyone new".
+    func testChoosingJustMeTurnsTheStarterSongsOnAndListsAllOfThem() {
+        let store = ChurchStore(directory: dir)
         store.startJustMe()
-        XCTAssertTrue(store.songs.isEmpty, "Just me starts with the switch off too")
+        XCTAssertTrue(store.showStarterSongs)
+        XCTAssertEqual(Set(store.songs.map(\.id)), Set(starterIDs))
+        XCTAssertTrue(ChurchStore(directory: dir).showStarterSongs, "and after a relaunch")
+        store.setShowStarterSongs(false)
+        XCTAssertTrue(store.songs.isEmpty, "turning the switch off hides them as before")
+    }
+
+    func testAnInstallWhoseSwitchIsAlreadySetKeepsItAtJustMe() {
+        let store = ChurchStore(directory: dir)
+        store.setShowStarterSongs(false)
+        store.startJustMe()
+        XCTAssertFalse(store.showStarterSongs, "an off that was chosen stays off")
+    }
+
+    func testLaunchStartsKeepTheirListsAsTheyWere() {
+        let store = ChurchStore(directory: dir)
+        store.startJustMe(starterSongs: false)
+        XCTAssertTrue(store.songs.isEmpty)
+    }
+
+    /// The device's switch at a Just me player's first sign-in goes to the account, so the songs do not vanish when the server's value is off.
+    func testAJustMePlayersSwitchWinsAtTheirFirstSignIn() {
+        let store = ChurchStore(directory: dir)
+        store.startJustMe()
+        let wasJustMe = store.isJustMe
+        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
+        XCTAssertTrue(wasJustMe)
+        store.keepDeviceStarterSongs()
+        XCTAssertTrue(store.starterSongsUnsent)
+        store.adoptStarterSongs(from: try! JSONDecoder().decode(UserDTO.self, from: Data(user(false).utf8)))
+        XCTAssertTrue(store.showStarterSongs, "the server's off does not replace it")
+    }
+
+    func testAFreshAccountTakesTheServersSwitchAtSignIn() {
+        let store = ChurchStore(directory: dir)
+        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
+        store.keepDeviceStarterSongs()
+        XCTAssertFalse(store.starterSongsUnsent, "no value was ever set here, so there is nothing to carry")
+        store.adoptStarterSongs(from: try! JSONDecoder().decode(UserDTO.self, from: Data(user(true).utf8)))
+        XCTAssertTrue(store.showStarterSongs, "a new band or church account the server starts on shows the songs")
     }
 
     func testSwitchingOnListsThemAndStageAndSetlistsFindThemEitherWay() {
