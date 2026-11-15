@@ -171,27 +171,32 @@ import Testing
         #expect(Self.sounds(g7b, .guitar).contains(5), "G7/B has its F")
     }
 
-    /// A slash chord with no fingering that has its bass lowest says why: a bass from the chord is there but not lowest, any other bass is
-    /// missing from the shape.
+    /// A slash chord with no fingering that has its bass lowest says why, judged by the notes the first shape's frets sound: a bass the shape
+    /// plays is there but not lowest, any other bass is missing from it. Db7/Ab and Eb9/Bb leave out the fifth that is their bass.
     @Test func theBassLineSaysWhetherTheBassIsInTheShape() throws {
-        var inChord = 0, outside = 0
+        var played = 0, missing = 0, chordToneMissing = 0
         for kind in ChordSpellingTable.kinds where ["7", "maj7", "m7", "sus4", "add9", "9"].contains(kind.name) {
             let spelling = try #require(kind.spellings.first)
             for root in 0..<12 {
                 for bass in 0..<12 where bass != root {
                     let name = Self.flats[root] + spelling + "/" + Self.flats[bass]
-                    guard let note = ChordShapes.shared.lookup(forName: name).note, note.hasPrefix("Bass note") else { continue }
-                    if kind.notes.map({ ($0 + root) % 12 }).contains(bass) {
-                        inChord += 1
+                    let lookup = ChordShapes.shared.lookup(forName: name)
+                    guard let note = lookup.note, note.hasPrefix("Bass note"), let first = lookup.shapes.first else { continue }
+                    if Self.sounds(first, .guitar).contains(bass) {
+                        played += 1
                         #expect(note.hasSuffix("is not the lowest note in this shape."), "\(name) says \(note)")
                     } else {
-                        outside += 1
+                        missing += 1
+                        if kind.notes.map({ ($0 + root) % 12 }).contains(bass) { chordToneMissing += 1 }
                         #expect(note.hasSuffix("is not in this shape."), "\(name) says \(note)")
                     }
                 }
             }
         }
-        #expect(inChord > 0 && outside > 0, "\(inChord) chord-tone and \(outside) other basses with a line")
+        #expect(played > 0 && missing > 0 && chordToneMissing > 0, "\(played) played, \(missing) missing (\(chordToneMissing) chord tones)")
+        for name in ["D♭7/A♭", "E♭9/B♭"] {
+            #expect(ChordShapes.shared.lookup(forName: name).note?.hasSuffix("is not in this shape.") == true, "\(name)")
+        }
     }
 
     /// A 13sus4 keyboard keeps its suspended fourth and drops only the eleventh above the octave: C F G B♭ D A.

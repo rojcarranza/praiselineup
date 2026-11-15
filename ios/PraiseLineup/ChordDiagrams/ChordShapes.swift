@@ -119,7 +119,7 @@ final class ChordShapes: Sendable {
 
         var result = plainLookup(quality: quality, kind: kind, bySuffix: bySuffix, root: root, asked: chord)
         if let bass = chord.bass, !isUkulele, !result.shapes.isEmpty, result.note == nil {
-            result.note = all.contains(bass.pitchClass)
+            result.note = sounds(result.shapes[0]).contains(bass.pitchClass)
                 ? String(localized: "Bass note \(bass.name()) is not the lowest note in this shape.")
                 : String(localized: "Bass note \(bass.name()) is not in this shape.")
         }
