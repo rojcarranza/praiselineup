@@ -11,7 +11,7 @@ private struct SongTagChip: View {
             PLIcon(name: on ? "check" : icon, size: 13, color: on ? PLColor.textOnAccent : PLColor.textSecondary)
             Text(verbatim: tag).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
         }
-        .padding(.horizontal, 12).frame(minHeight: 32).background(on ? PLColor.accent : PLColor.surfaceSunken, in: Capsule())
+        .padding(.horizontal, 12).frame(minHeight: 32).background(on ? PLColor.accentFill : PLColor.surfaceSunken, in: Capsule())
         .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
     }
 }

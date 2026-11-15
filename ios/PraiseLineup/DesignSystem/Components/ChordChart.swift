@@ -300,7 +300,7 @@ struct PLChordChart: View {
             .opacity(mark == .hide ? 0.45 : 1)
         // The chord sounding while the click plays: on an accent pill that grows outward, so no word moves.
         return text
-            .background { if lit { Capsule().fill(PLColor.accent).padding(.horizontal, -size * 0.3).padding(.vertical, -size * 0.1) } }
+            .background { if lit { Capsule().fill(PLColor.accentFill).padding(.horizontal, -size * 0.3).padding(.vertical, -size * 0.1) } }
             .padding(.trailing, name == " " ? 0 : size * 0.35)
     }
 

@@ -563,7 +563,7 @@ private struct LineupSongSheet: View {
                 }
             }
             .padding(.horizontal, 14).frame(minHeight: PLLayout.hitMin)
-            .background(on ? PLColor.accent : leads ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
+            .background(on ? PLColor.accentFill : leads ? PLColor.accentSoft : PLColor.surfaceSunken, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(scale: PLLayout.pressScale, dims: false))

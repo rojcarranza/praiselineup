@@ -270,7 +270,7 @@ struct SongScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { drawing.toggle() } label: {
                         PLIcon(name: drawing ? "check" : "pen-tool", size: 17, color: drawing ? PLColor.textOnAccent : PLColor.textPrimary).frame(width: 34, height: 34)
-                            .background(drawing ? PLColor.accent : PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
+                            .background(drawing ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
                     }
                     .accessibilityLabel(drawing ? "Done drawing" : "Draw").accessibilityIdentifier("song-draw")
                 }
@@ -937,7 +937,7 @@ struct DockButton: View {
             .padding(.horizontal, 3)
             .frame(maxWidth: .infinity, minHeight: 50)
             // A large label nearly fills its button, and a capsule's curve would leave its first and last letters off the colour.
-            .background(active ? PLColor.accent : .clear, in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) : AnyShape(Capsule()))
+            .background(active ? PLColor.accentFill : .clear, in: typeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) : AnyShape(Capsule()))
             .contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: false))

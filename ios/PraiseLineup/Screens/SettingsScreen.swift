@@ -107,8 +107,8 @@ struct SettingsScreen: View {
                     // The same setting as the chord sheet's switch (PLS-332), so "What do you play?" can be changed after first run.
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         HStack(spacing: PLSpace.s5) {
-                            PLIcon(name: "guitar", size: 17, color: .white).frame(width: 30, height: 30)
-                                .background(PLColor.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            PLIcon(name: "guitar", size: 17, color: PLColor.textOnAccent).frame(width: 30, height: 30)
+                                .background(PLColor.accentFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             Text("Chord diagrams").plText(.body)
                         }
                         PLSegmentedControl(options: DiagramInstrument.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.diagramInstrument, compact: true)
@@ -119,6 +119,7 @@ struct SettingsScreen: View {
                 PLListGroup(header: "Appearance", footer: "Stage mode stays dark unless you choose light.") {
                     PLSegmentedControl(options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true)
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
+                    LightThemePicker(selection: $settings.lightTheme)
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         HStack(spacing: PLSpace.s5) {
                             PLIcon(name: "presentation", size: 17, color: .white).frame(width: 30, height: 30)

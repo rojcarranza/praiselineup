@@ -108,6 +108,7 @@
 --border-strong:rgba(18,23,19,.16);
 --separator:rgba(18,23,19,.10);
 --accent:var(--green-600);
+--accent-fill:var(--green-600);
 --accent-hover:var(--green-700);
 --accent-pressed:var(--green-800);
 --accent-bright:var(--green-500);
@@ -188,6 +189,7 @@
 --border-strong:rgba(239,245,236,.16);
 --separator:rgba(239,245,236,.10);
 --accent:var(--sprout-400);
+--accent-fill:var(--sprout-400);
 --accent-hover:var(--sprout-300);
 --accent-pressed:var(--sprout-500);
 --accent-bright:var(--sprout-400);

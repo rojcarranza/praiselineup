@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// The light mode themes in Settings › Appearance. The list is `PLLightTheme.all`, generated from the design system's `themes.css`, so a
+/// theme added there shows up here with no code change. Each tile draws its own colors, not the theme in use.
+struct LightThemePicker: View {
+    @Binding var selection: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s4) {
+            Text("Light theme").plText(.body)
+            HStack(spacing: PLSpace.s5) {
+                ForEach(PLLightTheme.all, id: \.id) { tile($0) }
+            }
+            Text("Dark mode keeps its own colors.").plText(.caption, color: PLColor.textSecondary)
+        }
+        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
+    }
+
+    private func tile(_ theme: PLLightThemeToken) -> some View {
+        let selected = theme.id == selection
+        let ground = theme.colors["bg-app"]!.color, fill = theme.colors["accent-fill"]!.color
+        let label = theme.colors["text-on-accent"]!.color, ink = theme.colors["accent"]!.color
+        return Button { selection = theme.id } label: {
+            VStack(spacing: PLSpace.s3) {
+                ZStack(alignment: .leading) {
+                    ground
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Aa").font(PLFont.sans(700, 15, relativeTo: .subheadline)).foregroundStyle(ink)
+                        Capsule().fill(fill).frame(width: 40, height: 16)
+                            .overlay { Text("Play").font(PLFont.sans(700, 9, relativeTo: .caption)).foregroundStyle(label) }
+                    }
+                    .padding(.leading, 10)
+                }
+                .frame(maxWidth: .infinity).frame(height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? PLColor.accent : PLColor.borderStrong, lineWidth: selected ? 3 : 1))
+                Text(theme.name).plText(.caption).multilineTextAlignment(.center)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: theme.name))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("light-theme-\(theme.id)")
+    }
+}

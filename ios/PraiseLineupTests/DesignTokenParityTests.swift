@@ -35,6 +35,26 @@ final class DesignTokenParityTests: XCTestCase {
         return css
     }
 
+    /// The light themes in themes.css, in file order: the theme's id, its declared values, and whether it also holds :root.
+    private func readThemes() throws -> [(id: String, values: [String: String], isDefault: Bool)] {
+        var text = try String(contentsOf: Self.tokensDir.appendingPathComponent("themes.css"), encoding: .utf8)
+        text = text.replacingOccurrences(of: "/\\*[\\s\\S]*?\\*/", with: "", options: .regularExpression)
+        let blocks = try NSRegularExpression(pattern: "([^{}]+)\\{([^{}]*)\\}")
+        let id = try NSRegularExpression(pattern: "data-light-theme=\"(\\w+)\"")
+        let decl = try NSRegularExpression(pattern: "--([\\w-]+)\\s*:\\s*([^;]+);")
+        var themes: [(id: String, values: [String: String], isDefault: Bool)] = []
+        for m in blocks.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            let selector = String(text[Range(m.range(at: 1), in: text)!]), body = String(text[Range(m.range(at: 2), in: text)!])
+            guard let i = id.firstMatch(in: selector, range: NSRange(selector.startIndex..., in: selector)) else { continue }
+            var values: [String: String] = [:]
+            for d in decl.matches(in: body, range: NSRange(body.startIndex..., in: body)) {
+                values[String(body[Range(d.range(at: 1), in: body)!])] = String(body[Range(d.range(at: 2), in: body)!]).trimmingCharacters(in: .whitespaces)
+            }
+            themes.append((String(selector[Range(i.range(at: 1), in: selector)!]), values, selector.contains(":root")))
+        }
+        return themes
+    }
+
     private func color(_ value: String, lookup: (String) -> String?) -> PLColorValue? {
         let v = value.trimmingCharacters(in: .whitespaces)
         if v.hasPrefix("#"), v.count == 7, let h = Int(v.dropFirst(), radix: 16) { return PLColorValue((h >> 16) & 255, (h >> 8) & 255, h & 255, 1) }
@@ -83,14 +103,41 @@ final class DesignTokenParityTests: XCTestCase {
     func testEveryColourTheAppResolvesMatchesTheCSSInLightAndDark() throws {
         let css = try read("colors.css")
         let darkLookup: (String) -> String? = { css.dark[$0] ?? css.root[$0] }
-        let typed = PLColor.allAliases
-        XCTAssertEqual(Set(typed.map(\.name)), Set(DesignTokens.light.keys), "every alias has a typed accessor")
-        for (name, swiftUIColor) in typed {
-            let ui = UIColor(swiftUIColor)
-            let light = ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-            let dark = ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
-            assertColor(light, color(css.root[name]!) { css.root[$0] }!, "light \(name)")
-            assertColor(dark, color(css.dark[name] ?? css.root[name]!, lookup: darkLookup)!, "dark \(name)")
+        let themes = try readThemes()
+        defer { PLLightThemeState.shared.id = PLLightTheme.defaultID }
+        XCTAssertEqual(PLColor.allAliases.map(\.name).count, Set(DesignTokens.light.keys).count)
+        XCTAssertEqual(Set(PLColor.allAliases.map(\.name)), Set(DesignTokens.light.keys), "every alias has a typed accessor")
+        for theme in themes {
+            PLLightThemeState.shared.id = theme.id
+            // A theme's light values are colors.css's light values with the theme's own on top.
+            let lightCSS = css.root.merging(theme.values) { _, theme in theme }
+            let lightLookup: (String) -> String? = { lightCSS[$0] }
+            for (name, swiftUIColor) in PLColor.allAliases {
+                let ui = UIColor(swiftUIColor)
+                let light = ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+                let dark = ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+                assertColor(light, color(lightCSS[name]!, lookup: lightLookup)!, "\(theme.id) light \(name)")
+                // Dark mode ignores the theme.
+                assertColor(dark, color(css.dark[name] ?? css.root[name]!, lookup: darkLookup)!, "\(theme.id) dark \(name)")
+            }
+        }
+    }
+
+    // Intent (PLS-455): themes are data. DesignTokens.lightThemes lists exactly the blocks of themes.css, in order, with one default.
+    func testLightThemesMatchThemesCSS() throws {
+        let css = try read("colors.css"), themes = try readThemes()
+        XCTAssertEqual(DesignTokens.lightThemes.map(\.id), themes.map(\.id))
+        XCTAssertEqual(themes.filter(\.isDefault).count, 1)
+        XCTAssertEqual(PLLightTheme.defaultID, themes.first(where: \.isDefault)?.id)
+        for (token, theme) in zip(DesignTokens.lightThemes, themes) {
+            XCTAssertEqual(token.name, theme.values["theme-name"], theme.id)
+            let lightCSS = css.root.merging(theme.values) { _, theme in theme }
+            for name in theme.values.keys where name != "theme-name" && name != "shadow-accent" {
+                XCTAssertEqual(token.colors[name], color(lightCSS[name]!) { lightCSS[$0] }, "\(theme.id) \(name)")
+            }
+            XCTAssertEqual(Set(token.colors.keys), Set(DesignTokens.light.keys), "\(theme.id) holds every light alias")
+            // A theme changes light mode only: it names no value that dark mode has to follow.
+            XCTAssertFalse(token.accentShadow.isEmpty, theme.id)
         }
     }
 

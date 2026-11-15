@@ -59,7 +59,7 @@ struct TunerTool: View {
             Text("Auto").font(PLFont.sans(600, 13, relativeTo: .footnote))
                 .foregroundStyle(isAuto ? PLColor.textOnAccent : PLColor.textSecondary)
                 .padding(.horizontal, 14).frame(minHeight: 44)
-                .background { Capsule().fill(isAuto ? PLColor.accent : Color.clear).frame(height: 30) }
+                .background { Capsule().fill(isAuto ? PLColor.accentFill : Color.clear).frame(height: 30) }
                 .overlay { Capsule().stroke(PLColor.borderStrong, lineWidth: isAuto ? 0 : 1).frame(height: 30) }
                 .contentShape(Rectangle())
         }
@@ -156,7 +156,7 @@ private struct TunerMeter: View {
                         }
                     }
                     ZStack {
-                        Capsule().fill(inTune ? PLColor.accent : TunerColor.off)
+                        Capsule().fill(inTune ? PLColor.accentFill : TunerColor.off)
                         if inTune {
                             Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(PLColor.textOnAccent)
                         } else {
@@ -248,13 +248,13 @@ private struct StringButton: View {
         Button(action: action) {
             Text(StringReading.names[index]).font(PLFont.sans(700, 16, relativeTo: .subheadline))
                 .foregroundStyle(lit ? PLColor.textOnAccent : PLColor.textPrimary)
-                .frame(width: 44, height: 44).background(lit ? PLColor.accent : PLColor.surfaceSunken, in: Circle())
+                .frame(width: 44, height: 44).background(lit ? PLColor.accentFill : PLColor.surfaceSunken, in: Circle())
                 .overlay(Circle().stroke(PLColor.borderStrong, lineWidth: lit ? 0 : 1))
                 .overlay(alignment: .topTrailing) {
                     if tuned {
                         Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(lit ? PLColor.accent : PLColor.textOnAccent)
-                            .frame(width: 17, height: 17).background(lit ? PLColor.textOnAccent : PLColor.accent, in: Circle())
+                            .foregroundStyle(lit ? PLColor.accentFill : PLColor.textOnAccent)
+                            .frame(width: 17, height: 17).background(lit ? PLColor.textOnAccent : PLColor.accentFill, in: Circle())
                             .overlay(Circle().stroke(PLColor.surfaceCard, lineWidth: 2)).offset(x: 4, y: -4)
                     }
                 }

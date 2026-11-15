@@ -1241,6 +1241,26 @@
         }
       }
     },
+    "Dark mode keeps its own colors.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De donkere modus houdt zijn eigen kleuren."
+          }
+        }
+      }
+    },
+    "Light theme": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licht thema"
+          }
+        }
+      }
+    },
     "Appearance": {
       "extractionState": "manual",
       "localizations": {

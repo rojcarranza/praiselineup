@@ -19,6 +19,10 @@ The delivered files sit one folder down so that this README stays the project's 
 - The generator skips italic type styles, so `type-tagline` and `type-scripture` have no `PLText` case; the app draws them with `PLFont.display(_, italic: true)`.
 - No keys, tokens, passwords or email addresses are in any text file of the zip.
 
+## Light themes
+
+The app's light mode has three themes, as data in [`delivered/tokens/themes.css`](delivered/tokens/themes.css) and `tokens.json` (`lightThemes`): Volt by day (the default), Fresh evergreen and Sunrise. A person picks one in Settings › Appearance. `generate_tokens.py` turns each block into `DesignTokens.lightThemes`, the picker lists them from there, and `LightThemeReadabilityTests` holds every theme's text pairs at 4.5:1 and the ready mark at 3:1. To add a theme, copy a block in `themes.css`, change its `data-light-theme`, `--theme-name` and values, add the same entry to `tokens.json`, and run the generator; nothing else changes. Dark mode never reads the themes. These files are ahead of the Claude Design page, which still has to be brought in line.
+
 ## Updating
 
 When the team sends a new version, replace `delivered/` with the new zip's contents as a whole, then update the source lines above.

@@ -41,14 +41,14 @@ struct PLChordDiagram: View {
                     }
                     if let b = barre {
                         let r = CGRect(x: x(b.from) - cell * 0.32, y: y(b.fret) - cell * 0.32, width: x(b.to) - x(b.from) + cell * 0.64, height: cell * 0.64)
-                        ctx.fill(Path(roundedRect: r, cornerRadius: cell * 0.32), with: .color(PLColor.accent))
+                        ctx.fill(Path(roundedRect: r, cornerRadius: cell * 0.32), with: .color(PLColor.accentFill))
                     }
                     for (s, f) in frets.enumerated() where f == 0 {
                         ctx.stroke(Path(ellipseIn: CGRect(x: x(s) - 3.6, y: top - 12 - 3.6, width: 7.2, height: 7.2)), with: .color(secondary), lineWidth: 1.3)
                     }
                     for (s, f) in frets.enumerated() where f > 0 {
                         let c = CGRect(x: x(s) - cell * 0.36, y: y(f) - cell * 0.36, width: cell * 0.72, height: cell * 0.72)
-                        ctx.fill(Path(ellipseIn: c), with: .color(PLColor.accent))
+                        ctx.fill(Path(ellipseIn: c), with: .color(PLColor.accentFill))
                     }
                 }
                 .frame(width: width, height: height)
@@ -176,7 +176,7 @@ struct PLKeyPicker: View {
                     let on = k == value, orig = k == original
                     Button { value = k } label: {
                         keyLabel(k, on: on, orig: orig)
-                            .background(on ? PLColor.accent : PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(on ? PLColor.accentFill : PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay { if !on { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(orig ? PLColor.accent : PLColor.borderSubtle, lineWidth: orig ? 1.5 : 1) } }
                             .contentShape(Rectangle())
                     }
@@ -194,7 +194,7 @@ struct PLKeyPicker: View {
                 Button { value = recording } label: {
                     Text("Play in \(recording)").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.textOnAccent)
                         .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
-                        .background(PLColor.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(PLColor.accentFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle(scale: PLLayout.pressScale))
@@ -268,7 +268,7 @@ struct PLMetronomeBar: View {
             HStack(spacing: 10) {
                 Button(action: onToggle) {
                     PLIcon(name: playing ? "pause" : "play", size: 22, color: PLColor.textOnAccent).frame(width: 48, height: 48)
-                        .background(PLColor.accent, in: Circle()).plShadow(.accent)
+                        .background(PLColor.accentFill, in: Circle()).plShadow(.accent)
                         .frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
                 }
                 .buttonStyle(PLPressStyle(scale: 0.94, dims: false))
@@ -451,7 +451,7 @@ struct PLTempoPanel: View {
     private var playButton: some View {
         Button(action: onToggle) {
             PLIcon(name: playing ? "square" : "play", size: (large ? 76 : 56) * 0.42, color: PLColor.textOnAccent)
-                .frame(width: large ? 76 : 56, height: large ? 76 : 56).background(PLColor.accent, in: Circle()).plShadow(.accent)
+                .frame(width: large ? 76 : 56, height: large ? 76 : 56).background(PLColor.accentFill, in: Circle()).plShadow(.accent)
         }
         .buttonStyle(PLPressStyle(scale: 0.94, dims: false)).accessibilityLabel(playing ? "Stop click" : "Start click")
     }
