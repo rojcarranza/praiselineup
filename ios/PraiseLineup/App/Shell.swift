@@ -29,7 +29,7 @@ struct PhoneShell: View {
                                 }
                         }
                     } else if s == .sunday && store.hasSeveralGroups {
-                        LineupTab(onStage: onStage)
+                        LineupTab()
                     } else if s == .sunday && store.isJustMe {
                         NavigationStack(path: $sundayNav) {
                             PracticeScreen(onOpen: { sundayNav.append(SundayRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
@@ -169,7 +169,7 @@ struct PadShell: View {
             NavigationSplitView {
                 PadSidebar(section: $section, group: $openGroup)
             } detail: {
-                LineupTab(onStage: onStage)
+                LineupTab()
             }
             .navigationSplitViewStyle(.balanced)
         } else if section == .team && store.hasSeveralGroups {

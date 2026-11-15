@@ -395,14 +395,24 @@ extension ChurchStore {
                          Service(id: "gig-2", date: band.dates[2].date, kind: .gig)]
         band.sync = SyncState(churchID: bandID)
         band.sync?.songVersions[bandSong.id] = 1
-        let sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: ["Drums": "Ruth Jansen"]),
+        var sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: ["Drums": "Ruth Jansen"]),
                        Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig))]
+        // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
+        // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
+        var lineups: [String: Lineup]?
+        if let repro = LaunchState.current["repro"], repro.hasPrefix("church") {
+            sundays[0] = Service(id: "sun-1", date: calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now)
+            if repro == "church-songs" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: churchSong.id)])] }
+            if repro == "church-missing" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: "33333333-3333-3333-3333-333333333333")])] }
+            if repro == "church-serving" { sundays[0].assignments = ["Drums": "Ruth Jansen"] }
+        }
         mutate {
             $0.justMe = true
             $0.account = AccountSnapshot(user: user, church: newLife, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
             $0.customSongs = [churchSong, mine]
             $0.sync = sync
             $0.services = sundays
+            $0.lineups = lineups
             $0.parked = [bandID.uuidString: band]
         }
     }

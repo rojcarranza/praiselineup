@@ -3705,6 +3705,16 @@
         }
       }
     },
+    "No songs to play yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers om te spelen"
+          }
+        }
+      }
+    },
     "No songs yet. Add them from the library.": {
       "localizations": {
         "nl": {
@@ -6547,6 +6557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dit blijven de kopieën ervan."
+          }
+        }
+      }
+    },
+    "This date has no songs on this phone. Add songs to its lineup, or wait a moment if they are still arriving.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum heeft nog geen nummers op deze telefoon. Voeg nummers toe aan de lineup, of wacht even als ze nog binnenkomen."
           }
         }
       }

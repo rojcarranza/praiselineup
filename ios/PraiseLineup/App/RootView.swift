@@ -40,6 +40,8 @@ struct RootView: View {
     /// Stage mode's one run: what it plays, where it is, and whether it is open (`StageRun`).
     @State private var run = StageRun()
     @State private var launchedStage = false
+    /// Set when a request for stage mode found nothing to play; the alert tells the person why nothing opened.
+    @State private var nothingToPlay = false
     /// A Just me player who chose to start or join a group: first run opens again on that step.
     @State private var groupStep: FirstRunStep?
 
@@ -65,6 +67,11 @@ struct RootView: View {
         shell
         .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
         .environment(\.openFirstRun, { groupStep = $0 })
+        .alert("No songs to play yet", isPresented: $nothingToPlay) {
+            Button("OK") {}
+        } message: {
+            Text("This date has no songs on this phone. Add songs to its lineup, or wait a moment if they are still arriving.")
+        }
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
         // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
@@ -125,6 +132,7 @@ struct RootView: View {
         let date = store.isJustMe ? nil : (dateID ?? store.thisSunday.id)
         let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
         let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
+        if answer == .refused(.noSongs) { nothingToPlay = true }
         guard answer == .none else { return }
         store.noteStageStarted()
         StageSession.requestedAt = Date()

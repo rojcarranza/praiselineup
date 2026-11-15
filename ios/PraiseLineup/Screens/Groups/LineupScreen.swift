@@ -5,8 +5,6 @@ enum LineupRoute: Hashable { case date(String) }
 
 /// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
 struct LineupTab: View {
-    var onStage: () -> Void
-
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(PushModel.self) private var push
@@ -19,7 +17,7 @@ struct LineupTab: View {
                 store.open(group: date.group.id)
                 path.append(LineupRoute.date(date.date.id))
                 Task { await account.refresh() }
-            }, onStage: onStage)
+            })
             .toolbar {
                 if sizeClass == .compact {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -56,8 +54,8 @@ struct LineupTab: View {
 /// Lineup: the next date in any group as a large card, then every group's dates soonest first, each tagged with its group's kind.
 struct LineupScreen: View {
     var onOpen: (LineupDate) -> Void
-    var onStage: () -> Void
 
+    @Environment(\.startStage) private var startStage
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
 
@@ -112,7 +110,7 @@ struct LineupScreen: View {
                 }
                 PLButton(title: "Start stage mode", size: .lg, icon: "play", full: true) {
                     store.open(group: next.group.id)
-                    onStage()
+                    startStage(next.date.id)
                 }
                 .accessibilityIdentifier("lineup-stage")
             }
