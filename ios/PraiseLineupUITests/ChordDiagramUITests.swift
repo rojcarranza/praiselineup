@@ -42,13 +42,15 @@ final class ChordDiagramUITests: UITestCase {
         tapChord("G7", in: app)
         let guitar = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'G7 chord diagram. '")).firstMatch
         XCTAssertTrue(guitar.waitForExistence(timeout: 5), "the chord sheet did not open on the guitar")
-        XCTAssertEqual(guitar.label.components(separatedBy: ", ").count, 6, "the guitar diagram does not have six strings")
+        XCTAssertTrue(guitar.label.contains("Starts at fret 1."), "the guitar diagram does not say its starting fret: \(guitar.label)")
+        XCTAssertEqual(guitar.label.components(separatedBy: "; ").count, 6, "the guitar diagram does not have six strings")
+        XCTAssertTrue(guitar.label.contains("finger"), "the guitar diagram does not say which finger plays a string: \(guitar.label)")
         shot(app, "sheet-guitar")
 
         app.buttons["Ukulele"].tap()
         let ukulele = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'G7 chord diagram. '")).firstMatch
         XCTAssertTrue(ukulele.waitForExistence(timeout: 5), "no ukulele diagram for G7")
-        XCTAssertEqual(ukulele.label.components(separatedBy: ", ").count, 4, "the ukulele diagram does not have four strings")
+        XCTAssertEqual(ukulele.label.components(separatedBy: "; ").count, 4, "the ukulele diagram does not have four strings")
         shot(app, "sheet-ukulele")
 
         app.buttons["Piano"].tap()
