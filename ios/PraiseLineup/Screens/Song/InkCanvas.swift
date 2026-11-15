@@ -38,11 +38,34 @@ private struct InkOverlay: View {
             }
             InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws) { drawn in
                 let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
-                store.setInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                store.drawInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
                 return merged
             }
+            .stepping(InkStepping(canUndo: { store.canUndoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
+                                  canRedo: { store.canRedoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
+                                  undo: { store.undoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
+                                  redo: { store.redoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }))
         }
     }
+}
+
+/// What Undo and Redo do for a canvas: the app's own steps (Domain InkSteps), so Apple's arrows on an iPad do what the top bar's buttons do.
+struct InkStepping {
+    var canUndo: () -> Bool
+    var canRedo: () -> Bool
+    var undo: () -> Bool
+    var redo: () -> Bool
+}
+
+/// The undo manager a drawing canvas hands to Apple's tools: PencilKit's own steps are forgotten whenever the chart is laid out again, so
+/// the tools' arrows run the app's steps instead, and what PencilKit registers is dropped.
+@MainActor final class InkUndoManager: UndoManager {
+    var stepping: InkStepping?
+    override var canUndo: Bool { stepping?.canUndo() ?? false }
+    override var canRedo: Bool { stepping?.canRedo() ?? false }
+    override func undo() { _ = stepping?.undo() }
+    override func redo() { _ = stepping?.redo() }
+    override func registerUndo(withTarget target: Any, selector: Selector, object: Any?) {}
 }
 
 /// A PencilKit canvas that lets a finger through to the chart (a chord's diagram, scrolling) unless the Draw button is on.
@@ -52,6 +75,11 @@ final class InkCanvasUIView: PKCanvasView {
     /// How VoiceOver and tests name this canvas: `song-ink`, "Your drawing" for this person's own; `song-ink-shared` and the author for a teammate's.
     var identifier = "song-ink"
     var label = String(localized: "Your drawing")
+    /// Set on this person's own canvas: Undo and Redo run the app's steps. A teammate's shared canvas keeps PencilKit's own.
+    let steps = InkUndoManager()
+    private var usesSteps = false
+    func useSteps(_ stepping: InkStepping?) { steps.stepping = stepping; usesSteps = stepping != nil }
+    override var undoManager: UndoManager? { usesSteps ? steps : super.undoManager }
 
     /// VoiceOver and tests can tell there is a drawing on the chart.
     func describeInk() {
@@ -80,6 +108,9 @@ struct InkCanvas: UIViewRepresentable {
     var label = String(localized: "Your drawing")
     /// Called with the groups the canvas drew; returns the groups the store now keeps.
     var onChange: ([InkGroup]) -> [InkGroup]
+    var stepping: InkStepping?
+
+    func stepping(_ stepping: InkStepping) -> InkCanvas { var c = self; c.stepping = stepping; return c }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -98,6 +129,7 @@ struct InkCanvas: UIViewRepresentable {
         let c = context.coordinator
         c.parent = self
         canvas.editable = editable
+        canvas.useSteps(stepping)
         canvas.fingerDraws = fingerDraws
         canvas.identifier = identifier
         canvas.label = label
@@ -133,7 +165,7 @@ struct InkCanvas: UIViewRepresentable {
             self.canvas?.describeInk()
         }
 
-        /// Apple's tool picker (pen, marker, eraser, lasso, undo, colours) shows while Draw is on.
+        /// Apple's tool picker (pen, marker, eraser, lasso, colours; on an iPad its arrows run the app's Undo and Redo) shows while Draw is on.
         func setPicker(visible: Bool) {
             guard let canvas, visible != pickerVisible else { return }
             pickerVisible = visible

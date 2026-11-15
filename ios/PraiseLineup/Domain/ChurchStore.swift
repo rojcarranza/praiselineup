@@ -106,6 +106,8 @@ final class ChurchStore {
     var addTarget: AddTarget = .mine
     /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.
     var pendingAddSong = false
+    /// The steps Undo and Redo take on the drawing open on the song page (PLS-461); not saved, never sent.
+    var inkSteps: InkSteps?
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)

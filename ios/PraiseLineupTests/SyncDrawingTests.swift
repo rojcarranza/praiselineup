@@ -100,6 +100,40 @@ final class SyncDrawingTests: SyncTestCase {
         XCTAssertNil(other.0.ink(song, key: "D", capo: 0, lyricsOnly: false), "the tombstone took it off the other device")
     }
 
+    // Intent (PLS-461, Undo, Redo and Clear for drawings): Clear on a shared drawing deletes its note, and Undo after it posts the drawing
+    // again, shared as it was. (The existing test above owns "erased to nothing deletes the note".)
+    func testUndoAfterClearSendsTheDrawingAgainSharedWhenItWasShared() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var posts: [[String: Any]] = [], deleted = 0
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(inkPath)"] = { body in
+            posts.append(try! JSONSerialization.jsonObject(with: body) as! [String: Any])
+            return (200, self.storedNote(from: body, id: posts.count == 1 ? self.note1 : self.note2, authorID: self.me))
+        }
+        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in (200, self.storedNote(from: body, id: self.note1, authorID: self.me, lineupSongID: self.lineupSong)) }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; return (204, "") }
+        let group = inkGroup(3)
+        store.drawInk([group], for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        store.setInkShared(true, for: song, key: "D", capo: 0, lyricsOnly: false, lineupSongID: lineupSong)
+        await engine.syncNow()
+
+        store.clearInk(for: song, key: "D", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(deleted, 1, "Clear removes the note, and with it the drawing from the team's charts")
+        XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false))
+
+        XCTAssertTrue(store.undoInk(for: song, key: "D", capo: 0, lyricsOnly: false))
+        await engine.syncNow()
+        XCTAssertEqual(posts.count, 2, "Undo posts the drawing again")
+        let again = try XCTUnwrap(posts.last)
+        XCTAssertEqual(again["shared"] as? Bool, true)
+        XCTAssertEqual(again["lineupSongID"] as? String, lineupSong)
+        XCTAssertEqual(InkLayer.note(in: try XCTUnwrap(again["body"] as? String))?.groups, [group])
+        XCTAssertNil(store.lastRefusal)
+    }
+
     func testALeaderSharesADrawingOnALineupSongAndTeammatesSeeItReadOnlyUntilItIsUnshared() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
