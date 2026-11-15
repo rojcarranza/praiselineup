@@ -34,11 +34,11 @@ struct LightThemePicker: View {
                 .frame(maxWidth: .infinity).frame(height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? PLColor.accent : PLColor.borderStrong, lineWidth: selected ? 3 : 1))
-                Text(theme.name).plText(.caption).multilineTextAlignment(.center)
+                plLocalized(theme.name).plText(.caption).multilineTextAlignment(.center)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: theme.name))
+        .accessibilityLabel(plLocalized(theme.name))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("light-theme-\(theme.id)")
     }

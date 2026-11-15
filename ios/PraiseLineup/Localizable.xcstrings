@@ -12889,6 +12889,26 @@
         }
       }
     },
+    "Fresh evergreen": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fris immergroen"
+          }
+        }
+      }
+    },
+    "Volt by day": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volt overdag"
+          }
+        }
+      }
+    },
     "Sunrise": {
       "localizations": {
         "nl": {
