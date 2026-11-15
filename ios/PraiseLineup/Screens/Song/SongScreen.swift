@@ -29,7 +29,7 @@ struct SongScreen: View {
     /// shows under the chart. From the Library a song is not being practised for a Sunday, so it has no Mark ready.
     var inLineup = false
 
-    @Environment(ChurchStore.self) private var store
+    @Environment(ChurchStore.self) var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -468,29 +468,6 @@ struct SongScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
     }
-
-    private func inkStepButton(_ icon: String, label: LocalizedStringKey, id: String, enabled: Bool, action: @escaping () -> Void) -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button(action: action) {
-                PLIcon(name: icon, size: 17, color: PLColor.textPrimary).frame(width: 34, height: 34)
-                    .background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
-            }
-            .disabled(!enabled).opacity(enabled ? 1 : 0.4)
-            .accessibilityLabel(label).accessibilityIdentifier(id)
-        }
-        .sharedBackgroundVisibility(.hidden)
-    }
-
-    /// What Clear says it removes, and for a drawing shared with the team that it leaves their charts too.
-    private func clearMessage(_ song: Song, _ prefs: SongPrefs) -> String {
-        let base = String(localized: "This removes everything you drew on \(song.title) in this key and view. Undo brings it back until you leave the song.")
-        let shared = store.ink(song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))?.shared == true
-        guard shared else { return base }
-        return base + " " + String(localized: "It also leaves your \(store.words.group)'s charts.")
-    }
-
-    /// The song, key, capo and view the drawing is on: the steps end when any of them changes.
-    private func inkPlace(_ song: Song, _ prefs: SongPrefs) -> String { "\(song.id)|\(prefs.key ?? song.key)|\(prefs.capo)|\(lyricsOnly(prefs))" }
 
     /// The Show notes switch hides drawings with the typed notes; Draw brings them up to draw on.
     private func inkShown(_ prefs: SongPrefs) -> Bool { prefs.showNotes || drawing }
