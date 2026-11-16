@@ -233,10 +233,10 @@ struct ChordSheet: View {
 
     /// The guitar and ukulele drawing is wider, to give each fret row a number beside it, and taller, for the string names and key of fingers under it.
     private static let diagramWidth: CGFloat = 220
-    /// One line of the key under the drawing; the key wraps to more lines as the text grows, and the page makes room for them.
+    /// One line of the key under the drawing; the key wraps to more lines as the text grows and in Dutch, which is longer, and the page makes room for two (four at the accessibility sizes).
     @ScaledMetric(relativeTo: .footnote) private var keyLine: CGFloat = 17
     /// The guitar and ukulele page is taller than the piano's on purpose, to hold the string names and the key of fingers under the drawing.
-    private var fingeringHeight: CGFloat { 198 + keyLine * (typeSize.isAccessibilitySize ? 3 : 1) }
+    private var fingeringHeight: CGFloat { 198 + keyLine * (typeSize.isAccessibilitySize ? 4 : 2) }
     /// The piano page keeps the height it had before the string names and key of fingers came in.
     private static let pianoHeight: CGFloat = 190
 
