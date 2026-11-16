@@ -19,6 +19,15 @@ enum DateLookup: Equatable {
     case ended(Service)
 }
 
+/// When a song was last in an earlier setlist of the group, for the mark in the setlist editor and in Add from library (PRD screen 8).
+struct LastUsed: Equatable {
+    var service: Service
+    /// The use is one of the `LastUsed.window` counted dates before the planned one.
+    var recent: Bool
+    /// How many dates before the planned one count as recent.
+    static let window = 2
+}
+
 /// A band's gigs and rehearsals (PRD M): the leader plans a date with a place, a load-in time and sets, each with a length.
 extension ChurchStore {
     /// An id for a date made here: the time it starts, made unique against the schedule, since a rehearsal and a gig can start together.
@@ -34,6 +43,20 @@ extension ChurchStore {
     func service(_ id: String) -> Service? {
         if case .here(let service) = state.lookup(id) { return service }
         return nil
+    }
+
+    /// For each song of this group, its latest use before `planned`, read from the whole schedule the editor plans from (the sample one
+    /// for a group that is not synced): only services and gigs count, passed or coming, published or draft; a rehearsal, a removed date
+    /// (not stored) and the planned date itself do not. `recent` marks a use on one of the 2 counted dates just before.
+    func lastUsed(before planned: Service) -> [String: LastUsed] {
+        let earlier = fullSchedule.filter { $0.kind != .rehearsal && $0.id != planned.id && $0.date < planned.date }
+            .sorted { $0.date > $1.date }
+        let recent = Set(earlier.prefix(LastUsed.window).map(\.id))
+        var found: [String: LastUsed] = [:]
+        for service in earlier.reversed() {
+            for songID in state.lineup(for: service.id).songIDs { found[songID] = LastUsed(service: service, recent: recent.contains(service.id)) }
+        }
+        return found
     }
 
     /// Where a date stands for a page that holds its id: on the schedule, not yet arrived, removed, or passed.

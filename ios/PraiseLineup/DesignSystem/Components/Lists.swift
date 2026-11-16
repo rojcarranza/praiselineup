@@ -215,6 +215,9 @@ struct PLSongRow: View {
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
+    /// "Last used Sun 8 Nov" under the song while planning; `lastUsedRecent` turns it amber.
+    var lastUsed: String?
+    var lastUsedRecent = false
     /// What the key chip reads as when it holds something else (a drummer's tempo).
     var keyLabel: String?
     var action: (() -> Void)?
@@ -248,6 +251,7 @@ struct PLSongRow: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if !subtitle.isEmpty { PLWholeWords(subtitle).plText(.subhead, color: PLColor.textSecondary) }
+                    if let lastUsed { PLBadge(text: lastUsed, tone: lastUsedRecent ? .warning : .neutral, compact: true) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: PLSpace.s5) {
