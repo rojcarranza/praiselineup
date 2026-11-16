@@ -7719,6 +7719,26 @@
         }
       }
     },
+    "Your group is made": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je groep is gemaakt"
+          }
+        }
+      }
+    },
+    "It could not be opened on this iPhone yet. Check your connection and try again. Nothing is made twice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hij kon nog niet worden geopend op deze iPhone. Controleer je verbinding en probeer het opnieuw. Er wordt niets twee keer gemaakt."
+          }
+        }
+      }
+    },
     "Play the recording near this device, or pick a copy of it. PraiseLineup matches your chart against it in all 12 keys. It guesses, so check the answer before you use it.": {
       "localizations": {
         "nl": {
