@@ -203,7 +203,7 @@ final class AccountTests: XCTestCase {
 
         StubServer.routes["POST churches"] = (200, #"{"name":"The Wanderers","id":"\#(bandID)","role":"church_admin","country":"","kind":"band"}"#)
         StubServer.routes["GET churches/\(bandID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
-        _ = await account.createBand(name: "Youth Church", part: "Drums")
+        _ = await account.createBand(name: "Other Church", part: "Drums")
         XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 3, "a different kind makes its own group")
         XCTAssertEqual(account.madeGroup?.id.uuidString, bandID, "the new group replaces the kept one")
         XCTAssertNil(store.identity)
