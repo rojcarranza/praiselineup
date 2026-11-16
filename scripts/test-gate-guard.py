@@ -119,14 +119,17 @@ class ClaudeHook(HookCalls):
     def test_reads_gh_axi_as_gh(self):
         # gh-axi runs gh for agents and takes the same commands, and agents on this Mac are told to prefer
         # it to gh, yet the hook let gh-axi pr merge, pr create and api PATCH through. Each write here is
-        # refused spelled either way, and the hook reads each one's words with the same table. gh-axi's
-        # api also takes the method as its first word, and sends GET when it is given none, even with fields.
+        # refused spelled either way, and the hook reads each one's words with the same table. gh-axi takes
+        # -R, --repo and --hostname anywhere after the command, and its api takes the method as its first
+        # word too, and sends GET when it is given none, even with fields.
         for words in [
             "pr merge 5 --squash --delete-branch",
             "pr create --title 'fix(stage): keep the lyrics on screen' --body-file story.md",
             "pr revert 5",
+            "pr -R rojcarranza/praiselineup merge 5",
             "issue comment 5 --body-file comment.md",
             "issue subissue add 16 20",
+            "issue subissue --repo rojcarranza/praiselineup add 16 20",
             "release create v1.3.0 --notes-file notes.md",
             "workflow run ci.yml --ref main",
             "gist create notes.md --public",
@@ -140,6 +143,8 @@ class ClaudeHook(HookCalls):
             "gh-axi api PATCH %s --input - < ref.json" % ref,
             "gh-axi api -X PATCH %s --field sha=5afc97f" % ref,
             "gh-axi api --header 'Accept: application/vnd.github+json' delete " + ref,
+            "gh-axi api -R rojcarranza/praiselineup PATCH %s --input - < ref.json" % ref,
+            "gh-axi api --hostname github.com PATCH %s --input - < ref.json" % ref,
             "env GH_HOST=github.com gh-axi pr merge 5",
             "bash -c 'gh-axi pr merge 5'",
             "c=gh-axi; $c pr merge 5",
@@ -148,6 +153,7 @@ class ClaudeHook(HookCalls):
                 self.assertRefused(command)
         for command in [
             "gh-axi pr view 5 --fields number,title,headRefOid",
+            "gh-axi pr view 5 -R rojcarranza/praiselineup",
             "gh-axi pr checks 5",
             "gh-axi issue subissue list 16",
             "gh-axi run view 123456 --log-failed",
