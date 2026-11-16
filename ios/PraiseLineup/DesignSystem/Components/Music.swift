@@ -6,23 +6,92 @@ struct PLFret: Hashable { let value: Int  // -1 muted, 0 open, n fret
     static let muted = PLFret(value: -1)
 }
 
+/// One finger laid across two or more strings of a fret, drawn as a single bar.
+struct PLChordBar: Equatable { let fret: Int, from: Int, to: Int, finger: Int }
+
+/// A guitar or ukulele chord, drawn so that a person sees which fret and which finger goes where: every fret row is numbered in a column of its own
+/// that never meets a dot, bar or string (the first as "fret N"); the large drawing names its strings under the neck, with the key of fingers under
+/// that; a finger lying across strings is drawn as one bar. `compact` is the strip's drawing: "3fr" beside the first row and no finger numbers.
 struct PLChordDiagram: View {
     let name: String
     /// Low string to high string; -1 is muted, 0 is open.
     var frets: [Int]
     var fingers: [Int] = []
     var baseFret = 1
-    var barre: (fret: Int, from: Int, to: Int)?
     var width: CGFloat = 120
     var showName = true
+    var compact = false
+
+    /// The bars the fingers make: a finger on two or more strings of one fret, with no open, muted or lower-fretted string between them, is one bar.
+    /// Strings of one finger split by such a string make a bar for each run of two or more.
+    nonisolated static func bars(frets: [Int], fingers: [Int]) -> [PLChordBar] {
+        func finger(_ s: Int) -> Int { fingers.indices.contains(s) ? fingers[s] : 0 }
+        var out: [PLChordBar] = []
+        for f in Set(frets.indices.map(finger).filter { $0 > 0 }).sorted() {
+            for fret in Set(frets.indices.filter { finger($0) == f && frets[$0] > 0 }.map { frets[$0] }).sorted() {
+                var run: [Int] = []
+                func close() { if run.count > 1 { out.append(PLChordBar(fret: fret, from: run[0], to: run[run.count - 1], finger: f)) }; run = [] }
+                for s in frets.indices where finger(s) == f && frets[s] == fret {
+                    if let last = run.last, frets[(last + 1)..<s].contains(where: { $0 <= fret }) { close() }
+                    run.append(s)
+                }
+                close()
+            }
+        }
+        return out
+    }
+
+    /// The names of the strings, low to high, for a guitar (six) or a ukulele (four); none for another count.
+    nonisolated static func stringNames(count: Int) -> [String] {
+        switch count { case 6: ["E", "A", "D", "G", "B", "E"]; case 4: ["G", "C", "E", "A"]; default: [] }
+    }
+
+    /// Where the drawing puts things across its width: the column of fret numbers, the neck right of it (centred for a ukulele's four strings), and the
+    /// distance between strings. A dot or bar reaches `reach` to either side of a string, and the neck starts far enough from the column that it never
+    /// meets the fret numbers.
+    nonisolated static func geometry(width: CGFloat, strings: Int, compact: Bool) -> (column: CGFloat, cell: CGFloat, left: CGFloat, neck: CGFloat, reach: CGFloat) {
+        let column: CGFloat = compact ? 20 : 40, edge: CGFloat = compact ? 2 : 12
+        let cell = (width - column - edge - 4) / 5.72, reach = cell * 0.36, neck = cell * CGFloat(strings - 1)
+        return (column, cell, column + 2 + reach + (cell * 5 - neck) / 2, neck, reach)
+    }
+
+    /// What VoiceOver says for each string, so the two Es differ.
+    private nonisolated static func spokenNames(count: Int) -> [String] {
+        count == 6 ? [String(localized: "low E"), "A", "D", "G", "B", String(localized: "high E")] : stringNames(count: count)
+    }
+
+    /// How many fret rows the drawing has: four, or more where a fingering reaches further.
+    nonisolated static func rowCount(frets: [Int], baseFret: Int) -> Int { max(4, (frets.max() ?? 0) - baseFret + 1) }
+
+    /// What VoiceOver reads: the fret the drawing starts at, then each string's fret and finger.
+    nonisolated static func spoken(name: String, frets: [Int], fingers: [Int], baseFret: Int) -> String {
+        let names = spokenNames(count: frets.count)
+        let strings = frets.enumerated().map { s, f -> String in
+            let string = s < names.count ? names[s] : String(localized: "string \(s + 1)")
+            if f < 0 { return String(localized: "\(string): muted") }
+            if f == 0 { return String(localized: "\(string): open") }
+            if s < fingers.count, fingers[s] > 0 { return String(localized: "\(string): fret \(f), finger \(fingers[s])") }
+            return String(localized: "\(string): fret \(f)")
+        }
+        return String(localized: "\(name) chord diagram. Starts at fret \(baseFret).") + " " + strings.joined(separator: "; ")
+    }
 
     var body: some View {
-        // The strings are spaced as a six-string guitar's at this width, so a ukulele's four draw a narrower neck of the same height (PLS-332).
-        let strings = max(frets.count, 2), rows = 5, pad: CGFloat = 14, top: CGFloat = 22
-        let cell = (width - pad * 2) / 5, gw = cell * CGFloat(strings - 1), left = (width - gw) / 2, rowH = cell * 1.15, gh = rowH * CGFloat(rows)
-        let height = top + gh + 14
+        // The strings are spaced as a six-string guitar's at this width, so a ukulele's four draw a neck of the same height and a narrower width (PLS-332).
+        let strings = max(frets.count, 2), rows = Self.rowCount(frets: frets, baseFret: baseFret)
+        let g = Self.geometry(width: width, strings: strings, compact: compact)
+        let column = g.column, top: CGFloat = compact ? 22 : 26, cell = g.cell, gw = g.neck, left = g.left
+        let rowH = cell * (compact ? 1.15 : 0.95), gh = rowH * CGFloat(rows), dot = cell * 0.72
+        let names = compact ? [] : Self.stringNames(count: frets.count), namesH: CGFloat = names.isEmpty ? 0 : 20
+        let height = top + gh + (compact ? 14 : 6) + namesH
+        let bars = Self.bars(frets: frets, fingers: fingers)
         func x(_ i: Int) -> CGFloat { left + CGFloat(i) * cell }
         func y(_ f: Int) -> CGFloat { top + (CGFloat(f - baseFret) + 0.5) * rowH }
+        // A string under a bar needs no dot of its own.
+        func barred(_ s: Int) -> Bool { bars.contains { $0.fret == frets[s] && s >= $0.from && s <= $0.to && fingers.indices.contains(s) && fingers[s] == $0.finger } }
+        // Finger numbers and fret numbers keep their size at every text size, so they stay inside their dots and column.
+        let number = Font.custom(PLFont.faceName(family: .sans, weight: 700), fixedSize: max(9, (cell * 0.46).rounded()))
+        let small = Font.custom(PLFont.faceName(family: .sans, weight: 600), fixedSize: 11)
         return VStack(spacing: 6) {
             if showName { Text(name).font(PLFont.sans(700, 20, relativeTo: .title3)).foregroundStyle(PLColor.chord) }
             ZStack(alignment: .topLeading) {
@@ -39,31 +108,56 @@ struct PLChordDiagram: View {
                         var p = Path(); p.move(to: CGPoint(x: x(s), y: top)); p.addLine(to: CGPoint(x: x(s), y: top + gh))
                         ctx.stroke(p, with: .color(secondary), lineWidth: 1.2)
                     }
-                    if let b = barre {
-                        let r = CGRect(x: x(b.from) - cell * 0.32, y: y(b.fret) - cell * 0.32, width: x(b.to) - x(b.from) + cell * 0.64, height: cell * 0.64)
-                        ctx.fill(Path(roundedRect: r, cornerRadius: cell * 0.32), with: .color(PLColor.accent))
+                    for b in bars {
+                        let r = CGRect(x: x(b.from) - dot / 2, y: y(b.fret) - dot / 2, width: x(b.to) - x(b.from) + dot, height: dot)
+                        ctx.fill(Path(roundedRect: r, cornerRadius: dot / 2), with: .color(PLColor.accent))
                     }
-                    for (s, f) in frets.enumerated() where f == 0 {
-                        ctx.stroke(Path(ellipseIn: CGRect(x: x(s) - 3.6, y: top - 12 - 3.6, width: 7.2, height: 7.2)), with: .color(secondary), lineWidth: 1.3)
-                    }
-                    for (s, f) in frets.enumerated() where f > 0 {
-                        let c = CGRect(x: x(s) - cell * 0.36, y: y(f) - cell * 0.36, width: cell * 0.72, height: cell * 0.72)
-                        ctx.fill(Path(ellipseIn: c), with: .color(PLColor.accent))
+                    for (s, f) in frets.enumerated() {
+                        if f == 0 {
+                            ctx.stroke(Path(ellipseIn: CGRect(x: x(s) - 4.2, y: top - 14 - 4.2, width: 8.4, height: 8.4)), with: .color(ink), lineWidth: 1.5)
+                        } else if f < 0 {
+                            var p = Path(); let c = CGPoint(x: x(s), y: top - 14), r: CGFloat = 3.8
+                            p.move(to: CGPoint(x: c.x - r, y: c.y - r)); p.addLine(to: CGPoint(x: c.x + r, y: c.y + r))
+                            p.move(to: CGPoint(x: c.x + r, y: c.y - r)); p.addLine(to: CGPoint(x: c.x - r, y: c.y + r))
+                            ctx.stroke(p, with: .color(secondary), lineWidth: 1.6)
+                        } else if !barred(s) {
+                            ctx.fill(Path(ellipseIn: CGRect(x: x(s) - dot / 2, y: y(f) - dot / 2, width: dot, height: dot)), with: .color(PLColor.accent))
+                        }
                     }
                 }
                 .frame(width: width, height: height)
-                ForEach(Array(frets.enumerated()), id: \.offset) { s, f in
-                    if f < 0 { Text("×").font(PLFont.sans(600, 11, relativeTo: .caption)).foregroundStyle(PLColor.textTertiary).position(x: x(s), y: top - 9) }
-                    else if f > 0, s < fingers.count, fingers[s] > 0 {
-                        Text("\(fingers[s])").font(PLFont.sans(700, cell * 0.42, relativeTo: .caption)).foregroundStyle(PLColor.surfaceCard).position(x: x(s), y: y(f))
+                if !compact {
+                    ForEach(Array(bars.enumerated()), id: \.offset) { _, b in
+                        Text("\(b.finger)").font(number).foregroundStyle(PLColor.surfaceCard).position(x: (x(b.from) + x(b.to)) / 2, y: y(b.fret))
+                    }
+                    ForEach(Array(frets.enumerated()), id: \.offset) { s, f in
+                        if f > 0, !barred(s), s < fingers.count, fingers[s] > 0 {
+                            Text("\(fingers[s])").font(number).foregroundStyle(PLColor.surfaceCard).position(x: x(s), y: y(f))
+                        }
+                    }
+                    ForEach(Array(names.enumerated()), id: \.offset) { s, n in
+                        Text(n).font(small).foregroundStyle(PLColor.textSecondary).position(x: x(s), y: top + gh + 6 + namesH / 2)
                     }
                 }
-                if baseFret > 1 { Text("\(baseFret)fr").font(PLFont.sans(400, 11, relativeTo: .caption)).foregroundStyle(PLColor.textSecondary).position(x: max(12, left - 14), y: top + rowH * 0.62) }
+                // The fret numbers sit in their own column, left of the nut, where nothing else is drawn.
+                ForEach(0..<rows, id: \.self) { r in
+                    let n = baseFret + r
+                    if compact {
+                        if r == 0, baseFret > 1 { Text("\(baseFret)fr").font(small).foregroundStyle(PLColor.textSecondary).position(x: column / 2, y: y(n)) }
+                    } else {
+                        Text(r == 0 ? String(localized: "fret \(n)") : "\(n)").font(small).foregroundStyle(PLColor.textSecondary)
+                            .lineLimit(1).minimumScaleFactor(0.8).frame(width: column - 4, alignment: .trailing).position(x: (column - 4) / 2, y: y(n))
+                    }
+                }
             }
             .frame(width: width, height: height)
+            if !compact, frets.indices.contains(where: { frets[$0] > 0 && $0 < fingers.count && fingers[$0] > 0 }) {
+                Text("1 index · 2 middle · 3 ring · 4 pinky").font(PLFont.sans(400, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name) chord diagram. \(frets.map { $0 < 0 ? String(localized: "muted") : $0 == 0 ? String(localized: "open") : String(localized: "fret \($0)") }.joined(separator: ", "))")
+        .accessibilityLabel(Self.spoken(name: name, frets: frets, fingers: fingers, baseFret: baseFret))
     }
 }
 

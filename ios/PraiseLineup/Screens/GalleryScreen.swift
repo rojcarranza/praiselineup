@@ -263,8 +263,8 @@ struct MusicGallery: View {
             PLCard { PLChordChart(sections: Array(GallerySamples.hymn.prefix(1)), display: ChordDisplay(writtenKey: "G", key: "A"), credits: ["Key of A · stage mode"]) }
             label("ChordDiagram")
             HStack(spacing: PLSpace.s6) {
-                PLChordDiagram(name: "C", frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0], width: 110)
-                PLChordDiagram(name: "F", frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], barre: (1, 0, 5), width: 110)
+                PLChordDiagram(name: "C", frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0], width: 150)
+                PLChordDiagram(name: "F", frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], width: 150)
             }
             label("KeyPicker")
             PLKeyPicker(value: $key, original: "G")

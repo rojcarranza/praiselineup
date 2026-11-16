@@ -144,7 +144,7 @@ extension PLSheetContent where Footer == EmptyView {
     }
 }
 
-enum PLSheetDetent { case auto, medium, large }
+enum PLSheetDetent { case auto, tall, medium, large }
 
 extension PLSheetDetent {
     /// The sheet's height for a keyboard whose top is at `keyboardTop` (nil while none is up) that stops short of the system's lower top floor.
@@ -211,7 +211,7 @@ private struct SheetDetents: ViewModifier {
         if followsKeyboard {
             content.modifier(KeyboardFittedDetent())
         } else {
-            content.presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : [.height(360), .large])
+            content.presentationDetents(detent == .large ? [.large] : detent == .medium ? [.medium, .large] : detent == .tall ? [.height(470), .large] : [.height(360), .large])
         }
     }
 }

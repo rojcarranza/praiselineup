@@ -37,6 +37,7 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "lyrics-only", state: "lyricsOnly=1"),
         Shot(name: "chord-sheet", state: "sheet=chord:G"),
         Shot(name: "chord-sheet-dark", state: "sheet=chord:G", dark: true),
+        Shot(name: "chord-sheet-barre", state: "sheet=chord:Gm7"),
         Shot(name: "chord-sheet-ukulele", state: "sheet=chord:G", instrument: "Ukulele"),
         Shot(name: "chord-sheet-piano", state: "sheet=chord:G", instrument: "Piano"),
         Shot(name: "chord-sheet-piano-dark", state: "sheet=chord:G", dark: true, instrument: "Piano"),

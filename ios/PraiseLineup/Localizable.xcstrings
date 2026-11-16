@@ -14300,6 +14300,76 @@
           }
         }
       }
+    },
+    "string %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "snaar %lld"
+          }
+        }
+      }
+    },
+    "%@: muted": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: gedempt"
+          }
+        }
+      }
+    },
+    "%@: open": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: open"
+          }
+        }
+      }
+    },
+    "%@: fret %lld, finger %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: fret %lld, vinger %lld"
+          }
+        }
+      }
+    },
+    "%@: fret %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: fret %lld"
+          }
+        }
+      }
+    },
+    "%@ chord diagram. Starts at fret %lld.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorddiagram %@. Begint bij fret %lld."
+          }
+        }
+      }
+    },
+    "1 index · 2 middle · 3 ring · 4 pinky": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 wijsvinger · 2 middelvinger · 3 ringvinger · 4 pink"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
