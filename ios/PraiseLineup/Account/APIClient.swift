@@ -4,8 +4,8 @@ import Foundation
 /// `-plServer <url>` overrides it for tests and local runs. The invite-link domain in the entitlements follows the same
 /// split: `PraiseLineup.entitlements` (Debug) names the test server, `PraiseLineup.Release.entitlements` the live one.
 enum ServerConfig {
-    static let testServer = URL(string: "https://praiselineup-staging-640068272088.europe-west4.run.app")!
-    static let liveServer = URL(string: "https://praiselineup-prod-640068272088.europe-west4.run.app")!
+    static let testServer = URL(string: "https://test.praiselineup.com")!
+    static let liveServer = URL(string: "https://praiselineup.com")!
 
     /// The server a build uses unless `-plServer` says otherwise.
     static var defaultServer: URL {

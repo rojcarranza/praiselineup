@@ -23,8 +23,8 @@ final class PraiseLineupIdentityTests: XCTestCase {
     /// one, and each build's entitlements file names its own server in the applinks entry, so invite links open the app.
     /// The test reads both entitlements files from the source tree.
     func testEachBuildKindUsesItsServerAndItsApplinksEntryMatches() throws {
-        XCTAssertEqual(ServerConfig.testServer.absoluteString, "https://praiselineup-staging-640068272088.europe-west4.run.app")
-        XCTAssertEqual(ServerConfig.liveServer.absoluteString, "https://praiselineup-prod-640068272088.europe-west4.run.app")
+        XCTAssertEqual(ServerConfig.testServer.absoluteString, "https://test.praiselineup.com")
+        XCTAssertEqual(ServerConfig.liveServer.absoluteString, "https://praiselineup.com")
         #if DEBUG
         XCTAssertEqual(ServerConfig.defaultServer, ServerConfig.testServer)
         #else

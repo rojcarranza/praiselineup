@@ -91,13 +91,13 @@ Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages
 
 | Build | Server | Entitlements file | Invite links |
 |---|---|---|---|
-| Debug (Run from Xcode) | Test server `https://praiselineup-staging-640068272088.europe-west4.run.app` | `ios/PraiseLineup.entitlements` (`applinks:` the staging host) | Staging host |
-| Release (TestFlight, App Store) | Live server `https://praiselineup-prod-640068272088.europe-west4.run.app` | `ios/PraiseLineup.Release.entitlements` (`applinks:` the prod host) | Prod host |
+| Debug (Run from Xcode) | Test server `https://test.praiselineup.com` | `ios/PraiseLineup.entitlements` (`applinks:` the staging host) | Staging host |
+| Release (TestFlight, App Store) | Live server `https://praiselineup.com` | `ios/PraiseLineup.Release.entitlements` (`applinks:` the prod host) | Prod host |
 | Any build with `-plServer <url>` | That address | Unchanged | Unchanged |
 
 The choice is made in `ios/PraiseLineup/Account/APIClient.swift` (`ServerConfig`). Both hosts are Google Cloud Run services in `europe-west4` (Netherlands).
 
-**Planned, not on `main` yet:** issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) and pull request [#324](https://github.com/rojcarranza/praiselineup/pull/324) move the app to `https://praiselineup.com` (Release) and `https://test.praiselineup.com` (Debug), with the invite-link hosts following. When that merges, update this table, the entitlements and [SERVICES.md](SERVICES.md). Release must not ship before 13 December 2026, as #314 records.
+Issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) moved the app to these custom names, with the invite-link hosts following. The older `run.app` addresses keep serving app versions from before the switch. Release must not ship before 13 December 2026, as #314 records.
 
 ## Sign-in
 

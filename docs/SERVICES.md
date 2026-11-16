@@ -171,13 +171,13 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 
 ## The server's services (summary; the backend documents them)
 
-**Planned:** issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) moves the app to the custom names `praiselineup.com` (live) and `test.praiselineup.com` (test), which the backend already serves. Until pull request #324 merges, the app uses the Cloud Run addresses above.
+The app talks to the custom names `praiselineup.com` (live) and `test.praiselineup.com` (test), issue [#314](https://github.com/rojcarranza/praiselineup/issues/314). The older Cloud Run `run.app` addresses keep serving app versions from before the switch.
 
 These run the backend, not the app. Their details, secrets and set-up steps are in the backend repository: [github.com/rojcarranza/praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend), starting from its `docs/TECH-SPEC.md`. Its README is being written by the backend's own documentation task.
 
 | Service | Dashboard | What it does for the app |
 |---|---|---|
-| Google Cloud Run | [console.cloud.google.com/run](https://console.cloud.google.com/run) | Hosts the backend in region `europe-west4` (Netherlands): `praiselineup-staging-640068272088` (test) and `praiselineup-prod-640068272088` (live). The number is the Google Cloud project number in the hostnames. |
+| Google Cloud Run | [console.cloud.google.com/run](https://console.cloud.google.com/run) | Hosts the backend in region `europe-west4` (Netherlands): `praiselineup-staging-640068272088` (test) and `praiselineup-prod-640068272088` (live). The number is the Google Cloud project number in their `run.app` hostnames. The custom names `praiselineup.com` and `test.praiselineup.com` map onto the live and test services. |
 | Cloud Build | Cloud Build in the same console | Named by `cloudbuild.yaml` in the backend repository. **Unverified:** what that file builds and deploys. |
 | Neon Postgres | [console.neon.tech](https://console.neon.tech) | The backend's database. The iOS spec names Frankfurt as its region ([TECH-SPEC.md](TECH-SPEC.md) section 3); **unverified** here. |
 | Apple push key (APNs) | Apple Developer, Keys | The backend signs the push requests. Its key is kept in the backend's secret store, not here. |
