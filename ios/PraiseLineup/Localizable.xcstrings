@@ -14281,6 +14281,26 @@
         }
       }
     },
+    "Last used %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatst gebruikt %@"
+          }
+        }
+      }
+    },
+    "last used %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "laatst gebruikt %@"
+          }
+        }
+      }
+    },
     "string %lld": {
       "localizations": {
         "nl": {

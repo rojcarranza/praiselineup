@@ -76,6 +76,42 @@ final class GroupsUITests: UITestCase {
         shoot("earlier-date-page")
     }
 
+    /// Intent (the captain: "to help me plan if that song I already used in a previous Sunday"): in the setlist editor and in Add from
+    /// library, a song shows "Last used" with its date, amber when that was one of the 2 dates before this one and grey otherwise.
+    func testSetlistEditorMarksWhenASongWasLastUsed() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+        app.launch()
+        // The first New Life Sunday on Lineup (the band's Friday gig is sooner).
+        let sunday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'")).firstMatch
+        XCTAssertTrue(sunday.waitForExistence(timeout: 8))
+        sunday.tap()
+        XCTAssertTrue(app.buttons["edit-setlist"].waitForExistence(timeout: 5), "a leader can edit the next Sunday's setlist")
+        app.buttons["edit-setlist"].tap()
+        XCTAssertTrue(app.buttons["Add from library"].waitForExistence(timeout: 10), "the setlist editor opened")
+        app.buttons["Add from library"].tap()
+        let fount = app.buttons["add-11111111-1111-1111-1111-111111111111"]
+        let wayfaring = app.buttons["add-own-wayfaring"]
+        XCTAssertTrue(fount.waitForExistence(timeout: 5))
+        XCTAssertTrue(fount.label.contains("Last used"), fount.label)
+        XCTAssertTrue(wayfaring.label.contains("Last used"), wayfaring.label)
+        // Narrowed to the two marked songs so a picture shows them: "Wayfaring" is grey, "Great Is Thy Faithfulness" amber.
+        let search = app.textFields["Title, artist or key"]
+        search.tap()
+        search.typeText("Wayfaring")
+        XCTAssertTrue(wayfaring.waitForExistence(timeout: 3))
+        shoot("last-used-add-grey")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 9))
+        search.typeText("Great Is Thy")
+        XCTAssertTrue(fount.waitForExistence(timeout: 3))
+        shoot("last-used-add")
+        fount.tap()
+        let row = app.buttons["lineup-11111111-1111-1111-1111-111111111111"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("last used"), "VoiceOver reads the mark with the row: \(row.label)")
+        shoot("last-used-editor")
+    }
+
     func testTappingALineupDateOpensThatDatesOwnPageAndTheCardShowsProgressAndKind() {
         let app = launch()
         XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 8))

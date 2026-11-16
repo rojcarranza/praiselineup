@@ -80,7 +80,7 @@ struct LineupEditorScreen: View {
         .navigationTitle("Setlist editor")
         .navigationBarTitleDisplayMode(.inline)
         .plSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
-            AddToLineupSheet(songs: store.songs.filter { !lineup.contains($0.id) }, onClose: { showAdd = false }) { song in
+            AddToLineupSheet(songs: store.songs.filter { !lineup.contains($0.id) }, lastUsed: store.lastUsed(before: service), onClose: { showAdd = false }) { song in
                 showAdd = false
                 let set = min(addToSet, service.setCount - 1)
                 change { $0.entries.append(LineupEntry(songID: song.id, set: set == 0 ? nil : set)) }
@@ -126,12 +126,13 @@ struct LineupEditorScreen: View {
     private static func lightHaptic() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
 
     @ViewBuilder private var songLists: some View {
+        let used = store.lastUsed(before: service)
         if service.sets.isEmpty {
             let entries = lineup.entries
             let shown = entries.filter { store.song($0.songID) != nil }
             PLListGroup(header: String(localized: "Songs · \(entries.count)"), inset: false) {
                 ForEach(shown, id: \.songID) { entry in
-                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
+                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!, used: used)
                 }
                 .reorderable(collectionID: 0)
                 if entries.isEmpty {
@@ -149,7 +150,7 @@ struct LineupEditorScreen: View {
                         PLListGroup(inset: false) {
                             let shown = entries.filter { store.song($0.songID) != nil }
                             ForEach(shown, id: \.songID) { entry in
-                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
+                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!, used: used)
                             }
                             .reorderable(collectionID: set)
                             if entries.isEmpty {
@@ -202,7 +203,7 @@ struct LineupEditorScreen: View {
         store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, loadIn: service.loadIn, sets: sets)
     }
 
-    private func row(_ i: Int, entry: LineupEntry, song: Song) -> some View {
+    private func row(_ i: Int, entry: LineupEntry, song: Song, used: [String: LastUsed]) -> some View {
         let played = store.lineupSong(entry) ?? song
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
@@ -223,6 +224,7 @@ struct LineupEditorScreen: View {
                             PLBadge(text: played.time, compact: true)
                             PLBadge(text: String(localized: "\(played.bpm) BPM"), tone: bpmChanged ? .accent : .neutral, compact: true)
                             if let arrangement = Self.arrangement(song) { PLBadge(text: arrangement, compact: true) }
+                            if let used = used[song.id] { PLBadge(text: LastUsedText.badge(used), tone: used.recent ? .warning : .neutral, compact: true) }
                             if let offer { PLBadge(text: "\(offerName): \(offer.key)", icon: "mic-vocal", compact: true) }
                         }
                         if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
@@ -239,7 +241,8 @@ struct LineupEditorScreen: View {
             }
             .buttonStyle(PLPressStyle(dims: false))
             .accessibilityLabel(Text("\(i + 1), \(song.title), key \(played.key), \(played.time), \(played.bpm) BPM")
-                                + (offer.map { Text(", \(offerName) sings it in \($0.key)") } ?? Text(verbatim: "")))
+                                + (offer.map { Text(", \(offerName) sings it in \($0.key)") } ?? Text(verbatim: ""))
+                                + (used[song.id].map { Text(", \(LastUsedText.spoken($0))") } ?? Text(verbatim: "")))
             .accessibilityHint("Set the key, tempo, time and note for this Sunday")
             .accessibilityIdentifier("lineup-\(song.id)")
             .accessibilityAction(named: "Move up") { move(entry, to: .up) }
@@ -357,6 +360,7 @@ struct LineupEditorScreen: View {
 /// adds it at the end.
 private struct AddToLineupSheet: View {
     let songs: [Song]
+    var lastUsed: [String: LastUsed] = [:]
     var onClose: () -> Void
     var onPick: (Song) -> Void
     @State private var query = ""
@@ -373,7 +377,8 @@ private struct AddToLineupSheet: View {
                 PLListGroup(inset: false) {
                     ForEach(shown) { song in
                         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined) { onPick(song) }
+                                  starter: song.starter, combined: song.combined,
+                                  lastUsed: lastUsed[song.id].map(LastUsedText.badge), lastUsedRecent: lastUsed[song.id]?.recent ?? false) { onPick(song) }
                             .accessibilityIdentifier("add-\(song.id)")
                     }
                     if shown.isEmpty {
@@ -590,4 +595,10 @@ private struct LineupSongSheet: View {
         Text("\(song.title) in the library keeps its own key and \(song.bpm) BPM.").plText(.caption, color: PLColor.textSecondary)
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
+}
+
+/// The words of the last-used mark: "Last used Sun 8 Nov" on the row, "last used Sunday 8 November" for VoiceOver.
+enum LastUsedText {
+    static func badge(_ used: LastUsed) -> String { String(localized: "Last used \(used.service.shortDate)") }
+    static func spoken(_ used: LastUsed) -> String { String(localized: "last used \(used.service.longDate)") }
 }
