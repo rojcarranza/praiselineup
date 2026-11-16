@@ -12,7 +12,7 @@ config. In the backend project a test agent pushed straight to GitHub.
 
 In a gate run this hook refuses a Bash command that would:
   - push, from any folder;
-  - write to GitHub with gh, curl or wget;
+  - write to GitHub with gh, gh-axi (which runs gh), curl or wget;
   - in the gate's own repository, commit, merge, rebase, cherry-pick, revert or pull, make or move
     commits with plumbing (commit-tree, update-ref, fast-import), edit HEAD's reflog (git reflog
     expire, delete, drop or write), or change git config or remotes;
@@ -90,12 +90,13 @@ STOP_REFUSAL = (
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 INTERPRETERS = {"python", "node", "ruby", "perl", "osascript", "swift"}
 HTTP_CLIENTS = {"curl", "wget", "http", "https", "xh"}
+GH_TOOLS = {"gh", "gh-axi"}  # GitHub's command line tool, and gh-axi, which runs gh for agents with the same commands
 # Commands that stop processes.
 STOPPERS = {"kill", "pkill", "killall"}
 # Wrappers whose remaining arguments are another command, shared with gate_variables.py.
 WRAPPERS = gate_wrappers.WRAPPERS
 # The commands this hook reads, gate_files' writers too; a wrapper runs the first of them among its arguments.
-CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS | gate_files.COMMANDS
+CHECKED = {"git", "eval"} | GH_TOOLS | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS | gate_files.COMMANDS
 WRAPPER_FLAGS, WRAPPER_ARGUMENTS = gate_wrappers.WRAPPER_FLAGS, gate_wrappers.WRAPPER_ARGUMENTS
 # find options that run the command after them, up to the ; or {} + that ends it. find runs each one,
 # as in find . -exec true \; -exec git push origin HEAD \;.
@@ -141,10 +142,11 @@ CONFIG_READ_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--
                      "--get-colorbool", "-l", "--list"}
 CONFIG_OPTIONS_WITH_VALUE = {"-f", "--file", "--blob", "--type", "--default", "--comment", "--value"}
 
-# gh subcommands that write to GitHub.
+# gh and gh-axi subcommands that write to GitHub, one table for both, so neither spelling gets past where the other
+# is refused. It holds every write gh-axi's help lists, such as pr revert, gist and stack (gh-stack), which gh has too.
 GH_WRITES = {
     "pr": {"create", "edit", "merge", "close", "reopen", "comment", "review", "ready",
-           "update-branch", "lock", "unlock"},
+           "update-branch", "lock", "unlock", "revert"},
     "issue": {"create", "edit", "close", "reopen", "comment", "delete", "transfer", "pin",
               "unpin", "lock", "unlock", "develop"},
     "release": {"create", "edit", "delete", "upload", "delete-asset"},
@@ -154,7 +156,16 @@ GH_WRITES = {
     "secret": {"set", "delete", "remove"},
     "variable": {"set", "delete", "remove"},
     "label": {"create", "edit", "delete", "clone"},
+    "discussion": {"create", "edit", "comment"},
+    "gist": {"create", "edit", "rename", "delete"},
+    "project": {"create", "edit", "close", "copy", "delete", "link", "unlink", "mark-template", "field-create",
+                "field-delete", "item-add", "item-create", "item-edit", "item-archive", "item-delete"},
+    "stack": {"push", "submit", "sync", "link", "unstack", "merge"},
 }
+# A subcommand whose next word says whether it writes: gh-axi issue subissue add 16 20 writes, subissue list reads.
+GH_NESTED_WRITES = {("issue", "subissue"): {"add", "remove"}}
+# gh-axi api options that take the next word as their value, so that word is not the method or path.
+AXI_API_VALUES = {"-X", "--field", "--raw-field", "--header", "--input", "--jq", "--template"}
 
 # A push inside inline code: subprocess.run(["git", "push", ...]) or os.system("git push ...").
 LIST_FORM = re.compile(r"""["']git["']\s*,\s*(?:["'][^"']*["']\s*,\s*)*["']push["']""")
@@ -630,7 +641,8 @@ def method_of(args, method_options):
     return method
 
 
-def gh_refusal(args):
+def gh_refusal(args, name="gh"):
+    """A gh or gh-axi command that writes to GitHub, as "gh-axi pr merge"; name is which of the two runs."""
     words = [a for a in args if not a.startswith("-")]
     groups = [i for i, w in enumerate(words) if w == "api" or w in GH_WRITES]
     if not groups:
@@ -638,15 +650,39 @@ def gh_refusal(args):
     words = words[groups[0]:]
     group = words[0]
     if group == "api":
-        method = method_of(args, {"-X", "--method"})
-        has_fields = any(w in {"-f", "-F", "--field", "--raw-field", "--input"} or
-                         w.startswith(("--field=", "--raw-field=", "--input=")) for w in args)
-        if method is None:
-            method = "POST" if has_fields else "GET"
-        return None if method in {"GET", "HEAD"} else "gh api " + method
+        if name == "gh-axi":
+            method = axi_api_method(args[args.index("api") + 1:])
+        else:
+            method = method_of(args, {"-X", "--method"})
+            has_fields = any(w in {"-f", "-F", "--field", "--raw-field", "--input"} or
+                             w.startswith(("--field=", "--raw-field=", "--input=")) for w in args)
+            if method is None:
+                method = "POST" if has_fields else "GET"
+        return None if method in {"GET", "HEAD"} else "%s api %s" % (name, method)
     if len(words) > 1 and words[1] in GH_WRITES.get(group, set()):
-        return "gh %s %s" % (group, words[1])
+        return "%s %s %s" % (name, group, words[1])
+    if len(words) > 2 and words[2] in GH_NESTED_WRITES.get(tuple(words[:2]), set()):
+        return "%s %s" % (name, " ".join(words[:3]))
     return None
+
+
+def axi_api_method(args):
+    """The method gh-axi api sends for the words after api: -X's, a first word that names one (gh-axi api PATCH
+    /repos/o/r/pulls/5), or else GET, which gh-axi sends even with fields, where gh would send POST."""
+    positionals, method, i = [], None, 0
+    while i < len(args):
+        word = args[i]
+        if not word.startswith("-"):
+            positionals.append(word)
+        elif word in AXI_API_VALUES:
+            if word == "-X" and i + 1 < len(args):
+                method = args[i + 1].upper()
+            i += 1  # the option's value
+        elif word.startswith("-X"):
+            method = word[2:].lstrip("=").upper()  # -X=PATCH
+        i += 1
+    named = positionals[0].upper() if positionals else ""
+    return method or (named if named in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"} else "GET")
 
 
 def http_refusal(args):
@@ -885,8 +921,8 @@ def refusal(text, cwd, depth=0, fed=()):
             found = refusal(" ".join(argv[1:]), here, depth + 1)
         elif name == "git":
             found = git_refusal(argv[1:], here, depth)
-        elif name == "gh":
-            found = gh_refusal(argv[1:])
+        elif name in GH_TOOLS:
+            found = gh_refusal(argv[1:], name)
         elif name in HTTP_CLIENTS:
             found = http_refusal(argv[1:])
         elif name in INTERPRETERS:
