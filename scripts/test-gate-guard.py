@@ -121,7 +121,8 @@ class ClaudeHook(HookCalls):
         # it to gh, yet the hook let gh-axi pr merge, pr create and api PATCH through. Each write here is
         # refused spelled either way, and the hook reads each one's words with the same table. gh-axi takes
         # -R, --repo and --hostname anywhere after the command, and its api takes the method as its first
-        # word too, and sends GET when it is given none, even with fields.
+        # word too, and sends GET when it is given none, even with fields. The PR-Agent review found that gh's
+        # -H or --method, which gh-axi turns away today, hid the method from the hook if gh-axi took them.
         for words in [
             "pr merge 5 --squash --delete-branch",
             "pr create --title 'fix(stage): keep the lyrics on screen' --body-file story.md",
@@ -145,6 +146,8 @@ class ClaudeHook(HookCalls):
             "gh-axi api --header 'Accept: application/vnd.github+json' delete " + ref,
             "gh-axi api -R rojcarranza/praiselineup PATCH %s --input - < ref.json" % ref,
             "gh-axi api --hostname github.com PATCH %s --input - < ref.json" % ref,
+            "gh-axi api -H 'Accept: application/vnd.github+json' PATCH %s --input - < ref.json" % ref,
+            "gh-axi api --method=DELETE " + ref,
             "env GH_HOST=github.com gh-axi pr merge 5",
             "bash -c 'gh-axi pr merge 5'",
             "c=gh-axi; $c pr merge 5",

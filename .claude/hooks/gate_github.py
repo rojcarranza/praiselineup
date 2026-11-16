@@ -9,7 +9,8 @@ gh-axi takes -R, --repo and --hostname anywhere after the command and drops them
 reads the rest, so gh-axi pr -R owner/name merge 5 merges; gh reads them after a command group too. Their
 values are not command words here either. gh-axi's api takes its method as its first word as well as with -X,
 as in gh-axi api PATCH /repos/owner/name/git/refs/heads/x, and sends GET when it is given none, even with
-fields, where gh sends POST.
+fields, where gh sends POST. Its method is read from every word after api, not only from where gh-axi looks
+for it, so an option gh-axi turns away today, such as gh's -H or --method, cannot hide it if gh-axi takes it.
 """
 
 TOOLS = {"gh", "gh-axi"}
@@ -36,8 +37,6 @@ WRITES = {
 NESTED_WRITES = {("issue", "subissue"): {"add", "remove"}}
 # Options that name the repository or host; the word after each is their value, not a command word.
 CONTEXT_OPTIONS = {"-R", "--repo", "--hostname"}
-# gh-axi api options that take the next word as their value, so that word is not the method or path.
-AXI_API_VALUES = {"-X", "--field", "--raw-field", "--header", "--input", "--jq", "--template"}
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}
 
 
@@ -93,18 +92,10 @@ def without_context(args):
 
 
 def axi_api_method(args):
-    """The method gh-axi api sends for the words after api: -X's, a first word that names one, or else GET."""
-    positionals, method, i = [], None, 0
-    while i < len(args):
-        word = args[i]
-        if not word.startswith("-"):
-            positionals.append(word)
-        elif word in AXI_API_VALUES:
-            if word == "-X" and i + 1 < len(args):
-                method = args[i + 1].upper()
-            i += 1  # the option's value
-        elif word.startswith("-X"):
-            method = word[2:].lstrip("=").upper()  # -X=PATCH
-        i += 1
-    named = positionals[0].upper() if positionals else ""
-    return method or (named if named in METHODS else "GET")
+    """The method gh-axi api may send for the words after api: a write method that -X or --method gives or any
+    word names, else GET, which is also what gh-axi sends when it is given none."""
+    given = (method_of(args, {"-X", "--method"}) or "").lstrip("=")  # -X=PATCH
+    for method in [given] + [w.upper() for w in args if w.upper() in METHODS]:
+        if method and method not in {"GET", "HEAD"}:
+            return method
+    return "GET"
