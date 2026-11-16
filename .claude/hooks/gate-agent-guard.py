@@ -12,7 +12,8 @@ config. In the backend project a test agent pushed straight to GitHub.
 
 In a gate run this hook refuses a Bash command that would:
   - push, from any folder;
-  - write to GitHub with gh, curl or wget;
+  - write to GitHub with gh, gh-axi (which runs gh), curl or wget: gate_github.py says which gh and gh-axi
+    commands write;
   - in the gate's own repository, commit, merge, rebase, cherry-pick, revert or pull, make or move
     commits with plumbing (commit-tree, update-ref, fast-import), edit HEAD's reflog (git reflog
     expire, delete, drop or write), or change git config or remotes;
@@ -66,6 +67,7 @@ sys.dont_write_bytecode = True  # no __pycache__ in the run worktree, which the 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_simulators  # noqa: E402
 import gate_files  # noqa: E402
+import gate_github  # noqa: E402
 import gate_variables  # noqa: E402
 import gate_wrappers  # noqa: E402
 
@@ -95,7 +97,7 @@ STOPPERS = {"kill", "pkill", "killall"}
 # Wrappers whose remaining arguments are another command, shared with gate_variables.py.
 WRAPPERS = gate_wrappers.WRAPPERS
 # The commands this hook reads, gate_files' writers too; a wrapper runs the first of them among its arguments.
-CHECKED = {"git", "gh", "eval"} | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS | gate_files.COMMANDS
+CHECKED = {"git", "eval"} | gate_github.TOOLS | SHELLS | INTERPRETERS | HTTP_CLIENTS | STOPPERS | gate_files.COMMANDS
 WRAPPER_FLAGS, WRAPPER_ARGUMENTS = gate_wrappers.WRAPPER_FLAGS, gate_wrappers.WRAPPER_ARGUMENTS
 # find options that run the command after them, up to the ; or {} + that ends it. find runs each one,
 # as in find . -exec true \; -exec git push origin HEAD \;.
@@ -140,21 +142,6 @@ CONFIG_WRITE_FLAGS = {"--unset", "--unset-all", "--add", "--replace-all", "--ren
 CONFIG_READ_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--get-color",
                      "--get-colorbool", "-l", "--list"}
 CONFIG_OPTIONS_WITH_VALUE = {"-f", "--file", "--blob", "--type", "--default", "--comment", "--value"}
-
-# gh subcommands that write to GitHub.
-GH_WRITES = {
-    "pr": {"create", "edit", "merge", "close", "reopen", "comment", "review", "ready",
-           "update-branch", "lock", "unlock"},
-    "issue": {"create", "edit", "close", "reopen", "comment", "delete", "transfer", "pin",
-              "unpin", "lock", "unlock", "develop"},
-    "release": {"create", "edit", "delete", "upload", "delete-asset"},
-    "repo": {"create", "edit", "delete", "rename", "archive", "unarchive", "sync", "fork"},
-    "workflow": {"run", "enable", "disable"},
-    "run": {"rerun", "cancel", "delete"},
-    "secret": {"set", "delete", "remove"},
-    "variable": {"set", "delete", "remove"},
-    "label": {"create", "edit", "delete", "clone"},
-}
 
 # A push inside inline code: subprocess.run(["git", "push", ...]) or os.system("git push ...").
 LIST_FORM = re.compile(r"""["']git["']\s*,\s*(?:["'][^"']*["']\s*,\s*)*["']push["']""")
@@ -618,35 +605,7 @@ def config_writes(rest):
     return len(positional) >= 2
 
 
-def method_of(args, method_options):
-    method = None
-    for i, word in enumerate(args):
-        if word in method_options and i + 1 < len(args):
-            method = args[i + 1].upper()
-        elif any(word.startswith(o + "=") for o in method_options if o.startswith("--")):
-            method = word.split("=", 1)[1].upper()
-        elif word.startswith("-X") and len(word) > 2:
-            method = word[2:].upper()
-    return method
-
-
-def gh_refusal(args):
-    words = [a for a in args if not a.startswith("-")]
-    groups = [i for i, w in enumerate(words) if w == "api" or w in GH_WRITES]
-    if not groups:
-        return None
-    words = words[groups[0]:]
-    group = words[0]
-    if group == "api":
-        method = method_of(args, {"-X", "--method"})
-        has_fields = any(w in {"-f", "-F", "--field", "--raw-field", "--input"} or
-                         w.startswith(("--field=", "--raw-field=", "--input=")) for w in args)
-        if method is None:
-            method = "POST" if has_fields else "GET"
-        return None if method in {"GET", "HEAD"} else "gh api " + method
-    if len(words) > 1 and words[1] in GH_WRITES.get(group, set()):
-        return "gh %s %s" % (group, words[1])
-    return None
+method_of = gate_github.method_of  # the method -X or --method gives
 
 
 def http_refusal(args):
@@ -885,8 +844,8 @@ def refusal(text, cwd, depth=0, fed=()):
             found = refusal(" ".join(argv[1:]), here, depth + 1)
         elif name == "git":
             found = git_refusal(argv[1:], here, depth)
-        elif name == "gh":
-            found = gh_refusal(argv[1:])
+        elif name in gate_github.TOOLS:
+            found = gate_github.refusal(argv[1:], name)
         elif name in HTTP_CLIENTS:
             found = http_refusal(argv[1:])
         elif name in INTERPRETERS:
