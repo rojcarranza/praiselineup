@@ -93,7 +93,7 @@ struct RootView: View {
             if id != nil { send(.joined) }
             if id != nil, store.isSynced { Task { await sync.syncNow() } }
         }
-        .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut) } }
+        .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.account != nil)) } }
         .onOpenURL {
             if StageRequest.matches($0) { StageRequest.shared.request() }
             else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }

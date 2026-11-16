@@ -180,6 +180,35 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(store.churchName, churchName)
     }
 
+    /// Intent (PLS-374, machine 4): a group kept from a failed load is reused only when the same request comes again; a different
+    /// name or kind is a new group and is made, and a kept group this phone already holds is not reused.
+    func testOnlyTheSameRequestReusesAGroupMadeButNotLoaded() async {
+        let (account, store, _) = model()
+        let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
+        let bandID = "5B0C6E0A-6B57-4E43-9B0F-0D2B8C4F2A11"
+        stubLeaderServer()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[]")
+        StubServer.routes["POST churches"] = (200, #"{"name":"Youth Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
+        StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        await account.signInForTest(id: "new", name: "New")
+
+        _ = await account.createChurch(name: "Youth Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        _ = await account.createChurch(name: " Youth Church ", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 1, "the same request loads the kept group")
+        XCTAssertEqual(account.madeGroup?.id.uuidString, churchID)
+
+        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 2, "a different name makes its own group")
+
+        StubServer.routes["POST churches"] = (200, #"{"name":"The Wanderers","id":"\#(bandID)","role":"church_admin","country":"","kind":"band"}"#)
+        StubServer.routes["GET churches/\(bandID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        _ = await account.createBand(name: "Youth Church", part: "Drums")
+        XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 3, "a different kind makes its own group")
+        XCTAssertEqual(account.madeGroup?.id.uuidString, bandID, "the new group replaces the kept one")
+        XCTAssertNil(store.identity)
+    }
+
     func testTryAgainOnAMadeGroupLoadsItAndASignOutForgetsIt() async {
         let (account, store, _) = model()
         let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#

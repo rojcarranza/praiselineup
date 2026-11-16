@@ -268,7 +268,7 @@ final class AccountModel {
         return await perform {
             try await self.confirmAge()
             let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team)
-            try await self.make { try await self.client.value(.post, "churches", body: body) }
+            try await self.make(.church, name: name) { try await self.client.value(.post, "churches", body: body) }
         }
     }
 
@@ -279,13 +279,17 @@ final class AccountModel {
         return await perform {
             try await self.confirmAge()
             let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part)
-            try await self.make { try await self.client.value(.post, "churches", body: body) }
+            try await self.make(.band, name: name) { try await self.client.value(.post, "churches", body: body) }
         }
     }
 
     /// Makes the group on the server once, then loads it. When an earlier try made it and the load failed, the group is loaded
-    /// again and nothing is sent: the server has no repeat check, so a second request would make a second group.
-    private func make(_ request: () async throws -> ChurchDTO) async throws {
+    /// again and nothing is sent: the server has no repeat check, so a second request would make a second group. Only the same
+    /// request (kind and name) reuses it; a different one, or a group this phone already holds, makes its own.
+    private func make(_ kind: GroupKind, name: String, _ request: () async throws -> ChurchDTO) async throws {
+        if let made = madeGroup, made.kind != kind || made.name != name.trimmingCharacters(in: .whitespacesAndNewlines) || store.groups.contains(where: { $0.id == made.id }) {
+            madeGroup = nil
+        }
         if madeGroup == nil { madeGroup = try await request() }
         if let made = madeGroup {
             try await load(made)

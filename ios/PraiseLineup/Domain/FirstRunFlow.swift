@@ -42,8 +42,8 @@ struct FirstRunFlow: Equatable {
         /// A tapped invite link, with its code.
         case inviteLink(String)
         case signedIn(hasGroups: Bool)
-        /// The phone no longer knows who the person is.
-        case signedOut
+        /// The phone no longer knows who the person is. `signedIn` whether it still holds a sign-in (a person who left their last group).
+        case signedOut(signedIn: Bool)
         case groupMade(UUID)
         case groupLoaded
         case loadFailed
@@ -59,7 +59,7 @@ struct FirstRunFlow: Equatable {
 
     private(set) var page: Page = .closed
     private(set) var entry: Entry = .newInstall
-    /// An invite code from a tapped link that the Join page has not been left with yet. Back from Join clears it.
+    /// An invite code from a tapped link that the Join page has not been left with yet. Back from Join, and first run closing, clear it.
     private(set) var waitingCode: String?
 
     init() {}
@@ -74,6 +74,12 @@ struct FirstRunFlow: Equatable {
 
     @discardableResult
     mutating func handle(_ event: Event) -> [Effect] {
+        let effects = apply(event)
+        if page == .closed { waitingCode = nil }
+        return effects
+    }
+
+    private mutating func apply(_ event: Event) -> [Effect] {
         switch event {
         case .launched(let route, let identity, let signedIn):
             entry = .newInstall
@@ -106,13 +112,13 @@ struct FirstRunFlow: Equatable {
         case .signedIn(let hasGroups):
             switch page {
             case .welcome, .choose, .join, .create:
-                if hasGroups { page = .closed; waitingCode = nil }
+                if hasGroups { page = .closed }
                 else if case .create = page {} else { page = .choose }
             default: break
             }
-        case .signedOut:
+        case .signedOut(let signedIn):
             entry = .newInstall
-            page = home(signedIn: false)
+            page = home(signedIn: signedIn)
         case .groupMade(let id):
             page = .made(id)
         case .groupLoaded:
@@ -121,7 +127,7 @@ struct FirstRunFlow: Equatable {
             break
         case .joined:
             switch page {
-            case .welcome, .choose, .join: page = .closed; waitingCode = nil
+            case .welcome, .choose, .join: page = .closed
             case .closed, .instrument, .create, .made, .invite: break
             }
         case .done:

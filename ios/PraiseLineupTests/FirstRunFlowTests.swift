@@ -71,7 +71,7 @@ final class FirstRunFlowTests: XCTestCase {
         flow = newInstall(signedIn: true); flow.handle(.groupMade(group))
         flow.handle(.joined)
         XCTAssertEqual(flow.page, .made(group), "a join that worked elsewhere does not drop the made group's retry")
-        flow.handle(.signedOut)
+        flow.handle(.signedOut(signedIn: false))
         XCTAssertEqual(flow.page, .welcome)
     }
 
@@ -118,7 +118,7 @@ final class FirstRunFlowTests: XCTestCase {
         flow.handle(.back)
         XCTAssertNil(flow.waitingCode)
         XCTAssertEqual(flow.page, .welcome)
-        flow.handle(.signedOut)
+        flow.handle(.signedOut(signedIn: false))
         XCTAssertEqual(flow.page, .welcome, "no old code brings Join back")
 
         flow = inApp(); flow.handle(.inviteLink(code)); flow.handle(.back)
@@ -128,12 +128,38 @@ final class FirstRunFlowTests: XCTestCase {
 
     func testSigningOutStartsFirstRunOverAndAWaitingLinkStillOpensJoin() {
         var flow = inApp()
-        flow.handle(.signedOut)
+        flow.handle(.signedOut(signedIn: false))
         XCTAssertEqual(flow.page, .welcome)
         XCTAssertEqual(flow.entry, .newInstall)
         flow.handle(.inviteLink(code))
-        flow.handle(.signedOut)
+        flow.handle(.signedOut(signedIn: false))
         XCTAssertEqual(flow.page, .join(code: code), "a code that was never left stays")
+    }
+
+    // Fault 5, every other way out: a code is never kept once first run closes, so a later sign-out starts at Welcome.
+    func testAJustMePlayerWhoCameByALinkLaterSignsOutToWelcome() {
+        var flow = newInstall()
+        flow.handle(.inviteLink(code))
+        flow.handle(.signedIn(hasGroups: false)); XCTAssertEqual(flow.page, .choose)
+        flow.handle(.justMe); XCTAssertEqual(flow.page, .instrument)
+        XCTAssertEqual(flow.handle(.justMe), [.startJustMe])
+        XCTAssertEqual(flow.page, .closed)
+        XCTAssertNil(flow.waitingCode)
+        flow.handle(.signedOut(signedIn: false))
+        XCTAssertEqual(flow.page, .welcome, "the old link's code does not bring Join back")
+
+        flow = inApp(); flow.handle(.inviteLink(code)); flow.handle(.chose(.choose)); flow.handle(.back)
+        XCTAssertEqual(flow.page, .closed, "Back from Choose opened from the app closes it")
+        flow.handle(.signedOut(signedIn: false))
+        XCTAssertEqual(flow.page, .welcome)
+    }
+
+    func testAPersonStillSignedInWhoseLastGroupWentAwayLandsOnChoose() {
+        var flow = inApp()
+        flow.handle(.signedOut(signedIn: true))
+        XCTAssertEqual(flow.page, .choose, "no Sign in button for a person who is signed in")
+        flow.handle(.back)
+        XCTAssertEqual(flow.page, .welcome)
     }
 
     func testSigningInFindsGroupsOrGoesOnToChoose() {
