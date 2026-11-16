@@ -22,6 +22,9 @@ final class AccountModel {
     var failure: String?
     /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
     private(set) var madeGroup: ChurchDTO?
+    /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.
+    private var madeRequest: MadeRequest?
+    private struct MadeRequest: Equatable { var kind: GroupKind; var name: String }
 
     init(store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared) {
         self.store = store
@@ -285,12 +288,14 @@ final class AccountModel {
 
     /// Makes the group on the server once, then loads it. When an earlier try made it and the load failed, the group is loaded
     /// again and nothing is sent: the server has no repeat check, so a second request would make a second group. Only the same
-    /// request (kind and name) reuses it; a different one, or a group this phone already holds, makes its own.
+    /// request (kind and name as sent) reuses it; a different one makes its own.
     private func make(_ kind: GroupKind, name: String, _ request: () async throws -> ChurchDTO) async throws {
-        if let made = madeGroup, made.kind != kind || made.name != name.trimmingCharacters(in: .whitespacesAndNewlines) || store.groups.contains(where: { $0.id == made.id }) {
-            madeGroup = nil
+        let asked = MadeRequest(kind: kind, name: name.trimmingCharacters(in: .whitespacesAndNewlines))
+        if madeRequest != asked { madeGroup = nil }
+        if madeGroup == nil {
+            madeGroup = try await request()
+            madeRequest = asked
         }
-        if madeGroup == nil { madeGroup = try await request() }
         if let made = madeGroup {
             try await load(made)
             madeGroup = nil
