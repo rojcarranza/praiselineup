@@ -1,65 +1,47 @@
 import AuthenticationServices
 import SwiftUI
 
-enum FirstRunStep: Hashable { case welcome, choose, join, create, band, invite, instrument }
-
 /// First run (PRD 7.3 screens 1 to 4): Welcome with no sign-in, How will you play? (Just me, a church team or a code), then
 /// Create a church or Join with a code. Signing in (Apple or Google, `SignInSheet`) moves to the step that creates or joins. Just me needs no account.
-/// A Just me player who later starts or joins a group comes back here from Practice or Groups and `close` takes them back.
+/// A Just me player who later starts or joins a group comes back here from Practice or Groups; `FirstRunFlow` holds the page and decides where Back goes.
 struct WelcomeScreen: View {
     @Environment(AccountModel.self) private var account
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(\.authorizationController) private var authorization
-    /// Where first run starts when a launch route says so, or Practice sends a Just me player; otherwise it follows the account.
-    var start: FirstRunStep?
-    /// Set when first run was opened from inside the app: Back on its first step closes it.
-    var close: (() -> Void)?
-    @State private var chosen: FirstRunStep?
+    /// The page `FirstRunFlow` has up; `.closed` with no identity yet reads as Welcome.
+    let page: FirstRunFlow.Page
+    /// Every move goes to the flow as an event, which decides the next page.
+    let send: (FirstRunFlow.Event) -> Void
     /// One sign-in sheet for every step, shown over first run in the app's own light or dark.
     @State private var signInRequest = SignInRequest()
-
-    private var step: FirstRunStep {
-        if let chosen { return chosen }
-        if let start { return start }
-        if account.pendingInviteCode != nil { return .join }
-        return account.snapshot != nil ? .choose : .welcome
-    }
 
     var body: some View {
         steps
             .signInSheet(signInRequest)
             .environment(signInRequest)
-            // The account was signed out or deleted from a first-run step: Welcome shows again, as on a new install.
-            .onChange(of: account.snapshot == nil) { _, gone in if gone, close == nil { chosen = nil } }
     }
 
     @ViewBuilder private var steps: some View {
-        switch step {
-        case .welcome: welcome
-        case .choose: ChooseStep(back: close ?? { chosen = .welcome }, go: { chosen = $0 }, justMe: justMe)
-        case .instrument: InstrumentStep(back: { chosen = .choose }, pick: { answer in
+        switch page {
+        case .closed, .welcome: welcome
+        case .choose: ChooseStep(back: { send(.back) }, go: { send(.chose($0)) }, justMe: { send(.justMe) })
+        case .instrument: InstrumentStep(back: { send(.back) }, pick: { answer in
             if let answer { answer.apply(to: settings) }
-            store.startJustMe(); close?()
+            send(.justMe)
         })
-        case .join: JoinStep(back: close ?? { chosen = .welcome }, onJoined: { close?() }, onSignedIn: { chosen = $0 ? nil : .choose; if $0 { close?() } })
-        case .create: CreateChurchStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite }, onRestored: { close?() })
-        case .band: StartBandStep(back: close ?? { chosen = .choose }, onCreated: { chosen = .invite }, onRestored: { close?() })
-        case .invite: InviteStep()
+        case .join(let code): JoinStep(code: code, back: { send(.back) }, onJoined: { send(.joined) }, onSignedIn: { send(.signedIn(hasGroups: $0)) })
+        case .create(let kind):
+            if kind == .band { StartBandStep(back: { send(.back) }, send: send) } else { CreateChurchStep(back: { send(.back) }, send: send) }
+        case .made(let id): MadeStep(id: id, back: { send(.back) }, send: send)
+        case .invite: InviteStep { send(.done) }
         }
-    }
-
-    /// Just me: a new install is asked what they play first; one that reopened first run from inside the app (`close` is set) is not.
-    private func justMe() {
-        if close == nil { chosen = .instrument } else { store.startJustMe(); close?() }
     }
 
     /// Signing in from Welcome: a person with groups lands in the app (RootView ends first run); one with none goes on to choose.
     private func signIn() {
         Task {
-            if await signInRequest.signIn(account, authorization, existingOnly: true) {
-                if account.hasChurch { close?() } else { chosen = .choose }
-            }
+            if await signInRequest.signIn(account, authorization, existingOnly: true) { send(.signedIn(hasGroups: account.hasChurch)) }
         }
     }
 
@@ -97,7 +79,7 @@ struct WelcomeScreen: View {
                 .plText(.callout, color: PLColor.palette("green-200")).padding(.top, 14)
             Spacer(minLength: PLSpace.s8)
             VStack(spacing: 10) {
-                Button { chosen = .choose } label: {
+                Button { send(.chose(.choose)) } label: {
                     // A label that needs a second line centres it, here clear of the capsule's round ends.
                     Text("Get started").font(PLFont.sans(700, 17, relativeTo: .body)).multilineTextAlignment(.center)
                         .foregroundStyle(PLColor.palette(WelcomeGetStartedStyle.text))
@@ -105,7 +87,7 @@ struct WelcomeScreen: View {
                         .background(PLColor.palette(WelcomeGetStartedStyle.fill), in: Capsule()).contentShape(Capsule())
                 }
                 .buttonStyle(PLPressStyle(dims: false))
-                Button { chosen = .join } label: {
+                Button { send(.chose(.join)) } label: {
                     Text("I have an invite code").font(PLFont.sans(600, 16, relativeTo: .callout)).multilineTextAlignment(.center).foregroundStyle(PLColor.palette("sprout-300"))
                         .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
@@ -299,11 +281,19 @@ private struct JoinStep: View {
     @Environment(AccountModel.self) private var account
     @Environment(\.authorizationController) private var authorization
     @Environment(SignInRequest.self) private var signInRequest
+    /// The code the flow holds: the field follows it, so a second invite link replaces the first.
+    let incoming: String
     let back: () -> Void
     let onJoined: () -> Void
     /// After signing in alone; true when the person already belongs to a church, so the app takes over.
     let onSignedIn: (Bool) -> Void
-    @State private var code = ""
+    @State private var code: String
+
+    init(code: String, back: @escaping () -> Void, onJoined: @escaping () -> Void, onSignedIn: @escaping (Bool) -> Void) {
+        incoming = code
+        self.back = back; self.onJoined = onJoined; self.onSignedIn = onSignedIn
+        _code = State(initialValue: code)
+    }
     @State private var ofAge = false
     @State private var preview: InvitePreviewDTO?
     @State private var checked = false
@@ -343,8 +333,9 @@ private struct JoinStep: View {
         }
         .onAppear {
             account.failure = nil
-            if let pending = account.pendingInviteCode { code = pending } else { codeFocused = true }
+            if incoming.isEmpty { codeFocused = true }
         }
+        .onChange(of: incoming) { _, link in if !link.isEmpty { code = link } }
         .task(id: code) {
             preview = nil; checked = false
             guard InviteCode.isComplete(code), account.isSignedIn else { return }
@@ -369,9 +360,8 @@ private struct CreateChurchStep: View {
     @Environment(\.authorizationController) private var authorization
     @Environment(SignInRequest.self) private var signInRequest
     let back: () -> Void
-    let onCreated: () -> Void
-    /// Signing in found groups this person already has: they open, nothing is created.
-    let onRestored: () -> Void
+    /// Signing in found groups this person already has: they open, nothing is created. A group made moves first run on (`FirstRunFlow`).
+    let send: (FirstRunFlow.Event) -> Void
     @State private var name = ""
     @State private var country = Locale.current.localizedString(forRegionCode: Locale.current.region?.identifier ?? "") ?? ""
     @State private var ccli = ""
@@ -392,8 +382,8 @@ private struct CreateChurchStep: View {
                 Task {
                     let wasSignedIn = account.isSignedIn
                     guard await signInRequest.signIn(account, authorization) else { return }
-                    if await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn) { onCreated() }
-                    else if !wasSignedIn, account.hasChurch, account.failure == nil { onRestored() }
+                    let ok = await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn)
+                    FirstRunMade.report(ok, account: account, wasSignedIn: wasSignedIn, send: send)
                 }
             }
             .disabled(!ready || account.busy)
@@ -412,8 +402,7 @@ private struct StartBandStep: View {
     @Environment(\.authorizationController) private var authorization
     @Environment(SignInRequest.self) private var signInRequest
     let back: () -> Void
-    let onCreated: () -> Void
-    let onRestored: () -> Void
+    let send: (FirstRunFlow.Event) -> Void
     @State private var name = ""
     @State private var part = ""
     @State private var ofAge = false
@@ -430,8 +419,8 @@ private struct StartBandStep: View {
                 Task {
                     let wasSignedIn = account.isSignedIn
                     guard await signInRequest.signIn(account, authorization) else { return }
-                    if await account.createBand(name: name, part: part, freshSignIn: !wasSignedIn) { onCreated() }
-                    else if !wasSignedIn, account.hasChurch, account.failure == nil { onRestored() }
+                    let ok = await account.createBand(name: name, part: part, freshSignIn: !wasSignedIn)
+                    FirstRunMade.report(ok, account: account, wasSignedIn: wasSignedIn, send: send)
                 }
             }
             .disabled(!ready || account.busy)
@@ -442,9 +431,48 @@ private struct StartBandStep: View {
     private var ready: Bool { ofAge && !name.trimmingCharacters(in: .whitespaces).isEmpty }
 }
 
+/// What a create attempt tells first run: the group is made and loaded, made but not loaded (Try again), or nothing was made.
+private enum FirstRunMade {
+    @MainActor static func report(_ ok: Bool, account: AccountModel, wasSignedIn: Bool, send: (FirstRunFlow.Event) -> Void) {
+        if ok, let id = account.snapshot?.church?.id {
+            send(.groupMade(id)); send(.groupLoaded)
+        } else if let made = account.madeGroup {
+            send(.groupMade(made.id)); send(.loadFailed)
+        } else if !ok, !wasSignedIn, account.hasChurch, account.failure == nil {
+            // Signing in just now found groups this person already has: they open, nothing was created.
+            send(.signedIn(hasGroups: true))
+        }
+    }
+}
+
+/// The group is made on the server and this phone could not load it. Try again loads it; nothing here makes a second group.
+private struct MadeStep: View {
+    @Environment(AccountModel.self) private var account
+    let id: UUID
+    let back: () -> Void
+    let send: (FirstRunFlow.Event) -> Void
+
+    var body: some View {
+        StepPage(back: back) {
+            Text("Your group is made").plText(.displayL).accessibilityAddTraits(.isHeader)
+            Text("It could not be opened on this iPhone yet. Check your connection and try again. Nothing is made twice.")
+                .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            FailureLine(text: account.failure)
+        } bottom: {
+            PLButton(title: "Try again", size: .lg, full: true) {
+                Task {
+                    if await account.loadMadeGroup() { send(.groupMade(id)); send(.groupLoaded) } else { send(.loadFailed) }
+                }
+            }
+            .disabled(account.busy).accessibilityIdentifier("made-try-again")
+        }
+    }
+}
+
 /// After creating a church: the team's invite code and link (PRD 7.3 screen 3, "Next: invite").
 private struct InviteStep: View {
     @Environment(AccountModel.self) private var account
+    let done: () -> Void
 
     /// Whole sentences, so each language puts the group's name and kind where its grammar wants them.
     private func inviteReady(band: Bool, name: String?) -> String {
@@ -466,7 +494,7 @@ private struct InviteStep: View {
                 InviteCard(code: code, link: account.inviteLink)
             }
         } bottom: {
-            PLButton(title: "Done", size: .lg, full: true) { account.finishInviting() }
+            PLButton(title: "Done", size: .lg, full: true, action: done)
         }
     }
 }

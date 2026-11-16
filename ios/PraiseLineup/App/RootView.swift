@@ -42,19 +42,28 @@ struct RootView: View {
     @State private var launchedStage = false
     /// Set when a request for stage mode found nothing to play; the alert tells the person why nothing opened.
     @State private var nothingToPlay = false
-    /// A Just me player who chose to start or join a group: first run opens again on that step.
-    @State private var groupStep: FirstRunStep?
+    /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
+    @State private var firstRun: FirstRunFlow
+
+    init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
+
+    /// Every first-run change goes through here: the flow moves, and what it asks the app to do is done.
+    private func send(_ event: FirstRunFlow.Event) {
+        for effect in firstRun.handle(event) {
+            switch effect { case .startJustMe: store.startJustMe() }
+        }
+    }
 
     private var shell: some View {
         let startStage = { self.startStage(on: nil) }
         return Group {
-            if store.identity == nil || account.invitingAfterCreate || groupStep != nil {
+            if store.identity == nil || firstRun.isOpen {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
-                WelcomeScreen(start: groupStep ?? LaunchRoute.current.firstRun, close: groupStep == nil ? nil : { groupStep = nil })
+                WelcomeScreen(page: firstRun.page, send: send)
             } else if sizeClass == .compact {
-                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { groupStep = $0 })
+                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { send(.opened($0)) })
             } else {
-                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { groupStep = $0 })
+                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { send(.opened($0)) })
             }
         }
         .background(PLColor.bgApp)
@@ -66,7 +75,7 @@ struct RootView: View {
     var body: some View {
         shell
         .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
-        .environment(\.openFirstRun, { groupStep = $0 })
+        .environment(\.openFirstRun, { send(.opened($0)) })
         .alert("No songs to play yet", isPresented: $nothingToPlay) {
             Button("OK") {}
         } message: {
@@ -76,18 +85,20 @@ struct RootView: View {
                 Text("This date has no songs on this device. Add songs to its lineup, or wait a moment if they are still arriving.")
             }
         }
-        // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists).
-        // Done on the invite after creating a church, or a join that worked, ends the trip a Just me player made from Practice.
+        // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists), on first run or
+        // from inside the app, as a Just me player or in a group already. A group that opens ends the trip a Just me player made from Practice
+        // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
         .onChange(of: store.account?.church?.id) { _, id in
-            if id != nil, !account.invitingAfterCreate { groupStep = nil }
+            if id != nil { send(.joined) }
             if id != nil, store.isSynced { Task { await sync.syncNow() } }
         }
-        // A tapped invite link while already in a group joins a second one.
-        .onChange(of: account.pendingInviteCode) { _, code in if code != nil, account.hasChurch, groupStep == nil { groupStep = .join } }
-        .onChange(of: account.invitingAfterCreate) { _, inviting in if !inviting { groupStep = nil } }
+        .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.account != nil)) } }
+        .onChange(of: store.account == nil) { _, gone in if gone, store.identity == nil { send(.signedOut(signedIn: false)) } }
         .onOpenURL {
-            if StageRequest.matches($0) { StageRequest.shared.request() } else if !account.open($0) { playback.handle(url: $0) }
+            if StageRequest.matches($0) { StageRequest.shared.request() }
+            else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }
+            else { playback.handle(url: $0) }
         }
         // A Shortcut, Siri or a tapped widget asks for stage mode. A person still on first run has no songs to play, so the request ends there.
         .onChange(of: StageRequest.shared.pending, initial: true) { _, pending in
@@ -97,7 +108,7 @@ struct RootView: View {
         }
         .keepsWidgetCurrent()
         .keepsReminderSongsCurrent()
-        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { account.open(url) } }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { send(.inviteLink(code)) } }
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }

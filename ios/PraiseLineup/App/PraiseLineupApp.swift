@@ -67,7 +67,6 @@ struct PraiseLineupApp: App {
         _settings = State(initialValue: settings)
         _store = State(initialValue: store)
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
-        if let link = LaunchState.openLink { account.open(link) }
         _account = State(initialValue: account)
         _appStatus = State(initialValue: AppStatusModel(account: account))
         let sync = SyncEngine(store: store, account: account)
@@ -92,7 +91,8 @@ struct PraiseLineupApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(firstRun: FirstRunFlow(route: LaunchRoute.current.firstRun, identity: store.identity != nil, signedIn: store.account != nil,
+                                            inviteCode: LaunchState.openLink.flatMap(ServerConfig.inviteCode(in:))))
                 .environment(settings)
                 .environment(store)
                 .environment(account)
