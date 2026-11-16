@@ -87,13 +87,14 @@ struct RootView: View {
         }
         // An invite link opens Join (Apple opens `https://<server>/join/<code>` in the app once the team's App ID exists), on first run or
         // from inside the app, as a Just me player or in a group already. A group that opens ends the trip a Just me player made from Practice
-        // (not while its invite is on screen), and a phone that no longer knows who the person is starts first run over.
+        // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
         .onChange(of: store.account?.church?.id) { _, id in
             if id != nil { send(.joined) }
             if id != nil, store.isSynced { Task { await sync.syncNow() } }
         }
         .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.account != nil)) } }
+        .onChange(of: store.account == nil) { _, gone in if gone, store.identity == nil { send(.signedOut(signedIn: false)) } }
         .onOpenURL {
             if StageRequest.matches($0) { StageRequest.shared.request() }
             else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }
