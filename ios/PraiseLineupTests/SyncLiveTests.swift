@@ -48,7 +48,6 @@ final class SyncLiveTests: XCTestCase {
         await leader.account.signInForTest(id: "sync-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Sync check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
-        leader.account.finishInviting()
         await leader.engine.syncNow()
 
         // The leader builds this Sunday offline-first: a lineup of two starter hymns, a script note, published.
@@ -104,7 +103,6 @@ final class SyncLiveTests: XCTestCase {
         await leader.account.signInForTest(id: "reports-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Reports check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
-        leader.account.finishInviting()
         await leader.engine.syncNow()
         let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
         for (member, id, name) in [(dan, "reports-dan-\(run)", "Dan Member"), (maya, "reports-maya-\(run)", "Maya Keys")] {
@@ -163,7 +161,6 @@ final class SyncLiveTests: XCTestCase {
         await leader.account.signInForTest(id: "people-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "People check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
-        leader.account.finishInviting()
         await leader.engine.syncNow()
 
         // The leader adds three people with no app and puts them on roles with a member of the app.
@@ -240,7 +237,6 @@ final class SyncLiveTests: XCTestCase {
         await leader.account.signInForTest(id: "started-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Started check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
-        leader.account.finishInviting()
         await leader.engine.syncNow()
         let added = await leader.account.addPerson(named: "Tom Bass")
         XCTAssertTrue(added, leader.account.failure ?? "")
@@ -295,7 +291,6 @@ final class SyncLiveTests: XCTestCase {
         await leader.account.signInForTest(id: "ink-leader-\(run)", name: "Lea Leader")
         let created = await leader.account.createChurch(name: "Ink check \(run)", country: "NL", ccli: "", team: "Band")
         XCTAssertTrue(created, leader.account.failure ?? "")
-        leader.account.finishInviting()
         await leader.engine.syncNow()
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
         await leader.engine.syncNow()

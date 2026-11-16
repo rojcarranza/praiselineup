@@ -20,12 +20,8 @@ final class AccountModel {
     private(set) var busy = false
     /// The last failure, in words; the screen that started the request shows it.
     var failure: String?
-    /// A church was just created and its invite is on screen: first run stays up until the person taps Done.
-    private(set) var invitingAfterCreate = false
-    func finishInviting() { invitingAfterCreate = false }
-
-    /// An invite code from a tapped link, waiting for sign-in or for the Join screen to take it.
-    var pendingInviteCode: String?
+    /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
+    private(set) var madeGroup: ChurchDTO?
 
     init(store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared) {
         self.store = store
@@ -112,6 +108,7 @@ final class AccountModel {
 
     private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
         storage.token = session.token
+        madeGroup = nil
         let wasJustMe = store.isJustMe
         store.setAccount(AccountSnapshot(user: session.user, signedInWith: provider))
         if wasJustMe { store.keepDeviceStarterSongs() }
@@ -172,6 +169,7 @@ final class AccountModel {
             onSignOut?(ending)
         }
         storage.token = nil
+        madeGroup = nil
         return old
     }
 
@@ -270,9 +268,7 @@ final class AccountModel {
         return await perform {
             try await self.confirmAge()
             let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team)
-            let church: ChurchDTO = try await self.client.value(.post, "churches", body: body)
-            self.invitingAfterCreate = true
-            try await self.load(church)
+            try await self.make { try await self.client.value(.post, "churches", body: body) }
         }
     }
 
@@ -283,9 +279,28 @@ final class AccountModel {
         return await perform {
             try await self.confirmAge()
             let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part)
-            let band: ChurchDTO = try await self.client.value(.post, "churches", body: body)
-            self.invitingAfterCreate = true
-            try await self.load(band)
+            try await self.make { try await self.client.value(.post, "churches", body: body) }
+        }
+    }
+
+    /// Makes the group on the server once, then loads it. When an earlier try made it and the load failed, the group is loaded
+    /// again and nothing is sent: the server has no repeat check, so a second request would make a second group.
+    private func make(_ request: () async throws -> ChurchDTO) async throws {
+        if madeGroup == nil { madeGroup = try await request() }
+        if let made = madeGroup {
+            try await load(made)
+            madeGroup = nil
+        }
+    }
+
+    /// Loads the group the server made when the first load failed ("Try again" on first run).
+    @discardableResult
+    func loadMadeGroup() async -> Bool {
+        guard madeGroup != nil else { return false }
+        return await perform {
+            guard let made = self.madeGroup else { return }
+            try await self.load(made)
+            self.madeGroup = nil
         }
     }
 
@@ -301,7 +316,6 @@ final class AccountModel {
             try await self.confirmAge()
             let church: ChurchDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
             try await self.load(church)
-            self.pendingInviteCode = nil
         }
     }
 
@@ -424,16 +438,6 @@ final class AccountModel {
             }
         }
         return done
-    }
-
-    // MARK: Links
-
-    /// A tapped invite link: remembers its code for Join. Returns whether the link was an invite.
-    @discardableResult
-    func open(_ url: URL) -> Bool {
-        guard let code = ServerConfig.inviteCode(in: url) else { return false }
-        pendingInviteCode = code
-        return true
     }
 
     // MARK: Plumbing

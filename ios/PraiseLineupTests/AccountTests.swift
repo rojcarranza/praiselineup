@@ -148,10 +148,67 @@ final class AccountTests: XCTestCase {
         XCTAssertTrue(account.snapshot != nil)
         let ok = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
         XCTAssertTrue(ok)
-        XCTAssertTrue(account.invitingAfterCreate)
+        XCTAssertNil(account.madeGroup, "a group that loaded is not waiting for a retry")
         XCTAssertNotNil(store.identity)
         let calls = StubServer.log
         XCTAssertLessThan(calls.firstIndex(of: "PATCH me")!, calls.firstIndex(of: "POST churches")!, "age is confirmed before the church is made")
+    }
+
+    /// Intent (PLS-374, machine 4): "Create group succeeds and then loading it fails": the group is kept for a retry, the retry
+    /// sends no second create request (the server has no repeat check), and the group then opens.
+    func testAGroupMadeButNotLoadedIsKeptAndTryingAgainLoadsItWithoutMakingAnother() async {
+        let (account, store, _) = model()
+        let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
+        stubLeaderServer()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[]")
+        StubServer.routes["POST churches"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
+        let loadable = StubServer.routes["GET churches/\(churchID)/members"]!
+        StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        await account.signInForTest(id: "new", name: "New")
+
+        let first = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertFalse(first, "the load failed")
+        XCTAssertEqual(account.madeGroup?.id.uuidString, churchID, "the made group is kept for the retry")
+        XCTAssertNil(store.identity)
+
+        StubServer.routes["GET churches/\(churchID)/members"] = loadable
+        let again = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertTrue(again, account.failure ?? "")
+        XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 1, "tapping Create again does not make a second group")
+        XCTAssertNil(account.madeGroup)
+        XCTAssertEqual(store.churchName, churchName)
+    }
+
+    func testTryAgainOnAMadeGroupLoadsItAndASignOutForgetsIt() async {
+        let (account, store, _) = model()
+        let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
+        stubLeaderServer()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[]")
+        StubServer.routes["POST churches"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
+        let loadable = StubServer.routes["GET churches/\(churchID)/members"]!
+        StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        await account.signInForTest(id: "new", name: "New")
+        _ = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let stillFailing = await account.loadMadeGroup()
+        XCTAssertFalse(stillFailing)
+        XCTAssertNotNil(account.madeGroup, "a failed retry keeps the group for the next one")
+
+        StubServer.routes["GET churches/\(churchID)/members"] = loadable
+        let loaded = await account.loadMadeGroup()
+        XCTAssertTrue(loaded)
+        XCTAssertEqual(store.churchName, churchName)
+        XCTAssertNil(account.madeGroup)
+        XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 1)
+
+        StubServer.routes["GET churches/\(churchID)/members"] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        account.signOut()
+        await account.signInForTest(id: "other", name: "Other")
+        _ = await account.createBand(name: "The Wanderers", part: "Drums")
+        XCTAssertNotNil(account.madeGroup)
+        account.signOut()
+        XCTAssertNil(account.madeGroup, "a different person signing in is never handed this group")
     }
 
     func testJoiningByCodeAndByLinkUsesTheSixCharacters() async {
@@ -161,14 +218,12 @@ final class AccountTests: XCTestCase {
         StubServer.routes["GET churches/\(churchID)/invites"] = (403, #"{"error":true,"reason":"Your role cannot do this"}"#)
         let (account, store, _) = model(token: "tok")
         store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Daniel Bakker", ageConfirmed16: true)))
-        XCTAssertTrue(account.open(URL(string: "https://pe.test/join/rt4mwl")!), "an invite link is recognised")
-        XCTAssertEqual(account.pendingInviteCode, "RT4-MWL")
-        XCTAssertFalse(account.open(URL(string: "https://pe.test/other")!))
+        XCTAssertEqual(ServerConfig.inviteCode(in: URL(string: "https://pe.test/join/rt4mwl")!), "RT4-MWL", "an invite link is recognised")
+        XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://pe.test/other")!))
         let preview = await account.preview(code: "RT4-MWL")
         XCTAssertEqual(preview?.churchName, "New Life Church")
         let ok = await account.join(code: "RT4-MWL")
         XCTAssertTrue(ok, account.failure ?? "")
-        XCTAssertNil(account.pendingInviteCode)
         XCTAssertEqual(store.me.roleLabel, "Member")
         XCTAssertNil(account.inviteLink, "a member has no invite to share")
     }
