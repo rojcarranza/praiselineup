@@ -45,10 +45,11 @@ extension ChurchStore {
         return nil
     }
 
-    /// For each song of this group, its latest use before `planned`: only services and gigs count, passed or coming, published or draft; a
-    /// rehearsal, a removed date (not stored) and the planned date itself do not. `recent` marks a use on one of the 2 counted dates just before.
+    /// For each song of this group, its latest use before `planned`, read from the whole schedule the editor plans from (the sample one
+    /// for a group that is not synced): only services and gigs count, passed or coming, published or draft; a rehearsal, a removed date
+    /// (not stored) and the planned date itself do not. `recent` marks a use on one of the 2 counted dates just before.
     func lastUsed(before planned: Service) -> [String: LastUsed] {
-        let earlier = (state.services ?? []).filter { $0.kind != .rehearsal && $0.id != planned.id && $0.date < planned.date }
+        let earlier = fullSchedule.filter { $0.kind != .rehearsal && $0.id != planned.id && $0.date < planned.date }
             .sorted { $0.date > $1.date }
         let recent = Set(earlier.prefix(LastUsed.window).map(\.id))
         var found: [String: LastUsed] = [:]

@@ -55,10 +55,25 @@ final class LastUsedTests: XCTestCase {
         XCTAssertNil(store.lastUsed(before: Service(id: "now", date: day(0)))["z"])
     }
 
-    func testTheMarkReadsAsADate() {
-        let store = store([("a", -7, .service, ["x"]), ("now", 0, .service, [])])
-        let used = store.lastUsed(before: Service(id: "now", date: day(0)))["x"]!
-        XCTAssertEqual(LastUsedText.badge(used), "Last used \(used.service.shortDate)")
-        XCTAssertEqual(LastUsedText.spoken(used), "last used \(used.service.longDate)")
+    func testTheMarkNamesTheEarlierDateNotThePlannedOne() {
+        let store = ChurchStore(directory: dir)
+        store.mutate {
+            $0.services = [Service(id: "a", date: Service.sunday(year: 2026, month: 11, day: 8)), Service(id: "now", date: Service.sunday(year: 2026, month: 11, day: 15))]
+            $0.lineups = ["a": Lineup(entries: [LineupEntry(songID: "x")])]
+        }
+        let used = store.lastUsed(before: store.state.services![1])["x"]!
+        XCTAssertEqual(LastUsedText.badge(used), "Last used Sun 8 Nov", "PRD screen 8's example: the date of the earlier setlist")
+        XCTAssertEqual(LastUsedText.spoken(used), "last used Sunday 8 November")
+    }
+
+    func testAGroupNotSyncedReadsTheSampleScheduleItPlansFrom() {
+        let store = ChurchStore(directory: dir)
+        XCTAssertFalse(store.isSynced)
+        let planned = SampleChurch.schedule.first { $0.id == "n8" }!
+        let used = store.lastUsed(before: planned)
+        for song in SampleChurch.lineup {
+            XCTAssertEqual(used[song]?.service.id, "n1", "\(song) is in the sample setlist of Sun 1 Nov")
+            XCTAssertEqual(used[song]?.recent, true)
+        }
     }
 }

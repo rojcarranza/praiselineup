@@ -126,12 +126,13 @@ struct LineupEditorScreen: View {
     private static func lightHaptic() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
 
     @ViewBuilder private var songLists: some View {
+        let used = store.lastUsed(before: service)
         if service.sets.isEmpty {
             let entries = lineup.entries
             let shown = entries.filter { store.song($0.songID) != nil }
             PLListGroup(header: String(localized: "Songs · \(entries.count)"), inset: false) {
                 ForEach(shown, id: \.songID) { entry in
-                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
+                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!, used: used)
                 }
                 .reorderable(collectionID: 0)
                 if entries.isEmpty {
@@ -149,7 +150,7 @@ struct LineupEditorScreen: View {
                         PLListGroup(inset: false) {
                             let shown = entries.filter { store.song($0.songID) != nil }
                             ForEach(shown, id: \.songID) { entry in
-                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!)
+                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!, used: used)
                             }
                             .reorderable(collectionID: set)
                             if entries.isEmpty {
@@ -202,7 +203,7 @@ struct LineupEditorScreen: View {
         store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, loadIn: service.loadIn, sets: sets)
     }
 
-    private func row(_ i: Int, entry: LineupEntry, song: Song) -> some View {
+    private func row(_ i: Int, entry: LineupEntry, song: Song, used: [String: LastUsed]) -> some View {
         let played = store.lineupSong(entry) ?? song
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
@@ -211,7 +212,6 @@ struct LineupEditorScreen: View {
         let offerName = offer?.shortName(among: song.singerKeys) ?? ""
         // At the accessibility text sizes the buttons go under the song, which then has the row's width and shows its title and note whole (PREB-49).
         let large = typeSize.isAccessibilitySize
-        let used = store.lastUsed(before: service)
         let layout = large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
         return layout {
             Button { editing = entry } label: {
