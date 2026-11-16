@@ -14341,12 +14341,12 @@
         }
       }
     },
-    "1 index · 2 middle · 3 ring · 4 pinky": {
+    "1 index · 2 middle · 3 ring · 4 pinky": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 wijsvinger · 2 middelvinger · 3 ringvinger · 4 pink"
+            "value": "1 wijsvinger · 2 middelvinger · 3 ringvinger · 4 pink"
           }
         }
       }

@@ -152,7 +152,7 @@ struct PLChordDiagram: View {
             }
             .frame(width: width, height: height)
             if !compact, frets.indices.contains(where: { frets[$0] > 0 && $0 < fingers.count && fingers[$0] > 0 }) {
-                Text("1 index · 2 middle · 3 ring · 4 pinky").font(PLFont.sans(400, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                Text("1 index · 2 middle · 3 ring · 4 pinky").font(PLFont.sans(400, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
         }

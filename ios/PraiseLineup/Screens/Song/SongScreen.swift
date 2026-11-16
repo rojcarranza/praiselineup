@@ -35,8 +35,8 @@ struct SongScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.
     private var chordSheetNeedsRoom: Bool { if case .chord = openSheet, typeSize.isAccessibilitySize { true } else { false } }
-    /// A guitar or ukulele chord sheet, with its string names and key of fingers, is taller than an automatic sheet, so it opens a little higher and "Swipe for other fingerings" stays whole.
-    private var chordSheetIsTall: Bool { if case .chord = openSheet, settings.diagramInstrument != .piano { true } else { false } }
+    /// A chord sheet opens a little higher than an automatic sheet, for every instrument, so a guitar or ukulele drawing with its string names and key of fingers shows "Swipe for other fingerings" whole and switching instruments keeps the sheet still.
+    private var chordSheetIsTall: Bool { if case .chord = openSheet { true } else { false } }
     @State private var currentID: String
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
