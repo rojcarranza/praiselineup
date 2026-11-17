@@ -229,6 +229,22 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertNil(store.state.groupGuide?[churchID.uuidString])
     }
 
+    func testAParkedGroupTheServerDropsTakesItsCardStateWithIt() {
+        let store = group(role: .member, teammate: true)
+        store.hideGroupGuide()
+        let otherID = UUID()
+        store.enrollGuide(group: otherID)
+        let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
+        let other = ChurchDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        store.setAccount(AccountSnapshot(user: user, church: other, members: []))
+        XCTAssertNotNil(store.state.groupGuide?[churchID.uuidString], "parked, its card state stays")
+        store.reconcileGroups([other])
+        XCTAssertNil(store.state.groupGuide?[churchID.uuidString], "removed from the group while it was parked")
+        XCTAssertNotNil(store.state.groupGuide?[otherID.uuidString], "the open group keeps its own")
+        store.enrollGuide(group: churchID)
+        XCTAssertNil(store.state.groupGuide?[churchID.uuidString]?.hidden, "a rejoin starts the card afresh")
+    }
+
     func testTheJustMeCardIsUnchangedAndShowsNoGroupCard() {
         let store = justMe()
         XCTAssertTrue(store.showsGuide)
