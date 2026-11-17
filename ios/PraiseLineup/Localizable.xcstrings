@@ -14780,6 +14780,96 @@
           }
         }
       }
+    },
+    "New releases from your artists": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe releases van jullie artiesten"
+          }
+        }
+      }
+    },
+    "New releases": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe releases"
+          }
+        }
+      }
+    },
+    "Apple Music is off for PraiseLineup. Turn it on in Settings to see new releases.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music staat uit voor PraiseLineup. Zet het aan in Instellingen om nieuwe releases te zien."
+          }
+        }
+      }
+    },
+    "Looking at %lld artists in Apple Music…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld artiesten worden opgezocht in Apple Music…"
+          }
+        }
+      }
+    },
+    "Releases from the last %lld days by %@. Only these artist names went to Apple Music.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Releases van de afgelopen %lld dagen van %@. Alleen deze artiestennamen zijn naar Apple Music gestuurd."
+          }
+        }
+      }
+    },
+    "Nothing new from these artists.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niets nieuws van deze artiesten."
+          }
+        }
+      }
+    },
+    "Apple Music did not answer for %lld of %lld artists.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music gaf geen antwoord voor %lld van %lld artiesten."
+          }
+        }
+      }
+    },
+    "Album": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album"
+          }
+        }
+      }
+    },
+    "Single": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
