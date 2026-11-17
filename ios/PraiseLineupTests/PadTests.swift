@@ -14,7 +14,7 @@ struct PadTests {
     private static let sampleRate = 48_000.0
 
     /// The keys the starter songs are in, as their charts name them.
-    static let starterKeys = Array(Set(StarterLibrary.songs.map(\.key))).sorted()
+    nonisolated static let starterKeys = Array(Set(StarterLibrary.songs.map(\.key))).sorted()
 
     // MARK: The sound
 
@@ -173,7 +173,7 @@ private final class OfflinePad {
         pad = PadEngine(engine: engine, managesSession: false, ticksItself: false)
     }
 
-    deinit { taken.stopListening() }
+    isolated deinit { taken.stopListening() }
 
     /// Waits for the loop being made, then for the nodes to take every loop handed to them. Call it right after each start or follow.
     func settle() async throws {

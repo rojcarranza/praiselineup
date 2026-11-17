@@ -162,7 +162,7 @@ final class SyncSaveTests: SyncTestCase {
             store.saveEdited(edited)
         }
         SyncStub.routes[songPost] = { body in
-            DispatchQueue.main.sync { MainActor.assumeIsolated { edit() } }
+            edit()
             return plain(body)
         }
         nonisolated(unsafe) var puts: [[String: Any]] = []

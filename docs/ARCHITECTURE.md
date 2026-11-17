@@ -44,7 +44,7 @@ The Worship Lineup web app and its database are not connected to this app in any
 
 | Part | Where | What it does |
 |---|---|---|
-| App target `PraiseLineup` | `ios/PraiseLineup/` | The whole app. Swift 6 language mode. Bundle `com.rojcarranza.praiselineup`. |
+| App target `PraiseLineup` | `ios/PraiseLineup/` | The whole app. Swift 6 language mode. Bundle `com.rojcarranza.praiselineup`. The unit-test and UI-test targets are also Swift 6. |
 | Widget extension `PraiseLineupWidget` | `ios/PraiseLineupWidget/` | The This Sunday widget (small and medium) and the Lock Screen and Dynamic Island "now and next" Live Activity. Reads a file, makes no network call. Bundle `com.rojcarranza.praiselineup.widget`. |
 | Notification service extension `PraiseLineupNotifications` | `ios/PraiseLineupNotifications/` | Rewrites a day-before reminder's text with song titles from `reminder-songs.json`. Bundle `com.rojcarranza.praiselineup.notifications`. |
 | Unit tests | `ios/PraiseLineupTests/` | Bundle `com.rojcarranza.praiselineup.tests`. Run by `ios/Tools/gate_unit_tests.sh` and by hand. |

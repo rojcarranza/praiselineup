@@ -125,7 +125,7 @@ class SyncTestCase: XCTestCase {
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             let songs = (json["songs"] as! [[String: Any]]).map { $0["songID"] as! String }
             saves.append(songs)
-            if let edit = duringSave[saves.count] { DispatchQueue.main.sync { MainActor.assumeIsolated { edit() } } }
+            if let edit = duringSave[saves.count] { edit() }
             return (200, answer(songs))
         }
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
@@ -160,7 +160,7 @@ func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String 
 }
 
 /// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
-final class SyncStub: URLProtocol, @unchecked Sendable {
+final class SyncStub: URLProtocol {
     struct Call { var key: String; var query: String?; var body: Data; var appVersion: String? = nil }
     nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
     nonisolated(unsafe) static var log: [Call] = []
@@ -185,7 +185,9 @@ final class SyncStub: URLProtocol, @unchecked Sendable {
             return
         }
         Self.log.append(Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version")))
-        let (status, text) = Self.routes[key]?(body) ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        // The routes are closures of the tests' main-actor classes, so each runs on the main actor while this loading thread waits for it.
+        let route = Self.routes[key]
+        let (status, text) = DispatchQueue.main.sync { MainActor.assumeIsolated { route?(body) } } ?? (404, #"{"error":true,"reason":"Not found"}"#)
         if Self.lostAnswers.remove(key) != nil {
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
             return

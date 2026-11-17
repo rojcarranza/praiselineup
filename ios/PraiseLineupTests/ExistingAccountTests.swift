@@ -130,7 +130,7 @@ final class ExistingAccountTests: XCTestCase {
         // The person opens Praise Church while New Life's answer is still on its way.
         let original = SyncStub.routes["GET churches/\(newLife)/changes"]!
         SyncStub.routes["GET churches/\(newLife)/changes"] = { body in
-            DispatchQueue.main.sync { MainActor.assumeIsolated { store.open(group: other) } }
+            store.open(group: other)
             return original(body)
         }
         await engine.syncNow()
