@@ -15,7 +15,7 @@ import XCTest
 /// A crash of the app this test launched is reported differently ("com.rojcarranza.praiselineup crashed") and is never touched.
 @MainActor
 class UITestCase: XCTestCase {
-    override func record(_ issue: XCTIssue) {
+    nonisolated override func record(_ issue: XCTIssue) {
         super.record(CrashReports.onThisMac.issue(for: issue, since: testRun?.startDate))
     }
 }
