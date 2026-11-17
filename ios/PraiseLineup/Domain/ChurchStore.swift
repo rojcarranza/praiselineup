@@ -171,7 +171,7 @@ final class ChurchStore {
     /// Saves the name; the answer says why it was refused. Empty text goes back to "Mine".
     @discardableResult func setLibraryName(_ raw: String) -> LibraryName.Result {
         let result = LibraryName.check(raw, taken: libraryNamesTaken)
-        if case .name(let name) = result { mutate { $0.libraryName = name } }
+        if case .name(let name) = result { mutate { $0.libraryName = name; $0.libraryNameHintSeen = true } }
         return result
     }
     func markLibraryNameHintSeen() { mutate { $0.libraryNameHintSeen = true } }

@@ -27,17 +27,20 @@ enum LibraryName {
         raw.precomposedStringWithCanonicalMapping.split(whereSeparator: { $0.unicodeScalars.allSatisfy { $0.properties.isWhitespace } }).joined(separator: " ")
     }
 
+    /// A letter or decimal number that draws: never one Unicode marks as ignorable, such as a Hangul filler, which shows as blank space.
     private static func isLetterOrNumber(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
+        guard !scalar.properties.isDefaultIgnorableCodePoint else { return false }
+        return switch scalar.properties.generalCategory {
         case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter, .decimalNumber: true
         default: false
         }
     }
 
-    /// A mark that joins the letter before it: an accent, but never an emoji variation selector or a keycap.
+    /// A mark that joins the letter before it: an accent, but never an invisible mark such as a variation selector, and never a keycap.
     private static func isAccent(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
-        case .nonspacingMark, .spacingMark: !(0xFE00...0xFE0F).contains(scalar.value)
+        guard !scalar.properties.isDefaultIgnorableCodePoint else { return false }
+        return switch scalar.properties.generalCategory {
+        case .nonspacingMark, .spacingMark: true
         default: false
         }
     }

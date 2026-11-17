@@ -15070,6 +15070,106 @@
           }
         }
       }
+    },
+    "Use letters, numbers, spaces and ' ’ - . , & ( ) only.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik alleen letters, cijfers, spaties en ' ’ - . , & ( )."
+          }
+        }
+      }
+    },
+    "Use %lld characters or fewer.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik %lld tekens of minder."
+          }
+        }
+      }
+    },
+    "Include at least one letter or number.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik minstens één letter of cijfer."
+          }
+        }
+      }
+    },
+    "Another tab already has this name.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een ander tabblad heeft deze naam al."
+          }
+        }
+      }
+    },
+    "Name your library": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geef je bibliotheek een naam"
+          }
+        }
+      }
+    },
+    "Shown on the tab of your own songs. Up to %lld characters. Leave it empty for “Mine”.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat op het tabblad van je eigen nummers. Hoogstens %lld tekens. Laat het leeg voor “Van mij”."
+          }
+        }
+      }
+    },
+    "Hold the tab and choose Rename to give it your own name.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Houd het tabblad vast en kies Hernoemen om het je eigen naam te geven."
+          }
+        }
+      }
+    },
+    "Got it": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begrepen"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hernoemen"
+          }
+        }
+      }
+    },
+    "Your library": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bibliotheek"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -44,6 +44,13 @@ final class LibraryNameTests: XCTestCase {
         }
     }
 
+    /// The Hangul fillers (U+115F, U+1160, U+3164, U+FFA0) are letters to Unicode but draw as blank space, so a name of them would be an empty tab.
+    func testLettersAndMarksThatDrawNothingAreRefused() {
+        for name in ["\u{3164}\u{3164}", "\u{115F}", "\u{1160}", "\u{FFA0}abc", "Songs\u{E0100}", "Son\u{34F}gs"] {
+            XCTAssertEqual(problem(name), .characters, name.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: " "))
+        }
+    }
+
     func testMoreThanTwoStackedAccentsAreRefused() {
         XCTAssertEqual(accepted("e\u{301}\u{302}"), "e\u{301}\u{302}".precomposedStringWithCanonicalMapping)
         XCTAssertEqual(problem("e\u{301}\u{302}\u{303}\u{304}"), .characters)
@@ -88,5 +95,14 @@ final class LibraryNameTests: XCTestCase {
         XCTAssertEqual(store.libraryName, "Lyrics", "a refused name changes nothing")
         store.setLibraryName("")
         XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
+    }
+
+    func testRenamingTheTabRetiresTheHintThatSaysHow() {
+        let store = store()
+        XCTAssertNotEqual(store.state.libraryNameHintSeen, true)
+        store.setLibraryName("Starter")
+        XCTAssertNotEqual(store.state.libraryNameHintSeen, true, "a refused name has not renamed the tab")
+        store.setLibraryName("Lyrics")
+        XCTAssertEqual(store.state.libraryNameHintSeen, true)
     }
 }

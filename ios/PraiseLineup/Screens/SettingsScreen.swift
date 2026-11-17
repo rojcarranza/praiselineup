@@ -158,8 +158,10 @@ struct SettingsScreen: View {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
                     }
                     .accessibilityIdentifier("starter-songs")
-                    PLListRow(icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron, verbatim: true) { namingLibrary = true }
-                        .accessibilityIdentifier("library-name-row")
+                    if store.isJustMe || store.hasSeveralGroups {
+                        PLListRow(icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron, verbatim: true) { namingLibrary = true }
+                            .accessibilityIdentifier("library-name-row")
+                    }
                 }
                 PLListGroup(header: "Sunday") {
                     NavigationLink(value: SettingsRoute.stageFocus) {
