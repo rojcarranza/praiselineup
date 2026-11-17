@@ -409,13 +409,13 @@ struct SongEditorScreen: View {
                     ForEach(revisions) { revision in
                         HStack(spacing: PLSpace.s4) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(revision.date.formatted(date: .abbreviated, time: .shortened)).plText(.body)
+                                Text(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "").plText(.body)
                                 Text(verbatim: String(localized: "\(revision.song.chart.sections.count) sections") + " · " + String(localized: "key of \(revision.song.key) · \(revision.song.bpm) BPM"))
                                     .plText(.footnote, color: PLColor.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") { draft = SongEditorDraft(song: revision.song) }
-                                .accessibilityLabel("Restore the version saved \(revision.date.formatted(date: .abbreviated, time: .shortened))")
+                                .accessibilityLabel("Restore the version saved \(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "")")
                         }
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.rowHeight)
                     }

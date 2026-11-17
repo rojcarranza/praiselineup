@@ -215,7 +215,8 @@ struct WordEditSheet: View {
 }
 
 /// The versions of everyone's chart, newest first, each with Restore: the version comes into the editor until Save. A song on the server
-/// lists the server's saved versions, the same on every device; until they load, or when the server cannot be reached, the versions saved on this device.
+/// lists the server's saved versions, the same on every device, with the versions this device kept for a sync conflict; until they load,
+/// or when the server cannot be reached, the versions saved on this device.
 struct VersionsSheet: View {
     let deviceVersions: [SongRevision]
     var loadServer: () async -> [SongRevision]? = { nil }
@@ -224,7 +225,7 @@ struct VersionsSheet: View {
     @State private var serverVersions: [SongRevision]?
     @State private var loading = true
 
-    private var versions: [SongRevision] { serverVersions ?? deviceVersions }
+    private var versions: [SongRevision] { serverVersions.map { SongRevision.merged(server: $0, device: deviceVersions) } ?? deviceVersions }
 
     var body: some View {
         PLSheetContent(title: "Versions of everyone's chart", onClose: onClose) {
@@ -235,11 +236,11 @@ struct VersionsSheet: View {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text("Restore puts a version in the editor. Nothing changes for the team until you save.").plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
                     PLListGroup(inset: false) {
-                        ForEach(Array(versions.enumerated()), id: \.element.id) { index, version in
-                            let versionNumber = version.number ?? (versions.count - index)
-                            PLListRow(title: String(localized: "Version \(versionNumber)"), subtitle: version.date.formatted(date: .abbreviated, time: .shortened)) {
+                        ForEach(versions) { version in
+                            PLListRow(title: version.number.map { String(localized: "Version \($0)") } ?? String(localized: "Kept from a sync conflict"),
+                                      subtitle: version.date?.formatted(date: .abbreviated, time: .shortened)) {
                                 PLButton(title: "Restore", variant: .tinted, size: .sm) { onRestore(version) }
-                                    .accessibilityLabel("Restore version \(versionNumber)")
+                                    .accessibilityLabel(version.number.map { String(localized: "Restore version \($0)") } ?? String(localized: "Restore the version kept from a sync conflict"))
                             }
                         }
                     }

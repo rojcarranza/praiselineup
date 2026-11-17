@@ -5195,6 +5195,26 @@
         }
       }
     },
+    "Kept from a sync conflict": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaard bij een synchronisatieconflict"
+          }
+        }
+      }
+    },
+    "Restore the version kept from a sync conflict": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De versie herstellen die bij een synchronisatieconflict is bewaard"
+          }
+        }
+      }
+    },
     "Restore version %lld": {
       "localizations": {
         "nl": {

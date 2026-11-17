@@ -56,7 +56,7 @@ final class SyncEngine {
         return list.sorted { $0.version > $1.version }.map { dto in
             var version = song
             version.chordPro = dto.chordpro
-            return SongRevision(date: dto.savedAt ?? Date(timeIntervalSince1970: TimeInterval(dto.version)), song: version, number: dto.version)
+            return SongRevision(date: dto.savedAt, song: version, number: dto.version)
         }
     }
 
