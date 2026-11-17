@@ -195,13 +195,19 @@ final class ChurchStore {
         return true
     }
 
-    /// The team tempo everyone sees (the drummer's "Save for team").
+    /// The team tempo everyone sees (the drummer's "Save for team" on a chart opened from the Library), from whoever may change it.
     func setTeamBpm(_ bpm: Int, for id: String) {
+        guard maySaveTeamTempo(for: id) else { return }
         if let i = state.customSongs.firstIndex(where: { $0.id == id }) { state.customSongs[i].bpm = bpm } else { state.teamBpm[id] = bpm }
         update(id) { $0.practiceBpm = nil }
         save()
         if state.customSongs.contains(where: { $0.id == id }) { enqueue(.song(id)) }
     }
+
+    /// Who may change a song's own tempo for everyone: a leader, a Just me player, and anyone on a song of their own. A member's tempo
+    /// for the team is a date's (`setLineupBpm`, Save for team on a chart opened from This Sunday): the server takes a group song's save
+    /// from a leader only, so a member's would reach no one, and the next copy from the server would take their tempo back (PLS-485).
+    func maySaveTeamTempo(for id: String) -> Bool { isLeader || isJustMe || song(id)?.own == true }
 
     // MARK: Personal settings
 

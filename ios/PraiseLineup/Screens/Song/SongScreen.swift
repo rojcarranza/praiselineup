@@ -610,9 +610,16 @@ struct SongScreen: View {
                              onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                              onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
                              onNext: next.map { n in { currentID = n.id } },
-                             onSaveTeam: { inLineup ? store.setLineupBpm(bpm.wrappedValue, for: song.id) : store.setTeamBpm(bpm.wrappedValue, for: song.id) })
+                             onSaveTeam: saveTeam(song, bpm: bpm))
             }
         }
+    }
+
+    /// Save for team: from This Sunday the date's tempo, which anyone on its team may save; from the Library the song's own tempo,
+    /// offered only to someone who may change it (`maySaveTeamTempo`). A member's changed tempo there stays their practice tempo.
+    private func saveTeam(_ song: Song, bpm: Binding<Int>) -> (() -> Void)? {
+        if inLineup { return { store.setLineupBpm(bpm.wrappedValue, for: song.id) } }
+        return store.maySaveTeamTempo(for: song.id) ? { store.setTeamBpm(bpm.wrappedValue, for: song.id) } : nil
     }
 
     private func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {

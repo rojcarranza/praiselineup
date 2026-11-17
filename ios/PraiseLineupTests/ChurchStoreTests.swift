@@ -21,6 +21,32 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertNil(store.prefs("grace").practiceBpm, "and clears the personal one")
     }
 
+    /// Intent (PLS-485): Save for team on a chart opened from the Library changes the song's own tempo, which the server takes from a leader
+    /// only. A member's save reached no one, and the next copy of the song from the server took their tempo back. So it is for a leader, a
+    /// Just me player and anyone on a song of their own, and a member who changes the tempo there keeps it as their practice tempo.
+    func testOnlyWhoeverMayChangeASongsOwnTempoSavesItForTheTeam() {
+        let (store, _) = makeStore()
+        XCTAssertTrue(store.maySaveTeamTempo(for: "grace"), "the leader saves the song's tempo for the team")
+
+        store.setMe("Ruth Jansen")
+        store.update("grace") { $0.practiceBpm = 80 }
+        XCTAssertFalse(store.maySaveTeamTempo(for: "grace"), "a member may not change a group song's own tempo")
+        store.setTeamBpm(80, for: "grace")
+        XCTAssertEqual(store.song("grace")?.bpm, 72, "a member's save leaves the team tempo alone")
+        XCTAssertEqual(store.prefs("grace").practiceBpm, 80, "and keeps the tempo they set")
+
+        let mine = Song(id: "own-groove", title: "Ruth's groove", artist: "Ruth Jansen", key: "E", time: "4/4", bpm: 96,
+                        chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true)
+        store.mutate { $0.customSongs.append(mine) }
+        XCTAssertTrue(store.maySaveTeamTempo(for: mine.id), "a member changes the tempo of a song of their own")
+        store.setTeamBpm(100, for: mine.id)
+        XCTAssertEqual(store.song(mine.id)?.bpm, 100)
+
+        let (alone, _) = makeStore()
+        alone.startJustMe(starterSongs: false)
+        XCTAssertTrue(alone.maySaveTeamTempo(for: "grace"), "a Just me player has no one else's tempo to keep")
+    }
+
     func testReadyAndSongSettingsPersist() {
         let (store, dir) = makeStore()
         XCTAssertFalse(store.isReady("holy"))
