@@ -212,6 +212,30 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (PLS-490): the strip with its Sing along switch, and Listen's Sing-along choice with its versions, pass the audit every page
+    /// passes, in light and dark and at accessibility XL.
+    func testTheSingAlongStripAndSheetPassTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "song-grace", extra: ["-plState", "appleMusic=demo", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            let toggle = app.buttons["strip-switch"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
+            let tag = size.isEmpty ? look : "accessibility XL"
+            try XCTContext.runActivity(named: "Audit the strip in \(tag)") { _ in
+                let findings = try audit(app, route: "strip in \(tag)", types: Self.auditTypes("song-grace"))
+                XCTAssertTrue(findings.isEmpty, "strip in \(tag): \(findings.joined(separator: "; "))")
+            }
+            toggle.tap()
+            XCTAssertTrue(app.buttons["listen-result"].firstMatch.waitForExistence(timeout: 10), "the sing-along versions did not list")
+            try XCTContext.runActivity(named: "Audit the Sing-along choice in \(tag)") { _ in
+                let findings = try audit(app, route: "sing-along choice in \(tag)", types: .all.subtracting(.textClipped))
+                XCTAssertTrue(findings.isEmpty, "sing-along choice in \(tag): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-327): the Away dates sheet a member opens from the Schedule, with a range marked, passes the audit every page passes,
     /// in light and dark, and at accessibility XL. On an iPad the sheet floats over the Schedule and the song beside it, and its edges
     /// cut their words ("Acousti", "Sun 15 Nov 10:0", "d mighty!"); the element check reads those pieces from a picture of the screen

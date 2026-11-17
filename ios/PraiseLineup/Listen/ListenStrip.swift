@@ -5,14 +5,18 @@ struct ListenStrip: View {
     let song: Song
     /// The key the chart shows now.
     var chartKey: String
-    var onChange: () -> Void
+    /// Opens Listen on this version's choice: Change opens the one the strip shows, and the switch opens the other when it has no pick yet.
+    var onOpenListen: (RecordingMode) -> Void
     /// Moves the chart into the song's original key; the strip offers it and never does it by itself.
     var onPlayInOriginal: () -> Void
+    @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
     @Environment(RecordingSession.self) private var session
     @Environment(\.openURL) private var openURL
     @State private var scrubbing: Double?
+    /// The version that plays: the recording, or its sing-along version. It follows what Listen and this strip start.
+    @State private var mode: RecordingMode = .recording
     private let store = RememberedRecordings()
 
     /// What plays for this song: the Spotify app's recording or Apple Music's, with the controls that reach it.
@@ -37,6 +41,23 @@ struct ListenStrip: View {
         }
     }
 
+    /// The version that plays now: the sing-along one only when this service has its pick, since the recording plays otherwise.
+    private func playingMode() -> RecordingMode {
+        store.mode(for: song.id) == .singAlong
+            && RecordingSession.pick(for: song.id, mode: .singAlong, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready, remembered: store) != nil
+            ? .singAlong : .recording
+    }
+
+    /// Plays the other version from its own pick, or opens Listen on its choice when the song has none yet.
+    private func switchVersion() {
+        let target = mode.other
+        guard let source = RecordingSession.pick(for: song.id, mode: target, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready, remembered: store) else {
+            onOpenListen(target); return
+        }
+        store.setMode(target, for: song.id); mode = target
+        startRecording(source, songID: song.id, spotify: spotify, playback: playback, apple: apple)
+    }
+
     var body: some View {
         if let now {
             let state = now.state
@@ -57,21 +78,26 @@ struct ListenStrip: View {
                     }
                     .accessibilityLabel("Position").accessibilityValue("\(Int(position / 60)) minutes \(Int(position) % 60) seconds")
                 }
-                HStack {
-                    Button("Change recording", action: onChange).accessibilityIdentifier("strip-change")
-                    Spacer()
+                PLFlowLayout(alignment: .center, spacing: 14, lineSpacing: 0) {
+                    // The other version plays from the beginning: the two recordings do not line up.
+                    Button(mode == .singAlong ? "With vocals" : "Sing along") { switchVersion() }.accessibilityIdentifier("strip-switch")
+                    Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onOpenListen(mode) }.accessibilityIdentifier("strip-change")
                     if let original = song.originalKey, original != chartKey {
                         Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
-                        Spacer()
                     }
                     Button("Open in Spotify") { if let link = now.openLink { openURL(link) } }.accessibilityIdentifier("strip-open")
                 }
+                // Big, calm touch targets: each text button is as tall as a touch target.
+                .buttonStyle(StripTextButtonStyle())
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .font(PLFont.sans(600, 13, relativeTo: .footnote))
             }
             .padding(12)
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).stroke(PLColor.surfaceSunken, lineWidth: 1))
             .accessibilityElement(children: .contain).accessibilityIdentifier("listen-strip")
+            .onAppear { mode = playingMode() }
+            .onChange(of: session.generation) { _, _ in mode = playingMode() }
         } else {
             switch session.phase(for: song.id) {
             case .starting: Text("Starting the recording…").plText(.footnote, color: PLColor.textSecondary).padding(.horizontal, 12)
@@ -86,7 +112,23 @@ struct ListenStrip: View {
     }
 }
 
-/// Stage mode: a play control in the top bar for the current song's remembered recording (Spotify when connected, otherwise Apple Music).
+/// A text button in the strip's row, at least a touch target tall and wide enough to hit.
+private struct StripTextButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.foregroundStyle(PLColor.accent).opacity(configuration.isPressed ? 0.6 : 1)
+            .padding(.horizontal, 6).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+    }
+}
+
+/// Starts a pick from the beginning on the player that plays it.
+@MainActor func startRecording(_ source: RecordingSession.Source, songID: String, spotify: SpotifyAccount, playback: SpotifyPlayback, apple: AppleMusicPlayback) {
+    switch source {
+    case .spotify(let uri): Task { await playback.play(uri: uri, songID: songID, account: spotify) }
+    case .appleMusic(let track): Task { await apple.play(track, songID: songID) }
+    }
+}
+
+/// Stage mode: a play control in the top bar for the version of the current song chosen last (Spotify when connected, otherwise Apple Music).
 /// It never starts by itself.
 struct StagePlayControl: View {
     let song: Song
@@ -118,8 +160,7 @@ struct StagePlayControl: View {
             case (.starting, _): break
             case (.playing, .spotify): playback.toggle()
             case (.playing, .appleMusic): apple.toggle()
-            case (_, .spotify(let uri)): Task { await playback.play(uri: uri, songID: song.id, account: spotify) }
-            case (_, .appleMusic(let track)): Task { await apple.play(track, songID: song.id) }
+            case (_, let source): startRecording(source, songID: song.id, spotify: spotify, playback: playback, apple: apple)
             }
         } label: {
             HStack(spacing: 6) {
