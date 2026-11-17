@@ -76,6 +76,7 @@ struct RootView: View {
         shell
         .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
         .environment(\.openFirstRun, { send(.opened($0)) })
+        .environment(\.openSection, { section = $0 })
         .alert("No songs to play yet", isPresented: $nothingToPlay) {
             Button("OK") {}
         } message: {

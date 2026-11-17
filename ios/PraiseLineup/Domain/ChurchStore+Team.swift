@@ -56,6 +56,7 @@ extension ChurchStore {
             state.ink = state.ink?.filter { ownIDs.contains($0.key) }
             state.sharedInk = nil
             state.parked = nil
+            state.groupGuide = nil
             state.sync = nil
             state.myAway = nil
             state.account = nil

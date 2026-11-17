@@ -15,10 +15,10 @@ final class GigUITests: UITestCase {
     }
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
-    private func launch(route: String, dark: Bool = false) -> XCUIApplication {
+    private func launch(route: String, dark: Bool = false, state: String = "band=1,announce=0") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords",
-                               "-appearance", dark ? "Dark" : "Light", "-plState", "band=1,announce=0"]
+                               "-appearance", dark ? "Dark" : "Light", "-plState", state]
         app.launch()
         return app
     }
@@ -59,5 +59,16 @@ final class GigUITests: UITestCase {
         open.tap()
         XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10) || app.staticTexts["Studio 4"].exists)
         Thread.sleep(forTimeInterval: 1); shoot("date-page")
+    }
+
+    /// Intent (PLS-442): a band's Next gig shows the Getting started card in the band's words: "Plan a gig" for a leader, five steps.
+    func testBandLeaderGuideSpeaksOfTheBandAndAGig() {
+        let app = launch(route: "sunday", state: "band=1,announce=0,guide=1")
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"))
+        XCTAssertTrue(element(app, "guide-planDate").exists, "a band plans a gig")
+        XCTAssertFalse(element(app, "guide-choosePlayers").exists)
+        XCTAssertTrue(app.staticTexts["Invite your band"].exists)
+        XCTAssertEqual(element(app, "guide-planDate").value as? String, "Done", "the sample band has a gig planned")
     }
 }

@@ -202,4 +202,50 @@ final class SundayUITests: UITestCase {
         XCTAssertFalse(app.buttons["Add service"].exists)
         app.terminate()
     }
+
+    /// Intent (PLS-442, the captain: "a guide on how to use the app ... guiding how to navigate and build list"): a group's This Sunday shows a
+    /// Getting started card for a leader (five steps) whose Build step is already ticked by the sample setlist; Hide removes it and Settings brings it back.
+    func testLeaderGroupGuideShowsFiveStepsHidesAndComesBackFromSettings() {
+        let app = launch(route: "sunday", state: "guide=1,announce=0")
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"), "a leader has five steps")
+        XCTAssertEqual(element(app, "guide-buildSetlist").value as? String, "Done", "the sample Sunday has songs in its setlist")
+        XCTAssertEqual(element(app, "guide-addSongs").value as? String, "", "the group has no songs of its own yet")
+        app.buttons["guide-hide"].tap()
+        XCTAssertFalse(app.staticTexts["guide-count"].exists, "Hide removes the card")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
+        let show = app.buttons["show-getting-started"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "Settings has the row")
+        show.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5), "Show Getting started brings the card back")
+    }
+
+    /// A member has four steps; marking a song ready from the setlist ticks Mark it ready.
+    func testMemberGroupGuideHasFourStepsAndMarkingReadyTicksItsStep() {
+        let app = launch(route: "sunday", state: "guide=1,announce=0,me=member")
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["guide-count"].label, "0 of 4 done")
+        XCTAssertNotEqual(element(app, "guide-markReady").value as? String, "Done")
+        element(app, "guide-markReady").tap()
+        let mark = app.buttons["Mark ready"]
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
+        var turns = 0
+        while !mark.waitForExistence(timeout: 2), chart.exists, turns < 4 { chart.swipeLeft(); turns += 1 }
+        mark.tap()
+        XCTAssertTrue(app.buttons["Ready"].waitForExistence(timeout: 5))
+        if !app.staticTexts["guide-count"].waitForExistence(timeout: 2) {
+            let back = app.buttons["BackButton"]
+            if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+        }
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
+        XCTAssertEqual(element(app, "guide-markReady").value as? String, "Done")
+        XCTAssertEqual(element(app, "guide-openSong").value as? String, "Done", "the song was opened from the setlist")
+    }
+
+    func testTheSampleGroupShowsNoGuideWithoutTheLaunchArgument() {
+        let app = launch(route: "sunday", state: "announce=0")
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["guide-count"].exists, "a group from before the card shipped shows none")
+    }
 }

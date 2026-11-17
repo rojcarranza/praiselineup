@@ -282,7 +282,10 @@ extension ChurchStore {
         let ids = Set(churches.map(\.id))
         mutate { state in
             if let open = state.account?.church, !ids.contains(open.id) { state.forgetOpenGroup() }
-            for id in (state.parked ?? [:]).keys where UUID(uuidString: id).map({ !ids.contains($0) }) ?? true { state.parked?[id] = nil }
+            for id in (state.parked ?? [:]).keys where UUID(uuidString: id).map({ !ids.contains($0) }) ?? true {
+                state.parked?[id] = nil
+                state.groupGuide?[id] = nil
+            }
             for church in churches.map { state.keepingLook($0) } {
                 if state.account?.church?.id == church.id { continue }
                 if state.parked?[church.id.uuidString] != nil { state.parked?[church.id.uuidString]?.church = church; continue }
@@ -302,13 +305,15 @@ extension ChurchStore {
         } else {
             mutate { $0.parked?[id.uuidString] = nil }
         }
+        mutate { $0.groupGuide?[id.uuidString] = nil }
     }
 }
 
 extension ChurchState {
     /// The open group is gone from the server: its rows leave, and the account stays without a church.
     mutating func forgetOpenGroup() {
-        guard account?.church != nil else { return }
+        guard let church = account?.church else { return }
+        groupGuide?[church.id.uuidString] = nil
         customSongs.removeAll { sync?.songVersions[$0.id] != nil || $0.own != true }
         services = nil; lineups = nil; ready = []; teamBpm = [:]; dismissedAnnouncement = nil
         team = TeamState(posts: SampleTeam.posts(now: .now)); sync = nil

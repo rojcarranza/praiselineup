@@ -19,7 +19,7 @@ struct LineupTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            LineupScreen(onOpen: open, onAll: { path.append(LineupRoute.earlier) })
+            LineupScreen(onOpen: open, onAll: { path.append(LineupRoute.earlier) }, onRoute: { path.append($0) })
             .toolbar {
                 if sizeClass == .compact {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -60,6 +60,8 @@ struct LineupTab: View {
 struct LineupScreen: View {
     var onOpen: (LineupDate) -> Void
     var onAll: () -> Void = {}
+    /// A Getting started step's page, pushed over Lineup.
+    var onRoute: (SundayRoute) -> Void = { _ in }
 
     @Environment(\.startStage) private var startStage
     @Environment(ChurchStore.self) private var store
@@ -70,6 +72,7 @@ struct LineupScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 AppStatusBanners()
+                if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onRoute, onStage: { startStage(nil) }) }
                 Text("This week").plText(.overline, color: PLColor.accent)
                 if let next = dates.first {
                     nextCard(next)

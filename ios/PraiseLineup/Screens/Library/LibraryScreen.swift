@@ -112,7 +112,8 @@ struct LibraryScreen: View {
         .onChange(of: store.pendingAddSong, initial: true) { _, asked in
             guard asked else { return }
             store.pendingAddSong = false
-            store.addTarget = .mine
+            store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
+            store.pendingAddGroup = nil
             showAdd = true
         }
         .toolbar {
