@@ -14750,6 +14750,36 @@
           }
         }
       }
+    },
+    "Leading the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je leidt het team"
+          }
+        }
+      }
+    },
+    "Following the leader": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je volgt de leider"
+          }
+        }
+      }
+    },
+    "Rejoin the leader": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weer de leider volgen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

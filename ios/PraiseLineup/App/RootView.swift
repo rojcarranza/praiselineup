@@ -150,9 +150,20 @@ struct RootView: View {
         let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index)
         if answer == .refused(.noSongs) { nothingToPlay = true }
         guard answer == .none else { return }
+        run.joinLeader(leaderFollow(for: date))
         store.noteStageStarted()
         StageSession.requestedAt = Date()
         Analytics.shared.signal(.stageModeUsed)
+    }
+
+    /// Follow-the-leader for a published date of a group: a leader sends their page turns, anyone else follows them. Just me, a draft,
+    /// a date the server has not heard of and a phone with no sign-in play from the phone alone.
+    private func leaderFollow(for dateID: String?) -> LeaderFollow? {
+        guard let dateID, !store.isJustMe, store.isSynced, let church = store.state.account?.church else { return nil }
+        let id = store.state.currentServiceID(dateID)
+        guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup == .published else { return nil }
+        let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
+        return LeaderFollow(role: church.role.isLeader ? .leader : .follower, link: link)
     }
 
     /// A tapped push opens the part of the app it is about, once no set is running: a set in progress is never moved to another group.
@@ -256,7 +267,7 @@ private struct StageRunHost: ViewModifier {
         content
             .fullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
                 if let play = run.play ?? shown {
-                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session) { run.exit() }
+                    StageView(songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play), session: run.session, follow: run.follow) { run.exit() }
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
