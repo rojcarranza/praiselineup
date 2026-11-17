@@ -39,11 +39,11 @@ final class ChordTimelineTests: XCTestCase {
         let t = try XCTUnwrap(timeline(amazing))
         XCTAssertEqual(t.entries.prefix(7).map(\.beats), [3, 3, 6, 3, 3, 6, 3])
         XCTAssertEqual(t.entries.prefix(7).map(\.start), [0, 3, 6, 12, 15, 18, 24])
-        // The chorus: a bar a chord with no beats entered, then "Chorus (2x)" plays it twice with no chord to light.
-        XCTAssertEqual(t.entries[7].beats, 3); XCTAssertEqual(t.entries[8].beats, 3)
+        // The chorus: guessed from its words (two syllables in a bar of 3), then "Chorus (2x)" plays it twice with no chord to light.
+        XCTAssertEqual(t.entries[7].beats, 2); XCTAssertEqual(t.entries[8].beats, 1)
         XCTAssertNil(t.entries[9].anchor)
-        XCTAssertEqual(t.entries[9].beats, 12)
-        XCTAssertEqual(t.totalBeats, 27 + 6 + 12)
+        XCTAssertEqual(t.entries[9].beats, 6)
+        XCTAssertEqual(t.totalBeats, 27 + 3 + 6)
     }
 
     func testAChorusWrittenOutAgainFoldsOntoTheFirstWhoseBeatsItKeeps() throws {
@@ -59,7 +59,7 @@ final class ChordTimelineTests: XCTestCase {
         let chorus = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n"
         let own = chorus + "{end_of_chorus}\n" + chorus + "{x_beats: 4 8}\n{end_of_chorus}"
         XCTAssertNil(ChordPro.parse(own).sections.anchoredToChart[1].repeatOf, "beats entered only on the second copy are kept")
-        XCTAssertEqual(try XCTUnwrap(timeline(own, beatsPerBar: 4)).entries.map(\.beats), [4, 4, 4, 8])
+        XCTAssertEqual(try XCTUnwrap(timeline(own, beatsPerBar: 4)).entries.map(\.beats), [2, 2, 4, 8], "the first chorus is guessed from its words")
         let different = chorus + "{x_beats: 2 4}\n{end_of_chorus}\n" + chorus + "{x_beats: 4 8}\n{end_of_chorus}"
         XCTAssertEqual(try XCTUnwrap(timeline(different, beatsPerBar: 4)).entries.map(\.beats), [2, 4, 4, 8], "a held last chorus keeps its own timing")
         let same = chorus + "{x_beats: 2 4}\n{end_of_chorus}\n" + chorus + "{x_beats: 2 4}\n{end_of_chorus}"
@@ -80,8 +80,9 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertNil(t.entry(atBeat: t.totalBeats))
     }
 
-    func testSongWithNoBeatsEnteredHasNoTimeline() {
-        XCTAssertNil(timeline("{start_of_verse}\nA[G]mazing [G7]grace\n{end_of_verse}"))
+    func testSongWithNoChordHasNoTimeline() {
+        XCTAssertNil(timeline("{start_of_verse}\nAmazing grace\n{end_of_verse}"))
+        XCTAssertNotNil(timeline("{start_of_verse}\nA[G]mazing [G7]grace\n{end_of_verse}"), "no beats entered: guessed from the words")
     }
 
     func testBarRowsAreTimedByTheirHeldBeats() throws {
@@ -189,12 +190,12 @@ final class ChordTimelineTests: XCTestCase {
         var draft = SongEditorDraft()
         draft.time = "3/4"
         draft.text = "{start_of_verse: Verse 1}\nA[G]mazing [G7]grace\n{comment: softly}\n[C]Next\n{end_of_verse}"
-        XCTAssertEqual(draft.beatsLines.map(\.beats), [[3, 3], [3]])
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[4, 2], [3]], "the guess from the words, in whole bars")
         XCTAssertFalse(draft.beatsLines[0].entered)
         draft.setBeats(section: 0, line: 0, chord: 1, to: 6)
-        XCTAssertEqual(draft.beatsLines[0].beats, [3, 6])
+        XCTAssertEqual(draft.beatsLines[0].beats, [4, 6])
         XCTAssertTrue(draft.beatsLines[0].entered)
-        XCTAssertEqual(draft.text.components(separatedBy: "\n")[2], "{x_beats: 3 6}", "right under its line, above the comment")
+        XCTAssertEqual(draft.text.components(separatedBy: "\n")[2], "{x_beats: 4 6}", "right under its line, above the comment")
         XCTAssertEqual(draft.chart.sections[0].lines[0].note, "softly")
         draft.setBeats(section: 0, line: 0, chord: 0, to: 2)
         XCTAssertEqual(draft.text.components(separatedBy: "\n").filter { $0.hasPrefix("{x_beats") }, ["{x_beats: 2 6}"])

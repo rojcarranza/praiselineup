@@ -20,7 +20,7 @@ struct ChartLineModel: Hashable {
     /// mark; never written back to ChordPro. They sit inside a segment, so no segment is added and none is renumbered.
     var added: [Int: String] = [:]
     /// How many beats each chord of the line is played, in the order they stand, from a `{x_beats: 4 2 2}` line after it. nil when none were entered,
-    /// or when their number no longer matches the line's chords (a chord added or taken away since): the line then plays a bar a chord.
+    /// or when their number no longer matches the line's chords (a chord added or taken away since): the line then plays the guess from its words (`BeatGuess`).
     var beats: [Int]?
 
     var hasChords: Bool { !added.isEmpty || segments.contains { $0.chord != nil } }

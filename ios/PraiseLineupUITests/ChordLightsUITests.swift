@@ -42,10 +42,18 @@ final class ChordLightsUITests: UITestCase {
         app.terminate()
     }
 
-    func testSongWithoutBeatsLightsNothing() {
-        let app = launch("song-well")
+    /// PLS-489 piece 2: a song with no beats entered (the starter songs have none) lights its chords from beats guessed from the words.
+    func testSongWithoutBeatsEnteredLightsItsChordsFromTheGuess() {
+        let app = launch("song-well", state: "playing=1,practice=36")
         XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10))
-        XCTAssertFalse(lit(app).waitForExistence(timeout: 6), "a song with no beats entered lit a chord")
+        let first = lit(app)
+        let appeared = first.waitForExistence(timeout: 14)
+        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            let name = ProcessInfo.processInfo.environment["PL_SHOT_NAME"] ?? "guess-lit"
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
+        }
+        XCTAssertTrue(appeared, "a song with no beats entered lit no chord")
         app.terminate()
     }
 }

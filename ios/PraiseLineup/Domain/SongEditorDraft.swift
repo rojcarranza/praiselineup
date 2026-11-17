@@ -97,9 +97,9 @@ struct SongEditorDraft: Equatable {
         var sectionLabel: String?
         var lyrics: String
         var chords: [String]
-        /// What each chord plays now: what was entered, else a bar a chord.
+        /// What each chord plays now: what was entered, else the guess from the words (`BeatGuess`).
         var beats: [Int]
-        /// Whether beats were entered for this line (else the bar-a-chord default shows).
+        /// Whether beats were entered for this line (else the guess shows).
         var entered: Bool
         var id: String { "\(section).\(line)" }
     }
@@ -116,13 +116,13 @@ struct SongEditorDraft: Equatable {
                 guard !chords.isEmpty, BarRow(line, beatsPerBar: beatsPerBar) == nil else { continue }
                 let entered = line.beats.flatMap { $0.count == chords.count ? $0 : nil }
                 out.append(BeatsLine(section: s, line: l, sectionLabel: section.label, lyrics: line.lyrics.trimmingCharacters(in: .whitespaces), chords: chords,
-                                     beats: entered ?? Array(repeating: beatsPerBar, count: chords.count), entered: entered != nil))
+                                     beats: entered ?? BeatGuess.beats(for: line, beatsPerBar: beatsPerBar) ?? Array(repeating: beatsPerBar, count: chords.count), entered: entered != nil))
             }
         }
         return out
     }
 
-    /// Sets how many beats chord `index` of the line plays; the other chords of the line keep theirs, or a bar each if none were entered.
+    /// Sets how many beats chord `index` of the line plays; the other chords of the line keep theirs, or the guess if none were entered.
     mutating func setBeats(section: Int, line: Int, chord index: Int, to beats: Int) {
         guard let current = beatsLines.first(where: { $0.section == section && $0.line == line }), current.beats.indices.contains(index),
               ChordPro.beatsRange.contains(beats) else { return }
@@ -131,7 +131,7 @@ struct SongEditorDraft: Equatable {
         text = ChordPro.settingBeats(in: text, section: section, line: line, to: all)
     }
 
-    /// Takes the entered beats off a line, which plays a bar a chord again.
+    /// Takes the entered beats off a line, which plays the guess from its words again.
     mutating func clearBeats(section: Int, line: Int) {
         text = ChordPro.settingBeats(in: text, section: section, line: line, to: nil)
     }

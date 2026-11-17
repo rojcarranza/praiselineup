@@ -12359,12 +12359,12 @@
         }
       }
     },
-    "How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered plays a bar a chord.": {
+    "How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered shows a guess from its words, a beat for each syllable. Tap a chord to correct it.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoeveel slagen elk akkoord duurt. Terwijl de klik speelt, licht het blad het akkoord op dat wordt gespeeld en volgt het dat. Een regel zonder invoer speelt een maat per akkoord."
+            "value": "Hoeveel slagen elk akkoord duurt. Terwijl de klik speelt, licht het blad het akkoord op dat wordt gespeeld en volgt het dat. Een regel zonder invoer toont een schatting uit de tekst, een slag per lettergreep. Tik op een akkoord om te corrigeren."
           }
         }
       }

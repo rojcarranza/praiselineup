@@ -4,8 +4,8 @@ import Foundation
 /// count looks up the chord sounding, which the chart then lights.
 ///
 /// The beats come from what the song editor saved with the chart (`{x_beats: 4 2 2}` under a line, `ChartLineModel.beats`) and from bar rows
-/// ("| C / / / |", whose held beats are known; a bar with fewer chords than beats shares the bar between them, the last taking what is left). A chord line with neither takes one bar a chord. A song with no beats entered anywhere has no
-/// timeline, so nothing lights and nothing moves for it.
+/// ("| C / / / |", whose held beats are known; a bar with fewer chords than beats shares the bar between them, the last taking what is left). A chord line with neither
+/// is guessed from its words, a beat a syllable scaled to whole bars (`BeatGuess`). A song with no chord has no timeline, so nothing lights for it.
 struct ChordTimeline: Equatable {
     /// One chord, or one stretch of the song with no chord to light (a section that plays again).
     struct Entry: Equatable {
@@ -60,7 +60,8 @@ struct ChordTimeline: Equatable {
                 }
                 let chords = line.segments.indices.filter { line.segments[$0].chord != nil }
                 guard !chords.isEmpty else { continue }
-                let beats = line.beats.flatMap { $0.count == chords.count ? $0 : nil }
+                // Beats entered win; a line with none is guessed from its words (BeatGuess), so every song with chords has a timeline.
+                let beats = line.beats.flatMap { $0.count == chords.count ? $0 : nil } ?? BeatGuess.beats(for: line, beatsPerBar: bar)
                 if beats != nil { timed = true }
                 for (n, segment) in chords.enumerated() {
                     let held = beats?[n] ?? bar
