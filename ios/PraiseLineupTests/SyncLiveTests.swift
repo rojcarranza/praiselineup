@@ -149,6 +149,55 @@ final class SyncLiveTests: XCTestCase {
         _ = await leader.account.deleteAccount()
     }
 
+    /// Intent (PLS-484): a member's Save for team on a chart opened from This Sunday reaches the leader with nothing refused, so the
+    /// member's Settings shows no "The server did not take a change" line, and the date stays published as it was. (`SetlistPhaseTests`
+    /// owns that the member's phone sends only the tempo.)
+    func testAMembersTempoSavedForTheTeamReachesTheLeaderWithNothingRefused() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), member = person("member")
+        await leader.account.signInForTest(id: "tempo-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createChurch(name: "Member tempo check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        await leader.engine.syncNow()
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.thisSunday.id, publish: true)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "tempo-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        await member.engine.syncNow()
+        XCTAssertFalse(member.store.isLeader)
+        XCTAssertEqual(member.store.lineup.map(\.bpm), [92, 72])
+
+        let church = try XCTUnwrap(leader.store.state.account?.church?.id.uuidString)
+        let date = leader.store.thisSunday.id
+        func published() async throws -> Date? {
+            let dto: SundayDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(date)")
+            return dto.publishedAt
+        }
+        let publishedAt = try await published()
+        XCTAssertNotNil(publishedAt)
+
+        // The drummer saves 80 for the team on the first song's chart.
+        member.store.setLineupBpm(80, for: member.store.lineup[0].id)
+        await member.engine.syncNow()
+        XCTAssertNil(member.store.lastRefusal, "the server took everything the member's phone sent")
+        XCTAssertEqual(member.store.outbox, [])
+        XCTAssertEqual(member.store.lineup.map(\.bpm), [80, 72], "the member's own copy keeps the tempo after the sync")
+        XCTAssertEqual(member.store.thisSunday.lineup, .published)
+
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.lineup.map(\.bpm), [80, 72], "the leader reads the tempo the member saved for the team")
+        let after = try await published()
+        XCTAssertEqual(after, publishedAt, "the date stayed published as it was")
+
+        _ = await member.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
     /// Intent (PRD 6.1 G, PLS-352): a member's report reaches the leader's review list through the server; the leader keeps one post
     /// and removes the other, and the server's record, read from nothing by the leader's other phone and by the author, says so.
     func testAMembersReportReachesTheLeaderWhoKeepsOneAndRemovesTheOtherOnTheServer() async throws {
