@@ -764,7 +764,6 @@ struct SongScreen: View {
     }
 
     // MARK: Edit chart (PLS-112)
-
     /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
     private func canEditTeam(_ song: Song) -> Bool { (store.isLeader || song.own == true) && !song.starter }
 
