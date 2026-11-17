@@ -96,7 +96,7 @@ struct CalendarLinkSection: View {
                         .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-off-calendar-link")
                 }
             case .absent where isAdmin:
-                Button { Task { answer = await account.makeCalendarLink() } } label: { PLListRow(title: "Turn on the calendar link", accessory: .chevron) }
+                Button { Task { await makeLink() } } label: { PLListRow(title: "Turn on the calendar link", accessory: .chevron) }
                     .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-on-calendar-link")
             case .absent:
                 PLListRow(title: "No link yet", subtitle: "A church admin turns it on")
@@ -113,12 +113,19 @@ struct CalendarLinkSection: View {
             if confirming == .off {
                 Button("Turn off", role: .destructive) { Task { if await account.turnOffCalendarLink() { answer = AccountModel.CalendarLinkAnswer.absent } } }
             } else {
-                Button("Make a new link", role: .destructive) { Task { answer = await account.makeCalendarLink() } }
+                Button("Make a new link", role: .destructive) { Task { await makeLink() } }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(confirming == .off ? "Calendars that added the link stop updating. You can turn it on again later." : "Calendars that added the old link stop updating. Share the new one.")
         }
+    }
+
+    /// Makes a link and shows it. A failed request keeps what the section showed, since the server still holds the old link (or none), and the
+    /// footer says why.
+    private func makeLink() async {
+        let made = await account.makeCalendarLink()
+        if case .link = made { answer = made }
     }
 
     private var footerText: String {
