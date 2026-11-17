@@ -796,7 +796,8 @@ struct SongScreen: View {
         if e.songChanged, e.mayChangeTeam {
             for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
             let number = store.saveEdited(e.song)
-            savedNote = String(localized: "Saved as version \(number)")
+            // A song on the server gets its version number there, which this device's count does not match.
+            savedNote = ChurchState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         } else if e.marksChanged {
             savedNote = String(localized: "Saved your marks")
         }
