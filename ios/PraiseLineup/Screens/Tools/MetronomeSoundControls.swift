@@ -28,12 +28,22 @@ struct MetronomeSoundControls: View {
 }
 
 /// The song screen's Sound sheet: the same two controls, opened from the metronome bar.
-struct MetronomeSoundSheet: View {
+struct MetronomeSoundSheet<Extra: View>: View {
     var onClose: () -> Void
+    /// What the screen adds under the sound and the volume: the song page's Band choice.
+    @ViewBuilder var extra: () -> Extra
 
     var body: some View {
         PLSheetContent(title: "Metronome sound", onClose: onClose) {
-            MetronomeSoundControls().padding(.top, 8).padding(.bottom, 4)
+            VStack(alignment: .leading, spacing: PLSpace.s5) {
+                MetronomeSoundControls()
+                extra()
+            }
+            .padding(.top, 8).padding(.bottom, 4)
         }
     }
+}
+
+extension MetronomeSoundSheet where Extra == EmptyView {
+    init(onClose: @escaping () -> Void) { self.init(onClose: onClose) { EmptyView() } }
 }

@@ -15,6 +15,25 @@ struct ChordTimeline: Equatable {
         var start: Int
         var beats: Int
         var end: Int { start + beats }
+        /// The chord as written, in the song's own key; nil for a repeat and for a stretch before the first chord. The band plays it (`BandArranger`).
+        var chord: String?
+        /// A repeated section: where the stretch it plays again starts and how long that is, in song beats. nil for any other entry.
+        var replays: Replay?
+        /// This entry opens a new section of the song.
+        var opensSection = false
+
+        struct Replay: Equatable {
+            var from: Int
+            var length: Int
+        }
+    }
+
+    /// One chord of the song as it is played, repeats written out: where it starts, how many beats it holds and whether a new section opens with it.
+    struct Played: Equatable {
+        var chord: String?
+        var start: Int
+        var beats: Int
+        var opensSection: Bool
     }
 
     private(set) var entries: [Entry] = []
@@ -26,15 +45,21 @@ struct ChordTimeline: Equatable {
     init?(sections: [ChartSectionModel], beatsPerBar: Int) {
         let bar = max(beatsPerBar, 1)
         var length: [String: Int] = [:]
+        var starts: [String: Int] = [:]
         var start = 0
         for section in sections {
             if section.repeatOf != nil {
                 let target = section.repeatTarget.flatMap { length[$0] } ?? 0
                 let beats = target * (section.repeatCount ?? 1)
-                if beats > 0 { entries.append(Entry(anchor: nil, start: start, beats: beats)); start += beats }
+                if beats > 0 {
+                    let source = section.repeatTarget.flatMap { starts[$0] } ?? 0
+                    entries.append(Entry(anchor: nil, start: start, beats: beats, replays: Entry.Replay(from: source, length: target), opensSection: true))
+                    start += beats
+                }
                 continue
             }
             let first = start
+            let firstEntry = entries.count
             for (i, line) in section.lines.enumerated() {
                 let at = InkAnchor(section: section.origin, line: section.lineOffset + i, segment: 0)
                 if let row = BarRow(line, beatsPerBar: bar) {
@@ -45,7 +70,7 @@ struct ChordTimeline: Equatable {
                             let held = n == slots.count - 1 ? max(bar - each * n, each) : each
                             if slot != nil {
                                 chord += 1
-                                entries.append(Entry(anchor: at.segment(chord), start: start, beats: held))
+                                entries.append(Entry(anchor: at.segment(chord), start: start, beats: held, chord: slot))
                             } else if entries.isEmpty {
                                 entries.append(Entry(anchor: nil, start: start, beats: held))
                             } else {
@@ -62,13 +87,34 @@ struct ChordTimeline: Equatable {
                 let beats = line.beats.flatMap { $0.count == chords.count ? $0 : nil } ?? BeatGuess.beats(for: line, beatsPerBar: bar)
                 for (n, segment) in chords.enumerated() {
                     let held = beats[n]
-                    entries.append(Entry(anchor: at.segment(segment), start: start, beats: held))
+                    entries.append(Entry(anchor: at.segment(segment), start: start, beats: held, chord: line.segments[segment].chord))
                     start += held
                 }
             }
-            if let label = section.label, length[label] == nil, start > first { length[label] = start - first }
+            if entries.count > firstEntry { entries[firstEntry].opensSection = true }
+            if let label = section.label, length[label] == nil, start > first { length[label] = start - first; starts[label] = first }
         }
         guard !entries.isEmpty else { return nil }
+    }
+
+    /// Every chord of the song in the order it is played: a repeated section plays its chords again, as many times as the repeat says.
+    var played: [Played] {
+        var out: [Played] = []
+        for entry in entries {
+            guard let replay = entry.replays else {
+                out.append(Played(chord: entry.chord, start: entry.start, beats: entry.beats, opensSection: entry.opensSection))
+                continue
+            }
+            let source = entries.filter { $0.replays == nil && $0.start >= replay.from && $0.end <= replay.from + replay.length }
+            var offset = 0
+            while offset + replay.length <= entry.beats, replay.length > 0 {
+                for (n, inner) in source.enumerated() {
+                    out.append(Played(chord: inner.chord, start: entry.start + offset + inner.start - replay.from, beats: inner.beats, opensSection: offset == 0 && n == 0))
+                }
+                offset += replay.length
+            }
+        }
+        return out
     }
 
     /// The entry sounding on song beat `beat`; nil before the song and after its last beat.

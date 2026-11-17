@@ -361,6 +361,7 @@ struct SongScreen: View {
             follow.send(.song(hasTimeline: timeline != nil, drums: part == .drums))
         }
         .onChange(of: part) { _, new in follow.send(.song(hasTimeline: timeline != nil, drums: new == .drums)) }
+        .onChange(of: bandSource(song, prefs)) { _, _ in bandFollowsChart(song, prefs, drummer: settings.myPart == .drums) }
         .onChange(of: prefs.autoScroll, initial: true) { _, on in follow.send(.pill(on)) }
         .onChange(of: playing, initial: true) { _, on in follow.send(.click(on)) }
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }
@@ -637,7 +638,7 @@ struct SongScreen: View {
             metronome.stop()
             barShown = false
         } else {
-            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
+            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
         }
@@ -731,7 +732,7 @@ struct SongScreen: View {
         case .listen:
             ListenSheet(song: song, chartKey: prefs.key ?? song.key, singerKeys: song.singerKeys.map(\.key), initialMode: listenMode, onClose: close)
         case .sound:
-            MetronomeSoundSheet(onClose: { close(); barTouch += 1 })
+            soundSheet(song, prefs, drummer: settings.myPart == .drums, onClose: { close(); barTouch += 1 })
         case .chord(let name):
             ChordSheet(name: name, sound: CapoSound(song, prefs, sections(song)), onClose: close)
         case .chordMenu(let target):
@@ -763,7 +764,6 @@ struct SongScreen: View {
     }
 
     // MARK: Edit chart (PLS-112)
-
     /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
     private func canEditTeam(_ song: Song) -> Bool { (store.isLeader || song.own == true) && !song.starter }
 

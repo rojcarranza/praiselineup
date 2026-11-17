@@ -201,7 +201,7 @@ final class OfflineClick {
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: blockFrames)
         player = try ClickPlayer(engine: engine, sampleRate: sampleRate)
-        for node in player.nodes { try taken.listen(to: node) }
+        for node in player.allNodes { try taken.listen(to: node) }
         block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: blockFrames))
         quietFrames = Int(sampleRate * 0.01)
         quietRun = quietFrames
