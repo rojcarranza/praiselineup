@@ -8,6 +8,8 @@ enum SundayRoute: Hashable {
     case lineupEditor
     /// A date's own page, which a tapped "Schedule changed" push opens.
     case date(String)
+    /// A church event's page, which a tapped "New event" push opens.
+    case event(String)
 }
 
 /// This Sunday (PRD 7.1 screen 6, design SundayScreen): the service, a banner, ready progress, Start stage mode, the lineup

@@ -63,6 +63,39 @@ extension ChurchState {
         }
     }
 
+    // MARK: Church events
+
+    /// Merges the server's events: a deleted one leaves, the rest are kept by id. An event with a change still waiting to be sent is left as it is,
+    /// and one deleted here stays out until the delete is sent, so a pull never puts the server's older copy over an edit or brings a delete back.
+    mutating func applyEvents(_ dtos: [ChurchEventDTO]) {
+        guard sync != nil, !dtos.isEmpty else { return }
+        var all = sync?.events ?? []
+        for dto in dtos {
+            let id = dto.id.uuidString
+            guard !hasPending(.event(id)), !hasPending(.removeEvent(id)) else { continue }
+            all.removeAll { $0.id == id }
+            if dto.deletedAt == nil { all.append(ChurchEvent(dto)) }
+        }
+        sync?.events = all
+    }
+
+    /// The server took a new event: its local id becomes the server's, in the list and in the queue.
+    mutating func renameEvent(_ old: String, to new: String) {
+        guard old != new else { return }
+        var renamed = sync?.renamedEvents ?? [:]
+        renamed[old] = new
+        sync?.renamedEvents = renamed
+        if let i = sync?.events?.firstIndex(where: { $0.id == old }) { sync?.events?[i].id = new }
+        let pending = queue.map { (op: OutboxOp) -> OutboxOp in
+            switch op {
+            case .event(old): .event(new)
+            case .removeEvent(old): .removeEvent(new)
+            default: op
+            }
+        }
+        sync?.outbox = pending
+    }
+
     // MARK: Songs
 
     /// The library: the server's starter songs (or the songs the app carries until it has any), then the church's songs. A starter
@@ -360,6 +393,7 @@ extension ChurchState {
     /// Merges one `/changes` answer. Anything this device still has queued wins over the server's copy of the same thing.
     mutating func applyChanges(_ c: ChangesDTO) {
         applyPeople(c.people ?? [])
+        applyEvents(c.events ?? [])
         for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) && !hasPending(.removeSong(dto.id.uuidString)) {
             let id = dto.id.uuidString
             if dto.deletedAt != nil || (dto.archived && !isUsed(id)) {

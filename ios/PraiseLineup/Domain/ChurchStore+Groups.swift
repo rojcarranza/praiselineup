@@ -19,6 +19,8 @@ struct ParkedGroup: Codable {
     var dates: [GroupDate] = []
     /// Teammates' shared drawings in this group. Optional so a store saved before still reads.
     var sharedInk: [String: [InkLayer]]?
+    /// This church's events as sync last read them, for Lineup. Optional so a store saved before still reads.
+    var events: [ChurchEvent]?
 }
 
 /// One coming date of one group, as Lineup lists it.
@@ -87,6 +89,7 @@ extension ChurchState {
         group.teamBpm = teamBpm; teamBpm = [:]
         group.dismissedAnnouncement = dismissedAnnouncement; dismissedAnnouncement = nil
         group.team = team; team = TeamState()
+        group.events = sync?.events
         group.sync = sync; sync = nil
         group.sharedInk = sharedInk; sharedInk = nil
         group.dates = parked?[church.id.uuidString]?.dates ?? []
@@ -130,9 +133,10 @@ extension ChurchStore {
                 let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
                 guard !parts.isEmpty else { return nil }
                 return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.name) }, uniquingKeysWith: { first, _ in first }))
-            }, team: group.teamName ?? SampleChurch.teamName)
+            }, team: group.teamName ?? SampleChurch.teamName,
+               events: group.church.kind == .church ? (group.events ?? []) : [], church: group.church.name)
         }
-        return [CalendarGroup(services: services, team: teamName)] + parkedGroups
+        return [CalendarGroup(services: services, team: teamName, events: churchEvents, church: churchName)] + parkedGroups
     }
 
     /// Every group this person is in: the open one and the parked ones, by name.

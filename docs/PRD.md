@@ -410,8 +410,12 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 
 - The Band purchase, once the Android app ships (section 9, Q18).
 - Android, on the same backend. A band needs every member in, so Band stays free until then (round 9). Skip can reuse the Swift app code; it is free and open source since January 2026 (source 21). 68% of Dutch mobile web traffic is Android (source 12).
-- Church-wide space (events, the wider congregation).
+- Church-wide space beyond events: the wider congregation in the app. Church events and the congregation's calendar link are built (section 6.4a).
 - Licensed popular songs for every church (library layer 3, section 8).
+
+### 6.4a Church events
+
+A church group (never a band) has church events: a title, a start, an optional end, a place and a note. Leaders and church admins add, change and delete them on the Schedule; every member reads them on the Schedule and in Lineup's Coming up. They are kept on the device for offline use and sent like dates. A new event sends a push that names only the church, muted with announcements. With Add my services to Calendar on, church events are written to the calendar too. A church admin turns on, renews or turns off a calendar link in Members; people who add the link see the events (no songs, setlists, parts or names), and leaders and church admins can share it.
 
 ### 6.5 Not building, and why
 

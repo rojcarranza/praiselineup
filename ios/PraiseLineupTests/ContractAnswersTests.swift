@@ -101,6 +101,12 @@ final class ContractAnswersTests: XCTestCase {
         "posts": { try $0.keptFields([PostDTO].self, $1) },
         "blocks": { try $0.keptFields([BlockDTO].self, $1) },
         "changes": { try $0.readOnly(ChangesDTO.self, $1) },
+        "changes-events": { try $0.readOnly(ChangesDTO.self, $1) },
+        "events": { try $0.keptFields([ChurchEventDTO].self, $1) },
+        "event-create": { try $0.keptFields(ChurchEventDTO.self, $1) },
+        "event-update": { try $0.keptFields(ChurchEventDTO.self, $1) },
+        "calendar-link": { try $0.keptFields(CalendarLinkDTO.self, $1) },
+        "calendar-link-get": { try $0.keptFields(CalendarLinkDTO.self, $1) },
         "plus-songs": { try $0.keptFields([OwnSongDTO].self, $1) },
     ]
 
@@ -118,6 +124,15 @@ final class ContractAnswersTests: XCTestCase {
 
     func testEverySavedAnswerDecodesWithTheAppsTypes() throws {
         for (name, reader) in Self.readers.sorted(by: { $0.key < $1.key }) where Self.files[name] != nil { try reader(self, name) }
+    }
+
+    /// The changes answer carries the church's events, which the app reads into its own event (a tombstone's shape is in `ChurchEventTests`).
+    func testChangesCarryChurchEvents() throws {
+        let changes = try read(ChangesDTO.self, "changes-events")
+        let live = try XCTUnwrap(changes.events?.first)
+        XCTAssertEqual(ChurchEvent(live).title, "Christmas Eve service")
+        XCTAssertEqual(ChurchEvent(live).place, "Main hall")
+        XCTAssertEqual(try read([ChurchEventDTO].self, "events").first?.place, "Main hall")
     }
 
     /// A refusal carries the server's reason, which the app shows a person as it is (`APIClient.words`).

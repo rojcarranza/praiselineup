@@ -67,7 +67,7 @@ Folders inside the app target, as built:
 | `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
 | `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, and new releases of the artists in a group's songs. |
 | `Import/` | SongSelect PDFs (PDFKit), ChordPro files, pictures of sheets (Vision), document camera scans (VisionKit). |
-| `Notifications/` | Push registration and mutes, notification settings, reminder song file, calendar sync (EventKit). |
+| `Notifications/` | Push registration and mutes, notification settings, reminder song file, calendar sync (EventKit, services and church events). Church events live in `Domain/ChurchEvent.swift` and `ChurchStore+Events.swift` and sync through the same outbox as dates. |
 | `Analytics/` | Four anonymous signals sent to TelemetryDeck, with no SDK. |
 | `Diagnostics/` | MetricKit crash, hang, launch and disk-write reports, queued as files and sent anonymously. |
 | `Purchase/` | Plus, a StoreKit 2 product. Off in every shipped build (`Payments.releaseEnabled` is `false`). See [TECH-SPEC.md](TECH-SPEC.md) section 22. |

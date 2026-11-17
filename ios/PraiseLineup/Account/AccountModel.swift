@@ -40,6 +40,38 @@ final class AccountModel {
     /// "https://<server>/join/<code>" for the live invite, if this person is a leader with one.
     var inviteLink: URL? { snapshot?.inviteCode.map { ServerConfig.inviteLink($0, base: base) } }
 
+    // MARK: Calendar link
+
+    /// Where the open church's calendar link stands (PLS-309): the address, none yet, or the server could not be reached.
+    enum CalendarLinkAnswer: Equatable { case link(URL), absent, unreachable }
+
+    /// Reads the open church's calendar link; leaders and church admins may.
+    func readCalendarLink() async -> CalendarLinkAnswer {
+        guard let church = snapshot?.church else { return .absent }
+        do {
+            let dto: CalendarLinkDTO = try await client.value(.get, "churches/\(church.id.uuidString)/calendar-link")
+            return ServerConfig.calendarLink(path: dto.path, base: base).map { .link($0) } ?? .absent
+        } catch let error as APIError where error.isNotFound { return .absent
+        } catch { return .unreachable }
+    }
+
+    /// A church admin makes the church's calendar link, or a new one: the old address stops answering at once.
+    func makeCalendarLink() async -> CalendarLinkAnswer {
+        guard let church = snapshot?.church else { return .absent }
+        var answer = CalendarLinkAnswer.unreachable
+        await perform {
+            let dto: CalendarLinkDTO = try await self.client.value(.post, "churches/\(church.id.uuidString)/calendar-link")
+            answer = ServerConfig.calendarLink(path: dto.path, base: self.base).map { .link($0) } ?? .absent
+        }
+        return answer
+    }
+
+    /// A church admin turns the calendar link off for good. True when the server has no link now.
+    func turnOffCalendarLink() async -> Bool {
+        guard let church = snapshot?.church else { return false }
+        return await perform { try await self.client.run(.delete, "churches/\(church.id.uuidString)/calendar-link") }
+    }
+
     // MARK: Sign in
 
     /// Sends Apple's identity token, with the nonce and authorization code the server checks and keeps for deleting the account, and keeps the session it returns.
@@ -233,6 +265,9 @@ final class AccountModel {
             // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
             if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
             if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") { store.applyParkedSongs(changes.songs, to: group.id) }
+            if group.church.kind == .church, let events: [ChurchEventDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/events") {
+                store.applyParkedEvents(events, to: group.id)
+            }
             guard let sundays: [SundayDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
             let ready = store.state.parked?[group.id.uuidString]?.ready ?? []
             store.applyDates(sundays.filter { $0.deletedAt == nil }.map { dto in

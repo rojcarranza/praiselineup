@@ -1,0 +1,132 @@
+import Foundation
+
+/// Church events (PLS-309): what a leader or church admin adds for the whole church, kept on this device for offline use and sent through
+/// the outbox like dates. Only church groups have them; a band never does.
+extension ChurchStore {
+    /// Whether the open group is a church that lives on the server, the only kind that has events.
+    var hasEvents: Bool { isSynced && kind == .church }
+
+    /// Whether this person may add, change and delete the open church's events: leaders and church admins.
+    var canEditEvents: Bool { hasEvents && isLeader }
+
+    /// The open church's events, soonest first; none for a band or a group that is not on the server.
+    var churchEvents: [ChurchEvent] {
+        guard hasEvents else { return [] }
+        return (state.sync?.events ?? []).sorted { ($0.startsAt, $0.id) < ($1.startsAt, $1.id) }
+    }
+
+    /// The open church's events that have not ended, for the Schedule and the calendar.
+    func comingChurchEvents(now: Date = .now) -> [ChurchEvent] { churchEvents.filter { $0.end >= now } }
+
+    /// One event by the id a page was opened with, which follows the event to the server's id.
+    func churchEvent(_ id: String) -> ChurchEvent? {
+        guard hasEvents else { return nil }
+        let id = state.sync?.renamedEvents?[id] ?? id
+        return state.sync?.events?.first { $0.id == id }
+    }
+
+    /// The words an event takes: trimmed, a title of 1 to 80 characters, a place up to 120 and a note up to 1,000, an end not before the start.
+    static func eventIsValid(title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (1...ChurchEvent.titleLimit).contains(title.count)
+            && place.trimmingCharacters(in: .whitespacesAndNewlines).count <= ChurchEvent.placeLimit
+            && note.trimmingCharacters(in: .whitespacesAndNewlines).count <= ChurchEvent.noteLimit
+            && (endsAt.map { $0 >= startsAt } ?? true)
+    }
+
+    /// Adds an event and queues it for the server. Nil, with nothing changed, when this person may not or the words do not fit.
+    @discardableResult
+    func addChurchEvent(title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> ChurchEvent? {
+        guard canEditEvents, Self.eventIsValid(title: title, startsAt: startsAt, endsAt: endsAt, place: place, note: note) else { return nil }
+        let event = ChurchEvent(id: ChurchEvent.newLocalID(), title: title.trimmingCharacters(in: .whitespacesAndNewlines), startsAt: startsAt, endsAt: endsAt,
+                                place: place.trimmingCharacters(in: .whitespacesAndNewlines), note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        mutate { state in var all = state.sync?.events ?? []; all.append(event); state.sync?.events = all }
+        enqueue(.event(event.id))
+        return event
+    }
+
+    /// Saves an event's words and queues them. False, with nothing changed, when this person may not, the event is gone or the words do not fit.
+    @discardableResult
+    func updateChurchEvent(_ id: String, title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> Bool {
+        guard canEditEvents, Self.eventIsValid(title: title, startsAt: startsAt, endsAt: endsAt, place: place, note: note) else { return false }
+        let id = state.sync?.renamedEvents?[id] ?? id
+        guard let i = state.sync?.events?.firstIndex(where: { $0.id == id }) else { return false }
+        mutate { state in
+            state.sync?.events?[i].title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            state.sync?.events?[i].startsAt = startsAt
+            state.sync?.events?[i].endsAt = endsAt
+            state.sync?.events?[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
+            state.sync?.events?[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        enqueue(.event(id))
+        return true
+    }
+
+    /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. An event the server never heard of
+    /// is only dropped, unless its first save is being sent right now, which then needs the delete after it.
+    func deleteChurchEvent(_ id: String) {
+        guard canEditEvents else { return }
+        let id = state.sync?.renamedEvents?[id] ?? id
+        let creating = sendingFirst && state.queue.first == .event(id)
+        mutate { state in
+            state.sync?.events?.removeAll { $0.id == id }
+            if !creating { state.sync?.outbox.removeAll { $0 == .event(id) } }
+        }
+        if ChurchEvent.isServerID(id) || creating { enqueue(.removeEvent(id)) }
+    }
+
+    /// The server no longer has the event (or refused it for good): it leaves here too.
+    func dropChurchEvent(_ id: String) { mutate { $0.sync?.events?.removeAll { $0.id == id } } }
+
+    func applyEventSaved(_ dto: ChurchEventDTO, replacing localID: String) {
+        mutate { state in
+            state.renameEvent(localID, to: dto.id.uuidString)
+        }
+    }
+
+    /// The server's copy of a church's events, for Lineup: kept for a church that is not open; the open church's come with `/changes`.
+    func applyParkedEvents(_ dtos: [ChurchEventDTO], to group: UUID) {
+        mutate { state in
+            guard state.parked?[group.uuidString] != nil else { return }
+            state.parked?[group.uuidString]?.events = dtos.filter { $0.deletedAt == nil }.map(ChurchEvent.init)
+        }
+    }
+
+    /// Every church's events that have not ended, soonest first, each with its church, for Lineup. A band has none.
+    func lineupEvents(now: Date = .now) -> [LineupEvent] {
+        var all: [LineupEvent] = []
+        for group in groups where group.church.kind == .church {
+            let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked?[group.id.uuidString]?.events
+            all += (events ?? []).filter { $0.end >= now }.map { LineupEvent(group: group, event: $0) }
+        }
+        return all.sorted { ($0.event.startsAt, $0.group.church.name) < ($1.event.startsAt, $1.group.church.name) }
+    }
+}
+
+/// Church events for pictures and tests (`-plState events=member|leader|admin|solo-member|solo-leader|solo-admin`).
+extension ChurchStore {
+    /// Gives New Life Church two coming events and this person the role the state names. `solo-*` makes a church of its own to open, with no other
+    /// group; the others go after `groups=2`, which already holds New Life Church. Sync stays off, as there is no server behind it.
+    func seedChurchEvents(_ seed: String, now: Date = .now) {
+        let role: ServerRole = seed.hasSuffix("admin") ? .churchAdmin : seed.hasSuffix("leader") ? .leader : .member
+        let calendar = Calendar.current
+        func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            let day = calendar.date(byAdding: .day, value: days, to: now) ?? now
+            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+        }
+        let events = [ChurchEvent(id: "AAAAAAAA-0000-4000-8000-000000000001", title: "Christmas Eve service", startsAt: at(5, 19), endsAt: at(5, 20, 30),
+                                  place: "Main hall", note: "Doors open at 18:15. Bring a friend."),
+                      ChurchEvent(id: "AAAAAAAA-0000-4000-8000-000000000002", title: "Volunteer thank-you lunch", startsAt: at(12, 12, 30), place: "Church garden", note: "")]
+        mutate { state in
+            if seed.hasPrefix("solo") {
+                let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)
+                let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: role, kind: .church)
+                state.account = AccountSnapshot(user: user, church: church, teamID: UUID(), teamName: "Sunday band", members: [])
+                state.sync = SyncState(churchID: church.id)
+            }
+            state.account?.church?.role = role
+            state.sync?.events = events
+            state.memberName = role == .member ? "Daniel Bakker" : "Anna Visser"
+        }
+    }
+}

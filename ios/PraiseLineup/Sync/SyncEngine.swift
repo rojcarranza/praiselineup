@@ -80,7 +80,7 @@ final class SyncEngine {
 
     private func sync(full: Bool) async {
         // A seeded test state (`-plState groups=2`) has no session on any server: a round would be refused and sign it out.
-        guard store.isSynced, !LaunchState.current.seedsGroups else { return }
+        guard store.isSynced, !LaunchState.current.hasNoServer else { return }
         while let busy = current { await busy.value }
         // The round clears `current` itself, before it completes, so a waiter that wakes never sees a finished round and spins.
         let round = Task { await self.round(full: full); self.current = nil }
@@ -188,7 +188,29 @@ final class SyncEngine {
         case .lineNote(let id): try await sendLineNotes(id)
         case .removeSong(let id): try await sendRemoveSong(id)
         case .cantMake(let id): try await sendCantMake(id)
+        case .event(let id): try await sendEvent(id)
+        case .removeEvent(let id):
+            guard ChurchEvent.isServerID(id) else { return }
+            do { try await api.run(.delete, "\(churchPath)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
         }
+    }
+
+    /// Creates a church event or saves a change to it, from the store as it stands now. A new one goes with its local id as the key, so a first
+    /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
+    /// server's. An event the server no longer has (404) is dropped here too.
+    private func sendEvent(_ id: String) async throws {
+        guard let event = store.state.sync?.events?.first(where: { $0.id == id }) else { return }
+        if event.isOnServer {
+            do {
+                let _: ChurchEventDTO = try await api.value(.patch, "\(churchPath)/events/\(id)", body: ChurchEventPatch(event: event))
+            } catch let error as APIError where error.status == 404 {
+                store.dropChurchEvent(id)
+            }
+            return
+        }
+        let body = ChurchEventBody(title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, place: event.place, note: event.note, clientID: event.id)
+        let dto: ChurchEventDTO = try await api.value(.post, "\(churchPath)/events", body: body)
+        store.applyEventSaved(dto, replacing: id)
     }
 
     /// Sends a song's drawings as song notes, one note a layer: a new layer is created, a changed one patched, one erased to nothing deleted.
