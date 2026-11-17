@@ -15,6 +15,8 @@ final class StageSession {
     var tempos: [String: Int] = [:]
     /// When the tap, swipe or key that moved to the current song happened.
     private(set) var movedAt = Date()
+    /// How many times this person turned a page or song themselves. A move the leader made for them (`jump`) or the lineup made does not count.
+    private(set) var moves = 0
     /// When this person tapped Start stage mode. The cover's view is built before it shows, so the view cannot carry the time itself.
     static var requestedAt: Date?
 
@@ -37,17 +39,28 @@ final class StageSession {
 
     /// Next page, or the next song from its first page; stays on the last page of the last song.
     func advance() {
-        if !isLastPage { page += 1 } else if hasNext { index += 1; page = 0; movedAt = Date() }
+        if !isLastPage { page += 1; moves += 1 } else if hasNext { index += 1; page = 0; movedAt = Date(); moves += 1 }
     }
 
     /// Previous page, or the previous song from its first page; stays on the first page of the first song.
     func back() {
-        if page > 0 { page -= 1 } else if hasPrevious { index -= 1; page = 0; movedAt = Date() }
+        if page > 0 { page -= 1; moves += 1 } else if hasPrevious { index -= 1; page = 0; movedAt = Date(); moves += 1 }
     }
 
     func go(to i: Int) {
         guard (0..<count).contains(i), i != index else { return }
-        index = i; page = 0; movedAt = Date()
+        index = i; page = 0; movedAt = Date(); moves += 1
+    }
+
+    /// The leader's place (follow-the-leader): another song opens on the page asked for, which the fit trims to the song's last page once it
+    /// has run; the same song takes the page at once, trimmed to its last. Not a move of this person's own.
+    func jump(index target: Int, page: Int) {
+        guard (0..<count).contains(target) else { return }
+        if target != index {
+            index = target; self.page = max(page, 0); movedAt = Date()
+        } else {
+            self.page = min(max(page, 0), max(pageCount - 1, 0))
+        }
     }
 
     enum Move { case next, previous }
@@ -93,6 +106,8 @@ final class StageRun {
 
     private(set) var phase: Phase = .closed
     private(set) var session = StageSession(count: 0)
+    /// Follow-the-leader for this run, when the date is a published one the person's group shares; nil plays from the phone alone.
+    private(set) var follow: LeaderFollow?
 
     var isPlaying: Bool { if case .playing = phase { true } else { false } }
     var play: Play? { if case .playing(let play) = phase { play } else { nil } }
@@ -107,6 +122,9 @@ final class StageRun {
         phase = .playing(Play(dateID: dateID, songIDs: songIDs))
         return .none
     }
+
+    /// Joins this run to the leader's live position, or none. Called once, right after a run opens.
+    func joinLeader(_ leader: LeaderFollow?) { if isPlaying { follow = leader } }
 
     /// The lineup now holds `songIDs`. The song on screen stays on screen when it is still there; when it is gone, the run stays at its place
     /// (or the new last song). A lineup left empty keeps the pinned songs: only the hold exits.
@@ -136,6 +154,8 @@ final class StageRun {
     @discardableResult
     func exit() -> Answer {
         guard phase != .closed else { return .none }
+        follow?.stop()
+        follow = nil
         phase = .closed
         return .closed
     }

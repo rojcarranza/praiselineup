@@ -20,6 +20,8 @@ struct StageView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Where the run is in the lineup and on the page; the run that opened this view owns it and follows lineup changes.
     let session: StageSession
+    /// Follow-the-leader for this run; nil plays from the phone alone.
+    let follow: LeaderFollow?
     @State private var layout = ChartLayout(size: 22, pages: [[[]]])
     @State private var chartArea: CGSize = .zero
     /// The screen the singer's scrolling page has, where its chart sits on that page, how tall its footer is and how far it is scrolled.
@@ -42,8 +44,9 @@ struct StageView: View {
 
     static let holdDuration: TimeInterval = 0.9
 
-    init(songs: [Song], places: [StagePlace] = [], session: StageSession, onExit: @escaping () -> Void) {
+    init(songs: [Song], places: [StagePlace] = [], session: StageSession, follow: LeaderFollow? = nil, onExit: @escaping () -> Void) {
         self.songs = songs
+        self.follow = follow
         self.places = places.count == songs.count ? places : []
         self.session = session
         self.onExit = onExit
@@ -121,6 +124,12 @@ struct StageView: View {
         // The same song with another tempo or time: the click that is playing follows it.
         .onChange(of: song.map { "\($0.bpm)|\($0.time)|\($0.countInBars)" }) { _, _ in restartClickIfPlaying() }
         .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
+        // Follow the leader: a leader's turns go to the server, a teammate's stage mode moves to the leader's song and page. The server is
+        // never needed to play; a failed call changes nothing here.
+        .onChange(of: [session.index, session.page], initial: true) { _, _ in
+            if let song { follow?.leaderMoved(LivePosition(songID: song.id, index: session.index, page: session.page)) }
+        }
+        .task(id: songs.map(\.id)) { await follow?.poll(session, songIDs: { songs.map(\.id) }) }
     }
 
     private func showActivity() {
@@ -275,6 +284,7 @@ struct StageView: View {
                     StagePadControl(key: shownKey(song))
                     StagePlayControl(song: song)
                 }
+                followPill
                 HStack(spacing: 6) {
                     PLIcon(name: "cloud-off", size: 14, color: PLColor.textSecondary)
                     Text("Offline ready").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
@@ -286,6 +296,27 @@ struct StageView: View {
         }
         .padding(.horizontal, wide ? 28 : 16).padding(.top, 0).padding(.bottom, 2)
         .padding(.trailing, rail)
+    }
+
+    /// A teammate who is moving with the leader says so; one who turned a page themselves can tap to rejoin. A leader whose turns reach the
+    /// team says so too. Nothing shows until the server has answered, so a phone with no network or no leader looks as it always did.
+    @ViewBuilder private var followPill: some View {
+        if let follow, follow.live {
+            switch (follow.role, follow.following) {
+            case (.leader, _):
+                Text("Leading the team").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
+                    .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-leading")
+            case (.follower, true):
+                Text("Following the leader").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
+                    .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-following")
+            case (.follower, false):
+                Button { follow.rejoin(session) } label: {
+                    Text("Rejoin the leader").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
+                        .padding(.horizontal, 14).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+                }
+                .buttonStyle(PLPressStyle(scale: 1)).accessibilityIdentifier("stage-rejoin")
+            }
+        }
     }
 
     /// Leaving takes a hold of about a second (design: 900 ms), shown as a fill across the pill; a tap does nothing.
