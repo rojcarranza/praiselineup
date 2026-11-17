@@ -33,7 +33,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 | Push Notifications | App | `aps-environment` (see APNs below) |
 | App Groups | App, widget, notification extension | Shared files for the widget and reminders |
 | Associated Domains | App | `applinks:` so invite links open the app |
-| MusicKit | App | Apple Music in Listen and setlist playlists. Ticked on the App ID in the portal; there is no entitlements key for it |
+| MusicKit | App | Apple Music in Listen, setlist playlists and New releases. Ticked on the App ID in the portal; there is no entitlements key for it |
 | In-App Purchase | App | Plus, when it is switched on. Off in every shipped build |
 
 - **Set up from scratch:**
@@ -85,7 +85,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### MusicKit (Apple Music)
 
 - **Dashboard:** the MusicKit service ticked on the App ID in Certificates, Identifiers & Profiles.
-- **Used for:** the Listen sheet's Apple Music search and playback, and making an Apple Music playlist from a setlist.
+- **Used for:** the Listen sheet's Apple Music search and playback, making an Apple Music playlist from a setlist, and the New releases sheet (catalog search for an artist by name, then its latest release, albums and singles; only the name is sent).
 - **Set up:** tick MusicKit on the App ID. No key and no secret. The usage text is `NSAppleMusicUsageDescription` in `ios/Info.plist`. MusicKit does not play in the simulator.
 
 ### StoreKit (Plus)

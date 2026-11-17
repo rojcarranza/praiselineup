@@ -77,12 +77,15 @@ final class AppleMusicPlayback {
     private let service: AppleMusicService
     /// Where a date's playlist is made: MusicKit, or the stand-in a test or the demo launch gives.
     let library: AppleMusicLibrary
+    /// Where an artist's releases are read: MusicKit's catalog, or the stand-in a test or the demo launch gives.
+    let releases: AppleMusicReleases
 
-    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, session: RecordingSession = RecordingSession()) {
+    init(service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, releases: AppleMusicReleases? = nil, session: RecordingSession = RecordingSession()) {
         self.session = session
         let musicKit = MusicKitService()
         self.service = service ?? musicKit
         self.library = library ?? musicKit
+        self.releases = releases ?? musicKit
         self.service.onChange = { [weak self] in self?.refresh() }
         session.register(.appleMusic) { [weak self] in self?.stop() }
     }
@@ -196,6 +199,15 @@ final class AppleMusicPlayback {
     }
 }
 
+/// The `-plState appleMusic=demo` stand-in for artists' releases: every artist has one single out this month and an album from last year.
+@MainActor final class DemoAppleMusicReleases: AppleMusicReleases {
+    func releases(ofArtist name: String) async throws -> [ArtistRelease] {
+        let now = Date()
+        return [ArtistRelease(id: "demo-new-\(name)", title: "New Mercies", artist: name, date: now.addingTimeInterval(-86_400 * 9), kind: .single, url: nil),
+                ArtistRelease(id: "demo-old-\(name)", title: "Older Songs", artist: name, date: now.addingTimeInterval(-86_400 * 400), kind: .album, url: nil)]
+    }
+}
+
 /// The real service: MusicKit's catalog search and the app's own Apple Music player.
 @MainActor
 final class MusicKitService: AppleMusicService {
@@ -282,5 +294,35 @@ extension MusicKitService: AppleMusicLibrary {
         var request = MusicLibraryRequest<MusicKit.Playlist>()
         request.filter(matching: \.id, equalTo: MusicItemID(id))
         return try await request.response().items.first
+    }
+}
+
+/// An artist's releases through MusicKit's public catalog: the artist is found by name, then its latest release, albums and singles are read.
+extension MusicKitService: AppleMusicReleases {
+    func releases(ofArtist name: String) async throws -> [ArtistRelease] {
+        var search = MusicCatalogSearchRequest(term: name.trimmingCharacters(in: .whitespacesAndNewlines), types: [MusicKit.Artist.self])
+        search.limit = 5
+        let artists = Array(try await search.response().artists)
+        guard let index = ArtistReleases.sameArtist(artists.map(\.name), as: name) else { return [] }
+        let detailed = try await artists[index].with([.latestRelease, .fullAlbums, .singles])
+        let albums = try await recent(detailed.fullAlbums), singles = try await recent(detailed.singles)
+        return ([detailed.latestRelease].compactMap { $0 } + albums + singles).compactMap { album in
+            album.releaseDate.map { ArtistRelease(id: album.id.rawValue, title: album.title, artist: album.artistName, date: $0,
+                                                  kind: album.isSingle == true ? .single : .album, url: album.url) }
+        }
+    }
+
+    /// The albums of a view, reading up to three batches while the batch read last still reaches into the last `recentDays` days.
+    private func recent(_ first: MusicItemCollection<MusicKit.Album>?) async throws -> [MusicKit.Album] {
+        guard var batch = first else { return [] }
+        let from = Calendar.current.date(byAdding: .day, value: -ArtistReleases.recentDays, to: Date()) ?? .distantPast
+        var albums = Array(batch)
+        for _ in 1..<3 {
+            guard batch.hasNextBatch, let oldest = batch.compactMap(\.releaseDate).min(), oldest >= from,
+                  let next = try await batch.nextBatch() else { break }
+            albums += next
+            batch = next
+        }
+        return albums
     }
 }
