@@ -89,6 +89,7 @@ final class ContractAnswersTests: XCTestCase {
         "sundays": { try $0.keptFields([SundayDTO].self, $1) },
         "sunday-tempo": { try $0.keptFields(LineupSongDTO.self, $1) },
         "sunday-ready": { try $0.keptFields([ReadyDTO].self, $1) },
+        "sunday-live": { try $0.keptFields(LivePosition.self, $1) },
         "sunday-unavailable": { try $0.keptFields([UnavailableDTO].self, $1) },
         "me-away": { try $0.keptFields([AwayRange].self, $1) },
         "me-away-put": { try $0.keptFields([AwayRange].self, $1) },
