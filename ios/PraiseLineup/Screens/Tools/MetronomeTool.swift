@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The metronome (design ToolsScreen Metronome): This Sunday runs through the lineup at each song's tempo, your
-/// practice tempo over the team's where you set one; Free is any tempo and time signature.
+/// practice tempo over the team's where you set one; Free is any tempo and time signature. This Sunday's Save for team saves
+/// this Sunday's tempo for the song, as Save for team on a chart opened from This Sunday does, and leaves the song's own tempo alone.
 struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -32,7 +33,7 @@ struct MetronomeTool: View {
                                  playing: clicking, beat: beat,
                                  onToggle: { toggle() }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                                  onPrev: index > 0 ? { load(index - 1) } : nil, onNext: index + 1 < lineup.count ? { load(index + 1) } : nil,
-                                 onSaveTeam: store.isLeader ? { store.setTeamBpm(prefs.practiceBpm ?? song.bpm, for: song.id) } : nil)
+                                 onSaveTeam: { store.setLineupBpm(prefs.practiceBpm ?? song.bpm, for: song.id) })
                 } else {
                     VStack(spacing: PLSpace.s5) {
                         PLTempoPanel(title: "Free tempo", bpm: $freeBpm, time: freeTime, playing: clicking, beat: beat,
