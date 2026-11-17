@@ -30,6 +30,7 @@ struct SongScreen: View {
     var inLineup = false
 
     @Environment(ChurchStore.self) var store
+    @Environment(SyncEngine.self) private var sync
     @Environment(DisplaySettings.self) private var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -749,7 +750,7 @@ struct SongScreen: View {
         case .note(let section, let line):
             lineNoteSheet(song, section: section, line: line, close: close)
         case .versions:
-            VersionsSheet(versions: store.revisions(of: song.id), onRestore: { version in withEdit { $0.restore(version.song) }; close() }, onClose: close)
+            VersionsSheet(deviceVersions: store.revisions(of: song.id), loadServer: { await sync.serverRevisions(of: song.id) }, onRestore: { version in withEdit { $0.restore(version.song) }; close() }, onClose: close)
         }
     }
 
