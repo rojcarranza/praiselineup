@@ -1,0 +1,92 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-524, the captain: "hide or remove mine tab if there's nothing in the list ... but can be added once user added file but I let the
+/// user choose name of the library, just set rules that characters allowed to set name so it displays properly"): the tab of a person's own songs
+/// is listed only while they have one, and its name is theirs within rules that keep it drawn properly.
+@MainActor
+final class LibraryNameTests: XCTestCase {
+    private func store() -> ChurchStore {
+        ChurchStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-libname-\(UUID().uuidString)"))
+    }
+
+    private func song(_ id: String) -> Song {
+        Song(id: id, title: "Song \(id)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la\n{end_of_verse}")
+    }
+
+    private func accepted(_ raw: String, taken: [String] = []) -> String? {
+        if case .name(let name) = LibraryName.check(raw, taken: taken) { return name } else { return "refused" }
+    }
+
+    private func problem(_ raw: String, taken: [String] = []) -> LibraryName.Problem? {
+        if case .problem(let p) = LibraryName.check(raw, taken: taken) { return p } else { return nil }
+    }
+
+    func testLettersOfAnyScriptNumbersAndTheAllowedPunctuationAreAccepted() {
+        for name in ["Lyrics", "Mijn liedjes", "Café Zoë", "Песни", "我的歌", "내 노래", "أغاني", "שירים", "Songs 2026", "Rock & Roll", "Dad's (old)", "Ruth’s, set-list."] {
+            XCTAssertEqual(accepted(name), name, name)
+        }
+    }
+
+    func testSpacesAreCollapsedTrimmedAndComposed() {
+        XCTAssertEqual(accepted("  My \t songs\n"), "My songs")
+        XCTAssertEqual(accepted("Cafe\u{301}"), "Caf\u{E9}", "an e and its accent become one character")
+    }
+
+    func testEmptyTextIsTheDefaultName() {
+        XCTAssertNil(accepted(""))
+        XCTAssertNil(accepted(" \n "))
+    }
+
+    func testEmojiSymbolsOtherPunctuationAndInvisibleCharactersAreRefused() {
+        for name in ["Songs 🎵", "🎵", "1️⃣ Songs", "Songs™", "Songs!", "Songs/Mine", "a@b", "Zero\u{200B}width", "Joined\u{200D}x", "Tab<b>"] {
+            XCTAssertEqual(problem(name), .characters, name)
+        }
+    }
+
+    func testMoreThanTwoStackedAccentsAreRefused() {
+        XCTAssertEqual(accepted("e\u{301}\u{302}"), "e\u{301}\u{302}".precomposedStringWithCanonicalMapping)
+        XCTAssertEqual(problem("e\u{301}\u{302}\u{303}\u{304}"), .characters)
+    }
+
+    func testTheLengthCountsCharactersAsTheyLook() {
+        XCTAssertEqual(accepted(String(repeating: "a", count: 20)), String(repeating: "a", count: 20))
+        XCTAssertEqual(problem(String(repeating: "a", count: 21)), .tooLong)
+        XCTAssertNotNil(accepted(String(repeating: "e\u{301}", count: 20)), "twenty accented letters are twenty characters")
+    }
+
+    func testAPunctuationOnlyNameIsRefused() {
+        XCTAssertEqual(problem("- . ,"), .noLetter)
+        XCTAssertEqual(problem("()"), .noLetter)
+    }
+
+    func testANameAnotherTabHasIsRefusedIgnoringCaseAccentsAndWidth() {
+        let taken = ["All", "Starter", "New Life Church", "Café"]
+        XCTAssertEqual(problem("all", taken: taken), .taken)
+        XCTAssertEqual(problem("STARTER", taken: taken), .taken)
+        XCTAssertEqual(problem("new life church", taken: taken), .taken)
+        XCTAssertEqual(problem("Cafe", taken: taken), .taken)
+        XCTAssertEqual(accepted("Lyrics", taken: taken), "Lyrics")
+    }
+
+    func testTheTabIsListedOnlyWhileThereIsASongOfYourOwn() {
+        let store = store()
+        store.startJustMe(starterSongs: true)
+        XCTAssertFalse(store.hasOwnSongs, "the starter songs are not yours")
+        XCTAssertTrue(store.add(song("a")))
+        XCTAssertTrue(store.hasOwnSongs)
+        _ = store.removeSong("a")
+        XCTAssertFalse(store.hasOwnSongs, "deleting the last song hides it again")
+    }
+
+    func testTheNameIsKeptAndEmptyGoesBackToTheDefault() {
+        let store = store()
+        XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
+        XCTAssertEqual(store.setLibraryName("  Lyrics "), .name("Lyrics"))
+        XCTAssertEqual(store.libraryName, "Lyrics")
+        XCTAssertEqual(store.setLibraryName("Starter"), .problem(.taken))
+        XCTAssertEqual(store.libraryName, "Lyrics", "a refused name changes nothing")
+        store.setLibraryName("")
+        XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
+    }
+}

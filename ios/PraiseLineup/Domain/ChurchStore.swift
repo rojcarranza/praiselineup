@@ -63,6 +63,10 @@ struct ChurchState: Codable {
     var setlist: PersonalSetlist?
     /// The Starter songs switch: nil or false hides the bundled songs (and the server's starter list) from every list.
     var showStarterSongs: Bool?
+    /// What this person calls the tab of their own songs (PLS-524); nil is "Mine". Kept on this device beside the songs. Optional so a store saved before still reads.
+    var libraryName: String?
+    /// The one-time line under the Library tabs that says the tab can be renamed has been shown. Optional so a store saved before still reads.
+    var libraryNameHintSeen: Bool?
     /// What the Getting started card on Practice remembers (PLS-435). Optional so a store saved before still reads.
     var guide: GettingStartedState?
     /// What each group's Getting started card remembers on this device, by group id (PLS-442); the sample group's is under "sample".
@@ -155,6 +159,22 @@ final class ChurchStore {
     func song(_ id: String) -> Song? { state.song(id) ?? state.parked?.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
 
     var showStarterSongs: Bool { state.showStarterSongs == true }
+
+    /// The tab of the person's own songs is listed only while they have one that is not archived (PLS-524).
+    var hasOwnSongs: Bool { state.listedSongs.contains { $0.own == true } }
+    /// The name of that tab, as the person set it or "Mine" in the app's language. Always shown as it is, never translated again.
+    var libraryName: String { state.libraryName ?? plLocalizedString("Mine") }
+    /// The names another tab already has, which the library's name may not take: All, Starter and every group's full and tab name.
+    var libraryNamesTaken: [String] {
+        ["All", "Starter", plLocalizedString("All"), plLocalizedString("Starter")] + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
+    }
+    /// Saves the name; the answer says why it was refused. Empty text goes back to "Mine".
+    @discardableResult func setLibraryName(_ raw: String) -> LibraryName.Result {
+        let result = LibraryName.check(raw, taken: libraryNamesTaken)
+        if case .name(let name) = result { mutate { $0.libraryName = name } }
+        return result
+    }
+    func markLibraryNameHintSeen() { mutate { $0.libraryNameHintSeen = true } }
 
     /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
     func setShowStarterSongs(_ on: Bool) {

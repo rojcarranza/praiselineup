@@ -42,6 +42,10 @@ struct PLOption<Value: Hashable>: Identifiable {
     var look: GroupLook?
     /// What VoiceOver reads when the label is a short form: a church's full name.
     var spoken: String?
+    /// The label is the person's own words, shown as typed and never translated.
+    var verbatim = false
+    /// Holding the option offers Rename.
+    var rename: (() -> Void)?
     var id: Value { value }
 }
 
@@ -61,14 +65,16 @@ struct PLSegmentedControl<Value: Hashable>: View {
 
     private func font(_ weight: Int) -> Font { PLFont.sans(weight, compact ? 13 : 14, relativeTo: .subheadline) }
 
+    private func words(_ o: PLOption<Value>) -> Text { o.verbatim ? Text(verbatim: o.label) : plLocalized(o.label) }
+
     @ViewBuilder private func optionLabel(_ o: PLOption<Value>, weight: Int) -> some View {
         if let look = o.look {
             HStack(spacing: PLSpace.s2) {
                 PLGroupGlyph(icon: look.icon, size: 12, color: look.color.text)
-                plLocalized(o.label).font(font(weight))
+                words(o).font(font(weight))
             }
         } else {
-            plLocalized(o.label).font(font(weight))
+            words(o).font(font(weight))
         }
     }
 
@@ -113,6 +119,7 @@ struct PLSegmentedControl<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .modifier(SpokenLabel(spoken: o.spoken))
+                .contextMenu { if let rename = o.rename { Button("Rename", systemImage: "pencil", action: rename) } }
                 .fixedSize(horizontal: fixed, vertical: false)
             }
     }

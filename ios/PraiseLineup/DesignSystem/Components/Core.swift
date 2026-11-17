@@ -163,6 +163,8 @@ struct PLBadge: View {
     var tone: PLBadgeTone = .neutral
     var icon: String?
     var compact = false
+    /// The text is a person's own words, shown as typed and never translated.
+    var verbatim = false
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
 
     private var minHeight: CGFloat { compact ? 18 : 22 }
@@ -186,7 +188,7 @@ struct PLBadge: View {
     var body: some View {
         HStack(spacing: PLSpace.s2) {
             if let icon { PLIcon(name: icon, size: 12, color: colors.icon).padding(.trailing, PLIcon.wide.contains(icon) ? 3 : 0) }
-            plLocalized(text).font(PLFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
+            (verbatim ? Text(verbatim: text) : plLocalized(text)).font(PLFont.sans(600, compact ? 11 : 12, relativeTo: .caption))
         }
         .foregroundStyle(colors.fg)
         .padding(.horizontal, PLSpace.s4)
