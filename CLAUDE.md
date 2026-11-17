@@ -8,6 +8,8 @@ Before you judge or build a change, read `VISION.md`: it says what PraiseLineup 
 
 Every change that affects the app's architecture, an outside service or account, a capability, a secret or where it is kept, signing, the server addresses, the release path or the set-up steps also updates, in the same change: `README.md`, `docs/ARCHITECTURE.md`, `docs/SERVICES.md`, `docs/SECRETS.md` and `docs/SETUP-FROM-ZERO.md` where they are affected, plus `docs/TECH-SPEC.md` where its stated facts change. Facts come from the code, the project files and the scripts, and each one is checked before it is written. Never write a secret value into a document; name where it is kept (Infisical project, environment and key name). Mark any fact you could not check as unverified.
 
+Secrets live in Infisical, already set up on the Mac: read them from it when building or testing, and never commit one or put one on a command line.
+
 The design lives in the PraiseLineup design system in Claude Design: https://claude.ai/design/p/3c886467-97fe-4bdc-a1f1-23ff9e4c0194?via=share. Design and UI changes start there; its export is `design-system/delivered/` (see `design-system/README.md`).
 
 ## Build and test
@@ -62,4 +64,3 @@ Push a branch through the gate (`git push no-mistakes <branch>`), never straight
 - When you answer a gate finding with fix instructions, do not ask the agent to commit or give it a commit subject: it cannot commit.
 - When the gate's CI step finds that the pull request conflicts with `main`, its agent cannot rebase. Bring the branch up to date in your own clone and push it through the gate again.
 - To check the guards, run `python3 scripts/test-gate-guard.py` and `python3 scripts/test-gate-simulator-guard.py`, or run a hook directly and read its exit code. Never push to see whether a hook stops you.
-- The sample church is Riverside Church in `docs/PRD.md` and `docs/DESIGN-BRIEF.md`, as the design system uses it. A documentation step must not rename it to New Life Church.
