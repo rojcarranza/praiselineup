@@ -52,7 +52,7 @@ final class ContractAnswersTests: XCTestCase {
     }
 
     /// Every saved answer and the app type that reads it. A new file with no row here fails `testEveryAnswerIsRead`.
-    private static let readers: [String: (ContractAnswersTests, String) throws -> Void] = [
+    private static let readers: [String: @Sendable (ContractAnswersTests, String) throws -> Void] = [
         "auth-test": { try $0.readOnly(SessionDTO.self, $1) },
         "auth-apple": { try $0.readOnly(SessionDTO.self, $1) },
         "auth-google": { try $0.readOnly(SessionDTO.self, $1) },

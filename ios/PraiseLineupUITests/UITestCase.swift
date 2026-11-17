@@ -13,8 +13,9 @@ import XCTest
 /// - The Mac stops saving an app's crash reports once it holds its limit of them, so a crash can leave no report. Then a copy of the
 ///   app still running on this simulator shows the crash was elsewhere, since a simulator runs one copy of an app.
 /// A crash of the app this test launched is reported differently ("com.rojcarranza.praiselineup crashed") and is never touched.
+@MainActor
 class UITestCase: XCTestCase {
-    override func record(_ issue: XCTIssue) {
+    nonisolated override func record(_ issue: XCTIssue) {
         super.record(CrashReports.onThisMac.issue(for: issue, since: testRun?.startDate))
     }
 }

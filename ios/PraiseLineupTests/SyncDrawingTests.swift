@@ -291,7 +291,7 @@ final class SyncDrawingTests: SyncTestCase {
         SyncStub.routes["POST \(inkPath)"] = { body in
             made.append(self.storedNote(from: body, id: self.note1, authorID: self.me))
             // The person erases the line while this request is out.
-            DispatchQueue.main.sync { store.setInk([], for: self.song, key: "D", capo: 0, lyricsOnly: false) }
+            store.setInk([], for: self.song, key: "D", capo: 0, lyricsOnly: false)
             return (200, made.last!)
         }
         SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted += 1; made = []; return (204, "") }

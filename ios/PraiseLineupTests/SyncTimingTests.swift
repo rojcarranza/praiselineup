@@ -60,7 +60,7 @@ final class SyncTimingTests {
 
     /// Waits for the next round to finish, then for the loop to be asleep again, so the next step sees a settled engine.
     private func nextRound(_ ends: inout AsyncStream<Void>.Iterator) async {
-        _ = await ends.next()
+        _ = await ends.next(isolation: #isolation)
         await clock.untilSleeping()
     }
 

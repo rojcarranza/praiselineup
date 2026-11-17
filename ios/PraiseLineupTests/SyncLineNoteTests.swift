@@ -129,7 +129,7 @@ final class SyncLineNoteTests: SyncTestCase {
         var deleted: [String] = []
         SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
         SyncStub.routes["POST \(notesPath)"] = { body in
-            DispatchQueue.main.sync { MainActor.assumeIsolated { store.removeLineNote(for: self.song, section: 0, line: 0) } }
+            store.removeLineNote(for: self.song, section: 0, line: 0)
             return (200, self.stored(from: body, id: self.note1, authorID: self.me))
         }
         SyncStub.routes["DELETE churches/\(church)/notes/\(note1)"] = { _ in deleted.append(self.note1); return (204, "") }
