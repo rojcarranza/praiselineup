@@ -42,6 +42,13 @@ struct ListenStrip: View {
         }
     }
 
+    /// The version that plays now: the sing-along one only when this service has its pick, since the recording plays otherwise.
+    private func playingMode() -> RecordingMode {
+        store.mode(for: song.id) == .singAlong
+            && RecordingSession.pick(for: song.id, mode: .singAlong, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready, remembered: store) != nil
+            ? .singAlong : .recording
+    }
+
     /// Plays the other version from its own pick, or opens Listen on its choice when the song has none yet.
     private func switchVersion() {
         let target = mode.other
@@ -90,8 +97,8 @@ struct ListenStrip: View {
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).stroke(PLColor.surfaceSunken, lineWidth: 1))
             .accessibilityElement(children: .contain).accessibilityIdentifier("listen-strip")
-            .onAppear { mode = store.mode(for: song.id) }
-            .onChange(of: session.generation) { _, _ in mode = store.mode(for: song.id) }
+            .onAppear { mode = playingMode() }
+            .onChange(of: session.generation) { _, _ in mode = playingMode() }
         } else {
             switch session.phase(for: song.id) {
             case .starting: Text("Starting the recording…").plText(.footnote, color: PLColor.textSecondary).padding(.horizontal, 12)
