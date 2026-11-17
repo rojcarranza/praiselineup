@@ -16,7 +16,7 @@ struct ListenSheet: View {
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
-    @State private var mode: RecordingMode = .recording
+    @State private var mode: RecordingMode
     @State private var remembered: URL?
     @State private var track: SpotifyTrack?
     @State private var pasted = ""
@@ -28,6 +28,12 @@ struct ListenSheet: View {
     /// The running title search: a newer search or leaving the sheet cancels it, so an old answer never replaces newer results.
     @State private var searchTask: Task<Void, Never>?
     private let store = RememberedRecordings()
+
+    init(song: Song, chartKey: String = "", singerKeys: [String] = [], initialMode: RecordingMode = .recording, onClose: @escaping () -> Void) {
+        self.song = song; self.chartKey = chartKey; self.singerKeys = singerKeys; self.initialMode = initialMode; self.onClose = onClose
+        // The sheet's first render is already on the choice the caller asked for: a first render on the recording would start the wrong search.
+        _mode = State(initialValue: initialMode)
+    }
 
     private var openTarget: URL { SpotifyListen.url(title: song.title, remembered: track?.link ?? remembered) }
     private var playable: Bool { store.playableURI(for: song.id, mode: shownMode) != nil }
@@ -59,7 +65,6 @@ struct ListenSheet: View {
             .padding(.top, 4)
         }
         .onAppear {
-            mode = initialMode
             remembered = store.link(for: song.id); track = store.track(for: song.id, mode: shownMode)
             if spotify.isConnected && !playable { startSearch() }
         }

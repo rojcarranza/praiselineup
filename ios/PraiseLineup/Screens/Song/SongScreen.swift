@@ -194,8 +194,7 @@ struct SongScreen: View {
                 if let edit {
                     editBar(song, edit)
                 } else {
-                ListenStrip(song: song, chartKey: prefs.key ?? song.key, onChange: { listenMode = $0; sheet = .listen },
-                            onChoose: { listenMode = $0; sheet = .listen }, onPlayInOriginal: {
+                ListenStrip(song: song, chartKey: prefs.key ?? song.key, onOpenListen: { listenMode = $0; sheet = .listen }, onPlayInOriginal: {
                     if let original = song.originalKey { store.update(song.id) { $0.key = original == song.key ? nil : original } }
                 })
                 if part == .drums && floats {

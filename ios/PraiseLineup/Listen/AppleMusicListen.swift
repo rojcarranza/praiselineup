@@ -44,8 +44,8 @@ struct AppleMusicListen: View {
         }
         .musicSubscriptionOffer(isPresented: $offering, options: .default, onLoadCompletion: { _ in })
         .onChange(of: offering) { _, showing in if !showing { Task { await apple.refreshAccess(); if apple.access == .ready { begin() } } } }
-        .task { await apple.refreshAccess(); begin() }
-        .onChange(of: mode) { _, _ in searchTask?.cancel(); choosing = false; results = []; problem = nil; begin() }
+        // Restarts when the choice changes, so a slow access check never loads the other choice's pick over this one.
+        .task(id: mode) { searchTask?.cancel(); choosing = false; results = []; problem = nil; await apple.refreshAccess(); begin() }
         .onDisappear { searchTask?.cancel() }
     }
 
