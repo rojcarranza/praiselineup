@@ -79,8 +79,19 @@ final class MetronomeEngine {
             if isPlaying { resume() }
         }
     }
-    /// The sound that sounds now.
-    var playingSound: MetronomeSound { soundOverride ?? storedSound }
+    /// The sound that sounds now. A band counts in with sticks and plays its own drums, so the click runs in eighths as a drum beat does.
+    var playingSound: MetronomeSound { band != nil ? .drums : soundOverride ?? storedSound }
+    /// The band that plays the song with the click, or nil (PLS-489). Changing it while playing carries on from the top of a bar, without a count-in.
+    private(set) var band: BandArranger?
+    /// True while a band plays.
+    var bandPlays: Bool { isPlaying && band != nil }
+
+    /// Plays this band from now, or none. It resumes the click from the top of the next bar, as a change of sound does.
+    func setBand(_ arranger: BandArranger?) {
+        guard arranger != nil || band != nil else { return }
+        band = arranger
+        if isPlaying { resume() }
+    }
 
     /// The volume, 0.1...1, kept on this phone. The gain follows the square of it, so the slider moves the loudness evenly.
     var volume: Double {
@@ -130,8 +141,9 @@ final class MetronomeEngine {
 
     /// Starts with these settings (or the current ones), restarting if it is already playing.
     /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
-    func start(owner: ClickOwner, bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil) {
+    func start(owner: ClickOwner, bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil, band: BandArranger? = nil) {
         if isPlaying { stop() }
+        self.band = band
         resumedAtSongBeat = 0
         lastSounding = nil
         soundOverride = sound
@@ -148,6 +160,7 @@ final class MetronomeEngine {
         guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { releaseSession(); return }
         self.player = player
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
+        player.band = band
         player.gain = Self.gain(volume: storedVolume)
         player.prepare()
         player.outputLatency = outputLatency
@@ -229,6 +242,8 @@ final class MetronomeEngine {
 
     private func scheduleAhead() {
         guard isPlaying, let player, let now = player.currentSampleTime else { return }
+        // The band plays the song once, rings the last chord and stops with the click.
+        if let end = player.bandEndSampleTime, now > end + Int64(BandLanes.ringSeconds * player.sampleRate) { stop(); return }
         player.scheduleBeats(until: now + Int64(ClickPlayer.lookahead * player.sampleRate))
         if let beat = player.currentBeat() { lastSounding = beat }
     }
@@ -248,10 +263,11 @@ final class MetronomeEngine {
         lastSounding = nil
         player.stop()
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
+        player.band = band
         player.prepare()
         do {
             if !engine.isRunning { try engine.start() }
-            try player.start(schedule: schedule(countInBars: 0, sampleRate: player.sampleRate))
+            try player.start(schedule: schedule(countInBars: 0, sampleRate: player.sampleRate), bandStartTick: resumedAtSongBeat * storedMeter.ticksPerBar(for: .drums) / max(storedMeter.lights, 1))
         } catch {
             stop()
         }

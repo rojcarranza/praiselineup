@@ -260,6 +260,31 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (PLS-489, the backing band): the song page's Sound sheet with the Band choice open, its style and its three switches showing,
+    /// passes the audit every page passes, in light and dark, and at accessibility XL.
+    func testTheBandChoiceInTheSoundSheetPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+            let app = launch(route: "song-grace", extra: ["-plState", "sheet=sound", "-appearance", look]
+                             + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            let band = app.switches["band-switch"]
+            XCTAssertTrue(band.waitForExistence(timeout: 10), "the Sound sheet did not offer the Band choice")
+            // At the largest sizes the sheet's content scrolls: bring the switch up, then the players under it.
+            if !size.isEmpty { drag(from: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)), by: -250) }
+            band.tap()
+            if !size.isEmpty { drag(from: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), by: -400) }
+            XCTAssertTrue(app.switches["band-pad"].waitForExistence(timeout: 5), "the band's players did not show")
+            let name = "Band choice in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            // The sheet floats over the chart, whose words the element check reads from a picture with no element, as with the Away dates sheet.
+            let pageBehind: XCUIAccessibilityAuditType = .elementDetection
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                let findings = try audit(app, route: name, types: Self.auditTypes("song-grace").subtracting(pageBehind))
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-91, from a picture of Groups in dark mode in PLS-88): "In dark mode every list row icon tile that uses the default accent
     /// background draws its glyph in a color that reads at 4.5:1 or better, and the accessibility audit checks dark mode for it." And PLS-147:
     /// "Every list row icon tile that passes its own colour (dawn, shout, warning, green-500, sky-500, text-secondary) draws its glyph at

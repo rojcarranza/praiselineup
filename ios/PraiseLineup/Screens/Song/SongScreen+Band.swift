@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// The backing band on the song page's click (PLS-489): the arranger for this song and the Band choice in the click's Sound sheet.
+extension SongScreen {
+    /// The band for this song as this person plays it, or nil when it is off or the song has no chords in time. It plays in the person's key, whatever the capo.
+    func bandArranger(_ song: Song, _ prefs: SongPrefs, drummer: Bool) -> BandArranger? {
+        guard let band = prefs.band, band.on, let timeline else { return nil }
+        let bpm = prefs.practiceBpm ?? song.bpm
+        return BandArranger(played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key), meter: Meter(time: song.time),
+                            style: band.style ?? BandStyle.choices(for: Meter(time: song.time), bpm: bpm)[0], bpm: bpm, parts: band.parts(drummer: drummer))
+    }
+
+    /// The click's Sound sheet with the Band choice under it. A change carries the click that plays on from the top of a bar.
+    func soundSheet(_ song: Song, _ prefs: SongPrefs, drummer: Bool, onClose: @escaping () -> Void) -> some View {
+        let change = { (edit: (inout BandPrefs) -> Void) in
+            store.update(song.id) { var band = $0.band ?? BandPrefs(); edit(&band); $0.band = band }
+            let now = store.prefs(song.id)
+            metronome.setBand(bandArranger(song, now, drummer: drummer))
+        }
+        return MetronomeSoundSheet(onClose: onClose) {
+            BandControls(prefs: prefs.band ?? BandPrefs(), hasChords: timeline != nil, meter: Meter(time: song.time), bpm: prefs.practiceBpm ?? song.bpm,
+                         drummer: drummer, onChange: change)
+        }
+    }
+}
+
+/// The Band choice: whether a band plays with the click, its style and which players sound.
+struct BandControls: View {
+    let prefs: BandPrefs
+    let hasChords: Bool
+    let meter: Meter
+    let bpm: Int
+    let drummer: Bool
+    let onChange: ((inout BandPrefs) -> Void) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s4) {
+            Text("Band").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+            if hasChords {
+                Toggle("Play a band with the click", isOn: Binding(get: { prefs.on }, set: { on in onChange { $0.on = on } }))
+                    .tint(PLColor.accent).accessibilityIdentifier("band-switch")
+                if prefs.on { options }
+            } else {
+                Text("Add chords to the song and a band can play along.")
+                    .plText(.caption, color: PLColor.textSecondary).accessibilityIdentifier("band-needs-chords")
+            }
+        }
+    }
+
+    @ViewBuilder private var options: some View {
+        let styles = BandStyle.choices(for: meter, bpm: bpm)
+        let style = prefs.style.map { $0.fitted(to: meter, bpm: bpm) } ?? styles[0]
+        if styles.count > 1 {
+            PLSegmentedControl(options: styles.map { PLOption(value: $0, label: $0.title) }, selection: Binding(get: { style }, set: { new in onChange { $0.style = new } }), compact: true)
+                .accessibilityIdentifier("band-style")
+        } else {
+            Text(style.title).plText(.caption, color: PLColor.textSecondary)
+        }
+        let parts = prefs.parts(drummer: drummer)
+        Toggle("Drums", isOn: Binding(get: { parts.contains(.drums) }, set: { on in onChange { $0.drums = on } })).tint(PLColor.accent).accessibilityIdentifier("band-drums")
+        Toggle("Bass", isOn: Binding(get: { parts.contains(.bass) }, set: { on in onChange { $0.bass = on } })).tint(PLColor.accent).accessibilityIdentifier("band-bass")
+        Toggle("Pad", isOn: Binding(get: { parts.contains(.pad) }, set: { on in onChange { $0.pad = on } })).tint(PLColor.accent).accessibilityIdentifier("band-pad")
+    }
+}

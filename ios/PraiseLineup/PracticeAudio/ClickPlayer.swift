@@ -21,6 +21,14 @@ final class ClickPlayer {
     /// What to play. Change it only while stopped.
     /// The pattern's headroom keeps its loudest moments under full scale.
     var pattern = MetronomePattern() { didSet { applyGain() } }
+    /// The band that plays the song's beats in place of the pattern's hits (PLS-489); the count-in stays the pattern's. Change it only while stopped.
+    var band: BandArranger? { didSet { applyGain() } }
+    /// The band's bass and pad lanes.
+    let lanes: BandLanes
+    /// The song step the band's first step is, when the click resumes part way into the song.
+    private(set) var bandStartTick = 0
+    /// Every player node: the drum lanes and the band's.
+    var allNodes: [AVAudioPlayerNode] { nodes + lanes.nodes }
     /// The volume as a gain, 0...1.
     var gain: Float = 1 { didSet { applyGain() } }
     /// Which of a lane's two nodes plays its next hit.
@@ -53,26 +61,37 @@ final class ClickPlayer {
             engine.attach(node)
             try engine.connectNode(node, to: engine.mainMixerNode, format: format)
         }
+        lanes = try BandLanes(engine: engine, sampleRate: sampleRate, monoFormat: format)
         applyGain()
     }
 
+    /// With a band the headroom is the band's: its drums, bass and pad add up.
+    private var headroom: Float { band == nil ? pattern.headroom : BandSound.headroom }
+
     private func applyGain() {
-        for node in nodes { node.volume = gain * pattern.headroom }
+        for node in allNodes { node.volume = gain * headroom }
     }
 
     var isPlaying: Bool { schedule != nil }
 
     /// Starts the node (sample 0 of its timeline) and schedules the first lookahead of beats.
     /// Throws when the node cannot start, for example while the engine is not running.
-    func start(schedule: ClickSchedule) throws {
+    /// `bandStartTick` is the song step the band begins at.
+    func start(schedule: ClickSchedule, bandStartTick: Int = 0) throws {
         nextBeatIndex = 0
+        self.bandStartTick = bandStartTick
+        lanes.reset()
+        if let band {
+            let tickSeconds = 60 / schedule.bpm
+            lanes.prefetch(band, from: bandStartTick, to: bandStartTick + 2 * band.ticksPerBar, tickSeconds: tickSeconds, wait: true)
+        }
         turn = [Int](repeating: 0, count: DrumKit.Voice.laneCount)
         manualStartSampleTime = engine.isInManualRenderingMode ? engine.manualRenderingSampleTime : 0
         if engine.isInManualRenderingMode {
-            for node in nodes { try node.playAudio() }
+            for node in allNodes { try node.playAudio() }
         } else {
             let at = AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: Self.syncDelay))
-            for node in nodes { try node.playAudio(at: at) }
+            for node in allNodes { try node.playAudio(at: at) }
         }
         self.schedule = schedule
         scheduleBeats(until: Int64(Self.lookahead * sampleRate))
@@ -85,7 +104,14 @@ final class ClickPlayer {
         while schedule.sampleTime(ofBeat: nextBeatIndex) < sampleTime {
             let position = schedule.beat(index: nextBeatIndex)
             let when = AVAudioTime(sampleTime: schedule.sampleTime(ofBeat: nextBeatIndex), atRate: sampleRate)
-            let hits = position.isCountIn ? pattern.countInHits(tick: position.beatInBar) : pattern.hits(tick: position.beatInBar)
+            var hits = position.isCountIn ? pattern.countInHits(tick: position.beatInBar) : band == nil ? pattern.hits(tick: position.beatInBar) : []
+            if let band, !position.isCountIn {
+                let tick = nextBeatIndex - schedule.countInBeats + bandStartTick
+                let step = band.step(tick: tick)
+                hits = step.drums
+                hitsHandedOver += lanes.schedule(step, at: when, tickSeconds: 60 / schedule.bpm)
+                if tick % band.ticksPerBar == 0 { lanes.prefetch(band, from: tick + 2 * band.ticksPerBar, to: tick + 3 * band.ticksPerBar, tickSeconds: 60 / schedule.bpm, wait: false) }
+            }
             for hit in hits {
                 let lane = hit.voice.lane
                 turn[lane] ^= 1
@@ -114,9 +140,15 @@ final class ClickPlayer {
 
     /// Stops the nodes, which drops anything still scheduled, and forgets the schedule.
     func stop() {
-        for node in nodes { node.stop() }
+        for node in allNodes { node.stop() }
         schedule = nil
         nextBeatIndex = 0
+    }
+
+    /// When the band's last step is done, on the click's clock; nil without a band or a schedule.
+    var bandEndSampleTime: Int64? {
+        guard let band, let schedule else { return nil }
+        return schedule.sampleTime(ofBeat: schedule.countInBeats + band.totalTicks - bandStartTick)
     }
 
     /// The player's sample time now, read from the node's last render; nil before it has rendered.

@@ -637,7 +637,7 @@ struct SongScreen: View {
             metronome.stop()
             barShown = false
         } else {
-            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars)
+            metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: song.countInBars, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
         }
@@ -731,7 +731,7 @@ struct SongScreen: View {
         case .listen:
             ListenSheet(song: song, chartKey: prefs.key ?? song.key, singerKeys: song.singerKeys.map(\.key), initialMode: listenMode, onClose: close)
         case .sound:
-            MetronomeSoundSheet(onClose: { close(); barTouch += 1 })
+            soundSheet(song, prefs, drummer: settings.myPart == .drums, onClose: { close(); barTouch += 1 })
         case .chord(let name):
             ChordSheet(name: name, sound: CapoSound(song, prefs, sections(song)), onClose: close)
         case .chordMenu(let target):

@@ -25,6 +25,8 @@ struct SongPrefs: Codable, Hashable {
     var marks: [ChordMark]?
     /// Chords this person added over words of the team's chart (PLS-171); nil is none.
     var addedChords: [AddedChord]?
+    /// The backing band on this song's click (PLS-489); nil is off. Optional so a store saved before still reads.
+    var band: BandPrefs?
     /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
     var markNotice: String?
 }
