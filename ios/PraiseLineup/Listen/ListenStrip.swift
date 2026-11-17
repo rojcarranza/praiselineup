@@ -5,7 +5,8 @@ struct ListenStrip: View {
     let song: Song
     /// The key the chart shows now.
     var chartKey: String
-    var onChange: () -> Void
+    /// Opens Listen on the version the strip shows.
+    var onChange: (RecordingMode) -> Void = { _ in }
     /// Opens Listen on this choice, when the song has no pick yet for the version the switch asks for.
     var onChoose: (RecordingMode) -> Void = { _ in }
     /// Moves the chart into the song's original key; the strip offers it and never does it by itself.
@@ -82,7 +83,7 @@ struct ListenStrip: View {
                 PLFlowLayout(alignment: .center, spacing: 14, lineSpacing: 0) {
                     // The other version plays from the beginning: the two recordings do not line up.
                     Button(mode == .singAlong ? "With vocals" : "Sing along") { switchVersion() }.accessibilityIdentifier("strip-switch")
-                    Button(mode == .singAlong ? "Change sing-along" : "Change recording", action: onChange).accessibilityIdentifier("strip-change")
+                    Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onChange(mode) }.accessibilityIdentifier("strip-change")
                     if let original = song.originalKey, original != chartKey {
                         Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
                     }
