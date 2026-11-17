@@ -89,6 +89,17 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertEqual(session.page, 1)
     }
 
+    func testAJumpToAnotherCopyOfTheSameSongStaysWithinThePagesThisPhoneHas() async {
+        let slot = Slot()
+        slot.position = LivePosition(songID: "amazing", index: 3, page: 3)
+        let follow = LeaderFollow(role: .follower, link: slot)
+        let session = StageSession(count: 4, start: 1)
+        session.pageCount = 2
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertEqual(session.index, 3)
+        XCTAssertEqual(session.page, 1, "the copy has the same fit, so no new fit trims the page: the jump does")
+    }
+
     func testAPhoneWithNoNetworkKeepsPlayingFromItsOwnStore() async {
         let slot = Slot()
         slot.offline = true

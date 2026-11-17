@@ -53,14 +53,12 @@ final class StageSession {
     }
 
     /// The leader's place (follow-the-leader): another song opens on the page asked for, which the fit trims to the song's last page once it
-    /// has run; the same song takes the page at once, trimmed to its last. Not a move of this person's own.
-    func jump(index target: Int, page: Int) {
+    /// has run; the same song, at this place or another copy of it in the lineup, has no new fit and takes the page at once, trimmed to its
+    /// last. Not a move of this person's own.
+    func jump(index target: Int, page: Int, sameSong: Bool) {
         guard (0..<count).contains(target) else { return }
-        if target != index {
-            index = target; self.page = max(page, 0); movedAt = Date()
-        } else {
-            self.page = min(max(page, 0), max(pageCount - 1, 0))
-        }
+        if target != index { index = target; movedAt = Date() }
+        self.page = sameSong ? min(max(page, 0), max(pageCount - 1, 0)) : max(page, 0)
     }
 
     enum Move { case next, previous }

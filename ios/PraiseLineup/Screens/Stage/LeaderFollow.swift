@@ -131,7 +131,8 @@ final class LeaderFollow {
         if session.moves != seenMoves { stepOut(session); return }
         guard position != lastApplied else { return }
         lastApplied = position
-        session.jump(index: target.index, page: target.page)
+        let sameSong = songIDs.indices.contains(session.index) && songIDs[session.index] == position.songID
+        session.jump(index: target.index, page: target.page, sameSong: sameSong)
     }
 
     /// The person turned a page or song themselves: the leader no longer moves them until they rejoin.
