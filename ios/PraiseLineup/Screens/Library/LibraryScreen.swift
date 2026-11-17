@@ -17,6 +17,7 @@ struct LibraryScreen: View {
     @State private var showAdd = false
     @State private var showPlus = false
     @State private var removing: Song?
+    @State private var showName = false
     /// Files read so far while an import is being prepared; nil when none is.
     @State private var reading: ImportProgress?
 
@@ -30,14 +31,15 @@ struct LibraryScreen: View {
     /// With two or more groups the chips are All, Mine, each group by name and Starter; the rows carry whose song each is (PRD L).
     private var several: Bool { store.hasSeveralGroups }
 
-    /// The Starter chip exists only while Starter songs is on.
+    /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524).
     private var chips: [String] {
         let starter = store.showStarterSongs ? ["Starter"] : []
-        if several { return ["All", "Mine"] + store.groups.map { $0.id.uuidString } + starter }
-        return (store.isJustMe ? ["All", "Mine"] : ["All", store.words.libraryChip]) + starter
+        let mine = store.hasOwnSongs ? ["Mine"] : []
+        if several { return ["All"] + mine + store.groups.map { $0.id.uuidString } + starter }
+        return (store.isJustMe ? ["All"] + mine : ["All", store.words.libraryChip]) + starter
     }
 
-    private func chipLabel(_ chip: String) -> String { UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
+    private func chipLabel(_ chip: String) -> String { chip == "Mine" ? store.libraryName : UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
 
     /// The songs the chip above them picks, before the search and the tags.
     private var chipRows: [LibrarySong] {
@@ -63,13 +65,31 @@ struct LibraryScreen: View {
 
     var body: some View {
         list.removeSongDialog($removing, store: store)
+            // The tab that was picked can go when its last song does.
+            .onChange(of: chips) { _, now in if !now.contains(filter) { filter = "All" } }
+            .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }
+    }
+
+    /// Said once, when the tab first shows.
+    private var nameHint: some View {
+        HStack(spacing: PLSpace.s4) {
+            Text("Hold the tab and choose Rename to give it your own name.").plText(.footnote, color: PLColor.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            PLButton(title: "Got it", variant: .secondary, size: .sm) { store.markLibraryNameHintSeen() }
+                .accessibilityIdentifier("library-name-hint-dismiss")
+        }
+        .accessibilityIdentifier("library-name-hint")
     }
 
     private var list: some View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query, placeholder: "Title, artist or key")
-                PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }) }, selection: $filter, compact: true, scrolls: true)
+                // With only All left there is nothing to pick between, so the tabs go.
+                if chips.count > 1 {
+                    PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
+                    if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
+                }
                 let chipRows = self.chipRows
                 let tags = SongTags.all(in: chipRows.map(\.song))
                 if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
@@ -82,10 +102,10 @@ struct LibraryScreen: View {
                         let ownerName = entry.groupID.map {
                             let tagName = store.tagName(of: $0)
                             return tagName.isEmpty ? entry.owner.tag : tagName
-                        } ?? entry.owner.tag
+                        } ?? (entry.owner == .mine ? store.libraryName : entry.owner.tag)
                         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
                                   starter: song.starter, combined: song.combined, owner: several ? ownerName : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
-                                  ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil,
+                                  ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
                                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
                             // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
                             .background(selection == song.id ? PLColor.surfaceTint : .clear)
@@ -246,7 +266,7 @@ struct AddSongSheet: View {
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
     private var addTo: some View {
         PLListGroup(header: "Add to", inset: false) {
-            PLListRow(title: "Mine", accessory: store.addTarget == .mine ? .check : .none) { store.addTarget = .mine }
+            PLListRow(title: store.libraryName, accessory: store.addTarget == .mine ? .check : .none, verbatim: true) { store.addTarget = .mine }
                 .accessibilityIdentifier("add-to-mine")
             ForEach(store.groupsToAddTo) { group in
                 PLListRow(look: store.look(of: group.id), title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",

@@ -126,6 +126,8 @@ struct PLListRow<Trailing: View>: View {
     /// True for a row whose title and subtitle are the app's own words: at the accessibility text sizes they then break only between
     /// words, and a word wider than the row scales down to fit (issue #407). Rows that show what people typed keep the system's wrapping.
     var wholeWords = false
+    /// The title and detail are a person's own words, shown as typed and never translated.
+    var verbatim = false
     var action: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
 
@@ -154,7 +156,7 @@ struct PLListRow<Trailing: View>: View {
             } else {
                 words
             }
-            if let detail { plLocalized(detail).plText(.body, color: PLColor.textSecondary) }
+            if let detail { (verbatim ? Text(verbatim: detail) : plLocalized(detail)).plText(.body, color: PLColor.textSecondary) }
             trailing()
             switch accessory {
             case .chevron: PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)
@@ -174,18 +176,18 @@ struct PLListRow<Trailing: View>: View {
 
     @ViewBuilder private func line(_ text: String, _ style: PLText, color: Color) -> some View {
         if wholeWords {
-            PLWholeWords(plLocalizedString(text)).plText(style, color: color)
+            PLWholeWords(verbatim ? text : plLocalizedString(text)).plText(style, color: color)
         } else {
-            plLocalized(text).plText(style, color: color)
+            (verbatim ? Text(verbatim: text) : plLocalized(text)).plText(style, color: color)
         }
     }
 }
 
 extension PLListRow where Trailing == EmptyView {
     init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
-         accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, action: (() -> Void)? = nil) {
+         accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil) {
         self.init(icon: icon, tile: tile, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
-                  destructive: destructive, wholeWords: wholeWords, action: action, trailing: { EmptyView() })
+                  destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
     }
 }
 
@@ -212,6 +214,8 @@ struct PLSongRow: View {
     var ownerLook: GroupLook?
     /// The owner's full name for VoiceOver, when `owner` is its short form.
     var ownerSpoken: String?
+    /// The owner is the person's own library name, shown as typed.
+    var ownerVerbatim = false
     /// nil hides the ready mark.
     var ready: Bool?
     var notTeamKey = false
@@ -246,7 +250,7 @@ struct PLSongRow: View {
                         if starter { PLBadge(text: "Starter", tone: .starter, compact: true) }
                         if combined { PLBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                         if let owner {
-                            if let ownerLook { PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken) } else { PLBadge(text: owner, tone: .neutral, compact: true) }
+                            if let ownerLook { PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken) } else { PLBadge(text: owner, tone: .neutral, compact: true, verbatim: ownerVerbatim) }
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)

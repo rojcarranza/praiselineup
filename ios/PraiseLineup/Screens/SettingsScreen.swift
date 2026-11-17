@@ -32,6 +32,7 @@ struct SettingsScreen: View {
     @State private var comingWithSignIn: String?
     @State private var handingOver = false
     @State private var renaming = false
+    @State private var namingLibrary = false
     @State private var changingLook = false
     @State private var removing = false
     @State private var signingOut = false
@@ -157,6 +158,10 @@ struct SettingsScreen: View {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
                     }
                     .accessibilityIdentifier("starter-songs")
+                    if store.isJustMe || store.hasSeveralGroups {
+                        PLListRow(icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron, verbatim: true) { namingLibrary = true }
+                            .accessibilityIdentifier("library-name-row")
+                    }
                 }
                 PLListGroup(header: "Sunday") {
                     NavigationLink(value: SettingsRoute.stageFocus) {
@@ -262,6 +267,7 @@ struct SettingsScreen: View {
         .plSheet(isPresented: $changingLook, detent: .large) {
             if let id = store.account?.church?.id { GroupLookSheet(groupID: id) { changingLook = false } }
         }
+        .plSheet(isPresented: $namingLibrary, takesTyping: true) { LibraryNameSheet { namingLibrary = false } }
         .plSheet(isPresented: $renaming, takesTyping: true) { RenameGroupSheet { renaming = false } }
         .plSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }

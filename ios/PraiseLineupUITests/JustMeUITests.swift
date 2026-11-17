@@ -262,4 +262,32 @@ final class JustMeUITests: UITestCase {
         app.buttons["setlist-go-library"].tap()
         XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5), "the button goes to the Library")
     }
+
+    /// Intent (PLS-524): the Mine tab is listed only once there is a song of your own, and its name is yours to change by holding it.
+    func testTheMineTabShowsOnceYouHaveASongAndCanBeRenamed() {
+        let empty = launch(state: "justMe=1", route: "library", payments: false, starterSwitch: "0")
+        XCTAssertTrue(empty.staticTexts["No songs here yet."].waitForExistence(timeout: 10))
+        XCTAssertFalse(empty.buttons["Mine"].exists || empty.buttons["All"].exists, "no song of your own and no Starter: nothing to pick between")
+        empty.terminate()
+
+        let app = launch(state: "justMe=1,own=2", route: "library", payments: false, starterSwitch: "0")
+        let mine = app.buttons["Mine"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 10), "a song of your own lists the Mine tab")
+        XCTAssertTrue(app.staticTexts["library-name-hint"].exists || app.otherElements["library-name-hint"].exists)
+        mine.press(forDuration: 1.2)
+        app.buttons["Rename"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Lyrics \u{1F3B5}")
+        XCTAssertTrue(app.staticTexts["Use letters, numbers, spaces and ' ’ - . , & ( ) only."].waitForExistence(timeout: 3), "an emoji is refused with the rule")
+        XCTAssertFalse(app.buttons["library-name-save"].isEnabled)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
+        field.typeText("Lyrics")
+        app.buttons["library-name-save"].tap()
+
+        XCTAssertTrue(app.buttons["Lyrics"].waitForExistence(timeout: 5), "the tab shows the name as typed")
+        XCTAssertFalse(app.buttons["Mine"].exists)
+        shoot(app, "library-renamed")
+    }
 }

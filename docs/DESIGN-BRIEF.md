@@ -21,7 +21,7 @@ Please draw the new design on top of your existing system. The structure is sett
 4. **The UI kit, redrawn for direction B.** Every screen marked New or Changed in the screen table below, on iPhone and iPad, in light and dark.
 5. **New components.**
    - The four choice cards on How will you play?
-   - Group tags (Church, Band, Mine) and group chips for Library.
+   - Group tags (Church, Band and the person's own library, Mine by default) and group chips for Library.
    - Date rows with weekday, day, title, group and a kind tag, for Lineup and Schedule.
    - Set headers ("Set 1 · 5 songs") and the stage mode set marker ("Set 1 · Song 1 of 5").
    - The free-songs counter ("8 of 30 free songs").
