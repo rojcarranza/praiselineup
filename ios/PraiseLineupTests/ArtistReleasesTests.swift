@@ -35,7 +35,11 @@ final class ArtistReleasesTests: XCTestCase {
         XCTAssertEqual(ArtistReleases.names(in: "Shane & Shane"), ["Shane & Shane"])
         XCTAssertEqual(ArtistReleases.names(in: "for KING & COUNTRY, Hillsong Young & Free"), ["for KING & COUNTRY", "Hillsong Young & Free"])
         XCTAssertEqual(ArtistReleases.names(in: "Featherstone"), ["Featherstone"])
-        XCTAssertEqual(ArtistReleases.pieces(of: "Brian & Jenn Johnson"), ["Brian", "Jenn Johnson"])
+        XCTAssertEqual(ArtistReleases.pieces(of: "Matt Maher & Jenn Johnson"), ["Matt Maher", "Jenn Johnson"])
+        XCTAssertEqual(ArtistReleases.pieces(of: "Matt Maher & Friends"), ["Matt Maher"])
+        XCTAssertEqual(ArtistReleases.pieces(of: "Jesus Culture with Kim"), ["Jesus Culture"])
+        XCTAssertEqual(ArtistReleases.pieces(of: "Shane & Shane"), [])
+        XCTAssertEqual(ArtistReleases.pieces(of: "Chris Tomlin"), [])
         XCTAssertEqual(ArtistReleases.artists(in: [song("a", "Shane & Shane"), song("b", "Shane & Shane feat. Phil Wickham")]), ["Shane & Shane", "Phil Wickham"])
     }
 
@@ -46,6 +50,15 @@ final class ArtistReleasesTests: XCTestCase {
         let result = try await NewReleasesLoader(source: catalog, now: now).load(artists: ["Shane & Shane", "Louie Giglio & Matt Redman"])
         XCTAssertEqual(result.releases.map(\.id), ["ss", "mr"])
         XCTAssertEqual(catalog.asked, ["Shane & Shane", "Louie Giglio & Matt Redman", "Louie Giglio", "Matt Redman"])
+    }
+
+    func testLoaderNeverAsksForAOneWordPiece() async throws {
+        let catalog = FakeCatalog()
+        catalog.byArtist["Friends"] = [release("other", "Somebody Else", "Friends", daysAgo: 2)]
+        catalog.byArtist["Matt Maher"] = [release("mm", "Lightning", "Matt Maher", daysAgo: 8)]
+        let result = try await NewReleasesLoader(source: catalog, now: now).load(artists: ["Matt Maher & Friends"])
+        XCTAssertEqual(result.releases.map(\.id), ["mm"])
+        XCTAssertEqual(catalog.asked, ["Matt Maher & Friends", "Matt Maher"])
     }
 
     func testArtistsAreRankedByHowManySongsTheyHave() {

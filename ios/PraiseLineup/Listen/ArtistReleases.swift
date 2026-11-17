@@ -50,9 +50,13 @@ enum ArtistReleases {
         split(line, on: #"\s*(?:,|;|\bfeat\b\.?|\bfeaturing\b)\s*"#)
     }
 
-    /// The people a name may join when the catalog has no artist by the whole name: "Brian & Jenn Johnson" gives "Brian" and "Jenn Johnson".
+    /// The artists a joint credit names, for when the catalog has no artist by the whole credit: "Matt Maher & Jenn Johnson" gives both.
+    /// Only pieces of two or more words count, so "Matt Maher & Friends" gives "Matt Maher" and never a catalog artist called "Friends";
+    /// a name that is not a joint credit gives none.
     static func pieces(of name: String) -> [String] {
-        split(name, on: #"\s*(?:/|&|\+|\band\b|\bwith\b)\s*"#)
+        let parts = split(name, on: #"\s*(?:/|&|\+|\band\b|\bwith\b)\s*"#)
+        guard parts.count > 1 else { return [] }
+        return parts.filter { $0.split(whereSeparator: \.isWhitespace).count > 1 }
     }
 
     private static func split(_ line: String, on separators: String) -> [String] {
@@ -109,7 +113,7 @@ struct NewReleasesLoader {
         try Task.checkCancellation()
         let whole = try await source.releases(ofArtist: artist)
         let pieces = ArtistReleases.pieces(of: artist)
-        guard whole.isEmpty, pieces.count > 1 else { return whole }
+        guard whole.isEmpty, !pieces.isEmpty else { return whole }
         var found: [ArtistRelease] = []
         for piece in pieces {
             try Task.checkCancellation()
