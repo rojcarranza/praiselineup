@@ -2,6 +2,56 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "Straight 8ths": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechte achtsten"
+          }
+        }
+      }
+    },
+    "Ballad": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ballade"
+          }
+        }
+      }
+    },
+    "Waltz": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wals"
+          }
+        }
+      }
+    },
+    "Play a band with the click": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel een band met de klik"
+          }
+        }
+      }
+    },
+    "Add chords to the song and a band can play along.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg akkoorden toe aan het nummer, dan kan een band meespelen."
+          }
+        }
+      }
+    },
     "Earlier": {
       "localizations": {
         "nl": {
