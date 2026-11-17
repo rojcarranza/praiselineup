@@ -211,4 +211,23 @@ final class SongChartUITests: UITestCase {
         XCTAssertFalse(strip.exists, "the strip stayed after the click stopped")
         app.terminate()
     }
+
+    /// Intent (PLS-485): a member's Save for team on a chart opened from the Library changed the song's own tempo, which the server takes
+    /// from a leader only, so it reached no one and the next copy of the song from the server took the member's tempo back. There a member's
+    /// drum panel offers only the way back to the team's tempo and keeps theirs as a practice tempo; from This Sunday it still saves the date's.
+    func testAMembersDrumPanelOffersSaveForTeamOnlyFromThisSunday() {
+        for (route, offered) in [("song-grace", false), ("lineup-song-grace", true)] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=Ruth Jansen"]
+            app.launch()
+            let faster = app.buttons["Faster"]
+            XCTAssertTrue(faster.waitForExistence(timeout: 10), "\(route): the drummer's tempo panel did not show")
+            faster.tap()
+            let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back to '")).firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "\(route): a changed tempo offers no way back to the team's")
+            let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save ' AND label ENDSWITH ' for team'")).firstMatch
+            XCTAssertEqual(save.exists, offered, "\(route): Save for team \(offered ? "is missing" : "is offered to a member")")
+            app.terminate()
+        }
+    }
 }
