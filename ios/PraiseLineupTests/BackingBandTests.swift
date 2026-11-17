@@ -331,6 +331,37 @@ final class BackingBandTests: XCTestCase {
         engine.stop()
     }
 
+    // Review decision: a band switched on once the click has run past the song's end plays the song from its top, without a count-in,
+    // and does not stop the click. The song is two bars (4 s at 120 bpm from 0.1 s); the band is switched on at 6 s, in bar 4.
+    @MainActor func testABandSwitchedOnPastTheSongsEndPlaysTheSongFromItsTop() throws {
+        let suite = "band-tests-past-end"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let offline = AVAudioEngine()
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2))
+        try offline.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
+        let block = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        func render(seconds: Double) throws {
+            var left = AVAudioFrameCount(seconds * sampleRate)
+            while left > 0 {
+                let frames = min(left, 4_096)
+                XCTAssertEqual(try offline.renderOffline(frames, to: block), .success)
+                left -= frames
+                RunLoop.main.run(until: .now + MetronomeEngine.schedulingInterval * 1.5)
+            }
+        }
+        let engine = MetronomeEngine(defaults: defaults, engine: offline, managesSession: false)
+        engine.start(owner: .song, bpm: 120, time: "4/4", countInBars: 0, sound: .click)
+        defer { engine.stop() }
+        try render(seconds: 6)
+        XCTAssertEqual(engine.songBeat(), 11, "the click runs on past the song's eight beats")
+        engine.setBand(try arranger("{start_of_verse}\n[G]a [C]b\n{x_beats: 4 4}\n{end_of_verse}", bpm: 120))
+        try render(seconds: 1.5)
+        XCTAssertTrue(engine.bandPlays, "the click keeps playing with the band")
+        XCTAssertEqual(engine.songBeat(), 2, "the band starts the song again from its first beat, with no count-in")
+    }
+
     // Intent: the Band choice is kept with the person's song preferences; a store saved before the band still reads.
     func testTheBandChoiceIsKeptWithSongPreferencesAndOldStoresStillRead() throws {
         var prefs = SongPrefs()

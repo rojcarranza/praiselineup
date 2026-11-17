@@ -87,10 +87,12 @@ final class MetronomeEngine {
     var bandPlays: Bool { isPlaying && band != nil }
 
     /// Plays this band from now, or none. It resumes the click from the top of the next bar, as a change of sound does.
+    /// A band switched on once the click has passed the song's end plays the song from its top.
     func setBand(_ arranger: BandArranger?) {
         guard arranger != nil || band != nil else { return }
+        let switchedOn = band == nil
         band = arranger
-        if isPlaying { resume() }
+        if isPlaying { resume(bandFromTopPastEnd: switchedOn) }
     }
 
     /// The volume, 0.1...1, kept on this phone. The gain follows the square of it, so the slider moves the loudness evenly.
@@ -255,11 +257,12 @@ final class MetronomeEngine {
     }
 
     /// Carries on from the top of a bar with the current sound, without a count-in.
-    private func resume() {
+    private func resume(bandFromTopPastEnd: Bool = false) {
         guard let player else { return }
         if let schedule = player.schedule, let sounding = player.currentBeat() ?? lastSounding, !sounding.isCountIn {
             resumedAtSongBeat += ((sounding.index - schedule.countInBeats) / schedule.beatsPerBar + 1) * storedMeter.lights
         }
+        if bandFromTopPastEnd, let band, bandTick(songBeat: resumedAtSongBeat) >= band.totalTicks { resumedAtSongBeat = 0 }
         lastSounding = nil
         player.stop()
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
@@ -267,9 +270,12 @@ final class MetronomeEngine {
         player.prepare()
         do {
             if !engine.isRunning { try engine.start() }
-            try player.start(schedule: schedule(countInBars: 0, sampleRate: player.sampleRate), bandStartTick: resumedAtSongBeat * storedMeter.ticksPerBar(for: .drums) / max(storedMeter.lights, 1))
+            try player.start(schedule: schedule(countInBars: 0, sampleRate: player.sampleRate), bandStartTick: bandTick(songBeat: resumedAtSongBeat))
         } catch {
             stop()
         }
     }
+
+    /// The band's step at the top of song beat `songBeat`.
+    private func bandTick(songBeat: Int) -> Int { songBeat * storedMeter.ticksPerBar(for: .drums) / max(storedMeter.lights, 1) }
 }

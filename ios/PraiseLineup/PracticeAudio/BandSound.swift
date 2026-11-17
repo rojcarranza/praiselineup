@@ -2,11 +2,11 @@ import Accelerate
 import Foundation
 
 /// The band's bass and pad, made in code like the drums, so no recording ships and none is licensed (PLS-489).
-/// Each note is rendered once per pitch and length and kept (`BandVoices`).
+/// Each note is rendered once per pitch and length and kept (`BandLanes`).
 enum BandSound {
-    /// The peak of a bass note and of a pad chord before the band's headroom, so the bass leads and the pad sits under it.
     /// How much quieter than full the band plays, so its loudest moment (a kick, a hat, the bass and the pad at once) stays under full scale at any tempo. The tests render it at 250 bpm.
     nonisolated static let headroom: Float = 0.55
+    /// The peak of a bass note and of a pad chord before the band's headroom, so the bass leads and the pad sits under it.
     nonisolated static let bassLevel: Float = 0.45
     nonisolated static let padLevel: Float = 0.2
     /// How long a pad chord's release rings on past its length, into the next chord.
