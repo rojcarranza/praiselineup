@@ -23,10 +23,29 @@ final class ArtistReleasesTests: XCTestCase {
     private func song(_ id: String, _ artist: String) -> Song { Song(id: id, title: id, artist: artist, key: "G", time: "4/4", bpm: 72, chordPro: "") }
 
     func testArtistLineSplitsWritersAndSkipsTraditional() {
-        XCTAssertEqual(ArtistReleases.names(in: "Chris Tomlin, Louie Giglio & Matt Redman"), ["Chris Tomlin", "Louie Giglio", "Matt Redman"])
+        XCTAssertEqual(ArtistReleases.names(in: "Chris Tomlin, Louie Giglio; Matt Redman"), ["Chris Tomlin", "Louie Giglio", "Matt Redman"])
         XCTAssertEqual(ArtistReleases.names(in: "Brooke Ligertwood feat. Brandon Lake"), ["Brooke Ligertwood", "Brandon Lake"])
+        XCTAssertEqual(ArtistReleases.names(in: "Elevation Worship featuring Chris Brown"), ["Elevation Worship", "Chris Brown"])
         XCTAssertEqual(ArtistReleases.names(in: "Traditional"), [])
-        XCTAssertEqual(ArtistReleases.names(in: "Phil Wickham and phil wickham"), ["Phil Wickham"])
+        XCTAssertEqual(ArtistReleases.names(in: "Phil Wickham, phil wickham"), ["Phil Wickham"])
+    }
+
+    /// Band names hold "&" and "and": "Shane & Shane" is one artist, not a musician called Shane, and "Featherstone" is not "feat." anything.
+    func testBandNamesStayWhole() {
+        XCTAssertEqual(ArtistReleases.names(in: "Shane & Shane"), ["Shane & Shane"])
+        XCTAssertEqual(ArtistReleases.names(in: "for KING & COUNTRY, Hillsong Young & Free"), ["for KING & COUNTRY", "Hillsong Young & Free"])
+        XCTAssertEqual(ArtistReleases.names(in: "Featherstone"), ["Featherstone"])
+        XCTAssertEqual(ArtistReleases.pieces(of: "Brian & Jenn Johnson"), ["Brian", "Jenn Johnson"])
+        XCTAssertEqual(ArtistReleases.artists(in: [song("a", "Shane & Shane"), song("b", "Shane & Shane feat. Phil Wickham")]), ["Shane & Shane", "Phil Wickham"])
+    }
+
+    func testLoaderAsksForTheWholeNameBeforeItsPieces() async throws {
+        let catalog = FakeCatalog()
+        catalog.byArtist["Shane & Shane"] = [release("ss", "Psalms", "Shane & Shane", daysAgo: 4)]
+        catalog.byArtist["Matt Redman"] = [release("mr", "Gratitude", "Matt Redman", daysAgo: 6)]
+        let result = try await NewReleasesLoader(source: catalog, now: now).load(artists: ["Shane & Shane", "Louie Giglio & Matt Redman"])
+        XCTAssertEqual(result.releases.map(\.id), ["ss", "mr"])
+        XCTAssertEqual(catalog.asked, ["Shane & Shane", "Louie Giglio & Matt Redman", "Louie Giglio", "Matt Redman"])
     }
 
     func testArtistsAreRankedByHowManySongsTheyHave() {
@@ -42,7 +61,7 @@ final class ArtistReleasesTests: XCTestCase {
     func testRecentKeepsOnlyTheLast90DaysNewestFirstWithoutRepeats() {
         let all = [release("old", "Old", "A", daysAgo: 200), release("mid", "Mid", "A", daysAgo: 60), release("new", "New", "A", daysAgo: 3),
                    release("new", "New", "A", daysAgo: 3), release("same-single", "New", "A", daysAgo: 3, .single),
-                   release("future", "Later", "A", daysAgo: -60)]
+                   release("future", "Later", "A", daysAgo: -60), release("next-week", "Soon", "A", daysAgo: -3)]
         XCTAssertEqual(ArtistReleases.recent(all, now: now).map(\.id), ["new", "mid"])
     }
 

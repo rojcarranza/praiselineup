@@ -25,6 +25,7 @@ struct NewReleasesSheet: View {
     @Environment(AppleMusicPlayback.self) private var apple
     @Environment(\.openURL) private var openURL
     @State private var phase: Phase = .working
+    @State private var tries = 0
 
     enum Phase: Equatable { case working, done(NewReleases), failed }
 
@@ -41,10 +42,10 @@ struct NewReleasesSheet: View {
             }
         } footer: {
             if case .failed = phase, apple.access != .denied {
-                PLButton(title: "Try again", full: true) { Task { await load() } }.accessibilityIdentifier("new-releases-retry")
+                PLButton(title: "Try again", full: true) { tries += 1 }.accessibilityIdentifier("new-releases-retry")
             }
         }
-        .task { await start() }
+        .task(id: tries) { if tries == 0 { await start() } else { await load() } }
     }
 
     @ViewBuilder private var content: some View {

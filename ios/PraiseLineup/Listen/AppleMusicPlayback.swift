@@ -297,17 +297,32 @@ extension MusicKitService: AppleMusicLibrary {
     }
 }
 
-/// An artist's releases through MusicKit's public catalog: the artist is found by name, then its albums are read.
+/// An artist's releases through MusicKit's public catalog: the artist is found by name, then its latest release, albums and singles are read.
 extension MusicKitService: AppleMusicReleases {
     func releases(ofArtist name: String) async throws -> [ArtistRelease] {
         var search = MusicCatalogSearchRequest(term: name.trimmingCharacters(in: .whitespacesAndNewlines), types: [MusicKit.Artist.self])
         search.limit = 5
         let artists = Array(try await search.response().artists)
         guard let index = ArtistReleases.sameArtist(artists.map(\.name), as: name) else { return [] }
-        let detailed = try await artists[index].with([.albums])
-        return (detailed.albums ?? []).compactMap { album in
+        let detailed = try await artists[index].with([.latestRelease, .fullAlbums, .singles])
+        let albums = try await recent(detailed.fullAlbums), singles = try await recent(detailed.singles)
+        return ([detailed.latestRelease].compactMap { $0 } + albums + singles).compactMap { album in
             album.releaseDate.map { ArtistRelease(id: album.id.rawValue, title: album.title, artist: album.artistName, date: $0,
                                                   kind: album.isSingle == true ? .single : .album, url: album.url) }
         }
+    }
+
+    /// The albums of a view, reading up to three batches while the batch read last still reaches into the last `recentDays` days.
+    private func recent(_ first: MusicItemCollection<MusicKit.Album>?) async throws -> [MusicKit.Album] {
+        guard var batch = first else { return [] }
+        let from = Calendar.current.date(byAdding: .day, value: -ArtistReleases.recentDays, to: Date()) ?? .distantPast
+        var albums = Array(batch)
+        for _ in 1..<3 {
+            guard batch.hasNextBatch, let oldest = batch.compactMap(\.releaseDate).min(), oldest >= from,
+                  let next = try await batch.nextBatch() else { break }
+            albums += next
+            batch = next
+        }
+        return albums
     }
 }

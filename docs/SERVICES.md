@@ -85,7 +85,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### MusicKit (Apple Music)
 
 - **Dashboard:** the MusicKit service ticked on the App ID in Certificates, Identifiers & Profiles.
-- **Used for:** the Listen sheet's Apple Music search and playback, making an Apple Music playlist from a setlist, and the New releases sheet (catalog search for an artist by name, then its albums; only the name is sent).
+- **Used for:** the Listen sheet's Apple Music search and playback, making an Apple Music playlist from a setlist, and the New releases sheet (catalog search for an artist by name, then its latest release, albums and singles; only the name is sent).
 - **Set up:** tick MusicKit on the App ID. No key and no secret. The usage text is `NSAppleMusicUsageDescription` in `ios/Info.plist`. MusicKit does not play in the simulator.
 
 ### StoreKit (Plus)
