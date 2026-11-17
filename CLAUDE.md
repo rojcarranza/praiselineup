@@ -2,7 +2,7 @@
 
 The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). The app's name is PraiseLineup (bundle id `com.rojcarranza.praiselineup`). The Xcode project, module and targets are `PraiseLineup`, `PraiseLineupTests`, `PraiseLineupUITests`, `PraiseLineupWidget` and `PraiseLineupNotifications`; the design-system prefix is `PL`, the helpers are `pl` (such as `plText`), settings are `PL_` and simulators are `PL-`. The old names (Jubal, JB, the lower-case `pe` helpers, Praise Everywhere, Play Skillfully) must not come back: `ios/Tools/test_old_names.py` checks. Details of every test suite are in `ios/README.md`; the test layers are in `docs/TECH-SPEC.md` section 16.
 
-Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists.
+Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists. A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
 
 ## Keep the technical documentation current
 

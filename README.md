@@ -63,6 +63,10 @@ sh ios/Tools/install_on_iphone.sh     # build main and put it on your iPhone
 
 The unit tests run through the gate. To run them yourself, see [ios/README.md](ios/README.md) and [CLAUDE.md](CLAUDE.md). To set up from nothing, follow [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md).
 
+## Reviewing the agent notes
+
+`.backpassrc.json` configures [backpass](https://github.com/kunchenguid/backpass), which reads saved agent sessions and proposes quoted edits to [CLAUDE.md](CLAUDE.md) that a person accepts or rejects. It is run on request, never in the gate: one pass costs about 3 million tokens of the Claude plan's allowance. Run it from a scratch clone, limited to sessions newer than the last change to `CLAUDE.md` (for example `backpass --since 69h`), and check each suggested edit's sessions against the date its rule was added: backpass judges old sessions against today's file. The gate folder in the settings is specific to one Mac.
+
 ## Keeping this documentation current
 
 Every change that affects the architecture, a service, an account, a capability, a secret, signing, the server addresses, the release path or the set-up steps updates the pages above in the same change. [CLAUDE.md](CLAUDE.md) has the rule.
