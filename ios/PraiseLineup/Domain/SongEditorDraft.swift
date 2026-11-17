@@ -116,7 +116,7 @@ struct SongEditorDraft: Equatable {
                 guard !chords.isEmpty, BarRow(line, beatsPerBar: beatsPerBar) == nil else { continue }
                 let entered = line.beats.flatMap { $0.count == chords.count ? $0 : nil }
                 out.append(BeatsLine(section: s, line: l, sectionLabel: section.label, lyrics: line.lyrics.trimmingCharacters(in: .whitespaces), chords: chords,
-                                     beats: entered ?? BeatGuess.beats(for: line, beatsPerBar: beatsPerBar) ?? Array(repeating: beatsPerBar, count: chords.count), entered: entered != nil))
+                                     beats: entered ?? BeatGuess.beats(for: line, beatsPerBar: beatsPerBar), entered: entered != nil))
             }
         }
         return out

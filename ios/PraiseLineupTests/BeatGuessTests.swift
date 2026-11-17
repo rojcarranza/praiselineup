@@ -4,7 +4,7 @@ import XCTest
 /// Songs with no beats entered get beats guessed from the words (PLS-489 piece 2): a beat for each syllable, each line scaled to whole bars,
 /// shown in the song editor for the person to correct.
 final class BeatGuessTests: XCTestCase {
-    private func guess(_ text: String, bar: Int = 4) -> [Int]? { BeatGuess.beats(for: ChartLineModel(text), beatsPerBar: bar) }
+    private func guess(_ text: String, bar: Int = 4) -> [Int] { BeatGuess.beats(for: ChartLineModel(text), beatsPerBar: bar) }
 
     func testSyllablesOfCommonLyrics() {
         let cases: [(String, Int)] = [("Amazing grace", 4), ("how sweet the sound", 4), ("wretch like me", 3), ("saved", 1), ("Almighty", 3), ("Hallelujah", 4),
@@ -23,19 +23,19 @@ final class BeatGuessTests: XCTestCase {
         // 3 syllables under G, 1 under D: 4 syllables is one bar, split in proportion.
         XCTAssertEqual(guess("[G]Lord of all [D]hosts"), [3, 1])
         // 5 syllables fill two bars of 4.
-        let five = guess("[G]Holy, holy, [D]holy, [C]Lord") ?? []
+        let five = guess("[G]Holy, holy, [D]holy, [C]Lord")
         XCTAssertEqual(five.reduce(0, +) % 4, 0)
         XCTAssertEqual(five.reduce(0, +), 8)
         // In 3/4 the same eight syllables fill three bars.
-        XCTAssertEqual(guess("A[G]mazing grace, how [D]sweet the sound", bar: 3)?.reduce(0, +), 9)
+        XCTAssertEqual(guess("A[G]mazing grace, how [D]sweet the sound", bar: 3).reduce(0, +), 9)
     }
 
     func testEveryChordGetsABeatAndALineWithoutWordsPlaysABarAChord() throws {
         XCTAssertEqual(guess("[G] [D] [C]"), [4, 4, 4])
-        let tight = try XCTUnwrap(guess("[G][D][C][Am][F]Go"))
+        let tight = guess("[G][D][C][Am][F]Go")
         XCTAssertTrue(tight.allSatisfy { $0 >= 1 })
         XCTAssertEqual(tight.reduce(0, +) % 4, 0)
-        XCTAssertNil(guess("no chords at all"))
+        XCTAssertEqual(guess("no chords at all"), [])
     }
 
     func testAnUntimedSongNowHasATimelineAndEnteredBeatsStillWin() throws {

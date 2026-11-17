@@ -3,13 +3,13 @@ import Foundation
 /// A guess at how many beats each chord of a chart line is played, for a song nobody has entered beats for (PRD 6.3): one beat for each syllable
 /// sung, the line scaled to whole bars. The song editor shows the guess so the person can correct it; once they enter beats, those win.
 enum BeatGuess {
-    /// The beats of each chord of `line`, in the order the chords stand; nil when the line has no chord.
+    /// The beats of each chord of `line`, in the order the chords stand; empty when the line has no chord.
     /// A line with no words (chords only) plays a bar a chord. Otherwise the line plays as many whole bars as its syllables fill (at least one
     /// beat for every chord), and the beats split between the chords by the syllables under and after each, largest remainder first.
-    static func beats(for line: ChartLineModel, beatsPerBar: Int) -> [Int]? {
+    static func beats(for line: ChartLineModel, beatsPerBar: Int) -> [Int] {
         let bar = max(beatsPerBar, 1)
         let weights = syllables(under: line)
-        guard !weights.isEmpty else { return nil }
+        guard !weights.isEmpty else { return [] }
         guard weights.contains(where: { $0 > 0 }) else { return Array(repeating: bar, count: weights.count) }
         let weight = weights.map { max($0, 1) }
         let total = weight.reduce(0, +)

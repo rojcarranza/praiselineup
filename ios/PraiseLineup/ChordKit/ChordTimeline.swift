@@ -22,10 +22,9 @@ struct ChordTimeline: Equatable {
     var totalBeats: Int { entries.last?.end ?? 0 }
 
     /// The timeline of `sections` as the chart draws them: repeats folded and `origin` set (`anchoredToChart`), so the anchors are the chart's own.
-    /// nil when no line has beats entered and the chart has no bar row.
+    /// nil when the chart has no chord.
     init?(sections: [ChartSectionModel], beatsPerBar: Int) {
         let bar = max(beatsPerBar, 1)
-        var timed = false
         var length: [String: Int] = [:]
         var start = 0
         for section in sections {
@@ -39,7 +38,6 @@ struct ChordTimeline: Equatable {
             for (i, line) in section.lines.enumerated() {
                 let at = InkAnchor(section: section.origin, line: section.lineOffset + i, segment: 0)
                 if let row = BarRow(line, beatsPerBar: bar) {
-                    timed = true
                     var chord = -1
                     for slots in row.bars {
                         let each = slots.count < bar ? bar / slots.count : 1
@@ -62,16 +60,15 @@ struct ChordTimeline: Equatable {
                 guard !chords.isEmpty else { continue }
                 // Beats entered win; a line with none is guessed from its words (BeatGuess), so every song with chords has a timeline.
                 let beats = line.beats.flatMap { $0.count == chords.count ? $0 : nil } ?? BeatGuess.beats(for: line, beatsPerBar: bar)
-                if beats != nil { timed = true }
                 for (n, segment) in chords.enumerated() {
-                    let held = beats?[n] ?? bar
+                    let held = beats[n]
                     entries.append(Entry(anchor: at.segment(segment), start: start, beats: held))
                     start += held
                 }
             }
             if let label = section.label, length[label] == nil, start > first { length[label] = start - first }
         }
-        guard timed, !entries.isEmpty else { return nil }
+        guard !entries.isEmpty else { return nil }
     }
 
     /// The entry sounding on song beat `beat`; nil before the song and after its last beat.
