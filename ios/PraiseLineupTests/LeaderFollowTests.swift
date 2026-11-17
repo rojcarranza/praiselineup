@@ -15,11 +15,16 @@ final class LeaderFollowTests: SyncTestCase {
         private var down = false
         private var sentCount = 0
         private var ended = false
+        private var wait: TimeInterval = 0
+        /// How long a send takes on the way to the server; one already sent still lands after the phone gave up on it.
+        var sendTime: TimeInterval { get { lock.withLock { wait } } set { lock.withLock { wait = newValue } } }
         var position: LivePosition? { get { lock.withLock { held } } set { lock.withLock { held = newValue } } }
         var offline: Bool { get { lock.withLock { down } } set { lock.withLock { down = newValue } } }
         var sends: Int { lock.withLock { sentCount } }
         var isEnded: Bool { lock.withLock { ended } }
         func send(_ position: LivePosition) async throws {
+            let delay = sendTime
+            if delay > 0 { await withCheckedContinuation { done in DispatchQueue.global().asyncAfter(deadline: .now() + delay) { done.resume() } } }
             try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; held = position; sentCount += 1 }
         }
         func read() async throws -> LivePosition? {
@@ -114,6 +119,42 @@ final class LeaderFollowTests: SyncTestCase {
         for _ in 0..<50 where !slot.isEnded { await Task.yield() }
         XCTAssertTrue(slot.isEnded)
         XCTAssertNil(slot.position)
+    }
+
+    func testALeaderWhoLeavesWhileATurnIsOnItsWayLeavesNoPositionBehind() async throws {
+        let slot = Slot()
+        slot.sendTime = 0.2
+        let leader = LeaderFollow(role: .leader, link: slot)
+        leader.leaderMoved(LivePosition(songID: "holy", index: 0, page: 1))
+        try await Task.sleep(for: .milliseconds(20))
+        leader.stop()
+        for _ in 0..<100 where !slot.isEnded { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(slot.isEnded, "the set's end reaches the server though no turn had been accepted yet")
+        XCTAssertNil(slot.position, "the end lands after the turn that was on its way, so teammates find no leader")
+    }
+
+    func testTheLeadersSignGoesWhenTheLeaderEndsTheSetButNotWhenTheNetworkDrops() async {
+        let slot = Slot()
+        slot.position = LivePosition(songID: "holy", index: 0, page: 0)
+        let follow = LeaderFollow(role: .follower, link: slot)
+        let session = StageSession(count: 4)
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertTrue(follow.live)
+        slot.offline = true
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertTrue(follow.live, "a phone that lost the network still has its leader")
+        slot.offline = false
+        await slot.end()
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertFalse(follow.live, "the leader ended the set")
+        session.go(to: 1)
+        slot.position = LivePosition(songID: "holy", index: 0, page: 0)
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertFalse(follow.following)
+        XCTAssertTrue(follow.live, "a teammate who stepped out still sees a leader to rejoin")
+        slot.position = nil
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertFalse(follow.live, "and no Rejoin once the leader has gone")
     }
 
     func testATeammateNeverSends() async {

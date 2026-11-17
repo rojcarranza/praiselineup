@@ -110,7 +110,8 @@ final class LeaderFollow {
 
     // MARK: Teammate
 
-    /// Asks the server until cancelled and moves `session` to the leader's place. A turn the person made themselves ends the following.
+    /// Asks the server until cancelled and moves `session` to the leader's place. A turn the person made themselves ends the following;
+    /// a leader who ended the set, or a position from last service, takes the leader's sign off the stage.
     func poll(_ session: StageSession, songIDs: @escaping @MainActor () -> [String]) async {
         guard role == .follower else { return }
         while !Task.isCancelled {
@@ -120,12 +121,14 @@ final class LeaderFollow {
     }
 
     func pollOnce(_ session: StageSession, songIDs: [String], now: Date = Date()) async {
-        guard role == .follower, following else { return }
-        if session.moves != seenMoves { stepOut(session); return }
-        guard let position = try? await link.read() else { return }
-        if session.moves != seenMoves { stepOut(session); return }
-        guard let target = Self.target(for: position, songIDs: songIDs, now: now) else { return }
+        guard role == .follower else { return }
+        if following, session.moves != seenMoves { stepOut(session) }
+        let read: LivePosition?
+        do { read = try await link.read() } catch { return }
+        guard let position = read, let target = Self.target(for: position, songIDs: songIDs, now: now) else { live = false; return }
         live = true
+        guard following else { return }
+        if session.moves != seenMoves { stepOut(session); return }
         guard position != lastApplied else { return }
         lastApplied = position
         session.jump(index: target.index, page: target.page)
@@ -146,12 +149,17 @@ final class LeaderFollow {
 
     // MARK: End
 
-    /// The run ended. A leader tells the server the set is over, so nobody opens the next service on its last position.
+    /// The run ended. A leader tells the server the set is over, after any send already on its way, so nobody opens the next service on
+    /// its last position.
     func stop() {
-        sending?.cancel()
+        let pending = sending
+        pending?.cancel()
         sending = nil
-        guard role == .leader, live else { return }
+        guard role == .leader else { return }
         let link = link
-        Task { await link.end() }
+        Task {
+            await pending?.value
+            await link.end()
+        }
     }
 }
