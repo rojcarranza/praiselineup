@@ -42,8 +42,7 @@ struct SongScreen: View {
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: SongSheet?
-    /// Which pick Listen opens on: the strip's switch asks for the sing-along choice when the song has no sing-along pick yet.
-    @State private var listenMode: RecordingMode = .recording
+    @State private var listenMode: RecordingMode = .recording // Which pick Listen opens on: the strip's switch asks for the sing-along choice when the song has no sing-along pick yet.
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State private var drawing = false
     /// The Clear drawing alert is up (PLS-461).
