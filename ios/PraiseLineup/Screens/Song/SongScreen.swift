@@ -63,7 +63,7 @@ struct SongScreen: View {
     /// Whether the chart moves by itself while the click plays (PLS-400).
     @State var follow = ChartFollow()
     @State private var appliedLaunchState = false
-    /// Where each chord falls in time, read from the song's chart when it changes; nil for a song with no beats entered (nothing lights then).
+    /// Where each chord falls in time, read from the song's chart when it changes; nil for a song with no chord (nothing lights then).
     @State var timeline: ChordTimeline?
     /// The chord sounding now while the click plays: lit on the chart, which follows it.
     @State var lit: InkAnchor?

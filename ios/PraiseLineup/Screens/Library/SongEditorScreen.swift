@@ -162,14 +162,14 @@ struct SongEditorScreen: View {
     }
 
     /// Beats per chord, entered once: while the click plays, the chart lights the chord being played and follows it. A line with no beats entered
-    /// plays a bar a chord; a song with none entered anywhere lights nothing.
+    /// shows a guess from its words, a beat a syllable in whole bars, for the person to correct.
     @ViewBuilder private var beatsEditor: some View {
         let lines = pasting ? [] : draft.beatsLines
         if !lines.isEmpty {
             PLCard {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text("Beats per chord").plText(.footnote, color: PLColor.textSecondary).accessibilityAddTraits(.isHeader)
-                    Text("How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered plays a bar a chord.")
+                    Text("How many beats each chord plays. While the click plays, the chart lights the chord being played and follows it. A line with none entered shows a guess from its words, a beat for each syllable. Tap a chord to correct it.")
                         .plText(.caption, color: PLColor.textSecondary)
                     ForEach(lines) { line in
                         VStack(alignment: .leading, spacing: 6) {
