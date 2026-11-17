@@ -431,4 +431,50 @@ final class SyncTests: SyncTestCase {
         XCTAssertFalse(SyncStub.log.map(\.key).contains { $0.hasSuffix("/unavailable") })
         XCTAssertEqual(member.unavailable(member.services.first { $0.id == sunday }!), [])
     }
+
+    // MARK: A song of a person's own (PLS-487)
+
+    /// A leader's own song, as one who played Just me before starting the church keeps it: it was last saved a while ago.
+    private let annasGroove = Song(id: "own-groove", title: "Anna's groove", artist: "Anna Probe", key: "E", time: "4/4", bpm: 96,
+                                   chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true,
+                                   changedAt: Date(timeIntervalSince1970: 1_793_000_000))
+
+    /// Intent (PLS-487): a leader's Save for team on a song of their own changes only that song's tempo and never adds the song to the
+    /// group's library. Before, the save was queued for the church and the next sync sent the song there as a new church song. The new
+    /// tempo goes with the person's own songs instead, as any edit of the song does, and the group's song still goes as its save.
+    func testALeadersSaveForTeamOnTheirOwnSongKeepsItTheirsAndSendsNothingToTheGroup() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.mutate { $0.customSongs.append(annasGroove) }
+        store.update(annasGroove.id) { $0.practiceBpm = 100 }
+        store.setTeamBpm(100, for: annasGroove.id)
+        XCTAssertEqual(store.outbox, [], "nothing is queued for the group")
+        let keys = await requests { await engine.syncNow() }
+        XCTAssertFalse(keys.contains { $0.hasPrefix("POST churches/\(church)/songs") || $0.hasPrefix("PUT churches/\(church)/songs") }, "\(keys)")
+
+        let kept = store.song(annasGroove.id)
+        XCTAssertEqual(kept?.own, true, "the song is still Anna's own")
+        XCTAssertEqual(kept?.bpm, 100)
+        XCTAssertNil(store.prefs(annasGroove.id).practiceBpm, "the saved tempo replaces her practice tempo")
+        XCTAssertEqual(store.songs.filter { $0.own != true }.map(\.id), [song], "the group's library holds only the group's song")
+        let row = store.ownSongsForSync().first { $0.id == annasGroove.id }
+        XCTAssertGreaterThan(row?.updatedAt ?? .distantPast, annasGroove.changedAt!, "her own songs' sync sends it as newer than the server's copy")
+        XCTAssertEqual(row.flatMap { try? JSONDecoder().decode(Song.self, from: Data($0.body.utf8)) }?.bpm, 100)
+
+        store.setTeamBpm(96, for: song)
+        XCTAssertTrue(store.outbox.contains(.song(song)), "the group's song still goes to the server as the song's save")
+    }
+
+    /// Intent (PLS-487): an earlier version queued that save, so an outbox saved then can still hold it. It is dropped unsent: the
+    /// song stays the person's own and never reaches the group's library.
+    func testAnOwnSongsSaveLeftInTheOutboxByAnEarlierVersionIsDroppedUnsent() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.mutate { $0.customSongs.append(annasGroove); $0.sync?.outbox.append(.song(annasGroove.id)) }
+        let keys = await requests { await engine.syncNow() }
+        XCTAssertFalse(keys.contains("POST churches/\(church)/songs"), "\(keys)")
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.song(annasGroove.id)?.own, true)
+        XCTAssertEqual(store.songs.filter { $0.own != true }.map(\.id), [song])
+    }
 }

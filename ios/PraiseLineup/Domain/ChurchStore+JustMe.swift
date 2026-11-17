@@ -93,7 +93,8 @@ extension ChurchStore {
         }
     }
 
-    private static func now() -> Date { Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
+    /// An own song's change time, to the second, as its sync sends it.
+    static func now() -> Date { Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
 
     /// Takes the server's songs that are newer than ours, or that this device has never seen. Plus has no limit, so none is refused.
     func mergeOwnSongs(_ remote: [OwnSongDTO]) {

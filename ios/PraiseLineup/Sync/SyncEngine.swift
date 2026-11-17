@@ -131,7 +131,10 @@ final class SyncEngine {
 
     private func send(_ op: OutboxOp) async throws {
         switch op {
-        case .song(let id): try await sendSong(id)
+        case .song(let id):
+            // A song save for a person's own song was queued only by an earlier version's Save for team (PLS-487): it is dropped unsent.
+            guard store.song(id)?.own != true else { return }
+            try await sendSong(id)
         case .prefs(let id):
             guard ChurchState.isServerID(id) else { return }
             let _: PrefDTO = try await api.value(.put, "\(churchPath)/songs/\(id)/prefs", body: store.state.prefBody(store.prefs(id)))
