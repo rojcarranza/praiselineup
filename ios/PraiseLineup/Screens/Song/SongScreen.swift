@@ -361,6 +361,7 @@ struct SongScreen: View {
             follow.send(.song(hasTimeline: timeline != nil, drums: part == .drums))
         }
         .onChange(of: part) { _, new in follow.send(.song(hasTimeline: timeline != nil, drums: new == .drums)) }
+        .onChange(of: bandSource(song, prefs)) { _, _ in bandFollowsChart(song, prefs, drummer: settings.myPart == .drums) }
         .onChange(of: prefs.autoScroll, initial: true) { _, on in follow.send(.pill(on)) }
         .onChange(of: playing, initial: true) { _, on in follow.send(.click(on)) }
         .onChange(of: drawing) { _, on in follow.send(.drawing(on)) }

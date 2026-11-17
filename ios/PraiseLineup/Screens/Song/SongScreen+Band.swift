@@ -10,6 +10,17 @@ extension SongScreen {
                             style: band.style ?? BandStyle.choices(for: Meter(time: song.time), bpm: bpm)[0], bpm: bpm, parts: band.parts(drummer: drummer))
     }
 
+    /// What the band plays from besides its own choices: the key the person hears and the chart's chords.
+    struct BandSource: Equatable { var writtenKey: String; var key: String; var timeline: ChordTimeline? }
+
+    func bandSource(_ song: Song, _ prefs: SongPrefs) -> BandSource { BandSource(writtenKey: song.key, key: prefs.key ?? song.key, timeline: timeline) }
+
+    /// A band that plays on through a change of key or chords plays the new ones from the top of the next bar.
+    func bandFollowsChart(_ song: Song, _ prefs: SongPrefs, drummer: Bool) {
+        guard clicking, metronome.bandPlays else { return }
+        metronome.setBand(bandArranger(song, prefs, drummer: drummer))
+    }
+
     /// The click's Sound sheet with the Band choice under it. A change carries the click that plays on from the top of a bar.
     func soundSheet(_ song: Song, _ prefs: SongPrefs, drummer: Bool, onClose: @escaping () -> Void) -> some View {
         let change = { (edit: (inout BandPrefs) -> Void) in

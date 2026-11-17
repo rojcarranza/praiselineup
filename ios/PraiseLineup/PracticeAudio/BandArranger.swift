@@ -166,27 +166,29 @@ struct BandArranger: Sendable {
         return spans[low]
     }
 
-    /// What the band plays at step `tick` of the song; nothing before it and after its last step.
-    func step(tick: Int) -> BandStep {
+    /// What the band plays at step `tick` of the song; nothing before it and after its last step. `first` is the step the band started at:
+    /// there it strikes the chord and bass note held, for the steps they have left, as when the click resumes part way into a chord.
+    func step(tick: Int, first: Int = 0) -> BandStep {
         guard let span = span(at: tick) else { return BandStep() }
         var out = BandStep()
         let inBar = tick % ticksPerBar
+        let start = max(span.start, first)
         if parts.contains(.drums) { out.drums = style.drums(tick: inBar, meter: meter, fill: fills.contains(tick / ticksPerBar)) }
-        if parts.contains(.bass), let midi = bassNote(at: tick, in: span) {
+        if parts.contains(.bass), let midi = bassNote(at: tick, in: span, start: start) {
             var next = tick + 1
-            while next < span.end, bassNote(at: next, in: span) == nil { next += 1 }
+            while next < span.end, bassNote(at: next, in: span, start: start) == nil { next += 1 }
             out.bass = BandNote(midi: midi, ticks: next - tick)
         }
-        if parts.contains(.pad), let pad = padSpans.first(where: { $0.start == tick }) {
-            out.pad = BandPad(midis: pad.midis, ticks: pad.end - pad.start)
+        if parts.contains(.pad), let pad = padSpans.first(where: { $0.start == tick || (tick == first && $0.start < tick && tick < $0.end) }) {
+            out.pad = BandPad(midis: pad.midis, ticks: pad.end - tick)
         }
         return out
     }
 
-    /// The bass note struck at `tick`: the root at the chord's first step, then the style's steps, the last step of a chord leading into the next.
-    private func bassNote(at tick: Int, in span: Span) -> Int? {
+    /// The bass note struck at `tick`: the root at `start`, the chord's first step or the band's, then the style's steps, the last step of a chord leading into the next.
+    private func bassNote(at tick: Int, in span: Span, start: Int) -> Int? {
         guard let root = span.bass else { return nil }
-        if tick == span.start { return root }
+        if tick == start { return root }
         guard let step = style.bass(tick: tick % ticksPerBar, meter: meter) else { return nil }
         if tick == span.end - 1, let next = span.nextBass, next % 12 != root % 12 {
             // A step into the next chord: a semitone from its root, on the side the bass comes from.

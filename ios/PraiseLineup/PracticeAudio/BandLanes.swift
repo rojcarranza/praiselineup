@@ -1,7 +1,7 @@
 import AVFoundation
 
-/// The band's bass and pad lanes beside the click's drum lanes (PLS-489): two player nodes for each, used in turn so a note's release rings on
-/// under the next one, and a cache of the notes rendered, each once for its pitch and length. They start at the click's own host time and take
+/// The band's bass and pad lanes beside the click's drum lanes (PLS-489): player nodes for each, used in turn so a note's release rings on
+/// under the next ones (two for the bass; four for the pad, whose long release outlasts two one-beat chords at a fast tempo), and a cache of the notes rendered, each once for its pitch and length. They start at the click's own host time and take
 /// their buffers at explicit sample times on the click's clock, so the band sounds on the beat the chart lights.
 final class BandLanes {
     /// How long the last chord rings on once the song's steps are done.
@@ -28,7 +28,7 @@ final class BandLanes {
         self.monoFormat = monoFormat
         stereoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)!
         bassNodes = (0..<2).map { _ in AVAudioPlayerNode() }
-        padNodes = (0..<2).map { _ in AVAudioPlayerNode() }
+        padNodes = (0..<4).map { _ in AVAudioPlayerNode() }
         for node in bassNodes { engine.attach(node); try engine.connectNode(node, to: engine.mainMixerNode, format: monoFormat) }
         for node in padNodes { engine.attach(node); try engine.connectNode(node, to: engine.mainMixerNode, format: stereoFormat) }
     }
@@ -48,7 +48,7 @@ final class BandLanes {
             handed += 1
         }
         if let pad = step.pad {
-            padTurn ^= 1
+            padTurn = (padTurn + 1) % padNodes.count
             padNodes[padTurn].scheduleBuffer(padBuffer(pad, tickSeconds: tickSeconds), at: when, options: [], completionHandler: nil)
             handed += 1
         }
@@ -90,10 +90,11 @@ final class BandLanes {
 
     /// Renders the notes of steps `from..<to` ahead of the scheduler. `wait` renders them now, before the first beat sounds; otherwise they render on a queue of their own,
     /// and a note the scheduler reaches first is rendered where it stands.
-    func prefetch(_ arranger: BandArranger, from: Int, to: Int, tickSeconds: Double, wait: Bool) {
+    /// `first` is the step the band started at.
+    func prefetch(_ arranger: BandArranger, from: Int, to: Int, first: Int, tickSeconds: Double, wait: Bool) {
         let work = { [self] in
             for tick in max(from, 0)..<max(min(to, arranger.totalTicks), from) {
-                let step = arranger.step(tick: tick)
+                let step = arranger.step(tick: tick, first: first)
                 if let note = step.bass { _ = bassBuffer(note, tickSeconds: tickSeconds) }
                 if let pad = step.pad { _ = padBuffer(pad, tickSeconds: tickSeconds) }
             }

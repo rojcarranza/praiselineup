@@ -91,6 +91,21 @@ final class BackingBandTests: XCTestCase {
         XCTAssertEqual(slash.step(tick: 0).bass?.midi, BandArranger.bassMidi(pitchClass: 6), "a slash chord puts its slash note in the bass")
     }
 
+    // Review finding (resume-drops-held-chord): when the click resumes part way into a chord, the band strikes the chord and bass held there for the
+    // steps they have left, instead of leaving the pad silent until the next chord. Oracle: a G held two bars (16 eighths), resumed at bar 2 (step 8),
+    // has 8 steps left; in the Ballad the bass's own steps are beats 1 and 3 only, so a resume on beat 1 of bar 2 is struck by the rule, not the table.
+    func testAResumePartWayIntoAChordStrikesTheChordAndBassHeldThere() throws {
+        let text = "{start_of_verse}\n[G]a [C]b\n{x_beats: 8 4}\n{end_of_verse}"
+        let band = try arranger(text, style: .ballad, bpm: 70, parts: [.bass, .pad])
+        XCTAssertNil(band.step(tick: 9).pad, "a step inside the chord strikes nothing when the band did not start there")
+        let resumed = band.step(tick: 9, first: 9)
+        XCTAssertEqual(resumed.pad?.ticks, 7, "the pad strikes G for the seven steps left of it")
+        XCTAssertEqual(resumed.pad?.midis, band.step(tick: 0).pad?.midis, "and voices it as the chord's first step did")
+        XCTAssertEqual(resumed.bass?.midi, BandArranger.bassMidi(pitchClass: 7), "the bass strikes the G held there")
+        XCTAssertNil(band.step(tick: 9).bass, "which the Ballad does not play on that step of its own")
+        XCTAssertEqual(band.step(tick: 16, first: 9).pad?.ticks, 8, "the next chord starts as it would have")
+    }
+
     // Intent: the pad's voicing: root, third, fifth and seventh between E3 and G4, nearest the last chord.
     func testPadVoicesRootThirdFifthAndSeventhBetweenE3AndG4NearTheLastChord() throws {
         let cmaj7 = try XCTUnwrap(Chord.parse("Cmaj7"))

@@ -83,7 +83,7 @@ final class ClickPlayer {
         lanes.reset()
         if let band {
             let tickSeconds = 60 / schedule.bpm
-            lanes.prefetch(band, from: bandStartTick, to: bandStartTick + 2 * band.ticksPerBar, tickSeconds: tickSeconds, wait: true)
+            lanes.prefetch(band, from: bandStartTick, to: bandStartTick + 2 * band.ticksPerBar, first: bandStartTick, tickSeconds: tickSeconds, wait: true)
         }
         turn = [Int](repeating: 0, count: DrumKit.Voice.laneCount)
         manualStartSampleTime = engine.isInManualRenderingMode ? engine.manualRenderingSampleTime : 0
@@ -107,10 +107,10 @@ final class ClickPlayer {
             var hits = position.isCountIn ? pattern.countInHits(tick: position.beatInBar) : band == nil ? pattern.hits(tick: position.beatInBar) : []
             if let band, !position.isCountIn {
                 let tick = nextBeatIndex - schedule.countInBeats + bandStartTick
-                let step = band.step(tick: tick)
+                let step = band.step(tick: tick, first: bandStartTick)
                 hits = step.drums
                 hitsHandedOver += lanes.schedule(step, at: when, tickSeconds: 60 / schedule.bpm)
-                if tick % band.ticksPerBar == 0 { lanes.prefetch(band, from: tick + 2 * band.ticksPerBar, to: tick + 3 * band.ticksPerBar, tickSeconds: 60 / schedule.bpm, wait: false) }
+                if tick % band.ticksPerBar == 0 { lanes.prefetch(band, from: tick + 2 * band.ticksPerBar, to: tick + 3 * band.ticksPerBar, first: bandStartTick, tickSeconds: 60 / schedule.bpm, wait: false) }
             }
             for hit in hits {
                 let lane = hit.voice.lane
