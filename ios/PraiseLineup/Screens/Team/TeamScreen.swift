@@ -29,6 +29,12 @@ struct TeamScreen: View {
                 PostMenu(post: post, confirming: $confirming)
             }
             .alert(item: $confirming) { $0.alert(store: store) }
+            // A Getting started step asked for Members.
+            .onChange(of: store.pendingMembers, initial: true) { _, asked in
+                guard asked else { return }
+                store.pendingMembers = false
+                segment = .members
+            }
             // A tapped "A post was reported" push opens Members at the leader's review list (PRD 7.3 screen 21).
             .onChange(of: push.page, initial: true) { _, page in
                 guard page == .reports else { return }

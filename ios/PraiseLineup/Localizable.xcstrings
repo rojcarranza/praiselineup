@@ -14390,6 +14390,286 @@
           }
         }
       }
+    },
+    "Add your songs": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg je nummers toe"
+          }
+        }
+      }
+    },
+    "Choose who plays": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies wie er speelt"
+          }
+        }
+      }
+    },
+    "Build its setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak de setlist"
+          }
+        }
+      }
+    },
+    "Build this Sunday's setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak de setlist van deze zondag"
+          }
+        }
+      }
+    },
+    "Publish it to the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publiceer hem voor de band"
+          }
+        }
+      }
+    },
+    "Publish it to the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publiceer hem voor het team"
+          }
+        }
+      }
+    },
+    "See when you play": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zie wanneer je speelt"
+          }
+        }
+      }
+    },
+    "Open a song in the setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open een nummer uit de setlist"
+          }
+        }
+      }
+    },
+    "Mark it ready": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markeer het als klaar"
+          }
+        }
+      }
+    },
+    "Share the invite link or the code.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deel de uitnodigingslink of de code."
+          }
+        }
+      }
+    },
+    "Fill the parts for a Sunday.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vul de partijen voor een zondag in."
+          }
+        }
+      }
+    },
+    "Pick a date, a place and its sets.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een datum, een plek en de sets."
+          }
+        }
+      }
+    },
+    "Pick the songs, in order.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies de nummers, op volgorde."
+          }
+        }
+      }
+    },
+    "The band sees the setlist once you publish.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De band ziet de setlist zodra je publiceert."
+          }
+        }
+      }
+    },
+    "The team sees the setlist once you publish.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het team ziet de setlist zodra je publiceert."
+          }
+        }
+      }
+    },
+    "Your parts are on the Schedule.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je partijen staan in het rooster."
+          }
+        }
+      }
+    },
+    "See the chart your leader chose.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk de akkoorden die je leider koos."
+          }
+        }
+      }
+    },
+    "Tell your leader when you know it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat je leider weten wanneer je het kent."
+          }
+        }
+      }
+    },
+    "Play the setlist full screen.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel de setlist op het hele scherm."
+          }
+        }
+      }
+    },
+    "When the setlist is published": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zodra de setlist is gepubliceerd"
+          }
+        }
+      }
+    },
+    "Getting started in %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aan de slag in %@"
+          }
+        }
+      }
+    },
+    "The next gig: who plays, the setlist and stage mode.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het volgende optreden: wie speelt, de setlist en de podiummodus."
+          }
+        }
+      }
+    },
+    "This Sunday: who plays, the setlist and stage mode.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze zondag: wie speelt, de setlist en de podiummodus."
+          }
+        }
+      }
+    },
+    "Notes, the schedule and the members of your band. Invite people here.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notities, het rooster en de leden van je band. Nodig hier mensen uit."
+          }
+        }
+      }
+    },
+    "The feed, the schedule and the members of your team. Invite people here.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De feed, het rooster en de leden van je team. Nodig hier mensen uit."
+          }
+        }
+      }
+    },
+    "Text size, My part and Starter songs. Tap your name at the top of the page, or use the sidebar on iPad.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekstgrootte, Mijn partij en Startnummers. Tik bovenaan op je naam, of gebruik de zijbalk op iPad."
+          }
+        }
+      }
+    },
+    "Brings the Getting started card back to the top of Lineup.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet de kaart Aan de slag weer bovenaan Programma."
+          }
+        }
+      }
+    },
+    "Brings the Getting started card back to the top of %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zet de kaart Aan de slag weer bovenaan %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

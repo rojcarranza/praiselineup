@@ -11,6 +11,10 @@ struct GettingStartedState: Codable, Hashable {
     var hidden: Bool?
     var openedSong: Bool?
     var playedStage: Bool?
+    /// A group's card only: the person started or joined the group after the card shipped, or turned it on in Settings (PLS-442).
+    var enrolled: Bool?
+    /// A member's step: the Schedule was opened.
+    var openedSchedule: Bool?
 }
 
 extension ChurchStore {
@@ -41,14 +45,22 @@ extension ChurchStore {
     func showGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = nil; $0.guide = g } }
 
     /// A Just me player opened a song's chart.
-    func noteSongOpened() {
-        guard isJustMe, state.guide?.openedSong != true else { return }
-        mutate { var g = $0.guide ?? GettingStartedState(); g.openedSong = true; $0.guide = g }
+    func noteSongOpened(inLineup: Bool = false) {
+        if isJustMe {
+            guard state.guide?.openedSong != true else { return }
+            mutate { var g = $0.guide ?? GettingStartedState(); g.openedSong = true; $0.guide = g }
+        } else if inLineup {
+            noteGroupGuide { $0.openedSong = true }
+        }
     }
 
     /// A Just me player started stage mode on their setlist.
     func noteStageStarted() {
-        guard isJustMe, state.guide?.playedStage != true else { return }
-        mutate { var g = $0.guide ?? GettingStartedState(); g.playedStage = true; $0.guide = g }
+        if isJustMe {
+            guard state.guide?.playedStage != true else { return }
+            mutate { var g = $0.guide ?? GettingStartedState(); g.playedStage = true; $0.guide = g }
+        } else {
+            noteGroupGuide { $0.playedStage = true }
+        }
     }
 }

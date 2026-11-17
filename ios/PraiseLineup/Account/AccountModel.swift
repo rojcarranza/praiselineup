@@ -297,6 +297,7 @@ final class AccountModel {
             madeRequest = asked
         }
         if let made = madeGroup {
+            store.enrollGuide(group: made.id)
             try await load(made)
             madeGroup = nil
         }
@@ -324,6 +325,8 @@ final class AccountModel {
         await perform {
             try await self.confirmAge()
             let church: ChurchDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
+            // A group this person is already in keeps its card as it was; one they join now gets the Getting started card.
+            if !self.store.groups.contains(where: { $0.id == church.id }) { self.store.enrollGuide(group: church.id) }
             try await self.load(church)
         }
     }

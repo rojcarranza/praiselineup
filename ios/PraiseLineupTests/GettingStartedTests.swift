@@ -100,4 +100,147 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertTrue(store.showsGuide)
         XCTAssertEqual(store.guideDoneCount, 2)
     }
+
+    // MARK: A group's card (PLS-442)
+
+    private let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
+    private let meID = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
+
+    /// A signed-in group with this person in it and, if given, a teammate. `enrolled` is a group started or joined after the card shipped.
+    private func group(kind: GroupKind = .church, role: ServerRole = .churchAdmin, teammate: Bool = false, enrolled: Bool = true) -> ChurchStore {
+        let store = ChurchStore(directory: dir)
+        let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
+        let church = ChurchDTO(id: churchID, name: "Riverside", country: "NL", ccliLicenceNumber: nil, role: role, kind: kind)
+        var members = [MemberDTO(userID: meID, displayName: "Ruth Jansen", role: role, teamIDs: [], part: nil)]
+        if teammate { members.append(MemberDTO(userID: UUID(), displayName: "Sam Mulder", role: .member, teamIDs: [], part: nil)) }
+        if enrolled { store.enrollGuide(group: churchID) }
+        store.setAccount(AccountSnapshot(user: user, church: church, members: members))
+        return store
+    }
+
+    private func groupSong() -> Song { Song(id: "g-1", title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}") }
+
+    func testALeaderGetsFiveStepsAndAMemberFourInTheGroupsWords() {
+        let church = group()
+        XCTAssertEqual(church.groupGuideSteps, [.invite, .addSongs, .choosePlayers, .buildSetlist, .publish])
+        let band = group(kind: .band)
+        XCTAssertEqual(band.groupGuideSteps, [.invite, .addSongs, .planDate, .buildSetlist, .publish], "a band plans a gig where a church chooses who plays")
+        let member = group(kind: .band, role: .member)
+        XCTAssertEqual(member.groupGuideSteps, [.seeSchedule, .openSong, .markReady, .playStage])
+        XCTAssertEqual(group(role: .member).groupGuideSteps, member.groupGuideSteps, "church and band members share their four")
+    }
+
+    func testEachLeaderStepTicksWhenItsFactIsTrue() {
+        let store = group()
+        XCTAssertEqual(store.groupGuideDoneCount, 0)
+        XCTAssertTrue(store.showsGroupGuide)
+        XCTAssertTrue(store.add(groupSong()))
+        XCTAssertTrue(store.isGroupStepDone(.addSongs), "a song of the group's own")
+        let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", loadIn: nil, sets: [], assignments: [:])
+        XCTAssertFalse(store.isGroupStepDone(.choosePlayers))
+        store.assign(["Keys": "Ruth Jansen"], to: service.id)
+        XCTAssertTrue(store.isGroupStepDone(.choosePlayers), "a part is filled")
+        XCTAssertFalse(store.isGroupStepDone(.buildSetlist))
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "g-1")]), for: service.id)
+        XCTAssertTrue(store.isGroupStepDone(.buildSetlist))
+        XCTAssertFalse(store.isGroupStepDone(.publish), "a draft is not published")
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "g-1")]), for: service.id, publish: true)
+        XCTAssertFalse(store.isGroupStepDone(.publish), "publishing waits for the server")
+        store.serverPublished(service.id)
+        XCTAssertTrue(store.isGroupStepDone(.publish))
+    }
+
+    func testInviteTicksOnceTheGroupHasTwoMembers() {
+        XCTAssertFalse(group().isGroupStepDone(.invite), "just the person who started it")
+        XCTAssertTrue(group(teammate: true).isGroupStepDone(.invite))
+    }
+
+    func testABandTicksPlanAGigOnceADateIsPlanned() {
+        let band = group(kind: .band)
+        XCTAssertFalse(band.isGroupStepDone(.planDate))
+        band.planDate(kind: .gig, date: .now.addingTimeInterval(86_400 * 7), place: "De Kroeg", loadIn: nil, sets: [], assignments: [:])
+        XCTAssertTrue(band.isGroupStepDone(.planDate))
+    }
+
+    func testStarterSongsDoNotTickAddYourSongs() {
+        let store = group()
+        XCTAssertFalse(store.isGroupStepDone(.addSongs))
+        XCTAssertTrue(store.add(Song(id: "st-1", title: "Starter", artist: "Old", key: "G", time: "4/4", bpm: 90, starter: true, chordPro: "[G]La")))
+        XCTAssertFalse(store.isGroupStepDone(.addSongs), "starter songs are not the group's own")
+    }
+
+    func testAMemberTicksTheirFourWhenTheyHappen() {
+        let store = group(role: .member, teammate: true)
+        XCTAssertFalse(store.groupHasSetlist)
+        store.noteScheduleOpened()
+        XCTAssertTrue(store.isGroupStepDone(.seeSchedule))
+        store.noteSongOpened(inLineup: false)
+        XCTAssertFalse(store.isGroupStepDone(.openSong), "a song opened from the Library is not a setlist song")
+        store.noteSongOpened(inLineup: true)
+        XCTAssertTrue(store.isGroupStepDone(.openSong))
+        XCTAssertFalse(store.isGroupStepDone(.markReady))
+        store.setReady(true, for: "g-1")
+        XCTAssertTrue(store.isGroupStepDone(.markReady))
+        store.noteStageStarted()
+        XCTAssertTrue(store.isGroupStepDone(.playStage))
+        XCTAssertFalse(store.showsGroupGuide, "the card leaves by itself once every step is done")
+        XCTAssertFalse(store.groupGuideOffered, "nothing to bring back")
+    }
+
+    func testAGroupFromBeforeTheCardShippedShowsNothingUntilSettingsTurnsItOn() {
+        let store = group(enrolled: false)
+        XCTAssertFalse(store.showsGroupGuide)
+        XCTAssertTrue(store.groupGuideOffered, "Settings has the row")
+        store.noteScheduleOpened()
+        XCTAssertFalse(store.isGroupStepDone(.seeSchedule), "nothing is noted while the card is off")
+        store.showGroupGuide()
+        XCTAssertTrue(store.showsGroupGuide)
+        XCTAssertFalse(store.groupGuideOffered)
+    }
+
+    func testHideIsPerGroupKeptAcrossARelaunchAndSettingsBringsItBack() {
+        let store = group()
+        store.hideGroupGuide()
+        XCTAssertFalse(store.showsGroupGuide)
+        XCTAssertTrue(store.groupGuideOffered)
+        let again = ChurchStore(directory: dir)
+        XCTAssertFalse(again.showsGroupGuide, "hidden is kept on the device")
+        again.showGroupGuide()
+        XCTAssertTrue(again.showsGroupGuide)
+    }
+
+    func testEachGroupKeepsItsOwnStateWhileAnotherIsOpen() {
+        let store = group(role: .member, teammate: true)
+        store.noteScheduleOpened()
+        let otherID = UUID()
+        store.enrollGuide(group: otherID)
+        let user = UserDTO(id: meID, displayName: "Ruth Jansen", ageConfirmed16: true)
+        let other = ChurchDTO(id: otherID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        store.setAccount(AccountSnapshot(user: user, church: other, members: []))
+        XCTAssertFalse(store.isGroupStepDone(.seeSchedule), "the other group has not opened its Schedule")
+        store.open(group: churchID)
+        XCTAssertTrue(store.isGroupStepDone(.seeSchedule), "the first group's note came back with it")
+    }
+
+    func testAGroupThatLeavesTheDeviceTakesItsCardStateWithIt() {
+        let store = group(teammate: true)
+        store.hideGroupGuide()
+        store.removeGroup(churchID)
+        XCTAssertNil(store.state.groupGuide?[churchID.uuidString])
+    }
+
+    func testTheJustMeCardIsUnchangedAndShowsNoGroupCard() {
+        let store = justMe()
+        XCTAssertTrue(store.showsGuide)
+        XCTAssertFalse(store.showsGroupGuide)
+        XCTAssertFalse(store.groupGuideOffered)
+        store.noteScheduleOpened()
+        XCTAssertNil(store.state.groupGuide, "nothing is noted for a Just me player")
+    }
+
+    func testTheSampleGroupShowsNoCardWithoutALaunchArgument() {
+        let sample = ChurchStore(directory: dir)
+        XCTAssertFalse(sample.showsGroupGuide)
+        XCTAssertFalse(sample.groupGuideOffered, "so Settings and the approved pictures stay as they were")
+    }
 }

@@ -140,6 +140,9 @@ final class FirstRunUITests: UITestCase {
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "creating a church lands on This Sunday")
         XCTAssertTrue(app.buttons["Settings, Anna Visser"].exists, "you are the signed-in person")
+        // PLS-442: a church started now shows the Getting started card, with a leader's five steps.
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10), "a new church shows its Getting started card")
+        XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"))
         app.buttons["Settings, Anna Visser"].tap()
         XCTAssertTrue(app.staticTexts["New Life Church · Leader"].waitForExistence(timeout: 3), "the church and role come from the server")
         shoot(app, "settings-leader")
@@ -259,6 +262,9 @@ final class FirstRunUITests: UITestCase {
         join.tap()
         app.chooseSignIn()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
+        // PLS-442: a person who joins now gets the member's four steps.
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10), "joining shows the Getting started card")
+        XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 4 done"))
         app.buttons["Settings, Daniel Bakker"].tap()
         XCTAssertTrue(app.staticTexts["New Life Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
         XCTAssertFalse(app.buttons["hand-over"].exists, "only the church admin hands a church over")

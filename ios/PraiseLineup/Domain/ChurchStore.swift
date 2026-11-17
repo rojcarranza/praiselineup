@@ -65,6 +65,9 @@ struct ChurchState: Codable {
     var showStarterSongs: Bool?
     /// What the Getting started card on Practice remembers (PLS-435). Optional so a store saved before still reads.
     var guide: GettingStartedState?
+    /// What each group's Getting started card remembers on this device, by group id (PLS-442); the sample group's is under "sample".
+    /// Optional so a store saved before still reads.
+    var groupGuide: [String: GettingStartedState]?
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
     /// The groups this person is in that are not open right now, by church id (PRD L, piece 8). The open group's rows live in the fields above;
@@ -106,6 +109,10 @@ final class ChurchStore {
     var addTarget: AddTarget = .mine
     /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.
     var pendingAddSong = false
+    /// Set with it by a group's Getting started step: the group the new song goes to (nil: the person's own songs). Not saved.
+    var pendingAddGroup: UUID?
+    /// Set by a group's Getting started step: the Team tab opens on Members when it next shows. Not saved.
+    var pendingMembers = false
     /// The steps Undo and Redo take on the drawing open on the song page (PLS-461); not saved, never sent.
     var inkSteps: InkSteps?
 

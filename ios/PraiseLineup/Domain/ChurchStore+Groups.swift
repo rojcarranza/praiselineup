@@ -302,13 +302,15 @@ extension ChurchStore {
         } else {
             mutate { $0.parked?[id.uuidString] = nil }
         }
+        mutate { $0.groupGuide?[id.uuidString] = nil }
     }
 }
 
 extension ChurchState {
     /// The open group is gone from the server: its rows leave, and the account stays without a church.
     mutating func forgetOpenGroup() {
-        guard account?.church != nil else { return }
+        guard let church = account?.church else { return }
+        groupGuide?[church.id.uuidString] = nil
         customSongs.removeAll { sync?.songVersions[$0.id] != nil || $0.own != true }
         services = nil; lineups = nil; ready = []; teamBpm = [:]; dismissedAnnouncement = nil
         team = TeamState(posts: SampleTeam.posts(now: .now)); sync = nil

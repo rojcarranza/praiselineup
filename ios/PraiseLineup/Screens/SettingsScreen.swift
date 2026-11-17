@@ -139,6 +139,13 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("show-getting-started")
                     }
                 }
+                if store.groupGuideOffered {
+                    PLListGroup(header: "Help", footer: store.hasSeveralGroups ? String(localized: "Brings the Getting started card back to the top of Lineup.")
+                                : String(localized: "Brings the Getting started card back to the top of \(store.words.homeTitle).")) {
+                        PLListRow(icon: "info", tile: .sky, title: "Show Getting started", action: { store.showGroupGuide() })
+                            .accessibilityIdentifier("show-getting-started")
+                    }
+                }
                 PLListGroup(header: "Language", footer: "iOS restarts PraiseLineup in the language you pick.") {
                     PLListRow(icon: "languages", tile: .sky, title: "Language", detail: AppLanguage.currentName, accessory: .chevron, action: {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

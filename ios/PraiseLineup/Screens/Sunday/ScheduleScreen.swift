@@ -34,6 +34,10 @@ struct ScheduleList: View {
     @State private var showingEarlier = false
 
     var body: some View {
+        listBody.onAppear { store.noteScheduleOpened() }
+    }
+
+    @ViewBuilder private var listBody: some View {
         let services = store.services
         let mineCount = services.filter { !store.myRoles(in: $0).isEmpty }.count
         VStack(spacing: PLSpace.s5) {
