@@ -36,7 +36,6 @@ extension ChurchStore {
     /// publishes it: at once on this device, and once the server has taken it in a group on the server, until then it reads Publishing.
     func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false, keepingPhase: Bool = false) {
         var all = fullSchedule
-        var resend = publish
         // A gig's songs are kept set by set, so the order here is the order the server answers in.
         var lineup = lineup
         if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
@@ -44,9 +43,9 @@ extension ChurchStore {
             var phase = all[i].lineup.after(.edited(songCount: lineup.entries.count))
             if keepingPhase {
                 // A tweak to one song of a setlist (a tempo or key saved for the team, a set clamped) leaves the phase as it is, so a
-                // published setlist stays visible to the team; the server is told again as before.
+                // published setlist stays visible to the team. Its lineup save then tells the server to keep it published
+                // (`keepPublished`, SyncEngine.sendLineup), so nothing is published again.
                 phase = all[i].lineup
-                resend = phase == .published
             } else if publish && !lineup.entries.isEmpty {
                 phase = phase.after(.publishTapped)
                 if !isSynced { phase = phase.after(.serverPublished) }
@@ -62,7 +61,7 @@ extension ChurchStore {
         if isSynced {
             enqueue(.sunday(serviceID))
             enqueue(.lineup(serviceID))
-            if resend { enqueue(.publish(serviceID)) }
+            if publish { enqueue(.publish(serviceID)) }
         }
     }
 
