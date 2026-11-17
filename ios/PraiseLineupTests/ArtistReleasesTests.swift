@@ -78,6 +78,12 @@ final class ArtistReleasesTests: XCTestCase {
         XCTAssertEqual(ArtistReleases.recent(all, now: now).map(\.id), ["new", "mid"])
     }
 
+    func testAnAlbumStaysWhenItsSingleComesOutLater() {
+        let all = [release("psalms-album", "Psalms", "Shane & Shane", daysAgo: 60), release("psalms-radio", "Psalms", "Shane & Shane", daysAgo: 10, .single),
+                   release("other", "Other Song", "Shane & Shane", daysAgo: 30, .single)]
+        XCTAssertEqual(ArtistReleases.recent(all, now: now).map(\.id), ["other", "psalms-album"])
+    }
+
     func testCatalogArtistMustHaveTheSameName() {
         XCTAssertEqual(ArtistReleases.sameArtist(["Hillsong United", "Hillsong Worship"], as: "hillsong worship"), 1)
         XCTAssertNil(ArtistReleases.sameArtist(["Hillsong United"], as: "Hillsong"))

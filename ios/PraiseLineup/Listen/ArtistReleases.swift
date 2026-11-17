@@ -67,14 +67,15 @@ enum ArtistReleases {
         }
     }
 
-    /// The releases from the last `recentDays` days, newest first, each once (an album and its single share a title: the album stays).
+    /// The releases from the last `recentDays` days, newest first, each once (an album and its single share a title: the album stays, even when the single came out later).
     static func recent(_ releases: [ArtistRelease], now: Date, calendar: Calendar = .current) -> [ArtistRelease] {
         guard let from = calendar.date(byAdding: .day, value: -recentDays, to: now) else { return [] }
         var seen = Set<String>()
         return releases
             .filter { $0.date >= from && $0.date <= now }
-            .sorted { $0.date != $1.date ? $0.date > $1.date : $0.kind != $1.kind ? $0.kind == .album : $0.id < $1.id }
+            .sorted { $0.kind != $1.kind ? $0.kind == .album : $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
             .filter { seen.insert($0.id).inserted && seen.insert("\(SetlistPlaylist.plainTitle($0.title))|\($0.artist.lowercased())").inserted }
+            .sorted { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
     }
 
     /// The artist the catalog means by a name: the first result with the same name, otherwise none, so "Hillsong" never finds "Hillsong United".
