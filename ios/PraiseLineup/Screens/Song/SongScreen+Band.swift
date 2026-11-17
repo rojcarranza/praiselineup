@@ -5,17 +5,24 @@ extension SongScreen {
     /// The band for this song as this person plays it, or nil when it is off or the song has no chords in time. It plays in the person's key, whatever the capo.
     func bandArranger(_ song: Song, _ prefs: SongPrefs, drummer: Bool) -> BandArranger? {
         guard let band = prefs.band, band.on, let timeline else { return nil }
-        let bpm = prefs.practiceBpm ?? song.bpm
         return BandArranger(played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key), meter: Meter(time: song.time),
-                            style: band.style ?? BandStyle.choices(for: Meter(time: song.time), bpm: bpm)[0], bpm: bpm, parts: band.parts(drummer: drummer))
+                            style: bandStyle(song, prefs), bpm: prefs.practiceBpm ?? song.bpm, parts: band.parts(drummer: drummer))
     }
 
-    /// What the band plays from besides its own choices: the key the person hears and the chart's chords.
-    struct BandSource: Equatable { var writtenKey: String; var key: String; var timeline: ChordTimeline? }
+    /// The style the band plays: the person's choice when it fits the meter and tempo, else the first that does.
+    func bandStyle(_ song: Song, _ prefs: SongPrefs) -> BandStyle {
+        let meter = Meter(time: song.time), bpm = prefs.practiceBpm ?? song.bpm
+        return prefs.band?.style?.fitted(to: meter, bpm: bpm) ?? BandStyle.choices(for: meter, bpm: bpm)[0]
+    }
 
-    func bandSource(_ song: Song, _ prefs: SongPrefs) -> BandSource { BandSource(writtenKey: song.key, key: prefs.key ?? song.key, timeline: timeline) }
+    /// What the band plays from besides its own choices: the key the person hears, the chart's chords and the style the tempo gives.
+    struct BandSource: Equatable { var writtenKey: String; var key: String; var timeline: ChordTimeline?; var style: BandStyle }
 
-    /// A band that plays on through a change of key or chords plays the new ones from the top of the next bar.
+    func bandSource(_ song: Song, _ prefs: SongPrefs) -> BandSource {
+        BandSource(writtenKey: song.key, key: prefs.key ?? song.key, timeline: timeline, style: bandStyle(song, prefs))
+    }
+
+    /// A band that plays on through a change of key, chords or style plays the new ones from the top of the next bar.
     func bandFollowsChart(_ song: Song, _ prefs: SongPrefs, drummer: Bool) {
         guard clicking, metronome.bandPlays else { return }
         metronome.setBand(bandArranger(song, prefs, drummer: drummer))
