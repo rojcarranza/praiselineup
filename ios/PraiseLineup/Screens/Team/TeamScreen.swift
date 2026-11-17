@@ -12,6 +12,7 @@ struct TeamScreen: View {
     @Environment(PushModel.self) private var push
     @State var segment: TeamSegment = .feed
     @State private var composing = false
+    @State private var requesting = false
     @State private var menuPost: Post?
     @State private var confirming: PostConfirm?
     /// Set by a tapped report push: Members scrolls to the review list once it is on screen.
@@ -25,6 +26,7 @@ struct TeamScreen: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
             .plSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
+            .plSheet(isPresented: $requesting, detent: .large, takesTyping: true, followsKeyboard: true) { RequestSongSheet { requesting = false } }
             .confirmationDialog("Post by \(menuPost?.author ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost) { post in
                 PostMenu(post: post, confirming: $confirming)
             }
@@ -52,7 +54,7 @@ struct TeamScreen: View {
                     PLSegmentedControl(options: TeamSegment.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $segment)
                         .padding(.bottom, PLSpace.s3)
                     switch segment {
-                    case .feed: FeedList { menuPost = $0 }
+                    case .feed: FeedList(onRequest: { requesting = true }) { menuPost = $0 }
                     case .schedule: ScheduleList()
                     case .members: MembersSegment()
                     }
@@ -87,12 +89,18 @@ struct TeamScreen: View {
 /// The feed: pinned announcement first, then newest first; refreshed each minute so the time labels keep up.
 private struct FeedList: View {
     @Environment(ChurchStore.self) private var store
+    let onRequest: () -> Void
     let onMenu: (Post) -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let posts = store.feed()
             VStack(spacing: PLSpace.s5) {
+                // A member asks the leaders for a song (PRD 6.3); a leader adds songs, so sees the requests as cards below.
+                if !store.isLeader && !store.isJustMe {
+                    PLButton(title: String(localized: "Request a song"), variant: .secondary, icon: "music-2", full: true, action: onRequest)
+                        .accessibilityIdentifier("request-song")
+                }
                 if posts.isEmpty {
                     PLCard(variant: .tint) { Text(store.words.emptyFeed).plText(.body) }
                 }
@@ -165,5 +173,5 @@ enum PostConfirm: Identifiable {
 }
 
 extension PostKind {
-    var cardKind: PLPostKind { self == .announcement ? .announcement : .post }
+    var cardKind: PLPostKind { switch self { case .announcement: .announcement; case .post: .post; case .songRequest: .songRequest } }
 }

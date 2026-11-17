@@ -120,7 +120,7 @@ Rule: views and features call `ChurchStore`. Only the account and sync code call
 | Backend | `ChurchStore` methods over APIClient; session token handling; maps server errors to messages |
 | SyncStore | Local tables, outbox, one-call change fetch from `/changes?since=`, conflict prompts |
 | Stage | Full-screen lineup, idle timer off, page turns by swipe and keyboard, long press for a chord diagram, Focus filter |
-| Feed | Posts and announcements, report, block |
+| Feed | Posts and announcements, report, block, and a member's "Request a song" (a post whose words start with `[song request] `, read back as a song request card) |
 | Admin | Owner-only screens for announcements, flags, config and church status |
 
 ---

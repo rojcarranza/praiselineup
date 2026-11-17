@@ -104,7 +104,8 @@ extension ChurchStore {
         let server = open.compactMap { report -> Post? in
             let id = report.postID.uuidString
             guard listed.insert(id).inserted else { return nil }
-            return Post(id: id, kind: PostKind(named: report.postKind), author: report.authorName, body: report.postBody, createdAt: report.createdAt ?? .now)
+            let wire = SongRequestWire.incoming(kind: report.postKind, body: report.postBody)
+            return Post(id: id, kind: wire.kind, author: report.authorName, body: wire.body, createdAt: report.createdAt ?? .now)
         }
         let mine = t.posts.filter { t.reported.contains($0.id) && !t.removed.contains($0.id) && !listed.contains($0.id) }.sorted { $0.createdAt > $1.createdAt }
         return mine + server

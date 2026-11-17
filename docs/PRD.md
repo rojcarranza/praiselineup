@@ -402,7 +402,7 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 - **Chord lights on the beat** (recommended answer, Q16): while the metronome plays, the chord being played lights up and the chart follows it. It uses the beats per chord that the backing band also needs, entered once in the song editor.
 - Follow-the-leader page turns during the service.
 - New releases from artists in the church's library (Apple Music API).
-- "Request a song" button, to learn which songs to license first.
+- "Request a song" button, to learn which songs to license first: built. A member (not a leader, not Just me) taps it at the top of the Feed, types a title and artist, and the request shows in the group's feed as a song request card that the leaders read. It goes to the server as an ordinary post whose words start with `[song request] `, so the server needed no change (a leaders-only list is left for a server kind).
 - Now and next on the Lock Screen (Live Activity): built. Stage mode starts it, each song change updates it, and leaving stage mode ends it. It shows the song and its key, the next song, and the place in the setlist, on the Lock Screen and in the Dynamic Island, and a tap opens stage mode.
 
 ### 6.4 Later

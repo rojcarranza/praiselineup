@@ -41,6 +41,26 @@ final class TeamFeedUITests: UITestCase {
         post("A thought on this week's songs.", in: app)
     }
 
+    /// Intent (the task's goal): a member asks the leaders for a song with a "Request a song" button, and the request shows in the feed as a song request.
+    func testAMemberRequestsASongAndALeaderHasNoRequestButton() {
+        let member = launch(as: "member")
+        XCTAssertTrue(member.buttons["Request a song"].waitForExistence(timeout: 5))
+        member.buttons["Request a song"].tap()
+        let text = member.descendants(matching: .any)["request-song-text"].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 3))
+        XCTAssertFalse(member.buttons["Send request"].isEnabled, "an empty request cannot be sent")
+        text.tap()
+        text.typeText("Goodness of God, Bethel")
+        member.buttons["Send request"].tap()
+        XCTAssertTrue(member.staticTexts["Goodness of God, Bethel"].waitForExistence(timeout: 3), "the request is in the feed")
+        XCTAssertTrue(member.staticTexts["SONG REQUEST"].exists || member.staticTexts["Song request"].exists, "and it reads as a song request")
+        member.terminate()
+
+        let leader = launch()
+        XCTAssertTrue(leader.buttons["New post"].waitForExistence(timeout: 5))
+        XCTAssertFalse(leader.buttons["Request a song"].exists, "a leader adds songs, so has no request button")
+    }
+
     func testMembersListTheTeamWithTheInviteCode() {
         let app = launch("team-members")
         XCTAssertTrue(app.staticTexts["5 members"].waitForExistence(timeout: 5))

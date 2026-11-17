@@ -446,8 +446,9 @@ final class SyncEngine {
 
     private func sendPost(_ id: String) async throws {
         guard !ChurchState.isServerID(id), let post = store.post(id), let teamID = store.state.account?.teamID else { return }
+        let wire = SongRequestWire.outgoing(post.kind, body: post.body)
         let dto: PostDTO = try await api.value(.post, "\(churchPath)/teams/\(teamID.uuidString)/posts",
-                                               body: PostBody(kind: post.kind.rawValue, body: post.body, clientID: id))
+                                               body: PostBody(kind: wire.kind, body: wire.body, clientID: id))
         store.renamePost(id, to: dto.id.uuidString)
     }
 

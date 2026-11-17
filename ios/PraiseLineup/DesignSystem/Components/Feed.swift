@@ -2,9 +2,11 @@ import SwiftUI
 
 /// A post is anything a teammate shares, drawn as the design's generic `note` kind (PostCard.jsx); an announcement is the leader's.
 enum PLPostKind {
-    case announcement, post
-    var label: String { self == .announcement ? String(localized: "Announcement") : String(localized: "Post") }
-    var icon: String { self == .announcement ? "megaphone" : "sticky-note" }
+    case announcement, post, songRequest
+    var label: String {
+        switch self { case .announcement: String(localized: "Announcement"); case .post: String(localized: "Post"); case .songRequest: String(localized: "Song request") }
+    }
+    var icon: String { switch self { case .announcement: "megaphone"; case .post: "sticky-note"; case .songRequest: "music-2" } }
     var color: Color { self == .announcement ? PLColor.warningSoftText : PLColor.textSecondary }
 }
 
