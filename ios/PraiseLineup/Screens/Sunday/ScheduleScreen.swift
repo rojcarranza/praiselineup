@@ -124,8 +124,10 @@ struct ScheduleList: View {
 /// The dates under one month heading, in order. The year joins the heading when it is not this year's.
 private struct MonthGroup { let id: String; let title: String; let services: [Service] }
 
+/// Months and years are read in the calendar that writes the month's name, so an English phone set to the Japanese or Buddhist
+/// calendar reads "January 2027", not "January 9" or "January 2570" (issue #459).
 private func monthGroups(_ services: [Service]) -> [MonthGroup] {
-    let calendar = Calendar.current, thisYear = calendar.component(.year, from: Date())
+    let calendar = Service.displayCalendar, thisYear = calendar.component(.year, from: Date())
     var groups: [MonthGroup] = []
     for service in services {
         let parts = calendar.dateComponents([.year, .month], from: service.date)

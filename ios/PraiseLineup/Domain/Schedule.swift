@@ -103,6 +103,14 @@ struct Service: Identifiable, Hashable, Codable {
         Locale.current.language.languageCode?.identifier == "en" ? Locale(identifier: "en_GB") : Locale.current
     }
 
+    /// The calendar `displayLocale` writes dates in, in the phone's time zone: Gregorian on an English phone, even one set to the
+    /// Japanese or Buddhist calendar, so a year read from it belongs to the month names and days the dates show.
+    static var displayCalendar: Calendar {
+        var calendar = displayLocale.calendar
+        calendar.timeZone = .current
+        return calendar
+    }
+
     private static func formatter(_ format: String) -> DateFormatter {
         let f = DateFormatter()
         f.locale = displayLocale

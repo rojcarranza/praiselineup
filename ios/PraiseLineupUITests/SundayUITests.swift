@@ -172,6 +172,27 @@ final class SundayUITests: UITestCase {
         }
     }
 
+    /// Intent (issue #459): on a phone set to the Japanese or Buddhist calendar, a month heading in another year reads the year a
+    /// Gregorian phone reads, the year of the English month name beside it. It took the phone's own year: "January 9" (Japanese)
+    /// or "January 2570" (Buddhist) for January 2027. The leader adds six Sundays after the sample church's last, 22 November 2026,
+    /// which reaches Sunday 3 January 2027; a heading carries its year only when that is not this year.
+    func testMonthHeadingsReadTheGregorianYearOnAJapaneseOrBuddhistCalendar() {
+        let thisYear = Calendar(identifier: .gregorian).component(.year, from: .now)
+        func heading(_ month: String, _ year: Int) -> String { year == thisYear ? month : "\(month) \(year)" }
+        for calendar in ["japanese", "buddhist"] {
+            let app = launch(route: "schedule", extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB@calendar=\(calendar)"])
+            let add = app.buttons["Add service"]
+            XCTAssertTrue(add.waitForExistence(timeout: 10), "the leader's Schedule did not offer Add service")
+            for _ in 0..<6 { add.tap() }
+            let headings = { app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("November") || $0.hasPrefix("January") } }
+            for (month, year) in [("November", 2026), ("January", 2027)] {
+                XCTAssertTrue(app.staticTexts[heading(month, year)].waitForExistence(timeout: 5),
+                              "on the \(calendar) calendar no heading reads \(heading(month, year)); the Schedule shows \(headings())")
+            }
+            app.terminate()
+        }
+    }
+
     func testMemberSeesWhoIsOnWithoutEditing() {
         let app = launch(route: "schedule", state: "me=member")
         XCTAssertTrue(element(app, "You're on").waitForExistence(timeout: 10), "the member's card did not say You're on")
