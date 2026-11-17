@@ -383,7 +383,8 @@ final class SyncEngine {
     /// built on. A newer version on the server (409) keeps both and asks the person. A first save the phone gave up on may have reached
     /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
     private func sendSong(_ id: String) async throws {
-        guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
+        // A song of a person's own goes to a group only as Add to a group's copy. An earlier version queued one on Save for team (PLS-487).
+        guard let song = store.song(id), song.own != true, store.state.account?.church?.role.isLeader == true else { return }
         let bundled = SampleChurch.bundled.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
         if ChurchState.isServerID(id), let version = store.state.sync?.songVersions[id] {
             do {
