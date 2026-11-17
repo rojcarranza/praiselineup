@@ -3675,12 +3675,22 @@
         }
       }
     },
-    "No saved versions on this device yet. Each Save for everyone keeps one here, the last ten.": {
+    "No saved versions yet. Each Save for everyone keeps one.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nog geen bewaarde versies op dit apparaat. Elke keer dat je voor iedereen opslaat, blijft hier een versie staan, de laatste tien."
+            "value": "Nog geen bewaarde versies. Elke keer dat je voor iedereen opslaat, blijft er een versie staan."
+          }
+        }
+      }
+    },
+    "Looking for saved versions…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaarde versies zoeken…"
           }
         }
       }
@@ -5181,6 +5191,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versie herstellen die is bewaard op %@"
+          }
+        }
+      }
+    },
+    "Kept from a sync conflict": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaard bij een synchronisatieconflict"
+          }
+        }
+      }
+    },
+    "Restore the version kept from a sync conflict": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De versie herstellen die bij een synchronisatieconflict is bewaard"
           }
         }
       }

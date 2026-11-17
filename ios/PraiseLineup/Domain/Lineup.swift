@@ -63,11 +63,20 @@ struct Lineup: Hashable, Codable {
 
 /// One saved version of a song, kept on this device for the song editor's revision history (PRD 6.1 B).
 struct SongRevision: Hashable, Codable, Identifiable {
-    var date: Date
+    /// When it was saved; nil on a server version whose server did not say.
+    var date: Date?
     var song: Song
-    /// The save's number, counted from the first save on this device; nil on a version kept for a sync conflict.
+    /// The save's number, counted from the first save on this device or as the server numbers it; nil on a version kept for a sync conflict.
     var number: Int?
-    var id: Date { date }
+    var id: String { number.map { "v\($0)" } ?? "d\(date?.timeIntervalSince1970 ?? 0)" }
+
+    /// The server's versions and the ones this device kept for a sync conflict that the server does not hold, newest first, so a losing edit
+    /// stays restorable once the server's list replaces the device's.
+    static func merged(server: [SongRevision], device: [SongRevision]) -> [SongRevision] {
+        let serverCharts = Set(server.map(\.song.chordPro))
+        let kept = device.filter { $0.number == nil && !serverCharts.contains($0.song.chordPro) }
+        return (server + kept).sorted { ($0.date ?? .distantPast, $0.number ?? 0) > ($1.date ?? .distantPast, $1.number ?? 0) }
+    }
 }
 
 extension SampleChurch {

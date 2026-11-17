@@ -53,6 +53,14 @@ struct SongDTO: Codable, Hashable {
     var deletedAt: Date?
 }
 
+/// One saved version of a song (`GET churches/{id}/songs/{songID}/revisions`): the chart as the server kept it on that save.
+struct RevisionDTO: Decodable, Hashable {
+    var version: Int
+    var chordpro: String
+    var authorID: UUID?
+    var savedAt: Date?
+}
+
 /// Answer to a stale `baseVersion`: the server's copy.
 struct SongConflictDTO: Decodable { var server: SongDTO }
 

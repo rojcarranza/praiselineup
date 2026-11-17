@@ -1,0 +1,80 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-277, the captain's plan): "A song's Versions list reads the server's revision history (GET songs/{id}/revisions), so a leader
+/// can restore any saved version from any device, not only the last ten kept on this device." The answer is in the shape of the backend's `RevisionDTO`.
+@MainActor
+final class ServerVersionsTests: SyncTestCase {
+    private var revisionsPath: String { "GET churches/\(church)/songs/\(song)/revisions" }
+    private var revisionsJSON: String {
+        #"[{"version":3,"chordpro":"{title: Holy}\n[G]Holy holy","authorID":"\#(me)","savedAt":"2026-10-30T12:00:00Z"},{"version":1,"chordpro":"{title: Holy}\n[D]Holy","savedAt":"2026-10-30T10:55:55Z"}]"#
+    }
+
+    func testTheVersionsListIsTheServersNewestFirstEachWithItsOwnChart() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes[revisionsPath] = { _ in (200, self.revisionsJSON) }
+        let fetched = await engine.serverRevisions(of: song)
+        let list = try XCTUnwrap(fetched)
+        XCTAssertEqual(list.map(\.number), [3, 1], "newest first, numbered as the server numbers them")
+        XCTAssertEqual(list[0].song.chordPro, "{title: Holy}\n[G]Holy holy")
+        XCTAssertEqual(list[1].song.chordPro, "{title: Holy}\n[D]Holy")
+        XCTAssertEqual(list[0].song.id, song)
+        XCTAssertEqual(list[0].song.title, store.song(song)?.title, "the rest of the song stays as it is now")
+    }
+
+    func testAnUnreachableServerLeavesTheVersionsOnThisDevice() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.offline = true
+        let list = await engine.serverRevisions(of: song)
+        XCTAssertNil(list)
+    }
+
+    func testASongNotOnTheServerAsksNothing() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        let calls = await requests { _ = await engine.serverRevisions(of: "typed-song") }
+        XCTAssertEqual(calls.filter { $0.hasSuffix("revisions") }, [])
+    }
+
+    func testAVersionTheServerGaveNoDateKeepsItsNumberAndShowsNoDate() async throws {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes[revisionsPath] = { _ in (200, #"[{"version":2,"chordpro":"{title: Holy}\n[G]Holy"},{"version":1,"chordpro":"{title: Holy}\n[D]Holy"}]"#) }
+        let fetched = await engine.serverRevisions(of: song)
+        let list = try XCTUnwrap(fetched)
+        XCTAssertEqual(list.map(\.number), [2, 1])
+        XCTAssertEqual(list.map(\.date), [nil, nil], "no invented 1970 date")
+        XCTAssertEqual(Set(list.map(\.id)).count, 2, "each row stays its own")
+    }
+
+    /// Intent (the gate's review of PLS-277): the conflict alert says "Both are kept in the song's history". When the person keeps theirs,
+    /// mine never reaches the server, so the Versions sheet lists it beside the server's versions, still restorable; theirs, which the server holds, is listed once.
+    func testMyEditLostInAConflictStaysBesideTheServersVersions() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var mine = store.song(song)!
+        mine.chordPro = "{title: Holy}\n[D]Holy mine"
+        store.saveEdited(mine)
+        let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
+        await engine.syncNow()
+        let conflict = try XCTUnwrap(store.conflicts.first)
+        store.resolve(conflict, keepingMine: false)
+
+        let theirsChart = try XCTUnwrap((try JSONSerialization.jsonObject(with: Data(theirs.utf8)) as? [String: Any])?["chordpro"] as? String)
+        let server = [["version": 2, "chordpro": theirsChart, "savedAt": "2099-01-01T00:00:00Z"],
+                      ["version": 1, "chordpro": "{title: Holy}\n[D]Holy", "savedAt": "2000-01-01T00:00:00Z"]]
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: server), as: UTF8.self)
+        SyncStub.routes[revisionsPath] = { _ in (200, json) }
+        let fetched = await engine.serverRevisions(of: song)
+        let fromServer = try XCTUnwrap(fetched)
+
+        let shown = SongRevision.merged(server: fromServer, device: store.revisions(of: song))
+        XCTAssertEqual(shown.map(\.number), [2, nil, 1], "the server's newest, my kept edit from the clash, the server's first")
+        XCTAssertEqual(shown[1].song.chordPro, "{title: Holy}\n[D]Holy mine")
+        XCTAssertEqual(shown.filter { $0.song.chordPro == theirsChart }.count, 1, "theirs is listed once")
+    }
+}

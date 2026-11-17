@@ -101,7 +101,7 @@ extension ChurchStore {
     // MARK: Song editor
 
     /// The versions of a song saved on this device, newest first.
-    func revisions(of songID: String) -> [SongRevision] { (state.revisions?[songID] ?? []).sorted { $0.date > $1.date } }
+    func revisions(of songID: String) -> [SongRevision] { (state.revisions?[songID] ?? []).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
 
     /// Saves a song from the editor and keeps the version saved as a revision (the last ten).
     @discardableResult func saveEdited(_ song: Song, at date: Date = .now) -> Int {
