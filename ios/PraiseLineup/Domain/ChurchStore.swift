@@ -196,8 +196,7 @@ final class ChurchStore {
     }
 
     /// The team tempo everyone sees (the drummer's "Save for team" on a chart opened from the Library), from whoever may change it.
-    /// A song of the person's own is saved as any edit of it is, with the time its own-song sync sends; it never goes to a group,
-    /// which only Add to a group does (PLS-487).
+    /// A song of the person's own is saved as any edit of it is, with the time its own-song sync sends; Save for team never sends it to a group (PLS-487).
     func setTeamBpm(_ bpm: Int, for id: String) {
         guard maySaveTeamTempo(for: id) else { return }
         let i = state.customSongs.firstIndex { $0.id == id }

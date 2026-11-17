@@ -131,7 +131,10 @@ final class SyncEngine {
 
     private func send(_ op: OutboxOp) async throws {
         switch op {
-        case .song(let id): try await sendSong(id)
+        case .song(let id):
+            // A song save for a person's own song was queued only by an earlier version's Save for team (PLS-487): it is dropped unsent.
+            guard store.song(id)?.own != true else { return }
+            try await sendSong(id)
         case .prefs(let id):
             guard ChurchState.isServerID(id) else { return }
             let _: PrefDTO = try await api.value(.put, "\(churchPath)/songs/\(id)/prefs", body: store.state.prefBody(store.prefs(id)))
@@ -383,8 +386,7 @@ final class SyncEngine {
     /// built on. A newer version on the server (409) keeps both and asks the person. A first save the phone gave up on may have reached
     /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
     private func sendSong(_ id: String) async throws {
-        // A song of a person's own goes to a group only as Add to a group's copy. An earlier version queued one on Save for team (PLS-487).
-        guard let song = store.song(id), song.own != true, store.state.account?.church?.role.isLeader == true else { return }
+        guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
         let bundled = SampleChurch.bundled.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
         if ChurchState.isServerID(id), let version = store.state.sync?.songVersions[id] {
             do {
