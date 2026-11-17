@@ -529,7 +529,8 @@ extension ChurchState {
     }
 
     func post(from d: PostDTO) -> Post {
-        Post(id: d.id.uuidString, kind: PostKind(named: d.kind), author: d.authorName, body: d.body, verse: d.verse,
+        let wire = SongRequestWire.incoming(kind: d.kind, body: d.body)
+        return Post(id: d.id.uuidString, kind: wire.kind, author: d.authorName, body: wire.body, verse: d.verse,
              createdAt: d.createdAt ?? .now, pinned: d.pinned)
     }
 

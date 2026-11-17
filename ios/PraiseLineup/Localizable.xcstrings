@@ -14670,6 +14670,56 @@
           }
         }
       }
+    },
+    "Request a song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vraag een lied aan"
+          }
+        }
+      }
+    },
+    "Song request": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liedverzoek"
+          }
+        }
+      }
+    },
+    "Send request": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzoek versturen"
+          }
+        }
+      }
+    },
+    "Song title and artist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel van het lied en artiest"
+          }
+        }
+      }
+    },
+    "Your %@ and its leaders will see your request.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je %@ en de leiders zien je verzoek."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

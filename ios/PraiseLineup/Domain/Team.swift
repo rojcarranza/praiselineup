@@ -10,13 +10,35 @@ enum Identity {
 /// PLS-7, the captain's words: "Post can be devotion or prayer or anything and announcement."
 enum PostKind: String, Codable, CaseIterable, Identifiable {
     case post, announcement
+    /// A member's "Request a song" (PRD 6.3, Q15). On the server it is a post; see `SongRequestWire`.
+    case songRequest
     var id: String { rawValue }
-    var title: String { self == .post ? String(localized: "Post") : String(localized: "Announcement") }
+    var title: String {
+        switch self { case .post: String(localized: "Post"); case .announcement: String(localized: "Announcement"); case .songRequest: String(localized: "Song request") }
+    }
 
-    /// Anything but an announcement is a post, a devotion or prayer request saved by an earlier version included.
-    init(named name: String) { self = name == PostKind.announcement.rawValue ? .announcement : .post }
+    /// Anything but an announcement or a song request is a post, a devotion or prayer request saved by an earlier version included.
+    init(named name: String) { self = PostKind(rawValue: name) ?? .post }
 
     init(from decoder: Decoder) throws { self.init(named: try decoder.singleValueContainer().decode(String.self)) }
+}
+
+/// A song request travels as an ordinary post (the server takes `post` and `announcement` only) whose words start with a fixed marker, so
+/// the server and an app from before song requests show it as a post and an app with them shows a song request.
+enum SongRequestWire {
+    static let marker = "[song request] "
+
+    /// What goes to the server: the kind and the words, the request's marker added.
+    static func outgoing(_ kind: PostKind, body: String) -> (kind: String, body: String) {
+        kind == .songRequest ? (PostKind.post.rawValue, marker + body) : (kind.rawValue, body)
+    }
+
+    /// What the server sent, as the app keeps it: a post whose words start with the marker is a song request.
+    static func incoming(kind: String, body: String) -> (kind: PostKind, body: String) {
+        let k = PostKind(named: kind)
+        guard k == .post, body.hasPrefix(marker) else { return (k, body) }
+        return (.songRequest, String(body.dropFirst(marker.count)))
+    }
 }
 
 /// A post in the team feed (PRD 6.1 G): announcements by the leader, posts by anyone. Nothing expires.

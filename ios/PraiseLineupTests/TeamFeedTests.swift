@@ -25,6 +25,33 @@ final class TeamFeedTests: XCTestCase {
         XCTAssertEqual(ChurchStore(directory: dir).post("p1")?.kind, .post, "and after a relaunch")
     }
 
+    /// Intent (the task's goal): "A member asks the leaders for a song with a 'Request a song' button, and leaders see the requests."
+    func testASongRequestShowsInTheFeedAsARequestAndSurvivesARelaunch() {
+        let store = ChurchStore(directory: dir)
+        let request = store.post(.songRequest, body: "  Goodness of God, Bethel  ", at: now, id: "r1")
+        XCTAssertEqual(request.kind, .songRequest)
+        XCTAssertEqual(request.body, "Goodness of God, Bethel")
+        XCTAssertFalse(request.pinned)
+        XCTAssertEqual(store.feed().first { $0.id == "r1" }?.kind, .songRequest)
+        XCTAssertEqual(ChurchStore(directory: dir).post("r1")?.kind, .songRequest, "and after a relaunch")
+    }
+
+    /// The server takes `post` and `announcement` only, so a request goes as a post whose words start with a marker and comes back as a request.
+    func testASongRequestGoesToTheServerAsAPostAndComesBackAsARequest() {
+        let sent = SongRequestWire.outgoing(.songRequest, body: "Goodness of God")
+        XCTAssertEqual(sent.kind, "post")
+        XCTAssertEqual(sent.body, "[song request] Goodness of God")
+        let back = SongRequestWire.incoming(kind: sent.kind, body: sent.body)
+        XCTAssertEqual(back.kind, .songRequest)
+        XCTAssertEqual(back.body, "Goodness of God")
+
+        let plain = SongRequestWire.outgoing(.post, body: "Hello")
+        XCTAssertEqual(plain.kind, "post"); XCTAssertEqual(plain.body, "Hello")
+        XCTAssertEqual(SongRequestWire.incoming(kind: "post", body: "Hello").kind, .post)
+        XCTAssertEqual(SongRequestWire.incoming(kind: "announcement", body: "[song request] x").kind, .announcement, "only a post can be a request")
+        XCTAssertEqual(SongRequestWire.incoming(kind: "devotion", body: "Pray").kind, .post, "kinds from before generic posts still read as posts")
+    }
+
     func testPinnedAnnouncementLeadsThenNewestFirst() {
         let store = ChurchStore(directory: dir)
         let today = Date() // the sample posts are dated from when the store was made
