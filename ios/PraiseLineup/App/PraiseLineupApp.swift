@@ -58,7 +58,7 @@ struct PraiseLineupApp: App {
             _playback = State(initialValue: SpotifyPlayback(session: recordings))
         }
         if LaunchState.current["appleMusic"] == "demo" {
-            let apple = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), session: recordings)
+            let apple = AppleMusicPlayback(service: DemoAppleMusic(), library: DemoAppleMusicLibrary(), releases: DemoAppleMusicReleases(), session: recordings)
             if let id = LaunchRoute.current.songID { apple.showDemo(songID: id) }
             _appleMusic = State(initialValue: apple)
         } else {

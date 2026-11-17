@@ -105,6 +105,11 @@ struct LaunchState {
                                chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
             }
         }
+        // `artistSong=1` adds a song of the group's own by a named artist, so New releases has an artist to ask about.
+        if flag("artistSong") == true {
+            store.add(Song(id: "artist-song", title: "Living Hope", artist: "Phil Wickham, Brian Johnson", key: "G", time: "4/4", bpm: 72,
+                           chordPro: "{start_of_verse: Verse 1}\n[G]La la [C]la [G]la\n{end_of_verse}"))
+        }
         if flag("plus") == true { store.grantPlus() }
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true { store.startSampleBand() }

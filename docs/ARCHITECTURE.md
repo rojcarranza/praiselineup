@@ -65,7 +65,7 @@ Folders inside the app target, as built:
 | `ChordDiagrams/` | Guitar and ukulele shapes from chords-db (MIT), bundled as JSON and corrected by `patch_chords.py`; a lookup that shows a fingering only when its notes are the chord's (`ChordShapes.swift`, reading the quality with `ChordKit/ChordQuality.swift`); and a piano keyboard worked out from the same reading. |
 | `PracticeAudio/` | Metronome on the audio clock, tuner (YIN pitch), own-audio player with key and tempo change, stage pad. |
 | `KeyFinder/` | Key detection from a recording against the chart, in 12 keys. |
-| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), and setlist playlists. |
+| `Listen/` | Spotify (App Remote SDK, its own sign-in), Apple Music (MusicKit), setlist playlists, and new releases of the artists in a group's songs. |
 | `Import/` | SongSelect PDFs (PDFKit), ChordPro files, pictures of sheets (Vision), document camera scans (VisionKit). |
 | `Notifications/` | Push registration and mutes, notification settings, reminder song file, calendar sync (EventKit). |
 | `Analytics/` | Four anonymous signals sent to TelemetryDeck, with no SDK. |
