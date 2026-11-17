@@ -14711,12 +14711,12 @@
         }
       }
     },
-    "The leaders will see your request.": {
+    "Your %@ and its leaders will see your request.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De leiders zien je verzoek."
+            "value": "Je %@ en de leiders zien je verzoek."
           }
         }
       }

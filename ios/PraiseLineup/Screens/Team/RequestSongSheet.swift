@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Request a song (PRD 6.3, Q15): a member tells the leaders which song the group could learn, with the title and who sings it. It is
-/// sent as a song-request post the leaders see in the feed (`SongRequestWire`). The word filter holds back a filtered word, as for a post.
+/// sent as a song-request post the whole group and its leaders see in the feed (`SongRequestWire`). The word filter holds back a filtered word, as for a post.
 struct RequestSongSheet: View {
     @Environment(ChurchStore.self) private var store
     let onDone: () -> Void
@@ -16,7 +16,7 @@ struct RequestSongSheet: View {
     var body: some View {
         PLSheetContent(title: "Request a song", onClose: onDone) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                Text("The leaders will see your request.").plText(.footnote, color: PLColor.textSecondary)
+                Text(verbatim: String(localized: "Your \(store.words.group) and its leaders will see your request.")).plText(.footnote, color: PLColor.textSecondary)
                 PLTextField(placeholder: String(localized: "Song title and artist"), text: $text, error: held ? WordFilter.message : nil,
                             multiline: true, rows: height >= 368 ? 3 : 2)
                     .focused($focused)
