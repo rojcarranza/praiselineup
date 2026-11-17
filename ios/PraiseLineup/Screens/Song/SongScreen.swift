@@ -42,6 +42,8 @@ struct SongScreen: View {
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: SongSheet?
+    /// Which pick Listen opens on: the strip's switch asks for the sing-along choice when the song has no sing-along pick yet.
+    @State private var listenMode: RecordingMode = .recording
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State private var drawing = false
     /// The Clear drawing alert is up (PLS-461).
@@ -192,7 +194,8 @@ struct SongScreen: View {
                 if let edit {
                     editBar(song, edit)
                 } else {
-                ListenStrip(song: song, chartKey: prefs.key ?? song.key, onChange: { sheet = .listen }, onPlayInOriginal: {
+                ListenStrip(song: song, chartKey: prefs.key ?? song.key, onChange: { listenMode = RememberedRecordings().mode(for: song.id); sheet = .listen },
+                            onChoose: { listenMode = $0; sheet = .listen }, onPlayInOriginal: {
                     if let original = song.originalKey { store.update(song.id) { $0.key = original == song.key ? nil : original } }
                 })
                 if part == .drums && floats {
@@ -298,7 +301,7 @@ struct SongScreen: View {
                 if !drawing {
                 // Listen: the song in Spotify, for everyone (PLS-64).
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { sheet = .listen } label: {
+                    Button { listenMode = .recording; sheet = .listen } label: {
                         PLIcon(name: "headphones", size: 17, color: PLColor.textPrimary).frame(width: 34, height: 34)
                             .background(PLColor.surfaceSunken, in: Circle()).frame(minWidth: PLLayout.hitMin, minHeight: PLLayout.hitMin)
                     }
@@ -728,7 +731,7 @@ struct SongScreen: View {
             DisplaySheet(songID: song.id, key: prefs.key ?? song.key, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs),
                          shareLineupSongID: inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil, onClose: close)
         case .listen:
-            ListenSheet(song: song, onClose: close)
+            ListenSheet(song: song, chartKey: prefs.key ?? song.key, singerKeys: song.singerKeys.map(\.key), initialMode: listenMode, onClose: close)
         case .sound:
             MetronomeSoundSheet(onClose: { close(); barTouch += 1 })
         case .chord(let name):

@@ -77,6 +77,71 @@ struct RememberedRecordings {
         if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: appleKey(songID)) } else { defaults.removeObject(forKey: appleKey(songID)) }
     }
 
+    // MARK: The sing-along pick (PLS-490): a second pick per song and per service, and which of the two played last. Device only, never synced.
+
+    private func singAlongKey(_ songID: String) -> String { "spotifySingAlong.\(songID)" }
+    private func appleSingAlongKey(_ songID: String) -> String { "appleMusicSingAlong.\(songID)" }
+    private func modeKey(_ songID: String) -> String { "listenMode.\(songID)" }
+
+    /// The Spotify sing-along version this device picked for the song, if any.
+    func singAlongTrack(for songID: String) -> SpotifyTrack? {
+        defaults.data(forKey: singAlongKey(songID)).flatMap { try? JSONDecoder().decode(SpotifyTrack.self, from: $0) }
+    }
+
+    func setSingAlongTrack(_ track: SpotifyTrack?, for songID: String) {
+        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: singAlongKey(songID)) } else { defaults.removeObject(forKey: singAlongKey(songID)) }
+    }
+
+    /// The Apple Music sing-along version this device picked for the song, if any.
+    func appleSingAlongTrack(for songID: String) -> AppleMusicTrack? {
+        defaults.data(forKey: appleSingAlongKey(songID)).flatMap { try? JSONDecoder().decode(AppleMusicTrack.self, from: $0) }
+    }
+
+    func setAppleSingAlongTrack(_ track: AppleMusicTrack?, for songID: String) {
+        if let track, let data = try? JSONEncoder().encode(track) { defaults.set(data, forKey: appleSingAlongKey(songID)) } else { defaults.removeObject(forKey: appleSingAlongKey(songID)) }
+    }
+
+    /// The version the person chose last for the song; the recording until they choose the sing-along one.
+    func mode(for songID: String) -> RecordingMode {
+        defaults.string(forKey: modeKey(songID)).flatMap(RecordingMode.init) ?? .recording
+    }
+
+    func setMode(_ mode: RecordingMode, for songID: String) {
+        if mode == .recording { defaults.removeObject(forKey: modeKey(songID)) } else { defaults.set(mode.rawValue, forKey: modeKey(songID)) }
+    }
+
+    /// Forgets every song's sing-along pick and last-chosen version (a test launch with a fresh store).
+    func forgetAllSingAlong() {
+        for key in defaults.dictionaryRepresentation().keys where ["spotifySingAlong.", "appleMusicSingAlong.", "listenMode."].contains(where: key.hasPrefix) {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// The Spotify track a pick of this mode plays: the recording's, which also takes a pasted link, or the sing-along version's.
+    func playableURI(for songID: String, mode: RecordingMode) -> String? {
+        switch mode {
+        case .recording: playableURI(for: songID)
+        case .singAlong: singAlongTrack(for: songID)?.uri
+        }
+    }
+
+    /// The Spotify pick of this mode, for the Listen sheet.
+    func track(for songID: String, mode: RecordingMode) -> SpotifyTrack? {
+        mode == .recording ? track(for: songID) : singAlongTrack(for: songID)
+    }
+
+    func setTrack(_ track: SpotifyTrack?, for songID: String, mode: RecordingMode) {
+        mode == .recording ? setTrack(track, for: songID) : setSingAlongTrack(track, for: songID)
+    }
+
+    func appleTrack(for songID: String, mode: RecordingMode) -> AppleMusicTrack? {
+        mode == .recording ? appleTrack(for: songID) : appleSingAlongTrack(for: songID)
+    }
+
+    func setAppleTrack(_ track: AppleMusicTrack?, for songID: String, mode: RecordingMode) {
+        mode == .recording ? setAppleTrack(track, for: songID) : setAppleSingAlongTrack(track, for: songID)
+    }
+
     func set(_ url: URL?, for songID: String) {
         if let url { defaults.set(url.absoluteString, forKey: key(songID)) } else { defaults.removeObject(forKey: key(songID)) }
     }

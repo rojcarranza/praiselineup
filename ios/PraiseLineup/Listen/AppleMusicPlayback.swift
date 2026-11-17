@@ -174,7 +174,14 @@ final class AppleMusicPlayback {
     var isAuthorized: Bool? { true }
     func requestAuthorization() async -> Bool { true }
     func canPlayCatalog() async -> Bool { true }
-    func search(title: String) async throws -> [AppleMusicTrack] { [] }
+    /// A sing-along search finds three versions of the title, two with a key in their title; a recording search finds none.
+    func search(title: String) async throws -> [AppleMusicTrack] {
+        guard let word = SingAlong.words.first(where: { title.hasSuffix(" " + $0) }) else { return [] }
+        let base = String(title.dropLast(word.count + 1))
+        return [AppleMusicTrack(id: "demo-\(base)-low", title: "\(base) (Low Key - E - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
+                AppleMusicTrack(id: "demo-\(base)-medium", title: "\(base) (Medium Key - G - Performance Backing Track)", artist: "Demo backing tracks", duration: 240),
+                AppleMusicTrack(id: "demo-\(base)-plain", title: "\(base) (Instrumental)", artist: "Demo instrumentals", duration: 240)]
+    }
     func play(_ track: AppleMusicTrack) async throws {}
     func pause() {}
     func resume() {}

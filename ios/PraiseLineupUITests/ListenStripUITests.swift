@@ -31,4 +31,18 @@ final class ListenStripUITests: UITestCase {
         XCTAssertTrue(app.buttons["strip-open"].exists)
         app.terminate()
     }
+
+    /// PLS-490: with Spotify connected and no sing-along pick yet, the strip's Sing along opens Listen on the Sing-along choice.
+    func testSingAlongSwitchOpensListenOnTheSingAlongChoice() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-grace", "-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo"]
+        app.launch()
+        let toggle = app.buttons["strip-switch"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
+        XCTAssertEqual(toggle.label, "Sing along")
+        toggle.tap()
+        XCTAssertTrue(app.buttons["Sing-along"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Sing-along"].isSelected, "Listen did not open on the Sing-along choice")
+        app.terminate()
+    }
 }

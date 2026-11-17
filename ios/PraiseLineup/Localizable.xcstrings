@@ -14870,6 +14870,206 @@
           }
         }
       }
+    },
+    "Sing along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zing mee"
+          }
+        }
+      }
+    },
+    "With vocals": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met zang"
+          }
+        }
+      }
+    },
+    "Change sing-along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meezingversie wijzigen"
+          }
+        }
+      }
+    },
+    "Change version": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versie wijzigen"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opname"
+          }
+        }
+      }
+    },
+    "Sing-along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meezingen"
+          }
+        }
+      }
+    },
+    "Your key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouw toonsoort"
+          }
+        }
+      }
+    },
+    "A singer's key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort van een zanger"
+          }
+        }
+      }
+    },
+    "High key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoge toonsoort"
+          }
+        }
+      }
+    },
+    "Medium key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middelhoge toonsoort"
+          }
+        }
+      }
+    },
+    "Low key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lage toonsoort"
+          }
+        }
+      }
+    },
+    "Female key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort voor vrouwen"
+          }
+        }
+      }
+    },
+    "Male key": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort voor mannen"
+          }
+        }
+      }
+    },
+    "Keep the saved version": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De bewaarde versie houden"
+          }
+        }
+      }
+    },
+    "Looking for sing-along versions of %@ in Spotify…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoeken naar meezingversies van %@ in Spotify…"
+          }
+        }
+      }
+    },
+    "Looking for sing-along versions of %@ in Apple Music…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoeken naar meezingversies van %@ in Apple Music…"
+          }
+        }
+      }
+    },
+    "Pick a version without the lead singer. Versions in your key come first.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een versie zonder de leadzanger. Versies in jouw toonsoort staan bovenaan."
+          }
+        }
+      }
+    },
+    "No sing-along version found. The backing band, which plays from the chart in your key, is the way to practise this song without the singer.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen meezingversie gevonden. De begeleidingsband, die vanaf het akkoordenblad in jouw toonsoort speelt, is de manier om dit lied zonder de zanger te oefenen."
+          }
+        }
+      }
+    },
+    "Plays your saved sing-along version of %@ from your Spotify, with the chart still on screen.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt je bewaarde meezingversie van %@ uit je Spotify, met het akkoordenblad nog in beeld."
+          }
+        }
+      }
+    },
+    "Plays your saved sing-along version of %@ from your Apple Music, with the chart still on screen.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt je bewaarde meezingversie van %@ uit je Apple Music, met het akkoordenblad nog in beeld."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

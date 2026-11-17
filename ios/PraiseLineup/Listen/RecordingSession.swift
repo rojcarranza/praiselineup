@@ -114,10 +114,18 @@ final class RecordingSession {
     }
 
     /// Spotify plays the song's remembered track when this person is connected to it; otherwise Apple Music plays the remembered track
-    /// when it is allowed with a subscription. nil when neither can.
+    /// when it is allowed with a subscription. nil when neither can. Of the song's two picks, the version the person chose last plays
+    /// (the sing-along one, once picked), and the recording plays when the sing-along one has no pick on this service.
     static func source(for songID: String, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Source? {
-        if spotifyConnected { return remembered.playableURI(for: songID).map(Source.spotify) }
-        if appleReady { return remembered.appleTrack(for: songID).map(Source.appleMusic) }
+        let last = remembered.mode(for: songID)
+        return pick(for: songID, mode: last, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered)
+            ?? (last == .singAlong ? pick(for: songID, mode: .recording, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered) : nil)
+    }
+
+    /// The pick of exactly this mode on the service that plays; no fallback to the other one.
+    static func pick(for songID: String, mode: RecordingMode, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Source? {
+        if spotifyConnected { return remembered.playableURI(for: songID, mode: mode).map(Source.spotify) }
+        if appleReady { return remembered.appleTrack(for: songID, mode: mode).map(Source.appleMusic) }
         return nil
     }
 
