@@ -33,7 +33,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 | Push Notifications | App | `aps-environment` (see APNs below) |
 | App Groups | App, widget, notification extension | Shared files for the widget and reminders |
 | Associated Domains | App | `applinks:` so invite links open the app |
-| MusicKit | App | Apple Music in Listen and setlist playlists. Ticked on the App ID in the portal; there is no entitlements key for it |
+| MusicKit | App | Apple Music in Listen, setlist playlists and New releases. Ticked on the App ID in the portal; there is no entitlements key for it |
 | In-App Purchase | App | Plus, when it is switched on. Off in every shipped build |
 
 - **Set up from scratch:**
