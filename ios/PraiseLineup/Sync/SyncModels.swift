@@ -124,7 +124,13 @@ struct LineupSongBody: Encodable {
     var notes: String?
 }
 
-struct LineupBody: Encodable { var songs: [LineupSongBody] }
+struct LineupBody: Encodable {
+    var songs: [LineupSongBody]
+    /// True for a save that keeps a published setlist published: one the phone still holds as published, because the change is a tempo
+    /// or key saved for the team from a chart, or songs moved by a removed set. Without it, a save that changes a published setlist makes
+    /// it a draft on the server until a leader publishes again. Left out (nil) otherwise.
+    var keepPublished: Bool?
+}
 
 struct LineupSongDTO: Codable, Hashable {
     var id: UUID
