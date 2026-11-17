@@ -84,11 +84,21 @@ extension ChurchStore {
         }
     }
 
-    /// The server's copy of a church's events, for Lineup: kept for a church that is not open; the open church's come with `/changes`.
+    /// The server's list of a church that is not open, kept in that church's own sync rows so Lineup, Calendar and its event page read one copy;
+    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left.
     func applyParkedEvents(_ dtos: [ChurchEventDTO], to group: UUID) {
         mutate { state in
-            guard state.parked?[group.uuidString] != nil else { return }
-            state.parked?[group.uuidString]?.events = dtos.filter { $0.deletedAt == nil }.map(ChurchEvent.init)
+            guard let parked = state.parked?[group.uuidString] else { return }
+            var sync = parked.sync ?? SyncState(churchID: group)
+            let unsent = Set(sync.outbox.compactMap { op -> String? in
+                switch op {
+                case .event(let id), .removeEvent(let id): id
+                default: nil
+                }
+            })
+            let held = (sync.events ?? []).filter { unsent.contains($0.id) }
+            sync.events = dtos.filter { $0.deletedAt == nil && !unsent.contains($0.id.uuidString) }.map(ChurchEvent.init) + held
+            state.parked?[group.uuidString]?.sync = sync
         }
     }
 
@@ -96,7 +106,7 @@ extension ChurchStore {
     func lineupEvents(now: Date = .now) -> [LineupEvent] {
         var all: [LineupEvent] = []
         for group in groups where group.church.kind == .church {
-            let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked?[group.id.uuidString]?.events
+            let events = group.isOpen ? (hasEvents ? state.sync?.events : nil) : state.parked?[group.id.uuidString]?.sync?.events
             all += (events ?? []).filter { $0.end >= now }.map { LineupEvent(group: group, event: $0) }
         }
         return all.sorted { ($0.event.startsAt, $0.group.church.name) < ($1.event.startsAt, $1.group.church.name) }

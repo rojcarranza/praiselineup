@@ -3,8 +3,6 @@ import SwiftUI
 /// A church event among the dates (PLS-309): a card marked Church event with its title, time and place, and no setlist. A tap opens its page.
 struct ChurchEventRow: View {
     let event: ChurchEvent
-    /// Lineup names the church the event belongs to.
-    var church: String?
     var onOpen: () -> Void
 
     var body: some View {
@@ -30,7 +28,7 @@ struct ChurchEventRow: View {
     }
 
     private var subtitle: String {
-        [event.shortWhen, church, event.place.isEmpty ? nil : event.place].compactMap { $0 }.joined(separator: " · ")
+        [event.shortWhen, event.place.isEmpty ? nil : event.place].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

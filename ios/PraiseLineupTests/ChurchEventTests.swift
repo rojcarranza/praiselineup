@@ -179,7 +179,9 @@ final class ChurchEventTests: SyncTestCase {
         XCTAssertTrue(store.lineupEvents().isEmpty)
         store.mutate {
             $0.sync?.events = [ChurchEvent(id: "e-later", title: "Lunch", startsAt: later), ChurchEvent(id: "e-past", title: "Old", startsAt: .now.addingTimeInterval(-86_400 * 3))]
-            $0.parked?[bandID.uuidString]?.events = [ChurchEvent(id: "e-band", title: "Never shown", startsAt: soon)]
+            var bandSync = SyncState(churchID: bandID)
+            bandSync.events = [ChurchEvent(id: "e-band", title: "Never shown", startsAt: soon)]
+            $0.parked?[bandID.uuidString]?.sync = bandSync
         }
         XCTAssertEqual(store.lineupEvents().map(\.event.title), ["Lunch"], "a past event and a band's are not listed")
         XCTAssertEqual(store.lineupEvents().first?.group.id, churchID)
@@ -189,6 +191,35 @@ final class ChurchEventTests: SyncTestCase {
         store.applyParkedEvents([ChurchEventDTO(id: UUID(), title: "Harvest supper", startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil)], to: second.id)
         XCTAssertEqual(store.lineupEvents().map(\.event.title), ["Harvest supper", "Lunch"])
         XCTAssertEqual(LineupItem.merged(dates: [], events: store.lineupEvents()).count, 2)
+    }
+
+    /// Regression: a parked church's event that Lineup lists is the one its page finds once the church opens, and a pull for the parked
+    /// church keeps what its leader added, changed or deleted there and has not sent yet.
+    func testAParkedChurchsEventsAreTheOnesItsEventPageFindsAndKeepItsUnsentChanges() {
+        let store = ChurchStore(directory: dir)
+        store.seedTwoGroups()
+        let soon = Date.now.addingTimeInterval(2 * 86_400)
+        let second = ChurchDTO(id: UUID(), name: "Harvest Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
+        let edited = UUID(), removed = UUID(), supper = UUID()
+        store.mutate {
+            var sync = SyncState(churchID: second.id)
+            sync.events = [ChurchEvent(id: "local-picnic", title: "Picnic", startsAt: soon), ChurchEvent(id: edited.uuidString, title: "Prayer night (new time)", startsAt: soon)]
+            sync.outbox = [.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)]
+            var group = ParkedGroup(church: second)
+            group.sync = sync
+            $0.parked?[second.id.uuidString] = group
+        }
+        func dto(_ id: UUID, _ title: String, deleted: Bool = false) -> ChurchEventDTO {
+            ChurchEventDTO(id: id, title: title, startsAt: soon, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: deleted ? .now : nil)
+        }
+        store.applyParkedEvents([dto(supper, "Harvest supper"), dto(edited, "Prayer night"), dto(removed, "Choir practice"), dto(UUID(), "Cancelled", deleted: true)], to: second.id)
+        let parked = Set(store.lineupEvents().filter { $0.group.id == second.id }.map(\.event.title))
+        XCTAssertEqual(parked, ["Harvest supper", "Prayer night (new time)", "Picnic"], "unsent changes stay; a delete waiting to be sent and a deleted event stay out")
+        XCTAssertEqual(Set(store.calendarGroups.first { $0.church == "Harvest Church" }?.events.map(\.title) ?? []), parked)
+        store.open(group: second.id)
+        XCTAssertEqual(store.churchEvent(supper.uuidString)?.title, "Harvest supper", "the event Lineup listed opens, not \"This event was removed\"")
+        XCTAssertEqual(store.churchEvent("local-picnic")?.title, "Picnic")
+        XCTAssertEqual(store.outbox, [.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)])
     }
 
     // MARK: Calendar
