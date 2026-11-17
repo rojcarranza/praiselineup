@@ -141,13 +141,35 @@ final class SetlistPhaseTests: SyncTestCase {
     }
 
     /// A drummer's tempo for the team is a tweak to one song, not an edit of the setlist: This Sunday stays visible to the team.
-    func testATempoSavedForTheTeamLeavesAPublishedSetlistPublishedInAServerGroup() async {
+    /// Intent (PLS-484): a member's Save for team sends only the team tempo. The server refuses a date or lineup save from anyone but a
+    /// leader, and such a refusal stayed in Settings as "The server did not take a change". The member's own copy takes the tempo.
+    func testAMembersTempoSavedForTheTeamSendsOnlyTheTempoAndLeavesThePublishedSetlistPublished() async throws {
         let (store, _, engine) = await signedIn(role: "member")
         await engine.syncNow()
         XCTAssertEqual(store.thisSunday.lineup, .published)
+        // The server's answers to a member: a date or lineup save is a leader's, the tempo is the team's, the preferences their own.
+        let refused = { (_: Data) in (403, #"{"error":true,"reason":"Your role cannot do this"}"#) }
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = refused
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = refused
+        SyncStub.routes["POST churches/\(church)/sundays/\(sunday)/publish"] = refused
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"] = { _ in
+            (200, #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#)
+        }
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { _ in
+            (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
+        }
+
         store.setLineupBpm(90, for: song)
+        XCTAssertEqual(store.lineupSong(song)?.bpm, 90, "the member's chart and stage view play the tempo at once")
         XCTAssertEqual(store.thisSunday.lineup, .published)
-        await engine.syncNow()
+        let sent = await requests { await engine.syncNow() }
+        XCTAssertEqual(sent.filter { !$0.hasPrefix("GET ") }, ["PUT churches/\(church)/songs/\(song)/prefs",
+                                                                "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/tempo"],
+                       "only the member's own preferences and the team tempo go to the server")
+        let tempo = try XCTUnwrap(SyncStub.log.last { $0.key.hasSuffix("/tempo") })
+        XCTAssertEqual(try JSONSerialization.jsonObject(with: tempo.body) as? [String: Int], ["tempo": 90])
+        XCTAssertNil(store.lastRefusal, "Settings has no refusal to show")
+        XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(store.thisSunday.lineup, .published, "the setlist still shows after the sync")
     }
 
