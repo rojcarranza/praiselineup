@@ -5,9 +5,9 @@ import XCTest
 final class BandUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(_ route: String = "song-grace", part: String = "Chords", extra: [String] = []) -> XCUIApplication {
+    private func launch(_ route: String = "song-grace", part: String = "Chords", sheet: Bool = true, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14", "-plState", "sheet=sound"] + extra
+        app.launchArguments = ["-plRoute", route, "-plResetStore", "-plSilentAudio", "-myPart", part, "-smallestTextSize", "14"] + (sheet ? ["-plState", "sheet=sound"] : []) + extra
         app.launch()
         return app
     }
@@ -53,7 +53,11 @@ final class BandUITests: UITestCase {
     }
 
     func testADrummersBandStartsWithoutDrums() {
-        let app = launch(part: "Drums")
+        // A drummer has no tempo bar: the Sound button on the drum panel is the way to the Band choice.
+        let app = launch(part: "Drums", sheet: false)
+        let sound = app.buttons["Sound"]
+        XCTAssertTrue(sound.waitForExistence(timeout: 10), "the drum panel has no Sound button")
+        sound.tap()
         let band = app.switches["band-switch"]
         XCTAssertTrue(band.waitForExistence(timeout: 10))
         band.tap()

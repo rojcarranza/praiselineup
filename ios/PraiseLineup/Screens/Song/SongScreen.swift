@@ -603,6 +603,8 @@ struct SongScreen: View {
             HStack(spacing: 6) {
                 Spacer()
                 PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+                // A drummer has no tempo bar, so the Sound sheet (the click's sound and the band) opens from here.
+                PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound }
                 PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
