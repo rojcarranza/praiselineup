@@ -97,6 +97,14 @@ struct RecordingPicker<Track: SingAlongCandidate & Equatable & Sendable>: Equata
     /// Whether the sheet shows the picker (a search and its results) and not the saved pick.
     var isPicking: Bool { state != .saved }
 
+    /// The sheet says it is looking: a search runs, or one starts as soon as the service can search.
+    var isLooking: Bool {
+        switch state {
+        case .looking, .cannotSearchYet: true
+        default: false
+        }
+    }
+
     /// Keep the saved pick is offered while the picker is up over one.
     var canKeep: Bool { hasSaved && isPicking }
 

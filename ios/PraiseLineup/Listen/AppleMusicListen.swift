@@ -97,7 +97,7 @@ struct AppleMusicListen: View {
         if state.version != mode {
             EmptyView()
         } else if state.isPicking {
-            let looking = state.state == .looking || state.state == .cannotSearchYet(changing: state.hasSaved)
+            let looking = state.isLooking
             Text(looking ? (singAlong ? "Looking for sing-along versions of \(song.title) in Apple Music…" : "Looking for \(song.title) in Apple Music…")
                  : singAlong ? "Pick a version without the lead singer. Versions in your key come first." : "Pick the recording to copy. The artist line on the chart lists the writers, so check who performs it.")
                 .plText(.callout, color: PLColor.textSecondary)

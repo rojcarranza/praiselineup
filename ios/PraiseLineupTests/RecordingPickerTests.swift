@@ -37,6 +37,19 @@ final class RecordingPickerTests: XCTestCase {
         XCTAssertEqual(saved.state, .saved)
     }
 
+    // Intent: the strip's Change recording on a version with no Apple Music pick, before Apple Music can search, says it is looking, not
+    // "Pick a version" over an empty list.
+    func testChangingBeforeTheServiceCanSearchSaysLooking() {
+        var picker = Picker(version: .singAlong, hasSaved: false, canSearch: false, changing: true)
+        XCTAssertEqual(picker.state, .cannotSearchYet(changing: true))
+        XCTAssertTrue(picker.isLooking)
+        picker.handle(.accessChanged(canSearch: true))
+        XCTAssertEqual(picker.state, .looking)
+        XCTAssertTrue(picker.isLooking)
+        picker.handle(.found(search: picker.search, [], failedSearches: 0))
+        XCTAssertFalse(picker.isLooking)
+    }
+
     // Intent (the audit's fourth fault): the strip's Change recording opens Listen on the results, with Keep to go back.
     func testChangeFromTheStripOpensOnTheResults() {
         var picker = Picker(version: .recording, hasSaved: true, canSearch: true, changing: true)

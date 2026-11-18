@@ -492,7 +492,25 @@
         { "from": "cannot search yet", "to": "looking", "why": "Apple Music is allowed, or its access is read as ready", "by": "Spotify and Apple Music" },
         { "from": "cannot search yet", "to": "saved", "why": "Keep the saved recording is tapped", "by": "Listen" },
         { "from": "saved", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
-        { "from": "saved", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" }
+        { "from": "saved", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "looking", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "looking", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "results", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "results", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "nothing found", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "nothing found", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "search failed", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "search failed", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "signed out", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "signed out", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "cannot search yet", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "cannot search yet", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "saved", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "results", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "nothing found", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "search failed", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "signed out", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "cannot search yet", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" }
       ]
     }
   ]

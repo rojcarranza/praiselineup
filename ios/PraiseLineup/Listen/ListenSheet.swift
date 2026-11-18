@@ -16,7 +16,6 @@ struct ListenSheet: View {
     @Environment(SpotifyAccount.self) private var spotify
     @Environment(SpotifyPlayback.self) private var playback
     @Environment(AppleMusicPlayback.self) private var apple
-    @Environment(RecordingSession.self) private var session
     @State private var mode: RecordingMode
     @State private var remembered: URL?
     @State private var track: SpotifyTrack?
@@ -134,7 +133,6 @@ struct ListenSheet: View {
                 Text(remembered.absoluteString).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
             }
             PLButton(title: "Play here", icon: "play", full: true) { picker.send(.playTapped) }.accessibilityIdentifier("listen-play")
-            if let message = session.phase(for: song.id).message { Text(message).plText(.footnote, color: PLColor.danger) }
             HStack(spacing: 10) {
                 PLButton(title: singAlong ? "Change version" : "Change recording", variant: .secondary, size: .sm) { picker.send(.changeTapped) }.accessibilityIdentifier("listen-change")
                 PLButton(title: "Open in Spotify", variant: .secondary, size: .sm) { openURL(openTarget) }.accessibilityIdentifier("listen-open")
@@ -144,7 +142,7 @@ struct ListenSheet: View {
     }
 
     @ViewBuilder private func pickerView(_ state: RecordingPicker<SpotifyTrack>) -> some View {
-        let looking = state.state == .looking || state.state == .cannotSearchYet(changing: state.hasSaved)
+        let looking = state.isLooking
         Text(looking ? (singAlong ? "Looking for sing-along versions of \(song.title) in Spotify…" : "Looking for \(song.title) in Spotify…")
              : singAlong ? "Pick a version without the lead singer. Versions in your key come first." : "Pick the recording to copy. The artist line on the chart lists the writers, so check who performs it.")
             .plText(.callout, color: PLColor.textSecondary)
