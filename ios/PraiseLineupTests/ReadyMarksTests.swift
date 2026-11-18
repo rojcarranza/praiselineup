@@ -68,3 +68,30 @@ final class ReadyMarksTests: SyncTestCase {
         XCTAssertTrue(marks.after(.songForgotten("s2")).isEmpty)
     }
 }
+
+@MainActor
+final class ReadyMarksParkedMigrationTests: XCTestCase {
+    /// Intent (review of PLS-492 change 22): a store saved with a parked group's old ready set keeps the marks on that group's next date.
+    func testAParkedGroupsOldSetBecomesItsNextDatesMarks() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-ready-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let group = UUID().uuidString
+        let store = ChurchStore(directory: dir)
+        let soon = Service(id: "d-soon", date: .now.addingTimeInterval(86_400 * 3))
+        let later = Service(id: "d-later", date: .now.addingTimeInterval(86_400 * 10))
+        let church = ChurchDTO(id: UUID(uuidString: group)!, name: "G", country: "NL", ccliLicenceNumber: nil, role: .member)
+        store.mutate {
+            var parked = ParkedGroup(church: church)
+            parked.services = [later, soon]
+            parked.lineups = ["d-soon": Lineup(entries: [LineupEntry(songID: "a")]), "d-later": Lineup(entries: [LineupEntry(songID: "a"), LineupEntry(songID: "b")])]
+            parked.ready = ["a", "gone"]
+            $0.parked = [group: parked]
+            $0.migrateLegacyReady()
+        }
+        let marks = try XCTUnwrap(store.state.parked?[group]?.readyMarks)
+        XCTAssertTrue(marks.isReady("a", on: "d-soon"))
+        XCTAssertFalse(marks.isReady("a", on: "d-later")); XCTAssertFalse(marks.isReady("gone", on: "d-soon"))
+        XCTAssertNil(store.state.parked?[group]?.ready)
+    }
+}

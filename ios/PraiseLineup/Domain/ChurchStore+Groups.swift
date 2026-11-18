@@ -13,6 +13,8 @@ struct ParkedGroup: Codable {
     var lineups: [String: Lineup]?
     /// This person's marks for each of the group's dates, kept while another group is open. Optional so a store saved before still reads.
     var readyMarks: ReadyMarks?
+    /// The set from before marks were kept per date: read once at launch by `migrateLegacyReady`, then nil. Nothing writes it.
+    var ready: Set<String>?
     var teamBpm: [String: Int] = [:]
     var dismissedAnnouncement: String?
     var team: TeamState?
