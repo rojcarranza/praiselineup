@@ -244,6 +244,20 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(release.ReleaseError):
             release.run(["/nonexistent/xcodebuild", "archive"], self.root)
 
+    def test_upload_has_no_way_to_skip_the_typed_yes(self):
+        self.ready_repo()
+        script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
+        for answer in ("no\n", ""):
+            done = subprocess.run([sys.executable, script, "upload", "--yes"], cwd=self.root, input=answer,
+                                  capture_output=True, text=True)
+            self.assertNotEqual(done.returncode, 0, answer)
+            self.assertEqual(self.repo.git("tag"), "", answer)
+        done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, input="no\n",
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(self.repo.git("tag"), "")
+
 
 if __name__ == "__main__":
     unittest.main()

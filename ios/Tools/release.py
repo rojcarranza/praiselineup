@@ -9,7 +9,7 @@ The version lives in one place: MARKETING_VERSION and CURRENT_PROJECT_VERSION in
   release.py changelog [VERSION]       draft CHANGELOG.md's next section from the commit subjects since the last release tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
   release.py tag [--release]           check everything, then tag this commit v<VERSION>-b<BUILD>; --release also tags v<VERSION>
-  release.py upload [--release] [--yes]  check everything, ask for the captain's yes, archive, upload to App Store Connect,
+  release.py upload [--release]        check everything, ask for the captain's yes, archive, upload to App Store Connect,
                                        then tag this commit and push the tag(s) to origin (the one step that uploads)
 
 A build number is <upload>.<attempt>, like Infinitary's TestFlight builds (0.15.0 (21.1)): the upload counts every build
@@ -19,7 +19,7 @@ Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/E
 
 `bump` takes the next upload number from the highest build tag on any branch, and refuses a number a tag already holds.
 Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
-`upload` asks "Upload ... ? Type yes" first; --yes skips the question and is for the moment the captain has just said yes.
+`upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
 Run the tests with: python3 ios/Tools/test_release.py
 """
 
@@ -324,7 +324,6 @@ def main(argv=None):
     t.add_argument("--release", action="store_true")
     u = sub.add_parser("upload")
     u.add_argument("--release", action="store_true")
-    u.add_argument("--yes", action="store_true", help="skip the question; only right after the captain said yes")
     args = p.parse_args(argv)
     root = root_of(os.getcwd())
     try:
@@ -348,7 +347,7 @@ def main(argv=None):
             tags = cmd_tag(root, args.release)
             print("Tagged " + ", ".join(tags) + ". Push them with: git push origin " + " ".join(f"refs/tags/{t}" for t in tags))
         elif args.cmd == "upload":
-            tags = cmd_upload(root, args.release, (lambda v, b: True) if args.yes else ask_yes)
+            tags = cmd_upload(root, args.release, ask_yes)
             print("Uploaded, tagged and pushed " + ", ".join(tags) + ".")
     except ReleaseError as e:
         print(e, file=sys.stderr)
