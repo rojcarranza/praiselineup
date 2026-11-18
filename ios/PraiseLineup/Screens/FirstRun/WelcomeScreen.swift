@@ -310,65 +310,74 @@ private struct JoinStep: View {
     @State private var codeFocused = false
 
     var body: some View {
-        StepPage(back: back) {
-            Text("Join with a code").plText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("Enter the 6-character code your leader sent, or tap their invite link.").plText(.callout, color: PLColor.textSecondary)
-                // Keeps both lines when the keyboard takes the page's height.
-                .fixedSize(horizontal: false, vertical: true)
-            // The keyboard's return key joins too, so nobody has to find the button under the keyboard.
-            InviteCodeField(code: $code, focused: $codeFocused) { if canJoin { join() } }
-            if let preview {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(preview.kind == .band ? "\(preview.churchName) · Band" : "\(preview.churchName) · \(preview.teamName)").plText(.headline)
+        // The lookup's answer shows under the field, where the keyboard and the bottom button cover it: the page scrolls it into view.
+        ScrollViewReader { page in
+            StepPage(back: back) {
+                Text("Join with a code").plText(.displayL).accessibilityAddTraits(.isHeader)
+                Text("Enter the 6-character code your leader sent, or tap their invite link.").plText(.callout, color: PLColor.textSecondary)
+                    // Keeps both lines when the keyboard takes the page's height.
+                    .fixedSize(horizontal: false, vertical: true)
+                // The keyboard's return key joins too, so nobody has to find the button under the keyboard.
+                InviteCodeField(code: $code, focused: $codeFocused) { if canJoin { join() } }
+                if let preview {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(preview.kind == .band ? "\(preview.churchName) · Band" : "\(preview.churchName) · \(preview.teamName)").plText(.headline)
+                        AgeCheck(ofAge: $ofAge)
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.xs)
+                    .id(Self.answer)
+                } else if !account.isSignedIn {
                     AgeCheck(ofAge: $ofAge)
+                } else if lookupFailed, InviteCode.isComplete(code) {
+                    Text("PraiseLineup could not check that code. Check your connection and try again.").plText(.subhead, color: PLColor.danger)
+                        .accessibilityIdentifier("code-offline").id(Self.answer)
+                } else if checked, InviteCode.isComplete(code) {
+                    Text("That code is not live. Check it, or ask your leader for a new one.").plText(.subhead, color: PLColor.danger)
+                        .accessibilityIdentifier("code-not-live").id(Self.answer)
                 }
-                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.xs)
-            } else if !account.isSignedIn {
-                AgeCheck(ofAge: $ofAge)
-            } else if lookupFailed, InviteCode.isComplete(code) {
-                Text("PraiseLineup could not check that code. Check your connection and try again.").plText(.subhead, color: PLColor.danger)
-                    .accessibilityIdentifier("code-offline")
-            } else if checked, InviteCode.isComplete(code) {
-                Text("That code is not live. Check it, or ask your leader for a new one.").plText(.subhead, color: PLColor.danger)
-                    .accessibilityIdentifier("code-not-live")
-            }
-            FailureLine(text: account.failure)
-        } bottom: {
-            // After a lookup that could not be made the bottom button is the retry, so the keyboard cannot hide it.
-            if lookupFailed, account.isSignedIn, InviteCode.isComplete(code) {
-                PLButton(title: "Try again", size: .lg, full: true) { attempt += 1 }
-            } else {
-                PLButton(title: account.isSignedIn ? "Join" : "Sign in and join", size: .lg, full: true, action: join).disabled(!canJoin)
-            }
-            // A returning person on a new phone has no code to enter: signing in brings their church back.
-            if !account.isSignedIn {
-                PLButton(title: "Sign in", variant: .plain, full: true) {
-                    Task { if await signInRequest.signIn(account, authorization, existingOnly: true) { onSignedIn(account.hasChurch) } }
+                FailureLine(text: account.failure)
+            } bottom: {
+                // After a lookup that could not be made the bottom button is the retry, so the keyboard cannot hide it.
+                if lookupFailed, account.isSignedIn, InviteCode.isComplete(code) {
+                    PLButton(title: "Try again", size: .lg, full: true) { attempt += 1 }
+                } else {
+                    PLButton(title: account.isSignedIn ? "Join" : "Sign in and join", size: .lg, full: true, action: join).disabled(!canJoin)
                 }
-                .disabled(account.busy)
+                // A returning person on a new phone has no code to enter: signing in brings their church back.
+                if !account.isSignedIn {
+                    PLButton(title: "Sign in", variant: .plain, full: true) {
+                        Task { if await signInRequest.signIn(account, authorization, existingOnly: true) { onSignedIn(account.hasChurch) } }
+                    }
+                    .disabled(account.busy)
+                }
             }
-        }
-        .onAppear {
-            account.failure = nil
-            if incoming.isEmpty { codeFocused = true }
-        }
-        .onChange(of: incoming) { _, link in if !link.isEmpty { code = link } }
-        // The lookup runs for the code and the sign-in together, so signing in (or a failed join after it) looks the code up again.
-        .task(id: CodeLookup(code: code, signedIn: account.isSignedIn, attempt: attempt)) {
-            preview = nil; checked = false; lookupFailed = false
-            let asked = code
-            guard InviteCode.isComplete(asked), account.isSignedIn else { return }
-            let answer = await account.checkInvite(code: asked)
-            // An answer for a code that is no longer the one typed is dropped.
-            guard !Task.isCancelled, asked == code else { return }
-            switch answer {
-            case .live(let found): preview = found
-            case .notLive: checked = true
-            case .unreachable: lookupFailed = true
+            .onAppear {
+                account.failure = nil
+                if incoming.isEmpty { codeFocused = true }
+            }
+            .onChange(of: incoming) { _, link in if !link.isEmpty { code = link } }
+            // The lookup runs for the code and the sign-in together, so signing in (or a failed join after it) looks the code up again.
+            .task(id: CodeLookup(code: code, signedIn: account.isSignedIn, attempt: attempt)) {
+                preview = nil; checked = false; lookupFailed = false
+                let asked = code
+                guard InviteCode.isComplete(asked), account.isSignedIn else { return }
+                let answer = await account.checkInvite(code: asked)
+                // An answer for a code that is no longer the one typed is dropped.
+                guard !Task.isCancelled, asked == code else { return }
+                switch answer {
+                case .live(let found): preview = found
+                case .notLive: checked = true
+                case .unreachable: lookupFailed = true
+                }
+            }
+            .onChange(of: [preview != nil, checked, lookupFailed]) { _, shown in
+                if shown.contains(true) { withAnimation { page.scrollTo(Self.answer, anchor: .bottom) } }
             }
         }
     }
+
+    private static let answer = "join-code-answer"
 
     private struct CodeLookup: Equatable { var code: String; var signedIn: Bool; var attempt: Int }
 

@@ -163,6 +163,8 @@ final class FirstRunUITests: UITestCase {
     /// whose sign-in found no group is not stuck: first run names the sign-in, Sign out opens the sign-in sheet, and Delete asks what to keep.
     func testFirstRunShowsWhoIsSignedInWithSignOutAndDelete() {
         let id = "ui-stuck-\(UUID().uuidString.prefix(8))"
+        // "I already have an account" signs in only an account the server knows, so the account (with no group) is made first.
+        _ = signInThroughAPI(id, name: "Gerrit Stuck")
         let app = launch(id, name: "Gerrit Stuck")
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
