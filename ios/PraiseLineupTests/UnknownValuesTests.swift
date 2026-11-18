@@ -9,11 +9,11 @@ final class UnknownValuesTests: XCTestCase {
 
     override func setUp() { StubServer.reset() }
 
-    func testANewRoleAndANewKindDecodeToUnknown() throws {
+    func testANewRoleDecodesToUnknownAndANewKindToAChurch() throws {
         let json = #"[{"name":"Praise","id":"\#(id)","role":"owner","kind":"choir","country":"NL"}]"#
         let groups = try JSONDecoder().decode([ChurchDTO].self, from: Data(json.utf8))
         XCTAssertEqual(groups.first?.role, .unknown)
-        XCTAssertEqual(groups.first?.kind, .unknown)
+        XCTAssertEqual(groups.first?.kind, .church, "a kind this version does not know is a church in everything")
         XCTAssertEqual(groups.first?.parts, GroupKind.church.defaultParts, "a kind this version does not know starts with a church's parts")
     }
 
