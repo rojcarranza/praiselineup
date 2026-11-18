@@ -329,14 +329,18 @@ private struct JoinStep: View {
             } else if lookupFailed, InviteCode.isComplete(code) {
                 Text("PraiseLineup could not check that code. Check your connection and try again.").plText(.subhead, color: PLColor.danger)
                     .accessibilityIdentifier("code-offline")
-                PLButton(title: "Try again", variant: .plain, full: true) { attempt += 1 }
             } else if checked, InviteCode.isComplete(code) {
                 Text("That code is not live. Check it, or ask your leader for a new one.").plText(.subhead, color: PLColor.danger)
                     .accessibilityIdentifier("code-not-live")
             }
             FailureLine(text: account.failure)
         } bottom: {
-            PLButton(title: account.isSignedIn ? "Join" : "Sign in and join", size: .lg, full: true, action: join).disabled(!canJoin)
+            // After a lookup that could not be made the bottom button is the retry, so the keyboard cannot hide it.
+            if lookupFailed, account.isSignedIn, InviteCode.isComplete(code) {
+                PLButton(title: "Try again", size: .lg, full: true) { attempt += 1 }
+            } else {
+                PLButton(title: account.isSignedIn ? "Join" : "Sign in and join", size: .lg, full: true, action: join).disabled(!canJoin)
+            }
             // A returning person on a new phone has no code to enter: signing in brings their church back.
             if !account.isSignedIn {
                 PLButton(title: "Sign in", variant: .plain, full: true) {
