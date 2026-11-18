@@ -107,7 +107,8 @@ final class ListenFixesTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(playback.session.phase(for: "a"), .starting, "away for longer than the limit, still waiting")
         await playback.appActive(true, account: account)
-        try? await Task.sleep(for: .milliseconds(250))
+        let deadline = ContinuousClock.now + .seconds(2)
+        while playback.session.phase(for: "a").message == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
         XCTAssertNotNil(playback.session.phase(for: "a").message, "back in front, the limit runs out")
     }
 
@@ -126,6 +127,25 @@ final class ListenFixesTests: XCTestCase {
         await playback.appActive(true, account: account)
         XCTAssertEqual(remote.reconnects, ["access"])
         XCTAssertEqual(remote.plays, ["spotify:track:x"], "the track was played once, not again")
+    }
+
+    // Intent: a reconnect after the link dropped does not take another track playing in Spotify as this song's recording.
+    func testAReconnectIgnoresAnotherTrack() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true })
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "a", account: account)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 5, duration: 100, isPaused: false, readAt: Date()))
+        remote.onConnection?(false)
+        await playback.appActive(false, account: account)
+        await playback.appActive(true, account: account)
+        XCTAssertEqual(remote.reconnects, ["access"])
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:other", title: "O", artist: "B", position: 1, duration: 200, isPaused: false, readAt: Date()))
+        XCTAssertEqual(playback.session.phase(for: "a"), .linkLost, "another track is not this song's recording")
+        XCTAssertFalse(playback.hasRecording)
+        remote.onState?(SpotifyPlayerState(uri: "spotify:track:x", title: "S", artist: "A", position: 9, duration: 100, isPaused: false, readAt: Date()))
+        XCTAssertEqual(playback.session.phase(for: "a"), .playing)
+        XCTAssertEqual(playback.state?.uri, "spotify:track:x")
     }
 
     // Intent: a second tap on Connect while a sign-in runs does not open a second sign-in.

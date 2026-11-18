@@ -66,6 +66,8 @@ final class SpotifyPlayback {
             if let id = session.songID, case .problem = session.phase(for: id) { self.remote.pause(); return }
             // The recording that played before this start may still push its state: it is not this song's.
             if let id = session.songID, session.phase(for: id) == .starting, let old = replacedURI, $0.uri == old, old != requestedURI { return }
+            // A reconnect after a dropped link takes back only this song's track, not whatever Spotify plays now.
+            if let id = session.songID, session.phase(for: id) == .linkLost, $0.uri != requestedURI { return }
             state = $0
             session.handle(.playing(.spotify))
             timeoutTask?.cancel()
