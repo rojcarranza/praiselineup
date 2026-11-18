@@ -8529,6 +8529,16 @@
         }
       }
     },
+    "Loading this event…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit evenement wordt geladen…"
+          }
+        }
+      }
+    },
     "This date was removed, so its setlist can't be changed.": {
       "localizations": {
         "nl": {
