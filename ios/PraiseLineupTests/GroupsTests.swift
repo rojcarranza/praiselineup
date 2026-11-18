@@ -384,6 +384,11 @@ final class GroupsTests: XCTestCase {
         let song = Song(id: "s", title: "Mine", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line")
         store.mutate { $0.sync?.conflicts = [SongConflict(mine: song, theirs: song, theirsVersion: 2)] }
         XCTAssertEqual(store.waitingChangeCount, 2, "and a song question the person has not answered")
+        store.mutate {
+            $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
+            $0.parked?[churchID]?.sync?.conflicts = [SongConflict(mine: song, theirs: song, theirsVersion: 2)]
+        }
+        XCTAssertEqual(store.waitingChangeCount, 3, "and a song question still open in a parked group")
     }
 
     /// Intent (PLS-492, parked-archived-songs): "A date in another group keeps every song in its setlist after a sync, including songs a

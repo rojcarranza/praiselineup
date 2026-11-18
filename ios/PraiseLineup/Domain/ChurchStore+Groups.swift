@@ -217,11 +217,11 @@ extension ChurchStore {
         return roles.isEmpty ? nil : roles.joined(separator: " and ")
     }
 
-    /// Unsent work in every group: the open one's and each parked group's queued changes, this person's away dates changed here and
-    /// not taken yet, and each song question still open. Settings and the sign-out warning read this one count.
+    /// Unsent work in every group: the open one's and each parked group's queued changes and song questions still open, and this
+    /// person's away dates changed here and not taken yet. Settings and the sign-out warning read this one count.
     var waitingChangeCount: Int {
-        state.queue.count + (state.parked ?? [:]).values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) }
-            + (awayUnsent ? 1 : 0) + conflicts.count
+        state.queue.count + conflicts.count + (awayUnsent ? 1 : 0)
+            + (state.parked ?? [:]).values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) + ($1.sync?.conflicts.count ?? 0) }
     }
 
     func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked?[id.uuidString]?.dates = dates } }
