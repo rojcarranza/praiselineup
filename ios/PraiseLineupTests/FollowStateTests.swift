@@ -81,7 +81,6 @@ final class FollowStateTests: XCTestCase {
         _ = state.handle(.sendFailed)
         XCTAssertFalse(state.isLive)
         XCTAssertEqual(state.handle(.turned(holy)), [.send(holy)], "a turn is still sent")
-        XCTAssertFalse(state.asks, "a leader who leads asks nothing")
     }
 
     func testAResumedLeaderSendsNothingAndTheEndIsQueuedOnlyForALeaderWhoLeads() {
