@@ -28,11 +28,11 @@ final class LeaveGate {
         pending = proceed
     }
 
-    /// The question was answered with Discard changes.
+    /// The question was answered with Discard changes. Holds stay: a screen that goes away lets go of its own as it disappears, and one
+    /// that stays up (an iPhone push opening a page in another tab, say) still holds its typed work, so the next way out asks again.
     func discard() {
         let proceed = pending
         pending = nil
-        held = []
         proceed?()
     }
 

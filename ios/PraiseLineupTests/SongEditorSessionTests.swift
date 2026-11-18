@@ -102,7 +102,20 @@ final class SongEditorSessionTests: XCTestCase {
         gate.request { left = true }
         gate.discard()
         XCTAssertTrue(left)
-        XCTAssertFalse(gate.holdsWork)
+        gate.hold(.songEditor, false)
+        XCTAssertFalse(gate.holdsWork, "the editor lets go as it disappears")
+    }
+
+    func testDiscardKeepsTheHoldOfAScreenThatStaysUp() {
+        let gate = LeaveGate()
+        gate.hold(.songEditor, true)
+        gate.request {}
+        gate.discard()
+        XCTAssertTrue(gate.holdsWork, "an editor the move left on screen still holds its typed work")
+        var left = false
+        gate.request { left = true }
+        XCTAssertFalse(left, "so the next way out asks again")
+        XCTAssertTrue(gate.isAsking)
     }
 
     func testOneScreenLettingGoDoesNotClearAnothers() {
