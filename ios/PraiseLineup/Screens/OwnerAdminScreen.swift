@@ -193,8 +193,17 @@ private struct ConfigSheet: View {
     let done: () -> Void
     @State private var message = ""
     @State private var version = ""
+    @State private var filledMessage = ""
+    @State private var filledVersion = ""
 
-    private func fill() { message = admin.config.maintenanceMessage ?? ""; version = admin.config.minAppVersion ?? "" }
+    /// Puts the server's values in the fields, except a field the owner has typed in since the last fill:
+    /// a read that succeeds after "Read again" keeps what was typed.
+    private func fill() {
+        let readMessage = admin.config.maintenanceMessage ?? "", readVersion = admin.config.minAppVersion ?? ""
+        if message == filledMessage { message = readMessage }
+        if version == filledVersion { version = readVersion }
+        filledMessage = readMessage; filledVersion = readVersion
+    }
 
     var body: some View {
         PLSheetContent(title: "Maintenance and version", onClose: done) {
