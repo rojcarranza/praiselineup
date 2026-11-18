@@ -93,7 +93,7 @@ final class ChartFitTests: XCTestCase {
                           fitter(song, showNotes: true).sectionHeight(verse1, size: 14, width: 200), "the note chip takes room on its line")
         var grew = false
         for height in stride(from: 200, through: 800, by: 1) {
-            let area = CGSize(width: 362, height: CGFloat(height))
+            let area = CGSize(width: 200, height: CGFloat(height))  // narrow: a section note on its tag's row costs no height now that the tag is as tall as the note, but a line note wraps
             let withNotes = fitter(song, showNotes: true).layout(in: area, smallest: 14, columns: 1, fit: true)
             let without = fitter(song, showNotes: false).layout(in: area, smallest: 14, columns: 1, fit: true)
             XCTAssertLessThanOrEqual(without.pages.count, withNotes.pages.count, "height \(height)")
@@ -371,5 +371,32 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(layout.size, 14)
         XCTAssertEqual(layout.pages.flatMap { $0 }.flatMap { $0 }.reduce(0) { $0 + $1.lines.count }, 36, "every line is placed")
         XCTAssertLessThan(took, 0.3, "the fit took \(took) s")
+    }
+
+    /// PLS-585 (the captain: make each section visible): the first word of a name sets the colour of its tag, in any capitals; every other name is grey.
+    func testTheFirstWordOfASectionNameGivesItsKind() {
+        let expected: [(String, SectionKind)] = [
+            ("Verse 1", .verse), ("VERSE", .verse), ("Pre-Chorus", .preChorus), ("Pre Chorus 2", .preChorus), ("Chorus 2", .chorus),
+            ("refrain", .chorus), ("Bridge", .bridge), ("Intro", .other), ("Prelude", .other), ("Tag", .other), ("", .other),
+        ]
+        for (name, kind) in expected { XCTAssertEqual(SectionKind(name: name), kind, name) }
+    }
+
+    /// PLS-585: a section the fit splits over two columns starts its second part under its name again (a paler tag and "continued"), and the
+    /// tag's height counts in every part, so no part of a real song is taller than the column it was packed into.
+    func testASplitSectionCarriesItsNameIntoTheNextColumn() {
+        let song = SampleChurch.songs.max { $0.chart.sections.map(\.lines.count).max() ?? 0 < $1.chart.sections.map(\.lines.count).max() ?? 0 }!
+        let fitter = ChartFitter(sections: song.chart.sections.anchoredToChart, display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
+        var parts: [ChartSectionModel] = []
+        for height in stride(from: 240, through: 60, by: -20) where !parts.contains(where: { $0.continues != nil }) {
+            parts = fitter.pages(size: 14, count: 2, in: CGSize(width: 700, height: CGFloat(height)), tail: 0).flatMap { $0 }.flatMap { $0 }
+        }
+        let carried = parts.filter { $0.continues != nil }
+        XCTAssertFalse(carried.isEmpty, "the fixture has to split a section")
+        for part in carried {
+            XCTAssertNil(part.label)
+            XCTAssertTrue(parts.contains { $0.label == part.continues }, "the name belongs to a section drawn earlier")
+            XCTAssertGreaterThan(fitter.sectionHeight(part, size: 14, width: 300), fitter.sectionHeight(ChartSectionModel(lines: part.lines), size: 14, width: 300), "the carried tag takes room")
+        }
     }
 }

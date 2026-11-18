@@ -57,13 +57,16 @@ struct PLChordChart: View {
     private func sectionView(_ s: ChartSectionModel, first: Bool) -> some View {
         VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
             if s.label != nil || (showNotes && s.note != nil) {
-                HStack(spacing: PLSpace.s4) {
-                    if let label = s.label {
-                        Text(label).font(PLFont.sans(700, size * 0.62, relativeTo: .caption)).tracking(size * 0.62 * 0.08)
-                            .textCase(.uppercase).foregroundStyle(PLColor.sectionLabel).accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("chart-section-name")
+                // A name never wraps; where the tag and its note do not fit one row, the note stands under the tag.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: PLSpace.s4) {
+                        if let label = s.label { tag(label).accessibilityAddTraits(.isHeader).accessibilityIdentifier("chart-section-name") }
+                        if showNotes, let note = s.note { noteChip(note).lineLimit(1).fixedSize() }
                     }
-                    if showNotes, let note = s.note { noteChip(note) }
+                    VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
+                        if let label = s.label { tag(label).accessibilityAddTraits(.isHeader).accessibilityIdentifier("chart-section-name") }
+                        if showNotes, let note = s.note { noteChip(note) }
+                    }
                 }
                 // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
                 // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
@@ -71,11 +74,21 @@ struct PLChordChart: View {
                 .noteTap(onNoteTap, section: s.origin, line: LineNote.heading, label: "Add a note to \(s.label ?? String(localized: "this section"))",
                          reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
             }
-            if let again = s.repeatOf {
-                HStack(spacing: 6) {
-                    PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
-                    Text(ChartSectionModel.againText(again, count: s.repeatCount)).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
+            if s.label == nil, let carried = s.continues {
+                // A section the fit split carries its name on, paler, at the top of the next column or page.
+                HStack(spacing: size * 0.4) {
+                    tag(carried, continued: true)
+                    Text("continued").font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
                 }
+                .accessibilityElement(children: .ignore).accessibilityLabel(String(localized: "\(carried), continued"))
+            }
+            if let again = s.repeatOf {
+                HStack(spacing: size * 0.4) {
+                    tag(ChartSectionModel.withoutCount(again))
+                    PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
+                    Text(s.repeatCount.map { String(localized: "again ×\($0)") } ?? String(localized: "again")).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
+                }
+                .accessibilityElement(children: .ignore).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount))
             } else {
                 ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in
                     lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0))
@@ -83,6 +96,17 @@ struct PLChordChart: View {
                 }
             }
         }
+    }
+
+    /// A section's name as a coloured tag (PLS-585): capitals on a block of the colour of its kind, or, for a part the fit carried on, the
+    /// kind's soft fill. The name is always in the tag, so the colour is never the only sign.
+    private func tag(_ label: String, continued: Bool = false) -> some View {
+        let look = SectionKind(name: label).look
+        let tagSize = size * SectionTag.textScale
+        return Text(label).font(PLFont.sans(700, tagSize, relativeTo: .caption)).tracking(tagSize * SectionTag.tracking)
+            .textCase(.uppercase).foregroundStyle(continued ? look.text : look.glyph).lineLimit(1).fixedSize()
+            .padding(.horizontal, size * SectionTag.padH).padding(.vertical, size * SectionTag.padV)
+            .background(continued ? look.soft : look.solid, in: RoundedRectangle(cornerRadius: size * SectionTag.radius, style: .continuous))
     }
 
     private func noteChip(_ text: String) -> some View {
@@ -402,6 +426,27 @@ enum ChartSpacing {
 }
 
 /// The spacing of a bar grid, in text sizes; ChartFitter measures the same boxes.
+/// The tag of a section name, in times the chart's text size (PLS-585); ChartFitter measures the same numbers.
+enum SectionTag {
+    static let textScale: CGFloat = 0.7
+    static let tracking: CGFloat = 0.06
+    static let padH: CGFloat = 0.5
+    static let padV: CGFloat = 0.13
+    static let radius: CGFloat = 0.3
+}
+
+extension SectionKind {
+    /// The four colours of the tag: its block, its letters, and, for a part carried on, its soft fill and letters.
+    struct Look { var solid: Color; var glyph: Color; var soft: Color; var text: Color }
+
+    /// Blue verse, violet pre-chorus, pink chorus, brown bridge, grey for the rest: the app's group colours.
+    var look: Look {
+        let group: GroupColor? = switch self { case .verse: .sky; case .preChorus: .violet; case .chorus: .berry; case .bridge: .earth; case .other: nil }
+        guard let group else { return Look(solid: PLColor.textSecondary, glyph: GroupColor.sky.glyph, soft: PLColor.surfaceSunken, text: PLColor.textSecondary) }
+        return Look(solid: group.solid, glyph: group.glyph, soft: group.soft, text: group.text)
+    }
+}
+
 enum BarGrid {
     static let gap: CGFloat = 0.4
     static let cellGap: CGFloat = 0.2

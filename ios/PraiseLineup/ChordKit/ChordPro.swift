@@ -167,6 +167,23 @@ struct ChartLinePiece: Hashable {
     var mark: ChordMarkKind?
 }
 
+/// What a section name stands for, which sets the colour of its tag (PLS-585). The first word of the name decides, in any capitals:
+/// verse, pre (pre-chorus), chorus or refrain, bridge; every other name is `other`. Only English names are read.
+enum SectionKind: Hashable {
+    case verse, preChorus, chorus, bridge, other
+
+    init(name: String) {
+        let word = name.lowercased().split(whereSeparator: { !$0.isLetter }).first.map(String.init) ?? ""
+        switch word {
+        case "verse": self = .verse
+        case "pre", "prechorus": self = .preChorus
+        case "chorus", "refrain": self = .chorus
+        case "bridge": self = .bridge
+        default: self = .other
+        }
+    }
+}
+
 struct ChartSectionModel: Hashable {
     var label: String?
     /// A `{comment}` right after the section starts: "build".
@@ -178,6 +195,9 @@ struct ChartSectionModel: Hashable {
     /// split over two columns): ink on the chart attaches to the line it was drawn by, whatever column or page the line is in.
     var origin = 0
     var lineOffset = 0
+    /// The name of the section this part carries on, when the fit split a section over two columns or pages: the part's first line stands
+    /// under a paler tag with that name and "continued" (PLS-585).
+    var continues: String?
 
     /// A repeat's label without its count: "Chorus 1 (2x)" is a repeat of "Chorus 1".
     var repeatTarget: String? { repeatOf.map(Self.withoutCount) }

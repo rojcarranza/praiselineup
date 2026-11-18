@@ -171,6 +171,7 @@ struct ChartFitter {
             let room = height - used - (column.isEmpty ? 0 : gap)
             var head = s; head.lines = []
             var tailPart = s; tailPart.label = nil; tailPart.note = nil
+            tailPart.continues = s.label ?? s.continues
             var headHeight: CGFloat = 0
             while let line = tailPart.lines.first {
                 var trial = head; trial.lines.append(line)
@@ -221,16 +222,35 @@ struct ChartFitter {
         let spacing = size * ChartSpacing.line
         let chipHeight = lineHeight("Newsreader-MediumItalic", size * 0.72, .caption1) + 2
         if s.label != nil || (showNotes && s.note != nil) {
-            h += max(s.label == nil ? 0 : lineHeight("Figtree-Bold", size * 0.62, .caption1), showNotes && s.note != nil ? chipHeight : 0)
+            let tagH = s.label == nil ? 0 : tagHeight(size), noteH = showNotes && s.note != nil ? chipHeight : 0
+            if let label = s.label, showNotes, let note = s.note,
+               tagWidth(label, size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width {
+                h += tagH + spacing + noteH  // the note stands under a tag it does not fit beside
+            } else {
+                h += max(tagH, noteH)
+            }
+        } else if s.continues != nil {
+            h += tagHeight(size)
         }
         if s.repeatOf != nil {
-            h += (h > 0 ? spacing : 0) + max(lineHeight("Newsreader-MediumItalic", size * 0.85, .body), size * 0.8)
+            h += (h > 0 ? spacing : 0) + max(lineHeight("Newsreader-MediumItalic", size * 0.85, .body), size * 0.8, tagHeight(size))
             return h
         }
         for line in s.lines {
             h += (h > 0 ? spacing : 0) + self.lineHeight(line, size: size, width: width, chipHeight: chipHeight)
         }
         return h
+    }
+
+    /// A section name's tag as PLSectionTag draws it: the name in capitals, tracked, with its padding at the sides.
+    private func tagWidth(_ label: String, _ size: CGFloat) -> CGFloat {
+        let tagSize = size * SectionTag.textScale
+        let text = textWidth(label.uppercased(), "Figtree-Bold", tagSize, .caption1) + scaled(tagSize * SectionTag.tracking, .caption1) * CGFloat(label.count)
+        return (text + 2 * size * SectionTag.padH).rounded(.up)
+    }
+
+    private func tagHeight(_ size: CGFloat) -> CGFloat {
+        lineHeight("Figtree-Bold", size * SectionTag.textScale, .caption1) + 2 * size * SectionTag.padV
     }
 
     private func chordWidth(_ chord: String, size: CGFloat) -> CGFloat {
