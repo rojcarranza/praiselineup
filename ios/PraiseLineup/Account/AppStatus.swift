@@ -211,7 +211,8 @@ final class OwnerAdminModel {
         failure = nil
         if let a: [AnnouncementDTO] = await attempt("admin/announcements") { announcements = a }
         if let c: AdminConfigDTO = await attempt("admin/config") { config = c; configState = configState.after(.answered) } else { configState = configState.after(.failed) }
-        if let s: AppStatusDTO = await attempt("app-status") { serverMinimum = s.minimumAppVersion }
+        // A failed read hides the row: an old value beside a fresh saved one would name the wrong minimum.
+        if let s: AppStatusDTO = await attempt("app-status") { serverMinimum = s.minimumAppVersion } else { serverMinimum = nil }
         if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
         if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = statsState.after(.answered) } else { statsState = statsState.after(.failed) }
     }
