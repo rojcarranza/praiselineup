@@ -224,6 +224,21 @@ extension ChurchState {
         if noted, !hasPending(.lineNote(new)) { sync?.outbox.append(.lineNote(new)) }
     }
 
+    /// A song removed for good leaves nothing under its id: a new song with the same title or CCLI number gets the same id, and must not
+    /// inherit the old one's saved versions, drawings, line notes or ready mark. Beside `renameSong`, which moves the same tables: a new
+    /// table keyed by song id is added in both places.
+    mutating func forgetSong(_ id: String) {
+        customSongs.removeAll { $0.id == id }
+        prefs[id] = nil
+        revisions?[id] = nil
+        ready.remove(id)
+        teamBpm[id] = nil
+        ink?[id] = nil
+        sharedInk?[id] = nil
+        lineNotes?[id] = nil
+        sharedLineNotes?[id] = nil
+    }
+
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
     mutating func recordConflict(mine: Song, theirs: SongDTO) {
         let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
