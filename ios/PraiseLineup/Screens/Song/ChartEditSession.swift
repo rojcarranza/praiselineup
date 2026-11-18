@@ -201,9 +201,10 @@ struct ChartEditSession: Equatable {
 
     /// Whether the team's chart moved on while this session was open: the server's version is not the one the session opened on, and the
     /// chart the library holds is not the one this session last saved. A version that only moved because this session's own save was
-    /// answered leaves the chart as it was, so it is not behind. `stored` and `version` are the library's song and its server version now.
+    /// answered leaves the chart as it was, so it is not behind. A song the server first held while the session was open has no version to
+    /// compare, so its chart alone decides. `stored` and `version` are the library's song and its server version now.
     func isBehind(stored: Song?, version: Int?) -> Bool {
-        guard let base, let version, version != base, let stored else { return false }
+        guard let version, version != base, let stored else { return false }
         return stored.chordPro != saved.song.chordPro
     }
 
@@ -214,14 +215,12 @@ struct ChartEditSession: Equatable {
     }
 
     /// The song's first save was answered while the session was open, and the server's id replaced the local one: every copy the session
-    /// holds follows it, so Save never adds the song a second time. A song that had no server version at open takes the one it has now.
-    mutating func follow(id: String, version: Int?) {
-        if song.id != id {
-            saved.song.id = id; draft.song.id = id
-            for i in past.indices { past[i].song.id = id }
-            for i in future.indices { future[i].song.id = id }
-        }
-        if base == nil { base = version }
+    /// holds follows it, so Save never adds the song a second time.
+    mutating func follow(id: String) {
+        guard song.id != id else { return }
+        saved.song.id = id; draft.song.id = id
+        for i in past.indices { past[i].song.id = id }
+        for i in future.indices { future[i].song.id = id }
     }
 
     // MARK: Just for me

@@ -32,17 +32,27 @@ final class NewerChartTests: SyncTestCase {
 
         var local = ChartEditSession(song: mine, marks: [], scope: .all)
         local.restore(teams)
-        XCTAssertEqual(local.save(stored: mine, version: 2), .saveSong, "no version at open: the server was never asked about this song")
+        XCTAssertEqual(local.save(stored: mine, version: 2), .saveSong, "no version at open, and the library still holds the chart it opened on")
+    }
+
+    /// Edit chart opened on a song whose first save was not answered yet; the server then held it, and a teammate may have changed it.
+    func testASongTheServerFirstHeldWhileTheSessionWasOpenIsDecidedByItsChart() {
+        var teams = mine; teams.chordPro = "[D]Holy theirs"
+        var session = ChartEditSession(song: mine, marks: [], scope: .all)
+        session.restore(Song(id: "x", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "[G]Holy edited"))
+        XCTAssertEqual(session.save(stored: mine, version: 1), .saveSong, "the server holds the chart the session opened on")
+        XCTAssertEqual(session.save(stored: teams, version: 2), .conflict, "a teammate changed it after the first save was answered")
+        XCTAssertEqual(session.save(stored: teams, version: nil), .saveSong, "the server does not hold it yet")
     }
 
     // MARK: Through the app
 
     /// A leader opens Edit chart on version 1; a pull then brings a teammate's version 2.
-    private func editOverAPull() async -> (ChurchStore, SyncEngine, ChartEditSession) {
+    private func editOverAPull(mine: String = "[D]Holy mine") async -> (ChurchStore, SyncEngine, ChartEditSession) {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: store.state.sync?.songVersions[song])
-        session.restore(Song(id: song, title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "{title: Holy}\n[D]Holy mine"))
+        session.restore(Song(id: song, title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "{title: Holy}\n\(mine)"))
         let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
         await engine.syncNow()
@@ -85,6 +95,19 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertEqual(base, 2)
         XCTAssertEqual(store.conflicts, [])
         XCTAssertTrue(store.song(song)!.chordPro.contains("Holy mine"))
+    }
+
+    func testKeepTheirsMatchesAMarkMadeOnMyChartToTheTeammatesChart() async {
+        let (store, _, first) = await editOverAPull(mine: "Oh [D]Holy theirs")
+        var session = first
+        session.setSide(.me)
+        let onMine = InkAnchor(section: 0, line: 0, segment: 1)
+        session.setMark(.play("G"), on: ChartChordTarget(anchor: onMine, chord: "D", mark: nil, offset: 3))
+        XCTAssertEqual(store.saveChart(&session), .asked)
+        XCTAssertEqual(store.marks(song).map(\.anchor), [onMine], "the swap sits on my chart while the person decides")
+
+        store.resolve(store.conflicts[0], choosing: .theirs)
+        XCTAssertEqual(store.marks(song).map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 0)], "the swap found its chord on the teammate's chart")
     }
 
     func testASaveAfterTheSessionsOwnSaveWasAnsweredIsNotAClash() async {

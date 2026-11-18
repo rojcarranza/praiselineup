@@ -18,7 +18,7 @@ extension ChurchStore {
     func saveChart(_ session: inout ChartEditSession) -> ChartSaveOutcome {
         // A first save answered while the session was open renamed the song: the session follows it, or Save would add a second song.
         let id = state.currentSongID(session.song.id)
-        session.follow(id: id, version: state.sync?.songVersions[id])
+        session.follow(id: id)
         let effect = session.save(stored: song(id), version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
         if session.marksChanged { setMarks(session.marks, for: id); setAddedChords(session.added, for: id) }
@@ -28,9 +28,7 @@ extension ChurchStore {
             for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map) }
             outcome = .saved(version: saveEdited(session.song))
         case .conflict:
-            let charts = chartsWithMarks()
             mutate { $0.askWhoseChart(mine: session.song) }
-            matchMarks(to: charts)
             outcome = .asked
         case .saveMarks, .nothing:
             // The page's marks sit on the chart the session opened on; the library's may be newer.

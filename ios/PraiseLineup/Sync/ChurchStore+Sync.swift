@@ -249,9 +249,8 @@ extension ChurchStore {
     func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) {
         let newID = newSongID(ccli: nil, title: conflict.mine.title)
         var queued: String?
-        let charts = chartsWithMarks()
         mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
-        matchMarks(to: charts)
+        reconcileMarks(conflict.id)
         if let queued { enqueue(.song(queued)) }
     }
 
