@@ -46,12 +46,14 @@ struct APIError: Error, Equatable, LocalizedError {
     var message: String
     /// The answer's body on a failure, for the few that carry data (a 409 on a song holds the server's copy).
     var body: Data?
+    /// The server answered, but in a way this version cannot read (a contract mismatch). It has no status, and it is not offline.
+    var unreadable = false
 
     /// The HTTP status of a server that no longer serves this version of the app.
     static let updateRequiredStatus = 426
 
     var errorDescription: String? { message }
-    var isOffline: Bool { status == nil }
+    var isOffline: Bool { status == nil && !unreadable }
     var isUnauthorized: Bool { status == 401 }
     var isNotFound: Bool { status == 404 }
     var isConflict: Bool { status == 409 }
@@ -107,7 +109,7 @@ struct APIClient: Sendable {
     func value<R: Decodable>(_ method: Method, _ path: String, body: (any Encodable)? = nil) async throws -> R {
         let data = try await raw(method, path, body)
         do { return try Self.decoder.decode(R.self, from: data) }
-        catch { throw APIError(status: nil, message: "The server answered in a way this version cannot read.") }
+        catch { throw APIError(status: nil, message: "The server answered in a way this version cannot read.", unreadable: true) }
     }
 
     /// A request whose answer has no body.
