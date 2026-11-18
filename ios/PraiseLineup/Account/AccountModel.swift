@@ -175,9 +175,18 @@ final class AccountModel {
         if store.starterSongsUnsent { await sendStarterSongs() } else { store.adoptStarterSongs(from: user) }
     }
 
+    private var sendingStarterSongs = false
+
+    /// One send at a time: it keeps sending the switch's latest value until the server has the one the switch holds, so the last flip wins.
     private func sendStarterSongs() async {
-        let on = store.showStarterSongs
-        if let _: UserDTO = try? await client.value(.patch, "me", body: UpdateMeBody(showStarterSongs: on)) { store.starterSongsSent() }
+        guard !sendingStarterSongs else { return }
+        sendingStarterSongs = true
+        defer { sendingStarterSongs = false }
+        while store.starterSongsUnsent {
+            let on = store.showStarterSongs
+            guard let _: UserDTO = try? await client.value(.patch, "me", body: UpdateMeBody(showStarterSongs: on)) else { return }
+            store.starterSongsSent(on)
+        }
     }
 
     /// Settings' Starter songs switch: applies at once on this device and, signed in, goes to the server so other devices follow.
