@@ -107,6 +107,10 @@ struct PersonalSetlist: Codable, Hashable {
 final class ChurchStore {
     private(set) var state: ChurchState
     private let fileURL: URL?
+    /// Where Listen's device-only picks live; a rename of a song's or date's id moves them (see DeviceKeys).
+    @ObservationIgnored let listenDefaults: UserDefaults
+    /// Called after a song's id changes, so a recording playing under the old id follows it.
+    @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
     /// Whether the first change in the outbox is on its way to the server right now.
@@ -133,7 +137,8 @@ final class ChurchStore {
             .appendingPathComponent("PraiseLineup", isDirectory: true)
     }()
 
-    init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false) {
+    init(directory: URL? = ChurchStore.defaultDirectory, reset: Bool = false, listenDefaults: UserDefaults = .standard) {
+        self.listenDefaults = listenDefaults
         fileURL = directory?.appendingPathComponent("church.json")
         if let dir = directory { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
         if reset, let fileURL { try? FileManager.default.removeItem(at: fileURL) }

@@ -164,6 +164,8 @@ final class SpotifyAccount {
 
     func connect(authenticate: Authenticate) async {
         guard isAvailable else { problem = .notConfigured; return }
+        // A second tap while the first sign-in runs opens no second one.
+        guard !isConnecting else { return }
         isConnecting = true; problem = nil
         defer { isConnecting = false }
         do {

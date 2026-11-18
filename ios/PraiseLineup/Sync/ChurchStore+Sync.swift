@@ -177,7 +177,16 @@ extension ChurchStore {
     // MARK: Merging what the server said
 
     /// The server's copy of a song just saved; a new song's local id becomes the server's.
-    func applySaved(_ dto: SongDTO, replacing localID: String) { mutate { $0.applySaved(dto, replacing: localID) } }
+    func applySaved(_ dto: SongDTO, replacing localID: String) {
+        mutate { $0.applySaved(dto, replacing: localID) }
+        if localID != dto.id.uuidString { songIDChanged(localID, to: dto.id.uuidString) }
+    }
+
+    /// The one place a song's id change reaches what the state does not hold: Listen's device keys and a recording playing under the old id.
+    private func songIDChanged(_ old: String, to new: String) {
+        DeviceKeys.renameSong(from: old, to: new, in: listenDefaults)
+        onSongRenamed?(old, new)
+    }
 
     func songClientID(for localID: String) -> String { clientID(for: localID, in: \.songClientIDs) }
     func sundayClientID(for localID: String) -> String { clientID(for: localID, in: \.sundayClientIDs) }
@@ -224,7 +233,10 @@ extension ChurchStore {
     func applyEventList(_ dtos: [ChurchEventDTO]) { mutate { $0.applyEventList(dtos) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
     func applyReports(_ reports: [ReportDTO]) { mutate { $0.applyReports(reports) } }
-    func renameSong(_ old: String, to new: String) { mutate { $0.renameSong(old, to: new) } }
+    func renameSong(_ old: String, to new: String) {
+        mutate { $0.renameSong(old, to: new) }
+        songIDChanged(old, to: new)
+    }
     func currentSongID(_ id: String) -> String { state.currentSongID(id) }
     /// Removes a date for good (a leader's choice, no undo): it leaves the schedule now, and the delete is queued so a sync cannot bring it back.
     /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
@@ -238,7 +250,10 @@ extension ChurchStore {
         }
         if ChurchState.isServerID(id) || creating { enqueue(.removeService(id)) }
     }
-    func renameService(_ old: String, to new: String) { mutate { $0.renameService(old, to: new) } }
+    func renameService(_ old: String, to new: String) {
+        mutate { $0.renameService(old, to: new) }
+        DeviceKeys.renameDate(from: old, to: new, in: listenDefaults)
+    }
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
     /// The server took a publish: the team now sees the songs.
     func serverPublished(_ serviceID: String) { mutate { $0.setlistEvent(.serverPublished, for: serviceID) } }

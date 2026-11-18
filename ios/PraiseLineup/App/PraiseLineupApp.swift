@@ -46,6 +46,7 @@ struct PraiseLineupApp: App {
         if LaunchState.current["audio"] == "demo", let directory = AudioLibrary.directory() { AudioLibrary.makeDemoFile(in: directory) }
         let recordings = RecordingSession()
         _recordings = State(initialValue: recordings)
+        store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
         if LaunchState.current["spotify"] == "demo" {
             // A connected account with a recording playing, for the pictures and UI tests; nothing reaches Spotify.
             let tokens = SpotifyTokens(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, signedInAt: Date(), displayName: "Roj")

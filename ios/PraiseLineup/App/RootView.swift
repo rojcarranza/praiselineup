@@ -27,6 +27,7 @@ struct RootView: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SpotifyPlayback.self) private var playback
+    @Environment(SpotifyAccount.self) private var spotify
     @Environment(SyncEngine.self) private var sync
     @Environment(PlusModel.self) private var plus
     @Environment(AppStatusModel.self) private var appStatus
@@ -126,6 +127,8 @@ struct RootView: View {
             guard scenePhase == .active, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
             await plus.start()
         }
+        // A recording that dropped its link to the Spotify app while this app was away connects again on return.
+        .onChange(of: scenePhase, initial: true) { _, phase in Task { await playback.appActive(phase == .active, account: spotify) } }
         // No auto-lock while the app is on screen; it comes back in the background.
         .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
         // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.

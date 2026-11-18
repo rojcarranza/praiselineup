@@ -43,6 +43,7 @@ final class RecordingSessionTests: XCTestCase {
         var pauses = 0
         var disconnects = 0
         func play(uri: String, token: String) {}
+        func reconnect(token: String) {}
         func pause() { pauses += 1 }
         func resume() {}
         func seek(to seconds: TimeInterval) {}

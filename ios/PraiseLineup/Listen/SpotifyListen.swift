@@ -37,6 +37,32 @@ enum SpotifyListen {
     }
 }
 
+/// The device-only keys Listen keeps under a song's or a date's id. A rename of that id (a song's or date's first save gives it the
+/// server's id) moves them in this one step, so a saved recording, a pasted link, a sing-along pick or a playlist is not left under an id
+/// nothing reads. The one place to extend when a new key is added per song or per date.
+enum DeviceKeys {
+    static let songPrefixes = ["spotifyLink.", "spotifyTrack.", "appleMusicTrack.", "spotifySingAlong.", "appleMusicSingAlong.", "listenMode."]
+    static let datePrefixes = ["appleMusicPlaylist."]
+
+    /// Moves every key named by a song id. A key already kept under the new id stays as it is; the old one goes either way, except under
+    /// a bundled starter's id, which Just me and other groups still show: those keys are copied, so the starter keeps its picks.
+    static func renameSong(from old: String, to new: String, in defaults: UserDefaults) {
+        move(songPrefixes, from: old, to: new, in: defaults, keepOld: SampleChurch.bundled.contains { $0.id == old })
+    }
+
+    /// Moves every key named by a date id.
+    static func renameDate(from old: String, to new: String, in defaults: UserDefaults) { move(datePrefixes, from: old, to: new, in: defaults) }
+
+    private static func move(_ prefixes: [String], from old: String, to new: String, in defaults: UserDefaults, keepOld: Bool = false) {
+        guard old != new else { return }
+        for prefix in prefixes {
+            guard let value = defaults.object(forKey: prefix + old) else { continue }
+            if defaults.object(forKey: prefix + new) == nil { defaults.set(value, forKey: prefix + new) }
+            if !keepOld { defaults.removeObject(forKey: prefix + old) }
+        }
+    }
+}
+
 /// The Spotify link each song remembers, kept on this device (UserDefaults) and never synced.
 struct RememberedRecordings {
     private let defaults: UserDefaults
