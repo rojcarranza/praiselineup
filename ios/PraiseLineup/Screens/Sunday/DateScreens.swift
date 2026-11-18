@@ -71,7 +71,7 @@ struct DateFormSheet: View {
         PLSheetContent(title: title, onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 if kinds.count > 1 {
-                    PLSegmentedControl(options: [PLOption(value: DateKind.gig, label: "Gig"), PLOption(value: DateKind.rehearsal, label: "Rehearsal")],
+                    PLSegmentedControl(options: kinds.map { PLOption(value: $0, label: $0.title) },
                                        selection: Binding(get: { shownKind }, set: { kind = $0 }))
                 }
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
