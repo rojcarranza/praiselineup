@@ -15631,6 +15631,16 @@
         }
       }
     },
+    "Could not check the link just now. It may still work.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De link kon nu niet worden gecontroleerd. Misschien werkt hij nog."
+          }
+        }
+      }
+    },
     "Try again when you are online": {
       "localizations": {
         "nl": {
