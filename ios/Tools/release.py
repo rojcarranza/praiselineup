@@ -42,6 +42,7 @@ BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
 ARCHIVE_SCHEME = "PraiseLineup"
 PROJECT = "ios/PraiseLineup.xcodeproj"
 EXPORT_OPTIONS = "ios/ExportOptions.plist"
+ARCHIVES = os.path.expanduser("~/Library/Developer/Xcode/Archives")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 # A build number is <upload>.<attempt>: the upload counts every build made for upload since the reset, across versions;
 # the attempt is always 1. The limits are the ones App Store Connect takes for CFBundleVersion.
@@ -251,7 +252,10 @@ def cmd_tag(root, release):
 
 def run(cmd, cwd, tee=True):
     """Run a command, echoing its output as it comes; returns (exit code, output)."""
-    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except FileNotFoundError:
+        raise ReleaseError(f"{cmd[0]} was not found; nothing was built or uploaded")
     lines = []
     for line in proc.stdout:
         lines.append(line)
@@ -260,20 +264,23 @@ def run(cmd, cwd, tee=True):
     return proc.wait(), "".join(lines)
 
 
-def cmd_upload(root, release, confirm, runner=run):
-    """Archive, upload, and only after "Upload succeeded" tag and push. `confirm` is asked once, before anything is built."""
+def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES):
+    """Archive into Xcode's Archives folder, upload, and only after "Upload succeeded" tag and push.
+    `confirm` is asked once, before anything is built."""
     version, build, tags = check_ready(root, release)
     if not confirm(version, build):
         raise ReleaseError("not confirmed; nothing was built or uploaded")
+    day = os.path.join(archives, datetime.date.today().isoformat())
+    os.makedirs(day, exist_ok=True)
+    archive = os.path.join(day, f"PraiseLineup {version} ({build}).xcarchive")
     work = tempfile.mkdtemp(prefix="praiselineup-upload-")
-    archive = os.path.join(work, "PraiseLineup.xcarchive")
     try:
         code, _ = runner(["xcodebuild", "archive", "-project", PROJECT, "-scheme", ARCHIVE_SCHEME,
                           "-destination", "generic/platform=iOS", "-archivePath", archive, "-allowProvisioningUpdates"], root)
         if code != 0:
             raise ReleaseError(f"the archive failed (exit {code}); nothing was uploaded and nothing was tagged")
         code, out = runner(["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", EXPORT_OPTIONS,
-                            "-exportPath", os.path.join(work, "export"), "-allowProvisioningUpdates"], root)
+                            "-exportPath", work, "-allowProvisioningUpdates"], root)
         if code != 0 or "Upload succeeded" not in out:
             raise ReleaseError(f"the upload did not report 'Upload succeeded' (exit {code}); nothing was tagged. "
                                "Check App Store Connect before trying again: the build may have arrived.")
@@ -295,7 +302,10 @@ def push_tags(root, tags):
 
 
 def ask_yes(version, build):
-    answer = input(f"Upload PraiseLineup {version} ({build}) to App Store Connect from this commit? Type yes: ")
+    try:
+        answer = input(f"Upload PraiseLineup {version} ({build}) to App Store Connect from this commit? Type yes: ")
+    except EOFError:
+        raise ReleaseError("no answer could be read (stdin is closed); nothing was built or uploaded")
     return answer.strip().lower() == "yes"
 
 
