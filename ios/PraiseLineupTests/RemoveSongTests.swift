@@ -162,7 +162,7 @@ final class RemoveSongTests: SyncTestCase {
                 state.sharedInk = (state.sharedInk ?? [:]).merging([id: [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]) { _, n in n }
                 state.lineNotes = (state.lineNotes ?? [:]).merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
                 state.sharedLineNotes = (state.sharedLineNotes ?? [:]).merging([id: [LineNote(section: 0, line: 0, text: "slow")]]) { _, n in n }
-                state.ready.insert(id)
+                state.readyEvent(.marked(date: "d-1", song: id))
                 state.teamBpm[id] = 70
             }
         }
@@ -170,9 +170,9 @@ final class RemoveSongTests: SyncTestCase {
         let s = store.state
         XCTAssertNil(s.revisions?["mine-1"]); XCTAssertNil(s.ink?["mine-1"]); XCTAssertNil(s.sharedInk?["mine-1"])
         XCTAssertNil(s.lineNotes?["mine-1"]); XCTAssertNil(s.sharedLineNotes?["mine-1"])
-        XCTAssertFalse(s.ready.contains("mine-1")); XCTAssertNil(s.teamBpm["mine-1"])
+        XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1")); XCTAssertNil(s.teamBpm["mine-1"])
         XCTAssertNotNil(s.revisions?["mine-2"], "another song keeps its versions")
-        XCTAssertNotNil(s.ink?["mine-2"]); XCTAssertTrue(s.ready.contains("mine-2"))
+        XCTAssertNotNil(s.ink?["mine-2"]); XCTAssertTrue(s.readyMarks.isReady("mine-2", on: "d-1"))
     }
 
     func testAnArchivedOwnSongKeepsItsDrawingsAndNotesBecauseASetlistStillPlaysIt() {
@@ -194,13 +194,13 @@ final class RemoveSongTests: SyncTestCase {
             state.revisions = ["mine-1": [SongRevision(date: .now, song: Song(id: "mine-1", title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]]
             state.ink = ["mine-1": [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]
             state.lineNotes = ["mine-1": [LineNote(section: 0, line: 0, text: "slow")]]
-            state.ready.insert("mine-1")
+            state.readyEvent(.marked(date: "d-1", song: "mine-1"))
         }
         store.mergeOwnSongs([OwnSongDTO(id: "mine-1", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
         let s = store.state
         XCTAssertNil(store.song("mine-1"))
         XCTAssertNil(s.revisions?["mine-1"]); XCTAssertNil(s.ink?["mine-1"]); XCTAssertNil(s.lineNotes?["mine-1"])
-        XCTAssertFalse(s.ready.contains("mine-1"))
+        XCTAssertFalse(s.readyMarks.isReady("mine-1", on: "d-1"))
     }
 
     /// A tombstone for an id a group song of this device uses must not remove that song or its marks: only an own song here is forgotten.

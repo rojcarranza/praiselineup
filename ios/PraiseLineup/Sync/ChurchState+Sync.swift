@@ -210,7 +210,7 @@ extension ChurchState {
         for i in customSongs.indices where customSongs[i].id == old { customSongs[i].id = new }
         if let p = prefs.removeValue(forKey: old) { prefs[new] = p }
         if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
-        if ready.remove(old) != nil { ready.insert(new) }
+        readyEvent(.songRenamed(from: old, to: new))
         for (service, var lineup) in lineups ?? [:] {
             for i in lineup.entries.indices where lineup.entries[i].songID == old { lineup.entries[i].songID = new }
             lineups?[service] = lineup
@@ -245,7 +245,7 @@ extension ChurchState {
         customSongs.removeAll { $0.id == id }
         prefs[id] = nil
         revisions?[id] = nil
-        ready.remove(id)
+        readyEvent(.songForgotten(id))
         teamBpm[id] = nil
         ink?[id] = nil
         sharedInk?[id] = nil
@@ -413,6 +413,7 @@ extension ChurchState {
         sync?.renamedServices = renamed
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
+        readyEvent(.dateRenamed(from: old, to: new))
         sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .sunday(old): .sunday(new)
@@ -449,6 +450,7 @@ extension ChurchState {
         noteRemoved(id)
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
+        readyEvent(.dateRemoved(id))
         sync?.cantMake?.remove(id)
         sync?.unavailable?[id] = nil
         sync?.move(.discard { op in
@@ -584,12 +586,17 @@ extension ChurchState {
         }
     }
 
-    /// This person's own ready marks for this Sunday, as the server last said; a mark still queued stands.
+    /// This person's own ready marks for every date held, as the server last said; a mark still queued stands. Marks of dates that
+    /// have passed or left the schedule end here.
     mutating func refreshMyReady() {
-        guard let me = account?.user.id.uuidString, let sunday = serviceList().first?.id else { return }
-        for entry in lineup(for: sunday).entries {
-            guard !hasPending(.ready(sunday, entry.songID)), let ls = entry.lineupSongID else { continue }
-            if sync?.readyMarks[ls]?[me] == true { ready.insert(entry.songID) } else { ready.remove(entry.songID) }
+        guard let me = account?.user.id.uuidString else { return }
+        let current = serviceList()
+        readyEvent(.datesKept(Set(current.map(\.id))))
+        for service in current {
+            for entry in lineup(for: service.id).entries {
+                guard !hasPending(.ready(service.id, entry.songID)), let ls = entry.lineupSongID else { continue }
+                readyEvent(.pulled(date: service.id, song: entry.songID, ready: sync?.readyMarks[ls]?[me] == true))
+            }
         }
     }
 

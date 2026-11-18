@@ -11,7 +11,8 @@ struct ParkedGroup: Codable {
     var songs: [Song] = []
     var services: [Service]?
     var lineups: [String: Lineup]?
-    var ready: Set<String> = []
+    /// This person's marks for each of the group's dates, kept while another group is open. Optional so a store saved before still reads.
+    var readyMarks: ReadyMarks?
     var teamBpm: [String: Int] = [:]
     var dismissedAnnouncement: String?
     var team: TeamState?
@@ -83,7 +84,7 @@ extension ChurchState {
         customSongs.removeAll { $0.own != true }
         group.services = services; services = nil
         group.lineups = lineups; lineups = nil
-        group.ready = ready; ready = []
+        group.readyMarks = readyByDate; readyByDate = nil
         group.teamBpm = teamBpm; teamBpm = [:]
         group.dismissedAnnouncement = dismissedAnnouncement; dismissedAnnouncement = nil
         group.team = team; team = TeamState()
@@ -112,7 +113,7 @@ extension ChurchState {
         customSongs += group.songs
         services = group.services
         lineups = group.lineups
-        ready = group.ready
+        readyByDate = group.readyMarks
         teamBpm = group.teamBpm
         dismissedAnnouncement = group.dismissedAnnouncement
         team = group.team ?? TeamState()
@@ -207,7 +208,7 @@ extension ChurchStore {
                 dates = (state.services ?? []).map { service in
                     let songs = state.lineup(for: service.id).entries.compactMap { song($0.songID) }
                     return GroupDate(id: service.id, groupID: group.id, date: service.date, myPart: myPart(in: service), kind: service.kind,
-                                     songs: songs.count, ready: songs.filter { isReady($0.id) }.count)
+                                     songs: songs.count, ready: state.readyMarks.count(of: songs.map(\.id), on: service.id))
                 }
             } else {
                 dates = state.parked?[group.id.uuidString]?.dates ?? []
@@ -336,7 +337,7 @@ extension ChurchState {
         guard let church = account?.church else { return }
         groupGuide?[church.id.uuidString] = nil
         customSongs.removeAll { sync?.songVersions[$0.id] != nil || $0.own != true }
-        services = nil; lineups = nil; ready = []; teamBpm = [:]; dismissedAnnouncement = nil
+        services = nil; lineups = nil; readyEvent(.cleared); teamBpm = [:]; dismissedAnnouncement = nil
         team = TeamState(posts: SampleTeam.posts(now: .now)); sync = nil
         account?.church = nil; account?.teamID = nil; account?.teamName = nil; account?.members = []; account?.inviteCode = nil
     }

@@ -67,7 +67,7 @@ extension ChurchStore {
             state.myAway = nil
             state.account = nil
             state.memberName = nil
-            state.services = nil; state.lineups = nil; state.ready = []; state.teamBpm = [:]; state.dismissedAnnouncement = nil
+            state.services = nil; state.lineups = nil; state.readyEvent(.cleared); state.teamBpm = [:]; state.dismissedAnnouncement = nil
             state.team = TeamState(posts: SampleTeam.posts(now: .now))
             if hadGroup { state.justMe = nil }
         }
