@@ -217,9 +217,9 @@ struct RootView: View {
         libraryPath = []; sundayNav = NavigationPath()
     }
 
-    /// A group opens, or the open group is left: a page of one of its songs that the open group does not have says Song not found, so it goes.
+    /// A group opens, or the open group is left: a page of a song the open group does not have, a parked group's song included, goes.
     private func dropPagesOfSongsThatAreGone() {
-        let exists: (String) -> Bool = { store.song(store.currentSongID($0)) != nil }
+        let exists: (String) -> Bool = { store.state.song(store.currentSongID($0)) != nil }
         sundayPath = ShellCarry.pruned(sundayPath, songExists: exists)
         libraryPath = ShellCarry.pruned(libraryPath, songExists: exists)
         if let stack = ShellCarry.stack(of: sundayNav), ShellCarry.pruned(stack, songExists: exists) != stack {
