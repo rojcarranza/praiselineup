@@ -3,7 +3,8 @@ import SwiftUI
 /// What the shell keeps when it changes shape, and what it drops when the ground under a page goes (PLS-492 shell-place).
 /// The iPhone shell keeps Sunday pages and Settings in one `NavigationPath`, the iPad shell keeps them in two arrays. A size class change
 /// swaps one shell for the other, so these rules read the phone's stack, rebuild it, and map one onto the other. They are pure: the
-/// root view holds the values and applies the answers.
+/// root view holds the values and applies the answers. Only the single-group (church or band) layout reads these stacks: the several-groups
+/// Lineup tab and the Just me Practice keep their own pages, which are not carried.
 enum ShellCarry {
     /// The pages a phone's Sunday stack holds, bottom first: the Sunday routes, then Settings with its own routes (`.root` first).
     struct Stack: Equatable {

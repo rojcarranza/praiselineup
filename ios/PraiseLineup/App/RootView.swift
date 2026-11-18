@@ -190,7 +190,8 @@ struct RootView: View {
     }
 
     /// A change of shell (a large iPhone turned, an iPad window resized) keeps the page: Settings and its pages, and the Sunday pages, move
-    /// from the stack of one shell to the values of the other. The first call only opens Settings on an iPhone launched on it.
+    /// from the stack of one shell to the values of the other, in the single-group (church or band) layout; the several-groups Lineup tab and
+    /// the Just me Practice keep their own pages, which are not carried. The first call only opens Settings on an iPhone launched on it.
     private func shellShapeChanged(from old: UserInterfaceSizeClass?, to new: UserInterfaceSizeClass?) {
         let compact = new == .compact
         defer { shellSized = true }
