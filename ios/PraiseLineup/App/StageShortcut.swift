@@ -53,7 +53,7 @@ enum WidgetSnapshot {
         }
         let sunday = store.thisSunday
         // A member sees the songs once the leader has published them, as This Sunday does.
-        let visible = store.isLeader || sunday.lineup == .published
+        let visible = store.isLeader || sunday.lineup.teamSees
         return ThisSundaySnapshot(groupName: store.teamName, isPractice: false, date: sunday.date, place: sunday.place,
                                   songs: visible ? store.lineup.map { .init(title: $0.title, key: $0.key) } : [])
     }

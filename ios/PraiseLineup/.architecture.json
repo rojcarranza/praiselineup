@@ -82,8 +82,8 @@
     {
       "name": "setlist",
       "in": "Domain",
-      "about": "Where one date's setlist stands: whether the team sees it. SetlistPhase.after is the one function every move goes through.",
-      "states": ["none", "draft", "publishing", "published"],
+      "about": "Where one date's setlist stands: whether the team sees it, and teamSees answers that. SetlistPhase.after is the one function every move goes through.",
+      "states": ["none", "draft", "publishing", "published", "edit waiting", "publishing edit"],
       "moves": [
         { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Domain" },
         { "from": "none", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
@@ -93,8 +93,18 @@
         { "from": "publishing", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
         { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
         { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
-        { "from": "published", "to": "draft", "why": "a leader edits the setlist, or the server's copy arrives unpublished", "by": "Domain" },
+        { "from": "published", "to": "draft", "why": "a leader edits the setlist on a phone with no group on the server", "by": "Domain" },
         { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Domain" },
+        { "from": "published", "to": "edit waiting", "why": "a leader edits the setlist in a group on the server, or the server's copy arrives with an edit waiting", "by": "Domain" },
+        { "from": "edit waiting", "to": "published", "why": "the leader's publish is taken, or the server's copy arrives published", "by": "Sync" },
+        { "from": "edit waiting", "to": "publishing edit", "why": "Publish changes is tapped", "by": "Domain" },
+        { "from": "publishing edit", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
+        { "from": "publishing edit", "to": "edit waiting", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "edit waiting", "to": "none", "why": "a leader removes the last song", "by": "Domain" },
+        { "from": "none", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting, on a new phone or a second leader's", "by": "Sync" },
+        { "from": "edit waiting", "to": "draft", "why": "the server's copy arrives with no first publish", "by": "Sync" },
+        { "from": "publishing edit", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
+        { "from": "draft", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting", "by": "Sync" },
         { "from": "published", "to": "publishing", "why": "Publish is tapped again", "by": "Domain" }
       ]
     },

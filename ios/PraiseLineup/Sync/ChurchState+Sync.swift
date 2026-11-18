@@ -368,7 +368,7 @@ extension ChurchState {
                                set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
-        let state = current.after(.pulled(publishedAt: d.publishedAt, songCount: d.songs.count))
+        let state = current.after(.pulled(publishedAt: d.publishedAt, firstPublishedAt: d.firstPublishedAt, songCount: d.songs.count))
         return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
                         place: d.place, loadIn: d.loadInAt, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
     }

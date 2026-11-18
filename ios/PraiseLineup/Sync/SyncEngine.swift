@@ -345,7 +345,7 @@ final class SyncEngine {
         guard store.state.account?.church?.role.isLeader == true else { return }
         let churchID = store.state.account?.church?.id
         let cutoff = Date.now.addingTimeInterval(-86_400)
-        let dates = (store.state.services ?? []).filter { $0.lineup == .published && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8)
+        let dates = (store.state.services ?? []).filter { $0.lineup.teamSees && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8)
         for service in dates {
             guard let list: [UnavailableDTO] = try? await api.value(.get, "\(churchPath)/sundays/\(service.id)/unavailable"),
                   store.state.account?.church?.id == churchID else { continue }
@@ -475,8 +475,8 @@ final class SyncEngine {
             guard let song = UUID(uuidString: e.songID) else { return nil }
             return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
         }
-        let published = store.state.services?.first { $0.id == sid }?.lineup == .published
-        let body = LineupBody(songs: songs, keepPublished: published ? true : nil)
+        let keep = store.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true
+        let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
         let dto: SundayDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs", body: body)
         store.adoptLineupIDs(dto, for: sid)
         return sid
