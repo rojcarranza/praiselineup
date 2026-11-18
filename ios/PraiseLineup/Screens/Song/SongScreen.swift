@@ -457,11 +457,7 @@ struct SongScreen: View {
                             .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("edit-hint")
-                    if edit.mayChangeTeam, edit.isBehind(stored: store.song(store.currentSongID(edit.song.id)), version: store.state.sync?.songVersions[store.currentSongID(edit.song.id)]) {
-                        // A pull brought the team's newer chart while this was open; Save for everyone will ask which to keep.
-                        PLBanner(tone: .info, icon: "info", message: String(localized: "The team's chart changed while you were editing. Saving for everyone asks which one to keep."))
-                            .accessibilityIdentifier("edit-behind")
-                    }
+                    ChartBehindBanner(edit: edit, store: store)
                 }
                 .padding(.top, 6).padding(.bottom, 4)
             } else if let notice = prefs.markNotice {
@@ -807,17 +803,12 @@ struct SongScreen: View {
     private func save(_ song: Song) {
         guard var e = edit else { return }
         switch store.saveChart(&e) {
-        case .saved(let number):
-            // A song on the server gets its version number there, which this device's count does not match.
+        case .saved(let number): // A song on the server gets its version number there, which this device's count does not match.
             savedNote = ChurchState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
-        case .savedMarks:
-            savedNote = String(localized: "Saved your marks")
-        case .asked:
-            // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
-            edit = nil; leaving = nil
-            return
-        case .nothing:
-            break
+        case .savedMarks: savedNote = String(localized: "Saved your marks")
+        case .asked: // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
+            edit = nil; leaving = nil; return
+        case .nothing: break
         }
         edit = e
     }
