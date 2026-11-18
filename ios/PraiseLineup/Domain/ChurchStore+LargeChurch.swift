@@ -26,7 +26,7 @@ extension ChurchStore {
         let people = ["Anna Visser", "Daniel Bakker", "Sam Mulder", "Lotte Smit", "Ruth Jansen", "Bram de Wit"]
         var services: [Service] = []
         var lineups: [String: Lineup] = [:]
-        var ready: Set<String> = []
+        var ready: [(date: String, song: String)] = []
         for w in -weeksBack..<weeksAhead {
             let date = calendar.date(byAdding: .day, value: 7 * w, to: sunday) ?? sunday
             let id = UUID(uuidString: String(format: "5E5E5E5E-0000-4000-8000-%012d", w + 1000))!.uuidString
@@ -35,7 +35,7 @@ extension ChurchStore {
             services.append(Service(id: id, date: date, lineup: .published, assignments: assignments))
             let picks = (0..<5).map { k in church[(w + 1000 + 37 * k) * 31 % church.count] }
             lineups[id] = Lineup(entries: picks.map { LineupEntry(songID: $0.id, key: $0.key) })
-            if w >= 0 && w < 3 { for p in picks.prefix(3) { ready.insert(p.id) } }
+            if w >= 0 && w < 3 { for p in picks.prefix(3) { ready.append((id, p.id)) } }
         }
         let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
         mutate { state in
@@ -45,7 +45,7 @@ extension ChurchStore {
             state.sync = sync
             state.services = services
             state.lineups = lineups
-            state.ready = ready
+            for mark in ready { state.readyEvent(.marked(date: mark.date, song: mark.song)) }
             if var parked = state.parked?[bandID] {
                 parked.songs = band
                 var dates: [GroupDate] = []

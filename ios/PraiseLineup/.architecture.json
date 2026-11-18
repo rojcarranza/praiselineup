@@ -448,6 +448,29 @@
         { "from": "open", "to": "answered", "why": "Use mine is sent on the version shown, or Keep theirs drops mine", "by": "Sync" },
         { "from": "song gone", "to": "answered", "why": "Bring mine back saves it as a new song, or Let it go drops it", "by": "Sync" }
       ]
+    },
+    {
+      "name": "ready marks",
+      "in": "Domain",
+      "about": "Whether a song is marked ready for one date, kept for each date and song. ReadyMarks.after is the only place a mark moves, and ReadyMarks.byDate is private(set). Whether a mark has reached the server is the outbox's to say.",
+      "states": [
+        "not ready",
+        "ready"
+      ],
+      "moves": [
+        {
+          "from": "not ready",
+          "to": "ready",
+          "why": "the person ticks Mark ready on a song of This Sunday, or a pull finds their mark on that date's song",
+          "by": "Song page"
+        },
+        {
+          "from": "ready",
+          "to": "not ready",
+          "why": "the person unticks it, a pull finds it taken off, the date ends or is removed, or the song is forgotten",
+          "by": "Sync"
+        }
+      ]
     }
   ]
 }

@@ -38,7 +38,10 @@ struct ChurchState: Codable {
     /// Own songs deleted on this device, with when: Plus sync sends these so a deleted song does not come back from another device. Optional so a store saved earlier still reads.
     var deletedOwnSongs: [String: Date]?
     var prefs: [String: SongPrefs] = [:]
-    var ready: Set<String> = []
+    /// The ready set from before marks were kept per date: read once at launch by `migrateLegacyReady` and then nil. Nothing writes it.
+    var ready: Set<String>?
+    /// This person's ready marks for each date's song; read and moved through `ReadyMarks`. nil until a mark is made.
+    var readyByDate: ReadyMarks?
     var teamBpm: [String: Int] = [:]
     /// nil means the sample schedule, until a leader changes it.
     var services: [Service]?
@@ -154,6 +157,7 @@ final class ChurchStore {
         } else {
             state = ChurchState()
         }
+        state.migrateLegacyReady()
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
         settleGuides()
     }
@@ -296,12 +300,17 @@ final class ChurchStore {
         if ChurchState.isServerID(id) { enqueue(.prefs(id)) }
     }
 
-    func isReady(_ id: String) -> Bool { state.ready.contains(id) }
+    /// Whether the song is marked ready for This Sunday, the one date a person marks from.
+    func isReady(_ id: String) -> Bool { isReady(id, on: thisSunday.id) }
 
+    func isReady(_ id: String, on date: String) -> Bool { state.readyMarks.isReady(id, on: state.currentServiceID(date)) }
+
+    /// Marks a song ready, or not, for This Sunday.
     func setReady(_ ready: Bool, for id: String) {
-        if ready { state.ready.insert(id) } else { state.ready.remove(id) }
+        let date = thisSunday.id
+        state.readyEvent(ready ? .marked(date: date, song: id) : .unmarked(date: date, song: id))
         save()
-        if lineup(for: thisSunday.id).contains(id) { enqueue(.ready(thisSunday.id, id)) }
+        if lineup(for: date).contains(id) { enqueue(.ready(date, id)) }
     }
 
     // MARK: This Sunday, the team and the schedule

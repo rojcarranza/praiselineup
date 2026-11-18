@@ -184,9 +184,9 @@ final class GettingStartedTests: XCTestCase {
         store.noteScheduleOpened(); store.noteSongOpened(inLineup: true); store.noteStageStarted()
         XCTAssertTrue(store.add(groupSong()))
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "g-1")]), for: service.id)
-        store.mutate { $0.ready = ["g-1"] }
+        store.setReady(true, for: "g-1")
         XCTAssertFalse(store.showsGroupGuide, "all four steps are done")
-        store.mutate { $0.ready = [] }
+        store.setReady(false, for: "g-1")
         XCTAssertFalse(store.isGroupStepDone(.markReady))
         XCTAssertFalse(store.showsGroupGuide, "cleared ready marks do not bring the finished card back")
         XCTAssertFalse(store.groupGuideOffered, "nor does Settings offer it")
