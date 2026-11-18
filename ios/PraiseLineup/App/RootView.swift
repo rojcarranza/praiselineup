@@ -217,11 +217,12 @@ struct RootView: View {
         libraryPath = []; sundayNav = NavigationPath()
     }
 
-    /// A group opens, or the open group is left: a page of a song the open group does not have, a parked group's song included, goes.
+    /// A group opens, or the open group is left: a Sunday page of a song the open group does not have, a parked group's song included,
+    /// goes. The Library lists every group's songs, so a Library page goes only when no group on this phone still holds its song.
     private func dropPagesOfSongsThatAreGone() {
         let exists: (String) -> Bool = { store.state.song(store.currentSongID($0)) != nil }
         sundayPath = ShellCarry.pruned(sundayPath, songExists: exists)
-        libraryPath = ShellCarry.pruned(libraryPath, songExists: exists)
+        libraryPath = ShellCarry.pruned(libraryPath) { store.song(store.currentSongID($0)) != nil }
         if let stack = ShellCarry.stack(of: sundayNav), ShellCarry.pruned(stack, songExists: exists) != stack {
             sundayNav = ShellCarry.path(of: ShellCarry.pruned(stack, songExists: exists))
         }
