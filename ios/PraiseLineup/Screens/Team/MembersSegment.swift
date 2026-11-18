@@ -75,45 +75,49 @@ struct MembersSegment: View {
 struct CalendarLinkSection: View {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
-    @State private var answer: AccountModel.CalendarLinkAnswer?
+    @State private var link = CongregationLink()
     @State private var confirming: Confirm?
     private enum Confirm: String, Identifiable { case renew, off; var id: String { rawValue } }
 
     private var isAdmin: Bool { store.state.account?.church?.role == .churchAdmin }
+    private var churchID: UUID? { store.state.account?.church?.id }
 
     var body: some View {
         PLListGroup(header: "Calendar link for the congregation", footer: footerText, inset: false) {
-            switch answer {
-            case .link(let url):
-                ShareLink(item: url, message: Text("Add this link to your calendar app to see our church events.")) {
-                    PLListRow(icon: "share", title: "Share the calendar link", accessory: .chevron)
+            switch link.shown {
+            case .link, .linkUnchecked:
+                if let url = link.url {
+                    ShareLink(item: url, message: Text("Add this link to your calendar app to see our church events.")) {
+                        PLListRow(icon: "share", title: "Share the calendar link", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("share-calendar-link")
                 }
-                .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("share-calendar-link")
                 if isAdmin {
                     Button { confirming = .renew } label: { PLListRow(title: "Make a new link", subtitle: "The old link stops working", accessory: .chevron) }
-                        .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("renew-calendar-link")
+                        .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("renew-calendar-link").disabled(link.isChanging)
                     Button { confirming = .off } label: { PLListRow(title: "Turn off the link", accessory: .chevron) }
-                        .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-off-calendar-link")
+                        .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-off-calendar-link").disabled(link.isChanging)
                 }
             case .absent where isAdmin:
-                Button { Task { await makeLink() } } label: { PLListRow(title: "Turn on the calendar link", accessory: .chevron) }
-                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-on-calendar-link")
+                Button { send(.changeTapped(.turnOn)) } label: { PLListRow(title: "Turn on the calendar link", accessory: .chevron) }
+                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-on-calendar-link").disabled(link.isChanging)
             case .absent:
                 PLListRow(title: "No link yet", subtitle: "A church admin turns it on")
             case .unreachable:
-                PLListRow(title: "Could not reach the server", subtitle: "Try again when you are online")
-            case nil:
+                Button { send(.retryTapped) } label: { PLListRow(title: "Could not reach the server", subtitle: "Try again when you are online", accessory: .chevron) }
+                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("retry-calendar-link")
+            case .loading, .changing:
                 PLListRow(title: "Loading the link…")
             }
         }
         .accessibilityIdentifier("calendar-link-section")
-        .task { answer = await account.readCalendarLink() }
+        .task(id: churchID) { send(.opened(churchID)) }
         .confirmationDialog(confirming == .off ? "Turn off the calendar link?" : "Make a new calendar link?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                             titleVisibility: .visible) {
             if confirming == .off {
-                Button("Turn off", role: .destructive) { Task { if await account.turnOffCalendarLink() { answer = AccountModel.CalendarLinkAnswer.absent } } }
+                Button("Turn off", role: .destructive) { send(.changeTapped(.turnOff)) }
             } else {
-                Button("Make a new link", role: .destructive) { Task { await makeLink() } }
+                Button("Make a new link", role: .destructive) { send(.changeTapped(.renew)) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -121,15 +125,34 @@ struct CalendarLinkSection: View {
         }
     }
 
-    /// Makes a link and shows it. A failed request keeps what the section showed, since the server still holds the old link (or none), and the
-    /// footer says why.
-    private func makeLink() async {
-        let made = await account.makeCalendarLink()
-        if case .link = made { answer = made }
+    /// Gives the event to the one value that decides, then runs what it asks for and feeds each answer back.
+    private func send(_ event: CongregationLink.Event) {
+        for effect in link.handle(event) {
+            Task { await run(effect) }
+        }
     }
 
+    private func run(_ effect: CongregationLink.Effect) async {
+        switch effect {
+        case .read(_, let generation):
+            switch await account.readCalendarLink() {
+            case .link(let url): send(.readAnswered(generation: generation, url))
+            case .absent: send(.readAnswered(generation: generation, nil))
+            case .unreachable: send(.readFailed(generation: generation))
+            }
+        case .change(.turnOff, _, let generation):
+            if await account.turnOffCalendarLink() { send(.changeAnswered(generation: generation, nil)) } else { send(.changeFailed(generation: generation, words: failureWords)) }
+        case .change(_, _, let generation):
+            if case .link(let url) = await account.makeCalendarLink() { send(.changeAnswered(generation: generation, url)) } else { send(.changeFailed(generation: generation, words: failureWords)) }
+        }
+    }
+
+    /// The request's own words, taken the moment it ends; the shared account failure itself is never read by the footer.
+    private var failureWords: String { account.failure ?? String(localized: "Could not reach the server") }
+
     private var footerText: String {
-        if let failure = account.failure, answer != nil { return failure }
+        if let failure = link.failure { return failure }
+        if case .linkUnchecked = link.shown { return String(localized: "Could not check the link just now. It may still work.") }
         return String(localized: "People who add the link see this church's events in their own calendar. It holds no songs, setlists, parts or names.")
     }
 }
