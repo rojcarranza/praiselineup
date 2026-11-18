@@ -15901,6 +15901,16 @@
         }
       }
     },
+    "The team's chart changed while you were editing. Saving for everyone asks which one to keep.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het akkoordenblad van het team is veranderd terwijl je bewerkte. Voor iedereen opslaan vraagt welke je houdt."
+          }
+        }
+      }
+    },
     "Let it go": {
       "localizations": {
         "nl": {

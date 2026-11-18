@@ -257,14 +257,31 @@ extension ChurchState {
     mutating func recordConflict(mine: Song, theirs: SongDTO) {
         let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
         sync?.record(conflict)
-        var all = revisions ?? [:]
-        var list = all[mine.id] ?? []
-        list.append(SongRevision(date: .now.addingTimeInterval(-1), song: mine))
-        list.append(SongRevision(date: .now, song: conflict.theirs))
-        all[mine.id] = Array(list.suffix(10))
-        revisions = all
+        keepBoth(conflict)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
         sync?.songVersions[mine.id] = theirs.version
+    }
+
+    /// An edit made on a chart the team has since changed (Edit chart's Save for everyone): the same question as a save the server answered
+    /// 409, asked before anything is sent. The team's chart is the library's now, as that question leaves it. False when the phone holds no
+    /// server copy of the song to ask against.
+    @discardableResult
+    mutating func askWhoseChart(mine: Song) -> Bool {
+        guard let theirs = customSongs.first(where: { $0.id == mine.id }), let version = sync?.songVersions[mine.id] else { return false }
+        let conflict = SongConflict(mine: mine, theirs: theirs, theirsVersion: version)
+        sync?.record(conflict)
+        keepBoth(conflict)
+        return true
+    }
+
+    /// Both charts of a question go into the song's saved versions, so whichever is not picked stays in Versions.
+    private mutating func keepBoth(_ conflict: SongConflict) {
+        var all = revisions ?? [:]
+        var list = all[conflict.id] ?? []
+        list.append(SongRevision(date: .now.addingTimeInterval(-1), song: conflict.mine))
+        list.append(SongRevision(date: .now, song: conflict.theirs))
+        all[conflict.id] = Array(list.suffix(10))
+        revisions = all
     }
 
     /// The person's pick on a changed-on-the-server question: the one place the question is answered. Answers the song to queue for

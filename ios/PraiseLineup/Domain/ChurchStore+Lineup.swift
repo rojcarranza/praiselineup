@@ -113,7 +113,9 @@ extension ChurchStore {
             all[song.id] = Array(mine.suffix(10))
             state.revisions = all
         }
+        let charts = chartsWithMarks()
         add(song)
+        matchMarks(to: charts)
         return number
     }
 

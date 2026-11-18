@@ -457,6 +457,11 @@ struct SongScreen: View {
                             .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("edit-hint")
+                    if edit.mayChangeTeam, edit.isBehind(stored: store.song(edit.song.id), version: store.state.sync?.songVersions[edit.song.id]) {
+                        // A pull brought the team's newer chart while this was open; Save for everyone will ask which to keep.
+                        PLBanner(tone: .info, icon: "info", message: String(localized: "The team's chart changed while you were editing. Saving for everyone asks which one to keep."))
+                            .accessibilityIdentifier("edit-behind")
+                    }
                 }
                 .padding(.top, 6).padding(.bottom, 4)
             } else if let notice = prefs.markNotice {
@@ -774,7 +779,8 @@ struct SongScreen: View {
         savedNote = nil
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
-                                scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master))
+                                scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
+                                base: store.state.sync?.songVersions[master.id])
     }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
@@ -800,16 +806,19 @@ struct SongScreen: View {
     /// version, and the drawings on an edited line follow their words.
     private func save(_ song: Song) {
         guard var e = edit else { return }
-        if e.marksChanged { store.setMarks(e.marks, for: e.song.id); store.setAddedChords(e.added, for: e.song.id) }
-        if e.songChanged, e.mayChangeTeam {
-            for m in e.segmentMaps { store.remapInk(e.song.id, section: m.section, line: m.line, by: m.map) }
-            let number = store.saveEdited(e.song)
+        switch store.saveChart(&e) {
+        case .saved(let number):
             // A song on the server gets its version number there, which this device's count does not match.
             savedNote = ChurchState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
-        } else if e.marksChanged {
+        case .savedMarks:
             savedNote = String(localized: "Saved your marks")
+        case .asked:
+            // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
+            edit = nil; leaving = nil
+            return
+        case .nothing:
+            break
         }
-        e.markSaved()
         edit = e
     }
 
