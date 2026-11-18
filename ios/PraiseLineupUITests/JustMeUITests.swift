@@ -87,25 +87,24 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "an answer opens Practice")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        let part = app.buttons["Drums"].firstMatch
+        let part = app.buttons["my-part-drums"]
         XCTAssertTrue(part.waitForExistence(timeout: 5))
         XCTAssertTrue(part.isSelected, "My part is on Drums")
+        XCTAssertFalse(app.buttons["my-part-song-leader"].exists, "a Just me player is offered no Song leader")
         shoot(app, "2c-settings-my-part")
-        XCTAssertTrue(app.staticTexts["Chord diagrams"].exists, "Settings has the Chord diagrams row")
-        app.buttons["Chords"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Chords"].firstMatch.isSelected, "My part is back on Chords for the tests that follow")
+        app.buttons["my-part-guitar"].tap()
+        XCTAssertTrue(app.buttons["my-part-guitar"].isSelected, "My part is back on Guitar for the tests that follow")
         app.terminate()
 
         // The launch arguments stand in for earlier choices (this device keeps My part between runs): Skip must leave both as they are.
-        let skipped = launch(extra: ["-myPart", "Vocals", "-diagramInstrument", "Ukulele"], starterSwitch: nil)
+        let skipped = launch(extra: ["-myPart", "Vocals"], starterSwitch: nil)
         skipped.buttons["Get started"].tap()
         skipped.buttons["choice-just-me"].tap()
         skipped.buttons["instrument-skip"].tap()
         XCTAssertTrue(skipped.navigationBars["Practice"].waitForExistence(timeout: 10), "Skip opens Practice")
         skipped.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
-        XCTAssertTrue(skipped.buttons["Vocals"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(skipped.buttons["Vocals"].firstMatch.isSelected, "Skip leaves My part as it was")
-        XCTAssertTrue(skipped.buttons["Ukulele"].firstMatch.isSelected, "Skip leaves the chord diagrams as they were")
+        XCTAssertTrue(skipped.buttons["my-part-vocals"].waitForExistence(timeout: 5))
+        XCTAssertTrue(skipped.buttons["my-part-vocals"].isSelected, "Skip leaves My part as it was")
     }
 
     /// Intent (PLS-435): the question is for a new install's first run only, never when a Just me player reopens first run from Settings.

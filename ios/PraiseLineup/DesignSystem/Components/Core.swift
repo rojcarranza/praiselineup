@@ -31,6 +31,9 @@ struct PLIcon: View {
         "audio-waveform": "waveform.path",
     ]
 
+    /// Icons the design system draws that SF Symbols has no symbol for: image sets in the asset catalog, drawn as a template in the text colour.
+    static let drawn: [String: String] = ["ukulele": "Icon-ukulele", "bass": "Icon-bass"]
+
     /// Symbols whose badge sits past their right edge, so they draw wider than their square frame: words placed beside one need
     /// a little more room.
     static let wide: Set<String> = ["calendar-x", "calendar-check"]
@@ -40,10 +43,16 @@ struct PLIcon: View {
     var color: Color?
     var label: String?
 
+    @ViewBuilder private var glyph: some View {
+        if let asset = Self.drawn[name] {
+            Image(asset).renderingMode(.template).resizable().scaledToFit()
+        } else {
+            Image(systemName: Self.symbols[name] ?? name).font(.system(size: size, weight: .semibold)).imageScale(.medium)
+        }
+    }
+
     var body: some View {
-        let image = Image(systemName: Self.symbols[name] ?? name)
-            .font(.system(size: size, weight: .semibold))
-            .imageScale(.medium)
+        let image = glyph
             .frame(width: size, height: size)
         if let label {
             image.foregroundStyle(color ?? .primary).accessibilityLabel(plLocalizedString(label))
