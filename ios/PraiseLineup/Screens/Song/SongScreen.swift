@@ -356,7 +356,7 @@ struct SongScreen: View {
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
-        .onDisappear { recording.handle(.shown(songID: nil)); drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
+        .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) }; drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
