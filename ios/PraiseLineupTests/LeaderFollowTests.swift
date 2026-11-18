@@ -305,7 +305,7 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [])
         XCTAssertFalse(store.cancel(.liveEnd(sunday)), "nothing waits")
         store.enqueue(.liveEnd(sunday))
-        store.sendingFirst = true
+        _ = store.beginSending()
         XCTAssertFalse(store.cancel(.liveEnd(sunday)), "the end on its way stays")
         XCTAssertEqual(store.outbox, [.liveEnd(sunday)])
     }
