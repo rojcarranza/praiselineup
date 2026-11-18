@@ -1,0 +1,106 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-492 change 25, the captain's answers who_leads = first-leader and follow_page = keep-following): `FollowState` decides who
+/// leads and who follows with no network and no clock. Only the moves the captain decided are pinned.
+final class FollowStateTests: XCTestCase {
+    private let holy = LivePosition(songID: "holy", index: 0, page: 0)
+    private let oceans = LivePosition(songID: "oceans", index: 2, page: 1)
+
+    private func run(_ role: FollowState.Role, _ events: [FollowState.Event]) -> (FollowState, [FollowState.Effect]) {
+        var state = FollowState(role: role)
+        var effects: [FollowState.Effect] = []
+        for event in events { effects += state.handle(event) }
+        return (state, effects)
+    }
+
+    func testTheFirstLeaderInLeadsFromWhereStageModeOpened() {
+        let (state, effects) = run(.leader, [.read(.nobody(here: holy))])
+        XCTAssertEqual(state.phase, .leadingOffline, "leading, until a send has reached the server")
+        XCTAssertEqual(effects, [.send(holy)])
+        var accepted = state
+        _ = accepted.handle(.sendAccepted)
+        XCTAssertEqual(accepted.phase, .leading)
+        XCTAssertTrue(accepted.isLive)
+    }
+
+    func testALaterLeaderFollowsAndSendsNothingUntilTheyTakeTheLead() {
+        var (state, effects) = run(.leader, [.read(.leader(oceans, index: 2, page: 1))])
+        XCTAssertEqual(state.phase, .following)
+        XCTAssertEqual(effects, [.jump(index: 2, page: 1)])
+        XCTAssertTrue(state.canTakeLead)
+        XCTAssertEqual(state.handle(.turned(holy)), [], "a page turn inside a follow sends nothing")
+        XCTAssertEqual(state.handle(.takeLead(here: holy)), [.send(holy)])
+        XCTAssertTrue(state.isLeading)
+    }
+
+    func testATeammateCannotTakeTheLead() {
+        var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1))])
+        XCTAssertFalse(state.canTakeLead)
+        XCTAssertEqual(state.handle(.takeLead(here: holy)), [])
+        XCTAssertEqual(state.phase, .following)
+    }
+
+    func testAPageInTheLeadersSongKeepsFollowingAndAnotherSongStepsOut() {
+        var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1))])
+        XCTAssertEqual(state.handle(.turned(LivePosition(songID: "oceans", index: 2, page: 3))), [])
+        XCTAssertEqual(state.phase, .following)
+        _ = state.handle(.turned(holy))
+        XCTAssertEqual(state.phase, .steppedOut)
+        XCTAssertEqual(state.handle(.read(.leader(LivePosition(songID: "oceans", index: 2, page: 2), index: 2, page: 2))), [], "stepped out stays put")
+        _ = state.handle(.rejoin)
+        XCTAssertEqual(state.handle(.read(.leader(oceans, index: 2, page: 1))), [.jump(index: 2, page: 1)])
+        XCTAssertEqual(state.phase, .following)
+    }
+
+    func testTheSamePositionIsNotAppliedTwice() {
+        var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1))])
+        XCTAssertEqual(state.handle(.read(.leader(oceans, index: 2, page: 1))), [])
+    }
+
+    func testNobodyToStepOutOfBeforeALeaderIsThere() {
+        var (state, _) = run(.follower, [.read(.nobody(here: holy))])
+        XCTAssertEqual(state.phase, .leaderGone)
+        _ = state.handle(.turned(oceans))
+        XCTAssertEqual(state.phase, .leaderGone)
+        XCTAssertEqual(state.handle(.read(.leader(oceans, index: 2, page: 1))), [.jump(index: 2, page: 1)])
+        XCTAssertEqual(state.phase, .following)
+    }
+
+    func testAFailedAskKeepsATeammatesLeaderButAnOfflineLeaderLeads() {
+        var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1)), .readFailed(here: holy)])
+        XCTAssertEqual(state.phase, .following)
+        let (leader, effects) = run(.leader, [.readFailed(here: holy)])
+        XCTAssertTrue(leader.isLeading)
+        XCTAssertEqual(effects, [.send(holy)])
+    }
+
+    func testALeaderWhoLeadsSendsEveryTurnAndShowsNoPillWhenASendDoesNotReach() {
+        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted])
+        XCTAssertEqual(state.handle(.turned(oceans)), [.send(oceans)])
+        _ = state.handle(.sendFailed)
+        XCTAssertFalse(state.isLive)
+        XCTAssertEqual(state.handle(.turned(holy)), [.send(holy)], "a turn is still sent")
+        XCTAssertFalse(state.asks, "a leader who leads asks nothing")
+    }
+
+    func testAResumedLeaderSendsNothingAndTheEndIsQueuedOnlyForALeaderWhoLeads() {
+        let (resumed, effects) = run(.leader, [.resumed])
+        XCTAssertEqual(effects, [])
+        XCTAssertTrue(resumed.isLeading)
+        var leader = resumed
+        XCTAssertEqual(leader.handle(.runEnded), [.queueEnd])
+        XCTAssertEqual(leader.handle(.turned(holy)), [], "nothing moves after the run ended")
+        var follower = FollowState(role: .follower)
+        XCTAssertEqual(follower.handle(.runEnded), [])
+        var second = run(.leader, [.read(.leader(oceans, index: 2, page: 1))]).0
+        XCTAssertEqual(second.handle(.runEnded), [], "a leader who only followed leaves a position that is not theirs")
+    }
+
+    func testALeaderWhoseFirstLeaderLeftLeadsOnTheNextTurn() {
+        var (state, _) = run(.leader, [.read(.leader(oceans, index: 2, page: 1)), .read(.nobody(here: holy))])
+        XCTAssertEqual(state.phase, .leaderGone)
+        XCTAssertEqual(state.handle(.turned(holy)), [.send(holy)])
+        XCTAssertTrue(state.isLeading)
+    }
+}

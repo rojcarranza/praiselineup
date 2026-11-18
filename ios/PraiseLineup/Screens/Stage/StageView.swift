@@ -126,10 +126,11 @@ struct StageView: View {
         // The same song with another tempo or time: the click that is playing follows it.
         .onChange(of: song.map { "\($0.bpm)|\($0.time)|\($0.countInBars)" }) { _, _ in restartClickIfPlaying() }
         .onChange(of: song.map(shownKey)) { _, key in if let key { pad.follow(key: key) } }
-        // Follow the leader: a leader's turns go to the server, a teammate's stage mode moves to the leader's song and page. The server is
-        // never needed to play; a failed call changes nothing here.
-        .onChange(of: [session.index, session.page], initial: true) { _, _ in
-            if let song { follow?.leaderMoved(LivePosition(songID: song.id, index: session.index, page: session.page)) }
+        // Follow the leader: a leader's own turns go to the server (opening stage mode sends nothing, so a leader who comes back does not
+        // move the team), a teammate's stage mode moves to the leader's song and page. The server is never needed to play; a failed call
+        // changes nothing here.
+        .onChange(of: session.moves) { _, _ in
+            if let song { follow?.turned(LivePosition(songID: song.id, index: session.index, page: session.page)) }
         }
         .task(id: songs.map(\.id)) { await follow?.poll(session, songIDs: { songs.map(\.id) }) }
     }
@@ -309,23 +310,32 @@ struct StageView: View {
         .padding(.trailing, rail)
     }
 
-    /// A teammate who is moving with the leader says so; one who turned a page themselves can tap to rejoin. A leader whose turns reach the
-    /// team says so too. Nothing shows until the server has answered, so a phone with no network or no leader looks as it always did.
+    /// A teammate who is moving with the leader says so; one who moved to another song can tap to rejoin. A leader whose turns reach the
+    /// team says so too, and a leader who joined after another leader sees Lead the team beside the pill. Nothing shows until the server
+    /// has answered, so a phone with no network or no leader looks as it always did.
     @ViewBuilder private func followPill(_ follow: LeaderFollow) -> some View {
-        switch (follow.role, follow.following) {
-        case (.leader, _):
+        if follow.isLeading {
             Text("Leading the team").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
                 .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-leading")
-        case (.follower, true):
-            Text("Following the leader").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
-                .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-following")
-        case (.follower, false):
-            Button { follow.rejoin(session) } label: {
-                Text("Rejoin the leader").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
-                    .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+        } else {
+            if follow.following {
+                Text("Following the leader").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
+                    .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-following")
+            } else {
+                followButton("Rejoin the leader", id: "stage-rejoin") { follow.rejoin() }
             }
-            .buttonStyle(PLPressStyle(scale: 1)).accessibilityIdentifier("stage-rejoin")
+            if follow.canTakeLead {
+                followButton("Lead the team", id: "stage-lead") { follow.takeLead(session: session, songIDs: songs.map(\.id)) }
+            }
         }
+    }
+
+    private func followButton(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
+                .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
+        }
+        .buttonStyle(PLPressStyle(scale: 1)).accessibilityIdentifier(id)
     }
 
     /// Leaving takes a hold of about a second (design: 900 ms), shown as a fill across the pill; a tap does nothing.

@@ -14,14 +14,12 @@ final class LeaderFollowTests: SyncTestCase {
         private var held: LivePosition?
         private var down = false
         private var sentCount = 0
-        private var ended = false
         private var wait: TimeInterval = 0
         /// How long a send takes on the way to the server; one already sent still lands after the phone gave up on it.
         var sendTime: TimeInterval { get { lock.withLock { wait } } set { lock.withLock { wait = newValue } } }
         var position: LivePosition? { get { lock.withLock { held } } set { lock.withLock { held = newValue } } }
         var offline: Bool { get { lock.withLock { down } } set { lock.withLock { down = newValue } } }
         var sends: Int { lock.withLock { sentCount } }
-        var isEnded: Bool { lock.withLock { ended } }
         func send(_ position: LivePosition) async throws {
             let delay = sendTime
             if delay > 0 { await withCheckedContinuation { done in DispatchQueue.global().asyncAfter(deadline: .now() + delay) { done.resume() } } }
@@ -30,8 +28,9 @@ final class LeaderFollowTests: SyncTestCase {
         func read() async throws -> LivePosition? {
             try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; return held }
         }
-        func end() async { lock.withLock { ended = true; held = nil } }
     }
+
+    private func here(_ session: StageSession) -> LivePosition { LivePosition(songID: songs[session.index], index: session.index, page: session.page) }
 
     func testATeammateMovesToTheLeadersSongAndPage() async {
         let slot = Slot()
@@ -62,18 +61,27 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertEqual(LeaderFollow.target(for: fresh, songIDs: songs, now: now)?.index, 0)
     }
 
-    func testATeammateWhoTurnsAPageThemselvesStopsFollowingUntilTheyRejoin() async {
+    /// Intent (PLS-492 follow_page = keep-following): a page turned inside the leader's song keeps a teammate following; another song steps them out.
+    func testATeammateWhoTurnsAPageInTheLeadersSongKeepsFollowingAndAnotherSongStepsThemOut() async {
         let slot = Slot()
         slot.position = LivePosition(songID: "holy", index: 0, page: 0)
         let follow = LeaderFollow(role: .follower, link: slot)
         let session = StageSession(count: 4)
+        session.pageCount = 3
         await follow.pollOnce(session, songIDs: songs)
+        session.advance()
+        follow.turned(here(session))
+        XCTAssertTrue(follow.following, "a page inside the leader's song does not step them out")
+        slot.position = LivePosition(songID: "holy", index: 0, page: 2)
+        await follow.pollOnce(session, songIDs: songs)
+        XCTAssertEqual(session.page, 2, "the leader's next page still moves them")
         session.go(to: 1)
+        follow.turned(here(session))
+        XCTAssertFalse(follow.following)
         slot.position = LivePosition(songID: "oceans", index: 2, page: 0)
         await follow.pollOnce(session, songIDs: songs)
-        XCTAssertFalse(follow.following)
-        XCTAssertEqual(session.index, 1, "their own turn stays where they put it")
-        follow.rejoin(session)
+        XCTAssertEqual(session.index, 1, "their own song stays where they put it")
+        follow.rejoin()
         await follow.pollOnce(session, songIDs: songs)
         XCTAssertTrue(follow.following)
         XCTAssertEqual(session.index, 2, "rejoining brings them to the leader's place")
@@ -111,37 +119,85 @@ final class LeaderFollowTests: SyncTestCase {
         session.advance()
         XCTAssertEqual(session.index, 1, "the pedal still turns the song")
         let leader = LeaderFollow(role: .leader, link: slot, interval: .milliseconds(5))
-        leader.leaderMoved(LivePosition(songID: "amazing", index: 1, page: 0))
+        await leader.pollOnce(session, songIDs: songs)
+        XCTAssertFalse(leader.live, "a leader whose turns do not reach the server shows no Leading the team")
+        leader.turned(LivePosition(songID: "amazing", index: 1, page: 1))
         slot.offline = false
         await leader.settled()
-        XCTAssertEqual(slot.position?.songID, "amazing", "a turn made offline reaches the server once the network is back")
+        XCTAssertEqual(slot.position, LivePosition(songID: "amazing", index: 1, page: 1), "a turn made offline reaches the server once the network is back")
+        XCTAssertTrue(leader.live)
     }
 
-    func testALeaderSendsTheNewestPositionAndTellsTheServerWhenTheSetEnds() async {
+    /// Intent (PLS-492 who_leads = first-leader): with nobody leading, a leader leads from the place stage mode opened on, and sends only real turns after that.
+    func testALeaderWithNobodyLeadingLeadsAndSendsTheNewestTurnAndQueuesTheEndWhenTheSetEnds() async {
         let slot = Slot()
-        let leader = LeaderFollow(role: .leader, link: slot)
-        leader.leaderMoved(LivePosition(songID: "holy", index: 0, page: 0))
-        leader.leaderMoved(LivePosition(songID: "holy", index: 0, page: 1))
-        leader.leaderMoved(LivePosition(songID: "holy", index: 0, page: 1))
+        nonisolated(unsafe) var ends = 0
+        let leader = LeaderFollow(role: .leader, link: slot, queueEnd: { ends += 1 })
+        let session = StageSession(count: 4)
+        await leader.pollOnce(session, songIDs: songs)
+        await leader.settled()
+        XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 0))
+        leader.turned(LivePosition(songID: "holy", index: 0, page: 1))
+        leader.turned(LivePosition(songID: "holy", index: 0, page: 1))
         await leader.settled()
         XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 1))
-        XCTAssertTrue(leader.live)
+        XCTAssertTrue(leader.isLeading)
+        XCTAssertEqual(ends, 0)
         leader.stop()
-        for _ in 0..<50 where !slot.isEnded { await Task.yield() }
-        XCTAssertTrue(slot.isEnded)
-        XCTAssertNil(slot.position)
+        for _ in 0..<50 where ends == 0 { await Task.yield() }
+        XCTAssertEqual(ends, 1, "the end is queued like any change, not sent from here")
     }
 
-    func testALeaderWhoLeavesWhileATurnIsOnItsWayLeavesNoPositionBehind() async throws {
+    /// Intent (PLS-492 change 25): a second leader in stage mode follows the first and does not send the band back to song 1.
+    func testASecondLeaderFollowsTheFirstAndSendsNothingUntilTheyTapLeadTheTeam() async {
         let slot = Slot()
+        slot.position = LivePosition(songID: "oceans", index: 2, page: 1)
+        let second = LeaderFollow(role: .leader, link: slot)
+        let session = StageSession(count: 4)
+        await second.pollOnce(session, songIDs: songs)
+        await second.settled()
+        XCTAssertEqual(session.index, 2, "a later leader follows")
+        XCTAssertTrue(second.following)
+        XCTAssertTrue(second.canTakeLead)
+        XCTAssertEqual(slot.sends, 0, "opening stage mode moves nobody")
+        second.takeLead(session: session, songIDs: songs)
+        await second.settled()
+        XCTAssertEqual(slot.position, LivePosition(songID: "oceans", index: 2, page: 1))
+        XCTAssertTrue(second.isLeading)
+        XCTAssertFalse(second.canTakeLead)
+    }
+
+    /// Intent (PLS-492 change 25): a leader who reopens stage mode before the end was sent is the same leader: the team keeps its place.
+    func testALeaderWhoReopensBeforeTheEndWasSentTakesTheEndBackAndSendsNothing() async {
+        let slot = Slot()
+        slot.position = LivePosition(songID: "oceans", index: 2, page: 0)
+        let again = LeaderFollow(role: .leader, link: slot, cancelEnd: { true })
+        let session = StageSession(count: 4)
+        await again.pollOnce(session, songIDs: songs)
+        await again.settled()
+        XCTAssertEqual(slot.sends, 0)
+        XCTAssertEqual(slot.position?.songID, "oceans", "followers stay where the leader left them")
+        XCTAssertEqual(session.index, 0, "and the leader is not moved to the old place either")
+        again.turned(LivePosition(songID: "holy", index: 0, page: 1))
+        await again.settled()
+        XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 1))
+    }
+
+    func testALeaderWhoLeavesWhileATurnIsOnItsWayQueuesTheEndOnlyAfterItLanded() async throws {
+        let slot = Slot()
+        let session = StageSession(count: 4)
+        nonisolated(unsafe) var heldWhenQueued: LivePosition?
+        nonisolated(unsafe) var queued = false
+        let leader = LeaderFollow(role: .leader, link: slot, queueEnd: { heldWhenQueued = slot.position; queued = true })
+        await leader.pollOnce(session, songIDs: songs)
+        await leader.settled()
         slot.sendTime = 0.2
-        let leader = LeaderFollow(role: .leader, link: slot)
-        leader.leaderMoved(LivePosition(songID: "holy", index: 0, page: 1))
+        leader.turned(LivePosition(songID: "holy", index: 0, page: 1))
         try await Task.sleep(for: .milliseconds(20))
         leader.stop()
-        for _ in 0..<100 where !slot.isEnded { try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertTrue(slot.isEnded, "the set's end reaches the server though no turn had been accepted yet")
-        XCTAssertNil(slot.position, "the end lands after the turn that was on its way, so teammates find no leader")
+        for _ in 0..<100 where !queued { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(queued)
+        XCTAssertEqual(heldWhenQueued?.page, 1, "the end comes after the turn that was on its way")
     }
 
     func testTheLeadersSignGoesWhenTheLeaderEndsTheSetButNotWhenTheNetworkDrops() async {
@@ -155,23 +211,22 @@ final class LeaderFollowTests: SyncTestCase {
         await follow.pollOnce(session, songIDs: songs)
         XCTAssertTrue(follow.live, "a phone that lost the network still has its leader")
         slot.offline = false
-        await slot.end()
+        slot.position = nil
         await follow.pollOnce(session, songIDs: songs)
         XCTAssertFalse(follow.live, "the leader ended the set")
         session.go(to: 1)
-        slot.position = LivePosition(songID: "holy", index: 0, page: 0)
+        follow.turned(here(session))
+        XCTAssertFalse(follow.live, "no Rejoin once the leader has gone")
+        slot.position = LivePosition(songID: "oceans", index: 2, page: 0)
         await follow.pollOnce(session, songIDs: songs)
-        XCTAssertFalse(follow.following)
-        XCTAssertTrue(follow.live, "a teammate who stepped out still sees a leader to rejoin")
-        slot.position = nil
-        await follow.pollOnce(session, songIDs: songs)
-        XCTAssertFalse(follow.live, "and no Rejoin once the leader has gone")
+        XCTAssertEqual(session.index, 2, "a leader who comes back is followed, though this person looked ahead before")
+        XCTAssertTrue(follow.following)
     }
 
     func testATeammateNeverSends() async {
         let slot = Slot()
         let follower = LeaderFollow(role: .follower, link: slot)
-        follower.leaderMoved(LivePosition(songID: "holy", index: 0, page: 0))
+        follower.turned(LivePosition(songID: "holy", index: 0, page: 0))
         await follower.settled()
         XCTAssertEqual(slot.sends, 0)
     }
@@ -195,5 +250,41 @@ final class LeaderFollowTests: SyncTestCase {
         let read = try await link.read()
         XCTAssertEqual(read?.page, 2)
         XCTAssertNotNil(read?.updatedAt)
+    }
+
+    /// Intent (PLS-492 change 25): the set's end is queued like any change, so it survives no network and a relaunch.
+    func testTheSetsEndIsSentFromTheOutboxAndKeptWhileOffline() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.enqueue(.liveEnd(sunday))
+        SyncStub.offline = true
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.liveEnd(sunday)], "no network keeps the end")
+        XCTAssertEqual(ChurchStore(directory: dir).outbox, [.liveEnd(sunday)], "a relaunch still holds it")
+        SyncStub.offline = false
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)/live"] = { _ in (204, "") }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(church)/sundays/\(sunday)/live" }.count, 1)
+    }
+
+    func testAnEndTheServerNoLongerNeedsIsDoneWithoutARefusalLine() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.enqueue(.liveEnd(sunday))
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)/live"] = { _ in (404, #"{"error":true,"reason":"Not found"}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.lastRefusal)
+    }
+
+    func testANewRunTakesBackTheWaitingEndButNotOneAlreadyOnItsWay() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.enqueue(.liveEnd(sunday))
+        XCTAssertTrue(store.cancel(.liveEnd(sunday)))
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertFalse(store.cancel(.liveEnd(sunday)), "nothing waits")
     }
 }

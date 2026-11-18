@@ -314,6 +314,34 @@
       ]
     },
     {
+      "name": "follow the leader",
+      "in": "Stage mode",
+      "about": "Who leads and who follows in one run of stage mode. FollowState.handle is the only place a move is made; LeaderFollow runs its effects. The first leader in leads, a later leader follows and can take the lead, and the end of the set is queued like any change.",
+      "states": ["listening", "following", "stepped out", "leader gone", "leading offline", "leading", "ending"],
+      "moves": [
+        { "from": "listening", "to": "leading offline", "why": "a leader asks and nobody leads, or the ask fails, or the leader's own end was still waiting and is taken back", "by": "Stage mode" },
+        { "from": "listening", "to": "following", "why": "the server holds a fresh position and the phone moves to it", "by": "Stage mode" },
+        { "from": "listening", "to": "leader gone", "why": "a teammate asks and nobody leads", "by": "Stage mode" },
+        { "from": "following", "to": "following", "why": "the leader turns and the phone moves to the new place, or the person turns a page inside the leader's song", "by": "Stage mode" },
+        { "from": "following", "to": "stepped out", "why": "the person moves to another song than the leader's", "by": "Stage mode" },
+        { "from": "stepped out", "to": "following", "why": "the person taps Rejoin the leader", "by": "Stage mode" },
+        { "from": "following", "to": "leader gone", "why": "the server holds no fresh position", "by": "Stage mode" },
+        { "from": "stepped out", "to": "leader gone", "why": "the server holds no fresh position", "by": "Stage mode" },
+        { "from": "leader gone", "to": "following", "why": "a leader's position is there again", "by": "Stage mode" },
+        { "from": "leader gone", "to": "leading offline", "why": "a leader turns a page with nobody leading", "by": "Stage mode" },
+        { "from": "following", "to": "leading offline", "why": "a later leader taps Lead the team", "by": "Stage mode" },
+        { "from": "stepped out", "to": "leading offline", "why": "a later leader taps Lead the team", "by": "Stage mode" },
+        { "from": "leading offline", "to": "leading", "why": "a send reached the server", "by": "Stage mode" },
+        { "from": "leading", "to": "leading offline", "why": "a send did not reach the server: no network, or refused", "by": "Stage mode" },
+        { "from": "leading", "to": "ending", "why": "the run ends and the end of the set is queued", "by": "Stage mode" },
+        { "from": "leading offline", "to": "ending", "why": "the run ends and the end of the set is queued", "by": "Stage mode" },
+        { "from": "listening", "to": "ending", "why": "the run ends", "by": "Stage mode" },
+        { "from": "following", "to": "ending", "why": "the run ends", "by": "Stage mode" },
+        { "from": "stepped out", "to": "ending", "why": "the run ends", "by": "Stage mode" },
+        { "from": "leader gone", "to": "ending", "why": "the run ends", "by": "Stage mode" }
+      ]
+    },
+    {
       "name": "picture check walk",
       "in": "Import",
       "about": "The walk through the songs read off pictures, one check page each. The songs are fixed when the walk starts.",
