@@ -51,7 +51,7 @@ extension ChurchStore {
         case .publish: return services.contains { $0.lineup.teamSees }
         case .seeSchedule: return guideState?.openedSchedule == true
         case .openSong: return guideState?.openedSong == true
-        case .markReady: return !state.ready.isEmpty
+        case .markReady: return state.serviceList().first.map { state.readyMarks.hasAny(on: $0.id) } ?? false
         case .playStage: return guideState?.playedStage == true
         }
     }

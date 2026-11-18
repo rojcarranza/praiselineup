@@ -46,6 +46,7 @@ private struct CodeInput: UIViewRepresentable {
         context.coordinator.parent = self
         if field.text != code { field.text = code }
         if focused, !field.isFirstResponder { DispatchQueue.main.async { field.becomeFirstResponder() } }
+        if !focused, field.isFirstResponder { DispatchQueue.main.async { field.resignFirstResponder() } }
     }
 
     /// The whole 44 pt box is the field's own target (the accessibility audit measures the field, not the box around it).

@@ -21,18 +21,19 @@ struct ListenSheet: View {
     @State private var track: SpotifyTrack?
     @State private var pasted = ""
     @State private var rejected = false
-    @State private var results: [SingAlongResult<SpotifyTrack>] = []
-    @State private var choosing = false
-    @State private var searching = false
-    @State private var problem: String?
-    /// The running title search: a newer search or leaving the sheet cancels it, so an old answer never replaces newer results.
-    @State private var searchTask: Task<Void, Never>?
+    /// Search, pick, keep and forget for the connected view: one rule, shared with Apple Music's view (PLS-492 change 30).
+    @State private var picker: RecordingPickerModel<SpotifyTrack>
     private let store = RememberedRecordings()
+    /// Opens on the results with the saved pick kept aside: the strip's Change recording.
+    private let startsChanging: Bool
 
-    init(song: Song, chartKey: String = "", singerKeys: [String] = [], initialMode: RecordingMode = .recording, onClose: @escaping () -> Void) {
+    init(song: Song, chartKey: String = "", singerKeys: [String] = [], initialMode: RecordingMode = .recording, startsChanging: Bool = false, onClose: @escaping () -> Void) {
         self.song = song; self.chartKey = chartKey; self.singerKeys = singerKeys; self.initialMode = initialMode; self.onClose = onClose
+        self.startsChanging = startsChanging
         // The sheet's first render is already on the choice the caller asked for: a first render on the recording would start the wrong search.
         _mode = State(initialValue: initialMode)
+        _picker = State(initialValue: RecordingPickerModel(version: initialMode, hasSaved: RememberedRecordings().playableURI(for: song.id, mode: initialMode) != nil,
+                                                           canSearch: true, changing: startsChanging))
     }
 
     private var openTarget: URL { SpotifyListen.url(title: song.title, remembered: track?.link ?? remembered) }
@@ -58,30 +59,71 @@ struct ListenSheet: View {
                 if spotify.isConnected {
                     connected
                 } else {
-                    AppleMusicListen(song: song, mode: shownMode, chartKey: chartKey, singerKeys: singerKeys, onClose: onClose)
+                    // Spotify ended its sign-in during a search: Listen says so, and Apple Music's view takes over.
+                    if picker.picker.state == .signedOut {
+                        Text("Your Spotify sign-in ended. Connect Spotify again in Settings.").plText(.footnote, color: PLColor.danger)
+                            .accessibilityIdentifier("listen-signed-out")
+                    }
+                    AppleMusicListen(song: song, mode: shownMode, chartKey: chartKey, singerKeys: singerKeys, startsChanging: startsChanging, onClose: onClose)
                     if !singAlong { anyone }
                 }
             }
             .padding(.top, 4)
         }
         .onAppear {
-            remembered = store.link(for: song.id); track = store.track(for: song.id, mode: shownMode)
-            if spotify.isConnected && !playable { startSearch() }
+            reload()
+            configure()
+            if spotify.isConnected { picker.send(.opened(version: shownMode, hasSaved: playable, canSearch: true, changing: startsChanging)) }
         }
         .task { await apple.refreshAccess() }
-        .onChange(of: mode) { _, _ in
-            searchTask?.cancel(); choosing = false; results = []; problem = nil
-            track = store.track(for: song.id, mode: shownMode)
-            if spotify.isConnected && !playable { startSearch() }
+        .onChange(of: shownMode) { _, version in
+            reload()
+            if spotify.isConnected { picker.send(.versionChanged(version: version, hasSaved: playable)) }
         }
-        .onDisappear { searchTask?.cancel() }
+        .onChange(of: picker.picker) { _, _ in reload() }
+        .onDisappear { picker.stop() }
+    }
+
+    /// Tells the picker how to search Spotify and where a pick is kept.
+    private func configure() {
+        let songID = song.id, title = song.title, chartKey = chartKey, singerKeys = singerKeys
+        let spotify = spotify, playback = playback, store = store, onClose = onClose
+        picker.find = { version in
+            do {
+                let token = try await spotify.validAccessToken()
+                return try await RecordingPickerSearch.run(version: version, title: title, chartKey: chartKey, singerKeys: singerKeys) { try await spotify.search(title: $0, token: token) }
+            } catch SpotifyFailure.signedOut {
+                throw RecordingPickerError.signedOut
+            } catch let failure as SpotifyFailure {
+                throw RecordingPickerError.failed(.service(failure.message))
+            }
+        }
+        picker.perform = { effect in
+            switch effect {
+            case .save(let track, let version): store.setTrack(track, for: songID, mode: version)
+            case .forget(let version): store.forgetSpotify(for: songID, mode: version)
+            case .playSaved(let version):
+                guard let uri = store.playableURI(for: songID, mode: version) else { return }
+                store.setMode(version, for: songID)
+                Task { await playback.play(uri: uri, songID: songID, mode: version, account: spotify) }
+                onClose()
+            case .search: break
+            }
+        }
+    }
+
+    private func reload() {
+        remembered = store.link(for: song.id); track = store.track(for: song.id, mode: shownMode)
     }
 
     // MARK: Connected: play here
 
     @ViewBuilder private var connected: some View {
-        if choosing || !playable {
-            picker
+        let state = picker.picker
+        if state.version != shownMode {
+            EmptyView()
+        } else if state.isPicking {
+            pickerView(state)
         } else {
             Text(singAlong ? "Plays your saved sing-along version of \(song.title) from your Spotify, with the chart still on screen."
                  : "Plays your saved recording of \(song.title) from your Spotify, with the chart still on screen.").plText(.callout, color: PLColor.textSecondary)
@@ -90,83 +132,42 @@ struct ListenSheet: View {
             } else if let remembered, !singAlong {
                 Text(remembered.absoluteString).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
             }
-            PLButton(title: "Play here", icon: "play", full: true) { playSaved() }.accessibilityIdentifier("listen-play")
-            if let problem { Text(problem).plText(.footnote, color: PLColor.danger) }
+            PLButton(title: "Play here", icon: "play", full: true) { picker.send(.playTapped) }.accessibilityIdentifier("listen-play")
             HStack(spacing: 10) {
-                PLButton(title: singAlong ? "Change version" : "Change recording", variant: .secondary, size: .sm) { choosing = true; startSearch() }.accessibilityIdentifier("listen-change")
+                PLButton(title: singAlong ? "Change version" : "Change recording", variant: .secondary, size: .sm) { picker.send(.changeTapped) }.accessibilityIdentifier("listen-change")
                 PLButton(title: "Open in Spotify", variant: .secondary, size: .sm) { openURL(openTarget) }.accessibilityIdentifier("listen-open")
-                PLButton(title: "Forget", variant: .plain, size: .sm) { forget() }.accessibilityIdentifier("listen-forget")
+                PLButton(title: "Forget", variant: .plain, size: .sm) { picker.send(.forgot); reload() }.accessibilityIdentifier("listen-forget")
             }
         }
     }
 
-    @ViewBuilder private var picker: some View {
-        Text(searching ? (singAlong ? "Looking for sing-along versions of \(song.title) in Spotify…" : "Looking for \(song.title) in Spotify…")
+    @ViewBuilder private func pickerView(_ state: RecordingPicker<SpotifyTrack>) -> some View {
+        let looking = state.isLooking
+        Text(looking ? (singAlong ? "Looking for sing-along versions of \(song.title) in Spotify…" : "Looking for \(song.title) in Spotify…")
              : singAlong ? "Pick a version without the lead singer. Versions in your key come first." : "Pick the recording to copy. The artist line on the chart lists the writers, so check who performs it.")
             .plText(.callout, color: PLColor.textSecondary)
-        if let problem { Text(problem).plText(.footnote, color: PLColor.danger) }
-        VStack(spacing: 0) {
-            ForEach(results) { result in
-                Button { pick(result.track) } label: {
-                    RecordingRow(title: result.track.title, artist: result.track.artist, keyLabel: result.key?.label, match: result.match)
-                        .padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        if case .searchFailed(let failure) = state.state {
+            Text(failure.message(unreachable: String(localized: "Could not reach Spotify. Check your connection and try again."))).plText(.footnote, color: PLColor.danger)
+        }
+        if case .results(let results) = state.state {
+            VStack(spacing: 0) {
+                ForEach(results) { result in
+                    Button { picker.send(.picked(result.track)) } label: {
+                        RecordingRow(title: result.track.title, artist: result.track.artist, keyLabel: result.key?.label, match: result.match)
+                            .padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PLRowPressStyle())
+                    .accessibilityIdentifier("listen-result")
                 }
-                .buttonStyle(PLRowPressStyle())
-                .accessibilityIdentifier("listen-result")
             }
         }
-        if !searching && results.isEmpty && problem == nil {
+        if state.state == .nothingFound {
             Text(singAlong ? "No sing-along version found. The backing band, which plays from the chart in your key, is the way to practise this song without the singer."
                  : "Nothing found for that title.").plText(.footnote, color: PLColor.textSecondary)
                 .accessibilityIdentifier("listen-nothing")
         }
-        if choosing && playable { PLButton(title: singAlong ? "Keep the saved version" : "Keep the saved recording", variant: .plain, size: .sm) { choosing = false } }
+        if state.canKeep { PLButton(title: singAlong ? "Keep the saved version" : "Keep the saved recording", variant: .plain, size: .sm) { picker.send(.keepTapped) } }
         PLButton(title: "Open in Spotify", variant: .secondary, full: true) { openURL(openTarget) }.accessibilityIdentifier("listen-open")
-    }
-
-    private func startSearch() {
-        searchTask?.cancel()
-        results = []
-        searchTask = Task { await search() }
-    }
-
-    private func search() async {
-        let mode = shownMode
-        searching = true; problem = nil
-        defer { if !Task.isCancelled { searching = false } }
-        do {
-            let token = try await spotify.validAccessToken()
-            @Sendable func fetch(_ query: String) async throws -> [SpotifyTrack] {
-                let (data, status) = try await SpotifyAccount.liveTransport(SpotifySearch.request(title: query, token: token))
-                guard status == 200 else { throw SpotifyFailure.network(String(localized: "Spotify did not answer. Try again.")) }
-                return SpotifySearch.tracks(from: data)
-            }
-            let found: [SingAlongResult<SpotifyTrack>]
-            if mode == .singAlong {
-                found = SingAlong.merge(try await SingAlong.gather(SingAlong.queries(title: song.title), fetch: fetch), songTitle: song.title, chartKey: chartKey, singerKeys: singerKeys)
-            } else {
-                found = try await fetch(song.title).map { SingAlongResult(track: $0, key: nil, match: .other) }
-            }
-            if !Task.isCancelled && shownMode == mode { results = found }
-        } catch let failure as SpotifyFailure {
-            if !Task.isCancelled { problem = failure.message }
-        } catch {
-            if !Task.isCancelled { problem = String(localized: "Could not reach Spotify. Check your connection and try again.") }
-        }
-    }
-
-    private func pick(_ result: SpotifyTrack) {
-        store.setTrack(result, for: song.id, mode: shownMode)
-        track = result; choosing = false
-        playSaved()
-    }
-
-    private func playSaved() {
-        guard let uri = store.playableURI(for: song.id, mode: shownMode) else { return }
-        store.setMode(shownMode, for: song.id)
-        searchTask?.cancel()
-        Task { await playback.play(uri: uri, songID: song.id, mode: shownMode, account: spotify) }
-        onClose()
     }
 
     // MARK: Everyone else: open the Spotify app
@@ -203,14 +204,7 @@ struct ListenSheet: View {
     }
 
     private func forget() {
-        if singAlong {
-            store.setSingAlongTrack(nil, for: song.id)
-            if store.mode(for: song.id) == .singAlong { store.setMode(.recording, for: song.id) }
-        } else {
-            store.set(nil, for: song.id); store.setTrack(nil, for: song.id)
-            remembered = nil
-        }
-        track = nil; results = []; choosing = false
-        if spotify.isConnected { startSearch() }
+        store.forgetSpotify(for: song.id, mode: .recording)
+        reload()
     }
 }

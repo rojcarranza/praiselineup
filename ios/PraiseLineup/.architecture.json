@@ -72,7 +72,7 @@
         { "from": "create", "to": "made", "why": "the server made the group", "by": "Account" },
         { "from": "create", "to": "choose", "why": "Back on a new install", "by": "Domain" },
         { "from": "create", "to": "closed", "why": "Back from the app, or sign-in found the person's groups", "by": "Account" },
-        { "from": "made", "to": "invite", "why": "the group loaded on the phone", "by": "Account" },
+        { "from": "made", "to": "invite", "why": "the group loaded on the phone, or the launch refresh opened that same group", "by": "Account" },
         { "from": "made", "to": "choose", "why": "Back on a new install", "by": "Domain" },
         { "from": "made", "to": "closed", "why": "Back from the app", "by": "Domain" },
         { "from": "invite", "to": "closed", "why": "the person is done with the invite", "by": "Domain" },
@@ -327,6 +327,36 @@
       ]
     },
     {
+      "name": "congregation link",
+      "in": "Account",
+      "about": "Where the church's calendar link for the congregation stands on the Members page. CongregationLink.handle is the only place it moves; each answer carries the generation it was asked in.",
+      "states": ["loading", "absent", "link", "link unchecked", "unreachable", "changing"],
+      "moves": [
+        { "from": "loading", "to": "absent", "why": "the read finds no link", "by": "server" },
+        { "from": "loading", "to": "link", "why": "the read finds the link", "by": "server" },
+        { "from": "loading", "to": "unreachable", "why": "the first read fails", "by": "Account" },
+        { "from": "unreachable", "to": "loading", "why": "the person taps Try again", "by": "Account" },
+        { "from": "absent", "to": "link", "why": "a read finds a link", "by": "server" },
+        { "from": "link", "to": "absent", "why": "a read finds none", "by": "server" },
+        { "from": "link", "to": "link unchecked", "why": "a later read fails: the link may still work, so it stays shareable", "by": "Account" },
+        { "from": "link unchecked", "to": "link", "why": "a read answers with a link", "by": "server" },
+        { "from": "link unchecked", "to": "absent", "why": "a read finds none", "by": "server" },
+        { "from": "absent", "to": "changing", "why": "an admin turns the link on", "by": "Account" },
+        { "from": "link", "to": "changing", "why": "an admin makes a new link or turns it off", "by": "Account" },
+        { "from": "link unchecked", "to": "changing", "why": "an admin makes a new link or turns it off", "by": "Account" },
+        { "from": "changing", "to": "link", "why": "the server answers with a link", "by": "server" },
+        { "from": "changing", "to": "absent", "why": "the server turned the link off, or a failed change left no link before it", "by": "server" },
+        { "from": "changing", "to": "link unchecked", "why": "the change failed: the words show and a read checks what the server holds", "by": "Account" },
+        { "from": "link", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "absent", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "link unchecked", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "unreachable", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "changing", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "absent", "to": "unreachable", "why": "a read fails and no link was known", "by": "Account" },
+        { "from": "unreachable", "to": "absent", "why": "no church is open", "by": "Account" }
+      ]
+    },
+    {
       "name": "calendar link",
       "in": "Notifications",
       "about": "Where the Add my services to Calendar switch stands. Only on writes events.",
@@ -447,6 +477,70 @@
         { "from": "open", "to": "song gone", "why": "a pull finds a leader deleted the song, or archived it while no date uses it", "by": "Sync" },
         { "from": "open", "to": "answered", "why": "Use mine is sent on the version shown, or Keep theirs drops mine", "by": "Sync" },
         { "from": "song gone", "to": "answered", "why": "Bring mine back saves it as a new song, or Let it go drops it", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "ready marks",
+      "in": "Domain",
+      "about": "Whether a song is marked ready for one date, kept for each date and song. ReadyMarks.after is the only place a mark moves, and ReadyMarks.byDate is private(set). Whether a mark has reached the server is the outbox's to say.",
+      "states": [
+        "not ready",
+        "ready"
+      ],
+      "moves": [
+        {
+          "from": "not ready",
+          "to": "ready",
+          "why": "the person ticks Mark ready on a song of This Sunday, or a pull finds their mark on that date's song",
+          "by": "Song page"
+        },
+        {
+          "from": "ready",
+          "to": "not ready",
+          "why": "the person unticks it, a pull finds it taken off, the date ends or is removed, or the song is forgotten",
+          "by": "Sync"
+        }
+      ]
+    },
+    {
+      "name": "recording picker",
+      "in": "Listen",
+      "about": "What Listen's sheet shows while a person picks a recording or a sing-along version, for Spotify and Apple Music alike: the saved pick, a search running, its results, nothing found, a failed search, a Spotify sign-out, or no way to search yet. RecordingPicker.handle is the one function; RecordingPickerModel runs what it returns.",
+      "states": ["saved", "looking", "results", "nothing found", "search failed", "signed out", "cannot search yet"],
+      "moves": [
+        { "from": "saved", "to": "looking", "why": "Change is tapped, or Listen opens from the strip's Change recording, or the saved pick is forgotten", "by": "Listen" },
+        { "from": "looking", "to": "saved", "why": "Keep the saved recording is tapped: the search stops and its error goes", "by": "Listen" },
+        { "from": "looking", "to": "results", "why": "the search found versions", "by": "Spotify and Apple Music" },
+        { "from": "looking", "to": "nothing found", "why": "every search answered and none found a version", "by": "Spotify and Apple Music" },
+        { "from": "looking", "to": "search failed", "why": "the search failed, or some of the three sing-along searches failed and the rest found nothing", "by": "Spotify and Apple Music" },
+        { "from": "looking", "to": "signed out", "why": "Spotify ended the sign-in during the search", "by": "Spotify and Apple Music" },
+        { "from": "looking", "to": "cannot search yet", "why": "Apple Music lost its access during the search", "by": "Spotify and Apple Music" },
+        { "from": "results", "to": "saved", "why": "a version is picked: it is kept on the device and plays at once", "by": "Listen" },
+        { "from": "results", "to": "saved", "why": "Keep the saved recording is tapped", "by": "Listen" },
+        { "from": "nothing found", "to": "saved", "why": "Keep the saved recording is tapped", "by": "Listen" },
+        { "from": "search failed", "to": "saved", "why": "Keep the saved recording is tapped", "by": "Listen" },
+        { "from": "cannot search yet", "to": "looking", "why": "Apple Music is allowed, or its access is read as ready", "by": "Spotify and Apple Music" },
+        { "from": "cannot search yet", "to": "saved", "why": "Keep the saved recording is tapped", "by": "Listen" },
+        { "from": "saved", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "saved", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "looking", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "looking", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "results", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "results", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "nothing found", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "nothing found", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "search failed", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "search failed", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "signed out", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "signed out", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "cannot search yet", "to": "saved", "why": "the shown version changes to one that has a saved pick", "by": "Listen" },
+        { "from": "cannot search yet", "to": "looking", "why": "the shown version changes to one with no saved pick", "by": "Listen" },
+        { "from": "saved", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "results", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "nothing found", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "search failed", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "signed out", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
+        { "from": "cannot search yet", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" }
       ]
     }
   ]

@@ -24,7 +24,7 @@ extension ChurchStore {
             state.customSongs.removeAll { old?.songVersions[$0.id] != nil }
             state.services = nil
             state.lineups = nil
-            state.ready = []
+            state.readyEvent(.cleared)
             state.team = TeamState()
             state.sharedInk = nil
             state.sharedLineNotes = nil
@@ -41,7 +41,7 @@ extension ChurchStore {
             state.customSongs.removeAll { old.songVersions[$0.id] != nil }
             state.services = nil
             state.lineups = nil
-            state.ready = []
+            state.readyEvent(.cleared)
             state.team = TeamState(posts: SampleTeam.posts(now: .now))
             state.sharedInk = nil
             state.sharedLineNotes = nil

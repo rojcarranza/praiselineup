@@ -29,8 +29,6 @@ struct SettingsScreen: View {
     @Environment(AppStatusModel.self) private var appStatus
     @Environment(\.authorizationController) private var authorization
     @State private var showPlus = false
-    /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
-    @State private var comingWithSignIn: String?
     @State private var handingOver = false
     @State private var renaming = false
     @State private var namingLibrary = false
@@ -288,11 +286,6 @@ struct SettingsScreen: View {
             Button("OK") {}
         } message: { text in
             Text(text)
-        }
-        .alert("Comes later", isPresented: Binding(get: { comingWithSignIn != nil }, set: { if !$0 { comingWithSignIn = nil } }), presenting: comingWithSignIn) { _ in
-            Button("OK") {}
-        } message: { item in
-            Text("\(item) comes in a later update.")
         }
     }
 }

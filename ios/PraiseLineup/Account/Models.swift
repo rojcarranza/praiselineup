@@ -1,10 +1,15 @@
 import Foundation
 
 /// The server's three roles. A church admin is also a leader in everything the app shows.
+/// A role this version does not know decodes to `unknown` and ranks as a member, as the server reads one.
 enum ServerRole: String, Codable, Hashable {
-    case churchAdmin = "church_admin", leader, member
+    case churchAdmin = "church_admin", leader, member, unknown
 
-    var isLeader: Bool { self != .member }
+    init(from decoder: Decoder) throws {
+        self = ServerRole(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+
+    var isLeader: Bool { self == .churchAdmin || self == .leader }
     /// "Leader" or "Member", as Settings and the iPad sidebar show it under the name.
     var label: String { isLeader ? "Leader" : "Member" }
     /// The line under a name on Members.
@@ -17,8 +22,14 @@ enum ServerRole: String, Codable, Hashable {
 }
 
 /// What a group is (PRD K, 7.7). Every group saved or served before bands is a church.
+/// A kind this version does not know decodes to `church`.
 enum GroupKind: String, Codable, Hashable {
     case church, band
+
+    init(from decoder: Decoder) throws {
+        self = GroupKind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .church
+    }
+
     /// A church starts with the six parts of a Sunday band, a band with five (PRD M). A leader can change the list.
     var defaultParts: [String] {
         self == .band ? ["Vocals", "Guitar", "Bass", "Drums", "Keys"] : ServiceRole.allCases.map(\.rawValue)
@@ -38,7 +49,7 @@ struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var a
 /// `POST /me/links/test` (test servers only): links a stand-in sign-in of this kind, as the tests' `-plTestSignIn` does for signing in.
 struct TestLinkBody: Encodable { var provider: String; var id: String }
 struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool?; var showStarterSongs: Bool? }
-struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String? }
+struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String?; var clientID: UUID? }
 struct ChurchDTO: Codable, Hashable {
     var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole; var kind: GroupKind
     /// The parts a date can be filled with. A group saved before parts, or an older server, has the kind's own list.

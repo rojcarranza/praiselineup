@@ -163,7 +163,7 @@ final class SyncEngine {
             let _: LineupSongDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs/\(lineupSongID)/tempo", body: TempoBody(tempo: bpm))
         case .ready(let id, let songID):
             guard let (sid, lineupSongID, _) = try await lineupSong(id, songID) else { return }
-            if store.isReady(songID) {
+            if store.isReady(songID, on: id) {
                 try await api.run(.put, "\(churchPath)/sundays/\(sid)/songs/\(lineupSongID)/ready")
             } else {
                 try await api.run(.delete, "\(churchPath)/sundays/\(sid)/ready/\(lineupSongID)")

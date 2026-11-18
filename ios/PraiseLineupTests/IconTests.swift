@@ -26,8 +26,18 @@ final class IconTests: XCTestCase {
         return names
     }
 
-    /// Whether the icon puts any paint on its frame: a name that reaches no SF Symbol leaves the frame clear.
+    /// Whether the icon puts any paint on its frame: a name that reaches no SF Symbol leaves the frame clear on every render.
+    /// Under a loaded Mac the run's first render once came back clear for a symbol the system has ("a-arrow-down", whose
+    /// symbol `testEveryIconIsAnAppleSymbolThisSystemHasOrTheDrawnCross` found in the same run), so a clear frame is drawn again
+    /// before it counts as nothing.
     @MainActor private func draws(_ name: String) throws -> Bool {
+        for _ in 0..<3 {
+            if try paints(name) { return true }
+        }
+        return false
+    }
+
+    @MainActor private func paints(_ name: String) throws -> Bool {
         let renderer = ImageRenderer(content: PLIcon(name: name, color: .black))
         renderer.scale = 2
         let image = try XCTUnwrap(renderer.cgImage, "\(name) rendered no picture")
