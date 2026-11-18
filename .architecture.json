@@ -1,0 +1,27 @@
+{
+  "name": "PraiseLineup",
+  "about": "An iPhone and iPad app that helps a church band plan, learn and play its songs, with a server for groups and sync.",
+  "groups": [
+    { "name": "On the phone", "why": "Runs on the person's iPhone or iPad" }
+  ],
+  "parts": [
+    { "name": "app", "path": "ios/PraiseLineup", "about": "The app: screens, songs, dates, sync and audio", "group": "On the phone" },
+    { "name": "widget", "path": "ios/PraiseLineupWidget", "about": "The widget and Live Activity for this Sunday", "group": "On the phone" },
+    { "name": "notification extension", "path": "ios/PraiseLineupNotifications", "about": "Fetches a date's details when a push arrives", "group": "On the phone" }
+  ],
+  "outside": [
+    { "name": "server", "about": "praiselineup-backend, a separate repository: groups, songs, dates, feed and sign-in" },
+    { "name": "Apple and Google sign-in", "about": "Where a person proves who they are" },
+    { "name": "Spotify and Apple Music", "about": "Where a song's recording plays from" },
+    { "name": "Calendar", "about": "The person's own calendar, through EventKit" }
+  ],
+  "links": [
+    { "from": "app", "to": "server", "why": "signs in, syncs groups, songs and dates" },
+    { "from": "app", "to": "Apple and Google sign-in", "why": "gets a token the server trades for a session" },
+    { "from": "app", "to": "Spotify and Apple Music", "why": "plays a song's recording" },
+    { "from": "app", "to": "Calendar", "why": "writes the person's services as events" },
+    { "from": "app", "to": "widget", "why": "shares this Sunday through the app group" },
+    { "from": "notification extension", "to": "app", "why": "reads and writes the shared reminder files" },
+    { "from": "notification extension", "to": "server", "why": "fetches the date a push names" }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "name": "The PraiseLineup app",
+  "about": "What runs on the phone: the screens, the church's songs and dates, sync with the server, and the sound.",
+  "groups": [
+    { "name": "What a person sees", "why": "Screens and the code that drives them" },
+    { "name": "What the app knows", "why": "The church's songs, dates and who the person is" },
+    { "name": "Sound", "why": "Everything that plays or listens" }
+  ],
+  "parts": [
+    { "name": "App shell", "path": "ios/PraiseLineup/App", "about": "Launch, the root view and where a person is", "group": "What a person sees" },
+    { "name": "Song page", "path": "ios/PraiseLineup/Screens/Song", "about": "A song's chart, drawing, Edit chart and the click beside it", "group": "What a person sees" },
+    { "name": "Stage mode", "path": "ios/PraiseLineup/Screens/Stage", "about": "The full-screen set a band plays from", "group": "What a person sees" },
+    { "name": "Import", "path": "ios/PraiseLineup/Import", "about": "Reads songs from pictures and files", "group": "What a person sees" },
+    { "name": "Domain", "path": "ios/PraiseLineup/Domain", "about": "The church's songs, dates, lineups and groups", "group": "What the app knows" },
+    { "name": "Account", "path": "ios/PraiseLineup/Account", "about": "Sign-in, the session and the server client", "group": "What the app knows" },
+    { "name": "Sync", "path": "ios/PraiseLineup/Sync", "about": "Sends waiting changes and pulls the server's", "group": "What the app knows" },
+    { "name": "Notifications", "path": "ios/PraiseLineup/Notifications", "about": "Push, reminders and the Calendar link", "group": "What the app knows" },
+    { "name": "Practice audio", "path": "ios/PraiseLineup/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Sound" },
+    { "name": "Listen", "path": "ios/PraiseLineup/Listen", "about": "A song's recording from Spotify or Apple Music", "group": "Sound" }
+  ],
+  "outside": [
+    { "name": "server", "about": "praiselineup-backend" },
+    { "name": "Calendar", "about": "The person's calendar, through EventKit" },
+    { "name": "iOS audio", "about": "The system's audio session, shared with other apps" },
+    { "name": "Spotify and Apple Music", "about": "Where a recording plays from" }
+  ],
+  "links": [
+    { "from": "App shell", "to": "Domain", "why": "shows and changes the church's rows" },
+    { "from": "App shell", "to": "Song page", "why": "opens a song" },
+    { "from": "App shell", "to": "Stage mode", "why": "opens a set" },
+    { "from": "App shell", "to": "Account", "why": "knows who is signed in" },
+    { "from": "Song page", "to": "Domain", "why": "reads and saves a song" },
+    { "from": "Song page", "to": "Practice audio", "why": "starts the click" },
+    { "from": "Song page", "to": "Listen", "why": "plays a recording" },
+    { "from": "Stage mode", "to": "Domain", "why": "reads the set's songs" },
+    { "from": "Stage mode", "to": "Practice audio", "why": "plays the click" },
+    { "from": "Import", "to": "Domain", "why": "saves the songs it read" },
+    { "from": "Sync", "to": "Domain", "why": "applies pulled rows and reads waiting changes" },
+    { "from": "Sync", "to": "server", "why": "sends changes and pulls" },
+    { "from": "Account", "to": "server", "why": "signs in and reads groups" },
+    { "from": "Notifications", "to": "Domain", "why": "reads dates to remind about and write" },
+    { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
+    { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
+    { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
+    { "from": "Listen", "to": "Practice audio", "why": "shares the audio session" }
+  ],
+  "machines": [
+    {
+      "name": "first run",
+      "in": "Domain",
+      "about": "Which page of first run is up, and the one way out of it. FirstRunFlow.handle is the only place a page changes.",
+      "states": ["closed", "welcome", "choose", "instrument", "join", "create", "made", "invite"],
+      "moves": [
+        { "from": "closed", "to": "welcome", "why": "the app opens with nothing set up", "by": "App shell" },
+        { "from": "closed", "to": "choose", "why": "the app opens signed in with no group", "by": "App shell" },
+        { "from": "closed", "to": "join", "why": "an invite link is tapped", "by": "App shell" },
+        { "from": "welcome", "to": "choose", "why": "the person chooses to continue", "by": "Domain" },
+        { "from": "choose", "to": "instrument", "why": "the person picks Just me on a new install", "by": "Domain" },
+        { "from": "choose", "to": "join", "why": "the person picks to join with a code", "by": "Domain" },
+        { "from": "choose", "to": "create", "why": "the person picks to make a church or band", "by": "Domain" },
+        { "from": "create", "to": "made", "why": "the server made the group", "by": "Account" },
+        { "from": "made", "to": "invite", "why": "the group loaded on the phone", "by": "Account" },
+        { "from": "invite", "to": "closed", "why": "the person is done with the invite", "by": "Domain" },
+        { "from": "invite", "to": "join", "why": "a link's code was waiting", "by": "Domain" },
+        { "from": "join", "to": "closed", "why": "the join worked and a group is open", "by": "Account" },
+        { "from": "instrument", "to": "closed", "why": "the person starts Just me", "by": "Domain" },
+        { "from": "welcome", "to": "closed", "why": "sign-in found the person's groups", "by": "Account" },
+        { "from": "join", "to": "welcome", "why": "Back on a new install", "by": "Domain" },
+        { "from": "choose", "to": "welcome", "why": "Back on a new install", "by": "Domain" }
+      ]
+    },
+    {
+      "name": "setlist",
+      "in": "Domain",
+      "about": "Where one date's setlist stands: whether the team sees it. SetlistPhase.after is the one function every move goes through.",
+      "states": ["none", "draft", "publishing", "published"],
+      "moves": [
+        { "from": "none", "to": "draft", "why": "a leader adds songs", "by": "Domain" },
+        { "from": "draft", "to": "none", "why": "a leader removes the last song", "by": "Domain" },
+        { "from": "draft", "to": "publishing", "why": "Publish is tapped", "by": "Domain" },
+        { "from": "publishing", "to": "published", "why": "the server took the publish", "by": "Sync" },
+        { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "published", "to": "draft", "why": "a leader edits the setlist", "by": "Domain" },
+        { "from": "draft", "to": "published", "why": "the server's copy arrives published", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "group rows",
+      "in": "Domain",
+      "about": "Whether a group's rows and unsent changes are the open group's or kept apart while another group is open.",
+      "states": ["open", "parked"],
+      "moves": [
+        { "from": "open", "to": "parked", "why": "the person opens another group; the rows and waiting changes move into the parked group", "by": "Domain" },
+        { "from": "parked", "to": "open", "why": "the person opens that group again", "by": "Domain" }
+      ]
+    },
+    {
+      "name": "date identity",
+      "in": "Sync",
+      "about": "Where a date stands for a page that holds its id: a date made on the phone gets the server's id, and a page opened before that still finds it.",
+      "states": ["arriving", "here", "ended", "gone"],
+      "moves": [
+        { "from": "arriving", "to": "here", "why": "the date is pulled onto the schedule", "by": "Sync" },
+        { "from": "here", "to": "ended", "why": "the date has passed and left the shown list", "by": "Sync" },
+        { "from": "here", "to": "gone", "why": "the date was removed", "by": "Sync" },
+        { "from": "arriving", "to": "gone", "why": "the date was removed before it arrived", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "click owner",
+      "in": "Practice audio",
+      "about": "Who started the click that is running. Each screen follows and stops only its own click. ClickState.after is the one function.",
+      "states": ["stopped", "running for Tools", "running for the song page", "running for stage mode"],
+      "moves": [
+        { "from": "stopped", "to": "running for Tools", "why": "the Tools metronome starts", "by": "Practice audio" },
+        { "from": "stopped", "to": "running for the song page", "why": "the song page's click starts", "by": "Practice audio" },
+        { "from": "stopped", "to": "running for stage mode", "why": "stage mode's click starts", "by": "Practice audio" },
+        { "from": "running for Tools", "to": "stopped", "why": "Tools leaves, or the tuner opens", "by": "Practice audio" },
+        { "from": "running for the song page", "to": "stopped", "why": "the song page leaves, or the tuner opens", "by": "Practice audio" },
+        { "from": "running for stage mode", "to": "stopped", "why": "stage mode leaves, or the tuner opens", "by": "Practice audio" },
+        { "from": "running for Tools", "to": "running for stage mode", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "audio session",
+      "in": "Practice audio",
+      "about": "What the app's one audio session is doing: the click, pad and recording claim it while they sound, the tuner and key finder hold it while they listen.",
+      "states": ["inactive", "playing", "listening"],
+      "moves": [
+        { "from": "inactive", "to": "playing", "why": "the click, pad or recording claims it", "by": "Practice audio" },
+        { "from": "playing", "to": "inactive", "why": "the last holder is done", "by": "Practice audio" },
+        { "from": "inactive", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
+        { "from": "playing", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
+        { "from": "listening", "to": "playing", "why": "the listen ends under a holder still playing", "by": "Practice audio" },
+        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "recording",
+      "in": "Listen",
+      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function.",
+      "states": ["idle", "starting", "playing", "link lost", "problem"],
+      "moves": [
+        { "from": "idle", "to": "starting", "why": "Play is pressed", "by": "Listen" },
+        { "from": "starting", "to": "playing", "why": "the player answers", "by": "Spotify and Apple Music" },
+        { "from": "starting", "to": "problem", "why": "the player failed or never answered", "by": "Spotify and Apple Music" },
+        { "from": "playing", "to": "link lost", "why": "the player went away, such as the Spotify app closing", "by": "Spotify and Apple Music" },
+        { "from": "playing", "to": "idle", "why": "the player stopped", "by": "Listen" },
+        { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
+        { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" }
+      ]
+    },
+    {
+      "name": "edit chart side",
+      "in": "Song page",
+      "about": "Which side of Edit chart is on: the person's own marks, or the team's chart. ChartEditSession.allows is the one rule for what each side changes.",
+      "states": ["Just for me", "For everyone"],
+      "moves": [
+        { "from": "Just for me", "to": "For everyone", "why": "the person switches side, and may save the team's song", "by": "Song page" },
+        { "from": "For everyone", "to": "Just for me", "why": "the person switches side", "by": "Song page" }
+      ]
+    },
+    {
+      "name": "edit chart focus",
+      "in": "Song page",
+      "about": "What the next tap on the chart is for, and which edit sheet shows. ChartEditSession.send is the one place the focus changes.",
+      "states": ["none", "menu", "picking", "word", "versions", "moving"],
+      "moves": [
+        { "from": "none", "to": "menu", "why": "a chord is tapped", "by": "Song page" },
+        { "from": "none", "to": "picking", "why": "a word is tapped to add a chord", "by": "Song page" },
+        { "from": "none", "to": "word", "why": "the word editor opens", "by": "Song page" },
+        { "from": "none", "to": "versions", "why": "Versions is opened", "by": "Song page" },
+        { "from": "menu", "to": "moving", "why": "Move is chosen on a chord", "by": "Song page" },
+        { "from": "moving", "to": "none", "why": "the chord is put on a word, or the move is cancelled", "by": "Song page" },
+        { "from": "menu", "to": "none", "why": "the sheet closes, or the side changes", "by": "Song page" },
+        { "from": "picking", "to": "none", "why": "the sheet closes, or the side changes", "by": "Song page" },
+        { "from": "word", "to": "none", "why": "the sheet closes, or the side changes", "by": "Song page" },
+        { "from": "versions", "to": "none", "why": "the sheet closes", "by": "Song page" }
+      ]
+    },
+    {
+      "name": "chart follow",
+      "in": "Song page",
+      "about": "Whether the song chart moves by itself while the click plays. ChartFollow.send takes every event that decides it.",
+      "states": ["still", "counting in", "by chord", "by time", "held", "off"],
+      "moves": [
+        { "from": "still", "to": "counting in", "why": "the click starts and counts in", "by": "Song page" },
+        { "from": "counting in", "to": "by chord", "why": "the count-in ends on a song with chord beats", "by": "Song page" },
+        { "from": "counting in", "to": "by time", "why": "the count-in ends on a song without chord beats", "by": "Song page" },
+        { "from": "by chord", "to": "held", "why": "a finger, a drawing, a tap or a page swipe holds the chart", "by": "Song page" },
+        { "from": "by time", "to": "held", "why": "a finger, a drawing or a tap holds the chart", "by": "Song page" },
+        { "from": "held", "to": "by chord", "why": "the hand lets go, or the chord reaches the page shown", "by": "Song page" },
+        { "from": "held", "to": "by time", "why": "the hand lets go, or the pill is pressed", "by": "Song page" },
+        { "from": "by chord", "to": "off", "why": "the Auto-scroll pill is switched off", "by": "Song page" },
+        { "from": "by time", "to": "off", "why": "the Auto-scroll pill is switched off", "by": "Song page" },
+        { "from": "off", "to": "by time", "why": "the pill is switched on", "by": "Song page" },
+        { "from": "by chord", "to": "still", "why": "the click stops", "by": "Song page" },
+        { "from": "by time", "to": "still", "why": "the click stops", "by": "Song page" }
+      ]
+    },
+    {
+      "name": "stage run",
+      "in": "Stage mode",
+      "about": "One run of stage mode, from the request to the hold that ends it. Only exit ends a run; a changed lineup is followed and never strands it.",
+      "states": ["closed", "playing"],
+      "moves": [
+        { "from": "closed", "to": "playing", "why": "Start stage mode resolves to songs", "by": "Stage mode" },
+        { "from": "playing", "to": "closed", "why": "the person holds to exit", "by": "Stage mode" }
+      ]
+    },
+    {
+      "name": "picture check walk",
+      "in": "Import",
+      "about": "The walk through the songs read off pictures, one check page each. The songs are fixed when the walk starts.",
+      "states": ["checking", "editing", "reviewing"],
+      "moves": [
+        { "from": "checking", "to": "checking", "why": "Looks right opens the next song", "by": "Import" },
+        { "from": "checking", "to": "editing", "why": "Edit opens the song editor", "by": "Import" },
+        { "from": "editing", "to": "checking", "why": "the editor saved or closed, and the walk goes on or stays", "by": "Import" },
+        { "from": "checking", "to": "reviewing", "why": "the last song is checked, or Skip to review", "by": "Import" }
+      ]
+    },
+    {
+      "name": "calendar link",
+      "in": "Notifications",
+      "about": "Where the Add my services to Calendar switch stands. Only on writes events.",
+      "states": ["off", "asking", "refused", "on", "blocked", "removal owed"],
+      "moves": [
+        { "from": "off", "to": "asking", "why": "the person turns the switch on", "by": "Notifications" },
+        { "from": "asking", "to": "on", "why": "the person allows calendar access", "by": "Calendar" },
+        { "from": "asking", "to": "refused", "why": "the person says no", "by": "Calendar" },
+        { "from": "on", "to": "blocked", "why": "the person took the access away in Settings", "by": "Calendar" },
+        { "from": "blocked", "to": "on", "why": "access is given again", "by": "Calendar" },
+        { "from": "on", "to": "off", "why": "the switch is turned off and the events are removed", "by": "Notifications" },
+        { "from": "blocked", "to": "removal owed", "why": "the switch is turned off without access", "by": "Notifications" },
+        { "from": "removal owed", "to": "off", "why": "access is back and the events are removed", "by": "Notifications" }
+      ]
+    }
+  ]
+}

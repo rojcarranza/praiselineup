@@ -74,6 +74,10 @@ Folders inside the app target, as built:
 
 Note on the layout: [TECH-SPEC.md](TECH-SPEC.md) section 4 describes a `Packages/` layout that was planned. The code as built is the folders above. ChordKit and the other modules are folders in the app target, not Swift packages. The only Swift package is Spotify's SDK.
 
+## State machines
+
+The app's state machines (one thing with a few named states, such as first run, a setlist's phase or the click's owner) are listed with their states and moves in the map file `ios/PraiseLineup/.architecture.json`, beside the top `.architecture.json`. A change that adds or moves a machine updates that list. The four rules every machine follows, and the plan that fixes the machines not yet built, are in [state-machines/build-plan.md](state-machines/build-plan.md) (details in [build-plan-details.md](state-machines/build-plan-details.md)).
+
 ## Data on the phone
 
 | What | Where | Notes |
