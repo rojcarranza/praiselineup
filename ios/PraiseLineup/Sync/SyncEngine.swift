@@ -28,6 +28,8 @@ final class SyncEngine {
     private var scheduled: Task<Void, Never>?
     /// The server answered 404 to away dates: it does not have them yet, so only a full round asks it again.
     private var awayMissing = false
+    /// Whether this round dropped a change the server refused, so its refusal line stays.
+    private var refusedInRound = false
 
     init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
         self.store = store
@@ -90,6 +92,7 @@ final class SyncEngine {
 
     private func round(full: Bool) async {
         status = .syncing
+        refusedInRound = false
         do {
             try await flush()
             try await sendAway(full: full)
@@ -99,6 +102,7 @@ final class SyncEngine {
             }
             try await pull(full: full)
             if full { lastFull = clock.now }
+            if !refusedInRound { store.clearRefusal() }
             status = .idle
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status = .idle }
@@ -122,6 +126,7 @@ final class SyncEngine {
                 try await send(op)
                 store.finishFirst()
             } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+                refusedInRound = true
                 store.refuseFirst(because: error.message)
             }
         }
@@ -370,6 +375,7 @@ final class SyncEngine {
         } catch let error as APIError where error.status == 404 {
             awayMissing = true
         } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+            refusedInRound = true
             store.awayRefused(because: error.message)
             if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
         }
@@ -408,7 +414,11 @@ final class SyncEngine {
     /// built on. A newer version on the server (409) keeps both and asks the person. A first save the phone gave up on may have reached
     /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
     private func sendSong(_ id: String) async throws {
-        guard let song = store.song(id), store.state.account?.church?.role.isLeader == true else { return }
+        guard let song = store.song(id) else { return }
+        // Only a leader changes a group's songs: say so, so the change is refused here and not finished as if the server had it.
+        guard store.state.account?.church?.role.isLeader == true else {
+            throw APIError(status: 403, message: String(localized: "Only a leader can change the group's songs."))
+        }
         let bundled = SampleChurch.bundled.contains { $0.id == id } && !store.state.customSongs.contains { $0.id == id }
         if ChurchState.isServerID(id), let version = store.state.sync?.songVersions[id] {
             do {

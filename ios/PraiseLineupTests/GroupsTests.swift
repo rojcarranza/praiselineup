@@ -371,4 +371,37 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church"])
         XCTAssertEqual(store.churchName, "New Life Church")
     }
+
+
+    /// Intent (PLS-492, waiting-outside-outbox): "Sign-out warns before it drops unsent away dates or an open conflict, and Settings stops
+    /// saying Up to date while they wait."
+    func testUnsentAwayDatesAndAnOpenSongQuestionCountAsWaitingWork() async throws {
+        let (_, store) = try await twoGroups()
+        XCTAssertEqual(store.waitingChangeCount, 0)
+        let me = try XCTUnwrap(store.myUserID)
+        store.mutate { $0.myAway = MyAway(userID: me, ranges: [], unsent: true) }
+        XCTAssertEqual(store.waitingChangeCount, 1, "away dates changed here and not taken yet")
+        let song = Song(id: "s", title: "Mine", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line")
+        store.mutate { $0.sync?.conflicts = [SongConflict(mine: song, theirs: song, theirsVersion: 2)] }
+        XCTAssertEqual(store.waitingChangeCount, 2, "and a song question the person has not answered")
+    }
+
+    /// Intent (PLS-492, parked-archived-songs): "A date in another group keeps every song in its setlist after a sync, including songs a
+    /// leader removed from the library." Library does not list that archived song.
+    func testAParkedGroupKeepsAnArchivedSongItsSetlistUsesAndLibraryHidesIt() async throws {
+        let (_, store) = try await twoGroups()
+        let used = "44444444-4444-4444-4444-444444444444"
+        let unused = "55555555-5555-5555-5555-555555555555"
+        func dto(_ id: String) -> SongDTO {
+            SongDTO(id: UUID(uuidString: id)!, starter: false, title: "Song \(id.prefix(2))", artist: "", writers: "", copyright: "", publisher: "", ccliSongNumber: nil,
+                    chordpro: "[D]Line", key: "D", tempo: 72, timeSignature: "4/4", stageNote: "", feel: "", countIn: false, archived: true, version: 3, deletedAt: nil)
+        }
+        store.mutate { $0.parked?[churchID]?.lineups = ["date": Lineup(entries: [LineupEntry(songID: used)])] }
+        store.applyParkedSongs([dto(used), dto(unused)], to: UUID(uuidString: churchID)!)
+        let ids = (store.state.parked?[churchID]?.songs ?? []).map(\.id)
+        XCTAssertTrue(ids.contains(used), "the setlist plays it")
+        XCTAssertFalse(ids.contains(unused))
+        XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[used], 3)
+        XCTAssertFalse(store.librarySongs.contains { $0.song.id == used }, "no list offers an archived song")
+    }
 }

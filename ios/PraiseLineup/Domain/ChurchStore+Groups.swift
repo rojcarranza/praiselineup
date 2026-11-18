@@ -217,8 +217,12 @@ extension ChurchStore {
         return roles.isEmpty ? nil : roles.joined(separator: " and ")
     }
 
-    /// Changes waiting to be sent in every group: the open one's and each parked group's.
-    var waitingChangeCount: Int { state.queue.count + (state.parked ?? [:]).values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) } }
+    /// Unsent work in every group: the open one's and each parked group's queued changes, this person's away dates changed here and
+    /// not taken yet, and each song question still open. Settings and the sign-out warning read this one count.
+    var waitingChangeCount: Int {
+        state.queue.count + (state.parked ?? [:]).values.reduce(0) { $0 + ($1.sync?.outbox.count ?? 0) }
+            + (awayUnsent ? 1 : 0) + conflicts.count
+    }
 
     func applyDates(_ dates: [GroupDate], to id: UUID) { mutate { $0.parked?[id.uuidString]?.dates = dates } }
 
@@ -256,7 +260,9 @@ extension ChurchStore {
     func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
         mutate { state in
             guard state.parked?[id.uuidString] != nil else { return }
-            let live = dtos.filter { !$0.starter && $0.deletedAt == nil && !$0.archived }
+            // An archived song stays while one of this group's setlists plays it, as applyChanges keeps it for the open group.
+            let usedHere = Set((state.parked?[id.uuidString]?.lineups ?? [:]).values.flatMap { $0.entries.map(\.songID) })
+            let live = dtos.filter { !$0.starter && $0.deletedAt == nil && (!$0.archived || usedHere.contains($0.id.uuidString)) }
             // A song this person changed or removed in the parked group and has not sent yet stays as they left it (and keeps its version).
             let unsent = Set((state.parked?[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in
                 switch op {
@@ -354,7 +360,7 @@ extension ChurchStore {
             return LibrarySong(song: song, owner: mine ? .mine : song.starter ? .starter : .group(open), groupID: group ? openID : nil)
         }
         for group in (state.parked ?? [:]).values.sorted(by: { $0.church.name < $1.church.name }) {
-            all += group.songs.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
+            all += group.songs.filter { $0.archived != true }.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
         }
         return all
     }

@@ -384,4 +384,40 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertFalse(store.canAddPerson("Maya Keys"), "name matching existing person should be blocked when not excluding")
         XCTAssertFalse(store.canAddPerson("Sam Drums"), "name of existing person should be blocked")
     }
+
+
+    // MARK: A refusal (PLS-492 Sync fixes)
+
+    /// Intent (PLS-492, refused-change): "After the server refuses a change, the phone shows what the team sees, and Settings keeps saying a
+    /// change was not taken." The refused round's pull reads the whole group, a change queued afterwards keeps the line, and a round that ends
+    /// with nothing refused takes it away.
+    func testARefusedChangeMakesTheNextPullReadTheWholeGroupAndTheLineStaysUntilACleanRound() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        XCTAssertNotNil(store.since)
+        store.setReady(true, for: song)
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = { _ in (403, #"{"error":true,"reason":"Not allowed"}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(store.lastRefusal, "Not allowed")
+        let pulls = SyncStub.log.filter { $0.key == "GET churches/\(church)/changes" }
+        XCTAssertNil(pulls.last?.query, "the refused round read the whole group, not only what changed since the last pull")
+        store.update(song) { $0.capo = 2 }
+        XCTAssertEqual(store.lastRefusal, "Not allowed", "a change queued afterwards does not hide the line")
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { _ in
+            (200, #"{"songID":"\#(self.song)","capo":2,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
+        }
+        await engine.syncNow()
+        XCTAssertNil(store.lastRefusal, "a round with nothing refused takes the line away")
+    }
+
+    /// Intent (PLS-492, refused-change): a change queued by someone who is no longer a leader is refused with the line, not finished as sent.
+    func testASongChangeQueuedByANonLeaderIsRefusedNotFinishedAsSent() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        store.mutate { $0.sync?.outbox.append(.song(song)) }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNotNil(store.lastRefusal)
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("PUT churches/\(church)/songs") || $0.key.hasPrefix("POST churches/\(church)/songs") })
+    }
 }

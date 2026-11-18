@@ -119,4 +119,33 @@ final class RemoveSongTests: SyncTestCase {
         store.mergeOwnSongs([OwnSongDTO(id: "mine-2", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
         XCTAssertNil(store.song("mine-2"))
     }
+
+
+    /// Intent (PLS-492, group-song-removal): "A song the group still has never vanishes from one phone's Library." A removal the server refuses,
+    /// as a 403 after a leader lost the role, shows the song again.
+    func testARefusedDeleteShowsTheGroupSongAgain() async {
+        let (store, _, engine) = await signedIn(changes: unusedChanges)
+        await engine.syncNow()
+        SyncStub.routes["DELETE \(songPath)"] = { _ in (403, #"{"error":true,"reason":"Not allowed"}"#) }
+        XCTAssertEqual(store.removeSong(song), false)
+        XCTAssertFalse(store.songs.contains { $0.id == song })
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.lastRefusal, "Not allowed")
+        XCTAssertTrue(store.songs.contains { $0.id == song }, "the group still has it, so it shows here again")
+    }
+
+    /// Intent (PLS-492, group-song-removal): the same for a used song, whose removal is an archiving save: the refused round reads the whole group, so
+    /// the server's copy, which is not archived, is the one shown.
+    func testARefusedArchiveOfAUsedSongLeavesTheServersCopy() async {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes["PUT \(songPath)"] = { _ in (403, #"{"error":true,"reason":"Not allowed"}"#) }
+        XCTAssertEqual(store.removeSong(song), true)
+        XCTAssertFalse(store.songs.contains { $0.id == song })
+        await engine.syncNow()
+        XCTAssertEqual(store.lastRefusal, "Not allowed")
+        XCTAssertTrue(store.songs.contains { $0.id == song }, "the server's copy of the song is not archived, and the whole group is read again")
+        XCTAssertNotNil(store.song(song))
+    }
 }
