@@ -180,7 +180,7 @@
         { "from": "playing", "to": "link lost", "why": "the player went away, such as the Spotify app closing", "by": "Spotify and Apple Music" },
         { "from": "playing", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "playing", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
-        { "from": "link lost", "to": "playing", "why": "the player answers again", "by": "Spotify and Apple Music" },
+        { "from": "link lost", "to": "playing", "why": "the player answers again, such as after the app comes back and connects again", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "link lost", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },

@@ -222,7 +222,7 @@ struct SpotifySettingsGroup: View {
                         .accessibilityIdentifier("spotify-disconnect")
                 } else {
                     PLListRow(icon: "music-2", tile: .sky, title: spotify.isConnecting ? "Connecting…" : "Connect Spotify",
-                              subtitle: spotify.problem?.message, accessory: .chevron, action: connect)
+                              subtitle: spotify.problem?.message, accessory: .chevron, action: { if !spotify.isConnecting { connect() } })
                         .accessibilityIdentifier("spotify-connect")
                 }
             }

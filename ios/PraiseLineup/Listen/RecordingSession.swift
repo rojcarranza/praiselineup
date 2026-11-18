@@ -45,6 +45,8 @@ final class RecordingSession {
         case linkLost(RecordingService)
         case failed(songID: String, service: RecordingService, RecordingProblem)
         case stopped(RecordingService)
+        /// The song's id changed (its first save answered): the recording playing for it follows the new id.
+        case songRenamed(from: String, to: String)
     }
 
     /// The song of the latest start, and the player that plays it.
@@ -89,6 +91,8 @@ final class RecordingSession {
             // Only the start that is current can fail: a failure that answers after a newer start changes nothing.
             guard songID == id, self.service == service else { break }
             phase = .problem(problem)
+        case .songRenamed(let old, let new):
+            if songID == old { songID = new }
         case .stopped(let service):
             guard self.service == service else { break }
             songID = nil; self.service = nil; phase = .idle

@@ -29,6 +29,8 @@ protocol SpotifyRemote: AnyObject {
     func resume()
     func seek(to seconds: TimeInterval)
     func disconnect()
+    /// Connects again to the Spotify app when it is running, without playing anything and without waking it.
+    func reconnect(token: String)
     /// The address Spotify's app opened this app with after waking it; returns whether it was Spotify's.
     func handle(url: URL) -> Bool
 }
@@ -42,12 +44,20 @@ final class SpotifyPlayback {
     private let remote: SpotifyRemote
     private let installed: @MainActor () -> Bool
     private var timeoutTask: Task<Void, Never>?
+    /// Whether this app is in front. The wake limit counts only then: a first approval inside the Spotify app must not spend it.
+    private(set) var isActive = true
+    /// How long Spotify has to answer a start while the app is in front, and how often that is counted (a test shortens both).
+    private let startLimit: Duration
+    private let startTick: Duration
     /// The track asked for, and the one that played before it, so a late push of the old one is not taken for the new one.
     private var requestedURI: String?
     private var replacedURI: String?
 
-    init(remote: SpotifyRemote? = nil, installed: @escaping @MainActor () -> Bool = SpotifyPlayback.spotifyInstalled, session: RecordingSession = RecordingSession()) {
+    init(remote: SpotifyRemote? = nil, installed: @escaping @MainActor () -> Bool = SpotifyPlayback.spotifyInstalled, session: RecordingSession = RecordingSession(),
+         startLimit: Duration = .seconds(20), startTick: Duration = .seconds(1)) {
         self.session = session
+        self.startLimit = startLimit
+        self.startTick = startTick
         self.remote = remote ?? AppRemoteSpotify()
         self.installed = installed
         self.remote.onState = { [weak self] in
@@ -90,9 +100,17 @@ final class SpotifyPlayback {
             guard session.isCurrent(start) else { return }
             remote.play(uri: uri, token: token)
             // Waking the Spotify app can end with the person never coming back: say so instead of waiting for ever.
+            let (limit, tick) = (startLimit, startTick)
             timeoutTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(20))
-                if let self, session.isCurrent(start), session.phase(for: songID) == .starting {
+                var left = limit
+                // Only time in front counts: while the person is in the Spotify app, the limit waits.
+                while left > .zero {
+                    try? await Task.sleep(for: tick)
+                    guard !Task.isCancelled, let self else { return }
+                    if isActive { left -= tick }
+                }
+                guard let self else { return }
+                if session.isCurrent(start), session.phase(for: songID) == .starting {
                     fail(songID, String(localized: "Spotify did not answer. Open the Spotify app, then try Play again."))
                 }
             }
@@ -108,6 +126,15 @@ final class SpotifyPlayback {
         remote.pause(); remote.disconnect()
         state = nil
         session.handle(.failed(songID: songID, service: .spotify, .message(message)))
+    }
+
+    /// The app went to the background or came back. On return, a recording whose link dropped while away connects again,
+    /// so pause and seek work; it does not play the track again and does not wake Spotify when it is not running.
+    func appActive(_ active: Bool, account: SpotifyAccount) async {
+        isActive = active
+        guard active, session.plays(.spotify), let id = session.songID, session.phase(for: id) == .linkLost else { return }
+        guard let token = try? await account.validAccessToken(), session.plays(.spotify), session.phase(for: id) == .linkLost else { return }
+        remote.reconnect(token: token)
     }
 
     func toggle() { guard let state else { return }; state.isPaused ? remote.resume() : remote.pause() }
@@ -137,6 +164,7 @@ final class SpotifyPlayback {
     func resume() {}
     func seek(to seconds: TimeInterval) {}
     func disconnect() {}
+    func reconnect(token: String) {}
     func handle(url: URL) -> Bool { false }
 }
 
@@ -174,6 +202,15 @@ final class AppRemoteSpotify: NSObject, SpotifyRemote, SPTAppRemoteDelegate, SPT
     func resume() { remote?.playerAPI?.resume(nil) }
     func seek(to seconds: TimeInterval) { remote?.playerAPI?.seek(toPosition: Int(seconds * 1000), callback: nil) }
     func disconnect() { pendingURI = nil; remote?.disconnect() }
+
+    func reconnect(token: String) {
+        let r = make()
+        self.token = token
+        r.connectionParameters.accessToken = token
+        // No pending track: a failed attempt reports a lost link and never wakes Spotify.
+        pendingURI = nil
+        if !r.isConnected { r.connect() }
+    }
 
     func handle(url: URL) -> Bool {
         guard url.scheme == SpotifyRequests.callbackScheme else { return false }
