@@ -72,7 +72,7 @@
         { "from": "create", "to": "made", "why": "the server made the group", "by": "Account" },
         { "from": "create", "to": "choose", "why": "Back on a new install", "by": "Domain" },
         { "from": "create", "to": "closed", "why": "Back from the app, or sign-in found the person's groups", "by": "Account" },
-        { "from": "made", "to": "invite", "why": "the group loaded on the phone", "by": "Account" },
+        { "from": "made", "to": "invite", "why": "the group loaded on the phone, or the launch refresh opened that same group", "by": "Account" },
         { "from": "made", "to": "choose", "why": "Back on a new install", "by": "Domain" },
         { "from": "made", "to": "closed", "why": "Back from the app", "by": "Domain" },
         { "from": "invite", "to": "closed", "why": "the person is done with the invite", "by": "Domain" },

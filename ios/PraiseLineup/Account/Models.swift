@@ -38,7 +38,7 @@ struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var a
 /// `POST /me/links/test` (test servers only): links a stand-in sign-in of this kind, as the tests' `-plTestSignIn` does for signing in.
 struct TestLinkBody: Encodable { var provider: String; var id: String }
 struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool?; var showStarterSongs: Bool? }
-struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String? }
+struct CreateChurchBody: Encodable { var name: String; var country: String?; var ccliLicenceNumber: String?; var firstTeamName: String?; var kind: GroupKind?; var part: String?; var clientID: UUID? }
 struct ChurchDTO: Codable, Hashable {
     var id: UUID; var name: String; var country: String; var ccliLicenceNumber: String?; var role: ServerRole; var kind: GroupKind
     /// The parts a date can be filled with. A group saved before parts, or an older server, has the kind's own list.
