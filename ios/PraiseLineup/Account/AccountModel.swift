@@ -400,7 +400,7 @@ final class AccountModel {
     func checkInvite(code: String) async -> InviteCheck {
         do {
             return .live(try await client.value(.get, "invites/\(Self.plain(code))"))
-        } catch let error as APIError where error.status.map({ (400..<500).contains($0) && $0 != 429 }) == true {
+        } catch let error as APIError where error.status == 404 || error.status == 410 {
             return .notLive
         } catch {
             return .unreachable

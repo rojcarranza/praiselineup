@@ -450,6 +450,9 @@ final class AccountTests: XCTestCase {
         let (account, _, _) = model(token: "tok")
         let down = await account.checkInvite(code: "RT4-MWL")
         XCTAssertEqual(down, .unreachable, "a server error is not a dead code")
+        StubServer.routes["GET invites/RT4MWL"] = (401, #"{"error":true,"reason":"Unauthorized"}"#)
+        let refused = await account.checkInvite(code: "RT4-MWL")
+        XCTAssertEqual(refused, .unreachable, "a refused session is not a dead code")
         StubServer.routes["GET invites/RT4MWL"] = nil
         StubServer.failsOffline = true
         let offline = await account.checkInvite(code: "RT4-MWL")

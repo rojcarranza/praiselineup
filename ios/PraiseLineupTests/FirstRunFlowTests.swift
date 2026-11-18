@@ -99,11 +99,15 @@ final class FirstRunFlowTests: XCTestCase {
         flow.handle(.opened(.create))
         flow.handle(.signedOut(signedIn: true))
         XCTAssertEqual(flow.page, .create(.church))
-        XCTAssertEqual(flow.entry, .fromApp, "Back still closes it")
+        flow.handle(.back)
+        XCTAssertEqual(flow.page, .choose, "with no group to close back to, Back goes to Choose")
 
         flow = inApp(); flow.handle(.inviteLink(code))
         flow.handle(.signedOut(signedIn: true))
         XCTAssertEqual(flow.page, .join(code: code))
+        var back = flow
+        back.handle(.back)
+        XCTAssertNotEqual(back.page, .closed, "with no group to close back to, Back stays in the first-run pages")
 
         flow.handle(.signedOut(signedIn: false))
         XCTAssertEqual(flow.page, .join(code: code), "with a code waiting, home is Join")

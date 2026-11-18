@@ -127,8 +127,8 @@ struct FirstRunFlow: Equatable {
             }
         case .signedOut(let signedIn):
             // A person still signed in who is typing on Create or Join (their last group went away on the server) keeps the page and what they typed.
-            if signedIn, page.isCreateOrJoin { break }
             entry = .newInstall
+            if signedIn, page.isCreateOrJoin { break }
             page = home(signedIn: signedIn)
         case .groupMade(let id):
             page = .made(id)

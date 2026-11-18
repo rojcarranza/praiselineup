@@ -29,7 +29,6 @@ struct SettingsScreen: View {
     @Environment(AppStatusModel.self) private var appStatus
     @Environment(\.authorizationController) private var authorization
     @State private var showPlus = false
-    /// A row that stands in until its piece arrives (plan PRE-9, backend plan): tapping it says so.
     @State private var handingOver = false
     @State private var renaming = false
     @State private var namingLibrary = false
