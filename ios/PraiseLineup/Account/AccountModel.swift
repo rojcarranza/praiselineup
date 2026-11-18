@@ -371,9 +371,14 @@ final class AccountModel {
         }
         if let made = madeGroup {
             store.enrollGuide(group: made.id)
-            try await load(made)
-            forgetMade()
+            try await loadMade(made)
         }
+    }
+
+    /// Loads the made group and forgets it. When the load fails but another load (a restore) has already opened this group, the create is done.
+    private func loadMade(_ made: ChurchDTO) async throws {
+        do { try await load(made) } catch where snapshot?.church?.id == made.id {}
+        forgetMade()
     }
 
     /// Loads the group the server made when the first load failed ("Try again" on first run).
@@ -382,8 +387,7 @@ final class AccountModel {
         guard madeGroup != nil else { return false }
         return await perform {
             guard let made = self.madeGroup else { return }
-            try await self.load(made)
-            self.forgetMade()
+            try await self.loadMade(made)
         }
     }
 

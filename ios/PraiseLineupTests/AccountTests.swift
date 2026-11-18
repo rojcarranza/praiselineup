@@ -209,6 +209,38 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(store.identity)
     }
 
+    /// Intent (PLS-374, machine 4): a restore that opens the new group while Create's own load is still waiting finishes the create:
+    /// when Create's load then fails, the group is open, no failure shows and nothing is made again.
+    func testARestoreThatOpensTheMadeGroupFinishesACreateWhoseOwnLoadFails() async {
+        let (account, store, _) = model()
+        let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
+        let made = #"{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#
+        let members = "GET churches/\(churchID)/members"
+        stubLeaderServer()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET me"] = (200, user)
+        StubServer.routes["GET churches"] = (200, "[]")
+        StubServer.routes["POST churches"] = (200, made)
+        await account.signInForTest(id: "new", name: "New")
+
+        StubServer.hold(members)
+        let create = Task { await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band") }
+        await StubServer.waitUntilHeld(members)
+        StubServer.held.remove(members)
+        StubServer.routes["GET churches"] = (200, "[\(made)]")
+        await account.restore()
+        XCTAssertEqual(store.churchName, churchName, "the restore opened the new group")
+
+        StubServer.routes[members] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        StubServer.release(members)
+        let created = await create.value
+        XCTAssertTrue(created, account.failure ?? "")
+        XCTAssertNil(account.failure)
+        XCTAssertNil(account.madeGroup)
+        XCTAssertEqual(store.churchName, churchName)
+        XCTAssertEqual(StubServer.log.filter { $0 == "POST churches" }.count, 1, "the group is made once")
+    }
+
     func testTryAgainOnAMadeGroupLoadsItAndASignOutForgetsIt() async {
         let (account, store, _) = model()
         let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
