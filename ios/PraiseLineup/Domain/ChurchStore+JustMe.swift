@@ -69,8 +69,7 @@ extension ChurchStore {
                 state.customSongs[i].archived = true
                 if own { state.customSongs[i].changedAt = Self.now() }
             } else {
-                state.customSongs.remove(at: i)
-                state.prefs[id] = nil
+                state.forgetSong(id)
                 if own { state.deletedOwnSongs = (state.deletedOwnSongs ?? [:]).merging([id: Self.now()]) { _, new in new } }
             }
         }
