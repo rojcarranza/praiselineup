@@ -410,4 +410,14 @@ final class ChartFitTests: XCTestCase {
         XCTAssertGreaterThan(narrow, wide, "the words stand under the tag in a column of 330 pt at 48 pt")
         XCTAssertEqual(fitter.sectionHeight(repeatRow, size: 14, width: 330), fitter.sectionHeight(repeatRow, size: 14, width: 700), "one row at 14 pt")
     }
+
+    /// PLS-585: a section name never wraps, so a name wider than its column counts as a word that breaks and the fit takes a smaller size.
+    func testASectionNameWiderThanItsColumnShrinksTheText() {
+        let song = SampleChurch.songs[0]
+        let long = ChartSectionModel(label: "Chorus (key change, all in)", lines: Array(song.chart.sections[0].lines.prefix(2)))
+        let fitter = ChartFitter(sections: [long], display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let area = CGSize(width: 362, height: 900)
+        XCTAssertTrue(fitter.fits(size: 14, columns: 1, in: area))
+        XCTAssertFalse(fitter.fits(size: 30, columns: 1, in: area), "the tag is wider than the column at 30 pt")
+    }
 }

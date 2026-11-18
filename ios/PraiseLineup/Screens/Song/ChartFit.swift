@@ -84,7 +84,9 @@ struct ChartFitter {
     /// A word wider than its column would have to break, so a size that makes one does not fit (PREB-43).
     private func keepsWordsWhole(size: CGFloat, width: CGFloat) -> Bool {
         sections.allSatisfy { section in
-            section.lines.allSatisfy { line in
+            // A section's tag never wraps (PLS-585), so a name wider than the column is a word that would break.
+            let tags = [section.label, section.repeatOf.map(ChartSectionModel.withoutCount)].compactMap { $0 }
+            return tags.allSatisfy { tagWidth($0, size) <= width } && section.lines.allSatisfy { line in
                 let hasChords = !lyricsOnly && line.hasChords
                 return ChartLineWrap.keepsWordsWhole(wrapItems(line.pieces(showingChords: hasChords), size: size, hasChords: hasChords), in: width)
             }
