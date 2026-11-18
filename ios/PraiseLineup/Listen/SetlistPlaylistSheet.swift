@@ -38,12 +38,14 @@ struct SetlistPlaylistSheet: View {
     /// Each run is the sheet's own task, so closing the sheet stops it; Try again and Apple's offer start the next one.
     @State private var attempt = 0
 
-    enum Phase: Equatable { case checking, working, done(SetlistPlaylist.Result), failed(String) }
+    enum Phase: Equatable { case checking, blocked, working, done(SetlistPlaylist.Result), failed(String) }
 
     var body: some View {
         PLSheetContent(title: "Apple Music playlist", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 switch apple.access {
+                case _ where phase == .checking:
+                    progress
                 case .denied:
                     Text("Apple Music is off for PraiseLineup. Turn it on in Settings to make this playlist.").plText(.callout, color: PLColor.textSecondary)
                 case .noSubscription:
@@ -70,6 +72,8 @@ struct SetlistPlaylistSheet: View {
                 Text("Checking Apple Music…").plText(.callout, color: PLColor.textSecondary)
             }
             .accessibilityElement(children: .combine)
+        case .blocked:
+            EmptyView()
         case .working:
             HStack(spacing: PLSpace.s4) {
                 ProgressView()
@@ -100,6 +104,8 @@ struct SetlistPlaylistSheet: View {
 
     @ViewBuilder private var footer: some View {
         switch (apple.access, phase) {
+        case (_, .checking):
+            EmptyView()
         case (.denied, _):
             PLButton(title: "Open Settings", variant: .secondary, full: true) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
                 .accessibilityIdentifier("playlist-settings")
@@ -122,7 +128,9 @@ struct SetlistPlaylistSheet: View {
         phase = .checking
         await apple.refreshAccess()
         if apple.access == .notAsked { await apple.requestAccess() }
-        if apple.access == .ready { await make() }
+        guard !Task.isCancelled else { return }
+        guard apple.access == .ready else { phase = .blocked; return }
+        await make()
     }
 
     private func make() async {
