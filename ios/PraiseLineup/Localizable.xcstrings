@@ -16200,6 +16200,16 @@
         }
       }
     },
+    "Sets what song screens and stage mode show you.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bepaalt wat nummerschermen en podiummodus tonen."
+          }
+        }
+      }
+    },
     "Sets what song screens and stage mode show you. Song leader shows only in church groups.": {
       "localizations": {
         "nl": {

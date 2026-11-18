@@ -111,8 +111,9 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("start-or-join-group")
                     }
                 }
-                PLListGroup(header: "My part", footer: "Sets what song screens and stage mode show you. Song leader shows only in church groups.") {
-                    MyPartTiles(inChurch: !store.isJustMe && !store.words.isBand)
+                let inChurch = !store.isJustMe && !store.words.isBand
+                PLListGroup(header: "My part", footer: inChurch ? "Sets what song screens and stage mode show you. Song leader shows only in church groups." : "Sets what song screens and stage mode show you.") {
+                    MyPartTiles(inChurch: inChurch)
                 }
                 PLListGroup(header: "Appearance", footer: "Stage mode stays dark unless you choose light.") {
                     PLSegmentedControl(options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true)
