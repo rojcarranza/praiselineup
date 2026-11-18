@@ -65,7 +65,8 @@ struct FollowState: Equatable {
     private(set) var phase: Phase = .listening
     /// The last leader position this phone moved to (a teammate), so the same position is not applied twice.
     private(set) var applied: LivePosition?
-    /// The last position a send put on the server. A leader who leads and then reads another position knows another leader took over.
+    /// The last position a send put on the server, with the server's stamp once read back. A leader who leads and then reads another
+    /// place, or the same place with another stamp, knows another leader took over.
     private(set) var sent: LivePosition?
 
     init(role: Role) { self.role = role }
@@ -122,7 +123,8 @@ struct FollowState: Equatable {
             switch phase {
             case .steppedOut, .leadingOffline:
                 return []
-            case .leading where position.place == sent?.place:
+            case .leading where position.place == sent?.place && (sent?.updatedAt == nil || sent?.updatedAt == position.updatedAt):
+                sent = position
                 return []
             case .following where position.place == applied?.place:
                 return []

@@ -116,4 +116,18 @@ final class FollowStateTests: XCTestCase {
         XCTAssertEqual(state.phase, .following)
         XCTAssertEqual(state.handle(.runEnded), [], "so their exit does not end the new leader's set")
     }
+
+    /// Intent (PLS-492 change 25): the usual takeover is at the same place, since the later leader was following there.
+    func testALeaderWhoLeadsSeesATakeoverAtTheirOwnPlace() {
+        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted(holy)])
+        var own = holy
+        own.updatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(state.handle(.read(.leader(own, index: 0, page: 0))), [])
+        XCTAssertEqual(state.handle(.read(.leader(own, index: 0, page: 0))), [], "the same send read again is still their own")
+        XCTAssertEqual(state.phase, .leading)
+        var theirs = holy
+        theirs.updatedAt = Date(timeIntervalSince1970: 1_800_000_030)
+        XCTAssertEqual(state.handle(.read(.leader(theirs, index: 0, page: 0))), [.jump(index: 0, page: 0)])
+        XCTAssertEqual(state.phase, .following)
+    }
 }
