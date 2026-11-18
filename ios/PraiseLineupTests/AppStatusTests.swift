@@ -135,6 +135,28 @@ final class AppStatusTests: XCTestCase {
         XCTAssertTrue(model.isEnabled("never-made", fallback: true))
     }
 
+    func testLastKnownSwitchesSurviveARelaunchOfflineAndGoOnSignOut() async {
+        let (account, model) = await signedIn(owner: false)
+        let group = UUID(uuidString: groupID)!
+        XCTAssertFalse(model.isEnabled("backing-band"), "off before anything was read")
+        await model.refresh()
+        // A new launch with no network reads the values kept on the phone.
+        StubServer.routes["GET app-status"] = (500, #"{"reason":"down"}"#)
+        let relaunched = AppStatusModel(account: account, defaults: defaults, now: { Self.clock })
+        XCTAssertTrue(relaunched.isEnabled("backing-band"))
+        XCTAssertTrue(relaunched.isEnabled("new-feed", in: group))
+        await relaunched.refresh()
+        XCTAssertTrue(relaunched.isEnabled("backing-band"), "a failed read keeps the kept values")
+        // The owner turns a switch off: the next read replaces the kept value.
+        StubServer.routes["GET app-status"] = (200, status().replacingOccurrences(of: #"{"key":"backing-band","enabled":true}"#, with: #"{"key":"backing-band","enabled":false}"#))
+        await relaunched.refresh()
+        XCTAssertFalse(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }).isEnabled("backing-band"))
+        // Signing out forgets them.
+        account.signOut()
+        await relaunched.refresh()
+        XCTAssertFalse(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }).isEnabled("new-feed", in: group))
+    }
+
     // MARK: Owner admin
 
     private func admin() async -> OwnerAdminModel {

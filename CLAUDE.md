@@ -4,6 +4,10 @@ The iOS app is in `ios/` (SwiftUI, iPhone and iPad, iOS 27). The app's name is P
 
 Before you judge or build a change, read `VISION.md`: it says what PraiseLineup accepts and resists. A review that returns findings, a verdict or a risk assessment is a judgement too: read `VISION.md` before you write one, not only the diff and the tests.
 
+## Feature switches
+
+A large, risky or unfinished feature merges behind a switch read through `AppStatusModel.isEnabled`, off by default (`fallback: false`), turned on for the owner's group first, then removed within two releases once it is on for everyone. Never put stage mode's existing behaviour behind a switch. A feature for signed-out people uses a build-time switch. Describe every switched feature in the App Review notes. The rule is in `docs/TECH-SPEC.md` section 13.
+
 ## Keep the technical documentation current
 
 Every change that affects the app's architecture, an outside service or account, a capability, a secret or where it is kept, signing, the server addresses, the release path or the set-up steps also updates, in the same change: `README.md`, `docs/ARCHITECTURE.md`, `docs/SERVICES.md`, `docs/SECRETS.md` and `docs/SETUP-FROM-ZERO.md` where they are affected, plus `docs/TECH-SPEC.md` where its stated facts change. Facts come from the code, the project files and the scripts, and each one is checked before it is written. Never write a secret value into a document; name where it is kept (Infisical project, environment and key name). Mark any fact you could not check as unverified.
