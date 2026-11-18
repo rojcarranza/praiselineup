@@ -498,6 +498,24 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(store.account, "the old account is not written back")
     }
 
+    /// Intent (same): the ended session's late refusal does not sign out the session that began after it.
+    func testALaunchRefreshsLateRefusalDoesNotSignOutTheNextSession() async {
+        stubLeaderServer()
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        StubServer.hold("GET me")
+        let restoring = Task { await account.restore() }
+        await StubServer.waitUntilHeld("GET me")
+        account.signOut()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)"},"token":"tok2"}"#)
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        StubServer.routes["GET me"] = (401, "")
+        StubServer.release("GET me")
+        await restoring.value
+        XCTAssertEqual(storage.token, "tok2", "the new session stays")
+        XCTAssertNotNil(store.account)
+    }
+
     /// Intent (PLS-492, Launch fixes, "group-create-join-repeat", app half): a create sends a client id that stays the same for a
     /// repeat of the same request and changes for the next group.
     func testCreatingAGroupSendsAClientIDThatRepeatsOnlyForTheSameRequest() async throws {

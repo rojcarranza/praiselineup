@@ -186,7 +186,7 @@ final class AccountModel {
             else if let church = churches.first { try await load(church) }
             else { store.setAccount(AccountSnapshot(user: snapshot?.user ?? user)) }
         } catch let error as APIError where error.isUnauthorized {
-            signOut()
+            if current() { signOut() }
         } catch {}
     }
 
@@ -317,11 +317,11 @@ final class AccountModel {
     }
 
     func refresh() async {
-        guard storage.token != nil, let church = snapshot?.church else { return }
+        guard let token = storage.token, let church = snapshot?.church else { return }
         do {
             let fresh: ChurchDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
             try await load(fresh, onlyIfOpen: true)
-        } catch let error as APIError where error.isUnauthorized { signOut() }
+        } catch let error as APIError where error.isUnauthorized { if storage.token == token { signOut() } }
         catch let error as APIError where error.isNotFound { await restore() }
         catch {}
     }
@@ -359,8 +359,9 @@ final class AccountModel {
     }
 
     /// Makes the group on the server once, then loads it. When an earlier try made it and the load failed, the group is loaded
-    /// again and nothing is sent: the server has no repeat check, so a second request would make a second group. Only the same
-    /// request (kind and name as sent) reuses it; a different one makes its own.
+    /// again and nothing is sent. The request carries a `clientID` kept for the same kind and name, so a server that knows it can
+    /// answer a repeat with the group it made; an older server ignores it, and a second request there would make a second group. Only the
+    /// same request (kind and name as sent) reuses it; a different one makes its own.
     private func make(_ kind: GroupKind, name: String, _ request: (UUID) async throws -> ChurchDTO) async throws {
         let asked = MadeRequest(kind: kind, name: name.trimmingCharacters(in: .whitespacesAndNewlines))
         if madeRequest != asked { madeGroup = nil; madeClientID = UUID() }
