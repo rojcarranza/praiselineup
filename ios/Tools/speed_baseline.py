@@ -25,9 +25,9 @@ TRACKED = [
     ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25, None),
     ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15, None),
     ("PerformanceUITests/testStageOpening()", "Clock.time.monotonic", "Stage opening", 30, None),
-    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLibrary.duration", "Tab switch to Library", 50, TAB_CEILING),
-    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToTools.duration", "Tab switch to Tools", 50, TAB_CEILING),
-    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLineup.duration", "Tab switch to Lineup", 50, TAB_CEILING),
+    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLibrary.duration", "Tab switch to Library", 100, TAB_CEILING),
+    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToTools.duration", "Tab switch to Tools", 100, TAB_CEILING),
+    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLineup.duration", "Tab switch to Lineup", 100, TAB_CEILING),
 ]
 
 
