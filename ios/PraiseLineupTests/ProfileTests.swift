@@ -196,6 +196,46 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(group.team?.blocked, ["Roj"])
     }
 
+    func testAParkedGroupWhereAnotherMemberSharesTheOldNameMovesNobodysParts() throws {
+        let (_, store) = model()
+        let praise = UUID()
+        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        service.assignments = ["Keys": "Member", "Drums": "Member"]
+        let church = ChurchDTO(id: praise, name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .member)
+        let userID = UUID(uuidString: me)!
+        let members = [MemberDTO(userID: userID, displayName: "Member", role: .member, teamIDs: [], part: nil),
+                       MemberDTO(userID: UUID(uuidString: ruth)!, displayName: "Member", role: .member, teamIDs: [], part: nil)]
+        store.setAccount(AccountSnapshot(user: UserDTO(id: userID, displayName: "Member", ageConfirmed16: true), church: nil, members: []))
+        store.mutate { $0.parked = [praise.uuidString: ParkedGroup(church: church, members: members, services: [service], team: TeamState(blocked: ["Member"]))] }
+
+        store.renameMe(UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true))
+
+        let group = try XCTUnwrap(store.state.parked?[praise.uuidString])
+        XCTAssertEqual(group.members.map(\.displayName), ["Roj", "Member"], "the teammate still named Member keeps the name")
+        XCTAssertEqual(group.services?.first?.assignments, ["Keys": "Member", "Drums": "Member"], "a name two people share in this group says nothing about whose part it is (PLS-587)")
+        XCTAssertEqual(group.team?.blocked, ["Member"])
+    }
+
+    func testAMemberListSentBeforeTheRenameLandedDoesNotMoveMyNameBack() async throws {
+        stubServer()
+        SyncStub.routes["PATCH me"] = { _ in (200, #"{"ageConfirmed16":true,"displayName":"Roj","id":"\#(self.me)"}"#) }
+        let (account, store) = model()
+        await account.signInForTest(id: "roj", name: nil)
+        seed(store, myName: "Member")
+        let stale = try XCTUnwrap(store.account?.members)
+        let church = try XCTUnwrap(store.account?.church?.id)
+
+        _ = await account.rename(to: "Roj")
+        store.applyMembers(stale, to: church)
+        await account.refresh()
+
+        XCTAssertEqual(store.me.name, "Roj")
+        XCTAssertFalse(store.needsName)
+        XCTAssertEqual(store.account?.members.first { $0.userID.uuidString == me }?.displayName, "Roj")
+        XCTAssertEqual(store.services.first?.assignments["Keys"], "Roj", "the person keeps their part under the new name")
+        XCTAssertEqual(store.team.posts.map(\.author), ["Roj", "Ruth Jansen"])
+    }
+
     // MARK: Add your name
 
     func testAPersonStillNamedMemberIsAskedOnceBeforeJoiningAndOthersAreNot() async {

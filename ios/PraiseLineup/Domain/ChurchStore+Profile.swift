@@ -63,17 +63,28 @@ extension ChurchState {
         let old = account?.user.displayName
         account?.user = user
         if let old, old != user.displayName {
-            // Under a name another member holds too, nobody's saved name can be moved (PLS-587).
-            let held = (account?.members ?? []).filter { $0.displayName == old }.count
-            let renames = held > 1 ? [:] : [old: user.displayName]
-            for i in (account?.members ?? []).indices where account!.members[i].userID == user.id { account!.members[i].displayName = user.displayName }
-            rekey(renames)
+            rekey(Self.renames(me: old, to: user.displayName, among: account?.members ?? []))
+            if let members = account?.members { account?.members = members.naming(user) }
             for (key, var group) in parked ?? [:] {
-                for i in group.members.indices where group.members[i].userID == user.id { group.members[i].displayName = user.displayName }
-                group.rekey(renames)
+                group.rekey(Self.renames(me: old, to: user.displayName, among: group.members))
+                group.members = group.members.naming(user)
                 parked?[key] = group
             }
         }
+    }
+
+    /// This person's old name moved to the new one in a group, unless another member of that group holds the old name too: then nobody's
+    /// saved name can be moved (PLS-587).
+    static func renames(me old: String, to new: String, among members: [MemberDTO]) -> [String: String] {
+        members.filter { $0.displayName == old }.count > 1 ? [:] : [old: new]
+    }
+}
+
+extension [MemberDTO] {
+    /// The list with this person's own entry under their own name: the account's name is the newest, so a list the server sent before a
+    /// rename landed cannot move them back.
+    func naming(_ user: UserDTO) -> [MemberDTO] {
+        map { var m = $0; if m.userID == user.id { m.displayName = user.displayName }; return m }
     }
 }
 

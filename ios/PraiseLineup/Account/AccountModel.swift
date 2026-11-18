@@ -237,11 +237,11 @@ final class AccountModel {
     /// A church's members, team and, for a leader, the invite code of this person's team.
     /// `onlyIfOpen`: a background refresh of the open group, which must not bring a group back that the person has since switched away from.
     private func load(_ church: ChurchDTO, onlyIfOpen: Bool = false) async throws {
-        guard let user = snapshot?.user else { return }
+        guard let me = snapshot?.user.id else { return }
         let id = church.id.uuidString
         let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
         let teams: [TeamDTO] = try await client.value(.get, "churches/\(id)/teams")
-        let team = teams.first { !$0.archived && $0.memberIDs.contains(user.id) } ?? teams.first { !$0.archived }
+        let team = teams.first { !$0.archived && $0.memberIDs.contains(me) } ?? teams.first { !$0.archived }
         var code: String?
         if church.role.isLeader, let team {
             let invites: [InviteDTO] = try await client.value(.get, "churches/\(id)/invites")
@@ -253,6 +253,7 @@ final class AccountModel {
             }
         }
         if onlyIfOpen, snapshot?.church?.id != church.id { return }
+        guard let user = snapshot?.user else { return }
         store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
     }
 
