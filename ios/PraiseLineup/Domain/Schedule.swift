@@ -70,6 +70,20 @@ enum DateKind: String, Codable, CaseIterable {
     var title: String {
         switch self { case .service: String(localized: "Service"); case .gig: String(localized: "Gig"); case .rehearsal: String(localized: "Rehearsal") }
     }
+
+    /// The kinds a group's dates take, the usual one first. The server enforces the same rule: a church's dates are services, a band's are
+    /// gigs or rehearsals. The date form and Lineup read it here so none sends a kind the server refuses.
+    static func allowed(in group: GroupKind) -> [DateKind] {
+        group == .band ? [.gig, .rehearsal] : [.service]
+    }
+
+    /// Whether a date of this kind has sets. The server refuses sets on a service.
+    var takesSets: Bool { self != .service }
+
+    /// This kind if the group's dates take it, else the group's usual one: a service stored on a band's date opens as a gig, a gig on a church's as a service.
+    func resolved(in group: GroupKind) -> DateKind {
+        Self.allowed(in: group).contains(self) ? self : Self.allowed(in: group)[0]
+    }
 }
 
 /// One set of a gig: its name and how many minutes the leader plans it for ("Set 1, 45 minutes").

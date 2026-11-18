@@ -53,12 +53,16 @@ struct DateFormSheet: View {
         Calendar.current.nextDate(after: now, matching: DateComponents(hour: 20, minute: 30, weekday: 6), matchingPolicy: .nextTime) ?? now.addingTimeInterval(7 * 86400)
     }
 
+    /// The form's kind as the group's dates take it: a church's date is always a service.
+    private var shownKind: DateKind { kind.resolved(in: store.kind) }
+    private var kinds: [DateKind] { DateKind.allowed(in: store.kind) }
+
     private var title: String {
         if editing == nil { return String(localized: "New date") }
-        return switch kind { case .service: String(localized: "Edit service"); case .gig: String(localized: "Edit gig"); case .rehearsal: String(localized: "Edit rehearsal") }
+        return switch shownKind { case .service: String(localized: "Edit service"); case .gig: String(localized: "Edit gig"); case .rehearsal: String(localized: "Edit rehearsal") }
     }
     private var sets: [GigSet] {
-        kind == .rehearsal && minutes.isEmpty ? [] : minutes.enumerated().map { i, m in
+        !shownKind.takesSets || (shownKind == .rehearsal && minutes.isEmpty) ? [] : minutes.enumerated().map { i, m in
             GigSet(name: editing?.sets.indices.contains(i) == true ? editing!.sets[i].name : "Set \(i + 1)", minutes: m)
         }
     }
@@ -66,7 +70,10 @@ struct DateFormSheet: View {
     var body: some View {
         PLSheetContent(title: title, onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
-                PLSegmentedControl(options: [PLOption(value: DateKind.gig, label: "Gig"), PLOption(value: DateKind.rehearsal, label: "Rehearsal")], selection: $kind)
+                if kinds.count > 1 {
+                    PLSegmentedControl(options: kinds.map { PLOption(value: $0, label: $0.title) },
+                                       selection: Binding(get: { shownKind }, set: { kind = $0 }))
+                }
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     DatePicker("Starts", selection: $start, displayedComponents: [.date, .hourAndMinute]).tint(PLColor.accent)
                         .onChange(of: start) { old, new in loadIn = loadIn.addingTimeInterval(new.timeIntervalSince(old)) }
@@ -75,7 +82,7 @@ struct DateFormSheet: View {
                 }
                 .font(PLFont.sans(500, 16, relativeTo: .body))
                 PLTextField(label: "Place", placeholder: "De Kroeg, Utrecht", text: $place)
-                setsEditor
+                if shownKind.takesSets { setsEditor }
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     Text("Who plays which part").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                     PartsPicker(assignments: $assignments, date: start)
@@ -118,11 +125,11 @@ struct DateFormSheet: View {
         let at = start
         let load = hasLoadIn ? loadIn : nil
         if let editing {
-            store.updateDate(editing.id, kind: kind, date: at, place: place, loadIn: load, sets: sets)
+            store.updateDate(editing.id, kind: shownKind, date: at, place: place, loadIn: load, sets: sets)
             if assignments != editing.assignments { store.assign(assignments, to: editing.id) }
             onClose()
         } else {
-            let service = store.planDate(kind: kind, date: at, place: place, loadIn: load, sets: sets, assignments: assignments)
+            let service = store.planDate(kind: shownKind, date: at, place: place, loadIn: load, sets: sets, assignments: assignments)
             onClose()
             onPlanned?(service)
         }

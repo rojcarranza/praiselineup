@@ -59,7 +59,7 @@ struct LineupDate: Identifiable, Hashable {
     var date: GroupDate
     var id: String { "\(group.id)-\(date.id)" }
     /// What the date is: the kind the date carries, else the group's usual one (a band's gig, a church's service).
-    var kind: DateKind { date.kind ?? (group.church.kind == .band ? .gig : .service) }
+    var kind: DateKind { (date.kind ?? DateKind.allowed(in: group.church.kind)[0]) }
     var title: String { kind == .service && group.church.kind == .church ? String(localized: "Sunday service") : kind.title }
     /// "2 of 5 songs ready"; nil when the setlist is empty or not known.
     var progress: (ready: Int, songs: Int)? {
