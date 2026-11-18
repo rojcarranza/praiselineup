@@ -38,6 +38,8 @@ final class StarterSongsUITests: UITestCase {
         app.switches["Starter songs"].tap()
         openLibrary()
         XCTAssertTrue(app.buttons["song-mighty-fortress"].waitForExistence(timeout: 10), "the starter library's first song is listed")
+        // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
+        for _ in 0..<12 where !app.buttons["song-pilato-feet"].exists { app.swipeUp() }
         XCTAssertTrue(app.buttons["song-pilato-feet"].exists, "and so is its last")
         for id in ["holy", "fount", "vision", "well", "grace", "wayfaring", "scarborough", "river-pray"] {
             XCTAssertFalse(app.buttons["song-\(id)"].exists, "the old starter song \(id) is listed")

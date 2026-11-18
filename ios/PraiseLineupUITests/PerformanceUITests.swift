@@ -64,4 +64,31 @@ final class PerformanceUITests: UITestCase {
         }
         app.terminate()
     }
+
+    /// Intent (PLS-567): a tap on Lineup, Library or Tools shows the tab within a quarter of a second in a church of real size. At 400 church
+    /// songs, 133 band songs and 25 of one's own (559 Library rows) each switch took 0.6 to 1.1 s. The app marks each switch with a signpost
+    /// from the change of tab to the next frame (`TabSwitchTiming`), and this reads those intervals with `XCTOSSignpostMetric`, five rounds, one
+    /// measurement per destination. The nightly run builds the app as Release for this test alone (`nightly_ui_tests.sh`, stage "Speed"), as a
+    /// debug build is several times slower than what a person holds; `speed_baseline.py` holds each switch to a ceiling of 0.25 s.
+    func testTabSwitches() {
+        let app = app(route: "sunday", state: "groups=2,large=400")
+        app.launch()
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "the tab bar did not show")
+        let metrics = ["ToLibrary", "ToTools", "ToLineup"].map {
+            XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "TabSwitch", name: $0)
+        }
+        func visit(_ tab: String) {
+            bar.buttons[tab].tap()
+            XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: 10), "\(tab) did not show")
+            // Leaves the switch's own work, and what it set going after the frame, time to finish before the next tap.
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        // A first visit builds screens once, which is not what a switch costs the next time; one tour of the tabs goes first.
+        for tab in ["Library", "Tools", "Lineup"] { visit(tab) }
+        measure(metrics: metrics, options: options) {
+            for tab in ["Library", "Tools", "Lineup"] { visit(tab) }
+        }
+        app.terminate()
+    }
 }

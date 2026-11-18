@@ -13,12 +13,12 @@ struct PhoneShell: View {
     @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
 
     var body: some View {
-        TabView(selection: $section) {
+        TabView(selection: $section.timed()) {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title(store), systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
                     if s == .library {
                         NavigationStack(path: $libraryPath) {
-                            LibraryScreen { route in gate.request { libraryPath.append(route) } }
+                            LibraryScreen { route in gate.request { libraryPath.append(route) } }.equatable()
                                 .navigationDestination(for: LibraryRoute.self) { route in
                                     switch route {
                                     case .song(let id): SongScreen(songID: id)
@@ -156,6 +156,7 @@ struct PadShell: View {
                     guard libraryPath != [route] else { return }
                     gate.request { libraryPath = [route] }
                 }
+                .equatable()
                     .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {

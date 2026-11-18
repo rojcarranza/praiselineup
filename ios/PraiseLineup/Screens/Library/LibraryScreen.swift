@@ -95,32 +95,12 @@ struct LibraryScreen: View {
                 if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
                 let picked = SongTagFilter.active(pickedTags, among: tags)
                 let rows = chipRows.filter { Self.matches($0.song, query: query) && SongTags.matches($0.song, picked: picked) }
-                let songs = rows.map(\.song)
-                PLListGroup(header: String(localized: "\(songs.count) songs"), inset: false) {
-                    ForEach(rows) { entry in
-                        let song = entry.song
-                        let ownerName = entry.groupID.map {
-                            let tagName = store.tagName(of: $0)
-                            return tagName.isEmpty ? entry.owner.tag : tagName
-                        } ?? (entry.owner == .mine ? store.libraryName : entry.owner.tag)
-                        PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                  starter: song.starter, combined: song.combined, owner: several ? ownerName : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
-                                  ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
-                                  ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
-                            // The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
-                            .background(selection == song.id ? PLColor.surfaceTint : .clear)
-                            .accessibilityIdentifier("song-\(song.id)")
-                            .contextMenu {
-                                if store.canRemove(song.id) {
-                                    Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
-                                }
-                            }
-                    }
-                    if songs.isEmpty {
-                        Text(!query.isEmpty ? "No songs match “\(query)”." : picked.isEmpty ? "No songs here yet." : "No songs have every tag you picked.")
-                            .plText(.body, color: PLColor.textSecondary)
-                            .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                PLLazyListGroup(header: String(localized: "\(rows.count) songs"), inset: false, items: rows) { entry in
+                    songRow(entry)
+                } empty: {
+                    Text(!query.isEmpty ? "No songs match “\(query)”." : picked.isEmpty ? "No songs here yet." : "No songs have every tag you picked.")
+                        .plText(.body, color: PLColor.textSecondary)
+                        .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
@@ -168,6 +148,26 @@ struct LibraryScreen: View {
                 .accessibilityElement(children: .combine)
             }
         }
+    }
+
+    /// One song's row. The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
+    @ViewBuilder private func songRow(_ entry: LibrarySong) -> some View {
+        let song = entry.song
+        let ownerName = entry.groupID.map {
+            let tagName = store.tagName(of: $0)
+            return tagName.isEmpty ? entry.owner.tag : tagName
+        } ?? (entry.owner == .mine ? store.libraryName : entry.owner.tag)
+        PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
+                  starter: song.starter, combined: song.combined, owner: several ? ownerName : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
+                  ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
+                  ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
+            .background(selection == song.id ? PLColor.surfaceTint : .clear)
+            .accessibilityIdentifier("song-\(song.id)")
+            .contextMenu {
+                if store.canRemove(song.id) {
+                    Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
+                }
+            }
     }
 
     /// Reads the picked files where they are, off the main thread, then opens the review. Nothing is saved until Save.
@@ -322,4 +322,11 @@ struct AddSongSheet: View {
             if case .success(let urls) = result { onImport(urls) }
         }
     }
+}
+
+/// A redraw of the shell hands Library a new `onOpen` closure each time, and a closure cannot be compared, so Library redrew on every tab switch
+/// even while hidden (PLS-567). Both callers' closures only push on a path they hold a binding to, so two Libraries that agree on the open song
+/// are the same screen; what Library reads from the store still redraws it.
+extension LibraryScreen: Equatable {
+    nonisolated static func == (a: LibraryScreen, b: LibraryScreen) -> Bool { a.selection == b.selection }
 }
