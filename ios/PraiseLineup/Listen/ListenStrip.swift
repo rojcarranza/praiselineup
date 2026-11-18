@@ -15,8 +15,8 @@ struct ListenStrip: View {
     @Environment(RecordingSession.self) private var session
     @Environment(\.openURL) private var openURL
     @State private var scrubbing: Double?
-    /// The version that plays: the recording, or its sing-along version. It follows what Listen and this strip start.
-    @State private var mode: RecordingMode = .recording
+    /// The version that plays, as the session says it: the recording, or its sing-along version.
+    private var mode: RecordingMode { session.version(for: song.id) ?? .recording }
     private let store = RememberedRecordings()
 
     /// What plays for this song: the Spotify app's recording or Apple Music's, with the controls that reach it.
@@ -41,21 +41,14 @@ struct ListenStrip: View {
         }
     }
 
-    /// The version that plays now: the sing-along one only when this service has its pick, since the recording plays otherwise.
-    private func playingMode() -> RecordingMode {
-        store.mode(for: song.id) == .singAlong
-            && RecordingSession.pick(for: song.id, mode: .singAlong, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready, remembered: store) != nil
-            ? .singAlong : .recording
-    }
-
     /// Plays the other version from its own pick, or opens Listen on its choice when the song has none yet.
     private func switchVersion() {
         let target = mode.other
         guard let source = RecordingSession.pick(for: song.id, mode: target, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready, remembered: store) else {
             onOpenListen(target); return
         }
-        store.setMode(target, for: song.id); mode = target
-        startRecording(source, songID: song.id, spotify: spotify, playback: playback, apple: apple)
+        store.setMode(target, for: song.id)
+        startRecording(source, songID: song.id, mode: target, spotify: spotify, playback: playback, apple: apple)
     }
 
     var body: some View {
@@ -96,8 +89,6 @@ struct ListenStrip: View {
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: PLRadius.md, style: .continuous).stroke(PLColor.surfaceSunken, lineWidth: 1))
             .accessibilityElement(children: .contain).accessibilityIdentifier("listen-strip")
-            .onAppear { mode = playingMode() }
-            .onChange(of: session.generation) { _, _ in mode = playingMode() }
         } else {
             switch session.phase(for: song.id) {
             case .starting: Text("Starting the recording…").plText(.footnote, color: PLColor.textSecondary).padding(.horizontal, 12)
@@ -121,10 +112,10 @@ private struct StripTextButtonStyle: ButtonStyle {
 }
 
 /// Starts a pick from the beginning on the player that plays it.
-@MainActor func startRecording(_ source: RecordingSession.Source, songID: String, spotify: SpotifyAccount, playback: SpotifyPlayback, apple: AppleMusicPlayback) {
+@MainActor func startRecording(_ source: RecordingSession.Source, songID: String, mode: RecordingMode, spotify: SpotifyAccount, playback: SpotifyPlayback, apple: AppleMusicPlayback) {
     switch source {
-    case .spotify(let uri): Task { await playback.play(uri: uri, songID: songID, account: spotify) }
-    case .appleMusic(let track): Task { await apple.play(track, songID: songID) }
+    case .spotify(let uri): Task { await playback.play(uri: uri, songID: songID, mode: mode, account: spotify) }
+    case .appleMusic(let track): Task { await apple.play(track, songID: songID, mode: mode) }
     }
 }
 
@@ -139,33 +130,47 @@ struct StagePlayControl: View {
 
     var body: some View {
         Group {
-            if let source = RecordingSession.source(for: song.id, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready) {
-                control(source)
+            if let control = session.control(for: song.id, choice: choice, paused: !currentlyPlaying) {
+                button(control)
             }
         }
         .background(Color.clear)
         .task { if !spotify.isConnected { await apple.refreshAccess() } }
     }
 
-    private func control(_ source: RecordingSession.Source) -> some View {
-        let phase = session.phase(for: song.id)
-        let player = phase == .playing || phase == .linkLost ? session.service : nil
-        let isPlaying = player == .spotify ? playback.isPlaying : player == .appleMusic ? apple.isPlaying : false
-        let starting = phase == .starting
-        let playing = phase == .playing && isPlaying
-        let failed = phase.message != nil || phase == .problem(.notInstalled)
+    /// What the settings would play for this song now.
+    private var choice: RecordingSession.Choice? {
+        RecordingSession.choice(for: song.id, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready)
+    }
+
+    /// Whether the player that plays the recording is sounding now.
+    private var currentlyPlaying: Bool {
+        switch session.service { case .spotify?: playback.isPlaying; case .appleMusic?: apple.isPlaying; case nil: false }
+    }
+
+    private func button(_ control: RecordingSession.StageControl) -> some View {
+        let failed = control.label == .failed
+        let name: String = switch (control.label, control.mode) {
+        case (.starting, _): String(localized: "Starting…")
+        case (.failed, _): String(localized: "Recording did not start")
+        case (.playAgain, _): String(localized: "Play again")
+        case (.pause, .recording): String(localized: "Pause recording")
+        case (.pause, .singAlong): String(localized: "Pause sing-along")
+        case (.play, .recording): String(localized: "Play recording")
+        case (.play, .singAlong): String(localized: "Play sing-along")
+        }
         return Button {
-            switch (phase, source) {
+            switch control.action {
             // A tap while it starts does nothing: a second one would start it again.
-            case (.starting, _): break
-            case (.playing, .spotify): playback.toggle()
-            case (.playing, .appleMusic): apple.toggle()
-            case (_, let source): startRecording(source, songID: song.id, spotify: spotify, playback: playback, apple: apple)
+            case .wait: break
+            case .toggle(.spotify): playback.toggle()
+            case .toggle(.appleMusic): apple.toggle()
+            case .start(let choice): startRecording(choice.source, songID: song.id, mode: choice.mode, spotify: spotify, playback: playback, apple: apple)
             }
         } label: {
             HStack(spacing: 6) {
-                PLIcon(name: playing ? "pause" : failed ? "circle-alert" : "play", size: 13, color: failed ? PLColor.danger : PLColor.textSecondary)
-                Text(starting ? "Starting…" : playing ? "Pause recording" : failed ? "Recording did not start" : "Play recording")
+                PLIcon(name: control.label == .pause ? "pause" : failed ? "circle-alert" : "play", size: 13, color: failed ? PLColor.danger : PLColor.textSecondary)
+                Text(name)
                     .font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(failed ? PLColor.danger : PLColor.textSecondary)
             }
             .padding(.horizontal, 14).frame(minHeight: 30)

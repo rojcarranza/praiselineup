@@ -192,4 +192,85 @@ final class RecordingSessionTests: XCTestCase {
         remembered.setTrack(SpotifyTrack(uri: "spotify:track:x", title: "S", artist: "A"), for: "a")
         XCTAssertEqual(RecordingSession.source(for: "a", spotifyConnected: true, appleReady: true, remembered: remembered), .spotify(uri: "spotify:track:x"))
     }
+
+    // MARK: Recording shown (the captain's recording_leave answer: a recording pauses when its song leaves the screen)
+
+    private func session(pauses: Pauses) -> RecordingSession {
+        let session = RecordingSession()
+        session.register(.spotify, stop: { pauses.stops.append("stop"); session.handle(.stopped(.spotify)) }, pause: { pauses.pauses.append("pause") })
+        return session
+    }
+
+    final class Pauses { var stops: [String] = []; var pauses: [String] = [] }
+
+    // Intent: a start still in flight when the person moves to another song is stopped, so it never sounds under the new song.
+    func testShownAnotherSongStopsAStartInFlight() {
+        let calls = Pauses(); let session = session(pauses: calls)
+        let start = session.handle(.start(songID: "a", service: .spotify))
+        session.handle(.shown(songID: "b"))
+        XCTAssertEqual(calls.stops, ["stop"])
+        XCTAssertFalse(session.isCurrent(start), "the late start must not play")
+        XCTAssertEqual(session.phase(for: "a"), .idle)
+    }
+
+    // Intent: a recording that plays pauses when its song leaves the screen, stays that song's, and does not pause for its own song.
+    func testShownAnotherSongPausesAPlayingRecording() {
+        let calls = Pauses(); let session = session(pauses: calls)
+        session.handle(.start(songID: "a", service: .spotify)); session.handle(.playing(.spotify))
+        session.handle(.shown(songID: "a"))
+        XCTAssertEqual(calls.pauses, [])
+        session.handle(.shown(songID: "b"))
+        XCTAssertEqual(calls.pauses, ["pause"])
+        XCTAssertEqual(session.phase(for: "a"), .playing, "it stays this song's, so coming back finds it paused")
+        session.handle(.shown(songID: nil))
+        XCTAssertEqual(calls.pauses.count, 2, "leaving every screen pauses it too")
+    }
+
+    // Intent: nothing playing means nothing to pause or stop.
+    func testShownWithNothingPlayingDoesNothing() {
+        let calls = Pauses(); let session = session(pauses: calls)
+        session.handle(.shown(songID: "b"))
+        session.handle(.start(songID: "a", service: .spotify)); session.handle(.failed(start: 1, service: .spotify, .message("x")))
+        session.handle(.shown(songID: "b"))
+        XCTAssertEqual(calls.stops + calls.pauses, [])
+    }
+
+    // Intent (PLS-529): which version plays is kept in the session and read by every screen, for that song only.
+    func testTheSessionKeepsTheVersionThatPlays() {
+        let session = RecordingSession()
+        XCTAssertNil(session.version(for: "a"))
+        session.handle(.start(songID: "a", service: .appleMusic, mode: .singAlong))
+        XCTAssertEqual(session.version(for: "a"), .singAlong)
+        XCTAssertNil(session.version(for: "b"))
+        session.handle(.start(songID: "a", service: .appleMusic))
+        XCTAssertEqual(session.version(for: "a"), .recording)
+        session.handle(.stopped(.appleMusic))
+        XCTAssertNil(session.version(for: "a"))
+    }
+
+    // Intent (PLS-529): the choice names the version, with the recording as the fallback when the sing-along one has no pick here.
+    func testChoiceNamesTheVersion() {
+        let remembered = RememberedRecordings(defaults: UserDefaults(suiteName: "RecordingSessionTests-\(UUID().uuidString)")!)
+        remembered.setAppleTrack(track, for: "a")
+        remembered.setMode(.singAlong, for: "a")
+        XCTAssertEqual(RecordingSession.choice(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered), .init(source: .appleMusic(track), mode: .recording))
+        remembered.setAppleTrack(other, for: "a", mode: .singAlong)
+        XCTAssertEqual(RecordingSession.choice(for: "a", spotifyConnected: false, appleReady: true, remembered: remembered), .init(source: .appleMusic(other), mode: .singAlong))
+    }
+
+    // Intent: the stage button acts on the player the session names and says which version it plays.
+    func testStageControlFollowsThePhase() {
+        let session = RecordingSession()
+        let choice = RecordingSession.Choice(source: .spotify(uri: "u"), mode: .recording)
+        XCTAssertNil(session.control(for: "a", choice: nil, paused: true))
+        XCTAssertEqual(session.control(for: "a", choice: choice, paused: true), .init(action: .start(choice), label: .play, mode: .recording))
+        session.handle(.start(songID: "a", service: .appleMusic, mode: .singAlong))
+        XCTAssertEqual(session.control(for: "a", choice: choice, paused: true)?.label, .starting)
+        session.handle(.playing(.appleMusic))
+        XCTAssertEqual(session.control(for: "a", choice: choice, paused: false), .init(action: .toggle(.appleMusic), label: .pause, mode: .singAlong), "Spotify is the setting, Apple Music plays: the tap reaches Apple Music")
+        XCTAssertEqual(session.control(for: "a", choice: nil, paused: true), .init(action: .toggle(.appleMusic), label: .play, mode: .singAlong), "a playing recording shows its control with no pick left")
+        session.handle(.linkLost(.appleMusic))
+        XCTAssertEqual(session.control(for: "a", choice: choice, paused: true)?.label, .playAgain)
+        XCTAssertNil(session.control(for: "b", choice: nil, paused: true))
+    }
 }

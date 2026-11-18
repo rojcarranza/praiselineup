@@ -178,7 +178,7 @@
     {
       "name": "recording",
       "in": "Listen",
-      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function.",
+      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function; it also holds which version plays (the recording or its sing-along one) and the stage button's rule.",
       "states": ["idle", "starting", "playing", "link lost", "problem"],
       "moves": [
         { "from": "idle", "to": "starting", "why": "Play is pressed", "by": "Listen" },
@@ -194,6 +194,8 @@
         { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "link lost", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
+        { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Song page" },
+        { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Song page" },
         { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "problem", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" }
       ]

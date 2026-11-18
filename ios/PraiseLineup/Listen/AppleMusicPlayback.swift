@@ -87,7 +87,7 @@ final class AppleMusicPlayback {
         self.library = library ?? musicKit
         self.releases = releases ?? musicKit
         self.service.onChange = { [weak self] in self?.refresh() }
-        session.register(.appleMusic) { [weak self] in self?.stop() }
+        session.register(.appleMusic, stop: { [weak self] in self?.stop() }, pause: { [weak self] in self?.pause() })
     }
 
     var isPlaying: Bool { state.map { !$0.isPaused } ?? false }
@@ -112,11 +112,11 @@ final class AppleMusicPlayback {
         Array(try await service.search(title: title).prefix(Self.searchLimit))
     }
 
-    func play(_ track: AppleMusicTrack, songID: String) async {
+    func play(_ track: AppleMusicTrack, songID: String, mode: RecordingMode = .recording) async {
         // The last song's title and position must not show under this song while Apple Music starts.
         state = nil
         current = track
-        let start = session.handle(.start(songID: songID, service: .appleMusic))
+        let start = session.handle(.start(songID: songID, service: .appleMusic, mode: mode))
         // Starts run one at a time, so the newest start is the last to give Apple's player its queue.
         let previous = lastStart
         previous?.cancel()

@@ -39,6 +39,7 @@ struct SongScreen: View {
     /// A chord sheet opens a little higher than an automatic sheet, for every instrument, so a guitar or ukulele drawing with its string names and key of fingers shows "Swipe for other fingerings" whole and switching instruments keeps the sheet still.
     private var chordSheetIsTall: Bool { if case .chord = openSheet { true } else { false } }
     @State private var currentID: String
+    @Environment(RecordingSession.self) private var recording
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
     @Environment(LeaveGate.self) private var gate
@@ -350,10 +351,12 @@ struct SongScreen: View {
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset) }
+        // A recording belongs to the song on screen: Prev, Next or leaving the page stops it. The session decides.
+        .onChange(of: currentID) { _, id in recording.handle(.shown(songID: store.currentSongID(id))) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
-        .onAppear { applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
-        .onDisappear { drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
+        .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
+        .onDisappear { recording.handle(.shown(songID: nil)); drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
