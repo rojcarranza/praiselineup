@@ -344,15 +344,12 @@ struct SongScreen: View {
             Button("Clear drawing", role: .destructive) {
                 store.clearInk(for: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))
             }
-        } message: {
-            Text(clearMessage(song, prefs))
-        }
+        } message: { Text(clearMessage(song, prefs)) }
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
-        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset) }
         // A recording belongs to the song on screen: Prev, Next or leaving the page stops it. The session decides.
-        .onChange(of: currentID) { _, id in recording.handle(.shown(songID: store.currentSongID(id))) }
+        .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
