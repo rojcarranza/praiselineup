@@ -229,11 +229,12 @@ struct ChartFitter {
             } else {
                 h += max(tagH, noteH)
             }
-        } else if s.continues != nil {
-            h += tagHeight(size)
+        } else if let carried = s.continues {
+            h += tagWordsHeight(tag: carried, wordsWidth: textWidth("continued", "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size, width: width)
         }
-        if s.repeatOf != nil {
-            h += (h > 0 ? spacing : 0) + max(lineHeight("Newsreader-MediumItalic", size * 0.85, .body), size * 0.8, tagHeight(size))
+        if let again = s.repeatOf {
+            let word = s.repeatCount.map { "again ×\($0)" } ?? "again"
+            h += (h > 0 ? spacing : 0) + tagWordsHeight(tag: ChartSectionModel.withoutCount(again), wordsWidth: textWidth(word, "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size, width: width)
             return h
         }
         for line in s.lines {
@@ -247,6 +248,15 @@ struct ChartFitter {
         let tagSize = size * SectionTag.textScale
         let text = textWidth(label.uppercased(), "Figtree-Bold", tagSize, .caption1) + scaled(tagSize * SectionTag.tracking, .caption1) * CGFloat(label.count)
         return (text + 2 * size * SectionTag.padH).rounded(.up)
+    }
+
+    /// A tag with its words after it (PLChordChart.tagRow): one row, or the words under the tag where the column is too narrow for both.
+    private func tagWordsHeight(tag: String, wordsWidth: CGFloat, icon: Bool, size: CGFloat, width: CGFloat) -> CGFloat {
+        let gap = size * SectionTag.rowGap
+        let words = wordsWidth + (icon ? size * 0.8 + gap : 0)
+        let wordsHeight = max(lineHeight("Figtree-SemiBold", size * 0.85, .body), icon ? size * 0.8 : 0)
+        if tagWidth(tag, size) + gap + words <= width { return max(tagHeight(size), wordsHeight) }
+        return tagHeight(size) + size * ChartSpacing.line + wordsHeight
     }
 
     private func tagHeight(_ size: CGFloat) -> CGFloat {

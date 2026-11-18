@@ -76,17 +76,15 @@ struct PLChordChart: View {
             }
             if s.label == nil, let carried = s.continues {
                 // A section the fit split carries its name on, paler, at the top of the next column or page.
-                HStack(spacing: size * 0.4) {
-                    tag(carried, continued: true)
+                tagRow(carried, continued: true) {
                     Text("continued").font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
                 }
                 .accessibilityElement(children: .combine).accessibilityLabel(String(localized: "\(carried), continued")).accessibilityIdentifier("chart-continued")
             }
             if let again = s.repeatOf {
-                HStack(spacing: size * 0.4) {
-                    tag(ChartSectionModel.withoutCount(again))
+                tagRow(ChartSectionModel.withoutCount(again)) {
                     PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
-                    Text(s.repeatCount.map { String(localized: "again ×\($0)") } ?? String(localized: "again")).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
+                    Text(s.repeatCount.map { String(localized: "again ×\($0)") } ?? String(localized: "again")).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
                 }
                 .accessibilityElement(children: .combine).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount)).accessibilityIdentifier("chart-repeat")
             } else {
@@ -107,6 +105,19 @@ struct PLChordChart: View {
             .textCase(.uppercase).foregroundStyle(continued ? look.text : look.glyph).lineLimit(1).fixedSize()
             .padding(.horizontal, size * SectionTag.padH).padding(.vertical, size * SectionTag.padV)
             .background(continued ? look.soft : look.solid, in: RoundedRectangle(cornerRadius: size * SectionTag.radius, style: .continuous))
+    }
+
+    /// A tag with its words after it (a repeat's sign and "again", or "continued"), on one row, or the words under the tag where the column
+    /// is too narrow for both. The gaps grow with the text size.
+    private func tagRow<Words: View>(_ label: String, continued: Bool = false, @ViewBuilder words: () -> Words) -> some View {
+        let words = words()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: size * SectionTag.rowGap) { tag(label, continued: continued); words }
+            VStack(alignment: .leading, spacing: size * ChartSpacing.line) {
+                tag(label, continued: continued)
+                HStack(spacing: size * SectionTag.rowGap) { words }
+            }
+        }
     }
 
     private func noteChip(_ text: String) -> some View {
@@ -433,6 +444,8 @@ enum SectionTag {
     static let padH: CGFloat = 0.5
     static let padV: CGFloat = 0.13
     static let radius: CGFloat = 0.3
+    /// The gap between a tag and the repeat sign or word after it.
+    static let rowGap: CGFloat = 0.4
 }
 
 extension SectionKind {

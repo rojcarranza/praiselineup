@@ -399,4 +399,15 @@ final class ChartFitTests: XCTestCase {
             XCTAssertGreaterThan(fitter.sectionHeight(part, size: 14, width: 300), fitter.sectionHeight(ChartSectionModel(lines: part.lines), size: 14, width: 300), "the carried tag takes room")
         }
     }
+
+    /// PLS-585: a repeat's tag, sign and word stand on one row where the column holds them, and the word goes under the tag where it does not
+    /// (an iPad's column at 48 pt), so the fit counts the taller row.
+    func testARepeatRowWrapsUnderItsTagInANarrowColumn() {
+        let fitter = ChartFitter(sections: [], display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let repeatRow = ChartSectionModel(repeatOf: "Verse 1")
+        let wide = fitter.sectionHeight(repeatRow, size: 48, width: 700)
+        let narrow = fitter.sectionHeight(repeatRow, size: 48, width: 330)
+        XCTAssertGreaterThan(narrow, wide, "the words stand under the tag in a column of 330 pt at 48 pt")
+        XCTAssertEqual(fitter.sectionHeight(repeatRow, size: 14, width: 330), fitter.sectionHeight(repeatRow, size: 14, width: 700), "one row at 14 pt")
+    }
 }
