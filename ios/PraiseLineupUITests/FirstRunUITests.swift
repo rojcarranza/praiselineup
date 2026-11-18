@@ -308,6 +308,42 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "once alone, the new admin can delete the account")
     }
 
+    /// Intent (live validation of the code lookup's answer): a signed-in person who types a live code, with the keyboard up, sees the group
+    /// the code opens and its age line above the bottom button without scrolling, so a tap on the age line turns Join on and they can join.
+    func testASignedInPersonSeesTheCodesGroupAboveTheBottomButtonAndJoins() {
+        let leaderID = "ui-lead-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(leaderID, name: "Anna Visser")
+        let (_, _, code) = makeChurch(for: leader)
+        defer { _ = api("DELETE", "me", token: leader.token) }
+        XCTAssertEqual(code.count, 6)
+
+        let memberID = "ui-member-\(UUID().uuidString.prefix(8))"
+        // "I already have an account" signs in only an account the server knows, so the account (with no group) is made first.
+        let member = signInThroughAPI(memberID, name: "Daniel Bakker")
+        defer { _ = api("DELETE", "me", token: member.token) }
+        let app = launch(memberID, name: "Daniel Bakker")
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 20), "a sign-in with no group goes on to choose")
+        app.buttons["Join with a code or link"].tap()
+        let field = app.textFields["invite-code"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(code.lowercased())
+        let age = app.buttons["I am 16 or older"]
+        XCTAssertTrue(age.waitForExistence(timeout: 20), "the code's group shows once looked up")
+        // XCUITest scrolls an element into view before it taps it, so where the age line sits is checked before any tap.
+        let join = app.buttons["Join"]
+        let above = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in age.frame.maxY <= join.frame.minY }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [above], timeout: 5), .completed,
+                       "the age line comes into view above the bottom button by itself: age \(age.frame), Join \(join.frame)")
+        shoot(app, "join-signed-in-preview")
+        age.tap()
+        XCTAssertTrue(join.isEnabled, "the age line turns Join on")
+        join.tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
+    }
+
     /// Intent (PLS-47, the captain: "as an admin, I want to be able to delete person and rename church name ... for example i want to
     /// rename Praise Church into Praise"). The church admin renames Praise Church to Praise and removes Daniel from Settings, and the
     /// server's own answers agree.

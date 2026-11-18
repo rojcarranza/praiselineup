@@ -365,6 +365,9 @@ private struct JoinStep: View {
                 let answer = await account.checkInvite(code: asked)
                 // An answer for a code that is no longer the one typed is dropped.
                 guard !Task.isCancelled, asked == code else { return }
+                // The code is whole and answered, so the keyboard goes: it and the bottom button would cover the answer, and the page
+                // cannot scroll it into view while the keyboard is up.
+                codeFocused = false
                 switch answer {
                 case .live(let found): preview = found
                 case .notLive: checked = true
