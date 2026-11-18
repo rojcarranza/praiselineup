@@ -47,6 +47,9 @@ struct RootView: View {
     @State private var firstRun: FirstRunFlow
     /// Where leaving a screen that holds unsaved work is asked (`LeaveGate`).
     @State private var leaveGate = LeaveGate()
+    /// What the screens below call to start stage mode, open first run or show a tab. They are the same values on every redraw of this view:
+    /// a new closure in the environment each time redrew every screen that reads one, hidden tabs included (PLS-567).
+    @State private var actions = ShellActions()
 
     init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
 
@@ -76,15 +79,16 @@ struct RootView: View {
     }
 
     var body: some View {
+        let _ = actions.bind(startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) }, openSection: { next, arrive in leave(to: next) { arrive(); section = next } })
         shell
         .environment(leaveGate)
         .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
             Button("Discard changes", role: .destructive) { leaveGate.discard() }
             Button("Keep editing", role: .cancel) {}
         } message: { Text("What you changed on this screen is not saved.") }
-        .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
-        .environment(\.openFirstRun, { send(.opened($0)) })
-        .environment(\.openSection, { next, arrive in leave(to: next) { arrive(); section = next } })
+        .environment(\.startStage, actions.startStage)
+        .environment(\.openFirstRun, actions.openFirstRun)
+        .environment(\.openSection, actions.openSection)
         .alert("No songs to play yet", isPresented: $nothingToPlay) {
             Button("OK") {}
         } message: {
@@ -209,6 +213,27 @@ struct RootView: View {
 
     private func reportScreen(_ section: AppSection) {
         if let screen = AnalyticsScreen(rawValue: section.rawValue) { Analytics.shared.screenOpened(screen) }
+    }
+}
+
+/// The three actions the screens reach through the environment. The closures handed to the environment never change; `bind` points them at the
+/// current view each time it redraws. Nothing observes the properties, so binding redraws nothing.
+@MainActor final class ShellActions {
+    private var startStageNow: (String?) -> Void = { _ in }
+    private var openFirstRunNow: (FirstRunStep) -> Void = { _ in }
+    private var openSectionNow: (AppSection, @escaping @MainActor () -> Void) -> Void = { _, _ in }
+
+    func bind(startStage: @escaping (String?) -> Void, openFirstRun: @escaping (FirstRunStep) -> Void,
+              openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void) {
+        startStageNow = startStage
+        openFirstRunNow = openFirstRun
+        openSectionNow = openSection
+    }
+
+    private(set) lazy var startStage = StartStageAction { [unowned self] id in self.startStageNow(id) }
+    private(set) lazy var openFirstRun: @MainActor (FirstRunStep) -> Void = { [unowned self] step in self.openFirstRunNow(step) }
+    private(set) lazy var openSection: @MainActor (AppSection, @escaping @MainActor () -> Void) -> Void = { [unowned self] section, arrive in
+        self.openSectionNow(section, arrive)
     }
 }
 

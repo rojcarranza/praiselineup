@@ -8,7 +8,8 @@ extension ChurchStore {
     var isSynced: Bool { state.isSynced }
     var outbox: [OutboxOp] { state.queue }
     var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
-    var lastSyncedAt: Date? { state.sync?.lastSyncedAt }
+    /// When the last sync round ended. Reading it follows `syncStamp`, which moves each round, so a page that shows it stays current.
+    var lastSyncedAt: Date? { _ = syncStamp.rounds; return state.sync?.lastSyncedAt }
     var lastRefusal: String? { state.sync?.lastRefusal }
     var since: Date? { state.sync?.since }
     var myUserID: UUID? { state.account?.user.id }
@@ -98,7 +99,9 @@ extension ChurchStore {
     }
 
     func recordSync(at date: Date, since: Date?) {
-        mutate { $0.sync?.lastSyncedAt = date; if let since { $0.sync?.since = since } }
+        // Written quietly: nothing but the sync line in Settings shows these, and a write the screens observe redrew every tab (PLS-567).
+        mutateQuietly { $0.sync?.lastSyncedAt = date; if let since { $0.sync?.since = since } }
+        syncStamp.rounds += 1
     }
 
     // MARK: People and this Sunday

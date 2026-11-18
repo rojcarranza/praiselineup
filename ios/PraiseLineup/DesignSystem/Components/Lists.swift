@@ -41,6 +41,42 @@ struct PLListGroup<Content: View>: View {
     }
 }
 
+/// `PLListGroup` for a long list of rows of one kind: the same header, separators, corners and shadow, but a row is built when it scrolls near
+/// the screen. `PLListGroup` builds and lays out every row, which at 559 Library songs took 0.2 to 0.7 s on every redraw (PLS-567).
+struct PLLazyListGroup<Data: RandomAccessCollection, Row: View, Empty: View>: View where Data.Element: Identifiable {
+    var header: String?
+    var inset = true
+    var separatorInset: CGFloat = 16
+    let items: Data
+    @ViewBuilder var row: (Data.Element) -> Row
+    /// Shown inside the group when there are no rows.
+    @ViewBuilder var empty: () -> Empty
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let header {
+                plLocalized(header).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                    .padding(.horizontal, PLSpace.s6).accessibilityAddTraits(.isHeader)
+            }
+            LazyVStack(spacing: 0) {
+                let first = items.first?.id
+                ForEach(items) { item in
+                    row(item).overlay(alignment: .top) {
+                        if item.id != first { Rectangle().fill(PLColor.separator).frame(height: 0.5).padding(.leading, separatorInset) }
+                    }
+                }
+                if items.isEmpty { empty() }
+            }
+            // One clip over the rows as a whole, as in `PLListGroup` (PREB-66).
+            .compositingGroup()
+            .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
+            .plShadow(.xs)
+        }
+        .padding(.horizontal, inset ? PLLayout.screenMargin : 0)
+    }
+}
+
 // MARK: List row
 
 enum PLRowAccessory { case none, chevron, check }

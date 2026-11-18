@@ -122,7 +122,17 @@ extension ChurchState {
     /// What lists offer: the library without the starter songs while the Starter songs switch is off.
     var listedSongs: [Song] { (showStarterSongs == true ? library : library.filter { !$0.starter }).filter { $0.archived != true } }
 
-    func song(_ id: String) -> Song? { library.first { $0.id == id } }
+    /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Lineup was
+    /// rebuilding the whole array each time (PLS-567). A saved song hides the starter of its id, so it is looked up first.
+    func song(_ id: String) -> Song? {
+        if let saved = customSongs.first(where: { $0.id == id }) { return saved }
+        var found: Song?
+        if let sync, !sync.starters.isEmpty { found = sync.starters.first { $0.id == id } }
+        else if sync?.adopted.contains(id) != true { found = SampleChurch.bundled.first { $0.id == id } }
+        guard var song = found else { return nil }
+        if let bpm = teamBpm[id] { song.bpm = bpm }
+        return song
+    }
 
     /// The body that saves a song on the server: the credits come from the chart's directives, else from the credit lines.
     func songBody(_ song: Song, baseVersion: Int?) -> SongBody {

@@ -16,6 +16,7 @@ enum LibraryRoute: Hashable {
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
 /// into the song editor (`editor=pasted`, on route `paste-chords`, fills Paste chords and lyrics); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
 /// `appleLink=well` gives that song of this Sunday's lineup an Apple Music link, as a leader would paste it (ids joined by +).
+/// `groups=2,large=400` adds a big church to the two groups (400 songs in the church, a third as many in the band, a year of dates): the speed tests' church.
 /// `-plResetStore` starts from an empty store first.
 struct LaunchState {
     var values: [String: String] = [:]
@@ -114,6 +115,7 @@ struct LaunchState {
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true { store.startSampleBand() }
         if seedsGroups { store.seedTwoGroups(); if flag("earlier") == true { store.seedEarlierDates(); if flag("lastused") == true { store.seedLastUsed() } } }
+        if seedsGroups, let n = int("large") { store.seedLargeChurch(songs: n) }
         if let events = values["events"] { store.seedChurchEvents(events) }
         seedAway(in: store)
         if let linked = values["appleLink"] { for id in linked.split(separator: "+") { store.seedAppleMusicLink(on: String(id)) } }
