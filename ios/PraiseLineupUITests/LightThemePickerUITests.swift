@@ -60,12 +60,14 @@ final class LightThemePickerUITests: UITestCase {
         return iconAlerts > before
     }
 
-    /// The colour of the Chord diagrams row's icon tile, drawn in `accent-fill`: a point inside its left edge, clear of the glyph.
+    /// The colour of the Smallest text size row's icon tile, drawn in `accent-fill`: a point inside its left edge, clear of the glyph.
     private func rowTileColour(in app: XCUIApplication) -> (Int, Int, Int) {
-        let label = app.staticTexts["Chord diagrams"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5), "Settings shows no Chord diagrams row")
-        // The theme tiles sit lower on the page; scroll back until the row is clear of the navigation bar.
-        for _ in 0..<6 where !label.isHittable || label.frame.minY < 250 { app.swipeDown() }
+        let label = app.staticTexts["Smallest text size"]
+        XCTAssertTrue(label.waitForExistence(timeout: 5), "Settings shows no Smallest text size row")
+        // The row sits below the theme tiles; scroll until it is clear of the navigation bar and the tab bar.
+        for _ in 0..<8 where !(label.isHittable && label.frame.minY > 150 && label.frame.maxY < 680) {
+            if label.exists, label.frame.minY <= 150 { app.swipeDown() } else { app.swipeUp() }
+        }
         let shot = XCUIScreen.main.screenshot().image
         let scale = shot.scale
         // The icon tile is 30 pt wide and ends one s5 (see Theme.swift) before the label; sample 4 pt inside its left edge.
@@ -80,7 +82,7 @@ final class LightThemePickerUITests: UITestCase {
     private func assertTile(_ app: XCUIApplication, is expected: (Int, Int, Int), _ message: String) {
         let got = rowTileColour(in: app)
         let close = abs(got.0 - expected.0) <= 6 && abs(got.1 - expected.1) <= 6 && abs(got.2 - expected.2) <= 6
-        XCTAssertTrue(close, "\(message): the row icon tile is \(got), expected \(expected)")
+        XCTAssertTrue(close, "\(message): the Smallest text size row's icon tile is \(got), expected \(expected)")
     }
 
     func testAnUnknownSavedThemeFallsBackToVoltByDay() {
