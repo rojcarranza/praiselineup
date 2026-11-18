@@ -59,6 +59,7 @@ struct PhoneShell: View {
                                     case .schedule: ScheduleScreen()
                                     case .lineupEditor: LineupEditorScreen()
                                     case .date(let id): DatePageScreen(serviceID: id)
+                                    case .event(let id): ChurchEventScreen(eventID: id)
                                     }
                                 }
                                 // The leader's Edit on a lineup song opens the song editor over the chart.
@@ -91,9 +92,12 @@ struct PhoneShell: View {
         }
         // A tapped "Schedule changed" push opens the date over This Sunday; with several groups Lineup opens it.
         .onChange(of: push.page, initial: true) { _, page in
-            guard case .date(let id) = page, !store.hasSeveralGroups, !store.isJustMe else { return }
-            push.page = nil
-            sundayNav = NavigationPath([SundayRoute.date(id)])
+            guard !store.hasSeveralGroups, !store.isJustMe else { return }
+            switch page {
+            case .date(let id): push.page = nil; sundayNav = NavigationPath([SundayRoute.date(id)])
+            case .event(let id): push.page = nil; sundayNav = NavigationPath([SundayRoute.event(id)])
+            default: return
+            }
         }
     }
 }
@@ -131,9 +135,12 @@ struct PadShell: View {
         sections
             // A tapped "Schedule changed" push opens the date over This Sunday in its column; with several groups Lineup opens it.
             .onChange(of: push.page, initial: true) { _, page in
-                guard case .date(let id) = page, !store.hasSeveralGroups, !store.isJustMe else { return }
-                push.page = nil
-                sundayPath = sundayPath.filter(Self.isSong) + [.date(id)]
+                guard !store.hasSeveralGroups, !store.isJustMe else { return }
+                switch page {
+                case .date(let id): push.page = nil; sundayPath = sundayPath.filter(Self.isSong) + [.date(id)]
+                case .event(let id): push.page = nil; sundayPath = sundayPath.filter(Self.isSong) + [.event(id)]
+                default: return
+                }
             }
     }
 
@@ -193,7 +200,7 @@ struct PadShell: View {
                         switch route {
                         // One song, at the front: the detail shows the first song in the path.
                         case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }
-                        case .schedule, .lineupEditor, .date: sundayPath.append(route)
+                        case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
                     .toolbar {
@@ -211,6 +218,7 @@ struct PadShell: View {
                         case .schedule: ScheduleScreen()
                         case .lineupEditor: LineupEditorScreen()
                         case .date(let id): DatePageScreen(serviceID: id)
+                        case .event(let id): ChurchEventScreen(eventID: id)
                         case .song: EmptyView()
                         }
                     }

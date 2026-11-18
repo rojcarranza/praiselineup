@@ -25,6 +25,11 @@ enum ServerConfig {
         base.appendingPathComponent("join").appendingPathComponent(code)
     }
 
+    /// The calendar link a church admin shares with the congregation: the server's own address with the path it answered (`/calendar/<token>.ics`).
+    static func calendarLink(path: String, base: URL = baseURL) -> URL? {
+        URL(string: path, relativeTo: base)?.absoluteURL
+    }
+
     /// The code in `https://<server>/join/<code>`; nil for any other link.
     static func inviteCode(in url: URL) -> String? {
         let parts = url.pathComponents.filter { $0 != "/" }

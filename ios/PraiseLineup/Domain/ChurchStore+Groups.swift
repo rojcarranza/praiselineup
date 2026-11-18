@@ -130,9 +130,10 @@ extension ChurchStore {
                 let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
                 guard !parts.isEmpty else { return nil }
                 return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.name) }, uniquingKeysWith: { first, _ in first }))
-            }, team: group.teamName ?? SampleChurch.teamName)
+            }, team: group.teamName ?? SampleChurch.teamName,
+               events: group.church.kind == .church ? (group.sync?.events ?? []) : [], church: group.church.name)
         }
-        return [CalendarGroup(services: services, team: teamName)] + parkedGroups
+        return [CalendarGroup(services: services, team: teamName, events: churchEvents, church: churchName)] + parkedGroups
     }
 
     /// Every group this person is in: the open one and the parked ones, by name.

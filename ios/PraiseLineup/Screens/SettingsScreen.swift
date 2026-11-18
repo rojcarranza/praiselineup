@@ -169,7 +169,7 @@ struct SettingsScreen: View {
                     }
                     .buttonStyle(PLRowPressStyle())
                     .accessibilityIdentifier("stage-focus-setup")
-                    PLListRow(icon: "calendar", tile: .dawn, title: "Add my services to Calendar", subtitle: calendar.problem) {
+                    PLListRow(icon: "calendar", tile: .dawn, title: "Add my services to Calendar", subtitle: calendar.problem ?? (store.isSynced && store.groups.contains { $0.church.kind == .church } ? String(localized: "Church events are added too.") : nil)) {
                         PLSwitch(isOn: Binding(get: { calendar.isOn }, set: { on in
                             if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
                         }), label: "Add my services to Calendar")

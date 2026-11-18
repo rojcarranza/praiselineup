@@ -79,7 +79,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### Apple Push Notification service (APNs)
 
 - **Dashboard:** the Push Notifications capability on the App ID, and the push key in Apple's portal (Keys). The key itself is held by the backend, see below.
-- **Used for:** lineup published, rota changes, moved dates, announcements, team posts, reports to leaders and day-before reminders.
+- **Used for:** lineup published, rota changes, moved dates, announcements, new church events, team posts, reports to leaders and day-before reminders.
 - **App side:** `aps-environment` is `development` in both entitlements files. Xcode switches it for distribution; the app tells the server `sandbox` for debug builds and `production` otherwise (`ios/PraiseLineup/Notifications/PushModel.swift`). Whether the live server reaches TestFlight phones is **unverified** ([iphone-and-testflight.md](iphone-and-testflight.md)).
 
 ### MusicKit (Apple Music)

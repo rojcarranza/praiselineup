@@ -199,6 +199,7 @@ extension ChurchStore {
 
     func applyChanges(_ changes: ChangesDTO) { mutate { $0.applyChanges(changes) } }
     func applyDateHistory(_ dtos: [SundayDTO]) { mutate { $0.applyDateHistory(dtos) } }
+    func applyEventList(_ dtos: [ChurchEventDTO]) { mutate { $0.applyEventList(dtos) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
     func applyReports(_ reports: [ReportDTO]) { mutate { $0.applyReports(reports) } }
     func renameSong(_ old: String, to new: String) { mutate { $0.renameSong(old, to: new) } }

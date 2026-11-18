@@ -26,12 +26,18 @@ enum PushDestination: Equatable {
     case reports(team: UUID?)
     /// "Schedule changed" or the day-before reminder: that date's own page, in the group that holds it.
     case date(String, team: UUID?)
+    /// "New event in Riverside Church": that event's page, in the church the push names.
+    case event(String, church: UUID?)
 
     init(userInfo: [AnyHashable: Any]) {
         let team = (userInfo["teamID"] as? String).flatMap(UUID.init(uuidString:))
         switch userInfo["kind"] as? String {
         case "report":
             self = .reports(team: team)
+        case "event":
+            // The app keeps a server event under `UUID.uuidString`, whatever case the payload spells it in.
+            let church = (userInfo["churchID"] as? String).flatMap(UUID.init(uuidString:))
+            if let raw = userInfo["eventID"] as? String, let id = UUID(uuidString: raw) { self = .event(id.uuidString, church: church) } else { self = .section(.sunday) }
         case "moved", "reminder":
             // The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
             if let raw = userInfo["sundayID"] as? String, !raw.isEmpty {
@@ -51,7 +57,7 @@ enum PushDestination: Equatable {
         switch self {
         case .section(let section): section
         case .reports: .team
-        case .date: .sunday
+        case .date, .event: .sunday
         }
     }
 
@@ -61,6 +67,7 @@ enum PushDestination: Equatable {
         case .section: nil
         case .reports: .reports
         case .date(let id, _): .date(id)
+        case .event(let id, _): .event(id)
         }
     }
 
@@ -68,8 +75,12 @@ enum PushDestination: Equatable {
         switch self {
         case .section: nil
         case .reports(let team), .date(_, let team): team
+        case .event: nil
         }
     }
+
+    /// The church an event push names, for a church that is not open.
+    var church: UUID? { if case .event(_, let church) = self { church } else { nil } }
 
     var date: String? { if case .date(let id, _) = self { id } else { nil } }
 }
@@ -78,6 +89,7 @@ enum PushDestination: Equatable {
 enum PushPage: Equatable {
     case reports
     case date(String)
+    case event(String)
 }
 
 /// Push on this phone (backend piece 7): asking permission, giving Apple's token to the server, hiding muted kinds while the

@@ -45,6 +45,8 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
         case "lineup": return .lineup
         case "rota", "moved": return .rota
         case "reminder": return .reminder
+        // A new church event is muted with announcements, as the server mutes it.
+        case "event": return .announcement
         case "post":
             if let post = userInfo["postKind"] as? String { return post == "announcement" ? .announcement : .teamPost }
             let alert = (userInfo["aps"] as? [String: Any])?["alert"]

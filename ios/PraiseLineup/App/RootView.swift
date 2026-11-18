@@ -113,7 +113,7 @@ struct RootView: View {
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            guard !LaunchState.current.seedsGroups else { return }
+            guard !LaunchState.current.hasNoServer else { return }
             await account.restore()
             await appStatus.refresh()
             await sync.run()
@@ -172,6 +172,10 @@ struct RootView: View {
         push.opened = nil
         if let group = store.group(holdingDate: opened.date, team: opened.team), group != store.account?.church?.id {
             store.open(group: group)
+            Task { await account.refresh() }
+        }
+        if let church = opened.church, church != store.account?.church?.id, store.groups.contains(where: { $0.id == church }) {
+            store.open(group: church)
             Task { await account.refresh() }
         }
         section = opened.section

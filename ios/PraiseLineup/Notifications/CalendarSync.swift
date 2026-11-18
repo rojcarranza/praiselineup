@@ -7,9 +7,12 @@ struct CalendarEntry: Equatable, Codable {
     var title: String
     var start: Date
     var end: Date
+    /// A church event's place; nil for a service. Optional so entries saved before still read.
+    var place: String?
 }
 
-/// What the person's calendar should hold, from the schedule: one event per upcoming service they play a part in.
+/// What the person's calendar should hold, from the schedule: one event per upcoming service they play a part in, and one per church event
+/// of the churches they are in (PLS-309).
 enum CalendarPlan {
     /// A service runs an hour and a half (the lineup has no end time).
     static let length: TimeInterval = 90 * 60
@@ -20,6 +23,16 @@ enum CalendarPlan {
             let roles = service.roles(of: me)
             if roles.isEmpty { continue }
             result[service.id] = CalendarEntry(title: "\(team) · \(roles.joined(separator: ", "))", start: service.date, end: service.date.addingTimeInterval(length))
+        }
+        return result
+    }
+
+    /// One entry per church event that has not ended, titled with its own words and the church's name, ending 90 minutes after it starts when it has no end.
+    /// Keyed `event-<id>`, which no date's id can be.
+    static func entries(events: [ChurchEvent], church: String, now: Date = .now) -> [String: CalendarEntry] {
+        var result: [String: CalendarEntry] = [:]
+        for event in events where event.end >= now {
+            result["event-\(event.id)"] = CalendarEntry(title: "\(event.title) · \(church)", start: event.startsAt, end: event.end, place: event.place.isEmpty ? nil : event.place)
         }
         return result
     }
@@ -50,6 +63,7 @@ struct EventKitCalendar: CalendarWriting {
         event.title = entry.title
         event.startDate = entry.start
         event.endDate = entry.end
+        event.location = entry.place
         try store.save(event, span: .thisEvent)
         return event.eventIdentifier
     }
@@ -63,6 +77,9 @@ struct EventKitCalendar: CalendarWriting {
 struct CalendarGroup: Equatable {
     var services: [Service]
     var team: String
+    /// The church's events, and its name for their titles; none for a band.
+    var events: [ChurchEvent] = []
+    var church: String = ""
 }
 
 /// Where the Calendar switch stands. Only `on` reads as On and writes events.
@@ -176,6 +193,7 @@ final class CalendarSync {
         var wanted: [String: CalendarEntry] = [:]
         for group in groups {
             wanted.merge(CalendarPlan.entries(services: group.services, me: me, team: group.team, now: now)) { first, _ in first }
+            wanted.merge(CalendarPlan.entries(events: group.events, church: group.church, now: now)) { first, _ in first }
         }
         for (id, item) in written where wanted[id] == nil {
             if item.entry.start >= now { writer.remove(item.eventID) }

@@ -32,6 +32,9 @@ struct ScheduleList: View {
     /// The past date opened from the Earlier list, and whether "All earlier dates" is open.
     @State private var pastDate: String?
     @State private var showingEarlier = false
+    /// The church event whose page is open, and whether the New church event sheet is.
+    @State private var openEvent: String?
+    @State private var addingEvent = false
 
     var body: some View {
         listBody.onAppear { store.noteScheduleOpened() }
@@ -55,6 +58,10 @@ struct ScheduleList: View {
             }
             .padding(.horizontal, 4)
             AwayDatesRow { markingAway = true }
+            if store.canEditEvents {
+                PLButton(title: "New church event", variant: .tinted, size: .sm, icon: "plus") { addingEvent = true }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).accessibilityIdentifier("new-church-event")
+            }
             if store.words.isBand && !store.hasPlannedDate {
                 PLCard {
                     VStack(alignment: .leading, spacing: PLSpace.s3) {
@@ -65,18 +72,23 @@ struct ScheduleList: View {
                 }
             } else {
                 let openIDs = opened ?? Set(services.first.map { [$0.id] } ?? [])
-                ForEach(monthGroups(services), id: \.id) { group in
+                ForEach(monthGroups(services.map(ScheduleItem.service) + store.comingChurchEvents().map(ScheduleItem.event)), id: \.id) { group in
                     VStack(alignment: .leading, spacing: PLSpace.s3) {
                         // The month keeps 14 points above its first date, 8 more than the dates keep between them. At 6, an open date's
                         // card shadow reached into the heading, and on the iPad the audit's contrast check failed it in any colour (PLS-167).
                         Text(group.title).plText(.overline, color: PLColor.textSecondary).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
                             .padding(.bottom, PLSpace.s4)
-                        ForEach(group.services) { service in
+                        ForEach(group.items) { item in
+                            switch item {
+                            case .event(let event):
+                                ChurchEventRow(event: event) { openEvent = event.id }
+                            case .service(let service):
                             let toggle = { withAnimation(PLMotion.easeOutFast) { var ids = openIDs; if !ids.insert(service.id).inserted { ids.remove(service.id) }; opened = ids } }
                             if openIDs.contains(service.id) {
                                 ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service }, onFold: toggle)
                             } else {
                                 ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
+                            }
                             }
                         }
                     }
@@ -88,6 +100,8 @@ struct ScheduleList: View {
             }
         }
         .navigationDestination(item: $pastDate) { DatePageScreen(serviceID: $0) }
+        .navigationDestination(item: $openEvent) { ChurchEventScreen(eventID: $0) }
+        .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { ChurchEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
         .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen() }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
             DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
@@ -126,20 +140,29 @@ struct ScheduleList: View {
 }
 
 /// The dates under one month heading, in order. The year joins the heading when it is not this year's.
-private struct MonthGroup { let id: String; let title: String; let services: [Service] }
+private struct MonthGroup { let id: String; let title: String; let items: [ScheduleItem] }
+
+/// What the schedule lists: a date, or a church event (PLS-309) between the dates by its time.
+private enum ScheduleItem: Identifiable {
+    case service(Service), event(ChurchEvent)
+    var id: String { switch self { case .service(let s): s.id; case .event(let e): "event-\(e.id)" } }
+    var date: Date { switch self { case .service(let s): s.date; case .event(let e): e.startsAt } }
+}
 
 /// Months and years are read in the calendar that writes the month's name, so an English phone set to the Japanese or Buddhist
 /// calendar reads "January 2027", not "January 9" or "January 2570" (issue #459).
-private func monthGroups(_ services: [Service]) -> [MonthGroup] {
+private func monthGroups(_ items: [ScheduleItem]) -> [MonthGroup] {
     let calendar = Service.displayCalendar, thisYear = calendar.component(.year, from: Date())
     var groups: [MonthGroup] = []
-    for service in services {
-        let parts = calendar.dateComponents([.year, .month], from: service.date)
+    // Dates keep their own order; an event goes before the first date that starts after it (a stable sort by time).
+    for item in items.enumerated().sorted(by: { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }).map(\.element) {
+        let service = Service(id: item.id, date: item.date)
+        let parts = calendar.dateComponents([.year, .month], from: item.date)
         let id = "\(parts.year ?? 0)-\(parts.month ?? 0)"
         if let last = groups.last, last.id == id {
-            groups[groups.count - 1] = MonthGroup(id: id, title: last.title, services: last.services + [service])
+            groups[groups.count - 1] = MonthGroup(id: id, title: last.title, items: last.items + [item])
         } else {
-            groups.append(MonthGroup(id: id, title: parts.year == thisYear ? service.monthName : "\(service.monthName) \(parts.year ?? 0)", services: [service]))
+            groups.append(MonthGroup(id: id, title: parts.year == thisYear ? service.monthName : "\(service.monthName) \(parts.year ?? 0)", items: [item]))
         }
     }
     return groups

@@ -275,6 +275,8 @@ struct ChangesDTO: Decodable {
     var notes: [NoteDTO]?
     /// A server from before people without the app sends none.
     var people: [PersonDTO]?
+    /// The church's events, deleted ones with empty words; a band's is always empty, and a server from before church events sends none.
+    var events: [ChurchEventDTO]?
 }
 
 /// `clientID` is the post's id on this device: sent again after a kill mid-send, the server answers with the post it already has.
@@ -349,6 +351,10 @@ enum OutboxOp: Codable, Hashable {
     case cantMake(String)
     /// A leader decided on a reported post (Keep or Remove): the server's report id, sent as resolved.
     case resolveReport(String)
+    /// A church event a leader added or changed, by its id here (a local id until the server has it): created first if it is new.
+    case event(String)
+    /// A church event a leader deleted: its id, sent as a delete. Queued so a pull cannot bring the event back before it is sent.
+    case removeEvent(String)
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
@@ -394,6 +400,9 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Lineup's
     /// Earlier list). Optional so a store saved earlier still reads; nil reads as not yet.
     var pastDatesRead: Bool?
+    /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
+    /// (a phone updated from a version without events asks only for what changed since). Optional so a store saved earlier still reads; nil reads as not yet.
+    var eventsRead: Bool?
     /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
     /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
     var songClientIDs: [String: String]?
@@ -404,4 +413,8 @@ struct SyncState: Codable, Equatable {
     var people: [PersonDTO]?
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here. Optional so a store saved earlier still reads.
     var reports: [ReportDTO]?
+    /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent. Optional so a store saved earlier still reads.
+    var events: [ChurchEvent]?
+    /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it. Optional so a store saved earlier still reads.
+    var renamedEvents: [String: String]?
 }

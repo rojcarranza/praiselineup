@@ -114,6 +114,7 @@ struct LaunchState {
         if let forced = Self.forcedStarterSongs { store.mutate { $0.showStarterSongs = forced } }
         if flag("band") == true { store.startSampleBand() }
         if seedsGroups { store.seedTwoGroups(); if flag("earlier") == true { store.seedEarlierDates(); if flag("lastused") == true { store.seedLastUsed() } } }
+        if let events = values["events"] { store.seedChurchEvents(events) }
         seedAway(in: store)
         if let linked = values["appleLink"] { for id in linked.split(separator: "+") { store.seedAppleMusicLink(on: String(id)) } }
     }
@@ -121,6 +122,9 @@ struct LaunchState {
     /// `groups=2` seeds Ruth Jansen in two groups, for pictures and tests: New Life Church (open) and The Wanderers, a band. Sync stays off, as
     /// there is no server behind them.
     var seedsGroups: Bool { int("groups") == 2 }
+
+    /// A seeded church (`groups=2` or `events=...`) has no session on any server, so no sign-in restore or sync round runs.
+    var hasNoServer: Bool { seedsGroups || values["events"] != nil }
 
     /// Writes the song settings the state names into the store, for the song the route opens.
     @MainActor func apply(to store: ChurchStore, settings: DisplaySettings, songID: String) {

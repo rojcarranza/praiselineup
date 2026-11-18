@@ -15220,6 +15220,416 @@
           }
         }
       }
+    },
+    "%@ to %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tot %2$@"
+          }
+        }
+      }
+    },
+    "Christmas Eve service": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerstavonddienst"
+          }
+        }
+      }
+    },
+    "Doors open at 18:15. Bring a friend.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deuren open om 18:15. Neem een vriend mee."
+          }
+        }
+      }
+    },
+    "Church garden": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerktuin"
+          }
+        }
+      }
+    },
+    "Volunteer thank-you lunch": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedanklunch voor vrijwilligers"
+          }
+        }
+      }
+    },
+    "Church events are added too.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerkactiviteiten worden ook toegevoegd."
+          }
+        }
+      }
+    },
+    "Church event": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerkactiviteit"
+          }
+        }
+      }
+    },
+    "Church event, %@, %@, %@%@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerkactiviteit, %1$@, %2$@, %3$@%4$@"
+          }
+        }
+      }
+    },
+    "Shows the event": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toont de activiteit"
+          }
+        }
+      }
+    },
+    "When": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wanneer"
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waar"
+          }
+        }
+      }
+    },
+    "Delete this event": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze activiteit verwijderen"
+          }
+        }
+      }
+    },
+    "This event was removed.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze activiteit is verwijderd."
+          }
+        }
+      }
+    },
+    "Delete this event?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze activiteit verwijderen?"
+          }
+        }
+      }
+    },
+    "Delete for good": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definitief verwijderen"
+          }
+        }
+      }
+    },
+    "It leaves everyone's Schedule and the congregation's calendar link. This can't be undone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ze verdwijnt uit ieders rooster en uit de agendalink van de gemeente. Dit kan niet ongedaan worden gemaakt."
+          }
+        }
+      }
+    },
+    "Edit church event": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerkactiviteit bewerken"
+          }
+        }
+      }
+    },
+    "New church event": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe kerkactiviteit"
+          }
+        }
+      }
+    },
+    "Every member sees it. The notification names only the church.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elk lid ziet het. De melding noemt alleen de kerk."
+          }
+        }
+      }
+    },
+    "Ends at a set time": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eindigt op een vaste tijd"
+          }
+        }
+      }
+    },
+    "Main hall": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grote zaal"
+          }
+        }
+      }
+    },
+    "Doors open at 18:15": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deuren open om 18:15"
+          }
+        }
+      }
+    },
+    "%@, %@, %@, church event, %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@, kerkactiviteit, %4$@"
+          }
+        }
+      }
+    },
+    "Calendar link for the congregation": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agendalink voor de gemeente"
+          }
+        }
+      }
+    },
+    "Add this link to your calendar app to see our church events.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg deze link toe aan je agenda-app om onze kerkactiviteiten te zien."
+          }
+        }
+      }
+    },
+    "Share the calendar link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agendalink delen"
+          }
+        }
+      }
+    },
+    "Make a new link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe link maken"
+          }
+        }
+      }
+    },
+    "The old link stops working": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De oude link werkt dan niet meer"
+          }
+        }
+      }
+    },
+    "Turn off the link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link uitzetten"
+          }
+        }
+      }
+    },
+    "Turn on the calendar link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agendalink aanzetten"
+          }
+        }
+      }
+    },
+    "A church admin turns it on": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een kerkbeheerder zet hem aan"
+          }
+        }
+      }
+    },
+    "No link yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen link"
+          }
+        }
+      }
+    },
+    "Could not reach the server": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De server is niet bereikbaar"
+          }
+        }
+      }
+    },
+    "Try again when you are online": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probeer het opnieuw als je online bent"
+          }
+        }
+      }
+    },
+    "Loading the link…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link laden…"
+          }
+        }
+      }
+    },
+    "Make a new calendar link?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe agendalink maken?"
+          }
+        }
+      }
+    },
+    "Turn off the calendar link?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agendalink uitzetten?"
+          }
+        }
+      }
+    },
+    "Turn off": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uitzetten"
+          }
+        }
+      }
+    },
+    "Calendars that added the link stop updating. You can turn it on again later.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda's die de link hebben toegevoegd, worden niet meer bijgewerkt. Je kunt hem later weer aanzetten."
+          }
+        }
+      }
+    },
+    "Calendars that added the old link stop updating. Share the new one.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda's die de oude link hebben toegevoegd, worden niet meer bijgewerkt. Deel de nieuwe."
+          }
+        }
+      }
+    },
+    "People who add the link see this church's events in their own calendar. It holds no songs, setlists, parts or names.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie de link toevoegt, ziet de activiteiten van deze kerk in de eigen agenda. Er staan geen nummers, setlists, partijen of namen in."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
