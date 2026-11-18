@@ -43,7 +43,7 @@ The gate's lint step also runs `ios/Tools/secret_scan.py`, which fails a push th
 
 The project uses folder-synchronised groups: add a file to a folder and it is in the target.
 
-Launch arguments (used by tests and screenshots): `-plState groups=2` seeds Ruth Jansen, a drummer in Riverside Church and The Wanderers (a band), with no server behind her and sync off, for Lineup, Groups and the group chips in the Library; with `earlier=1` it adds three past Sundays and a past gig for Lineup's Earlier list, and `lastused=1` after it makes her the church's leader with a song in the third-last Sunday, for the setlist editor's Last used marks;
+Launch arguments (used by tests and screenshots): `-plState groups=2` seeds Ruth Jansen, a drummer in Riverside Church and The Wanderers (a band), with no server behind her and sync off, for Lineup, Groups and the group chips in the Library; with `earlier=1` it adds three past Sundays and a past gig for Lineup's Earlier list, and `lastused=1` after it makes her the church's leader with a song in the third-last Sunday, for the setlist editor's Last used marks, and `large=400` adds a big church for the speed tests (`ChurchStore+LargeChurch.swift`);
 
 - `-plTestSignIn <id>` (with `-plTestName <name>`; Debug builds only) signs in through the test server's test-only sign-in instead of Apple's sheet or Google's page; the sign-in sheet then offers both buttons, each reaching that sign-in, and the device records the button tapped for Settings, and `-plOpenLink <url>` opens an invite link as if tapped. `-plResetStore` also keeps the session token in memory, not the Keychain.
 
