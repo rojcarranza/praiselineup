@@ -172,6 +172,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
         }
         .background(PLColor.bgApp)
         .accountExitDialogs(signingOut: .constant(false), deleting: $deleting)
+        .asksForName(account)
     }
 }
 
@@ -349,7 +350,7 @@ private struct JoinStep: View {
 
     private func join() {
         Task {
-            guard await signInRequest.signIn(account, authorization) else { return }
+            guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
             if await account.join(code: code) { onJoined() }
         }
     }
@@ -381,7 +382,7 @@ private struct CreateChurchStep: View {
             PLButton(title: account.isSignedIn ? "Create church" : "Sign in and create", size: .lg, full: true) {
                 Task {
                     let wasSignedIn = account.isSignedIn
-                    guard await signInRequest.signIn(account, authorization) else { return }
+                    guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
                     let ok = await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn)
                     FirstRunMade.report(ok, account: account, wasSignedIn: wasSignedIn, send: send)
                 }
@@ -418,7 +419,7 @@ private struct StartBandStep: View {
             PLButton(title: account.isSignedIn ? "Start band" : "Sign in and start", size: .lg, full: true) {
                 Task {
                     let wasSignedIn = account.isSignedIn
-                    guard await signInRequest.signIn(account, authorization) else { return }
+                    guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
                     let ok = await account.createBand(name: name, part: part, freshSignIn: !wasSignedIn)
                     FirstRunMade.report(ok, account: account, wasSignedIn: wasSignedIn, send: send)
                 }

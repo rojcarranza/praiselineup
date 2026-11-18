@@ -1,0 +1,98 @@
+import SwiftUI
+
+/// A person's own name as the Profile page and the Add your name prompt take it (PLS-569): trimmed, 1 to 80 characters, and it may match
+/// another member's name. The server cuts a longer one to 80 as well.
+enum ProfileName {
+    static let limit = 80
+    static func clean(_ raw: String) -> String { raw.trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+/// The name field and its Save, shared by the Profile page and the Add your name prompt.
+private struct ProfileNameForm: View {
+    @Environment(ChurchStore.self) private var store
+    @Environment(AccountModel.self) private var account
+    /// Runs once the server has taken the new name.
+    var saved: () -> Void = {}
+    @State private var name = ""
+    @State private var held = false
+    @FocusState private var focused: Bool
+
+    private var trimmed: String { ProfileName.clean(name) }
+    /// Save is off while the name is empty or already the name this person has.
+    private var canSave: Bool { !trimmed.isEmpty && trimmed != store.me.name && !account.busy }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s5) {
+            PLTextField(label: "Name", placeholder: String(localized: "Your name"), text: $name, helper: "Everyone in your groups sees this name.",
+                        error: held ? WordFilter.nameMessage : nil)
+                .textContentType(.name).submitLabel(.done).autocorrectionDisabled()
+                .accessibilityIdentifier("profile-name")
+                .onChange(of: name) { _, new in
+                    held = false
+                    if new.count > ProfileName.limit { name = String(new.prefix(ProfileName.limit)) }
+                }
+                .onSubmit { if canSave { save() } }
+            if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger).accessibilityIdentifier("profile-failure") }
+            PLButton(title: "Save name", size: .lg, full: true, action: save)
+                .disabled(!canSave)
+                .accessibilityIdentifier("save-profile-name")
+        }
+        .onAppear {
+            // The server's default "Member" is no name to start from: the field is empty until the person types theirs.
+            name = store.needsName ? "" : store.me.name
+            account.failure = nil
+        }
+    }
+
+    private func save() {
+        guard !WordFilter.isFiltered(trimmed) else { held = true; return }
+        Task { if await account.rename(to: trimmed) { saved() } }
+    }
+}
+
+/// Settings > Profile: the person's avatar and the one name every group shows. The photo is a later piece, so the avatar is initials.
+struct ProfileScreen: View {
+    @Environment(ChurchStore.self) private var store
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: PLSpace.s7) {
+                PLAvatar(name: store.me.name, size: 88)
+                    .padding(.top, PLSpace.s5)
+                PLListGroup {
+                    ProfileNameForm().padding(PLSpace.s6)
+                }
+            }
+            .padding(.vertical, PLSpace.s4).padding(.bottom, PLSpace.s9)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .plScreenBackground(takesTyping: true)
+        .navigationTitle("Profile")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Asked once before joining or starting a group, while the name is still the server's "Member".
+struct AddYourNameSheet: View {
+    @Environment(AccountModel.self) private var account
+
+    var body: some View {
+        PLSheetContent(title: "Add your name", onClose: { account.answerName(false) }) {
+            VStack(alignment: .leading, spacing: PLSpace.s5) {
+                Text("Your group sees this name on dates, in the feed and on the member list.").plText(.callout, color: PLColor.textSecondary)
+                ProfileNameForm(saved: { account.answerName(true) })
+            }
+        } footer: {
+            EmptyView()
+        }
+    }
+}
+
+extension View {
+    /// Shows the Add your name question while a join or a start waits on it.
+    func asksForName(_ account: AccountModel) -> some View {
+        plSheet(isPresented: Binding(get: { account.askingName }, set: { if !$0, account.askingName { account.answerName(false) } }), detent: .large, takesTyping: true) {
+            AddYourNameSheet()
+        }
+    }
+}

@@ -15800,6 +15800,66 @@
           }
         }
       }
+    },
+    "Add your name": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg je naam toe"
+          }
+        }
+      }
+    },
+    "This name has a word that is not allowed in a group. Change it and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze naam bevat een woord dat in een groep niet is toegestaan. Pas hem aan en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiel"
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je naam"
+          }
+        }
+      }
+    },
+    "Everyone in your groups sees this name.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen in je groepen ziet deze naam."
+          }
+        }
+      }
+    },
+    "Your group sees this name on dates, in the feed and on the member list.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je groep ziet deze naam bij de data, in de feed en in de ledenlijst."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

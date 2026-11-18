@@ -44,6 +44,13 @@ final class FirstRunUITests: UITestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
+    /// Settings' first row reads as one button: the person's name, then the group and role (PLS-569).
+    private func profileRow(_ app: XCUIApplication, endsWith words: String, timeout: TimeInterval = 5) -> Bool {
+        let row = app.buttons["settings-profile"]
+        guard row.waitForExistence(timeout: timeout) else { return false }
+        return row.label.hasSuffix(words)
+    }
+
     /// A pull asks the server now; the app's own 30-second round would bring the same answer if the drag did not catch.
     private func pull(_ app: XCUIApplication) {
         let page = app.scrollViews.firstMatch
@@ -144,7 +151,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10), "a new church shows its Getting started card")
         XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"))
         app.buttons["Settings, Anna Visser"].tap()
-        XCTAssertTrue(app.staticTexts["New Life Church · Leader"].waitForExistence(timeout: 3), "the church and role come from the server")
+        XCTAssertTrue(profileRow(app, endsWith: "New Life Church · Leader"), "the church and role come from the server")
         shoot(app, "settings-leader")
         // Delete my account: the sole admin of an empty church may leave, and first run shows again.
         app.buttons["delete-account"].tap()
@@ -266,7 +273,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10), "joining shows the Getting started card")
         XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 4 done"))
         app.buttons["Settings, Daniel Bakker"].tap()
-        XCTAssertTrue(app.staticTexts["New Life Church · Member"].waitForExistence(timeout: 3), "you joined as a member")
+        XCTAssertTrue(profileRow(app, endsWith: "New Life Church · Member"), "you joined as a member")
         XCTAssertFalse(app.buttons["hand-over"].exists, "only the church admin hands a church over")
         app.terminate()
 
@@ -316,7 +323,7 @@ final class FirstRunUITests: UITestCase {
         app.buttons["Sign in"].tap()
         app.chooseSignIn()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "the church admin can rename the church")
-        XCTAssertTrue(app.staticTexts["Praise Church · Leader"].exists)
+        XCTAssertTrue(profileRow(app, endsWith: "Praise Church · Leader"))
         app.swipeUp(); app.swipeUp(); app.swipeUp()
         shoot(app, "settings-church")
 
@@ -349,7 +356,7 @@ final class FirstRunUITests: UITestCase {
 
         // Every place the app names the church reads Praise, and Members lists only the people left.
         app.swipeDown(); app.swipeDown(); app.swipeDown()
-        XCTAssertTrue(app.staticTexts["Praise · Leader"].waitForExistence(timeout: 5), "Settings names the church Praise")
+        XCTAssertTrue(profileRow(app, endsWith: "Praise · Leader"), "Settings names the church Praise")
         shoot(app, "settings-renamed")
         app.section("Team").tap()
         app.buttons["Members"].tap()
@@ -658,6 +665,68 @@ final class FirstRunUITests: UITestCase {
         app.descendants(matching: .any)["assign-Keys"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Daniel Bakker, away"].waitForExistence(timeout: 5), "his chip is marked away")
         shoot(app, "away-leader-editor")
+    }
+
+    /// Intent (PLS-569, the captain's ask "introduce profile to edit their name"): a person who signed in with no name is asked for one before
+    /// their church is made, Settings shows that name in a profile row, and Profile changes it on the server. The word filter holds a name back.
+    func testAPersonWithNoNameIsAskedForItThenChangesItInProfile() {
+        let id = "ui-profile-\(UUID().uuidString.prefix(8))"
+        defer { _ = api("DELETE", "me", token: signInThroughAPI(id, name: "").token) }
+        let app = launch(id, name: "")
+        app.buttons["Get started"].tap()
+        app.buttons["choice-church"].tap()
+        XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20))
+        for (field, text) in [("church-name", "New Life Church"), ("church-country", "Netherlands")] {
+            let f = app.textFields[field]
+            f.tap()
+            if let old = f.value as? String, !old.isEmpty, old != field { f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
+            f.typeText(text)
+        }
+        app.staticTexts["Create a church"].tap()
+        app.buttons["I am 16 or older"].tap()
+        app.buttons["Sign in and create"].tap()
+        app.chooseSignIn()
+
+        // Asked once, before the church is made.
+        let name = app.textFields["profile-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 20), "a person named Member is asked for a name before the church is made")
+        XCTAssertFalse(app.buttons["save-profile-name"].isEnabled, "an empty name cannot be saved")
+        shoot(app, "add-your-name")
+        name.tap()
+        name.typeText("Roj Carranza")
+        app.buttons["save-profile-name"].tap()
+        XCTAssertTrue(app.staticTexts["Invite your team"].waitForExistence(timeout: 30), "the church is made once the name is saved")
+        XCTAssertEqual(api("GET", "me", token: signInThroughAPI(id, name: "").token).1?["displayName"] as? String, "Roj Carranza", "the server holds the name")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10))
+
+        // Settings shows the name in a row that opens Profile.
+        app.buttons["Settings, Roj Carranza"].tap()
+        XCTAssertTrue(profileRow(app, endsWith: "New Life Church · Leader", timeout: 10))
+        XCTAssertTrue(app.buttons["settings-profile"].label.hasPrefix("Roj Carranza"))
+        shoot(app, "settings-profile-row")
+        app.buttons["settings-profile"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10), "the row opens Profile")
+        let field = app.textFields["profile-name"]
+        XCTAssertEqual(field.value as? String, "Roj Carranza", "Profile starts from the current name")
+        XCTAssertFalse(app.buttons["save-profile-name"].isEnabled, "an unchanged name has nothing to save")
+        shoot(app, "profile")
+
+        // A word the feed refuses is held back with a message; a good one is saved.
+        field.tap()
+        field.typeText(" bitch")
+        app.buttons["save-profile-name"].tap()
+        XCTAssertTrue(app.staticTexts["This name has a word that is not allowed in a group. Change it and try again."].waitForExistence(timeout: 5), "a filtered word is held back with a message")
+        XCTAssertEqual(api("GET", "me", token: signInThroughAPI(id, name: "").token).1?["displayName"] as? String, "Roj Carranza", "nothing was sent")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " bitch".count))
+        field.typeText(" Jr")
+        app.buttons["save-profile-name"].tap()
+        let saved = NSPredicate { _, _ in self.api("GET", "me", token: self.signInThroughAPI(id, name: "").token).1?["displayName"] as? String == "Roj Carranza Jr" }
+        wait(for: [XCTNSPredicateExpectation(predicate: saved, object: nil)], timeout: 30)
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["settings-profile"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-profile"].label.hasPrefix("Roj Carranza Jr"), "Settings reads the new name: \(app.buttons["settings-profile"].label)")
+        shoot(app, "settings-profile-renamed")
     }
 
     /// "Sunday 15 November", as the Schedule writes a date.

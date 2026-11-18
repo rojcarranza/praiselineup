@@ -242,7 +242,7 @@ private struct PushKey: Equatable { var token: String?; var muted: Set<Notificat
 private struct CalendarKey: Equatable { var groups: [CalendarGroup]; var synced: Bool; var me: String; var team: String; var link: CalendarLink; var phase: ScenePhase }
 
 /// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
-/// settings|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
+/// settings|profile|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
 /// `lineup-song-<id>` opens the song from This Sunday, as the lineup plays it, with Mark ready and the leader's Share drawing switch.
 struct LaunchRoute {
     /// The review of the files `-plImport` named, read by the app at launch before the route is built.
@@ -273,6 +273,7 @@ struct LaunchRoute {
         if raw == "join" { return LaunchRoute(firstRun: .join) }
         if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment.allCases.first { $0.route == String(raw.dropFirst(6)) }) }
         if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
+        if raw == "profile" { return LaunchRoute(section: .settings, settingsPath: [.profile]) }
         if raw == "notifications" { return LaunchRoute(section: .settings, settingsPath: [.notifications]) }
         if raw == "stageFocus" { return LaunchRoute(section: .settings, settingsPath: [.stageFocus]) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }

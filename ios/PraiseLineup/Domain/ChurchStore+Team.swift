@@ -30,13 +30,19 @@ extension ChurchStore {
 
     func setAccount(_ account: AccountSnapshot) {
         var account = account
+        account.members = account.members.naming(account.user)
         if let church = account.church { account.church = keepingLook(church) }
         // Only a sign-in says which kind it was; every later refresh of the same person keeps it.
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
             // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
+            let sameGroup = state.account.map { $0.church?.id == account.church?.id } ?? false
+            let was = sameGroup ? state.account?.members : account.church.flatMap { state.parked?[$0.id.uuidString]?.members }
             if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup() }
             if let new = account.church, state.account?.church?.id != new.id { state.unpark(new.id) }
+            // The member list brings a person under a new name since this phone last held the group's list, open or parked: their saved
+            // parts, posts and blocks follow (PLS-569).
+            if let was { state.rekey(ChurchState.renames(from: was, to: account.members)) }
             state.account = account
         }
         if let church = account.church { syncChurch(church.id, isLeader: church.role.isLeader) }

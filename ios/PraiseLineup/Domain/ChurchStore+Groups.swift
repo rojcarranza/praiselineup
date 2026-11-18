@@ -235,7 +235,16 @@ extension ChurchStore {
     /// whichever it was when the request was made, so they go to that group's own rows.
     func applyMembers(_ members: [MemberDTO], to id: UUID) {
         mutate { state in
-            if state.account?.church?.id == id { state.account?.members = members } else { state.parked?[id.uuidString]?.members = members }
+            let members = state.account.map { members.naming($0.user) } ?? members
+            // A teammate whose name changed keeps their parts, posts and blocks: those saved names move to the new one (PLS-569).
+            if state.account?.church?.id == id {
+                state.rekey(ChurchState.renames(from: state.account?.members ?? [], to: members))
+                state.account?.members = members
+            } else if var group = state.parked?[id.uuidString] {
+                group.rekey(ChurchState.renames(from: group.members, to: members))
+                group.members = members
+                state.parked?[id.uuidString] = group
+            }
         }
     }
 
