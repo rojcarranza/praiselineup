@@ -91,7 +91,7 @@ struct CombineScreen: View {
             songPicker("Second song", id: $secondID)
         }
         .onChange(of: firstID) { _, _ in if let first { key = first.key }; picks.removeAll { $0.songID != firstID && $0.songID != secondID } }
-        .onChange(of: secondID) { _, _ in picks.removeAll { $0.songID != firstID && $0.songID != secondID } }
+        .onChange(of: secondID) { _, _ in if let first, let second { key = ChurchStore.combineKey(key, first: first, second: second) }; picks.removeAll { $0.songID != firstID && $0.songID != secondID } }
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Tap a section to add it to the end").plText(.footnote, color: PLColor.textSecondary)

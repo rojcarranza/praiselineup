@@ -253,7 +253,7 @@ struct SongEditorDraft: Equatable {
         }
         return Song(id: id, title: title.trimmingCharacters(in: .whitespaces), artist: writers, key: key, time: time, bpm: bpm,
                     starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
-                    stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1)
+                    stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1, archived: existing?.archived)
     }
 
     /// PRD 7.5's Amazing Grace, as `-plState editor=sample` pastes it for pictures.

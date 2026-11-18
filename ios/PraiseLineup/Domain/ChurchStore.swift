@@ -160,6 +160,9 @@ final class ChurchStore {
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
     func song(_ id: String) -> Song? { state.song(id) ?? state.parked?.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
 
+    /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
+    func isParkedSong(_ id: String) -> Bool { state.song(id) == nil && song(id) != nil }
+
     var showStarterSongs: Bool { state.showStarterSongs == true }
 
     /// The tab of the person's own songs is listed only while they have one that is not archived (PLS-524).
@@ -192,7 +195,8 @@ final class ChurchStore {
     /// A Just me player's sign-in: the switch they have on this device goes to the account instead of the account's value replacing it.
     func keepDeviceStarterSongs() { if state.showStarterSongs != nil { mutate { $0.starterSongsUnsent = true } } }
 
-    func starterSongsSent() { mutate { $0.starterSongsUnsent = nil } }
+    /// The server has the value that was sent. The mark clears only while the switch still holds it: an answer for an earlier flip leaves it.
+    func starterSongsSent(_ on: Bool) { if state.showStarterSongs == on { mutate { $0.starterSongsUnsent = nil } } }
     var starterSongsUnsent: Bool { state.starterSongsUnsent == true }
 
     /// Saves a song. A new song of a Just me player's own past the free limit is refused (PRD I); editing one always saves.
@@ -335,6 +339,9 @@ final class ChurchStore {
     }
 
     /// Builds the combined song (design MergeScreen): sections from both songs in order, all in `key`, credits from both kept.
+    /// The key a mix is played in: one of the two songs' keys. A key neither song has falls back to the first song's.
+    static func combineKey(_ key: String, first: Song, second: Song) -> String { key == first.key || key == second.key ? key : first.key }
+
     static func combined(name: String, first: Song, second: Song, picks: [CombinePick], key: String, id: String = "mix-\(UUID().uuidString.prefix(8))") -> Song {
         let songs = [first.id: first, second.id: second]
         var chart = ChordProSong()

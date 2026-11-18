@@ -60,6 +60,39 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertEqual(ChurchStore(directory: dir, reset: true).prefs("holy"), SongPrefs(), "-plResetStore starts clean")
     }
 
+    /// Library fixes (PLS-492 combine-key): a mix is in one of the two songs' keys, never a key a changed song left behind.
+    func testTheCombineKeyIsAlwaysOneOfTheTwoSongsKeys() {
+        let (store, _) = makeStore()
+        let grace = store.song("grace")!, well = store.song("well")!
+        XCTAssertNotEqual(grace.key, well.key)
+        XCTAssertEqual(ChurchStore.combineKey(well.key, first: grace, second: well), well.key)
+        XCTAssertEqual(ChurchStore.combineKey(grace.key, first: grace, second: well), grace.key)
+        XCTAssertEqual(ChurchStore.combineKey("F#", first: grace, second: well), grace.key, "a key neither song has goes to the first song's")
+    }
+
+    /// Library fixes (PLS-492 parked-song-edit): a song of a group that is not open is not edited from here; the open group's and own songs are.
+    func testASongOfAGroupThatIsNotOpenIsParked() {
+        let (store, _) = makeStore()
+        store.seedTwoGroups()
+        let church = store.groups.first { !$0.isOpen }!
+        let parkedSong = Song(id: "parked-1", title: "Parked", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "{title: Parked}\n[G]Hi")
+        store.mutate { $0.parked?[church.id.uuidString]?.songs = [parkedSong] }
+        XCTAssertTrue(store.isParkedSong("parked-1"))
+        XCTAssertNotNil(store.song("parked-1"))
+        XCTAssertFalse(store.isParkedSong("grace"))
+        XCTAssertFalse(store.isParkedSong("nobody"))
+    }
+
+    /// Library fixes (PLS-492 archive mark): Edit as text keeps a removed song's archived mark.
+    func testEditAsTextKeepsTheArchivedMark() {
+        let (store, _) = makeStore()
+        var gone = store.song("grace")!
+        gone.archived = true
+        var draft = SongEditorDraft()
+        draft.title = gone.title; draft.key = gone.key; draft.time = gone.time; draft.bpm = gone.bpm; draft.text = gone.chordPro
+        XCTAssertEqual(draft.song(existing: gone, id: gone.id).archived, true)
+    }
+
     func testCombinedSongKeepsCreditsAndMovesSectionsIntoOneKey() {
         let (store, _) = makeStore()
         let grace = store.song("grace")!, well = store.song("well")!

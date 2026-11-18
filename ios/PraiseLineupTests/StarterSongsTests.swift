@@ -184,4 +184,16 @@ final class StarterSongsTests: XCTestCase {
         XCTAssertTrue(StubServer.log.contains("PATCH me"))
         XCTAssertFalse(store.starterSongsUnsent)
     }
+
+    /// Library fixes (PLS-492 starter-switch-stale-send): flip off, then on; the server's answer for the earlier flip must not clear the unsent mark.
+    func testAnAnswerForAnEarlierFlipLeavesTheLastFlipUnsent() {
+        let store = ChurchStore(directory: dir)
+        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Anna", ageConfirmed16: true)))
+        store.setShowStarterSongs(false)
+        store.setShowStarterSongs(true)
+        store.starterSongsSent(false)
+        XCTAssertTrue(store.starterSongsUnsent, "on is not sent yet")
+        store.starterSongsSent(true)
+        XCTAssertFalse(store.starterSongsUnsent)
+    }
 }
