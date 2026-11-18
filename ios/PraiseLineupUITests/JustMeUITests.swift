@@ -39,7 +39,8 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me opens Practice")
         XCTAssertTrue(app.staticTexts["free-songs-count"].exists)
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
-        XCTAssertTrue(app.tabBars.buttons["Practice"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Practice and Groups")
+        // An iPad's sidebar rows are read below, on Groups: upright, the sidebar comes out over the page, and here Practice still has buttons to tap.
+        if !isPad { XCTAssertTrue(app.tabBars.buttons["Practice"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Practice and Groups") }
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A Mighty Fortress Is Our God")).firstMatch.exists, "the starter songs are there")
         shoot(app, "3-practice-new")
 
@@ -60,7 +61,11 @@ final class JustMeUITests: UITestCase {
 
         // Groups for a Just me player: only the card to play with others.
         let groups = launch(state: "justMe=1", route: "team")
-        groups.tabBars.buttons["Groups"].tap()
+        if isPad {
+            XCTAssertTrue(groups.navigationBars["Groups"].waitForExistence(timeout: 10))
+            XCTAssertTrue(groups.section("Practice").waitForExistence(timeout: 5) && groups.section("Groups").exists, "the sidebar's first and fourth rows read Practice and Groups")
+        }
+        groups.section("Groups").tap()
         XCTAssertTrue(groups.buttons["Start a group"].waitForExistence(timeout: 5))
         XCTAssertFalse(groups.buttons["Create a church team"].exists, "the card names no kind")
         XCTAssertTrue(groups.buttons["Join with a code"].exists)
@@ -110,9 +115,15 @@ final class JustMeUITests: UITestCase {
         app.buttons["start-or-join-group"].tap()
         XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 5))
         app.buttons["choice-just-me"].tap()
-        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me closes first run and returns to Practice")
+        XCTAssertTrue(app.navigationBars[pageUnderSettings].waitForExistence(timeout: 10), "Just me closes first run and returns to \(pageUnderSettings)")
         XCTAssertFalse(app.staticTexts["What do you play?"].exists, "an installed Just me player is not asked again")
     }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Where first run, opened from Settings, returns: on an iPhone Settings is a sheet over Practice, which closes with first run; on an
+    /// iPad Settings is a section of the sidebar, which stays open.
+    private var pageUnderSettings: String { isPad ? "Settings" : "Practice" }
 
     /// Groups is a tab on iPhone and a row of the sidebar on iPad.
     private func openGroups(_ app: XCUIApplication) {
@@ -185,8 +196,10 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["You can add a band or a church team later."].exists)
         shoot(app, "start-or-join")
         app.buttons["Back"].tap()
-        // Settings is a sheet over Practice on iPhone, so Back lands on Practice; the person is still a Just me player and nothing changed.
-        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 5), "Back leaves first run with nothing changed")
+        // Back lands where Settings was (Practice under the iPhone's sheet, Settings on an iPad); the person is still a Just me player and nothing changed.
+        XCTAssertTrue(app.navigationBars[pageUnderSettings].waitForExistence(timeout: 5), "Back leaves first run with nothing changed")
+        if isPad { app.section("Practice").tap() }
+        XCTAssertTrue(app.staticTexts["free-songs-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
     }
 
@@ -248,7 +261,9 @@ final class JustMeUITests: UITestCase {
         let show = app.buttons["show-getting-started"]
         XCTAssertTrue(show.waitForExistence(timeout: 5))
         show.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        // Back to Practice: the iPhone's Settings sheet closes from its bar; an iPad leaves Settings by its sidebar.
+        if isPad { app.section("Practice").tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "Show Getting started brings the card back with its ticks")
     }
 

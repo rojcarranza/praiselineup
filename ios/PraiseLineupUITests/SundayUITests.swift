@@ -217,15 +217,19 @@ final class SundayUITests: UITestCase {
         let show = app.buttons["show-getting-started"]
         XCTAssertTrue(show.waitForExistence(timeout: 5), "Settings has the row")
         show.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        // Back to This Sunday: the iPhone's Settings sheet closes from its bar; an iPad leaves Settings by its sidebar.
+        if UIDevice.current.userInterfaceIdiom == .pad { app.section("Sunday").tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5), "Show Getting started brings the card back")
     }
 
-    /// A member has four steps; marking a song ready from the setlist ticks Mark it ready.
+    /// A member has four steps; marking a song ready from the setlist ticks Mark it ready. On an iPad This Sunday opens its first song beside
+    /// the setlist, so Open a song is ticked from the start.
     func testMemberGroupGuideHasFourStepsAndMarkingReadyTicksItsStep() {
         let app = launch(route: "sunday", state: "guide=1,announce=0,me=member")
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["guide-count"].label, "0 of 4 done")
+        let opensASong = UIDevice.current.userInterfaceIdiom == .pad
+        XCTAssertEqual(app.staticTexts["guide-count"].label, opensASong ? "1 of 4 done" : "0 of 4 done")
+        XCTAssertEqual(element(app, "guide-openSong").value as? String, opensASong ? "Done" : "")
         XCTAssertNotEqual(element(app, "guide-markReady").value as? String, "Done")
         element(app, "guide-markReady").tap()
         let mark = app.buttons["Mark ready"]

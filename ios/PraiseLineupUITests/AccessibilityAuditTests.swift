@@ -213,7 +213,9 @@ final class AccessibilityAuditTests: UITestCase {
     }
 
     /// Intent (PLS-490): the strip with its Sing along switch, and Listen's Sing-along choice with its versions, pass the audit every page
-    /// passes, in light and dark and at accessibility XL.
+    /// passes, in light and dark and at accessibility XL. On an iPad the choice is a sheet that floats over the Library and the chart beside
+    /// it, which it hides from VoiceOver, so the element check finds no element for their text; there the sheet leaves that check out, as
+    /// the Away dates sheet does. On an iPhone, where the sheet covers the page, it keeps it.
     func testTheSingAlongStripAndSheetPassTheAccessibilityAudit() throws {
         continueAfterFailure = true
         for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
@@ -228,8 +230,9 @@ final class AccessibilityAuditTests: UITestCase {
             }
             toggle.tap()
             XCTAssertTrue(app.buttons["listen-result"].firstMatch.waitForExistence(timeout: 10), "the sing-along versions did not list")
+            let pageBehind: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : []
             try XCTContext.runActivity(named: "Audit the Sing-along choice in \(tag)") { _ in
-                let findings = try audit(app, route: "sing-along choice in \(tag)", types: .all.subtracting(.textClipped))
+                let findings = try audit(app, route: "sing-along choice in \(tag)", types: .all.subtracting(.textClipped).subtracting(pageBehind))
                 XCTAssertTrue(findings.isEmpty, "sing-along choice in \(tag): \(findings.joined(separator: "; "))")
             }
             app.terminate()

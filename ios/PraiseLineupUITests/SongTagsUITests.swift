@@ -77,7 +77,7 @@ final class SongTagsUITests: UITestCase {
         XCTAssertTrue(element(app, "editor-tag-Communion").waitForExistence(timeout: 5), "the return key did not add the tag")
         reveal(field, in: app)
         field.tap()
-        field.typeText("Slow")
+        app.type("Slow", into: field)
         element(app, "editor-tag-add").tap()
         XCTAssertTrue(element(app, "editor-tag-Slow").waitForExistence(timeout: 5), "Add did not add the tag")
         field.typeText("\n")
