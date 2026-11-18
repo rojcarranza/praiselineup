@@ -103,6 +103,34 @@ final class GettingStartedTests: XCTestCase {
 
     // MARK: A group's card (PLS-442)
 
+    /// Intent (PLS-535, answer guide = gone): a finished Getting started stays gone for good, whatever is undone afterwards.
+    func testAFinishedJustMeCardStaysGoneWhenAStepIsUndone() {
+        let store = justMe()
+        store.noteSongOpened(); store.noteStageStarted()
+        _ = store.add(ownSong())
+        store.saveSetlist(PersonalSetlist(name: "Friday", songIDs: ["mine-1"]))
+        XCTAssertFalse(store.showsGuide)
+        store.saveSetlist(PersonalSetlist(name: "Friday", songIDs: []))
+        XCTAssertFalse(store.isDone(.buildSetlist))
+        XCTAssertFalse(store.showsGuide, "an emptied setlist does not bring the card back")
+        XCTAssertFalse(store.guideIsHidden, "nor does Settings offer it")
+        XCTAssertFalse(ChurchStore(directory: dir).showsGuide, "and it stays gone after a relaunch")
+    }
+
+    func testAGuideThatWasFinishedBeforeItWasKeptIsNotedWhenTheStoreLoads() throws {
+        let store = justMe()
+        store.noteSongOpened(); store.noteStageStarted()
+        _ = store.add(ownSong())
+        store.saveSetlist(PersonalSetlist(name: "Friday", songIDs: ["mine-1"]))
+        // A store saved before `finished` existed has the steps done and no flag.
+        let file = dir.appendingPathComponent("church.json")
+        let saved = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertTrue(saved.contains(#""finished":true"#))
+        try saved.replacingOccurrences(of: #""finished":true,"#, with: "").replacingOccurrences(of: #","finished":true"#, with: "").write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertFalse(try String(contentsOf: file, encoding: .utf8).contains("finished"))
+        XCTAssertEqual(ChurchStore(directory: dir).state.guide?.finished, true)
+    }
+
     private let churchID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
     private let meID = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
 
@@ -148,6 +176,20 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertFalse(store.isGroupStepDone(.publish), "publishing waits for the server")
         store.serverPublished(service.id)
         XCTAssertTrue(store.isGroupStepDone(.publish))
+    }
+
+    func testAFinishedGroupCardStaysGoneWhenTheSetlistGoesBackToDraftOrReadyMarksClear() {
+        let store = group(role: .member)
+        let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", loadIn: nil, sets: [], assignments: [:])
+        store.noteScheduleOpened(); store.noteSongOpened(inLineup: true); store.noteStageStarted()
+        XCTAssertTrue(store.add(groupSong()))
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "g-1")]), for: service.id)
+        store.mutate { $0.ready = ["g-1"] }
+        XCTAssertFalse(store.showsGroupGuide, "all four steps are done")
+        store.mutate { $0.ready = [] }
+        XCTAssertFalse(store.isGroupStepDone(.markReady))
+        XCTAssertFalse(store.showsGroupGuide, "cleared ready marks do not bring the finished card back")
+        XCTAssertFalse(store.groupGuideOffered, "nor does Settings offer it")
     }
 
     func testInviteTicksOnceTheGroupHasTwoMembers() {

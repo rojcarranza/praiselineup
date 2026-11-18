@@ -19,6 +19,15 @@ enum DateLookup: Equatable {
     case ended(Service)
 }
 
+/// What an event page that holds an event's id finds (`ChurchState.lookup(event:)`), shaped like `DateLookup`.
+enum EventLookup: Equatable {
+    case here(ChurchEvent)
+    /// A server event this phone has not pulled yet (a New event notice can name one first), so it may still come.
+    case arriving
+    /// Deleted here or by the server, or a local event that is no longer held.
+    case gone
+}
+
 /// When a song was last in an earlier setlist of the group, for the mark in the setlist editor and in Add from library (PRD screen 8).
 struct LastUsed: Equatable {
     var service: Service
@@ -44,6 +53,9 @@ extension ChurchStore {
         if case .here(let service) = state.lookup(id) { return service }
         return nil
     }
+
+    /// Dates held by the ids they were opened with, as the ids they go by now (the Schedule's open cards).
+    func currentServiceIDs(_ ids: Set<String>) -> Set<String> { Set(ids.map(state.currentServiceID)) }
 
     /// For each song of this group, its latest use before `planned`, read from the whole schedule the editor plans from (the sample one
     /// for a group that is not synced): only services and gigs count, passed or coming, published or draft; a rehearsal, a removed date
@@ -136,6 +148,7 @@ extension ChurchStore {
 
     /// Where each of the date's lineup songs stands in its set, in lineup order; empty for a date with one set.
     func stagePlaces(for serviceID: String) -> [StagePlace] {
+        let serviceID = state.currentServiceID(serviceID)
         guard let service = services.first(where: { $0.id == serviceID }), service.sets.count > 1 else { return [] }
         let entries = lineup(for: serviceID).entries.filter { song($0.songID) != nil }
         var places: [StagePlace] = []

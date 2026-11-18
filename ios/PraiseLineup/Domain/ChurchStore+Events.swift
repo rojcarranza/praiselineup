@@ -20,10 +20,12 @@ extension ChurchStore {
 
     /// One event by the id a page was opened with, which follows the event to the server's id.
     func churchEvent(_ id: String) -> ChurchEvent? {
-        guard hasEvents else { return nil }
-        let id = state.sync?.renamedEvents?[id] ?? id
-        return state.sync?.events?.first { $0.id == id }
+        if case .here(let event) = eventLookup(id) { return event }
+        return nil
     }
+
+    /// Where an event stands for a page that holds its id. A group that has no events (a band, a phone with no church) holds none.
+    func eventLookup(_ id: String) -> EventLookup { hasEvents ? state.lookup(event: id) : .gone }
 
     /// The words an event takes: trimmed, a title of 1 to 80 characters, a place up to 120 and a note up to 1,000, an end not before the start.
     static func eventIsValid(title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> Bool {
@@ -70,13 +72,14 @@ extension ChurchStore {
         let creating = sendingFirst && state.queue.first == .event(id)
         mutate { state in
             state.sync?.events?.removeAll { $0.id == id }
+            state.noteRemoved(event: id)
             if !creating { state.sync?.outbox.removeAll { $0 == .event(id) } }
         }
         if ChurchEvent.isServerID(id) || creating { enqueue(.removeEvent(id)) }
     }
 
     /// The server no longer has the event (or refused it for good): it leaves here too.
-    func dropChurchEvent(_ id: String) { mutate { $0.sync?.events?.removeAll { $0.id == id } } }
+    func dropChurchEvent(_ id: String) { mutate { $0.sync?.events?.removeAll { $0.id == id }; $0.noteRemoved(event: id) } }
 
     func applyEventSaved(_ dto: ChurchEventDTO, replacing localID: String) {
         mutate { state in

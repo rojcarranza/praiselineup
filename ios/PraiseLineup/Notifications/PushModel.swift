@@ -20,11 +20,11 @@ struct DeviceBody: Encodable {
 
 /// Where a tapped push goes. The server's payload names the kind, the team and, for a date, the date's id (backend `PushPayload`).
 enum PushDestination: Equatable {
-    /// Sunday or Team, for a new post, a published setlist, a rota change or a kind this build does not know.
+    /// Sunday or Team, for a new post, a published setlist or rota change that names no date, or a kind this build does not know.
     case section(AppSection)
     /// "A post was reported": the leader's review list, on Members, in the group whose team the push names.
     case reports(team: UUID?)
-    /// "Schedule changed" or the day-before reminder: that date's own page, in the group that holds it.
+    /// "Setlist published", "Rota changed", "Someone can't make it", "Schedule changed" or the day-before reminder: that date's own page, in the group that holds it.
     case date(String, team: UUID?)
     /// "New event in Riverside Church": that event's page, in the church the push names.
     case event(String, church: UUID?)
@@ -38,8 +38,9 @@ enum PushDestination: Equatable {
             // The app keeps a server event under `UUID.uuidString`, whatever case the payload spells it in.
             let church = (userInfo["churchID"] as? String).flatMap(UUID.init(uuidString:))
             if let raw = userInfo["eventID"] as? String, let id = UUID(uuidString: raw) { self = .event(id.uuidString, church: church) } else { self = .section(.sunday) }
-        case "moved", "reminder":
-            // The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
+        case "moved", "reminder", "lineup", "rota", "unavailable":
+            // A date's push opens that date's page: a published setlist, a rota change, someone who can't make it, a moved date and the day-before
+            // reminder all name it. The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
             if let raw = userInfo["sundayID"] as? String, !raw.isEmpty {
                 self = .date(UUID(uuidString: raw)?.uuidString ?? raw, team: team)
             } else {

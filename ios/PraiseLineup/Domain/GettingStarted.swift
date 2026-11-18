@@ -15,6 +15,9 @@ struct GettingStartedState: Codable, Hashable {
     var enrolled: Bool?
     /// A member's step: the Schedule was opened.
     var openedSchedule: Bool?
+    /// Every step read done once, so the card stays gone for good, whatever is undone later (a setlist edited back to draft, an emptied setlist,
+    /// ready marks cleared for the next date). Optional so a store saved earlier still reads.
+    var finished: Bool?
 }
 
 extension ChurchStore {
@@ -36,10 +39,10 @@ extension ChurchStore {
     var guideDoneCount: Int { GuideStep.allCases.filter(isDone).count }
 
     /// The card shows for a Just me player with steps left, until they hide it.
-    var showsGuide: Bool { isJustMe && state.guide?.hidden != true && guideDoneCount < GuideStep.allCases.count }
+    var showsGuide: Bool { isJustMe && state.guide?.hidden != true && state.guide?.finished != true && guideDoneCount < GuideStep.allCases.count }
 
     /// Settings offers the card again only while it is hidden with steps left.
-    var guideIsHidden: Bool { isJustMe && state.guide?.hidden == true && guideDoneCount < GuideStep.allCases.count }
+    var guideIsHidden: Bool { isJustMe && state.guide?.hidden == true && state.guide?.finished != true && guideDoneCount < GuideStep.allCases.count }
 
     func hideGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = true; $0.guide = g } }
     func showGuide() { mutate { var g = $0.guide ?? GettingStartedState(); g.hidden = nil; $0.guide = g } }
