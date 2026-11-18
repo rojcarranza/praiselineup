@@ -56,13 +56,16 @@ final class LeaderFollow {
     private var latest: LivePosition?
     private var sending: Task<Void, Never>?
     private var sendingAtEnd: Task<Void, Never>?
+    /// Counts accepted sends, so an ask that started before one does not read this phone's own older position as another leader's.
+    private var sendsAccepted = 0
 
     var role: Role { state.role }
     /// A leader to follow, or turns that reach the team: what the top bar's pill says. Nothing shows until the server has answered.
     var live: Bool { state.isLive }
     /// A teammate still moving with the leader.
     var following: Bool { state.phase == .following }
-    var isLeading: Bool { state.phase == .leading }
+    /// Turns that reach the team now (not merely a leader who has not been heard by the server yet).
+    var isLeadingLive: Bool { state.phase == .leading }
     var canTakeLead: Bool { state.canTakeLead }
     var isSteppedOut: Bool { state.phase == .steppedOut }
 
@@ -132,7 +135,8 @@ final class LeaderFollow {
                 do {
                     try await self.link.send(next)
                     sent = next
-                    self.apply(.sendAccepted)
+                    self.sendsAccepted += 1
+                    self.apply(.sendAccepted(next))
                 } catch let error as APIError where error.isOffline {
                     self.apply(.sendFailed)
                     try? await Task.sleep(for: self.interval)
@@ -160,9 +164,13 @@ final class LeaderFollow {
 
     func pollOnce(_ session: StageSession, songIDs: [String], now: Date = Date()) async {
         guard state.asks else { return }
-        let here = Self.here(session, songIDs)
+        let accepted = sendsAccepted
         let read: LivePosition?
-        do { read = try await link.read() } catch { apply(.readFailed(here: here), session: session, songIDs: songIDs); return }
+        do { read = try await link.read() } catch { apply(.readFailed(here: Self.here(session, songIDs)), session: session, songIDs: songIDs); return }
+        // A leader who leads reads only when no send was on its way or landed meanwhile: such an answer can hold their own older place.
+        if state.isLeading, sending != nil || accepted != sendsAccepted { return }
+        // The person's place now, after the wait: turns made while the ask was on its way count.
+        let here = Self.here(session, songIDs)
         if let position = read, let target = Self.target(for: position, songIDs: songIDs, now: now) {
             apply(.read(.leader(position, index: target.index, page: target.page)), session: session, songIDs: songIDs)
         } else {

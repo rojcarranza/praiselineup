@@ -45,7 +45,8 @@ struct FollowState: Equatable {
         /// A leader taps Lead the team.
         case takeLead(here: LivePosition)
         case rejoin
-        case sendAccepted
+        /// A send reached the server: this is the position it holds now.
+        case sendAccepted(LivePosition)
         /// A send did not reach the server: offline, or refused.
         case sendFailed
         case runEnded
@@ -64,14 +65,16 @@ struct FollowState: Equatable {
     private(set) var phase: Phase = .listening
     /// The last leader position this phone moved to (a teammate), so the same position is not applied twice.
     private(set) var applied: LivePosition?
+    /// The last position a send put on the server. A leader who leads and then reads another position knows another leader took over.
+    private(set) var sent: LivePosition?
 
     init(role: Role) { self.role = role }
 
     /// The pill and the Rejoin button show only while the server has answered with a leader to follow or a send has reached it.
     var isLive: Bool { phase == .following || phase == .steppedOut || phase == .leading }
     var isLeading: Bool { phase == .leading || phase == .leadingOffline }
-    /// Asks the server on a timer. A leader who leads, and a run that ended, ask nothing.
-    var asks: Bool { !isLeading && phase != .ending }
+    /// Asks the server on a timer, a leader who leads too: the only way to learn that another leader took over.
+    var asks: Bool { phase != .ending }
     var canTakeLead: Bool { role == .leader && (phase == .following || phase == .steppedOut || phase == .leaderGone) }
 
     mutating func handle(_ event: Event) -> [Effect] {
@@ -89,9 +92,10 @@ struct FollowState: Equatable {
             guard asks else { return [] }
             return read(reading)
         case .readFailed(let here):
-            // A teammate keeps what they had: a short drop of the network must not flicker the pill. A leader with nobody to ask leads.
+            // A teammate keeps what they had: a short drop of the network must not flicker the pill. A leader whose ask failed leads from their next turn, without sending where they opened.
+            // It sends nothing on opening: a leader may already lead, and the next real turn is sent.
             guard phase == .listening, role == .leader else { return [] }
-            return lead(here)
+            return lead(nil)
         case .turned(let position):
             return turned(position)
         case .takeLead(let here):
@@ -102,7 +106,8 @@ struct FollowState: Equatable {
             phase = .following
             applied = nil
             return []
-        case .sendAccepted:
+        case .sendAccepted(let position):
+            sent = position
             if phase == .leadingOffline { phase = .leading }
             return []
         case .sendFailed:
@@ -115,7 +120,9 @@ struct FollowState: Equatable {
         switch reading {
         case .leader(let position, let index, let page):
             switch phase {
-            case .steppedOut:
+            case .steppedOut, .leadingOffline:
+                return []
+            case .leading where position == sent:
                 return []
             case .following where position == applied:
                 return []
@@ -125,6 +132,8 @@ struct FollowState: Equatable {
                 return [.jump(index: index, page: page)]
             }
         case .nobody(let here):
+            // A leader who leads keeps leading: the server lost their position (or never had it), and their next turn puts it back.
+            if isLeading { return [] }
             if phase == .listening, role == .leader { return lead(here) }
             phase = .leaderGone
             applied = nil
@@ -150,6 +159,7 @@ struct FollowState: Equatable {
     private mutating func lead(_ here: LivePosition?) -> [Effect] {
         phase = .leadingOffline
         applied = nil
+        sent = nil
         return here.map { [.send($0)] } ?? []
     }
 }

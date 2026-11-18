@@ -314,7 +314,7 @@ struct StageView: View {
     /// team says so too, and a leader who joined after another leader sees Lead the team beside the pill. Nothing shows until the server
     /// has answered, so a phone with no network or no leader looks as it always did.
     @ViewBuilder private func followPill(_ follow: LeaderFollow) -> some View {
-        if follow.isLeading {
+        if follow.isLeadingLive {
             Text("Leading the team").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
                 .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-leading")
         } else {

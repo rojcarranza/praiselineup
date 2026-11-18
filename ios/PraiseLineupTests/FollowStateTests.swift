@@ -19,7 +19,7 @@ final class FollowStateTests: XCTestCase {
         XCTAssertEqual(state.phase, .leadingOffline, "leading, until a send has reached the server")
         XCTAssertEqual(effects, [.send(holy)])
         var accepted = state
-        _ = accepted.handle(.sendAccepted)
+        _ = accepted.handle(.sendAccepted(holy))
         XCTAssertEqual(accepted.phase, .leading)
         XCTAssertTrue(accepted.isLive)
     }
@@ -67,16 +67,16 @@ final class FollowStateTests: XCTestCase {
         XCTAssertEqual(state.phase, .following)
     }
 
-    func testAFailedAskKeepsATeammatesLeaderButAnOfflineLeaderLeads() {
+    func testAFailedAskKeepsATeammatesLeaderButALeaderLeadsFromTheirNextTurn() {
         var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1)), .readFailed(here: holy)])
         XCTAssertEqual(state.phase, .following)
         let (leader, effects) = run(.leader, [.readFailed(here: holy)])
         XCTAssertTrue(leader.isLeading)
-        XCTAssertEqual(effects, [.send(holy)])
+        XCTAssertEqual(effects, [], "an ask that failed may hide a leader already leading: only a real turn is sent")
     }
 
     func testALeaderWhoLeadsSendsEveryTurnAndShowsNoPillWhenASendDoesNotReach() {
-        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted])
+        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted(holy)])
         XCTAssertEqual(state.handle(.turned(oceans)), [.send(oceans)])
         _ = state.handle(.sendFailed)
         XCTAssertFalse(state.isLive)
@@ -102,5 +102,16 @@ final class FollowStateTests: XCTestCase {
         XCTAssertEqual(state.phase, .leaderGone)
         XCTAssertEqual(state.handle(.turned(holy)), [.send(holy)])
         XCTAssertTrue(state.isLeading)
+    }
+
+    /// Intent (PLS-492 change 25): a leader who leads learns that a later leader took the lead, and does not send over them.
+    func testALeaderWhoLeadsStepsBackToFollowingWhenAnotherLeaderTakesTheLead() {
+        var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted(holy)])
+        XCTAssertEqual(state.handle(.read(.leader(holy, index: 0, page: 0))), [], "their own position is not another leader's")
+        XCTAssertEqual(state.handle(.read(.nobody(here: holy))), [], "a lost position is put back by the next turn")
+        XCTAssertTrue(state.isLeading)
+        XCTAssertEqual(state.handle(.read(.leader(oceans, index: 2, page: 1))), [.jump(index: 2, page: 1)])
+        XCTAssertEqual(state.phase, .following)
+        XCTAssertEqual(state.handle(.runEnded), [], "so their exit does not end the new leader's set")
     }
 }

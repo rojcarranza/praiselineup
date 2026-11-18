@@ -167,6 +167,24 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertFalse(second.canTakeLead)
     }
 
+    /// Intent (PLS-492 change 25): a leader who leads steps back to following when another leader takes the lead, and their exit leaves that leader's place.
+    func testALeaderWhoLeadsFollowsALaterLeaderWhoTookTheLead() async {
+        let slot = Slot()
+        nonisolated(unsafe) var ends = 0
+        let first = LeaderFollow(role: .leader, link: slot, queueEnd: { ends += 1 })
+        let session = StageSession(count: 4)
+        await first.pollOnce(session, songIDs: songs)
+        await first.settled()
+        XCTAssertTrue(first.isLeadingLive)
+        slot.position = LivePosition(songID: "oceans", index: 2, page: 0)
+        await first.pollOnce(session, songIDs: songs)
+        XCTAssertTrue(first.following)
+        XCTAssertEqual(session.index, 2)
+        first.stop()
+        await Task.yield()
+        XCTAssertEqual(ends, 0)
+    }
+
     /// Intent (PLS-492 change 25): a leader who reopens stage mode before the end was sent is the same leader: the team keeps its place.
     func testALeaderWhoReopensBeforeTheEndWasSentTakesTheEndBackAndSendsNothing() async {
         let slot = Slot()
@@ -286,5 +304,9 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertTrue(store.cancel(.liveEnd(sunday)))
         XCTAssertEqual(store.outbox, [])
         XCTAssertFalse(store.cancel(.liveEnd(sunday)), "nothing waits")
+        store.enqueue(.liveEnd(sunday))
+        store.sendingFirst = true
+        XCTAssertFalse(store.cancel(.liveEnd(sunday)), "the end on its way stays")
+        XCTAssertEqual(store.outbox, [.liveEnd(sunday)])
     }
 }
