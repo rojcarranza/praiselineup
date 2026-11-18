@@ -200,7 +200,7 @@ def check_notes(root, version):
 
 def check_branch(root, version=None):
     """A version, tag or upload comes from main, or from release/X.Y while a released build needs a fix that cannot wait.
-    On release/X.Y the version must be X.Y.Z, and the branch must hold the newest vX.Y.* tag it was cut from."""
+    On release/X.Y the version must be X.Y.Z; cutting the branch at the newest vX.Y.* tag is the captain's step."""
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
     if branch == "main":
         return branch
