@@ -38,6 +38,9 @@ struct RootView: View {
     @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
     @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
+    /// The iPhone's Sunday stack, held here beside the iPad's `sundayPath` so a change of shell carries the pages across (`ShellCarry`).
+    @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
+    @State private var shellSized = false
     /// Stage mode's one run: what it plays, where it is, and whether it is open (`StageRun`).
     @State private var run = StageRun()
     @State private var launchedStage = false
@@ -69,7 +72,7 @@ struct RootView: View {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(page: firstRun.page, send: send)
             } else if sizeClass == .compact {
-                PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { send(.opened($0)) })
+                PhoneShell(section: $section, libraryPath: $libraryPath, sundayNav: $sundayNav, onStage: startStage, onGroups: { send(.opened($0)) })
             } else {
                 // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
                 // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
@@ -98,6 +101,7 @@ struct RootView: View {
             if !path.contains(where: { if case .importReview = $0 { true } else { false } }) { imports.send(.reviewClosed) }
         }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
+        .onChange(of: sizeClass, initial: true) { old, new in shellShapeChanged(from: old, to: new) }
         .stageRun(run, launch: { launchStage() }, openPush: openPush)
     }
 
@@ -127,11 +131,15 @@ struct RootView: View {
         // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
         .onChange(of: store.account?.church?.id) { _, id in
+            dropPagesOfSongsThatAreGone()
             if let id { send(.joined(id)) }
             if id != nil, store.isSynced { Task { await sync.syncNow() } }
         }
         .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.account != nil)) } }
-        .onChange(of: store.account == nil) { _, gone in if gone, store.identity == nil { send(.signedOut(signedIn: false)) } }
+        .onChange(of: store.account == nil) { _, gone in
+            if gone { resetPlace() }
+            if gone, store.identity == nil { send(.signedOut(signedIn: false)) }
+        }
         .onOpenURL {
             if StageRequest.matches($0) { StageRequest.shared.request() }
             else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }
@@ -179,6 +187,44 @@ struct RootView: View {
             calendar.refresh(from: store)
         }
         .songConflictAlert()
+    }
+
+    /// A change of shell (a large iPhone turned, an iPad window resized) keeps the page: Settings and its pages, and the Sunday pages, move
+    /// from the stack of one shell to the values of the other. The first call only opens Settings on an iPhone launched on it.
+    private func shellShapeChanged(from old: UserInterfaceSizeClass?, to new: UserInterfaceSizeClass?) {
+        let compact = new == .compact
+        defer { shellSized = true }
+        guard shellSized else {
+            if compact, let moved = ShellCarry.launchOnPhone(section: section, settingsPath: settingsPath) {
+                section = moved.section; sundayNav = ShellCarry.path(of: moved.stack); settingsPath = []
+            }
+            return
+        }
+        guard (old == .compact) != compact else { return }
+        if compact {
+            let moved = ShellCarry.toPhone(section: section, settingsPath: settingsPath, sundayPath: sundayPath)
+            section = moved.section; sundayNav = ShellCarry.path(of: moved.stack); settingsPath = []
+        } else if let stack = ShellCarry.stack(of: sundayNav) {
+            let place = ShellCarry.toPad(stack, section: section, settingsPath: settingsPath)
+            section = place.section; settingsPath = place.settingsPath; sundayPath = place.sundayPath
+        }
+    }
+
+    /// Signing out leaves the app on Sunday with no page open: the next sign-in does not open on Settings, or on a song of a group that is gone.
+    private func resetPlace() {
+        let place = ShellCarry.afterSignOut
+        section = place.section; settingsPath = place.settingsPath; sundayPath = place.sundayPath
+        libraryPath = []; sundayNav = NavigationPath()
+    }
+
+    /// A group opens, or the open group is left: a page of one of its songs that the open group does not have says Song not found, so it goes.
+    private func dropPagesOfSongsThatAreGone() {
+        let exists: (String) -> Bool = { store.song(store.currentSongID($0)) != nil }
+        sundayPath = ShellCarry.pruned(sundayPath, songExists: exists)
+        libraryPath = ShellCarry.pruned(libraryPath, songExists: exists)
+        if let stack = ShellCarry.stack(of: sundayNav), ShellCarry.pruned(stack, songExists: exists) != stack {
+            sundayNav = ShellCarry.path(of: ShellCarry.pruned(stack, songExists: exists))
+        }
     }
 
     /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.

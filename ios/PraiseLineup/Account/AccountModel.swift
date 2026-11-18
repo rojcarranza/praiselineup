@@ -271,11 +271,19 @@ final class AccountModel {
         var code: String?
         if church.role.isLeader, let team {
             let invites: [InviteDTO] = try await client.value(.get, "churches/\(id)/invites")
-            if let live = invites.first(where: { $0.teamID == team.id && $0.role == .member }) {
+            switch InvitePick.of(invites, team: team.id, now: Date()) {
+            case .use(let live):
                 code = live.code
-            } else {
-                let made: InviteDTO = try await client.value(.post, "churches/\(id)/invites", body: CreateInviteBody(teamID: team.id))
-                code = made.code
+            case .make(let keeping):
+                if let made: InviteDTO = try? await client.value(.post, "churches/\(id)/invites", body: CreateInviteBody(teamID: team.id)) {
+                    code = made.code
+                } else if let keeping {
+                    code = keeping.code
+                } else {
+                    // No invite to share and none could be made: the same failure as before, so the group does not load without a code.
+                    let made: InviteDTO = try await client.value(.post, "churches/\(id)/invites", body: CreateInviteBody(teamID: team.id))
+                    code = made.code
+                }
             }
         }
         // A sign-out while the requests waited: the answer is not written back over a signed-out phone.

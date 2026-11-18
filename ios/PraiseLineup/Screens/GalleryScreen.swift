@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum GalleryGroup: String, CaseIterable, Identifiable, Hashable {
+enum GalleryGroup: String, CaseIterable, Identifiable, Hashable, Codable {
     case foundations, core, forms, lists, navigation, music, feedback, feed
     var id: String { rawValue }
     var title: String {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum SettingsRoute: Hashable {
+enum SettingsRoute: Hashable, Codable {
     case root, profile, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery, group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {

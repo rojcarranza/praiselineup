@@ -196,6 +196,7 @@ final class AppStatusTests: XCTestCase {
 
     func testTheServersReasonIsShownWhenItRefusesAChange() async {
         let model = await admin()
+        await model.load()
         StubServer.routes["PUT admin/config"] = (400, #"{"error":true,"reason":"minAppVersion looks like 1.4 or 1.4.2"}"#)
         let saved = await model.saveConfig(minAppVersion: "soon", maintenanceMessage: "")
         XCTAssertFalse(saved)
@@ -230,6 +231,7 @@ final class AppStatusTests: XCTestCase {
 
     func testEmptyStringsAreMappedToNilBeforeSending() async throws {
         let model = await admin()
+        await model.load()
         StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":null,"maintenanceMessage":null}"#)
 
         let saved = await model.saveConfig(minAppVersion: "", maintenanceMessage: "")
@@ -238,6 +240,7 @@ final class AppStatusTests: XCTestCase {
 
     func testWhitespaceOnlyStringsAreMappedToNilBeforeSending() async throws {
         let model = await admin()
+        await model.load()
         StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":null,"maintenanceMessage":null}"#)
 
         let saved = await model.saveConfig(minAppVersion: "   ", maintenanceMessage: "   ")
@@ -246,9 +249,41 @@ final class AppStatusTests: XCTestCase {
 
     func testValidStringsWithLeadingTrailingWhitespaceAreTrimmed() async throws {
         let model = await admin()
+        await model.load()
         StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":"1.4","maintenanceMessage":"Scheduled"}"#)
 
         let saved = await model.saveConfig(minAppVersion: "  1.4  ", maintenanceMessage: "Scheduled  ")
         XCTAssertTrue(saved, "valid strings with whitespace should be trimmed and sent")
+    }
+
+    // MARK: Owner admin: a failed read must not turn into a save (PLS-529, shell-fixes)
+
+    func testSavingAMaintenanceMessageAfterAFailedConfigReadDoesNotClearTheMinimumVersion() async {
+        let model = await admin()
+        StubServer.routes["GET admin/config"] = (500, #"{"error":true,"reason":"Try again"}"#)
+        StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":null,"maintenanceMessage":"Back at 10:00"}"#)
+        await model.load()
+        XCTAssertEqual(model.configState, .failed)
+        let saved = await model.saveConfig(minAppVersion: "", maintenanceMessage: "Back at 10:00")
+        XCTAssertFalse(saved, "the page does not know what the server holds, so a save would overwrite it with empty fields")
+        XCTAssertNil(StubServer.bodies["PUT admin/config"], "nothing was sent")
+        // Once the read works, the same save goes through.
+        StubServer.routes["GET admin/config"] = (200, #"{"minAppVersion":"1.2"}"#)
+        await model.load()
+        XCTAssertEqual(model.configState, .read)
+        let again = await model.saveConfig(minAppVersion: "1.2", maintenanceMessage: "Back at 10:00")
+        XCTAssertTrue(again)
+    }
+
+    func testAFailedCountsReadSaysSoInsteadOfStillReading() async {
+        let model = await admin()
+        XCTAssertEqual(model.statsState, .reading)
+        StubServer.routes["GET admin/stats"] = (500, #"{"error":true,"reason":"Try again"}"#)
+        await model.load()
+        XCTAssertEqual(model.statsState, .failed)
+        XCTAssertNil(model.stats)
+        StubServer.routes["GET admin/stats"] = (200, #"{"churches":1,"blockedChurches":0,"users":1,"activeChurchesThisWeek":1,"publishedLineups":0}"#)
+        await model.load()
+        XCTAssertEqual(model.statsState, .read)
     }
 }

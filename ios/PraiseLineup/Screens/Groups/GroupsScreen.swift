@@ -3,17 +3,23 @@ import SwiftUI
 /// The fourth tab for a person in two or more groups (PRD 7.3 screen 32): their groups, and ways to play with others.
 struct GroupsTab: View {
     var onGroups: (FirstRunStep) -> Void
+    /// Where a group's page lives when the shell holds it, as the iPad sidebar does. Without it the page is pushed on this tab's own stack.
+    var onOpenGroup: ((UUID) -> Void)?
 
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(PushModel.self) private var push
     @State private var path: [UUID] = []
 
+    private func show(_ id: UUID) {
+        if let onOpenGroup { onOpenGroup(id) } else { path = [id] }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             GroupsScreen(onOpen: { id in
                 store.open(group: id)
-                path.append(id)
+                show(id)
                 Task { await account.refresh() }
             }, onGroups: onGroups)
             .navigationDestination(for: UUID.self) { _ in TeamScreen() }
@@ -21,8 +27,16 @@ struct GroupsTab: View {
         // A tapped report push: the root view opened its group, so show that group's page, which takes the push to Members.
         .onChange(of: push.page, initial: true) { _, page in
             guard page == .reports, path.isEmpty, let id = store.account?.church?.id else { return }
-            path = [id]
+            show(id)
         }
+        // A Getting started step asked for Members while the list was showing: open the open group's page, which takes the request.
+        // Left set, the next group page opened in that launch, whichever group, would open on Members unasked.
+        .onChange(of: store.pendingMembers, initial: true) { _, asked in
+            guard asked, path.isEmpty, let id = store.account?.church?.id else { return }
+            show(id)
+        }
+        // The page shows whichever group is open, so a page for another group is closed when the open group changes.
+        .onChange(of: store.account?.church?.id) { _, id in path = path.filter { $0 == id } }
     }
 }
 

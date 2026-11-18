@@ -34,7 +34,7 @@ final class BandTests: XCTestCase {
             "POST churches": (200, band),
             "GET churches/\(bandID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Sam Mulder","userID":"\#(userID)","part":"Drums"}]"#),
             "GET churches/\(bandID)/teams": (200, #"[{"name":"The Wanderers","archived":false,"memberIDs":["\#(userID)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(bandID)/invites": (200, #"[{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(bandID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
         ]
     }
 
