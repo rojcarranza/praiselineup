@@ -8,12 +8,16 @@ const PARTS = [
 ];
 const HOLDS = [['Guitar', 'Chords'], ['Keys', 'Chords'], ['Drums', 'Drums'], ['Voice', 'Vocals']];
 const SCREEN_LINE = { Chords: 'Chords over lyrics, with Key, Capo and Click.', Drums: 'Tempo first, lyrics only.', Vocals: 'Lyrics only, bigger text.' };
+const TILE_FOR_SCREEN = { Chords: 'Guitar', Drums: 'Drums', Vocals: 'Vocals' };
+const screenOf = (pt, h) => pt === 'Song leader' ? HOLDS.find(x => x[0] === h)[1] : PARTS.find(x => x.id === pt).screen;
 function PartTiles({ church }) {
-  const [part, setPart] = React.useState('Guitar');
-  const [holds, setHolds] = React.useState('Guitar');
+  const saved = window.PL.partTile;
+  const start = saved && screenOf(saved.part, saved.holds) === plPart() ? saved : { part: TILE_FOR_SCREEN[plPart()], holds: 'Guitar' };
+  const [part, setPart] = React.useState(start.part);
+  const [holds, setHolds] = React.useState(start.holds);
   const parts = PARTS.filter(p => p.id !== 'Song leader' || church || part === 'Song leader');
-  const screen = part === 'Song leader' ? HOLDS.find(h => h[0] === holds)[1] : parts.find(p => p.id === part).screen;
-  const apply = (pt, h) => window.PL.setPart && window.PL.setPart(pt === 'Song leader' ? HOLDS.find(x => x[0] === h)[1] : PARTS.find(x => x.id === pt).screen);
+  const screen = screenOf(part, holds);
+  const apply = (pt, h) => { window.PL.partTile = { part: pt, holds: h }; window.PL.setPart && window.PL.setPart(screenOf(pt, h)); };
   return (
     <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div role="radiogroup" aria-label="My part" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
