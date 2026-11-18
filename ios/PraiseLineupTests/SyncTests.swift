@@ -104,7 +104,7 @@ final class SyncTests: SyncTestCase {
                                    "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
                                    "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
                                    "GET me/away", "GET churches/\(church)/away",
-                                   "GET churches/\(church)/sundays"], // the one-time read of past dates, asked again while this stub answers 404
+                                   "GET churches/\(church)/sundays", "GET churches/\(church)/events"], // the one-time reads of past dates and events, asked again while this stub answers 404
                        "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
     }
 

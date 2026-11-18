@@ -400,6 +400,9 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Lineup's
     /// Earlier list). Optional so a store saved earlier still reads; nil reads as not yet.
     var pastDatesRead: Bool?
+    /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
+    /// (a phone updated from a version without events asks only for what changed since). Optional so a store saved earlier still reads; nil reads as not yet.
+    var eventsRead: Bool?
     /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
     /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
     var songClientIDs: [String: String]?

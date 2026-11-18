@@ -79,6 +79,12 @@ extension ChurchState {
         sync?.events = all
     }
 
+    /// The church's whole event list from the server, read once, merged with the same rules as `/changes`.
+    mutating func applyEventList(_ dtos: [ChurchEventDTO]) {
+        applyEvents(dtos)
+        sync?.eventsRead = true
+    }
+
     /// The server took a new event: its local id becomes the server's, in the list and in the queue.
     mutating func renameEvent(_ old: String, to new: String) {
         guard old != new else { return }

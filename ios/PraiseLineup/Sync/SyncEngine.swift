@@ -505,6 +505,11 @@ final class SyncEngine {
         if full, store.state.sync?.pastDatesRead != true, let sundays: [SundayDTO] = try? await api.value(.get, "\(churchPath)/sundays"), stillOpen() {
             store.applyDateHistory(sundays)
         }
+        // Once per church: a phone that pulled before it knew events reads the ones added since, which `/changes` will not send again.
+        if full, store.kind == .church, store.state.sync?.eventsRead != true,
+           let events: [ChurchEventDTO] = try? await api.value(.get, "\(churchPath)/events"), stillOpen() {
+            store.applyEventList(events)
+        }
         if full {
             let starters: [SongDTO] = try await api.value(.get, "starter-songs")
             guard stillOpen() else { return }

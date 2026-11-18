@@ -109,7 +109,7 @@ Issue [#314](https://github.com/rojcarranza/praiselineup/issues/314) moved the a
 ## Sync
 
 - A **light round** sends the queued changes, then makes one `GET churches/{id}/changes?since=` call. It runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued.
-- A **full refresh** adds the members, the groups, other groups' dates, starter songs, the team feed, blocks, away dates, once per group its whole date list (for the past dates of Lineup's Earlier list) and, for a leader, the reports and the unavailable list. It runs on launch, on return, on pull-to-refresh, on Sync now, on a push, on a group switch, and as the loop's round once 5 minutes have passed.
+- A **full refresh** adds the members, the groups, other groups' dates, starter songs, the team feed, blocks, away dates, once per group its whole date list (for the past dates of Lineup's Earlier list), once per church its whole event list (for events added before the phone knew events) and, for a leader, the reports and the unavailable list. It runs on launch, on return, on pull-to-refresh, on Sync now, on a push, on a group switch, and as the loop's round once 5 minutes have passed.
 - Stage mode reads only the local store, so it never waits on the network.
 - The server answers `426` when the app is older than its minimum version; the app then says "Update the app" and keeps the outbox.
 

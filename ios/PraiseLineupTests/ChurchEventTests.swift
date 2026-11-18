@@ -43,6 +43,15 @@ final class ChurchEventTests: SyncTestCase {
         XCTAssertEqual(store.churchEvents.map(\.title), ["Christmas Eve service"], "a deleted event is dropped from the phone")
     }
 
+    func testEventsAddedBeforeThePhonesCursorAreReadOnceFromTheList() async {
+        let (store, _, engine) = await signedIn(changes: changes(events: []))
+        SyncStub.routes["GET \(eventsPath)"] = { _ in (200, "[\(self.eventJSON(self.christmas)),\(self.eventJSON(self.lunch, title: "Lunch", deleted: true))]") }
+        await engine.syncNow()
+        XCTAssertEqual(store.churchEvents.map(\.title), ["Christmas Eve service"], "an event /changes will not send again still arrives; a deleted one does not")
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "GET \(eventsPath)" }.count, 1, "the list is read once, then /changes keeps it")
+    }
+
     func testABandHasNoEventsEvenIfTheServerSendsSome() async {
         stubChurch(role: "leader", changes: changes(events: [eventJSON(christmas)]))
         SyncStub.routes["GET churches"] = { _ in (200, #"[{"name":"The Wanderers","id":"\#(self.church)","role":"leader","country":"","kind":"band"}]"#) }
