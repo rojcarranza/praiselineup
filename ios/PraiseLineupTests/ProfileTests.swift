@@ -216,6 +216,28 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(group.team?.blocked, ["Member"])
     }
 
+    func testAParkedGroupThatOpensWithATeammatesNewNameKeepsTheirPartsAndBlock() throws {
+        let (_, store) = model()
+        let praise = UUID()
+        var service = Service(id: UUID().uuidString, date: Date().addingTimeInterval(86_400 * 3))
+        service.assignments = ["Drums": "Ruth Jansen"]
+        let church = ChurchDTO(id: praise, name: "Praise Church", country: "NL", ccliLicenceNumber: nil, role: .member)
+        let userID = UUID(uuidString: me)!
+        let ruthID = UUID(uuidString: ruth)!
+        let user = UserDTO(id: userID, displayName: "Roj", ageConfirmed16: true)
+        let was = [MemberDTO(userID: userID, displayName: "Roj", role: .member, teamIDs: [], part: nil),
+                   MemberDTO(userID: ruthID, displayName: "Ruth Jansen", role: .member, teamIDs: [], part: nil)]
+        store.setAccount(AccountSnapshot(user: user, church: nil, members: []))
+        store.mutate { $0.parked = [praise.uuidString: ParkedGroup(church: church, members: was, services: [service], team: TeamState(blocked: ["Ruth Jansen"]), sync: SyncState(churchID: praise))] }
+        let now = [was[0], MemberDTO(userID: ruthID, displayName: "Ruth de Vries", role: .member, teamIDs: [], part: nil)]
+
+        store.setAccount(AccountSnapshot(user: user, church: church, members: now))
+
+        XCTAssertEqual(store.services.first?.assignments["Drums"], "Ruth de Vries", "Ruth's part follows her to the name the group now gives her")
+        XCTAssertEqual(store.team.blocked, ["Ruth de Vries"], "a blocked teammate stays blocked under the new name")
+        XCTAssertEqual(store.state.userID(of: "Ruth de Vries"), ruthID)
+    }
+
     func testAMemberListSentBeforeTheRenameLandedDoesNotMoveMyNameBack() async throws {
         stubServer()
         SyncStub.routes["PATCH me"] = { _ in (200, #"{"ageConfirmed16":true,"displayName":"Roj","id":"\#(self.me)"}"#) }

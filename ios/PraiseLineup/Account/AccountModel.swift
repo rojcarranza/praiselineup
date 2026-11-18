@@ -167,7 +167,7 @@ final class AccountModel {
             let churches: [ChurchDTO] = try await client.value(.get, "churches")
             store.reconcileGroups(churches)
             // The group that was open stays open; a new phone, or a group left elsewhere, opens the first.
-            if let church = churches.first(where: { $0.id == saved.church?.id }) ?? churches.first { try await load(church) } else { store.setAccount(AccountSnapshot(user: user)) }
+            if let church = churches.first(where: { $0.id == saved.church?.id }) ?? churches.first { try await load(church) } else { store.setAccount(AccountSnapshot(user: snapshot?.user ?? user)) }
         } catch let error as APIError where error.isUnauthorized {
             signOut()
         } catch {}
