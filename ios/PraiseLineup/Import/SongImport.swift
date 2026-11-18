@@ -189,9 +189,9 @@ enum SongImport {
     }
 
     /// Pages scanned together with the camera, held in memory and never saved: they are one song, named by `name` until its title is read.
-    static func candidate(scan pages: [CGImage], name: String, isStopped: () -> Bool = { false }, progress: (Int) -> Void = { _ in }) -> ImportCandidate {
+    static func candidate(scan pages: [CGImage], name: String, progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> ImportCandidate {
         let url = URL(fileURLWithPath: "/scans").appendingPathComponent(name)
-        guard let reading = PictureSheet.read(pages: pages, isStopped: isStopped, progress: progress), reading.chordCount > 0 else {
+        guard let reading = PictureSheet.read(pages: pages, progress: progress, isStopped: isStopped), reading.chordCount > 0 else {
             return ImportCandidate(url: url, kind: .picture, problems: [String(localized: "No chords recognised; scan the sheet again flat and in good light")])
         }
         return pictureCandidate(url: url, kind: .picture, reading: reading)

@@ -186,7 +186,7 @@ struct LibraryScreen: View {
     /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
     private func importScan(_ pages: [CGImage]) {
         imports.start(ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            [SongImport.candidate(scan: pages, name: String(localized: "Scanned sheet"), isStopped: { stop.isStopped }) { progress($0, pages.count) }]
+            [SongImport.candidate(scan: pages, name: String(localized: "Scanned sheet"), progress: { progress($0, pages.count) }, isStopped: { stop.isStopped })]
         }
     }
 }

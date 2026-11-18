@@ -76,7 +76,7 @@ enum PictureSheet {
 
     /// The chart of pages scanned together with the camera, upright, in the order scanned: they make one song, as a PDF's pages do.
     /// `progress` hears the number of pages read so far.
-    static func read(pages: [CGImage], isStopped: () -> Bool = { false }, progress: (Int) -> Void = { _ in }) -> Reading? {
+    static func read(pages: [CGImage], progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> Reading? {
         var read: [(lines: [Line], size: CGSize)] = []
         var previews: [CGImage] = []
         for (index, page) in pages.enumerated() {

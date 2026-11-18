@@ -4,6 +4,18 @@ import XCTest
 /// Intent (PLS-492 plan, change 14 Import run; build-plan.md): an import can be cancelled, a second run is refused while one is going, a late
 /// update of a run that ended or was cancelled is dropped, and a review that finishes while an editor holds typed work waits behind a Review
 /// button instead of landing on it. Where the songs go is the target taken when the run started.
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var number = 0
+    var value: Int { get { lock.withLock { number } } set { lock.withLock { number = newValue } } }
+}
+
+private final class Held: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held: [Song] = []
+    var songs: [Song] { get { lock.withLock { held } } set { lock.withLock { held = newValue } } }
+}
+
 @MainActor
 final class ImportRunTests: XCTestCase {
     private let run1 = UUID()
@@ -92,13 +104,12 @@ final class ImportRunTests: XCTestCase {
         host.show = { _, _ in shown += 1 }
         let started = expectation(description: "first file read")
         let ended = expectation(description: "work returned")
-        var counted = 0
-        let count = NSLock()
+        let counted = Counter()
         XCTAssertTrue(host.start(ImportProgress(total: 100), target: .mine, existing: { [] }) { stop, progress in
             var done: [ImportCandidate] = []
             for n in 1...100 where !stop.isStopped {
                 progress(n, 100)
-                count.withLock { counted = n }
+                counted.value = n
                 if n == 1 { started.fulfill() }
                 try? await Task.sleep(for: .milliseconds(20))
                 done.append(ImportCandidate(url: URL(fileURLWithPath: "/x\(n)"), kind: .chordPro))
@@ -111,7 +122,7 @@ final class ImportRunTests: XCTestCase {
         host.send(.cancel)
         await fulfillment(of: [ended], timeout: 5)
         try await Task.sleep(for: .milliseconds(100))
-        XCTAssertLessThan(count.withLock { counted }, 100, "the read stopped early")
+        XCTAssertLessThan(counted.value, 100, "the read stopped early")
         XCTAssertEqual(shown, 0)
         XCTAssertTrue(host.run.isIdle)
     }
@@ -122,9 +133,9 @@ final class ImportRunTests: XCTestCase {
         var got: ImportReview?
         host.show = { review, _ in got = review; shown.fulfill() }
         let song = Song(id: "arrived", title: "Arrived", artist: "Trad", key: "G", time: "4/4", bpm: 70, chordPro: "[G]Hello")
-        var held: [Song] = []
-        host.start(ImportProgress(total: 1), target: .mine, existing: { held }) { _, _ in
-            held = [song]   // sync brings the song in while the file is read
+        let held = Held()
+        host.start(ImportProgress(total: 1), target: .mine, existing: { held.songs }) { _, _ in
+            held.songs = [song]   // sync brings the song in while the file is read
             var c = ImportCandidate(url: URL(fileURLWithPath: "/arrived.cho"), kind: .chordPro)
             c.song = song
             return [c]
