@@ -22,10 +22,12 @@ extension ChurchStore {
         let effect = session.save(stored: song(id), version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
         if session.marksChanged { setMarks(session.marks, for: id); setAddedChords(session.added, for: id) }
+        if effect == .saveSong || effect == .conflict {
+            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map) }
+        }
         var outcome = ChartSaveOutcome.savedMarks
         switch effect {
         case .saveSong:
-            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map) }
             outcome = .saved(version: saveEdited(session.song))
         case .conflict:
             mutate { $0.askWhoseChart(mine: session.song) }
