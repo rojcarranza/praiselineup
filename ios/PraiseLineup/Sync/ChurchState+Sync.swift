@@ -265,7 +265,6 @@ extension ChurchState {
     /// An edit made on a chart the team has since changed (Edit chart's Save for everyone): the same question as a save the server answered
     /// 409, asked before anything is sent. The team's chart is the library's now, as that question leaves it. False when the phone holds no
     /// server copy of the song to ask against.
-    @discardableResult
     mutating func askWhoseChart(mine: Song) -> Bool {
         guard let theirs = customSongs.first(where: { $0.id == mine.id }), let version = sync?.songVersions[mine.id] else { return false }
         let conflict = SongConflict(mine: mine, theirs: theirs, theirsVersion: version)
