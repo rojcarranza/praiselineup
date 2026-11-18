@@ -36,13 +36,14 @@ final class ReadyMarksTests: SyncTestCase {
         XCTAssertNil(store.state.readyMarks.byDate["last-week"])
     }
 
-    func testAMarkTakenOffOnTheServerIsTakenOffHere() async {
+    func testAMarkTakenOffOnTheServerForALaterDateIsTakenOffHere() async {
         let (store, _, engine) = await signedIn(role: "member", changes: twoDatesChanges())
         await engine.syncNow()
-        XCTAssertTrue(store.isReady(song))
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changesJSON(ready: [(self.me, false)])) }
+        store.mutate { $0.readyEvent(.marked(date: self.sunday2, song: self.song)) }
+        XCTAssertTrue(store.isReady(song, on: sunday2))
         await engine.syncNow()
-        XCTAssertFalse(store.isReady(song), "a pull reads every date's mark, not This Sunday's alone")
+        XCTAssertFalse(store.isReady(song, on: sunday2), "the server holds no mark for the later date's lineup song, so a pull takes it off")
+        XCTAssertTrue(store.isReady(song, on: sunday), "and This Sunday's mark, which the server holds, stays")
     }
 
     func testAStoreSavedBeforeMarksWereKeptPerDateKeepsThisSundaysMarksOnly() throws {
