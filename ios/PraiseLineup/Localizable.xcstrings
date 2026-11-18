@@ -15630,6 +15630,16 @@
           }
         }
       }
+    },
+    "Only a leader can change the group's songs.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen een leider kan de nummers van de groep wijzigen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
