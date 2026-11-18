@@ -81,7 +81,7 @@ extension ChurchStore {
             mutate { state in
                 state.sync?.move(.discard { ($0 == .song(id) && !(started && !onItsWay)) || $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
             }
-            if ChurchState.isServerID(id) || started || used {
+            if ChurchState.isServerID(id) || started {
                 if started, !outbox.contains(.song(id)) { enqueue(.song(id)) }
                 enqueue(used ? .song(id) : .removeSong(id))
             } else if !used {

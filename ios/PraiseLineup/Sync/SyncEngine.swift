@@ -435,8 +435,6 @@ final class SyncEngine {
         // A bundled song a lineup uses becomes an ordinary church song, listed in the church's library, even one of the eight retired starter songs.
         if bundled { body.source = "public_domain"; body.archived = nil }
         body.clientID = store.songClientID(for: id)
-        // A song deleted while this first save waited is made hidden and its delete follows: it is not made visible first.
-        if store.state.hasPending(.removeSong(id)) { body.archived = nil }
         let dto: SongDTO = try await api.value(.post, "\(churchPath)/songs", body: body)
         let mine = store.song(id)
         if bundled { store.markAdopted(id) }
