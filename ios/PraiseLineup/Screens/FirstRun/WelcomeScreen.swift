@@ -146,7 +146,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
     private func signOutHere() {
         Task {
             await account.signOut(.keepSongs)
-            // The flow was told the person is signed out; now it hears who signed in, so an account with groups opens and one without goes on to Choose.
+            // The page stays put through the sign-out (there was no group to lose); the new sign-in moves it: an account with groups opens, one without goes on to Choose from Welcome or Join and keeps a Create form.
             if await signInRequest.signIn(account, authorization, existingOnly: true) { send(.signedIn(hasGroups: account.hasChurch)) }
         }
     }

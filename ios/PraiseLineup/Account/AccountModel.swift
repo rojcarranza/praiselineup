@@ -178,10 +178,11 @@ final class AccountModel {
             store.setAccount(now)
             await followStarterSongs(user)
             let churches: [ChurchDTO] = try await client.value(.get, "churches")
-            guard current() else { return }
+            let open = snapshot?.church?.id
+            // A group joined or made while the list was on its way is not in it: the list is older than the phone and is dropped.
+            guard current(), open == saved.church?.id || churches.contains(where: { $0.id == open }) else { return }
             store.reconcileGroups(churches)
             // The group that is open now stays open (the person may have switched since launch); a new phone, or a group left elsewhere, opens the first.
-            let open = snapshot?.church?.id
             if let church = churches.first(where: { $0.id == open }) { try await load(church, onlyIfOpen: true) }
             else if let church = churches.first { try await load(church) }
             else { store.setAccount(AccountSnapshot(user: snapshot?.user ?? user)) }

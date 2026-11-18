@@ -515,6 +515,28 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(store.account?.church?.id.uuidString, otherID, "the group opened meanwhile stays open")
     }
 
+    /// Intent (same): a group joined while the refresh's list is on its way is not in that list, and stays open.
+    func testALaunchRefreshDoesNotDropAGroupJoinedWhileItWaited() async {
+        let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
+        stubLeaderServer()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET me"] = (200, user)
+        StubServer.routes["GET churches"] = (200, "[]")
+        StubServer.routes["POST invites/RT4MWL/accept"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"member","country":"NL"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "new", name: "New")
+        XCTAssertNil(store.account?.church)
+
+        StubServer.hold("GET churches")
+        let restoring = Task { await account.restore() }
+        await StubServer.waitUntilHeld("GET churches")
+        let joined = await account.join(code: "RT4-MWL")
+        XCTAssertTrue(joined, account.failure ?? "")
+        StubServer.release("GET churches")
+        await restoring.value
+        XCTAssertEqual(store.account?.church?.id.uuidString, churchID, "the group joined meanwhile stays open")
+    }
+
     /// Intent (same): signing out while the launch refresh waits leaves the person signed out.
     func testALaunchRefreshDoesNotSignAPersonBackInAfterTheySignedOut() async {
         stubLeaderServer()

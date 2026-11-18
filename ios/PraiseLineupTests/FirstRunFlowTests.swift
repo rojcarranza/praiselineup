@@ -115,13 +115,19 @@ final class FirstRunFlowTests: XCTestCase {
         XCTAssertEqual(flow.page, .welcome, "a person who is signed out has no form to keep")
     }
 
-    /// Intent (same): Sign out here, then signing in to another account with no group, goes on to Choose.
+    /// Intent (same): Sign out here sends the flow nothing (no group was open); signing in to another account then opens its groups, or goes on to Choose from Join and keeps a Create form.
     func testSigningInAfterSignOutHereMovesOnToChooseOrOpensTheGroups() {
         var flow = newInstall(signedIn: true)
-        flow.handle(.chose(.create)); flow.handle(.signedOut(signedIn: false))
-        XCTAssertEqual(flow.page, .welcome)
+        flow.handle(.chose(.join))
         flow.handle(.signedIn(hasGroups: false))
         XCTAssertEqual(flow.page, .choose)
+
+        flow = newInstall(signedIn: true)
+        flow.handle(.chose(.create))
+        flow.handle(.signedIn(hasGroups: false))
+        XCTAssertEqual(flow.page, .create(.church), "the form being filled stays for an account with no group")
+        flow.handle(.signedIn(hasGroups: true))
+        XCTAssertEqual(flow.page, .closed, "an account with groups opens them")
     }
 
     // Fault 3: a Just me player taps an invite link and nothing happens.
