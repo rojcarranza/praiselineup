@@ -76,6 +76,26 @@ final class InkStepsTests: XCTestCase {
         XCTAssertEqual(strokes(store), 2, "forgetting the steps leaves the drawing as it is")
     }
 
+    /// Intent (PLS-492 change 16, drawing-undo-lifetime): Clear promises Undo until the person leaves the song, so a key, capo or Lyrics round
+    /// trip while drawing keeps each place's steps; only closing the song page ends them.
+    func testStepsSurviveAKeyCapoOrViewRoundTripAndEndOnlyWhenTheSongPageCloses() {
+        let store = ChurchStore(directory: nil)
+        let (a, b) = (line(1), line(2))
+        draw(store, [a]); draw(store, [a, b])
+        store.clearInk(for: song, key: key, capo: 0, lyricsOnly: false)
+        // A round trip through another key, another capo and the Lyrics view, each drawn in, as a person tapping the dock would.
+        store.drawInk([b], for: song, key: "B", capo: 0, lyricsOnly: false)
+        store.drawInk([b], for: song, key: key, capo: 2, lyricsOnly: false)
+        store.drawInk([b], for: song, key: key, capo: 0, lyricsOnly: true)
+        XCTAssertFalse(store.hasInk(song, key: key, capo: 0, lyricsOnly: false))
+        XCTAssertTrue(undo(store), "the cleared drawing is still there to bring back")
+        XCTAssertEqual(strokes(store), 2)
+        XCTAssertTrue(store.undoInk(for: song, key: "B", capo: 0, lyricsOnly: false), "each place keeps its own steps")
+        store.endInkSteps()
+        XCTAssertFalse(store.canUndoInk(song, key: key, capo: 0, lyricsOnly: false))
+        XCTAssertFalse(store.canUndoInk(song, key: key, capo: 2, lyricsOnly: false))
+    }
+
     func testADrawingChangedFromElsewhereVoidsTheSteps() {
         let store = ChurchStore(directory: nil)
         draw(store, [line(1)])

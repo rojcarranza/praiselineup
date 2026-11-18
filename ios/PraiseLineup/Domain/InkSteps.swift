@@ -2,7 +2,7 @@ import Foundation
 
 // Undo, Redo and Clear for a drawing on the song page (PLS-461). The app keeps its own list of steps, built like ChartEditSession's past and
 // future, so a turn of the phone (which lays the chart out again and makes Apple's own undo forget) cannot lose them. The steps live only on
-// the device and only while the song page is open; nothing here is ever sent. Every change they make goes through the store's setInk.
+// the device and only while the song page is open (a key, capo or view change keeps each place's steps); nothing here is ever sent. Every change they make goes through the store's setInk.
 
 /// How this person's drawing stood in one key, capo and view: the marks, and whether a leader shared them with the team.
 struct InkState {
@@ -23,8 +23,8 @@ struct InkSteps: Equatable {
     /// How many steps back Undo reaches; the oldest fall off.
     static let limit = 50
 
-    /// The song, key, capo and lyrics view the steps belong to; a change of any of them ends the steps.
-    struct Place: Equatable {
+    /// The song, key, capo and lyrics view the steps belong to. The store keeps one InkSteps per Place until the song page closes.
+    struct Place: Hashable {
         var songID: String, key: String, capo: Int, lyricsOnly: Bool
     }
 
@@ -76,6 +76,7 @@ struct InkSteps: Equatable {
 }
 
 extension ChurchStore {
+    /// The one place that builds the key the steps are kept under.
     private func inkPlace(_ songID: String, _ key: String, _ capo: Int, _ lyricsOnly: Bool) -> InkSteps.Place {
         InkSteps.Place(songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
     }
@@ -88,7 +89,7 @@ extension ChurchStore {
 
     /// The steps for this view, or nil when there are none or the drawing changed from elsewhere since (another device, a chord edit).
     private func currentInkSteps(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkSteps? {
-        guard let steps = inkSteps, steps.place == inkPlace(songID, key, capo, lyricsOnly),
+        guard let steps = inkSteps[inkPlace(songID, key, capo, lyricsOnly)],
               steps.standing == inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return nil }
         return steps
     }
@@ -127,8 +128,8 @@ extension ChurchStore {
         step(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) { $0.redo() }
     }
 
-    /// The song page closed, or the key, capo, view or song changed: the steps are forgotten.
-    func endInkSteps() { inkSteps = nil }
+    /// The song page closed: every place's steps are forgotten. A key, capo or view change does not end them.
+    func endInkSteps() { keepInkSteps(nil) }
 
     private func change(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, _ apply: () -> Void) {
         let standing = inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
@@ -137,7 +138,7 @@ extension ChurchStore {
         steps.carry(standing)
         apply()
         steps.record(inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly))
-        inkSteps = steps
+        keepInkSteps(steps)
     }
 
     private func step(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, _ move: (inout InkSteps) -> InkState?) -> Bool {
@@ -149,7 +150,7 @@ extension ChurchStore {
         if gone, target.shared, let lineup = target.lineupSongID ?? thisSundayLineupSongID(songID) {
             setInkShared(true, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, lineupSongID: lineup)
         }
-        inkSteps = steps
+        keepInkSteps(steps)
         return true
     }
 }

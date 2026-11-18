@@ -288,6 +288,20 @@
         { "from": "blocked", "to": "removal owed", "why": "the switch is turned off without access", "by": "Notifications" },
         { "from": "removal owed", "to": "off", "why": "access is back and the events are removed", "by": "Notifications" }
       ]
+    },
+    {
+      "name": "drawing undo",
+      "in": "Domain",
+      "about": "The Undo, Redo and Clear steps of one drawing (one song, key, capo and view), kept until the song page closes. ChurchStore.keepInkSteps is the only write and InkSteps.record, undo and redo are the moves.",
+      "states": ["none", "stepping", "void"],
+      "moves": [
+        { "from": "none", "to": "stepping", "why": "the person draws, erases or clears in that key, capo and view", "by": "Song page" },
+        { "from": "stepping", "to": "stepping", "why": "a tool, Clear, Undo or Redo takes one step; a key, capo or Lyrics change keeps the steps where they are", "by": "Song page" },
+        { "from": "stepping", "to": "void", "why": "the drawing changed from elsewhere (another device, a chord edit), so the steps no longer describe it", "by": "Sync" },
+        { "from": "void", "to": "stepping", "why": "the next change starts steps again from what is stored", "by": "Song page" },
+        { "from": "stepping", "to": "none", "why": "the song page closes", "by": "Song page" },
+        { "from": "void", "to": "none", "why": "the song page closes", "by": "Song page" }
+      ]
     }
   ]
 }
