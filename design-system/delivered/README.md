@@ -80,8 +80,9 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## ICONOGRAPHY
 
-- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (76 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
+- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (78 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
 - **Metronome** comes from Tabler Icons (MIT), `assets/icons/metronome.svg`.
+- **Ukulele** and **Bass** (`assets/icons/ukulele.svg`, `bass.svg`) are drawn for PraiseLineup in the Lucide style; Lucide has no icon for either.
 - Use the `Icon` component. It reads `components/core/iconData.js`, generated from `assets/icons/*.svg`, so it needs no network and tints with `currentColor`. Only those names render. Sizes: 20 in rows/buttons, 23–24 in tab bars, 12–14 in badges.
 - Core set: sun, library-big, audio-lines, users, metronome, guitar, mic-vocal, type, music-2, play/pause, check, hand-heart (pray), book-open (devotion), megaphone, cloud-off, repeat-2, calendar, bell, chevron-left/right, plus, minus, x, ellipsis.
 - No emoji, no unicode glyphs as icons, except real accidentals ♯ ♭ and × for muted strings in chord diagrams.
@@ -94,7 +95,7 @@ The name is the product (praise, and the lineup); the verse is the mission.
 - `styles.css`: entry point (imports only)
 - `tokens/`: `fonts.css`, `colors.css` (incl. dark), `typography.css`, `spacing.css` (spacing, radii, shadows, motion), `base.css`
 - `fonts/`: Newsreader Medium, Italic, Medium Italic; Figtree Regular, Medium, SemiBold, Bold; JetBrains Mono Medium; OFL texts
-- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (76 SVGs + Lucide licence)
+- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (78 SVGs + Lucide licence)
 - `guidelines/`: foundation cards (Brand, Colors, Type, Spacing)
 - `components/`: React primitives with `.jsx`, `.d.ts`, `.prompt.md` and one card per folder
 - `ui_kits/ios/`: click-through iPhone (`index.html`) and iPad (`ipad.html`); its README maps screens to PRD numbers

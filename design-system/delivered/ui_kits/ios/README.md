@@ -10,7 +10,7 @@ Click-through iPhone (402×874) and iPad landscape (1194×834) designs. `index.h
 
 Scenario switches in the left panel: **View as** Leader (Anna) or Member (Daniel), **Announcement** on/off, **Scheduled Sunday** yes/no. With no announcement, This Sunday shows whether you're scheduled.
 
-**My part** (Chords / Drums / Vocals, also in Settings) changes what each screen shows:
+**My part** (Chords / Drums / Vocals; in Settings, seven part tiles each choose one of these) changes what each screen shows:
 - Drums: song screen docks a `TempoPanel` (big BPM, beat cells, feel, subdivision, count-in, tap, prev/next song, personal vs team tempo); lineup rows show BPM; Tools > Metronome has a This Sunday mode that loads each song's tempo; stage mode shows a locked TempoPanel (tap Adjust to change) beside a lyrics-only chart with notes.
 - Vocals: lyrics only by default (Chords toggle in the dock), no capo, bigger stage text.
 - `ClickHooks.jsx` — shared mock click and tap-tempo hooks.

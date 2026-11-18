@@ -362,6 +362,14 @@ const iconData = {
   "x": {
     "vb": "0 0 24 24",
     "body": "<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>"
+  },
+  "ukulele": {
+    "vb": "0 0 24 24",
+    "body": "<circle cx=\"9\" cy=\"15\" r=\"6\"></circle><circle cx=\"9\" cy=\"15\" r=\"1.5\"></circle><path d=\"m13.5 10.5 3.5-3.5\"></path><circle cx=\"19\" cy=\"5\" r=\"2\"></circle>"
+  },
+  "bass": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M6 13.5c1.5-1.5 3.5-1.5 5 0l1 1c1 1 1 2.5 0 4l-2 2.5c-1.5 1.5-4.5 1.5-6.5 0S2 17 4 15z\"></path><path d=\"m5.5 16.5 3-3\"></path><path d=\"m12 13 7.5-7.5m-5.5 8.5 7.5-7.5\"></path><path d=\"m19 2 3 3-2.5 2.5-3-3z\"></path>"
   }
 };
 Object.assign(__ds_scope, { iconData });
