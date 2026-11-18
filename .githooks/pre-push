@@ -26,6 +26,29 @@ esac
 
 case "$1" in
   no-mistakes) exit 0 ;;
+  origin)
+    # The release step tags each uploaded build and pushes only the tags (ios/Tools/release.py upload).
+    # Git feeds the push's refs on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+    # Allow it when there is at least one ref and every one creates a refs/tags/v* tag; no branch, no delete.
+    zero=0000000000000000000000000000000000000000
+    seen=0
+    ok=1
+    while read -r local_ref local_sha remote_ref remote_sha; do
+      seen=1
+      case "$remote_ref" in
+        refs/tags/v*) ;;
+        *) ok=0 ;;
+      esac
+      case "$local_ref" in
+        refs/tags/v*) ;;
+        *) ok=0 ;;
+      esac
+      case "$local_sha" in
+        "$zero"|00000000000000000000000000000000000000000000000000000000000000000) ok=0 ;;
+      esac
+    done
+    [ "$seen" = 1 ] && [ "$ok" = 1 ] && exit 0
+    ;;
 esac
 echo "pre-push: refusing push to '$1'. Push through: git push no-mistakes <branch>" >&2
 exit 1

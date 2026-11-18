@@ -9,13 +9,17 @@ The version lives in one place: MARKETING_VERSION and CURRENT_PROJECT_VERSION in
   release.py changelog [VERSION]       draft CHANGELOG.md's next section from the commit subjects since the last release tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
   release.py tag [--release]           check everything, then tag this commit v<VERSION>-b<BUILD>; --release also tags v<VERSION>
+  release.py upload [--release] [--yes]  check everything, ask for the captain's yes, archive, upload to App Store Connect,
+                                       then tag this commit and push the tag(s) to origin (the one step that uploads)
 
 A build number is <upload>.<attempt>, like Infinitary's TestFlight builds (0.15.0 (21.1)): the upload counts every build
 made for TestFlight, from 1 at the reset to 0.2.0, and keeps counting across versions (0.2.0 (1.1), 0.2.0 (2.1), 0.3.0 (3.1)).
 The attempt is always 1. Upload 1 to 9999 and attempt 1 to 99 are the limits App Store Connect takes for CFBundleVersion.
 Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/ExportOptions.plist tell Xcode not to change them.
 
-Nothing here pushes: tag pushes are the captain's step, and `tag` prints the command.
+`bump` takes the next upload number from the highest build tag on any branch, and refuses a number a tag already holds.
+Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
+`upload` asks "Upload ... ? Type yes" first; --yes skips the question and is for the moment the captain has just said yes.
 Run the tests with: python3 ios/Tools/test_release.py
 """
 
@@ -23,8 +27,10 @@ import argparse
 import datetime
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 PBXPROJ = "ios/PraiseLineup.xcodeproj/project.pbxproj"
 CHANGELOG = "CHANGELOG.md"
@@ -32,6 +38,10 @@ NOTES_DIR = "docs/release-notes"
 LANGUAGES = ("en", "nl")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
+ARCHIVE_SCHEME = "PraiseLineup"
+PROJECT = "ios/PraiseLineup.xcodeproj"
+EXPORT_OPTIONS = "ios/ExportOptions.plist"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 # A build number is <upload>.<attempt>: the upload counts every build made for upload since the reset, across versions;
 # the attempt is always 1. The limits are the ones App Store Connect takes for CFBundleVersion.
@@ -108,6 +118,16 @@ def last_release_tag(root):
     return max(tags)[1] if tags else None
 
 
+def build_tags(root):
+    """Every build tag in the repository, on any branch: {(upload, attempt): tag}."""
+    found = {}
+    for tag in git(root, "tag").split():
+        m = BUILD_TAG.match(tag)
+        if m and build_key(m[2]):
+            found[build_key(m[2])] = tag
+    return found
+
+
 def commit_subjects(root, since):
     rng = f"{since}..HEAD" if since else "HEAD"
     return [s for s in git(root, "log", "--format=%s", rng).splitlines() if s]
@@ -179,34 +199,104 @@ def cmd_bump(root, version, build):
     current_version, current = read_version(root)
     if version_key(version) < version_key(current_version):
         raise ReleaseError(f"{version} is below the current version {current_version}")
-    last = build_key(current)
-    if last is None and version == current_version:
+    own = build_key(current)
+    held = build_tags(root)
+    last = max([k for k in (own, max(held) if held else None) if k], default=None)  # a tag on another branch counts too
+    if own is None and version == current_version:
         raise ReleaseError(f"{version} holds the whole-number build {current}; the dotted builds start under a new version")
     wanted = build if build is not None else f"{last[0] + 1 if last else 1}.1"
     if build_key(wanted) is None or build_key(wanted)[1] != 1:
         raise ReleaseError(f"{wanted!r} is not a build number like 3.1 (upload 1 to 9999, then .1)")
+    if build_key(wanted) in held:
+        raise ReleaseError(f"build {wanted} is already held by tag {held[build_key(wanted)]}")
     if last and build_key(wanted) <= last:
-        raise ReleaseError(f"build {wanted} does not rise above the current build {current}")
+        raise ReleaseError(f"build {wanted} does not rise above the current build {current}"
+                           + (f" or the highest build tag {held[max(held)]}" if held and max(held) > (own or (0, 0)) else ""))
     write_version(root, version, wanted)
     return version, wanted
 
 
-def cmd_tag(root, release):
+def tag_names(version, build, release):
+    return [f"v{version}-b{build}"] + ([f"v{version}"] if release else [])
+
+
+def check_ready(root, release):
+    """Everything a build needs before it is tagged or uploaded; returns (version, build, tags)."""
     version, build = read_version(root)
     problems = check_notes(root, version)
     if not changelog_has(root, version):
         problems.append(f"{CHANGELOG} has no section for {version}")
     if git(root, "status", "--porcelain").strip():
         problems.append("the working copy has uncommitted changes; commit them first so the tag names the build")
+    if build_key(build) is None:
+        problems.append(f"build {build} is not a dotted upload.attempt number; bump to one first")
     if problems:
-        raise ReleaseError("not ready to tag:\n- " + "\n- ".join(problems))
-    tags = [f"v{version}-b{build}"] + ([f"v{version}"] if release else [])
+        raise ReleaseError("not ready:\n- " + "\n- ".join(problems))
+    tags = tag_names(version, build, release)
     existing = [t for t in tags if t in git(root, "tag").split()]
     if existing:
         raise ReleaseError(f"tag {existing[0]} already exists; bump the build number first")
+    held = build_tags(root).get(build_key(build))
+    if held:
+        raise ReleaseError(f"build {build} is already held by tag {held}; bump the build number first")
+    return version, build, tags
+
+
+def cmd_tag(root, release):
+    version, build, tags = check_ready(root, release)
     for tag in tags:
         git(root, "tag", "-a", tag, "-m", f"PraiseLineup {version} ({build})")
     return tags
+
+
+def run(cmd, cwd, tee=True):
+    """Run a command, echoing its output as it comes; returns (exit code, output)."""
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines = []
+    for line in proc.stdout:
+        lines.append(line)
+        if tee:
+            sys.stdout.write(line)
+    return proc.wait(), "".join(lines)
+
+
+def cmd_upload(root, release, confirm, runner=run):
+    """Archive, upload, and only after "Upload succeeded" tag and push. `confirm` is asked once, before anything is built."""
+    version, build, tags = check_ready(root, release)
+    if not confirm(version, build):
+        raise ReleaseError("not confirmed; nothing was built or uploaded")
+    work = tempfile.mkdtemp(prefix="praiselineup-upload-")
+    archive = os.path.join(work, "PraiseLineup.xcarchive")
+    try:
+        code, _ = runner(["xcodebuild", "archive", "-project", PROJECT, "-scheme", ARCHIVE_SCHEME,
+                          "-destination", "generic/platform=iOS", "-archivePath", archive], root)
+        if code != 0:
+            raise ReleaseError(f"the archive failed (exit {code}); nothing was uploaded and nothing was tagged")
+        code, out = runner(["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", EXPORT_OPTIONS,
+                            "-exportPath", os.path.join(work, "export")], root)
+        if code != 0 or "Upload succeeded" not in out:
+            raise ReleaseError(f"the upload did not report 'Upload succeeded' (exit {code}); nothing was tagged. "
+                               "Check App Store Connect before trying again: the build may have arrived.")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    for tag in tags:
+        git(root, "tag", "-a", tag, "-m", f"PraiseLineup {version} ({build}), uploaded")
+    done, err = push_tags(root, tags)
+    if not done:
+        raise ReleaseError(f"uploaded and tagged {', '.join(tags)}, but the push failed: {err}\n"
+                           f"Push them with: git push origin " + " ".join(f"refs/tags/{t}" for t in tags))
+    return tags
+
+
+def push_tags(root, tags):
+    done = subprocess.run(["git", "push", "origin", *[f"refs/tags/{t}" for t in tags]], cwd=root,
+                          capture_output=True, text=True)
+    return done.returncode == 0, done.stderr.strip()
+
+
+def ask_yes(version, build):
+    answer = input(f"Upload PraiseLineup {version} ({build}) to App Store Connect from this commit? Type yes: ")
+    return answer.strip().lower() == "yes"
 
 
 def main(argv=None):
@@ -222,6 +312,9 @@ def main(argv=None):
     n.add_argument("version", nargs="?")
     t = sub.add_parser("tag")
     t.add_argument("--release", action="store_true")
+    u = sub.add_parser("upload")
+    u.add_argument("--release", action="store_true")
+    u.add_argument("--yes", action="store_true", help="skip the question; only right after the captain said yes")
     args = p.parse_args(argv)
     root = root_of(os.getcwd())
     try:
@@ -243,7 +336,10 @@ def main(argv=None):
             print(f"What's New for {version} is ready in {', '.join(LANGUAGES)}.")
         elif args.cmd == "tag":
             tags = cmd_tag(root, args.release)
-            print("Tagged " + ", ".join(tags) + ". Push them with: git push <remote> " + " ".join(tags))
+            print("Tagged " + ", ".join(tags) + ". Push them with: git push origin " + " ".join(f"refs/tags/{t}" for t in tags))
+        elif args.cmd == "upload":
+            tags = cmd_upload(root, args.release, (lambda v, b: True) if args.yes else ask_yes)
+            print("Uploaded, tagged and pushed " + ", ".join(tags) + ".")
     except ReleaseError as e:
         print(e, file=sys.stderr)
         return 1

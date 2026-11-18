@@ -145,6 +145,78 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(release.ReleaseError):
             release.cmd_tag(self.root, False)  # same build again
 
+    def test_bump_counts_build_tags_from_any_branch_and_refuses_a_held_number(self):
+        # PLS-565 option B, piece 1: the next upload number comes from the highest build tag, not from this copy only.
+        release.cmd_bump(self.root, "0.2.0", None)  # 1.1 in the project
+        self.repo.git("tag", "-a", "v0.2.0-b4.1", "-m", "x")  # an upload this copy's project file has not seen
+        self.repo.git("tag", "-a", "v0.1.0-b352", "-m", "x")  # a whole-number build tag is no upload number
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", None), ("0.2.0", "5.1"))
+        for wanted in ("4.1", "2.1"):
+            with self.assertRaises(release.ReleaseError, msg=wanted):
+                release.cmd_bump(self.root, "0.2.0", wanted)
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", "9.1"), ("0.2.0", "9.1"))
+
+    def ready_repo(self):
+        release.write_version(self.root, "0.2.0", "1.1")
+        self.repo.write("docs/release-notes/0.2.0/en.txt", "New.\n")
+        self.repo.write("docs/release-notes/0.2.0/nl.txt", "Nieuw.\n")
+        release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
+        self.repo.commit("chore(release): 0.2.0 (1.1)")
+        origin = tempfile.TemporaryDirectory()
+        self.addCleanup(origin.cleanup)
+        subprocess.run(["git", "init", "-q", "--bare", origin.name], check=True)
+        self.repo.git("remote", "add", "origin", origin.name)
+        return origin.name
+
+    def fake_xcodebuild(self, archive_code=0, export_code=0, export_out="** EXPORT SUCCEEDED **\nUpload succeeded\n"):
+        calls = []
+
+        def runner(cmd, cwd):
+            calls.append(cmd)
+            if "archive" in cmd:
+                return archive_code, ""
+            return export_code, export_out
+        return calls, runner
+
+    def test_upload_tags_and_pushes_only_after_upload_succeeded(self):
+        origin = self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        tags = release.cmd_upload(self.root, True, lambda v, b: True, runner)
+        self.assertEqual(tags, ["v0.2.0-b1.1", "v0.2.0"])
+        self.assertEqual([c[1] for c in calls], ["archive", "-exportArchive"])
+        self.assertIn(release.EXPORT_OPTIONS, calls[1])
+        pushed = subprocess.run(["git", "--git-dir", origin, "tag"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(sorted(pushed), ["v0.2.0", "v0.2.0-b1.1"])
+        with self.assertRaises(release.ReleaseError):  # the same build again is refused before anything is built
+            release.cmd_upload(self.root, False, lambda v, b: True, runner)
+        self.assertEqual(len(calls), 2)
+
+    def test_upload_without_the_captains_yes_builds_nothing(self):
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError):
+            release.cmd_upload(self.root, False, lambda v, b: False, runner)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.repo.git("tag"), "")
+
+    def test_a_failed_archive_or_upload_leaves_no_tag(self):
+        origin = self.ready_repo()
+        for kwargs in ({"archive_code": 65}, {"export_code": 70}, {"export_out": "** EXPORT SUCCEEDED **\n"}):
+            calls, runner = self.fake_xcodebuild(**kwargs)
+            with self.assertRaises(release.ReleaseError, msg=kwargs):
+                release.cmd_upload(self.root, False, lambda v, b: True, runner)
+            self.assertEqual(self.repo.git("tag"), "", kwargs)
+        self.assertEqual(subprocess.run(["git", "--git-dir", origin, "tag"], capture_output=True, text=True).stdout, "")
+
+    def test_a_failed_push_keeps_the_tag_and_says_how_to_push_it(self):
+        self.ready_repo()
+        self.repo.git("remote", "set-url", "origin", "/nonexistent/origin.git")
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError) as raised:
+            release.cmd_upload(self.root, False, lambda v, b: True, runner)
+        self.assertIn("git push origin refs/tags/v0.2.0-b1.1", str(raised.exception))
+        self.assertEqual(self.repo.git("tag").strip(), "v0.2.0-b1.1")
+
 
 if __name__ == "__main__":
     unittest.main()

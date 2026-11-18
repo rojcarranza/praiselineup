@@ -717,6 +717,31 @@ class CloneHooks(Scratch):
         result = self.push("no-mistakes", marker=False)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def push_refs(self, remote, *refs, marker=False):
+        return git(self.clone, "push", remote, *refs, env=clean_env(self.scratch, marker), check=False)
+
+    def test_allows_release_tags_to_origin_and_nothing_else(self):
+        # PLS-565 option B, piece 1: the upload step pushes the tags of an uploaded build, only tags.
+        git(self.clone, "tag", "-a", "v0.2.0-b1.1", "-m", "x", env=self.env)
+        git(self.clone, "tag", "-a", "v0.2.0", "-m", "x", env=self.env)
+        git(self.clone, "tag", "-a", "nightly-1", "-m", "x", env=self.env)
+        origin = os.path.join(self.scratch, "origin.git")
+        result = self.push_refs("origin", "refs/tags/v0.2.0-b1.1", "refs/tags/v0.2.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for refs in (("refs/tags/nightly-1",), ("main",), ("refs/tags/v0.2.0-b1.1", "main"),
+                     ("HEAD:refs/tags/v9.9.9-b1.1",), ("--delete", "refs/tags/v0.2.0")):
+            result = self.push_refs("origin", *refs)
+            self.assertNotEqual(result.returncode, 0, refs)
+            self.assertIn("Push through: git push no-mistakes", result.stderr)
+        tags = git(None, "--git-dir", origin, "tag", env=self.env).stdout.split()
+        self.assertEqual(sorted(tags), ["v0.2.0", "v0.2.0-b1.1"])
+
+    def test_refuses_a_gate_agent_tag_push_to_origin(self):
+        git(self.clone, "tag", "-a", "v0.2.0-b1.1", "-m", "x", env=self.env)
+        result = self.push_refs("origin", "refs/tags/v0.2.0-b1.1", marker=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("gate agent", result.stderr)
+
     def test_refuses_a_gate_agent_even_toward_the_gate(self):
         result = self.push("no-mistakes", marker=True)
         self.assertNotEqual(result.returncode, 0)
