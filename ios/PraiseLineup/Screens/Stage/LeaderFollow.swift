@@ -166,7 +166,7 @@ final class LeaderFollow {
         guard state.asks else { return }
         let accepted = sendsAccepted
         let read: LivePosition?
-        do { read = try await link.read() } catch { apply(.readFailed(here: Self.here(session, songIDs)), session: session, songIDs: songIDs); return }
+        do { read = try await link.read() } catch { apply(.readFailed, session: session, songIDs: songIDs); return }
         // A leader who leads reads only when no send was on its way or landed meanwhile: such an answer can hold their own older place.
         if state.isLeading, sending != nil || accepted != sendsAccepted { return }
         // The person's place now, after the wait: turns made while the ask was on its way count.

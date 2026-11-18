@@ -68,9 +68,9 @@ final class FollowStateTests: XCTestCase {
     }
 
     func testAFailedAskKeepsATeammatesLeaderButALeaderLeadsFromTheirNextTurn() {
-        var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1)), .readFailed(here: holy)])
+        var (state, _) = run(.follower, [.read(.leader(oceans, index: 2, page: 1)), .readFailed])
         XCTAssertEqual(state.phase, .following)
-        let (leader, effects) = run(.leader, [.readFailed(here: holy)])
+        let (leader, effects) = run(.leader, [.readFailed])
         XCTAssertTrue(leader.isLeading)
         XCTAssertEqual(effects, [], "an ask that failed may hide a leader already leading: only a real turn is sent")
     }

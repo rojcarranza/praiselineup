@@ -39,7 +39,7 @@ struct FollowState: Equatable {
         case resumed
         case read(Reading)
         /// The ask failed (no network, no route, a bad answer). `here` is where this phone is now.
-        case readFailed(here: LivePosition?)
+        case readFailed
         /// The person turned a page or song themselves, to this place.
         case turned(LivePosition)
         /// A leader taps Lead the team.
@@ -91,7 +91,7 @@ struct FollowState: Equatable {
         case .read(let reading):
             guard asks else { return [] }
             return read(reading)
-        case .readFailed(let here):
+        case .readFailed:
             // A teammate keeps what they had: a short drop of the network must not flicker the pill. A leader whose ask failed leads from their next turn, without sending where they opened.
             // It sends nothing on opening: a leader may already lead, and the next real turn is sent.
             guard phase == .listening, role == .leader else { return [] }
