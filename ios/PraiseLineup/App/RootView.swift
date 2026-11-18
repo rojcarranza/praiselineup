@@ -177,7 +177,11 @@ struct RootView: View {
         let id = store.state.currentServiceID(dateID)
         guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup.teamSees == true else { return nil }
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
-        return LeaderFollow(role: church.role.isLeader ? .leader : .follower, link: link)
+        return LeaderFollow(
+            role: church.role.isLeader ? .leader : .follower, link: link,
+            queueEnd: { [store] in store.enqueue(.liveEnd(id)) },
+            cancelEnd: { [store] in store.cancel(.liveEnd(id)) }
+        )
     }
 
     /// A tapped push opens the part of the app it is about, once no set is running: a set in progress is never moved to another group.
