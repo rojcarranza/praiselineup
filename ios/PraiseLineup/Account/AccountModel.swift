@@ -275,14 +275,12 @@ final class AccountModel {
             case .use(let live):
                 code = live.code
             case .make(let keeping):
-                if let made: InviteDTO = try? await client.value(.post, "churches/\(id)/invites", body: CreateInviteBody(teamID: team.id)) {
-                    code = made.code
-                } else if let keeping {
-                    code = keeping.code
-                } else {
-                    // No invite to share and none could be made: the same failure as before, so the group does not load without a code.
+                do {
                     let made: InviteDTO = try await client.value(.post, "churches/\(id)/invites", body: CreateInviteBody(teamID: team.id))
                     code = made.code
+                } catch {
+                    guard let keeping else { throw error }
+                    code = keeping.code
                 }
             }
         }

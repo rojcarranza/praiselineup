@@ -605,6 +605,21 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4")!))
         XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/me")!))
     }
+
+    // Intent: PLS-492 invite-life (app half): a leader shares the live invite that expires last, and a new one when it has under a day left.
+    func testTheSharedInviteIsTheLiveOneThatExpiresLastAndIsRenewedUnderADay() {
+        let team = UUID(), now = Date(timeIntervalSince1970: 1_800_000_000)
+        let early = InviteDTO(code: "EARLY1", teamID: team, role: .member, expiresAt: now.addingTimeInterval(72 * 3600), usedCount: 0)
+        let late = InviteDTO(code: "LATE22", teamID: team, role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([early, late], team: team, now: now), .use(late), "the one that expires last, not the first in the list")
+        let leaving = InviteDTO(code: "SOON33", teamID: team, role: .member, expiresAt: now.addingTimeInterval(23 * 3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([leaving], team: team, now: now), .make(keeping: leaving), "under a day left: make a new one")
+        let expired = InviteDTO(code: "GONE44", teamID: team, role: .member, expiresAt: now.addingTimeInterval(-3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([expired], team: team, now: now), .make(keeping: nil), "an expired invite is not shared")
+        let other = InviteDTO(code: "OTHER5", teamID: UUID(), role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
+        let leader = InviteDTO(code: "LEAD66", teamID: team, role: .leader, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([other, leader], team: team, now: now), .make(keeping: nil), "only this team's member invite is shared")
+    }
 }
 
 /// Answers every request from a table keyed "METHOD path".
@@ -654,19 +669,4 @@ final class StubServer: URLProtocol, @unchecked Sendable {
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
-
-    // Intent: PLS-492 invite-life (app half): a leader shares the live invite that expires last, and a new one when it has under a day left.
-    func testTheSharedInviteIsTheLiveOneThatExpiresLastAndIsRenewedUnderADay() {
-        let team = UUID(), now = Date(timeIntervalSince1970: 1_800_000_000)
-        let early = InviteDTO(code: "EARLY1", teamID: team, role: .member, expiresAt: now.addingTimeInterval(72 * 3600), usedCount: 0)
-        let late = InviteDTO(code: "LATE22", teamID: team, role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
-        XCTAssertEqual(InvitePick.of([early, late], team: team, now: now), .use(late), "the one that expires last, not the first in the list")
-        let leaving = InviteDTO(code: "SOON33", teamID: team, role: .member, expiresAt: now.addingTimeInterval(23 * 3600), usedCount: 0)
-        XCTAssertEqual(InvitePick.of([leaving], team: team, now: now), .make(keeping: leaving), "under a day left: make a new one")
-        let expired = InviteDTO(code: "GONE44", teamID: team, role: .member, expiresAt: now.addingTimeInterval(-3600), usedCount: 0)
-        XCTAssertEqual(InvitePick.of([expired], team: team, now: now), .make(keeping: nil), "an expired invite is not shared")
-        let other = InviteDTO(code: "OTHER5", teamID: UUID(), role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
-        let leader = InviteDTO(code: "LEAD66", teamID: team, role: .leader, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
-        XCTAssertEqual(InvitePick.of([other, leader], team: team, now: now), .make(keeping: nil), "only this team's member invite is shared")
-    }
 }

@@ -80,18 +80,16 @@ final class ShellCarryTests: XCTestCase {
 /// Intent (PLS-492 page-requests): a tapped report push scrolls Members to the review list even when the reports arrive after the push.
 final class ReviewListRequestTests: XCTestCase {
     func testTheScrollWaitsForTheListInsteadOfBeingSpentOnTheFirstTry() {
-        var request = ReviewListRequest()
-        request.ask()
-        XCTAssertFalse(request.takeScroll(segment: .members, listShown: false), "no reports yet: nothing to scroll to")
-        XCTAssertTrue(request.takeScroll(segment: .members, listShown: true), "the reports arrived: scroll now")
-        XCTAssertFalse(request.takeScroll(segment: .members, listShown: true), "once")
+        let request = ReviewListRequest.idle.after(.asked)
+        XCTAssertEqual(request.after(.shown(segment: .members, listShown: false)), .waiting, "no reports yet: nothing to scroll to")
+        XCTAssertEqual(request.after(.shown(segment: .members, listShown: true)), .idle, "the reports arrived: scroll now")
+        XCTAssertEqual(ReviewListRequest.idle.after(.shown(segment: .members, listShown: true)), .idle, "once: nothing asked, no scroll")
     }
 
     func testTheRequestEndsWhenThePersonMovesToAnotherSegment() {
-        var request = ReviewListRequest()
-        request.ask()
-        XCTAssertFalse(request.takeScroll(segment: .feed, listShown: true))
-        request.segmentChanged(to: .feed)
-        XCTAssertFalse(request.takeScroll(segment: .members, listShown: true), "a later visit to Members is not the push's")
+        let request = ReviewListRequest.idle.after(.asked)
+        XCTAssertEqual(request.after(.shown(segment: .feed, listShown: true)), .waiting)
+        XCTAssertEqual(request.after(.segmentChanged(.members)), .waiting)
+        XCTAssertEqual(request.after(.segmentChanged(.feed)), .idle, "a later visit to Members is not the push's")
     }
 }

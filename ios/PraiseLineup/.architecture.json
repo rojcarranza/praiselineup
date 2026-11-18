@@ -667,6 +667,29 @@
         { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
         { "from": "unavailable", "to": "off", "why": "the page is left", "by": "Practice audio" }
       ]
+    },
+    {
+      "name": "owner admin read",
+      "in": "Account",
+      "about": "Whether the owner admin page knows what the server holds for the maintenance message and minimum version, and for the counts; each has its own. Save waits for a good read. OwnerAdminModel.ReadState.after is the one function every move goes through.",
+      "states": ["reading", "read", "failed"],
+      "moves": [
+        { "from": "reading", "to": "read", "why": "the server answered", "by": "server" },
+        { "from": "reading", "to": "failed", "why": "the read failed", "by": "server" },
+        { "from": "failed", "to": "read", "why": "a later read was answered", "by": "server" },
+        { "from": "read", "to": "read", "why": "a later read failed: what was read stays", "by": "server" }
+      ]
+    },
+    {
+      "name": "review list request",
+      "in": "Notifications",
+      "about": "A tapped report push asks the team page (Screens/Team) to scroll Members to the review list. The ask waits for Members and for the reports. ReviewListRequest.after is the one function every move goes through.",
+      "states": ["idle", "waiting"],
+      "moves": [
+        { "from": "idle", "to": "waiting", "why": "a report push for the open group is tapped", "by": "Notifications" },
+        { "from": "waiting", "to": "idle", "why": "Members shows with the review list on it, and the page scrolls to it", "by": "App shell" },
+        { "from": "waiting", "to": "idle", "why": "the person moves to another segment", "by": "App shell" }
+      ]
     }
   ]
 }

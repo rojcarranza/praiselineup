@@ -189,7 +189,18 @@ final class OwnerAdminModel {
     private(set) var busy = false
     var failure: String?
 
-    enum ReadState: Equatable { case reading, read, failed }
+    enum ReadState: Equatable {
+        case reading, read, failed
+        enum Outcome { case answered, failed }
+
+        /// A failed read after a good one keeps `.read`: the value shown is still what the server held.
+        func after(_ outcome: Outcome) -> ReadState {
+            switch outcome {
+            case .answered: .read
+            case .failed: self == .read ? .read : .failed
+            }
+        }
+    }
 
     init(api: APIClient) { self.api = api }
 
@@ -197,9 +208,9 @@ final class OwnerAdminModel {
     func load() async {
         failure = nil
         if let a: [AnnouncementDTO] = await attempt("admin/announcements") { announcements = a }
-        if let c: AdminConfigDTO = await attempt("admin/config") { config = c; configState = .read } else if configState != .read { configState = .failed }
+        if let c: AdminConfigDTO = await attempt("admin/config") { config = c; configState = configState.after(.answered) } else { configState = configState.after(.failed) }
         if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
-        if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = .read } else if statsState != .read { statsState = .failed }
+        if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = statsState.after(.answered) } else { statsState = statsState.after(.failed) }
     }
 
     private func attempt<T: Decodable>(_ path: String) async -> T? {

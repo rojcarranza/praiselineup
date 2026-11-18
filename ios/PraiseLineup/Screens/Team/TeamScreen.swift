@@ -16,7 +16,7 @@ struct TeamScreen: View {
     @State private var menuPost: Post?
     @State private var confirming: PostConfirm?
     /// Set by a tapped report push: Members scrolls to the review list once it is on screen and the list is there.
-    @State private var reviewList = ReviewListRequest()
+    @State private var reviewList = ReviewListRequest.idle
 
     var body: some View {
         page
@@ -42,7 +42,7 @@ struct TeamScreen: View {
                 guard page == .reports else { return }
                 push.page = nil
                 segment = .members
-                reviewList.ask()
+                reviewList = reviewList.after(.asked)
             }
     }
 
@@ -68,14 +68,16 @@ struct TeamScreen: View {
             .onChange(of: reviewList, initial: true) { _, _ in scrollToReviewList(proxy) }
             .onChange(of: store.reportedPosts.count) { _, _ in scrollToReviewList(proxy) }
             .onChange(of: segment) { _, segment in
-                reviewList.segmentChanged(to: segment)
+                reviewList = reviewList.after(.segmentChanged(segment))
                 scrollToReviewList(proxy)
             }
         }
     }
 
     private func scrollToReviewList(_ proxy: ScrollViewProxy) {
-        guard reviewList.takeScroll(segment: segment, listShown: store.isLeader && !store.reportedPosts.isEmpty) else { return }
+        let next = reviewList.after(.shown(segment: segment, listShown: store.isLeader && !store.reportedPosts.isEmpty))
+        guard next != reviewList else { return }
+        reviewList = next
         DispatchQueue.main.async { withAnimation { proxy.scrollTo(MembersSegment.reviewList, anchor: .top) } }
     }
 
@@ -94,18 +96,22 @@ struct TeamScreen: View {
 }
 
 /// A tapped "A post was reported" push asks Members to scroll to the review list. The ask waits until Members shows and the list is there,
-/// and ends when the person moves to another segment.
-struct ReviewListRequest: Equatable {
-    private(set) var waiting = false
+/// and ends when the person moves to another segment. `after(_:)` makes every move; a move from `.waiting` on `.shown` is the scroll.
+enum ReviewListRequest: Equatable {
+    case idle, waiting
 
-    mutating func ask() { waiting = true }
-    mutating func segmentChanged(to segment: TeamSegment) { if segment != .members { waiting = false } }
+    enum Event: Equatable {
+        case asked
+        case segmentChanged(TeamSegment)
+        case shown(segment: TeamSegment, listShown: Bool)
+    }
 
-    /// True once: the request was waiting, Members is showing and the review list is on it.
-    mutating func takeScroll(segment: TeamSegment, listShown: Bool) -> Bool {
-        guard waiting, segment == .members, listShown else { return false }
-        waiting = false
-        return true
+    func after(_ event: Event) -> ReviewListRequest {
+        switch event {
+        case .asked: .waiting
+        case .segmentChanged(let segment): segment == .members ? self : .idle
+        case .shown(let segment, let listShown): segment == .members && listShown ? .idle : self
+        }
     }
 }
 

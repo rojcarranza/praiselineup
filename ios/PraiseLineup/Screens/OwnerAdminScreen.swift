@@ -119,7 +119,7 @@ struct OwnerAdminScreen: View {
                 .accessibilityIdentifier("admin-maintenance")
             PLListRow(icon: "refresh-cw", tile: .sky, title: "Minimum app version", subtitle: read ? (admin.config.minAppVersion ?? "None set") : unread, accessory: .chevron, action: { editingConfig = true })
                 .accessibilityIdentifier("admin-min-version")
-            if let applied = Self.appliedMinimum(set: admin.config.minAppVersion, applied: status.minimumAppVersion) {
+            if read, let applied = Self.appliedMinimum(set: admin.config.minAppVersion, applied: status.minimumAppVersion) {
                 PLListRow(title: "Applied now", subtitle: "\(applied), the version the server tells apps to need").accessibilityIdentifier("admin-applied-version")
             }
         }

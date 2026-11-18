@@ -35,8 +35,9 @@ struct GroupsTab: View {
             guard asked, path.isEmpty, let id = store.account?.church?.id else { return }
             show(id)
         }
-        // The page shows whichever group is open, so a page for another group is closed when the open group changes.
-        .onChange(of: store.account?.church?.id) { _, id in path = path.filter { $0 == id } }
+        // The page shows whichever group is open, so it stays open when another group opens (a report push for that group lands on it)
+        // and closes when no group is open.
+        .onChange(of: store.account?.church?.id) { _, id in if id == nil { path = [] } }
     }
 }
 
