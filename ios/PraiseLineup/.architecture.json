@@ -348,7 +348,12 @@
         { "from": "changing", "to": "absent", "why": "the server turned the link off, or a failed change left no link before it", "by": "server" },
         { "from": "changing", "to": "link unchecked", "why": "the change failed: the words show and a read checks what the server holds", "by": "Account" },
         { "from": "link", "to": "loading", "why": "the open church changes", "by": "Account" },
-        { "from": "absent", "to": "loading", "why": "the open church changes", "by": "Account" }
+        { "from": "absent", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "link unchecked", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "unreachable", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "changing", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "absent", "to": "unreachable", "why": "a read fails and no link was known", "by": "Account" },
+        { "from": "unreachable", "to": "absent", "why": "no church is open", "by": "Account" }
       ]
     },
     {
