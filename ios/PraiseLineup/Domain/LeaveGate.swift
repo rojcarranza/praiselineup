@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// Where the app asks before a screen that holds unsaved work is left. The song editor, Edit chart, Combine and an open import review each say
-/// whether they hold work; every way of leaving them (Back, a tap on another Library song or sidebar section on iPad, an import review that
-/// arrives) goes through `request(_:)`, so each asks the same question and none drops typed work unasked.
+/// whether they hold work; every way of leaving them (Back, a tap on another Library song or sidebar section on iPad, a tapped push or Getting
+/// started step that changes the iPad section, an import review that arrives) goes through `request(_:)`, so each asks the same question and none drops typed work unasked.
 @MainActor @Observable
 final class LeaveGate {
     /// The screens that can hold work, so one screen letting go never clears another's.
