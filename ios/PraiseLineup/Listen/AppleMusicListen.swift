@@ -124,7 +124,7 @@ struct AppleMusicListen: View {
     private func play(_ track: AppleMusicTrack) {
         searchTask?.cancel()
         store.setMode(mode, for: song.id)
-        Task { await apple.play(track, songID: song.id) }
+        Task { await apple.play(track, songID: song.id, mode: mode) }
         onClose()
     }
 

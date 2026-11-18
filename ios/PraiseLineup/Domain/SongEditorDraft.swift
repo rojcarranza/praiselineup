@@ -2,7 +2,7 @@ import Foundation
 
 /// What the song editor holds (PRD 6.1 B, wireframe screen 12): the ChordPro chart as typed and the credits beside it.
 /// Directives pasted or typed into the chart fill the fields (a pasted directive is lifted out of the text; a typed one fills
-/// an empty field); on save the fields are written as directives above the chart, which is saved exactly as typed.
+/// an empty field, and a typed key, tempo or time line is read once); on save the fields are written as directives above the chart, which is saved exactly as typed.
 struct SongEditorDraft: Equatable {
     var text = ""
     var title = ""
@@ -24,6 +24,9 @@ struct SongEditorDraft: Equatable {
     /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
+    /// The key, tempo and time lines the chart text held at the last read, so each typed line is read once: a key, tempo or time picked
+    /// afterwards holds while the line stays in the text, and an edited line is a new line.
+    private var absorbedFieldLines: Set<String> = []
 
     static let timeOptions = ["3/4", "4/4", "6/8"]
     var timeOptions: [String] { Self.timeOptions.contains(time) ? Self.timeOptions : [time] + Self.timeOptions }
@@ -158,8 +161,16 @@ struct SongEditorDraft: Equatable {
     /// A directive typed into the chart fills the field it names once the line is complete, when that field is still empty.
     mutating func textChanged() {
         let read = chart
-        absorb(read, fillOnly: true, takesTags: false)
+        let lines = Self.fieldLines(of: read)
+        let fresh = lines.subtracting(absorbedFieldLines)
+        absorbedFieldLines = lines
+        absorb(read, fillOnly: true, takesTags: false, freshLines: fresh)
         absorb(read.singerKeys, fillOnly: true)
+    }
+
+    /// The typed key, tempo and time lines of a chart, as `name=value`.
+    private static func fieldLines(of chart: ChordProSong) -> Set<String> {
+        Set(["key", "tempo", "time"].compactMap { name in chart.meta[name].map { "\(name)=\($0)" } })
     }
 
     /// Singers' keys read from ChordPro, each directive once: a pasted line sets that singer's key; a typed one adds a singer who has none yet.
@@ -183,20 +194,22 @@ struct SongEditorDraft: Equatable {
     /// The keys a singer's key can be: the 12 major keys, or the 12 minor ones for a song in a minor key.
     var singerKeyOptions: [String] { key.hasSuffix("m") ? KeyNames.all.map { $0 + "m" } : KeyNames.all }
 
-    private mutating func absorb(_ chart: ChordProSong, fillOnly: Bool, takesTags: Bool = true) {
+    /// `freshLines` is nil for a paste, which sets every field it names; for typing it holds the key, tempo and time lines not read yet.
+    private mutating func absorb(_ chart: ChordProSong, fillOnly: Bool, takesTags: Bool = true, freshLines: Set<String>? = nil) {
         let meta = chart.meta
         func take(_ field: inout String, _ value: String?) { if let value, !fillOnly || field.trimmingCharacters(in: .whitespaces).isEmpty { field = value } }
         take(&title, meta["title"])
         take(&writers, meta["lyricist"] ?? meta["artist"] ?? meta["composer"])
         take(&copyright, meta["copyright"])
         take(&ccli, meta["ccli"])
-        if let k = meta["key"], Note.parse(k) != nil { key = SongImport.libraryKey(k) }
+        func isFresh(_ name: String, _ value: String) -> Bool { freshLines?.contains("\(name)=\(value)") ?? true }
+        if let k = meta["key"], Note.parse(k) != nil, isFresh("key", k) { key = SongImport.libraryKey(k) }
         if let k = meta["original_key"] {
             let trimmed = k.trimmingCharacters(in: .whitespaces)
             if Note.parse(trimmed) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(trimmed) }
         }
-        if let t = meta["tempo"].flatMap(Int.init), (30...300).contains(t) { bpm = t }
-        if let t = meta["time"], t.contains("/") { time = t }
+        if let raw = meta["tempo"], let t = Int(raw), (30...300).contains(t), isFresh("tempo", raw) { bpm = t }
+        if let t = meta["time"], t.contains("/"), isFresh("time", t) { time = t }
         // Pasted tags join the song's. A tag typed into the chart joins them on save, so a tag line half edited never becomes a tag.
         if takesTags { for tag in chart.tags { tags = SongTags.adding(tag, to: tags) } }
     }

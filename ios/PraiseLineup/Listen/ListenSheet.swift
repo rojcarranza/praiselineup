@@ -165,7 +165,7 @@ struct ListenSheet: View {
         guard let uri = store.playableURI(for: song.id, mode: shownMode) else { return }
         store.setMode(shownMode, for: song.id)
         searchTask?.cancel()
-        Task { await playback.play(uri: uri, songID: song.id, account: spotify) }
+        Task { await playback.play(uri: uri, songID: song.id, mode: shownMode, account: spotify) }
         onClose()
     }
 

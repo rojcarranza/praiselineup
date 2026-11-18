@@ -13,5 +13,20 @@
     "median": 1.8881,
     "unit": "s",
     "allowedSlowdownPercent": 30
+  },
+  "Tab switch to Library": {
+    "median": 0.0821,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Tab switch to Tools": {
+    "median": 0.0711,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
+  },
+  "Tab switch to Lineup": {
+    "median": 0.0719,
+    "unit": "s",
+    "allowedSlowdownPercent": 100
   }
 }

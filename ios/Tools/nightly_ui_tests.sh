@@ -10,7 +10,7 @@
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), and
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
 #   7. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
-#      iPhone clone, and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
+#      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it); do it on a quiet Mac, after a change
 #      that moves a speed on purpose.
 # Stages 2 to 4 and the UI suites run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
@@ -237,7 +237,7 @@ xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_R
   result=$1 logfile=$2 udid=$3
   shift 3
   rm -rf "$result"
-  bounded "$logfile" xcodebuild -project "$proj" -scheme PraiseLineup -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
+  bounded "$logfile" xcodebuild -project "$proj" -scheme "${scheme:-PraiseLineup}" -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "$result" "$@"
 }
 record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
@@ -290,19 +290,38 @@ else
     record "UI suites, iPad Pro 11-inch" "$run/ui-ipad.xcresult" "$run/ui-ipad.log" 0
   fi
 
-  # --- Speed: launch, memory and stage opening against the saved baseline, on an iPhone clone of its own ---
+  # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in a Release build, against the saved baseline, on iPhone clones of their own ---
+  # A tab switch is measured on a Release build because a Debug one is several times slower than the app a person holds (PLS-567); the other
+  # three keep the Debug build their saved medians came from. The unit tests import the app with @testable and cannot build against a Release app,
+  # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
   if wanted speed; then
     log "speed on an iPhone 18 Pro"
-    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests
+    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
+      -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
+    speed_status=$status_of_last
+    log "tab switches on an iPhone 18 Pro, Release build"
+    debug_dd=$dd
+    dd="$run/DerivedDataRelease"
+    scheme=PraiseLineupSpeed
+    sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
+    xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
+    if [ $status_of_last -eq 0 ]; then
+      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
+    fi
+    tabs_status=$status_of_last
+    dd=$debug_dd
+    scheme=PraiseLineup
+    if [ $speed_status -ne 0 ]; then status_of_last=$speed_status; else status_of_last=$tabs_status; fi
+    speed_results="$run/speed.xcresult,$run/speed-tabs.xcresult"
     if [ -n "$save_baseline" ]; then
-      if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$run/speed.xcresult" "$repo/ios/Tools/speed_baseline.json"; then
+      if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$speed_results" "$repo/ios/Tools/speed_baseline.json"; then
         log "saved ios/Tools/speed_baseline.json in $repo; commit it"
         printf 'Speed baseline saved\tpassed\t1\t0\t0\t\n' >> "$rows"
       else
-        printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log\n' >> "$rows"
+        printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log and speed-tabs.log\n' >> "$rows"
       fi
     else
-      python3 -I "$here/speed_baseline.py" check "$run/speed.xcresult" "$src/ios/Tools/speed_baseline.json" "$status_of_last" >> "$rows"
+      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" >> "$rows"
       tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
     fi
   fi

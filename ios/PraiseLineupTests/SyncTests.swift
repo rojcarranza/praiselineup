@@ -13,7 +13,7 @@ final class SyncTests: SyncTestCase {
     func testAPullBuildsTheSundayItsLineupAndTheSongFromTheServersAnswer() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.song(song)?.title, "Holy")
         XCTAssertEqual(store.song(song)?.bpm, 92)
         let service = store.thisSunday
@@ -153,7 +153,7 @@ final class SyncTests: SyncTestCase {
         store.setReady(true, for: song)
         XCTAssertEqual(store.outbox, [.ready(sunday, song)], "three taps are one change, sent as the state they ended in")
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .offline)
+        XCTAssertEqual(engine.status.outcome, .offline)
         XCTAssertEqual(store.outbox, [.ready(sunday, song)], "offline keeps the change")
         XCTAssertTrue(store.isReady(song), "and the screens show it at once")
 
@@ -164,7 +164,7 @@ final class SyncTests: SyncTestCase {
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = { _ in (204, "") }
         SyncStub.log.removeAll()
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         let calls = SyncStub.log.map(\.key)
         XCTAssertLessThan(calls.firstIndex(of: "PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready")!,
@@ -185,7 +185,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.removeService(sunday)], "the delete is queued and what was queued for the date is dropped")
         XCTAssertEqual(ChurchStore(directory: dir).outbox, [.removeService(sunday)], "a relaunch still holds it")
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .offline)
+        XCTAssertEqual(engine.status.outcome, .offline)
 
         SyncStub.offline = false
         SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)"] = { _ in (204, "") }
@@ -311,7 +311,7 @@ final class SyncTests: SyncTestCase {
         }
         SyncStub.log.removeAll()
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(created, 2)
         let order = SyncStub.log.map(\.key).filter { !$0.hasPrefix("GET") }
@@ -356,7 +356,7 @@ final class SyncTests: SyncTestCase {
 
         await engine.syncNow()
 
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(saves().map(\.count), [1, 2], "the lineup goes again with the hymn added during the first save")
         XCTAssertEqual(store.lineup(for: sunday).entries.count, 2, "the pull did not take the new entry away")
@@ -470,7 +470,7 @@ final class SyncTests: SyncTestCase {
     func testAnOwnSongsSaveLeftInTheOutboxByAnEarlierVersionIsDroppedUnsent() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        store.mutate { $0.customSongs.append(annasGroove); $0.sync?.outbox.append(.song(annasGroove.id)) }
+        store.mutate { $0.customSongs.append(annasGroove); $0.sync?.move(.enqueue(.song(annasGroove.id))) }
         let keys = await requests { await engine.syncNow() }
         XCTAssertFalse(keys.contains("POST churches/\(church)/songs"), "\(keys)")
         XCTAssertEqual(store.outbox, [])

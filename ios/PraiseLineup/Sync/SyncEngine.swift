@@ -10,12 +10,9 @@ import Observation
 @Observable
 @MainActor
 final class SyncEngine {
-    /// `updateRequired` carries the oldest app version the server still serves, when it named one.
-    enum Status: Equatable { case idle, syncing, offline, updateRequired(String?), failed(String) }
-
     private let store: ChurchStore
     private let account: AccountModel
-    private(set) var status: Status = .idle
+    private(set) var status = SyncStatus()
     /// How long the loop waits between rounds while the app is open.
     var interval: Duration = .seconds(30)
     /// How long a light round may stand in for a full refresh while the app is open.
@@ -91,7 +88,7 @@ final class SyncEngine {
     }
 
     private func round(full: Bool) async {
-        status = .syncing
+        status.after(.roundStarted)
         refusedInRound = false
         do {
             try await flush()
@@ -103,13 +100,13 @@ final class SyncEngine {
             try await pull(full: full)
             if full { lastFull = clock.now }
             if !refusedInRound { store.clearRefusal() }
-            status = .idle
+            status.after(.roundEnded(.idle))
         } catch let error as APIError {
-            if error.isUnauthorized { account.signOut(); status = .idle }
-            else if error.isUpdateRequired { status = .updateRequired(error.minimumAppVersion) }
-            else { status = error.isOffline ? .offline : .failed(error.message) }
+            if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
+            else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
+            else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {
-            status = .failed(error.localizedDescription)
+            status.after(.roundEnded(.failed(error.localizedDescription)))
         }
     }
 
@@ -118,16 +115,17 @@ final class SyncEngine {
     /// Sends the queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change.
     private func flush() async throws {
         var attempts = 0
-        while let op = store.outbox.first, attempts < 500 {
+        while attempts < 500, let op = store.beginSending() {
             attempts += 1
-            store.sendingFirst = true
-            defer { store.sendingFirst = false }
             do {
                 try await send(op)
-                store.finishFirst()
+                store.finishSending()
             } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
                 refusedInRound = true
-                store.refuseFirst(because: error.message)
+                store.refuseSending(because: error.message)
+            } catch {
+                store.sendStopped()
+                throw error
             }
         }
     }
@@ -204,7 +202,7 @@ final class SyncEngine {
     /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
     /// server's. An event the server no longer has (404) is dropped here too.
     private func sendEvent(_ id: String) async throws {
-        guard let event = store.state.sync?.events?.first(where: { $0.id == id }) else { return }
+        guard let event = store.state.sync?.events?.first(where: { $0.id == id }) ?? store.state.sync?.eventsLeaving?[id] else { return }
         if event.isOnServer {
             do {
                 let _: ChurchEventDTO = try await api.value(.patch, "\(churchPath)/events/\(id)", body: ChurchEventPatch(event: event))
@@ -345,7 +343,7 @@ final class SyncEngine {
         guard store.state.account?.church?.role.isLeader == true else { return }
         let churchID = store.state.account?.church?.id
         let cutoff = Date.now.addingTimeInterval(-86_400)
-        let dates = (store.state.services ?? []).filter { $0.lineup == .published && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8)
+        let dates = (store.state.services ?? []).filter { $0.lineup.teamSees && $0.date >= cutoff && ChurchState.isServerID($0.id) }.prefix(8)
         for service in dates {
             guard let list: [UnavailableDTO] = try? await api.value(.get, "\(churchPath)/sundays/\(service.id)/unavailable"),
                   store.state.account?.church?.id == churchID else { continue }
@@ -447,7 +445,7 @@ final class SyncEngine {
     /// made since has overtaken.
     @discardableResult
     private func sendSunday(_ id: String) async throws -> String {
-        guard let service = store.state.services?.first(where: { $0.id == id }) else { return id }
+        guard let service = store.state.services?.first(where: { $0.id == id }) ?? store.state.sync?.sundaysLeaving?[id] else { return id }
         var body = store.state.sundayBody(service)
         if ChurchState.isServerID(id) {
             let _: SundayDTO = try await api.value(.patch, "\(churchPath)/sundays/\(id)", body: body)
@@ -475,8 +473,8 @@ final class SyncEngine {
             guard let song = UUID(uuidString: e.songID) else { return nil }
             return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
         }
-        let published = store.state.services?.first { $0.id == sid }?.lineup == .published
-        let body = LineupBody(songs: songs, keepPublished: published ? true : nil)
+        let keep = store.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true
+        let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
         let dto: SundayDTO = try await api.value(.put, "\(churchPath)/sundays/\(sid)/songs", body: body)
         store.adoptLineupIDs(dto, for: sid)
         return sid
@@ -537,5 +535,25 @@ final class SyncEngine {
             await pullAway()
         }
         store.recordSync(at: .now, since: changes.serverTime)
+    }
+}
+
+/// How the last sync round ended, kept apart from whether a round is running now, so a round never hides the Update the app banner or
+/// the Offline line while it runs. `after(_:)` is the one function that moves it; `SyncEngine` moves it only through that,
+/// and everything else can only read it.
+struct SyncStatus: Equatable {
+    /// `updateRequired` carries the oldest app version the server still serves, when it named one.
+    enum Outcome: Equatable { case idle, offline, updateRequired(String?), failed(String) }
+    enum Event: Equatable { case roundStarted, roundEnded(Outcome) }
+
+    /// How the last round ended; idle before the first round ends.
+    private(set) var outcome: Outcome = .idle
+    private(set) var isRunning = false
+
+    mutating func after(_ event: Event) {
+        switch event {
+        case .roundStarted: isRunning = true
+        case .roundEnded(let ended): outcome = ended; isRunning = false
+        }
     }
 }

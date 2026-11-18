@@ -195,6 +195,8 @@ struct SundayDTO: Codable, Hashable {
     var loadInAt: Date?
     var sets: [SetBody]
     var publishedAt: Date?
+    /// When the date was first published; with `publishedAt` empty it means a leader's edit waits to be published again. A server from before this field sends none.
+    var firstPublishedAt: Date?
     var songs: [LineupSongDTO]
     var roles: [RoleAssignmentDTO]
     var deletedAt: Date?
@@ -207,6 +209,7 @@ struct SundayDTO: Codable, Hashable {
         kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "service"; place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
         loadInAt = try c.decodeIfPresent(Date.self, forKey: .loadInAt); sets = try c.decodeIfPresent([SetBody].self, forKey: .sets) ?? []
         publishedAt = try c.decodeIfPresent(Date.self, forKey: .publishedAt)
+        firstPublishedAt = try c.decodeIfPresent(Date.self, forKey: .firstPublishedAt)
         songs = try c.decode([LineupSongDTO].self, forKey: .songs); roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
@@ -358,11 +361,75 @@ enum OutboxOp: Codable, Hashable {
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
+/// `after(_:)` is the one place a move of this question is decided; `SyncState.record`, `songDeleted` and `choose` are the only writers of the list.
 struct SongConflict: Codable, Hashable, Identifiable {
     var mine: Song
     var theirs: Song
+    /// The version of the server's copy the person was shown: Use mine is sent as a change on it.
     var theirsVersion: Int
+    /// nil reads as open, so a store saved earlier still reads.
+    private(set) var standing: State?
     var id: String { mine.id }
+    var state: State { standing ?? .open }
+
+    init(mine: Song, theirs: Song, theirsVersion: Int) {
+        self.mine = mine
+        self.theirs = theirs
+        self.theirsVersion = theirsVersion
+    }
+
+    /// open: the server's copy is shown and the person has not picked. songGone: a leader deleted the song meanwhile, or archived it while no date uses it.
+    enum State: String, Codable { case open, songGone }
+    enum Choice { case mine, theirs }
+    enum Event { case songDeleted, chose(Choice) }
+    /// What a move leaves: the question still up, or an answer the store carries out.
+    enum Outcome: Equatable {
+        case stillAsking(SongConflict)
+        /// Send mine as a change on the version the person was shown; a newer server copy answers 409 and asks again.
+        case sendMine(onVersion: Int)
+        /// The song is gone from the server: save mine as a new song.
+        case bringBack
+        case keepTheirs
+    }
+
+    func after(_ event: Event) -> Outcome {
+        switch (state, event) {
+        case (.open, .songDeleted), (.songGone, .songDeleted):
+            var gone = self
+            gone.standing = .songGone
+            return .stillAsking(gone)
+        case (.open, .chose(.mine)): return .sendMine(onVersion: theirsVersion)
+        case (.songGone, .chose(.mine)): return .bringBack
+        case (_, .chose(.theirs)): return .keepTheirs
+        }
+    }
+}
+
+extension SyncState {
+    /// My edit and the server's newer copy: the question opens, or starts over when one was already up for the song.
+    mutating func record(_ conflict: SongConflict) {
+        conflicts.removeAll { $0.id == conflict.id }
+        conflicts.append(conflict)
+    }
+
+    /// A pull found the song deleted on the server while its question may be up.
+    mutating func songDeleted(_ id: String) {
+        guard let i = conflicts.firstIndex(where: { $0.id == id }), case .stillAsking(let next) = conflicts[i].after(.songDeleted) else { return }
+        conflicts[i] = next
+    }
+
+    /// The person picked: the question leaves the list and what to do is answered. nil when no question is up for the song.
+    mutating func choose(_ choice: SongConflict.Choice, for id: String) -> (SongConflict, SongConflict.Outcome)? {
+        guard let i = conflicts.firstIndex(where: { $0.id == id }) else { return nil }
+        let conflict = conflicts[i]
+        let outcome = conflict.after(.chose(choice))
+        conflicts.remove(at: i)
+        return (conflict, outcome)
+    }
+
+    /// Makes one move of the outbox (`Outbox.after(_:)` is the only place a move is decided); written this way so a caller never reads and
+    /// writes the same rows in one statement.
+    mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
 }
 
 /// Where this device stands with the server for one church. Optional on `ChurchState` so a store saved earlier still reads.
@@ -372,7 +439,8 @@ struct SyncState: Codable, Equatable {
     /// `serverTime` of the last pull, sent back as `since`.
     var since: Date?
     var lastSyncedAt: Date?
-    var outbox: [OutboxOp] = []
+    /// Written only through `move(_:)`, which is `Outbox.after(_:)`: the compiler refuses any other write.
+    private(set) var outbox = Outbox()
     /// The version each church song had when this device last heard of it, sent back as `baseVersion`.
     var songVersions: [String: Int] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
@@ -383,7 +451,8 @@ struct SyncState: Codable, Equatable {
     var unavailable: [String: [String]]?
     /// For a leader: the group's members' away ranges that have not ended, by person id, as the server last said (PLS-327). Optional so a store saved earlier still reads.
     var away: [String: [AwayRange]]?
-    var conflicts: [SongConflict] = []
+    /// Written only through `record`, `songDeleted` and `choose`, which go through `SongConflict.after(_:)`.
+    private(set) var conflicts: [SongConflict] = []
     /// The server's starter library, once it has one; until then the five bundled hymns stand in.
     var starters: [Song] = []
     /// Bundled starter hymns that became church songs when a lineup first used them.
@@ -420,4 +489,12 @@ struct SyncState: Codable, Equatable {
     /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
     /// not pulled yet reads as still arriving. Optional so a store saved earlier still reads.
     var removedEvents: Set<String>?
+    /// Local event ids whose first save has been started, so it may have reached the server without the phone hearing. Optional so a store saved earlier still reads.
+    var eventsTried: Set<String>?
+    /// An event deleted here after its first save started, kept until that save is answered, so the delete can follow it to the server's id.
+    /// Optional so a store saved earlier still reads.
+    var eventsLeaving: [String: ChurchEvent]?
+    /// A date deleted here after its first save started, kept until that save is answered, so the delete can follow it to the server's id.
+    /// Optional so a store saved earlier still reads.
+    var sundaysLeaving: [String: Service]?
 }

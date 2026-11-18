@@ -13,8 +13,7 @@ struct StageView: View {
 
     @Environment(ChurchStore.self) private var store
     @Environment(DisplaySettings.self) private var settings
-    @Environment(SpotifyPlayback.self) private var playback
-    @Environment(AppleMusicPlayback.self) private var appleMusic
+    @Environment(RecordingSession.self) private var recording
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -112,14 +111,16 @@ struct StageView: View {
         }
         // Stage mode shows its own click only: a click another screen started does not carry in.
         .onAppear { if metronome.isPlaying, !clicking { metronome.stop() } }
-        .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end() }
+        .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end(); recording.handle(.shown(songID: nil)) }
+        // A recording belongs to the song on screen: opening stage mode on another song, or moving to one, stops it. The session decides.
+        .onChange(of: song?.id, initial: true) { _, id in recording.handle(.shown(songID: id)) }
         // The Lock Screen and Dynamic Island show the song being played and the one after it: they follow exactly what they show, so a
         // swapped song in the same key or a renamed title updates them too, and a change to a song further on does not.
         .onChange(of: activityState, initial: true) { _, _ in showActivity() }
         // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
         // song, so a pad a call stopped comes back on the next song even in the same key; a key change on the same song follows too.
         .onChange(of: onScreen) { _, _ in
-            restartClickIfPlaying(); playback.pause(); appleMusic.pause()
+            restartClickIfPlaying()
             if let song { pad.follow(key: shownKey(song)) }
         }
         // The same song with another tempo or time: the click that is playing follows it.

@@ -208,7 +208,10 @@ final class GroupsUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "New Life's song does not")
         shoot("library-band")
         app.buttons["All"].tap()
-        XCTAssertTrue(app.staticTexts["Great Is Thy Faithfulness"].waitForExistence(timeout: 3))
+        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it.
+        let faithfulness = app.staticTexts["Great Is Thy Faithfulness"]
+        for _ in 0..<25 where !faithfulness.exists { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(faithfulness.waitForExistence(timeout: 3))
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)

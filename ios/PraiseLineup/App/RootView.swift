@@ -45,6 +45,11 @@ struct RootView: View {
     @State private var nothingToPlay = false
     /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
     @State private var firstRun: FirstRunFlow
+    /// Where leaving a screen that holds unsaved work is asked (`LeaveGate`).
+    @State private var leaveGate = LeaveGate()
+    /// What the screens below call to start stage mode, open first run or show a tab. They are the same values on every redraw of this view:
+    /// a new closure in the environment each time redrew every screen that reads one, hidden tabs included (PLS-567).
+    @State private var actions = ShellActions()
 
     init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
 
@@ -74,10 +79,16 @@ struct RootView: View {
     }
 
     var body: some View {
+        let _ = actions.bind(startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) }, openSection: { next, arrive in leave(to: next) { arrive(); section = next } })
         shell
-        .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
-        .environment(\.openFirstRun, { send(.opened($0)) })
-        .environment(\.openSection, { section = $0 })
+        .environment(leaveGate)
+        .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
+            Button("Discard changes", role: .destructive) { leaveGate.discard() }
+            Button("Keep editing", role: .cancel) {}
+        } message: { Text("What you changed on this screen is not saved.") }
+        .environment(\.startStage, actions.startStage)
+        .environment(\.openFirstRun, actions.openFirstRun)
+        .environment(\.openSection, actions.openSection)
         .alert("No songs to play yet", isPresented: $nothingToPlay) {
             Button("OK") {}
         } message: {
@@ -164,7 +175,7 @@ struct RootView: View {
     private func leaderFollow(for dateID: String?) -> LeaderFollow? {
         guard let dateID, !store.isJustMe, store.isSynced, let church = store.state.account?.church else { return nil }
         let id = store.state.currentServiceID(dateID)
-        guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup == .published else { return nil }
+        guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup.teamSees == true else { return nil }
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(role: church.role.isLeader ? .leader : .follower, link: link)
     }
@@ -173,16 +184,24 @@ struct RootView: View {
     private func openPush() {
         guard !run.isPlaying, let opened = push.opened else { return }
         push.opened = nil
-        if let group = store.group(holdingDate: opened.date, team: opened.team), group != store.account?.church?.id {
-            store.open(group: group)
-            Task { await account.refresh() }
+        let current = store.account?.church?.id
+        let group = store.group(holdingDate: opened.date, team: opened.team).flatMap { $0 == current ? nil : $0 }
+        let church = opened.church.flatMap { c in c != (group ?? current) && store.groups.contains(where: { $0.id == c }) ? c : nil }
+        leave(to: opened.section, changesGroup: group != nil || church != nil, opensPage: opened.page != nil) {
+            for id in [group, church].compactMap({ $0 }) {
+                store.open(group: id)
+                Task { await account.refresh() }
+            }
+            section = opened.section
+            push.page = store.identity == nil || store.isJustMe ? nil : opened.page
         }
-        if let church = opened.church, church != store.account?.church?.id, store.groups.contains(where: { $0.id == church }) {
-            store.open(group: church)
-            Task { await account.refresh() }
-        }
-        section = opened.section
-        push.page = store.identity == nil || store.isJustMe ? nil : opened.page
+    }
+
+    /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs. A page a push
+    /// opens replaces its section's stack on either, so that asks too.
+    private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
+        guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else { proceed(); return }
+        leaveGate.request(proceed)
     }
 
     /// The launch route `stage` opens stage mode on the song `-plState stageSong=` names.
@@ -197,12 +216,33 @@ struct RootView: View {
     }
 }
 
+/// The three actions the screens reach through the environment. The closures handed to the environment never change; `bind` points them at the
+/// current view each time it redraws. Nothing observes the properties, so binding redraws nothing.
+@MainActor final class ShellActions {
+    private var startStageNow: (String?) -> Void = { _ in }
+    private var openFirstRunNow: (FirstRunStep) -> Void = { _ in }
+    private var openSectionNow: (AppSection, @escaping @MainActor () -> Void) -> Void = { _, _ in }
+
+    func bind(startStage: @escaping (String?) -> Void, openFirstRun: @escaping (FirstRunStep) -> Void,
+              openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void) {
+        startStageNow = startStage
+        openFirstRunNow = openFirstRun
+        openSectionNow = openSection
+    }
+
+    private(set) lazy var startStage = StartStageAction { [unowned self] id in self.startStageNow(id) }
+    private(set) lazy var openFirstRun: @MainActor (FirstRunStep) -> Void = { [unowned self] step in self.openFirstRunNow(step) }
+    private(set) lazy var openSection: @MainActor (AppSection, @escaping @MainActor () -> Void) -> Void = { [unowned self] section, arrive in
+        self.openSectionNow(section, arrive)
+    }
+}
+
 private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
 private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
 private struct CalendarKey: Equatable { var groups: [CalendarGroup]; var synced: Bool; var me: String; var team: String; var link: CalendarLink; var phase: ScenePhase }
 
 /// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
-/// settings|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
+/// settings|profile|notifications|gallery|gallery-<group>|song-<id>|lineup-song-<id>|song-editor|song-editor-<id>|combine|import|welcome|join`.
 /// `lineup-song-<id>` opens the song from This Sunday, as the lineup plays it, with Mark ready and the leader's Share drawing switch.
 struct LaunchRoute {
     /// The review of the files `-plImport` named, read by the app at launch before the route is built.
@@ -233,6 +273,7 @@ struct LaunchRoute {
         if raw == "join" { return LaunchRoute(firstRun: .join) }
         if raw.hasPrefix("tools-") { return LaunchRoute(section: .tools, toolSegment: ToolSegment.allCases.first { $0.route == String(raw.dropFirst(6)) }) }
         if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
+        if raw == "profile" { return LaunchRoute(section: .settings, settingsPath: [.profile]) }
         if raw == "notifications" { return LaunchRoute(section: .settings, settingsPath: [.notifications]) }
         if raw == "stageFocus" { return LaunchRoute(section: .settings, settingsPath: [.stageFocus]) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }

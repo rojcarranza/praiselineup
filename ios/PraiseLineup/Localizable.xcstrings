@@ -2,6 +2,56 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "Edited": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast"
+          }
+        }
+      }
+    },
+    "Setlist edited": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setlist aangepast"
+          }
+        }
+      }
+    },
+    "Publish changes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzigingen publiceren"
+          }
+        }
+      }
+    },
+    "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast. Je band ziet nog de eerdere setlist tot je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
+    "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast. Je team ziet nog de eerdere setlist tot je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
     "Straight 8ths": {
       "localizations": {
         "nl": {
@@ -4411,6 +4461,16 @@
         }
       }
     },
+    "Pause sing-along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meezingversie pauzeren"
+          }
+        }
+      }
+    },
     "Pause recording": {
       "localizations": {
         "nl": {
@@ -4645,6 +4705,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speel één snaar tegelijk. Draai aan de stemschroef tot de markering in het groen staat."
+          }
+        }
+      }
+    },
+    "Play again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw afspelen"
+          }
+        }
+      }
+    },
+    "Play sing-along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meezingversie afspelen"
           }
         }
       }
@@ -15667,6 +15747,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synchroniseren mislukt: %@"
+          }
+        }
+      }
+    },
+    "Discard your changes?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzigingen weggooien?"
+          }
+        }
+      }
+    },
+    "What you changed on this screen is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je op dit scherm hebt gewijzigd, is niet bewaard."
+          }
+        }
+      }
+    },
+    "Restore this version": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze versie herstellen"
+          }
+        }
+      }
+    },
+    "Restoring replaces what you typed in this editor.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstellen vervangt wat je in deze editor hebt getypt."
+          }
+        }
+      }
+    },
+    "This song was removed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit nummer is verwijderd"
+          }
+        }
+      }
+    },
+    "Save as a new song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar als nieuw nummer"
+          }
+        }
+      }
+    },
+    "The song you opened is no longer in the library. Saving makes a new song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het nummer dat je opende staat niet meer in de bibliotheek. Bewaren maakt een nieuw nummer."
+          }
+        }
+      }
+    },
+    "What you typed in this editor is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je in deze editor hebt getypt, is niet bewaard."
+          }
+        }
+      }
+    },
+    "Add your name": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg je naam toe"
+          }
+        }
+      }
+    },
+    "This name has a word that is not allowed in a group. Change it and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze naam bevat een woord dat in een groep niet is toegestaan. Pas hem aan en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiel"
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je naam"
+          }
+        }
+      }
+    },
+    "Everyone in your groups sees this name.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iedereen in je groepen ziet deze naam."
+          }
+        }
+      }
+    },
+    "Your group sees this name on dates, in the feed and on the member list.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je groep ziet deze naam bij de data, in de feed en in de ledenlijst."
+          }
+        }
+      }
+    },
+    "%@ was removed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is verwijderd"
+          }
+        }
+      }
+    },
+    "Let it go": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat maar gaan"
+          }
+        }
+      }
+    },
+    "Bring mine back": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn versie terugzetten"
+          }
+        }
+      }
+    },
+    "A leader removed this song while you were editing it. Bring your version back as a new song, or let it go.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een leider heeft dit nummer verwijderd terwijl je het bewerkte. Zet je versie terug als nieuw nummer, of laat het gaan."
           }
         }
       }

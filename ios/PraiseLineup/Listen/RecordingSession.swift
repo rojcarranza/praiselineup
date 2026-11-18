@@ -40,7 +40,8 @@ enum RecordingPhase: Equatable {
 final class RecordingSession {
     /// What can happen to the recording. `service` names the player that says it, so a player that was already replaced is not heard.
     enum Event: Equatable {
-        case start(songID: String, service: RecordingService)
+        /// `mode` is the version that sounds, the recording or its sing-along version: the session keeps it, so no screen works it out again.
+        case start(songID: String, service: RecordingService, mode: RecordingMode = .recording)
         case playing(RecordingService)
         case linkLost(RecordingService)
         /// A start failed; `start` is the number `.start` returned, so a rename of its song since then does not lose the failure.
@@ -48,16 +49,23 @@ final class RecordingSession {
         case stopped(RecordingService)
         /// The song's id changed (its first save answered): the recording playing for it follows the new id.
         case songRenamed(from: String, to: String)
+        /// A screen shows this song now (nil: no song is shown). A recording for another song does not go on: a start in flight is
+        /// stopped, one that plays is paused and stays this song's, so coming back finds it paused.
+        case shown(songID: String?)
     }
 
     /// The song of the latest start, and the player that plays it.
     private(set) var songID: String?
     private(set) var service: RecordingService?
+    /// The version the latest start plays.
+    private var mode: RecordingMode = .recording
     private var phase: RecordingPhase = .idle
     /// Counts the starts, so a start that answers after a newer one began knows it is late.
     private(set) var generation = 0
     /// Stops a player; the session calls the one that is not playing the new recording.
     private var stoppers: [RecordingService: () -> Void] = [:]
+    /// Pauses a player, keeping its recording; the session calls it when its song leaves the screen.
+    private var pausers: [RecordingService: () -> Void] = [:]
 
     /// Where this song's recording stands.
     func phase(for id: String) -> RecordingPhase { songID == id ? phase : .idle }
@@ -65,17 +73,22 @@ final class RecordingSession {
     /// Whether `service` is the player of the recording now.
     func plays(_ service: RecordingService) -> Bool { self.service == service }
 
-    func register(_ service: RecordingService, stop: @escaping () -> Void) { stoppers[service] = stop }
+    /// The version that plays this song's recording (starting, playing or with a lost link); nil when nothing plays for it.
+    func version(for id: String) -> RecordingMode? { phase(for: id) == .idle ? nil : mode }
+
+    func register(_ service: RecordingService, stop: @escaping () -> Void, pause: (() -> Void)? = nil) {
+        stoppers[service] = stop; pausers[service] = pause
+    }
 
     /// Applies an event. Returns the start's number for `.start`, so its caller can tell later whether it was replaced.
     @discardableResult
     func handle(_ event: Event) -> Int {
         switch event {
-        case .start(let id, let service):
+        case .start(let id, let service, let mode):
             // A recording from the other player stops: two recordings never sound together, and the strip shows one.
             if let other = self.service, other != service { stoppers[other]?() }
             generation += 1
-            songID = id; self.service = service; phase = .starting
+            songID = id; self.service = service; self.mode = mode; phase = .starting
         case .playing(let service):
             // A late push from a recording that failed or was stopped must not bring it back.
             guard self.service == service, phase != .idle, !isProblem else { break }
@@ -96,7 +109,16 @@ final class RecordingSession {
             if songID == old { songID = new }
         case .stopped(let service):
             guard self.service == service else { break }
+            // A start that is still waiting for its token or its queue is late from now on: it must not sound.
+            generation += 1
             songID = nil; self.service = nil; phase = .idle
+        case .shown(let shown):
+            guard let service, let playing = songID, playing != shown else { break }
+            switch phase {
+            case .starting: stoppers[service]?()
+            case .playing, .linkLost: pausers[service]?()
+            case .idle, .problem: break
+            }
         }
         return generation
     }
@@ -118,13 +140,25 @@ final class RecordingSession {
         }
     }
 
+    /// What plays a song and which version it is.
+    struct Choice: Equatable {
+        var source: Source
+        var mode: RecordingMode
+    }
+
     /// Spotify plays the song's remembered track when this person is connected to it; otherwise Apple Music plays the remembered track
     /// when it is allowed with a subscription. nil when neither can. Of the song's two picks, the version the person chose last plays
     /// (the sing-along one, once picked), and the recording plays when the sing-along one has no pick on this service.
-    static func source(for songID: String, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Source? {
+    static func choice(for songID: String, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Choice? {
         let last = remembered.mode(for: songID)
-        return pick(for: songID, mode: last, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered)
-            ?? (last == .singAlong ? pick(for: songID, mode: .recording, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered) : nil)
+        func pick(_ mode: RecordingMode) -> Choice? {
+            Self.pick(for: songID, mode: mode, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered).map { Choice(source: $0, mode: mode) }
+        }
+        return pick(last) ?? (last == .singAlong ? pick(.recording) : nil)
+    }
+
+    static func source(for songID: String, spotifyConnected: Bool, appleReady: Bool, remembered: RememberedRecordings = RememberedRecordings()) -> Source? {
+        choice(for: songID, spotifyConnected: spotifyConnected, appleReady: appleReady, remembered: remembered)?.source
     }
 
     /// The pick of exactly this mode on the service that plays; no fallback to the other one.
@@ -132,6 +166,40 @@ final class RecordingSession {
         if spotifyConnected { return remembered.playableURI(for: songID, mode: mode).map(Source.spotify) }
         if appleReady { return remembered.appleTrack(for: songID, mode: mode).map(Source.appleMusic) }
         return nil
+    }
+
+    // MARK: The stage play control
+
+    /// What the stage play control does when tapped.
+    enum StageAction: Equatable {
+        case start(Choice)
+        /// Pause or resume the player that plays it (the one the session names, not the one the settings would pick now).
+        case toggle(RecordingService)
+        case wait
+    }
+
+    enum StageLabel: Equatable { case play, pause, starting, playAgain, failed }
+
+    struct StageControl: Equatable {
+        var action: StageAction
+        var label: StageLabel
+        /// The version the button plays or pauses.
+        var mode: RecordingMode
+    }
+
+    /// The stage button for a song: what a tap does and what it says, from the session's phase. `choice` is what the settings would play
+    /// now, `paused` whether the player that plays is paused. nil hides the button: nothing plays and nothing can.
+    func control(for id: String, choice: Choice?, paused: Bool) -> StageControl? {
+        let shown = version(for: id) ?? choice?.mode ?? .recording
+        switch phase(for: id) {
+        case .starting: return StageControl(action: .wait, label: .starting, mode: shown)
+        case .playing:
+            guard let service else { return nil }
+            return StageControl(action: .toggle(service), label: paused ? .play : .pause, mode: shown)
+        case .linkLost: return choice.map { StageControl(action: .start($0), label: .playAgain, mode: shown) }
+        case .problem: return choice.map { StageControl(action: .start($0), label: .failed, mode: $0.mode) }
+        case .idle: return choice.map { StageControl(action: .start($0), label: .play, mode: $0.mode) }
+        }
     }
 
     /// Test launches only: a recording already playing for the song.

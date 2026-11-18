@@ -13,8 +13,7 @@ enum SongSheet: Identifiable, Hashable {
         case .chordMenu(let t): "chord-menu-\(t.anchor.id)"
         case .pickChord(let p): "pick-\(p.id)"
         case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
-        case .versions: "versions"
-        case .note(let section, let line): "note-\(section)-\(line)"
+        case .versions: "versions"; case .note(let section, let line): "note-\(section)-\(line)"
         }
     }
     /// The sheets with a text field leave room for the keyboard.
@@ -39,8 +38,10 @@ struct SongScreen: View {
     /// A chord sheet opens a little higher than an automatic sheet, for every instrument, so a guitar or ukulele drawing with its string names and key of fingers shows "Swipe for other fingerings" whole and switching instruments keeps the sheet still.
     private var chordSheetIsTall: Bool { if case .chord = openSheet { true } else { false } }
     @State private var currentID: String
+    @Environment(RecordingSession.self) private var recording
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
+    @Environment(LeaveGate.self) private var gate
     @State private var sheet: SongSheet?
     @State private var listenMode: RecordingMode = .recording // Which pick Listen opens on: the strip's switch asks for the sing-along choice when the song has no sing-along pick yet.
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
@@ -225,8 +226,8 @@ struct SongScreen: View {
         .ignoresSafeArea(.keyboard)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(edit == nil ? "" : "Edit chart")
-        // Editing, the way out is Done, which asks about unsaved changes.
-        .navigationBarBackButtonHidden(edit != nil)
+        .navigationBarBackButtonHidden(edit != nil) // Editing, the way out is Done, which asks about unsaved changes.
+        .holdsUnsavedWork(.chartEdit, edit?.hasChanges == true, in: gate)
         .toolbar {
             if let focus, edit == nil {
                 ToolbarItem(placement: .topBarLeading) {
@@ -342,17 +343,16 @@ struct SongScreen: View {
             Button("Clear drawing", role: .destructive) {
                 store.clearInk(for: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))
             }
-        } message: {
-            Text(clearMessage(song, prefs))
-        }
+        } message: { Text(clearMessage(song, prefs)) }
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
-        .onChange(of: currentID) { _, _ in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset) }
+        // A recording belongs to the song on screen: Prev, Next or leaving the page stops it. The session decides.
+        .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
-        .onAppear { applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
-        .onDisappear { drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
+        .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
+        .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) }; drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
@@ -602,6 +602,7 @@ struct SongScreen: View {
             HStack(spacing: 6) {
                 Spacer()
                 PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+                PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound } // A drummer has no tempo bar.
                 PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in

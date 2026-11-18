@@ -32,21 +32,20 @@ extension ChurchStore {
         lineup(for: thisSunday.id).entries.first { $0.songID == songID }.flatMap(lineupSong)
     }
 
-    /// Saves a service's lineup. An edit returns it to draft until the leader publishes again (also in a group on the server); `publish`
+    /// Saves a service's lineup. An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
     /// publishes it: at once on this device, and once the server has taken it in a group on the server, until then it reads Publishing.
-    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false, keepingPhase: Bool = false) {
+    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false, tweak: Bool = false) {
         var all = fullSchedule
         // A gig's songs are kept set by set, so the order here is the order the server answers in.
         var lineup = lineup
         if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
         if let i = all.firstIndex(where: { $0.id == serviceID }) {
-            var phase = all[i].lineup.after(.edited(songCount: lineup.entries.count))
-            if keepingPhase {
-                // A tweak to one song of a setlist (a tempo or key saved for the team, a set clamped) leaves the phase as it is, so a
-                // published setlist stays visible to the team. Its lineup save then tells the server to keep it published
-                // (`keepPublished`, SyncEngine.sendLineup), so nothing is published again.
-                phase = all[i].lineup
-            } else if publish && !lineup.entries.isEmpty {
+            let count = lineup.entries.count
+            // A tweak to one song of a setlist (a tempo or key saved for the team, a set clamped) leaves a published setlist published, so
+            // it stays visible to the team. Its lineup save then tells the server to keep it published (`keepPublished`, SyncEngine.sendLineup),
+            // so nothing is published again.
+            var phase = all[i].lineup.after(tweak ? .tweaked(songCount: count) : .edited(songCount: count, keptForTeam: isSynced))
+            if publish && !tweak && !lineup.entries.isEmpty {
                 phase = phase.after(.publishTapped)
                 if !isSynced { phase = phase.after(.serverPublished) }
             }
@@ -76,7 +75,7 @@ extension ChurchStore {
         current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
         update(songID) { $0.practiceBpm = nil }
         if isLeader {
-            saveLineup(current, for: serviceID, keepingPhase: thisSunday.lineup == .published)
+            saveLineup(current, for: serviceID, tweak: true)
         } else {
             mutate { state in
                 var lineups = state.lineups ?? [:]
@@ -95,7 +94,7 @@ extension ChurchStore {
         let normalized = KeyNames.normalized(key)
         current.entries[i].key = normalized == library.key ? nil : normalized
         update(songID) { $0.key = nil }
-        saveLineup(current, for: thisSunday.id, keepingPhase: thisSunday.lineup == .published)
+        saveLineup(current, for: thisSunday.id, tweak: true)
     }
 
     // MARK: Song editor

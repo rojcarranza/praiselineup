@@ -101,6 +101,13 @@ struct PersonalSetlist: Codable, Hashable {
     var songIDs: [String] = []
 }
 
+/// How many sync rounds have ended on this device. Separate from the state so that ending one redraws only the pages that read it.
+@Observable
+@MainActor
+final class SyncStamp {
+    var rounds = 0
+}
+
 /// The songs and settings, saved as JSON under Application Support. A test or screenshot run gives it its own folder.
 @Observable
 @MainActor
@@ -111,10 +118,10 @@ final class ChurchStore {
     @ObservationIgnored let listenDefaults: UserDefaults
     /// Called after a song's id changes, so a recording playing under the old id follows it.
     @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
+    /// Moves each time a sync round ends, for the pages that show when it did; the one screen that reads it is the only one that redraws.
+    let syncStamp = SyncStamp()
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
-    /// Whether the first change in the outbox is on its way to the server right now.
-    @ObservationIgnored var sendingFirst = false
     /// Where Add song puts the next new song (PRD L); not saved. Mine unless a leader picked one of their groups.
     var addTarget: AddTarget = .mine
     /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.
@@ -171,6 +178,14 @@ final class ChurchStore {
             g.finished = true
             state.guide = g
         }
+    }
+
+    /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
+    /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of
+    /// each sync round (PLS-567).
+    func mutateQuietly(_ change: (inout ChurchState) -> Void) {
+        change(&_state)
+        save()
     }
 
     func save() {

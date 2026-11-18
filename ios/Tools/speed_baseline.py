@@ -3,9 +3,13 @@
   speed_baseline.py check <xcresult> <baseline.json> <xcodebuild exit status>   prints one nightly row: name, status, passed, failed, skipped, detail
   speed_baseline.py save <xcresult> <baseline.json>                              writes the baseline from this result
 
+<xcresult> may name several result bundles, separated by commas: the nightly run measures the tab switches in a Release build of their own
+(PLS-567), so the speed numbers come from two bundles. Each measurement is read from whichever bundle holds it.
+
 The numbers are XCTest's own metrics from PerformanceUITests (five runs each), read with `xcresulttool get test-results metrics`; a
 measurement is the median of its runs. The baseline keeps one median and one allowed slowdown (percent) per measurement. A measurement
-fails when its median is more than that much above the baseline; faster is never a failure. A measurement missing from the result, or
+fails when its median is more than that much above the baseline, or above its ceiling when it has one (a tab switch may never take longer
+than a quarter of a second, whatever the baseline says); faster is never a failure. A measurement missing from the result, or
 from the baseline, fails too, so a renamed test cannot go quiet. Only the first run of the saved baseline needs a person: `save`.
 """
 import json
@@ -13,43 +17,50 @@ import statistics
 import subprocess
 import sys
 
-# test, metric identifier suffix, name shown, allowed slowdown in percent. Memory is steadier than time, so it is held tighter.
+# test, metric identifier suffix, name shown, allowed slowdown in percent, and an absolute ceiling (None for no ceiling, else in the metric's
+# unit). Memory is steadier than time, so it is held tighter. A tab switch is held to 0.25 s however slow the baseline was saved: at 400 church
+# songs the switches took 0.6 to 1.1 s (PLS-567), and a baseline saved then would have allowed that for good.
+TAB_CEILING = 0.25
 TRACKED = [
-    ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25),
-    ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15),
-    ("PerformanceUITests/testStageOpening()", "Clock.time.monotonic", "Stage opening", 30),
+    ("PerformanceUITests/testLaunchTime()", "ApplicationFirstFramePresentationResponsive.duration", "Launch time", 25, None),
+    ("PerformanceUITests/testStageModeMemory()", ".physical_peak", "Peak memory in stage mode", 15, None),
+    ("PerformanceUITests/testStageOpening()", "Clock.time.monotonic", "Stage opening", 30, None),
+    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLibrary.duration", "Tab switch to Library", 100, TAB_CEILING),
+    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToTools.duration", "Tab switch to Tools", 100, TAB_CEILING),
+    ("PerformanceUITests/testTabSwitches()", "OSSignpost-ToLineup.duration", "Tab switch to Lineup", 100, TAB_CEILING),
 ]
 
 
-def measurements(path):
-    """{name: median} of the tracked measurements the result holds, with each one's unit."""
-    out = subprocess.run(["xcrun", "xcresulttool", "get", "test-results", "metrics", "--path", path, "--compact"], capture_output=True, text=True)
-    if out.returncode != 0 or not out.stdout.strip():
-        return {}
+def measurements(paths):
+    """{name: median} of the tracked measurements the results hold, with each one's unit. `paths` is one or several bundles, comma separated."""
     found = {}
-    for test in json.loads(out.stdout):
-        for run in test.get("testRuns", []):
-            for metric in run.get("metrics", []):
-                for t, suffix, name, _ in TRACKED:
-                    if test["testIdentifier"] == t and metric["identifier"].endswith(suffix) and metric.get("measurements"):
-                        found[name] = {"median": statistics.median(metric["measurements"]), "unit": metric["unitOfMeasurement"],
-                                       "runs": len(metric["measurements"])}
+    for path in paths.split(","):
+        out = subprocess.run(["xcrun", "xcresulttool", "get", "test-results", "metrics", "--path", path, "--compact"], capture_output=True, text=True)
+        if out.returncode != 0 or not out.stdout.strip():
+            continue
+        for test in json.loads(out.stdout):
+            for run in test.get("testRuns", []):
+                for metric in run.get("metrics", []):
+                    for t, suffix, name, _, _ in TRACKED:
+                        if test["testIdentifier"] == t and metric["identifier"].endswith(suffix) and metric.get("measurements"):
+                            found[name] = {"median": statistics.median(metric["measurements"]), "unit": metric["unitOfMeasurement"],
+                                           "runs": len(metric["measurements"])}
     return found
 
 
 def save(result, baseline):
     found = measurements(result)
-    missing = [n for _, _, n, _ in TRACKED if n not in found]
+    missing = [n for _, _, n, _, _ in TRACKED if n not in found]
     if missing:
         sys.exit("no measurement for: " + ", ".join(missing))
-    data = {n: {"median": round(found[n]["median"], 4), "unit": found[n]["unit"], "allowedSlowdownPercent": pct} for _, _, n, pct in TRACKED}
+    data = {n: {"median": round(found[n]["median"], 4), "unit": found[n]["unit"], "allowedSlowdownPercent": pct} for _, _, n, pct, _ in TRACKED}
     with open(baseline, "w") as f:
         json.dump(data, f, indent=2)
         f.write("\n")
 
 
 def check(result, baseline, status):
-    name = "Speed: launch, memory, stage opening"
+    name = "Speed: launch, memory, stage opening, tab switches"
     found = measurements(result)
     try:
         with open(baseline) as f:
@@ -59,15 +70,17 @@ def check(result, baseline, status):
     if not saved:
         return [name, "failed", 0, 0, 0, f"no saved baseline ({baseline}); run nightly_ui_tests.sh --save-speed-baseline and commit it"]
     ok, bad, notes = 0, 0, []
-    for _, _, n, _ in TRACKED:
+    for _, _, n, _, ceiling in TRACKED:
         now, was = found.get(n), saved.get(n)
         if now is None or was is None:
             bad += 1
             notes.append(f"{n}: " + ("not measured" if now is None else "not in the baseline"))
             continue
         limit = was["median"] * (1 + was["allowedSlowdownPercent"] / 100)
+        if ceiling is not None:
+            limit = min(limit, ceiling)
         change = (now["median"] / was["median"] - 1) * 100 if was["median"] else 0
-        line = f"{n} {now['median']:.3f} {now['unit']} against {was['median']:.3f} ({change:+.0f}%, allowed +{was['allowedSlowdownPercent']}%)"
+        line = f"{n} {now['median']:.3f} {now['unit']} against {was['median']:.3f} ({change:+.0f}%, allowed +{was['allowedSlowdownPercent']}%" + (f", at most {ceiling:g} {now['unit']}" if ceiling is not None else "") + ")"
         if now["median"] > limit:
             bad += 1
             notes.append("slower: " + line)

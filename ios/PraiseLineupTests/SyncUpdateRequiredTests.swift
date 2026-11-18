@@ -13,14 +13,14 @@ final class SyncUpdateRequiredTests: SyncTestCase {
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = tooOld
         store.setReady(true, for: song)
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .updateRequired("1.2"))
+        XCTAssertEqual(engine.status.outcome, .updateRequired("1.2"))
         XCTAssertEqual(store.outbox, [.ready(sunday, song)], "an update answer is not a refusal: the change stays queued")
         XCTAssertNil(store.lastRefusal)
 
         stubChurch(role: "member")
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs/\(lineupSong)/ready"] = { _ in (204, "") }
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle, "once the server serves this app again, the queue goes up")
+        XCTAssertEqual(engine.status.outcome, .idle, "once the server serves this app again, the queue goes up")
         XCTAssertEqual(store.outbox, [])
     }
 

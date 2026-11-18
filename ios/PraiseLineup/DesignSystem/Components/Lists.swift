@@ -41,6 +41,42 @@ struct PLListGroup<Content: View>: View {
     }
 }
 
+/// `PLListGroup` for a long list of rows of one kind: the same header, separators, corners and shadow, but a row is built when it scrolls near
+/// the screen. `PLListGroup` builds and lays out every row, which at 559 Library songs took 0.2 to 0.7 s on every redraw (PLS-567).
+struct PLLazyListGroup<Data: RandomAccessCollection, Row: View, Empty: View>: View where Data.Element: Identifiable {
+    var header: String?
+    var inset = true
+    var separatorInset: CGFloat = 16
+    let items: Data
+    @ViewBuilder var row: (Data.Element) -> Row
+    /// Shown inside the group when there are no rows.
+    @ViewBuilder var empty: () -> Empty
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let header {
+                plLocalized(header).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
+                    .padding(.horizontal, PLSpace.s6).accessibilityAddTraits(.isHeader)
+            }
+            LazyVStack(spacing: 0) {
+                let first = items.first?.id
+                ForEach(items) { item in
+                    row(item).overlay(alignment: .top) {
+                        if item.id != first { Rectangle().fill(PLColor.separator).frame(height: 0.5).padding(.leading, separatorInset) }
+                    }
+                }
+                if items.isEmpty { empty() }
+            }
+            // One clip over the rows as a whole, as in `PLListGroup` (PREB-66).
+            .compositingGroup()
+            .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
+            .plShadow(.xs)
+        }
+        .padding(.horizontal, inset ? PLLayout.screenMargin : 0)
+    }
+}
+
 // MARK: List row
 
 enum PLRowAccessory { case none, chevron, check }
@@ -118,6 +154,8 @@ struct PLListRow<Trailing: View>: View {
     var tile: PLRowTile = .accent
     /// A group's own mark instead of an icon on a tile (PLS-89).
     var look: GroupLook?
+    /// A person's avatar (initials) instead of an icon on a tile, for the Profile row (PLS-569). The row's words name the person already.
+    var avatar: String?
     let title: String
     var subtitle: String?
     var detail: String?
@@ -141,6 +179,12 @@ struct PLListRow<Trailing: View>: View {
             if let look {
                 HStack(spacing: PLSpace.s5) {
                     PLGroupMark(look: look)
+                    words
+                }
+                .accessibilityElement(children: .combine)
+            } else if let avatar {
+                HStack(spacing: PLSpace.s5) {
+                    PLAvatar(name: avatar, size: 44).accessibilityHidden(true)
                     words
                 }
                 .accessibilityElement(children: .combine)
@@ -184,9 +228,9 @@ struct PLListRow<Trailing: View>: View {
 }
 
 extension PLListRow where Trailing == EmptyView {
-    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
+    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
          accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil) {
-        self.init(icon: icon, tile: tile, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+        self.init(icon: icon, tile: tile, look: look, avatar: avatar, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
                   destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
     }
 }

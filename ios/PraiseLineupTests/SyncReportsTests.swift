@@ -45,7 +45,7 @@ final class SyncReportsTests: SyncTestCase {
         stubReports()
         XCTAssertEqual(store.reportedPosts, [], "nothing was reported on this phone")
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         let listed = store.reportedPosts
         XCTAssertEqual(listed.map(\.body), [swap, amp], "newest report first; the amp sale two people reported is one row; the removed note is not listed")
         XCTAssertEqual(listed.map(\.id), [swapPost, ampPost])
@@ -63,7 +63,7 @@ final class SyncReportsTests: SyncTestCase {
         XCTAssertEqual(store.reportedPosts.map(\.body), [amp], "Keep takes it off the list at once")
         store.remove(ampPost)
         XCTAssertEqual(store.reportedPosts, [], "and Remove too")
-        XCTAssertEqual(store.outbox, [.resolveReport(swapReport), .removePost(ampPost)] + ampReports.map { .resolveReport($0) })
+        XCTAssertEqual(Array(store.outbox), [.resolveReport(swapReport), .removePost(ampPost)] + ampReports.map { .resolveReport($0) })
 
         SyncStub.log.removeAll()
         await engine.syncNow()

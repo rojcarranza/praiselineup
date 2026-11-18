@@ -5,7 +5,8 @@ import Foundation
 extension ChurchState {
     /// Whether this device keeps a church that lives on the server.
     var isSynced: Bool { account?.church != nil && sync != nil }
-    var queue: [OutboxOp] { sync?.outbox ?? [] }
+    /// Every waiting change, the one on its way first.
+    var queue: [OutboxOp] { Array(sync?.outbox ?? Outbox()) }
 
     static func isServerID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
 
@@ -92,14 +93,15 @@ extension ChurchState {
         renamed[old] = new
         sync?.renamedEvents = renamed
         if let i = sync?.events?.firstIndex(where: { $0.id == old }) { sync?.events?[i].id = new }
-        let pending = queue.map { (op: OutboxOp) -> OutboxOp in
+        sync?.eventsLeaving?[old] = nil
+        sync?.eventsTried?.remove(old)
+        sync?.move(.rename { op in
             switch op {
             case .event(old): .event(new)
             case .removeEvent(old): .removeEvent(new)
             default: op
             }
-        }
-        sync?.outbox = pending
+        })
     }
 
     // MARK: Songs
@@ -122,7 +124,17 @@ extension ChurchState {
     /// What lists offer: the library without the starter songs while the Starter songs switch is off.
     var listedSongs: [Song] { (showStarterSongs == true ? library : library.filter { !$0.starter }).filter { $0.archived != true } }
 
-    func song(_ id: String) -> Song? { library.first { $0.id == id } }
+    /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Lineup was
+    /// rebuilding the whole array each time (PLS-567). A saved song hides the starter of its id, so it is looked up first.
+    func song(_ id: String) -> Song? {
+        if let saved = customSongs.first(where: { $0.id == id }) { return saved }
+        var found: Song?
+        if let sync, !sync.starters.isEmpty { found = sync.starters.first { $0.id == id } }
+        else if sync?.adopted.contains(id) != true { found = SampleChurch.bundled.first { $0.id == id } }
+        guard var song = found else { return nil }
+        if let bpm = teamBpm[id] { song.bpm = bpm }
+        return song
+    }
 
     /// The body that saves a song on the server: the credits come from the chart's directives, else from the credit lines.
     func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
@@ -157,6 +169,8 @@ extension ChurchState {
     mutating func upsertSong(_ dto: SongDTO) {
         let id = dto.id.uuidString
         var song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
+        // A song deleted here while its save was on the way stays hidden until the delete is sent; the answer must not show it again.
+        if hasPending(.removeSong(id)) { song.archived = true }
         if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song } else { customSongs.append(song) }
         sync?.songVersions[id] = dto.version
     }
@@ -207,10 +221,10 @@ extension ChurchState {
         var noted = false
         if let notes = lineNotes?.removeValue(forKey: old) { lineNotes?[new] = notes; noted = notes.contains { $0.deleted != true } }
         if let notes = sharedLineNotes?.removeValue(forKey: old) { sharedLineNotes?[new] = notes }
-        let pending = queue
-        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .song(old): .song(new)
+            case .removeSong(old): .removeSong(new)
             case .prefs(old): .prefs(new)
             case .ready(let s, old): .ready(s, new)
             case .tempo(let s, old): .tempo(s, new)
@@ -218,10 +232,10 @@ extension ChurchState {
             case .lineNote(old): .lineNote(new)
             default: op
             }
-        }
+        })
         // Ink drawn on the song before the server had it could not be sent; now that it goes by the server's id, it can.
-        if drawn, !hasPending(.ink(new)) { sync?.outbox.append(.ink(new)) }
-        if noted, !hasPending(.lineNote(new)) { sync?.outbox.append(.lineNote(new)) }
+        if drawn, !hasPending(.ink(new)) { sync?.move(.enqueue(.ink(new))) }
+        if noted, !hasPending(.lineNote(new)) { sync?.move(.enqueue(.lineNote(new))) }
     }
 
     /// A song removed for good leaves nothing under its id: a new song with the same title or CCLI number gets the same id, and must not
@@ -242,8 +256,7 @@ extension ChurchState {
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
     mutating func recordConflict(mine: Song, theirs: SongDTO) {
         let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
-        sync?.conflicts.removeAll { $0.id == conflict.id }
-        sync?.conflicts.append(conflict)
+        sync?.record(conflict)
         var all = revisions ?? [:]
         var list = all[mine.id] ?? []
         list.append(SongRevision(date: .now.addingTimeInterval(-1), song: mine))
@@ -252,6 +265,25 @@ extension ChurchState {
         revisions = all
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
         sync?.songVersions[mine.id] = theirs.version
+    }
+
+    /// The person's pick on a changed-on-the-server question: the one place the question is answered. Answers the song to queue for
+    /// sending, if any. A song missing from the library while the question reads open was removed by a pull this phone has not recorded.
+    mutating func resolve(songID id: String, choosing choice: SongConflict.Choice, newID: String) -> String? {
+        if choice == .mine, !customSongs.contains(where: { $0.id == id }) { sync?.songDeleted(id) }
+        guard let (conflict, outcome) = sync?.choose(choice, for: id) else { return nil }
+        switch outcome {
+        case .stillAsking, .keepTheirs: return nil
+        case .sendMine(let version):
+            sync?.songVersions[id] = version
+            if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = conflict.mine }
+            return id
+        case .bringBack:
+            var song = conflict.mine
+            song.id = newID
+            customSongs.append(song)
+            return newID
+        }
     }
 
     // MARK: Prefs
@@ -368,20 +400,20 @@ extension ChurchState {
                                set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
-        let state = current.after(.pulled(publishedAt: d.publishedAt, songCount: d.songs.count))
+        let state = current.after(.pulled(publishedAt: d.publishedAt, firstPublishedAt: d.firstPublishedAt, songCount: d.songs.count))
         return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
                         place: d.place, loadIn: d.loadInAt, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
     }
 
     mutating func renameService(_ old: String, to new: String) {
+        sync?.sundaysLeaving?[old] = nil
         sync?.sundayClientIDs?[old] = nil
         var renamed = sync?.renamedServices ?? [:]
         renamed[old] = new
         sync?.renamedServices = renamed
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
-        let pending = queue
-        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .sunday(old): .sunday(new)
             case .lineup(old): .lineup(new)
@@ -393,7 +425,7 @@ extension ChurchState {
             case .cantMake(old): .cantMake(new)
             default: op
             }
-        }
+        })
     }
 
     /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
@@ -412,21 +444,20 @@ extension ChurchState {
         services?[i].lineup = phase.after(event)
     }
 
-    /// Takes a date off the schedule with its lineup and drops what was queued for it, except `keepingFirst` (a send already under way).
-    mutating func removeService(_ id: String, keepingFirst: Bool) {
+    /// Takes a date off the schedule with its lineup and drops what was queued for it, except the change on its way (a send already under way).
+    mutating func removeService(_ id: String, keepingFirstSave: Bool = false) {
         noteRemoved(id)
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
         sync?.cantMake?.remove(id)
         sync?.unavailable?[id] = nil
-        let pending = queue
-        sync?.outbox = pending.enumerated().filter { i, op in
-            if keepingFirst && i == 0 { return true }
+        sync?.move(.discard { op in
             switch op {
-            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): return false
-            default: return true
+            case .sunday(id): !keepingFirstSave
+            case .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): true
+            default: false
             }
-        }.map(\.element)
+        })
     }
 
     // MARK: Pulling
@@ -440,6 +471,7 @@ extension ChurchState {
             if dto.deletedAt != nil || (dto.archived && !isUsed(id)) {
                 customSongs.removeAll { $0.id == id }
                 sync?.songVersions[id] = nil
+                sync?.songDeleted(id)
             } else {
                 upsertSong(dto)
             }
@@ -592,15 +624,14 @@ extension ChurchState {
         for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
         if team?.reported.remove(old) != nil { team?.reported.insert(new) }
         if team?.removed.remove(old) != nil { team?.removed.insert(new) }
-        let pending = queue
-        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .post(old): .post(new)
             case .removePost(old): .removePost(new)
             case .report(old): .report(new)
             default: op
             }
-        }
+        })
     }
 
     func post(from d: PostDTO) -> Post {

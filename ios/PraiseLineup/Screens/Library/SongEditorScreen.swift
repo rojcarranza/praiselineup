@@ -12,11 +12,19 @@ struct SongEditorScreen: View {
     var pasting = false
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }
+    /// Set when the editor is the picture check's, which has no Back: a Cancel in the bar asks about typed changes itself, then calls this.
+    var cancelsWith: (() -> Void)?
 
     @Environment(ChurchStore.self) private var store
+    @Environment(LeaveGate.self) private var gate
     @Environment(\.dismiss) private var dismiss
+    /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
+    @Environment(\.isPresented) private var pushed
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var draft = SongEditorDraft()
+    /// This sitting: its mode is fixed when the editor opens, and it says whether typed changes are unsaved (`SongEditorSession`).
+    @State private var session = SongEditorSession(mode: .new, opening: SongEditorDraft())
+    @State private var cancelling = false
     @State private var seeded = false
     @State private var pastedText = ""
     @State private var width: CGFloat = 0
@@ -31,6 +39,8 @@ struct SongEditorScreen: View {
     private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
+    /// Typed changes in an editor that was pushed: its Back asks first.
+    private var asksOnBack: Bool { session.hasUnsavedWork && cancelsWith == nil && pushed }
 
     var body: some View {
         ScrollView {
@@ -50,7 +60,20 @@ struct SongEditorScreen: View {
         .plScreenBackground(takesTyping: true)
         .navigationTitle(pasting ? "Paste chords and lyrics" : "Song editor")
         .navigationBarTitleDisplayMode(.inline)
+        // With typed changes the way out is the Back below, which asks first (as Done does in Edit chart); that also keeps swipe-back from dropping them.
+        .navigationBarBackButtonHidden(asksOnBack)
         .toolbar {
+            if asksOnBack {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { gate.request { dismiss() } } label: { Label("Back", systemImage: "chevron.backward") }
+                        .accessibilityIdentifier("editor-back")
+                }
+            }
+            if cancelsWith != nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { if session.hasUnsavedWork { cancelling = true } else { cancelsWith?() } }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 PLButton(title: "Save", size: .sm, action: save).disabled(!draft.isComplete)
                     .fixedSize() // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
@@ -59,6 +82,20 @@ struct SongEditorScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
+        .onChange(of: draft) { _, now in send(.changed(now)) }
+        .holdsUnsavedWork(.songEditor, session.hasUnsavedWork && cancelsWith == nil, in: gate)
+        .alert("Discard your changes?", isPresented: Binding(get: { session.isAskingToRestore }, set: { if !$0 { send(.keepEditing) } })) {
+            Button("Restore this version", role: .destructive) { send(.restoreConfirmed) }
+            Button("Keep editing", role: .cancel) {}
+        } message: { Text("Restoring replaces what you typed in this editor.") }
+        .alert("This song was removed", isPresented: Binding(get: { session.isAskingToSaveAsNew }, set: { if !$0 { send(.keepEditing) } })) {
+            Button("Save as a new song") { send(.saveAsNewConfirmed) }
+            Button("Keep editing", role: .cancel) {}
+        } message: { Text("The song you opened is no longer in the library. Saving makes a new song.") }
+        .alert("Discard your changes?", isPresented: $cancelling) {
+            Button("Discard changes", role: .destructive) { cancelsWith?() }
+            Button("Keep editing", role: .cancel) {}
+        } message: { Text("What you typed in this editor is not saved.") }
         .plSheet(isPresented: $detectingKey, detent: .large) {
             KeyDetectionSheet(song: draft.song(existing: existing, id: existing?.id ?? "key-detection"),
                               use: { draft.originalKey = $0 }, close: { detectingKey = false })
@@ -82,16 +119,33 @@ struct SongEditorScreen: View {
             draft.paste(SongEditorDraft.sampleChordPro)
             draft.copyright = "Public domain"
         }
+        session = SongEditorSession(mode: songID.map { .edit(store.currentSongID($0)) } ?? .new, opening: draft)
+    }
+
+    /// Every move of the sitting goes through the session; what it asks for is done here.
+    private func send(_ event: SongEditorSession.Event) {
+        for effect in session.handle(event) {
+            switch effect {
+            case .replaceDraft(let version): draft = version
+            case .write(let asNew): write(asNew: asNew)
+            }
+        }
     }
 
     private func save() {
         typing = false
+        send(.save(songThere: existing != nil))
+    }
+
+    private func write(asNew: Bool) {
         draft.addTag(typedTag)
         typedTag = ""
-        let id = existing?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
-        let song = draft.song(existing: existing, id: id)
+        let target = asNew ? nil : existing
+        let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
+        let song = draft.song(existing: target, id: id)
         store.saveEdited(song)
-        if existing == nil { onSaved(song) } else { dismiss() }
+        send(.written)
+        if asNew { onSaved(song); if songID != nil { dismiss() } } else { dismiss() }
     }
 
     // MARK: Pieces
@@ -414,7 +468,7 @@ struct SongEditorScreen: View {
                                     .plText(.footnote, color: PLColor.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") { draft = SongEditorDraft(song: revision.song) }
+                            PLButton(title: "Restore", variant: .secondary, size: .sm, icon: "rotate-ccw") { send(.restore(SongEditorDraft(song: revision.song))) }
                                 .accessibilityLabel("Restore the version saved \(revision.date?.formatted(date: .abbreviated, time: .shortened) ?? "")")
                         }
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.rowHeight)

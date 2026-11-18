@@ -82,8 +82,8 @@
     {
       "name": "setlist",
       "in": "Domain",
-      "about": "Where one date's setlist stands: whether the team sees it. SetlistPhase.after is the one function every move goes through.",
-      "states": ["none", "draft", "publishing", "published"],
+      "about": "Where one date's setlist stands: whether the team sees it, and teamSees answers that. SetlistPhase.after is the one function every move goes through.",
+      "states": ["none", "draft", "publishing", "published", "edit waiting", "publishing edit"],
       "moves": [
         { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Domain" },
         { "from": "none", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
@@ -93,8 +93,18 @@
         { "from": "publishing", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
         { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
         { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
-        { "from": "published", "to": "draft", "why": "a leader edits the setlist, or the server's copy arrives unpublished", "by": "Domain" },
+        { "from": "published", "to": "draft", "why": "a leader edits the setlist on a phone with no group on the server", "by": "Domain" },
         { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Domain" },
+        { "from": "published", "to": "edit waiting", "why": "a leader edits the setlist in a group on the server, or the server's copy arrives with an edit waiting", "by": "Domain" },
+        { "from": "edit waiting", "to": "published", "why": "the leader's publish is taken, or the server's copy arrives published", "by": "Sync" },
+        { "from": "edit waiting", "to": "publishing edit", "why": "Publish changes is tapped", "by": "Domain" },
+        { "from": "publishing edit", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
+        { "from": "publishing edit", "to": "edit waiting", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "edit waiting", "to": "none", "why": "a leader removes the last song", "by": "Domain" },
+        { "from": "none", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting, on a new phone or a second leader's", "by": "Sync" },
+        { "from": "edit waiting", "to": "draft", "why": "the server's copy arrives with no first publish", "by": "Sync" },
+        { "from": "publishing edit", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
+        { "from": "draft", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting", "by": "Sync" },
         { "from": "published", "to": "publishing", "why": "Publish is tapped again", "by": "Domain" }
       ]
     },
@@ -129,6 +139,41 @@
         { "from": "arriving", "to": "here", "why": "the event is pulled", "by": "Sync" },
         { "from": "arriving", "to": "gone", "why": "the event was deleted before it arrived", "by": "Sync" },
         { "from": "here", "to": "gone", "why": "the event was deleted here or by the server", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "outbox",
+      "in": "Sync",
+      "about": "The changes waiting for the server and the one on its way. Outbox.after is the one function; finishing or refusing acts on the change on its way, never on the first row.",
+      "states": ["idle", "waiting", "sending", "sending with a follow-up"],
+      "moves": [
+        { "from": "idle", "to": "waiting", "why": "an edit is queued", "by": "Domain" },
+        { "from": "waiting", "to": "sending", "why": "a sync round starts the next change", "by": "Sync" },
+        { "from": "sending", "to": "sending with a follow-up", "why": "the change on its way is edited again, or a removal is queued behind it", "by": "Domain" },
+        { "from": "sending", "to": "idle", "why": "the server took the change, or refused it for good, and nothing else waits", "by": "Sync" },
+        { "from": "sending", "to": "waiting", "why": "the server took or refused it and more waits, or the send stopped (offline, a fault, update required) and the change goes back first", "by": "Sync" },
+        { "from": "sending with a follow-up", "to": "waiting", "why": "the answer finishes the change on its way and the follow-up waits for the next round", "by": "Sync" },
+        { "from": "sending with a follow-up", "to": "waiting", "why": "the send stopped offline, and the follow-up merges back into the change, which goes back first", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "sync status",
+      "in": "Sync",
+      "about": "How the last sync round ended, kept apart from whether a round is running, so a round never hides Update the app or Offline. SyncStatus.after is the one function; SyncEngine reads it and writes it only through that function. Update required is told here once.",
+      "states": ["idle", "offline", "update required", "failed"],
+      "moves": [
+        { "from": "idle", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
+        { "from": "idle", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" },
+        { "from": "idle", "to": "failed", "why": "a round ends with a fault", "by": "Sync" },
+        { "from": "offline", "to": "idle", "why": "a round ends well", "by": "Sync" },
+        { "from": "offline", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" },
+        { "from": "offline", "to": "failed", "why": "a round ends with a fault", "by": "Sync" },
+        { "from": "update required", "to": "idle", "why": "a round ends well once the server serves this app again", "by": "Sync" },
+        { "from": "update required", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
+        { "from": "update required", "to": "failed", "why": "a round ends with a fault", "by": "Sync" },
+        { "from": "failed", "to": "idle", "why": "a round ends well", "by": "Sync" },
+        { "from": "failed", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
+        { "from": "failed", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" }
       ]
     },
     {
@@ -168,7 +213,7 @@
     {
       "name": "recording",
       "in": "Listen",
-      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function.",
+      "about": "Where one song's recording stands. One recording plays at a time, from Spotify or Apple Music; RecordingSession.handle is the one function; it also holds which version plays (the recording or its sing-along one) and the stage button's rule.",
       "states": ["idle", "starting", "playing", "link lost", "problem"],
       "moves": [
         { "from": "idle", "to": "starting", "why": "Play is pressed", "by": "Listen" },
@@ -184,6 +229,10 @@
         { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "link lost", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
+        { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Song page" },
+        { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Stage mode" },
+        { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Song page" },
+        { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Stage mode" },
         { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "problem", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" }
       ]
@@ -312,6 +361,92 @@
         { "from": "void", "to": "stepping", "why": "the next change starts steps again from what is stored", "by": "Song page" },
         { "from": "stepping", "to": "none", "why": "the song page closes", "by": "Song page" },
         { "from": "void", "to": "none", "why": "the song page closes", "by": "Song page" }
+      ]
+    },
+    {
+      "name": "song editor sitting",
+      "in": "Domain",
+      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, and an arriving import review.",
+      "states": [
+        "pristine",
+        "edited",
+        "asking to restore",
+        "asking to save as new",
+        "saved"
+      ],
+      "moves": [
+        {
+          "from": "pristine",
+          "to": "edited",
+          "why": "the person types or picks something that differs from the draft the editor opened with",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "pristine",
+          "why": "the draft is back to the one the editor opened with",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "asking to restore",
+          "why": "Restore is tapped over typed changes",
+          "by": "App shell"
+        },
+        {
+          "from": "asking to restore",
+          "to": "edited",
+          "why": "the person restores the version, or keeps editing",
+          "by": "App shell"
+        },
+        {
+          "from": "pristine",
+          "to": "asking to save as new",
+          "why": "Save is tapped for a song that was removed while the editor was open",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "asking to save as new",
+          "why": "Save is tapped for a song that was removed while the editor was open",
+          "by": "App shell"
+        },
+        {
+          "from": "asking to save as new",
+          "to": "edited",
+          "why": "the person saves it as a new song, or keeps editing",
+          "by": "App shell"
+        },
+        {
+          "from": "asking to save as new",
+          "to": "pristine",
+          "why": "the person keeps editing a draft still the same as the one the editor opened with",
+          "by": "App shell"
+        },
+        {
+          "from": "pristine",
+          "to": "saved",
+          "why": "the song is written",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "saved",
+          "why": "the song is written",
+          "by": "App shell"
+        }
+      ]
+    },
+    {
+      "name": "song conflict",
+      "in": "Sync",
+      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list.",
+      "states": ["open", "song gone", "answered"],
+      "moves": [
+        { "from": "open", "to": "open", "why": "a pull brings a teammate's newer copy; Use mine still goes on the version the person was shown, so the newer copy answers 409 and asks again", "by": "Sync" },
+        { "from": "open", "to": "song gone", "why": "a pull finds a leader deleted the song, or archived it while no date uses it", "by": "Sync" },
+        { "from": "open", "to": "answered", "why": "Use mine is sent on the version shown, or Keep theirs drops mine", "by": "Sync" },
+        { "from": "song gone", "to": "answered", "why": "Bring mine back saves it as a new song, or Let it go drops it", "by": "Sync" }
       ]
     }
   ]

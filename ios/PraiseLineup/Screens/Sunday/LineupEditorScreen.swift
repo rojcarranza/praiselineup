@@ -65,7 +65,8 @@ struct LineupEditorScreen: View {
                     Text(service.kind == .service ? service.longDate : "\(service.kind.title) · \(service.whenLine)").plText(.overline, color: PLColor.accent).frame(maxWidth: .infinity, alignment: .leading)
                     switch service.lineup {
                     case .published: PLBadge(text: "Published", tone: .accent, icon: "check")
-                    case .publishing: PLBadge(text: "Publishing", tone: .accent, icon: "megaphone")
+                    case .publishing, .publishingEdit: PLBadge(text: "Publishing", tone: .accent, icon: "megaphone")
+                    case .editWaiting: PLBadge(text: "Edited", tone: .warning, icon: "pencil")
                     case .draft, .none: PLBadge(text: "Draft", tone: .warning)
                     }
                 }
@@ -333,7 +334,7 @@ struct LineupEditorScreen: View {
     }
 
     @ViewBuilder private var publishBlock: some View {
-        if service.lineup == .publishing {
+        if service.lineup.isPublishing {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "megaphone", size: 20, color: PLColor.accent)
@@ -352,6 +353,15 @@ struct LineupEditorScreen: View {
                 }
             }
             .accessibilityElement(children: .combine)
+        } else if service.lineup == .editWaiting {
+            // The server tells people about the first publish only, so this button does not promise a notice.
+            VStack(spacing: PLSpace.s3) {
+                PLButton(title: "Publish changes", size: .lg, icon: "megaphone", full: true, action: publish)
+                Text(store.words.isBand ? String(localized: "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.")
+                     : String(localized: "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice."))
+                    .plText(.caption, color: PLColor.textSecondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            }
         } else {
             VStack(spacing: PLSpace.s3) {
                 PLButton(title: "Publish and notify the team", size: .lg, icon: "megaphone", full: true, action: publish).disabled(lineup.entries.isEmpty)

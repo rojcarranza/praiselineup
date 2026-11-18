@@ -7,6 +7,7 @@ struct CombineScreen: View {
     var onBack: (() -> Void)?
 
     @Environment(ChurchStore.self) private var store
+    @Environment(LeaveGate.self) private var gate
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var name = ""
     @State private var firstID = ""
@@ -14,6 +15,9 @@ struct CombineScreen: View {
     @State private var picks: [ChurchStore.CombinePick] = []
     @State private var key = ""
     @State private var seeded = false
+    /// What the page held when it opened on its default, so a change from it is work leaving would lose.
+    @State private var seedState = ""
+    private var draftState: String { "\(name)|\(firstID)|\(secondID)|\(key)|\(picks)" }
     @State private var width: CGFloat = 0
 
     private var first: Song? { store.song(firstID) }
@@ -52,12 +56,14 @@ struct CombineScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
+        .holdsUnsavedWork(.combine, seeded && draftState != seedState, in: gate)
     }
 
     /// The design's default: Amazing Grace with the chorus of It Is Well.
     private func seed() {
         guard !seeded else { return }
         seeded = true
+        defer { seedState = draftState }
         let songs = store.songs
         guard songs.count >= 2 else { return }
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
