@@ -30,6 +30,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 4. Run the release steps in [RELEASING.md](RELEASING.md): bump, change log, notes, commit through the gate and merge.
 5. Write the Google client id into the build with `ios/Tools/write_google_config.sh` (it reads Infisical). Secrets stay in Infisical; never commit them.
 6. Confirm which server the build talks to. Release builds use the live server and Debug builds keep the test server (PR #282). Never upload a build that points at the test server once the church pilot has moved to the live server.
+7. List the features that are behind a switch in this build (`docs/TECH-SPEC.md` section 13). Describe each in the review notes, and turn it on for the review account's group before submitting.
 
 ## TestFlight
 

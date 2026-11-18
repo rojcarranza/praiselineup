@@ -82,6 +82,10 @@ final class AppStatusModel {
 
     private static let ownerKey = "plAppOwnerAccount"
     private static let dismissedKey = "plDismissedAnnouncements"
+    private static let switchesKey = "plLastKnownSwitches"
+
+    /// The switch values kept on the phone, so a feature behind a switch behaves the same offline as at the last read.
+    private struct KeptSwitches: Codable { var flags: [FeatureSwitchDTO]; var groupFlags: [GroupSwitchDTO] }
 
     init(account: AccountModel, defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
         self.account = account
@@ -89,6 +93,10 @@ final class AppStatusModel {
         self.now = now
         ownerID = defaults.string(forKey: Self.ownerKey).flatMap(UUID.init(uuidString:))
         dismissed = defaults.stringArray(forKey: Self.dismissedKey) ?? []
+        if let data = defaults.data(forKey: Self.switchesKey), let kept = try? JSONDecoder().decode(KeptSwitches.self, from: data) {
+            flags = kept.flags
+            groupFlags = kept.groupFlags
+        }
     }
 
     /// True when the signed-in account is the app owner.
@@ -109,7 +117,10 @@ final class AppStatusModel {
     }
 
     /// A feature switch for the open group: the owner's setting for that group, else the global switch, else `fallback`
-    /// (a switch the owner never made).
+    /// (a switch the owner never made). Every new, large or risky feature reads its switch here with the default `fallback: false`,
+    /// so it is off until the owner turns it on, for their own group first. The last values read are kept on the phone and used
+    /// offline; a sign-in that has not read yet, a signed-out person and a server without the route all read off.
+    /// Stage mode's existing behaviour is never put behind a switch.
     func isEnabled(_ key: String, in groupID: UUID? = nil, fallback: Bool = false) -> Bool {
         if let groupID, let own = groupFlags.first(where: { $0.key == key && $0.churchID == groupID }) { return own.enabled }
         return flags.first { $0.key == key }?.enabled ?? fallback
@@ -126,6 +137,7 @@ final class AppStatusModel {
             minimumAppVersion = status.minimumAppVersion
             flags = status.flags
             groupFlags = status.groupFlags
+            keepSwitches()
         } catch let error as APIError where error.isNotFound {
             clearStatus()
         } catch {}
@@ -144,6 +156,15 @@ final class AppStatusModel {
 
     private func clearStatus() {
         announcements = []; maintenanceMessage = nil; minimumAppVersion = nil; flags = []; groupFlags = []
+        keepSwitches()
+    }
+
+    private func keepSwitches() {
+        if flags.isEmpty && groupFlags.isEmpty {
+            defaults.removeObject(forKey: Self.switchesKey)
+        } else if let data = try? JSONEncoder().encode(KeptSwitches(flags: flags, groupFlags: groupFlags)) {
+            defaults.set(data, forKey: Self.switchesKey)
+        }
     }
 
     private func clear() {
