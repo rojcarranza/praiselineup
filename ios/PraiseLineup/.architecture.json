@@ -333,6 +333,7 @@
         { "from": "stepped out", "to": "leading offline", "why": "a later leader taps Lead the team", "by": "Stage mode" },
         { "from": "leading offline", "to": "leading", "why": "a send reached the server", "by": "Stage mode" },
         { "from": "leading", "to": "leading offline", "why": "a send did not reach the server: no network, or refused", "by": "Stage mode" },
+        { "from": "leading", "to": "following", "why": "the server holds another place, or the same place with another stamp: a later leader took the lead", "by": "Stage mode" },
         { "from": "leading", "to": "ending", "why": "the run ends and the end of the set is queued", "by": "Stage mode" },
         { "from": "leading offline", "to": "ending", "why": "the run ends and the end of the set is queued", "by": "Stage mode" },
         { "from": "listening", "to": "ending", "why": "the run ends", "by": "Stage mode" },
