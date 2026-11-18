@@ -20,6 +20,7 @@ struct WelcomeScreen: View {
         steps
             .signInSheet(signInRequest)
             .environment(signInRequest)
+            .environment(\.sendFirstRun, { send($0) })
     }
 
     @ViewBuilder private var steps: some View {
@@ -30,7 +31,7 @@ struct WelcomeScreen: View {
             if let answer { answer.apply(to: settings) }
             send(.justMe)
         })
-        case .join(let code): JoinStep(code: code, back: { send(.back) }, onJoined: { send(.joined) }, onSignedIn: { send(.signedIn(hasGroups: $0)) })
+        case .join(let code): JoinStep(code: code, back: { send(.back) }, onJoined: { if let id = account.snapshot?.church?.id { send(.joined(id)) } }, onSignedIn: { send(.signedIn(hasGroups: $0)) })
         case .create(let kind):
             if kind == .band { StartBandStep(back: { send(.back) }, send: send) } else { CreateChurchStep(back: { send(.back) }, send: send) }
         case .made(let id): MadeStep(id: id, back: { send(.back) }, send: send)
@@ -58,6 +59,8 @@ struct WelcomeScreen: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(PLColor.palette("green-950"))
+        // Another page's failed request (a join, a create) is not Welcome's to show; Welcome's own sign-in failure still shows.
+        .onAppear { account.failure = nil }
         .environment(\.colorScheme, .dark)
         // The page is dark whatever the app's look, so the clock, signal and battery above it draw light too; otherwise, with Appearance on
         // Light, they followed the app's look and drew black on the green (issue #291). The pages after Welcome leave the bar to the app.
@@ -122,6 +125,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
     @Environment(AccountModel.self) private var account
     @Environment(SignInRequest.self) private var signInRequest
     @Environment(\.authorizationController) private var authorization
+    @Environment(\.sendFirstRun) private var send
     @State private var deleting = false
 
     /// Who is signed in, when a sign-in found no group (PLS-265): the way out of an account made by mistake.
@@ -142,7 +146,8 @@ private struct StepPage<Content: View, Bottom: View>: View {
     private func signOutHere() {
         Task {
             await account.signOut(.keepSongs)
-            _ = await signInRequest.signIn(account, authorization, existingOnly: true)
+            // The flow was told the person is signed out; now it hears who signed in, so an account with groups opens and one without goes on to Choose.
+            if await signInRequest.signIn(account, authorization, existingOnly: true) { send(.signedIn(hasGroups: account.hasChurch)) }
         }
     }
 
@@ -296,8 +301,12 @@ private struct JoinStep: View {
         _code = State(initialValue: code)
     }
     @State private var ofAge = false
+    /// What the code now typed opens, once looked up; both are cleared the moment the code or the sign-in changes.
     @State private var preview: InvitePreviewDTO?
     @State private var checked = false
+    @State private var lookupFailed = false
+    /// Try again after a lookup that could not be made.
+    @State private var attempt = 0
     @State private var codeFocused = false
 
     var body: some View {
@@ -317,6 +326,10 @@ private struct JoinStep: View {
                 .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.xs)
             } else if !account.isSignedIn {
                 AgeCheck(ofAge: $ofAge)
+            } else if lookupFailed, InviteCode.isComplete(code) {
+                Text("PraiseLineup could not check that code. Check your connection and try again.").plText(.subhead, color: PLColor.danger)
+                    .accessibilityIdentifier("code-offline")
+                PLButton(title: "Try again", variant: .plain, full: true) { attempt += 1 }
             } else if checked, InviteCode.isComplete(code) {
                 Text("That code is not live. Check it, or ask your leader for a new one.").plText(.subhead, color: PLColor.danger)
                     .accessibilityIdentifier("code-not-live")
@@ -337,13 +350,23 @@ private struct JoinStep: View {
             if incoming.isEmpty { codeFocused = true }
         }
         .onChange(of: incoming) { _, link in if !link.isEmpty { code = link } }
-        .task(id: code) {
-            preview = nil; checked = false
-            guard InviteCode.isComplete(code), account.isSignedIn else { return }
-            preview = await account.preview(code: code)
-            checked = true
+        // The lookup runs for the code and the sign-in together, so signing in (or a failed join after it) looks the code up again.
+        .task(id: CodeLookup(code: code, signedIn: account.isSignedIn, attempt: attempt)) {
+            preview = nil; checked = false; lookupFailed = false
+            let asked = code
+            guard InviteCode.isComplete(asked), account.isSignedIn else { return }
+            let answer = await account.checkInvite(code: asked)
+            // An answer for a code that is no longer the one typed is dropped.
+            guard !Task.isCancelled, asked == code else { return }
+            switch answer {
+            case .live(let found): preview = found
+            case .notLive: checked = true
+            case .unreachable: lookupFailed = true
+            }
         }
     }
+
+    private struct CodeLookup: Equatable { var code: String; var signedIn: Bool; var attempt: Int }
 
     /// The server shows what a code opens only to a signed-in person, so before sign-in the code's shape is all that is checked.
     private var canJoin: Bool { (account.isSignedIn ? preview != nil : InviteCode.isComplete(code)) && ofAge && !account.busy }
@@ -514,5 +537,15 @@ struct InviteCard: View {
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.xs)
+    }
+}
+
+/// Sends an event to the first-run flow from a page that has no flow of its own (the signed-in strip's Sign out).
+private struct SendFirstRunKey: EnvironmentKey { static let defaultValue: @MainActor (FirstRunFlow.Event) -> Void = { _ in } }
+
+private extension EnvironmentValues {
+    var sendFirstRun: @MainActor (FirstRunFlow.Event) -> Void {
+        get { self[SendFirstRunKey.self] }
+        set { self[SendFirstRunKey.self] = newValue }
     }
 }

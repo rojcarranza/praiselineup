@@ -30,6 +30,14 @@ struct FirstRunFlow: Equatable {
         case made(UUID)
         /// The group is loaded and its invite is on screen.
         case invite(UUID)
+
+        /// A page a person types into, which a late sign-out must not wipe.
+        var isCreateOrJoin: Bool {
+            switch self {
+            case .create, .join: true
+            default: false
+            }
+        }
     }
 
     enum Event: Equatable {
@@ -47,8 +55,9 @@ struct FirstRunFlow: Equatable {
         case groupMade(UUID)
         case groupLoaded
         case loadFailed
-        /// A group is open now: a join worked, or sign-in found the person's groups.
-        case joined
+        /// A group is open now (`id`): a join worked, or sign-in or the launch refresh found the person's groups. A made page for that group
+        /// is done (the group is open, so Try again has nothing to load); a made page for another group keeps its retry.
+        case joined(UUID)
         /// Done on the invite.
         case done
     }
@@ -117,6 +126,8 @@ struct FirstRunFlow: Equatable {
             default: break
             }
         case .signedOut(let signedIn):
+            // A person still signed in who is typing on Create or Join (their last group went away on the server) keeps the page and what they typed.
+            if signedIn, page.isCreateOrJoin { break }
             entry = .newInstall
             page = home(signedIn: signedIn)
         case .groupMade(let id):
@@ -125,9 +136,10 @@ struct FirstRunFlow: Equatable {
             if case .made(let id) = page { page = .invite(id) }
         case .loadFailed:
             break
-        case .joined:
+        case .joined(let id):
             switch page {
             case .welcome, .choose, .join: page = .closed
+            case .made(let made) where made == id: page = .invite(id)
             case .closed, .instrument, .create, .made, .invite: break
             }
         case .done:

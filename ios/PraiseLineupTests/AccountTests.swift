@@ -249,8 +249,9 @@ final class AccountTests: XCTestCase {
         store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(uuidString: userID)!, displayName: "Daniel Bakker", ageConfirmed16: true)))
         XCTAssertEqual(ServerConfig.inviteCode(in: URL(string: "https://pe.test/join/rt4mwl")!), "RT4-MWL", "an invite link is recognised")
         XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://pe.test/other")!))
-        let preview = await account.preview(code: "RT4-MWL")
-        XCTAssertEqual(preview?.churchName, "New Life Church")
+        let check = await account.checkInvite(code: "RT4-MWL")
+        guard case .live(let preview) = check else { return XCTFail("the code is live: \(check)") }
+        XCTAssertEqual(preview.churchName, "New Life Church")
         let ok = await account.join(code: "RT4-MWL")
         XCTAssertTrue(ok, account.failure ?? "")
         XCTAssertEqual(store.me.roleLabel, "Member")
@@ -262,8 +263,8 @@ final class AccountTests: XCTestCase {
         StubServer.routes["GET invites/ZZZZZZ"] = (404, #"{"error":true,"reason":"Invite not found or expired"}"#)
         StubServer.routes["POST invites/ZZZZZZ/accept"] = (404, #"{"error":true,"reason":"Invite not found or expired"}"#)
         let (account, _, _) = model(token: "tok")
-        let preview = await account.preview(code: "ZZZ-ZZZ")
-        XCTAssertNil(preview)
+        let check = await account.checkInvite(code: "ZZZ-ZZZ")
+        XCTAssertEqual(check, .notLive)
         let ok = await account.join(code: "ZZZ-ZZZ")
         XCTAssertFalse(ok)
         XCTAssertEqual(account.failure, "Invite not found or expired")
@@ -441,6 +442,89 @@ final class AccountTests: XCTestCase {
         XCTAssertNil(store.account)
     }
 
+    /// Intent (PLS-492, Launch fixes, "Invite code check answers late"): a lookup that could not be made says so, instead of
+    /// reading as a code that is not live.
+    func testALookupThatCouldNotBeMadeIsNotReadAsADeadCode() async {
+        stubLeaderServer()
+        StubServer.routes["GET invites/RT4MWL"] = (503, #"{"error":true,"reason":"Try again later"}"#)
+        let (account, _, _) = model(token: "tok")
+        let down = await account.checkInvite(code: "RT4-MWL")
+        XCTAssertEqual(down, .unreachable, "a server error is not a dead code")
+        StubServer.routes["GET invites/RT4MWL"] = nil
+        StubServer.failsOffline = true
+        let offline = await account.checkInvite(code: "RT4-MWL")
+        StubServer.failsOffline = false
+        XCTAssertEqual(offline, .unreachable, "offline is not a dead code")
+    }
+
+    /// Intent (PLS-492, Launch fixes, "Launch refresh undoes a group switch"): a group the person opens while the launch refresh waits
+    /// stays open, and the refresh does not load the group it started with over it.
+    func testALaunchRefreshDoesNotSwitchBackAGroupOpenedWhileItWaited() async throws {
+        let otherID = "5B0C6E0A-6B57-4E43-9B0F-0D2B8C4F2A11"
+        stubLeaderServer()
+        let other = #"{"name":"Youth Band","id":"\#(otherID)","role":"church_admin","country":"NL"}"#
+        StubServer.routes["GET churches"] = (200, #"[{"name":"\#(churchName)","id":"\#(churchID)","role":"church_admin","country":"NL"},"# + other + "]")
+        StubServer.routes["GET churches/\(otherID)/members"] = (200, "[]")
+        StubServer.routes["GET churches/\(otherID)/teams"] = (200, "[]")
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.account?.church?.id.uuidString, churchID)
+
+        StubServer.hold("GET churches")
+        let restoring = Task { await account.restore() }
+        await StubServer.waitUntilHeld("GET churches")
+        let youth = try JSONDecoder().decode(ChurchDTO.self, from: Data(other.utf8))
+        store.setAccount(AccountSnapshot(user: store.account!.user, church: youth))
+        StubServer.release("GET churches")
+        await restoring.value
+        XCTAssertEqual(store.account?.church?.id.uuidString, otherID, "the group opened meanwhile stays open")
+    }
+
+    /// Intent (same): signing out while the launch refresh waits leaves the person signed out.
+    func testALaunchRefreshDoesNotSignAPersonBackInAfterTheySignedOut() async {
+        stubLeaderServer()
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        StubServer.hold("GET me")
+        let restoring = Task { await account.restore() }
+        await StubServer.waitUntilHeld("GET me")
+        account.signOut()
+        StubServer.release("GET me")
+        await restoring.value
+        XCTAssertNil(storage.token)
+        XCTAssertNil(store.account, "the old account is not written back")
+    }
+
+    /// Intent (PLS-492, Launch fixes, "group-create-join-repeat", app half): a create sends a client id that stays the same for a
+    /// repeat of the same request and changes for the next group.
+    func testCreatingAGroupSendsAClientIDThatRepeatsOnlyForTheSameRequest() async throws {
+        let user = #"{"ageConfirmed16":true,"displayName":"New","id":"\#(userID)"}"#
+        stubLeaderServer()
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[]")
+        StubServer.routes["POST churches"] = (500, #"{"error":true,"reason":"Try again later"}"#)
+        let (account, _, _) = model()
+        await account.signInForTest(id: "new", name: "New")
+        func sentID() throws -> String {
+            let body = try JSONSerialization.jsonObject(with: StubServer.bodies["POST churches"] ?? Data()) as? [String: Any]
+            return try XCTUnwrap(body?["clientID"] as? String)
+        }
+        _ = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let first = try sentID()
+        _ = await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertEqual(try sentID(), first, "a repeat of a request that got no answer names the same group")
+        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertNotEqual(try sentID(), first, "another group is another request")
+
+        StubServer.routes["POST churches"] = (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}"#)
+        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        let made = try sentID()
+        account.signOut()
+        await account.signInForTest(id: "new", name: "New")
+        _ = await account.createChurch(name: "Other Church", country: "Netherlands", ccli: "", team: "Sunday band")
+        XCTAssertNotEqual(try sentID(), made, "a group made and loaded is not asked for again under its id")
+    }
+
     func testInviteLinksAreOnlyTheJoinPath() {
         XCTAssertEqual(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4mwl")!), "RT4-MWL")
         XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4")!))
@@ -454,7 +538,19 @@ final class StubServer: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var log: [String] = []
     /// The last body sent to each route, by the same key.
     nonisolated(unsafe) static var bodies: [String: Data] = [:]
-    static func reset() { routes = [:]; log = []; bodies = [:] }
+    /// Requests held until `release`: the answer is not given while a test changes things on the phone, to show a late answer.
+    nonisolated(unsafe) static var held: Set<String> = []
+    nonisolated(unsafe) static var waiting: [String: StubServer] = [:]
+    nonisolated(unsafe) static var failsOffline = false
+    static func reset() { routes = [:]; log = []; bodies = [:]; held = []; waiting = [:]; failsOffline = false }
+    static func hold(_ key: String) { held.insert(key) }
+    static func release(_ key: String) {
+        held.remove(key)
+        if let request = waiting.removeValue(forKey: key) { request.answer(key) }
+    }
+    static func waitUntilHeld(_ key: String) async {
+        for _ in 0..<500 where waiting[key] == nil { try? await Task.sleep(for: .milliseconds(10)) }
+    }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -470,6 +566,12 @@ final class StubServer: URLProtocol, @unchecked Sendable {
             stream.close()
             Self.bodies[key] = data
         }
+        if Self.failsOffline { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
+        if Self.held.contains(key) { Self.waiting[key] = self; return }
+        answer(key)
+    }
+
+    fileprivate func answer(_ key: String) {
         let (status, body) = Self.routes[key] ?? (404, #"{"error":true,"reason":"Not found"}"#)
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

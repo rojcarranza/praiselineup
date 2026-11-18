@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The three ways out of an account or a start (PLS-265), with the same words in Settings and on first run:
 /// Sign out and Delete my account each ask what stays on this iPhone, and Start over (nobody is signed in) erases it.
-/// Sign out and Delete never touch a group's songs on the server; Delete removes the person there.
+/// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
 struct AccountExitDialogs: ViewModifier {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
@@ -27,8 +27,8 @@ struct AccountExitDialogs: ViewModifier {
             ? String(localized: "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.")
             : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.")]
         parts.append(store.words.isBand
-            ? String(localized: "Band songs and setlists stay with the band. Erasing this iPhone also removes \(songs).")
-            : String(localized: "Church songs and setlists stay with the church. Erasing this iPhone also removes \(songs)."))
+            ? String(localized: "Band songs and setlists stay with the band. If you are its only member, the band and its songs are deleted with your account. Erasing this iPhone also removes \(songs).")
+            : String(localized: "Church songs and setlists stay with the church. If you are its only member, the church and its songs are deleted with your account. Erasing this iPhone also removes \(songs)."))
         if Payments.enabled { parts.append(String(localized: "Plus stays with your Apple Account and can be restored.")) }
         return parts.joined(separator: " ")
     }

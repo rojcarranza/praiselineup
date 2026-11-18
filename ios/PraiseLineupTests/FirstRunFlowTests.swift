@@ -5,6 +5,7 @@ import XCTest
 /// but not loaded retries instead of trapping the person. Each test names the audit's fault it covers.
 final class FirstRunFlowTests: XCTestCase {
     private let group = UUID(uuidString: "E982D215-C45E-4CA3-89E8-7E19F253B3B7")!
+    private let otherGroup = UUID(uuidString: "5B0C6E0A-6B57-4E43-9B0F-0D2B8C4F2A11")!
     private let code = "RT4-MWL"
 
     private func newInstall(signedIn: Bool = false) -> FirstRunFlow {
@@ -69,7 +70,7 @@ final class FirstRunFlowTests: XCTestCase {
         XCTAssertEqual(flow.page, .choose, "Back is not blocked")
 
         flow = newInstall(signedIn: true); flow.handle(.groupMade(group))
-        flow.handle(.joined)
+        flow.handle(.joined(otherGroup))
         XCTAssertEqual(flow.page, .made(group), "a join that worked elsewhere does not drop the made group's retry")
         flow.handle(.signedOut(signedIn: false))
         XCTAssertEqual(flow.page, .welcome)
@@ -77,11 +78,46 @@ final class FirstRunFlowTests: XCTestCase {
 
     func testAnOpenGroupEndsFirstRunExceptWhileItsInviteOrRetryIsUp() {
         var flow = newInstall(signedIn: true)
-        flow.handle(.joined); XCTAssertEqual(flow.page, .closed)
+        flow.handle(.joined(group)); XCTAssertEqual(flow.page, .closed)
 
         flow = newInstall(signedIn: true); flow.handle(.groupMade(group)); flow.handle(.groupLoaded)
-        flow.handle(.joined)
+        flow.handle(.joined(group))
         XCTAssertEqual(flow.page, .invite(group), "the invite stays up until Done")
+    }
+
+    /// Intent (PLS-492, Launch fixes, "First run still reads the session"): the launch refresh loads a group whose first load failed, so Try again has nothing left to load.
+    func testTheLaunchRefreshOpeningTheMadeGroupMovesItsRetryToTheInvite() {
+        var flow = newInstall(signedIn: true)
+        flow.handle(.groupMade(group)); flow.handle(.loadFailed)
+        flow.handle(.joined(group))
+        XCTAssertEqual(flow.page, .invite(group))
+    }
+
+    /// Intent (same): a person still signed in whose open group goes away on the server keeps the Create or Join page and what they typed.
+    func testALateSignedOutKeepsAnOpenCreateOrJoinPage() {
+        var flow = inApp()
+        flow.handle(.opened(.create))
+        flow.handle(.signedOut(signedIn: true))
+        XCTAssertEqual(flow.page, .create(.church))
+        XCTAssertEqual(flow.entry, .fromApp, "Back still closes it")
+
+        flow = inApp(); flow.handle(.inviteLink(code))
+        flow.handle(.signedOut(signedIn: true))
+        XCTAssertEqual(flow.page, .join(code: code))
+
+        flow.handle(.signedOut(signedIn: false))
+        XCTAssertEqual(flow.page, .join(code: code), "with a code waiting, home is Join")
+        flow = inApp(); flow.handle(.opened(.create)); flow.handle(.signedOut(signedIn: false))
+        XCTAssertEqual(flow.page, .welcome, "a person who is signed out has no form to keep")
+    }
+
+    /// Intent (same): Sign out here, then signing in to another account with no group, goes on to Choose.
+    func testSigningInAfterSignOutHereMovesOnToChooseOrOpensTheGroups() {
+        var flow = newInstall(signedIn: true)
+        flow.handle(.chose(.create)); flow.handle(.signedOut(signedIn: false))
+        XCTAssertEqual(flow.page, .welcome)
+        flow.handle(.signedIn(hasGroups: false))
+        XCTAssertEqual(flow.page, .choose)
     }
 
     // Fault 3: a Just me player taps an invite link and nothing happens.
@@ -89,7 +125,7 @@ final class FirstRunFlowTests: XCTestCase {
         var flow = inApp()
         flow.handle(.inviteLink(code))
         XCTAssertEqual(flow.page, .join(code: code))
-        flow.handle(.joined)
+        flow.handle(.joined(group))
         XCTAssertEqual(flow.page, .closed)
         XCTAssertNil(flow.waitingCode)
     }

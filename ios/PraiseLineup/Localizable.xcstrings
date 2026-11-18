@@ -186,16 +186,6 @@
         }
       }
     },
-    "%@ comes in a later update.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ komt in een latere update."
-          }
-        }
-      }
-    },
     "%@ hasn't published %@'s songs yet.": {
       "localizations": {
         "nl": {
@@ -2087,16 +2077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gecombineerd"
-          }
-        }
-      }
-    },
-    "Comes later": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Komt later"
           }
         }
       }
@@ -6576,6 +6556,16 @@
         }
       }
     },
+    "PraiseLineup could not check that code. Check your connection and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PraiseLineup kon die code niet controleren. Controleer je verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
     "That code is not live. Check it, or ask your leader for a new one.": {
       "localizations": {
         "nl": {
@@ -10639,22 +10629,22 @@
         }
       }
     },
-    "Band songs and setlists stay with the band. Erasing this iPhone also removes %@.": {
+    "Band songs and setlists stay with the band. If you are its only member, the band and its songs are deleted with your account. Erasing this iPhone also removes %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers en setlists van de band blijven bij de band. Als je deze iPhone wist, verdwijnen ook %@."
+            "value": "De nummers en setlists van de band blijven bij de band. Als jij het enige lid bent, worden de band en zijn nummers samen met je account verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
           }
         }
       }
     },
-    "Church songs and setlists stay with the church. Erasing this iPhone also removes %@.": {
+    "Church songs and setlists stay with the church. If you are its only member, the church and its songs are deleted with your account. Erasing this iPhone also removes %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers en setlists van de kerk blijven bij de kerk. Als je deze iPhone wist, verdwijnen ook %@."
+            "value": "De nummers en setlists van de kerk blijven bij de kerk. Als jij het enige lid bent, worden de kerk en haar nummers samen met je account verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
           }
         }
       }

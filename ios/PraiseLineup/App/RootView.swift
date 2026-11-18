@@ -103,7 +103,7 @@ struct RootView: View {
         // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
         .onChange(of: store.account?.church?.id) { _, id in
-            if id != nil { send(.joined) }
+            if let id { send(.joined(id)) }
             if id != nil, store.isSynced { Task { await sync.syncNow() } }
         }
         .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.account != nil)) } }
