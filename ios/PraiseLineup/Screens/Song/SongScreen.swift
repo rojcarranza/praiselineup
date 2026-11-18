@@ -13,8 +13,7 @@ enum SongSheet: Identifiable, Hashable {
         case .chordMenu(let t): "chord-menu-\(t.anchor.id)"
         case .pickChord(let p): "pick-\(p.id)"
         case .editWord(let w): "edit-word-\(w.anchor.id)-\(w.offset)"
-        case .versions: "versions"
-        case .note(let section, let line): "note-\(section)-\(line)"
+        case .versions: "versions"; case .note(let section, let line): "note-\(section)-\(line)"
         }
     }
     /// The sheets with a text field leave room for the keyboard.
@@ -603,6 +602,7 @@ struct SongScreen: View {
             HStack(spacing: 6) {
                 Spacer()
                 PLIconButton(icon: "music-2", variant: .secondary, size: 34, label: "Show chords", active: !lyricsOnly) { store.update(song.id) { $0.lyricsOnly = !lyricsOnly } }
+                PLIconButton(icon: "audio-lines", variant: .secondary, size: 34, label: "Sound") { sheet = .sound } // A drummer has no tempo bar.
                 PLIconButton(icon: "type", variant: .secondary, size: 34, label: "Display") { sheet = .display }
             }
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
