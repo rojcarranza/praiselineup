@@ -61,4 +61,18 @@ final class GigTests: XCTestCase {
         XCTAssertEqual(body.kind, "gig"); XCTAssertEqual(body.place, "Café Noord")
         XCTAssertEqual((body.sets ?? []).map(\.minutes), [45, 40]); XCTAssertNotNil(body.loadInAt)
     }
+
+    /// Intent (PLS-529 change D): a church leader's date form sends only what the server takes, a service with no sets; a band's form keeps Gig and Rehearsal.
+    func testAGroupsDatesTakeOnlyTheKindsItsServerTakes() {
+        XCTAssertEqual(DateKind.allowed(in: .church), [.service])
+        XCTAssertEqual(DateKind.allowed(in: .band), [.gig, .rehearsal])
+        XCTAssertFalse(DateKind.service.takesSets); XCTAssertTrue(DateKind.gig.takesSets); XCTAssertTrue(DateKind.rehearsal.takesSets)
+    }
+
+    func testAKindTheGroupDoesNotTakeOpensAsTheGroupsUsualOne() {
+        XCTAssertEqual(DateKind.gig.resolved(in: .church), .service, "a church date saved as a gig heals on its next save")
+        XCTAssertEqual(DateKind.service.resolved(in: .band), .gig, "a band date stored as a service opens as a gig")
+        XCTAssertEqual(DateKind.rehearsal.resolved(in: .band), .rehearsal)
+        XCTAssertEqual(DateKind.service.resolved(in: .church), .service)
+    }
 }
