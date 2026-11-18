@@ -202,4 +202,15 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertNil(s.revisions?["mine-1"]); XCTAssertNil(s.ink?["mine-1"]); XCTAssertNil(s.lineNotes?["mine-1"])
         XCTAssertFalse(s.ready.contains("mine-1"))
     }
+
+    /// A tombstone for an id a group song of this device uses must not remove that song or its marks: only an own song here is forgotten.
+    func testATombstoneDoesNotForgetAGroupSongThatUsesTheSameId() {
+        let store = makeStore()
+        store.startJustMe(); store.grantPlus()
+        var group = own(1); group.own = nil
+        store.mutate { $0.customSongs.append(group); $0.lineNotes = ["mine-1": [LineNote(section: 0, line: 0, text: "slow")]] }
+        store.mergeOwnSongs([OwnSongDTO(id: "mine-1", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
+        XCTAssertNotNil(store.song("mine-1"))
+        XCTAssertNotNil(store.state.lineNotes?["mine-1"])
+    }
 }
