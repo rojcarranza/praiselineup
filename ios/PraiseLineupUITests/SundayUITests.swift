@@ -229,7 +229,9 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10))
         let opensASong = UIDevice.current.userInterfaceIdiom == .pad
         XCTAssertEqual(app.staticTexts["guide-count"].label, opensASong ? "1 of 4 done" : "0 of 4 done")
-        XCTAssertEqual(element(app, "guide-openSong").value as? String, opensASong ? "Done" : "")
+        // A step not done has an empty value, which XCTest can read as no value at all; a done step reads Done.
+        let openSong = element(app, "guide-openSong").value as? String
+        if opensASong { XCTAssertEqual(openSong, "Done", "This Sunday opened a song, so Open a song is ticked") } else { XCTAssertNotEqual(openSong, "Done") }
         XCTAssertNotEqual(element(app, "guide-markReady").value as? String, "Done")
         element(app, "guide-markReady").tap()
         let mark = app.buttons["Mark ready"]
