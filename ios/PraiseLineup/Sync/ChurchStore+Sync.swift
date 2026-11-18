@@ -94,11 +94,13 @@ extension ChurchStore {
         case .song(let id)?:
             // A song save that archives is a removal a setlist used.
             if song(id)?.archived == true { showAgain(id) }
+            // A refused first save never reached the server: a later delete only drops the song here.
+            mutate { $0.sync?.songClientIDs?[id] = nil }
         case .sunday(let id)?:
-            mutate { $0.sync?.sundaysLeaving?[id] = nil }
+            mutate { $0.sync?.sundaysLeaving?[id] = nil; $0.sync?.sundayClientIDs?[id] = nil }
         case .event(let id)?:
             // An event deleted while its first save was on the way has nothing left to delete.
-            mutate { $0.sync?.eventsLeaving?[id] = nil }
+            mutate { $0.sync?.eventsLeaving?[id] = nil; $0.sync?.eventsTried?.remove(id) }
         default:
             break
         }

@@ -118,4 +118,29 @@ final class OutboxStoreTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.block("Sam"), .block("Lee")])
         XCTAssertNil(store.outbox.sending)
     }
+
+    /// Review finding: a refused first save never reached the server, so a later delete only drops the item here.
+    func testARefusedFirstSaveForgetsItWasStarted() async {
+        let (store, _, engine) = await signedIn(changes: unusedChanges)
+        await engine.syncNow()
+        _ = store.songClientID(for: "local-song")
+        store.enqueue(.song("local-song"))
+        XCTAssertEqual(store.beginSending(), .song("local-song"))
+        store.refuseSending(because: "no")
+        XCTAssertNil(store.state.sync?.songClientIDs?["local-song"])
+        store.enqueue(.event("local-event"))
+        XCTAssertEqual(store.beginSending(), .event("local-event"))
+        XCTAssertEqual(store.state.sync?.eventsTried, ["local-event"])
+        store.refuseSending(because: "no")
+        XCTAssertEqual(store.state.sync?.eventsTried ?? [], [])
+    }
+
+    /// Review finding: changes that waited behind a removal must not go to the song the server no longer has.
+    func testFinishingASongRemovalDropsItsWaitingFollowUps() async {
+        let (store, _, engine) = await signedIn(changes: unusedChanges)
+        await engine.syncNow()
+        store.enqueue(.prefs(song)); store.enqueue(.ink(song)); store.enqueue(.lineNote(song)); store.enqueue(.block("Sam"))
+        store.finishRemovingSong(song)
+        XCTAssertEqual(Array(store.outbox), [.block("Sam")])
+    }
 }
