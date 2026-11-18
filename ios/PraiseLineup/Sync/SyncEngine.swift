@@ -539,7 +539,8 @@ final class SyncEngine {
 }
 
 /// How the last sync round ended, kept apart from whether a round is running now, so a round never hides the Update the app banner or
-/// the Offline line while it runs. `after(_:)` is the one function that moves it; `SyncEngine` can only read it.
+/// the Offline line while it runs. `after(_:)` is the one function that moves it; `SyncEngine` moves it only through that,
+/// and everything else can only read it.
 struct SyncStatus: Equatable {
     /// `updateRequired` carries the oldest app version the server still serves, when it named one.
     enum Outcome: Equatable { case idle, offline, updateRequired(String?), failed(String) }
