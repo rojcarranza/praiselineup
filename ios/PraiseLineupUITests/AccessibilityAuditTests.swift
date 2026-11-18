@@ -418,7 +418,8 @@ final class AccessibilityAuditTests: UITestCase {
             let app = launch(route: "song-grace", extra: ["-UIPreferredContentSizeCategoryName", category])
             defer { app.terminate() }
             let key = app.buttons["Key, G"]
-            XCTAssertTrue(key.waitForExistence(timeout: 10))
+            // A cold launch on a busy Mac can take longer than 10 seconds to show the song page; the wait ends as soon as the dock shows.
+            XCTAssertTrue(key.waitForExistence(timeout: 30), "the song page did not show its dock at \(category)")
             return key.frame.height
         }
         XCTAssertGreaterThan(keyButtonHeight("UICTContentSizeCategoryAccessibilityXL"), keyButtonHeight("UICTContentSizeCategorySmall"),
