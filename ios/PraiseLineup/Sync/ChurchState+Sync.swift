@@ -5,7 +5,8 @@ import Foundation
 extension ChurchState {
     /// Whether this device keeps a church that lives on the server.
     var isSynced: Bool { account?.church != nil && sync != nil }
-    var queue: [OutboxOp] { sync?.outbox ?? [] }
+    /// Every waiting change, the one on its way first.
+    var queue: [OutboxOp] { Array(sync?.outbox ?? Outbox()) }
 
     static func isServerID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
 
@@ -92,14 +93,15 @@ extension ChurchState {
         renamed[old] = new
         sync?.renamedEvents = renamed
         if let i = sync?.events?.firstIndex(where: { $0.id == old }) { sync?.events?[i].id = new }
-        let pending = queue.map { (op: OutboxOp) -> OutboxOp in
+        sync?.eventsLeaving?[old] = nil
+        sync?.eventsTried?.remove(old)
+        sync?.move(.rename { op in
             switch op {
             case .event(old): .event(new)
             case .removeEvent(old): .removeEvent(new)
             default: op
             }
-        }
-        sync?.outbox = pending
+        })
     }
 
     // MARK: Songs
@@ -167,6 +169,8 @@ extension ChurchState {
     mutating func upsertSong(_ dto: SongDTO) {
         let id = dto.id.uuidString
         var song = self.song(from: dto, keeping: customSongs.first { $0.id == id })
+        // A song deleted here while its save was on the way stays hidden until the delete is sent; the answer must not show it again.
+        if hasPending(.removeSong(id)) { song.archived = true }
         if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = song } else { customSongs.append(song) }
         sync?.songVersions[id] = dto.version
     }
@@ -217,10 +221,10 @@ extension ChurchState {
         var noted = false
         if let notes = lineNotes?.removeValue(forKey: old) { lineNotes?[new] = notes; noted = notes.contains { $0.deleted != true } }
         if let notes = sharedLineNotes?.removeValue(forKey: old) { sharedLineNotes?[new] = notes }
-        let pending = queue
-        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .song(old): .song(new)
+            case .removeSong(old): .removeSong(new)
             case .prefs(old): .prefs(new)
             case .ready(let s, old): .ready(s, new)
             case .tempo(let s, old): .tempo(s, new)
@@ -228,10 +232,10 @@ extension ChurchState {
             case .lineNote(old): .lineNote(new)
             default: op
             }
-        }
+        })
         // Ink drawn on the song before the server had it could not be sent; now that it goes by the server's id, it can.
-        if drawn, !hasPending(.ink(new)) { sync?.outbox.append(.ink(new)) }
-        if noted, !hasPending(.lineNote(new)) { sync?.outbox.append(.lineNote(new)) }
+        if drawn, !hasPending(.ink(new)) { sync?.move(.enqueue(.ink(new))) }
+        if noted, !hasPending(.lineNote(new)) { sync?.move(.enqueue(.lineNote(new))) }
     }
 
     /// A song removed for good leaves nothing under its id: a new song with the same title or CCLI number gets the same id, and must not
@@ -384,14 +388,14 @@ extension ChurchState {
     }
 
     mutating func renameService(_ old: String, to new: String) {
+        sync?.sundaysLeaving?[old] = nil
         sync?.sundayClientIDs?[old] = nil
         var renamed = sync?.renamedServices ?? [:]
         renamed[old] = new
         sync?.renamedServices = renamed
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
-        let pending = queue
-        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .sunday(old): .sunday(new)
             case .lineup(old): .lineup(new)
@@ -403,7 +407,7 @@ extension ChurchState {
             case .cantMake(old): .cantMake(new)
             default: op
             }
-        }
+        })
     }
 
     /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
@@ -422,21 +426,20 @@ extension ChurchState {
         services?[i].lineup = phase.after(event)
     }
 
-    /// Takes a date off the schedule with its lineup and drops what was queued for it, except `keepingFirst` (a send already under way).
-    mutating func removeService(_ id: String, keepingFirst: Bool) {
+    /// Takes a date off the schedule with its lineup and drops what was queued for it, except the change on its way (a send already under way).
+    mutating func removeService(_ id: String, keepingFirstSave: Bool = false) {
         noteRemoved(id)
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
         sync?.cantMake?.remove(id)
         sync?.unavailable?[id] = nil
-        let pending = queue
-        sync?.outbox = pending.enumerated().filter { i, op in
-            if keepingFirst && i == 0 { return true }
+        sync?.move(.discard { op in
             switch op {
-            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): return false
-            default: return true
+            case .sunday(id): !keepingFirstSave
+            case .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): true
+            default: false
             }
-        }.map(\.element)
+        })
     }
 
     // MARK: Pulling
@@ -602,15 +605,14 @@ extension ChurchState {
         for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
         if team?.reported.remove(old) != nil { team?.reported.insert(new) }
         if team?.removed.remove(old) != nil { team?.removed.insert(new) }
-        let pending = queue
-        sync?.outbox = pending.map { (op: OutboxOp) -> OutboxOp in
+        sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .post(old): .post(new)
             case .removePost(old): .removePost(new)
             case .report(old): .report(new)
             default: op
             }
-        }
+        })
     }
 
     func post(from d: PostDTO) -> Post {

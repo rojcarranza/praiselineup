@@ -212,6 +212,45 @@ final class SyncSaveTests: SyncTestCase {
         return { sent }
     }
 
+    /// Intent (PLS-492 change 3, Outbox value): a new Sunday deleted after its first save reached the server but before the answer came is deleted
+    /// on the server too, and does not come back with the next pull.
+    func testASundayDeletedAfterALostFirstSaveAnswerIsDeletedOnTheServer() async {
+        let (store, engine) = await leaderWithNoSongs()
+        _ = stubOneSundayPerKey()
+        SyncStub.lostAnswers = [sundayPost]
+        let local = store.thisSunday.id
+        store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "the answer was lost")
+        store.removeService(local)
+        XCTAssertEqual(store.outbox, [.sunday(local), .removeService(local)], "the first save goes on so the delete can follow it; the rest is dropped")
+        SyncStub.routes["DELETE churches/E880D9ED-9385-4F35-9923-A58B20F4C554/sundays/\(firstSunday)"] = { _ in (204, "") }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/E880D9ED-9385-4F35-9923-A58B20F4C554/sundays/\(firstSunday)" }.count, 1)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.state.sync?.sundaysLeaving?[local])
+    }
+
+    /// The same for a new group song.
+    func testASongDeletedAfterALostFirstSaveAnswerIsDeletedOnTheServer() async {
+        let (store, engine) = await leaderWithNoSongs()
+        _ = stubOneSongPerKey()
+        SyncStub.lostAnswers = [songPost]
+        store.add(typed)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.song(typed.id)], "the answer was lost")
+        store.removeSong(typed.id)
+        XCTAssertEqual(store.outbox, [.song(typed.id), .removeSong(typed.id)], "the first save goes on so the delete can follow it")
+        let path = "DELETE churches/E880D9ED-9385-4F35-9923-A58B20F4C554/songs/\(firstChurchSong)"
+        SyncStub.routes[path] = { _ in (204, "") }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == path }.count, 1)
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertFalse(store.state.customSongs.contains { $0.id == firstChurchSong }, "gone once the server has the delete")
+    }
+
     /// Intent (task PREB-36): "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
     /// The server stored the first send and its answer never came, so every try has to say it is the same save, after a relaunch too.
     func testASundaySaveRepeatedAfterATimeoutCarriesItsKeyAndLeavesOneSunday() async {
@@ -326,7 +365,7 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertEqual(store.feed().count, 0, "the sample posts are gone once there is a church")
         SyncStub.offline = true
         let post = store.post(.post, body: "Pray for us")
-        store.mutate { $0.sync?.outbox += [.praying(post.id), .keep(post.id)] }
+        store.mutate { $0.sync?.move(.enqueue(.praying(post.id))); $0.sync?.move(.enqueue(.keep(post.id))) }
         XCTAssertEqual(store.outbox, [.post(post.id), .praying(post.id), .keep(post.id)])
         XCTAssertEqual(store.feed().map(\.body), ["Pray for us"])
         SyncStub.offline = false
@@ -414,7 +453,7 @@ final class SyncSaveTests: SyncTestCase {
     func testASongChangeQueuedByANonLeaderIsRefusedNotFinishedAsSent() async {
         let (store, _, engine) = await signedIn(role: "member")
         await engine.syncNow()
-        store.mutate { $0.sync?.outbox.append(.song(song)) }
+        store.mutate { $0.sync?.move(.enqueue(.song(song))) }
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
         XCTAssertNotNil(store.lastRefusal)

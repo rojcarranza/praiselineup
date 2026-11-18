@@ -87,7 +87,9 @@ extension ChurchState {
         group.teamBpm = teamBpm; teamBpm = [:]
         group.dismissedAnnouncement = dismissedAnnouncement; dismissedAnnouncement = nil
         group.team = team; team = TeamState()
+        // A change on its way does not leave with the group as if it were still on its way: it waits again.
         group.sync = sync; sync = nil
+        group.sync?.move(.offline)
         group.sharedInk = sharedInk; sharedInk = nil
         group.dates = parked?[church.id.uuidString]?.dates ?? []
         // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.

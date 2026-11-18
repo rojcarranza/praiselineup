@@ -65,17 +65,27 @@ extension ChurchStore {
     }
 
     /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. An event the server never heard of
-    /// is only dropped, unless its first save is being sent right now, which then needs the delete after it.
+    /// is only dropped. One whose first save was started may have reached the server without the answer reaching the phone: that save goes on
+    /// (a copy is kept for it) and the delete follows it to the server's id.
     func deleteChurchEvent(_ id: String) {
         guard canEditEvents else { return }
         let id = state.sync?.renamedEvents?[id] ?? id
-        let creating = sendingFirst && state.queue.first == .event(id)
+        let started = !ChurchEvent.isServerID(id) && (state.sync?.eventsTried?.contains(id) == true || outbox.sending == .event(id))
         mutate { state in
+            if started, let event = state.sync?.events?.first(where: { $0.id == id }) {
+                var leaving = state.sync?.eventsLeaving ?? [:]
+                leaving[id] = event
+                state.sync?.eventsLeaving = leaving
+            }
             state.sync?.events?.removeAll { $0.id == id }
             state.noteRemoved(event: id)
-            if !creating { state.sync?.outbox.removeAll { $0 == .event(id) } }
+            if !started { state.sync?.move(.discard { $0 == .event(id) }) }
         }
-        if ChurchEvent.isServerID(id) || creating { enqueue(.removeEvent(id)) }
+        if ChurchEvent.isServerID(id) || started {
+            // The first save is still to go when the answer was lost: it stays queued, behind it the delete.
+            if started, !outbox.contains(.event(id)) { enqueue(.event(id)) }
+            enqueue(.removeEvent(id))
+        }
     }
 
     /// The server no longer has the event (or refused it for good): it leaves here too.

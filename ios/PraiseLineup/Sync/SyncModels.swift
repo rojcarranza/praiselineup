@@ -368,6 +368,12 @@ struct SongConflict: Codable, Hashable, Identifiable {
     var id: String { mine.id }
 }
 
+extension SyncState {
+    /// Makes one move of the outbox (`Outbox.after(_:)` is the only place a move is decided); written this way so a caller never reads and
+    /// writes the same rows in one statement.
+    mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
+}
+
 /// Where this device stands with the server for one church. Optional on `ChurchState` so a store saved earlier still reads.
 struct SyncState: Codable, Equatable {
     /// The church these rows belong to; a different church starts over.
@@ -375,7 +381,8 @@ struct SyncState: Codable, Equatable {
     /// `serverTime` of the last pull, sent back as `since`.
     var since: Date?
     var lastSyncedAt: Date?
-    var outbox: [OutboxOp] = []
+    /// Written only through `move(_:)`, which is `Outbox.after(_:)`: the compiler refuses any other write.
+    private(set) var outbox = Outbox()
     /// The version each church song had when this device last heard of it, sent back as `baseVersion`.
     var songVersions: [String: Int] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
@@ -423,4 +430,12 @@ struct SyncState: Codable, Equatable {
     /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
     /// not pulled yet reads as still arriving. Optional so a store saved earlier still reads.
     var removedEvents: Set<String>?
+    /// Local event ids whose first save has been started, so it may have reached the server without the phone hearing. Optional so a store saved earlier still reads.
+    var eventsTried: Set<String>?
+    /// An event deleted here after its first save started, kept until that save is answered, so the delete can follow it to the server's id.
+    /// Optional so a store saved earlier still reads.
+    var eventsLeaving: [String: ChurchEvent]?
+    /// A date deleted here after its first save started, kept until that save is answered, so the delete can follow it to the server's id.
+    /// Optional so a store saved earlier still reads.
+    var sundaysLeaving: [String: Service]?
 }

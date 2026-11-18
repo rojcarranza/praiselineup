@@ -118,16 +118,17 @@ final class SyncEngine {
     /// Sends the queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change.
     private func flush() async throws {
         var attempts = 0
-        while let op = store.outbox.first, attempts < 500 {
+        while attempts < 500, let op = store.beginSending() {
             attempts += 1
-            store.sendingFirst = true
-            defer { store.sendingFirst = false }
             do {
                 try await send(op)
-                store.finishFirst()
+                store.finishSending()
             } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
                 refusedInRound = true
-                store.refuseFirst(because: error.message)
+                store.refuseSending(because: error.message)
+            } catch {
+                store.sendStopped()
+                throw error
             }
         }
     }
@@ -204,7 +205,7 @@ final class SyncEngine {
     /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
     /// server's. An event the server no longer has (404) is dropped here too.
     private func sendEvent(_ id: String) async throws {
-        guard let event = store.state.sync?.events?.first(where: { $0.id == id }) else { return }
+        guard let event = store.state.sync?.events?.first(where: { $0.id == id }) ?? store.state.sync?.eventsLeaving?[id] else { return }
         if event.isOnServer {
             do {
                 let _: ChurchEventDTO = try await api.value(.patch, "\(churchPath)/events/\(id)", body: ChurchEventPatch(event: event))
@@ -447,7 +448,7 @@ final class SyncEngine {
     /// made since has overtaken.
     @discardableResult
     private func sendSunday(_ id: String) async throws -> String {
-        guard let service = store.state.services?.first(where: { $0.id == id }) else { return id }
+        guard let service = store.state.services?.first(where: { $0.id == id }) ?? store.state.sync?.sundaysLeaving?[id] else { return id }
         var body = store.state.sundayBody(service)
         if ChurchState.isServerID(id) {
             let _: SundayDTO = try await api.value(.patch, "\(churchPath)/sundays/\(id)", body: body)

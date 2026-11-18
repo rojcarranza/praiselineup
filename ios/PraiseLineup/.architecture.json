@@ -142,6 +142,21 @@
       ]
     },
     {
+      "name": "outbox",
+      "in": "Sync",
+      "about": "The changes waiting for the server and the one on its way. Outbox.after is the one function; finishing or refusing acts on the change on its way, never on the first row.",
+      "states": ["idle", "waiting", "sending", "sending with a follow-up"],
+      "moves": [
+        { "from": "idle", "to": "waiting", "why": "an edit is queued", "by": "Domain" },
+        { "from": "waiting", "to": "sending", "why": "a sync round starts the next change", "by": "Sync" },
+        { "from": "sending", "to": "sending with a follow-up", "why": "the change on its way is edited again, or a removal is queued behind it", "by": "Domain" },
+        { "from": "sending", "to": "idle", "why": "the server took the change, or refused it for good, and nothing else waits", "by": "Sync" },
+        { "from": "sending", "to": "waiting", "why": "the server took or refused it and more waits, or the send stopped (offline, a fault, update required) and the change goes back first", "by": "Sync" },
+        { "from": "sending with a follow-up", "to": "waiting", "why": "the answer finishes the change on its way and the follow-up waits for the next round", "by": "Sync" },
+        { "from": "sending with a follow-up", "to": "waiting", "why": "the send stopped offline, and the follow-up merges back into the change, which goes back first", "by": "Sync" }
+      ]
+    },
+    {
       "name": "click owner",
       "in": "Practice audio",
       "about": "Who started the click that is running. Each screen follows and stops only its own click. ClickState.after is the one function.",

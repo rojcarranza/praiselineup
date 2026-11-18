@@ -63,6 +63,10 @@ extension ChurchStore {
         guard canRemove(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return nil }
         let own = state.customSongs[i].own == true
         let used = isUsed(id)
+        // An edit or a first save of this song is on its way: it stays, and the removal is queued behind it.
+        let onItsWay = outbox.sending == .song(id)
+        // A new song's first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
+        let started = !ChurchState.isServerID(id) && (onItsWay || state.sync?.songClientIDs?[id] != nil)
         mutate { state in
             if used || !own {
                 // A group song stays on this device, hidden, until the server has answered: a 409 turns the delete into an archive.
@@ -74,8 +78,11 @@ extension ChurchStore {
             }
         }
         if !own {
-            mutate { state in state.sync?.outbox.removeAll { $0 == .song(id) || $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) } }
-            if ChurchState.isServerID(id) {
+            mutate { state in
+                state.sync?.move(.discard { ($0 == .song(id) && !(started && !onItsWay)) || $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
+            }
+            if ChurchState.isServerID(id) || started {
+                if started, !outbox.contains(.song(id)) { enqueue(.song(id)) }
                 enqueue(used ? .song(id) : .removeSong(id))
             } else if !used {
                 finishRemovingSong(id)
@@ -89,6 +96,8 @@ extension ChurchStore {
         mutate { state in
             state.customSongs.removeAll { $0.id == id }
             state.sync?.songVersions[id] = nil
+            // Changes that waited behind the removal would go to a song the server no longer has.
+            state.sync?.move(.discard { $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
         }
     }
 

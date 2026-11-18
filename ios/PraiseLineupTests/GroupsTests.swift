@@ -341,7 +341,8 @@ final class GroupsTests: XCTestCase {
             $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
             $0.parked?[churchID]?.sync?.songVersions[id] = 1
             $0.parked?[churchID]?.sync?.songVersions[removed] = 1
-            $0.parked?[churchID]?.sync?.outbox = [.song(id), .removeSong(removed)]
+            $0.parked?[churchID]?.sync?.move(.enqueue(.song(id)))
+            $0.parked?[churchID]?.sync?.move(.enqueue(.removeSong(removed)))
         }
         XCTAssertEqual(store.outbox.count, 0, "the open group has nothing waiting")
         XCTAssertEqual(store.waitingChangeCount, 2, "the parked group's changes count for Settings and sign-out")

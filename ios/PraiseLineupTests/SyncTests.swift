@@ -470,7 +470,7 @@ final class SyncTests: SyncTestCase {
     func testAnOwnSongsSaveLeftInTheOutboxByAnEarlierVersionIsDroppedUnsent() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        store.mutate { $0.customSongs.append(annasGroove); $0.sync?.outbox.append(.song(annasGroove.id)) }
+        store.mutate { $0.customSongs.append(annasGroove); $0.sync?.move(.enqueue(.song(annasGroove.id))) }
         let keys = await requests { await engine.syncNow() }
         XCTAssertFalse(keys.contains("POST churches/\(church)/songs"), "\(keys)")
         XCTAssertEqual(store.outbox, [])
