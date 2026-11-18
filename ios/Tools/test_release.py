@@ -10,6 +10,7 @@ Run with: python3 ios/Tools/test_release.py
 
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -144,6 +145,118 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("v1.0.0-b9.1", self.repo.git("tag"))
         with self.assertRaises(release.ReleaseError):
             release.cmd_tag(self.root, False)  # same build again
+
+    def test_bump_counts_build_tags_from_any_branch_and_refuses_a_held_number(self):
+        # PLS-565 option B, piece 1: the next upload number comes from the highest build tag, not from this copy only.
+        release.cmd_bump(self.root, "0.2.0", None)  # 1.1 in the project
+        self.repo.git("tag", "-a", "v0.2.0-b4.1", "-m", "x")  # an upload this copy's project file has not seen
+        self.repo.git("tag", "-a", "v0.1.0-b352", "-m", "x")  # a whole-number build tag is no upload number
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", None), ("0.2.0", "5.1"))
+        for wanted in ("4.1", "2.1"):
+            with self.assertRaises(release.ReleaseError, msg=wanted):
+                release.cmd_bump(self.root, "0.2.0", wanted)
+        self.assertEqual(release.cmd_bump(self.root, "0.2.0", "9.1"), ("0.2.0", "9.1"))
+
+    def ready_repo(self):
+        release.write_version(self.root, "0.2.0", "1.1")
+        self.repo.write("docs/release-notes/0.2.0/en.txt", "New.\n")
+        self.repo.write("docs/release-notes/0.2.0/nl.txt", "Nieuw.\n")
+        release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
+        self.repo.commit("chore(release): 0.2.0 (1.1)")
+        origin = tempfile.TemporaryDirectory()
+        self.addCleanup(origin.cleanup)
+        subprocess.run(["git", "init", "-q", "--bare", origin.name], check=True)
+        self.repo.git("remote", "add", "origin", origin.name)
+        return origin.name
+
+    def fake_xcodebuild(self, archive_code=0, export_code=0, export_out="** EXPORT SUCCEEDED **\nUpload succeeded\n"):
+        calls = []
+        archives = tempfile.TemporaryDirectory()
+        self.addCleanup(archives.cleanup)
+        self.archives = archives.name
+
+        def runner(cmd, cwd):
+            calls.append(cmd)
+            if "archive" in cmd:
+                os.makedirs(cmd[cmd.index("-archivePath") + 1], exist_ok=True)
+                return archive_code, ""
+            return export_code, export_out
+        return calls, runner
+
+    def upload(self, release_too, confirm, runner):
+        return release.cmd_upload(self.root, release_too, confirm, runner, archives=self.archives)
+
+    def test_upload_tags_and_pushes_only_after_upload_succeeded(self):
+        origin = self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        tags = self.upload(True, lambda v, b: True, runner)
+        self.assertEqual(tags, ["v0.2.0-b1.1", "v0.2.0"])
+        self.assertEqual([c[1] for c in calls], ["archive", "-exportArchive"])
+        self.assertIn(release.EXPORT_OPTIONS, calls[1])
+        archive = calls[0][calls[0].index("-archivePath") + 1]
+        self.assertEqual(os.path.dirname(os.path.dirname(archive)), self.archives)
+        self.assertEqual(os.path.basename(archive), "PraiseLineup 0.2.0 (1.1).xcarchive")
+        self.assertTrue(os.path.isdir(archive), "the archive with its dSYMs is kept for the Organizer")
+        self.assertFalse(os.path.exists(calls[1][calls[1].index("-exportPath") + 1]), "the export folder is removed")
+        for call in calls:  # automatic signing fetches the distribution profile only with this flag
+            self.assertIn("-allowProvisioningUpdates", call)
+        pushed = subprocess.run(["git", "--git-dir", origin, "tag"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(sorted(pushed), ["v0.2.0", "v0.2.0-b1.1"])
+        with self.assertRaises(release.ReleaseError):  # the same build again is refused before anything is built
+            self.upload(False, lambda v, b: True, runner)
+        self.assertEqual(len(calls), 2)
+
+    def test_upload_without_the_captains_yes_builds_nothing(self):
+        self.ready_repo()
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError):
+            self.upload(False, lambda v, b: False, runner)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.repo.git("tag"), "")
+
+    def test_a_failed_archive_or_upload_leaves_no_tag(self):
+        origin = self.ready_repo()
+        for kwargs in ({"archive_code": 65}, {"export_code": 70}, {"export_out": "** EXPORT SUCCEEDED **\n"}):
+            calls, runner = self.fake_xcodebuild(**kwargs)
+            with self.assertRaises(release.ReleaseError, msg=kwargs):
+                self.upload(False, lambda v, b: True, runner)
+            self.assertEqual(self.repo.git("tag"), "", kwargs)
+        self.assertEqual(subprocess.run(["git", "--git-dir", origin, "tag"], capture_output=True, text=True).stdout, "")
+
+    def test_a_failed_push_keeps_the_tag_and_says_how_to_push_it(self):
+        self.ready_repo()
+        self.repo.git("remote", "set-url", "origin", "/nonexistent/origin.git")
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError) as raised:
+            self.upload(False, lambda v, b: True, runner)
+        self.assertIn("git push origin refs/tags/v0.2.0-b1.1", str(raised.exception))
+        self.assertEqual(self.repo.git("tag").strip(), "v0.2.0-b1.1")
+
+    def test_upload_with_no_answer_or_no_xcodebuild_refuses_in_one_line(self):
+        self.ready_repo()
+        script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
+        done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("nothing was built", done.stderr)
+        self.assertEqual(self.repo.git("tag"), "")
+        with self.assertRaises(release.ReleaseError):
+            release.run(["/nonexistent/xcodebuild", "archive"], self.root)
+
+    def test_upload_has_no_way_to_skip_the_typed_yes(self):
+        self.ready_repo()
+        script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
+        for answer in ("no\n", ""):
+            done = subprocess.run([sys.executable, script, "upload", "--yes"], cwd=self.root, input=answer,
+                                  capture_output=True, text=True)
+            self.assertNotEqual(done.returncode, 0, answer)
+            self.assertEqual(self.repo.git("tag"), "", answer)
+        done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, input="no\n",
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 1)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(self.repo.git("tag"), "")
 
 
 if __name__ == "__main__":

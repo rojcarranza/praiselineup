@@ -15,10 +15,10 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 
 ## Versions, change log and What's New
 
-[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`bump`, `changelog`, `notes-check`, `tag`). Do not type the version or build number by hand (the build reads `upload.attempt`, such as `0.2.0 (1.1)`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
+[RELEASING.md](RELEASING.md) owns these; `ios/Tools/release.py` does them (`bump`, `changelog`, `notes-check`, `tag`, `upload`). Do not type the version or build number by hand (the build reads `upload.attempt`, such as `0.2.0 (1.1)`), and do not upload a build before `release.py notes-check` passes. This runbook adds the rules around it:
 
 - The app sends its version to the server as `X-App-Version`. The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message. Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
-- `release.py tag` tags the commit; pushing the tag is a separate step you do after the upload succeeds.
+- `release.py upload` archives (keeping the archive in Xcode's Organizer, `~/Library/Developer/Xcode/Archives`), uploads and, after `Upload succeeded`, tags the commit and pushes the tag (see [RELEASING.md](RELEASING.md)).
 - Server versions are tagged in the server repository. Note in `CHANGELOG.md` which server version a release needs. Keep server changes to the database additive (new columns and tables, nothing dropped or renamed in the same release), so the previous server revision still works with the new schema and a rollback stays possible.
 - The App Store **What's New** text comes from `docs/release-notes/<version>/en.txt` and `nl.txt`. TestFlight's **What to Test** uses the same text (shortened if you like) for external testers.
 
@@ -34,8 +34,8 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 
 ## TestFlight
 
-1. In Xcode choose **Any iOS Device**, then **Product > Archive**.
-2. In the Organizer choose **Distribute App > TestFlight & App Store**. Xcode signs, numbers and uploads the build.
+1. Run `python3 ios/Tools/release.py upload` after the captain's yes. It archives, uploads and tags the build. (By hand: **Any iOS Device**, **Product > Archive**, then **Distribute App > TestFlight & App Store** in the Organizer, with **Manage Version and Build Number** off; then tag with `release.py tag` and push the tags with `git push origin refs/tags/<tag>`.)
+2. Xcode signs and uploads the build with the number the project holds.
 3. Wait for Apple's processing email. Check the build shows no *Missing Compliance* notice.
 4. Internal group (the owner's church): builds arrive by automatic distribution. Install and run the manual checks from `docs/TECH-SPEC.md` section 16: two accounts in one church; a Bluetooth pedal; a real Sunday.
 5. External group (interview churches): add the build, write *What to Test*, submit for TestFlight App Review. The first build of a version gets a full review.
@@ -83,5 +83,5 @@ Order for a release that needs both: deploy the server first (it must keep servi
 
 ## After the release
 
-1. Run `release.py tag` (with `--release` for the App Store build) and push the tag it prints.
+1. Check the tags `release.py upload` pushed are on GitHub (`v0.2.0-b1.1` style, plus `vX.Y.Z` for the App Store build).
 2. Check the first crash reports and the server's alerts the next day, and again before phased release reaches 50%.
