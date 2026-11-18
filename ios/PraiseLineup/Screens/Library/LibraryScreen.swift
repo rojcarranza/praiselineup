@@ -161,7 +161,7 @@ struct LibraryScreen: View {
     private func importFiles(_ urls: [URL]) {
         let pictures = urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath }
         imports.start(ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs }) { stop, progress in
-            SongImport.read(urls, isStopped: { stop.isStopped }, progress: progress)
+            SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
         }
     }
 

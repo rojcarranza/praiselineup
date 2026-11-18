@@ -109,7 +109,7 @@ enum SongImport {
     /// `readers` files are read at once, each as `candidate(for:)` reads it alone, and they come back in the order listed. `isStopped` is asked before each file.
     /// `progress` hears how many files are read so far, 1 to the total, each count once and in order, on the thread that
     /// finished that file; the next count waits for it, so it only passes the count on.
-    static func read(_ picked: [URL], readers: Int = SongImport.readers, isStopped: @escaping @Sendable () -> Bool = { false }, progress: (@Sendable (Int, Int) -> Void)? = nil) -> [ImportCandidate] {
+    static func read(_ picked: [URL], readers: Int = SongImport.readers, progress: (@Sendable (Int, Int) -> Void)? = nil, isStopped: @escaping @Sendable () -> Bool = { false }) -> [ImportCandidate] {
         let groups = picked.map { root -> (root: URL, files: [URL]) in
             let scoped = root.startAccessingSecurityScopedResource()
             defer { if scoped { root.stopAccessingSecurityScopedResource() } }
