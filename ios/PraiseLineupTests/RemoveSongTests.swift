@@ -184,4 +184,22 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertEqual(store.removeSong("mine-1"), true)
         XCTAssertNotNil(store.state.lineNotes?["mine-1"])
     }
+
+    /// Intent (PLS-529 change E): a removal that arrives from the other device through Plus sync forgets the song's marks as a removal here does.
+    func testAnOwnSongDeletedOnTheOtherDeviceForgetsItsVersionsDrawingsAndNotes() {
+        let store = makeStore()
+        store.startJustMe(); store.grantPlus()
+        store.add(own(1))
+        store.mutate { state in
+            state.revisions = ["mine-1": [SongRevision(date: .now, song: Song(id: "mine-1", title: "Old", artist: "", key: "G", time: "4/4", bpm: 90, chordPro: ""))]]
+            state.ink = ["mine-1": [InkLayer(key: "k", capo: 0, lyricsOnly: false)]]
+            state.lineNotes = ["mine-1": [LineNote(section: 0, line: 0, text: "slow")]]
+            state.ready.insert("mine-1")
+        }
+        store.mergeOwnSongs([OwnSongDTO(id: "mine-1", body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
+        let s = store.state
+        XCTAssertNil(store.song("mine-1"))
+        XCTAssertNil(s.revisions?["mine-1"]); XCTAssertNil(s.ink?["mine-1"]); XCTAssertNil(s.lineNotes?["mine-1"])
+        XCTAssertFalse(s.ready.contains("mine-1"))
+    }
 }

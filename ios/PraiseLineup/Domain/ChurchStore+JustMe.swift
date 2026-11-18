@@ -103,7 +103,7 @@ extension ChurchStore {
                 let deletedHere = state.deletedOwnSongs?[item.id]
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
-                if item.deleted { if let local { state.customSongs.remove(at: local) }; continue }
+                if item.deleted { state.forgetSong(item.id); continue }
                 state.deletedOwnSongs?[item.id] = nil
                 guard var song = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
                 song.own = true
