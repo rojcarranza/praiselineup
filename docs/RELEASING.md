@@ -20,4 +20,16 @@ All commands run from the repository root, on `main`, with a clean working copy.
 4. Commit as `chore(release): 1.0.0 (9.1)` through the gate, and merge.
 5. `python3 ios/Tools/release.py upload` (add `--release` when this build goes to the App Store) is the one upload step. It refuses unless the notes, the change log section and a clean working copy are ready and no tag holds the build number, asks `Type yes`, archives into `~/Library/Developer/Xcode/Archives/<date>/` (kept for the Organizer and its dSYMs), uploads with `ios/ExportOptions.plist` and, only after `Upload succeeded`, tags the commit `vX.Y.Z-bU.A` (plus `vX.Y.Z` with `--release`) and pushes just those tags to `origin`. `.githooks/pre-push` lets that push through because every ref is a `refs/tags/v*` tag; any branch push to `origin` stays refused. Nothing uploads without the captain's yes typed at that prompt; there is no option that skips it. If the push fails the tag stays local and the script prints the `git push origin refs/tags/...` line. `release.py tag` still tags without uploading.
 
+## A fix to a released build (`release/X.Y`)
+
+Fixes go to `main` first and ship with the next version from `main`. Cut a fix branch only when a released build needs a fix that cannot wait, because an iPhone fix takes days to reach phones and a build from `main` would carry every newer change.
+
+1. Merge the fix to `main` through the gate, as always.
+2. From the newest `vX.Y.*` tag, cut the branch: `git switch -c release/X.Y vX.Y.Z` (for example `release/0.2` from `v0.2.0`), and push it to `origin` with `git push origin release/X.Y`. This one branch push to `origin` is the captain's step, because `.githooks/pre-push` refuses branch pushes to `origin`.
+3. Copy only the fix onto a task branch cut from `release/X.Y` (`git cherry-pick`), then push it through the gate against that branch: `no-mistakes axi run --base-branch release/X.Y`. The gate opens its pull request against `release/X.Y` instead of `main`.
+4. On `release/X.Y`, `release.py bump X.Y.Z+1`, the change log, the notes, the release commit through the gate (again against `release/X.Y`), then `release.py upload`, which tags `vX.Y.Z+1-bU.A`.
+5. No features on the branch, only fixes already on `main`. Delete it once a newer version from `main` has replaced it. From the first App Store version, every fix to a released version takes this path.
+
+`release.py bump`, `tag` and `upload` run on `main` or `release/X.Y` and refuse any other branch; on `release/X.Y` they refuse a version outside `X.Y.Z`. The upload number still counts from the highest build tag on any branch, so the two branches never repeat a build number.
+
 `python3 ios/Tools/release.py status` shows the current version, build number and last release tag, such as `PraiseLineup 0.2.0 (1.1)`. Every TestFlight build starts with a merged release commit that takes the next number: an uncommitted bump would repeat a number and Apple would refuse the upload. `ios/ExportOptions.plist` sets `manageAppVersionAndBuildNumber` to false, so Xcode keeps the number the project holds; when you distribute from the Organizer, leave **Manage Version and Build Number** off. Tests: `python3 ios/Tools/test_release.py`.

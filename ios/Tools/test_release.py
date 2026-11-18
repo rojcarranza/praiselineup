@@ -157,6 +157,36 @@ class ReleaseTests(unittest.TestCase):
                 release.cmd_bump(self.root, "0.2.0", wanted)
         self.assertEqual(release.cmd_bump(self.root, "0.2.0", "9.1"), ("0.2.0", "9.1"))
 
+    def test_bump_tag_and_upload_run_on_main_and_release_branches_only(self):
+        # PLS-565 option B, piece 2: a fix to a released build is built on release/X.Y, cut from its vX.Y.* tag; no other branch builds.
+        origin = self.ready_repo()
+        self.repo.git("tag", "-a", "v0.2.0-b1.1", "-m", "x")
+        calls, runner = self.fake_xcodebuild()
+        for branch in ("inf/fix-something", "develop", "release/0.2.1", "release/v0.2"):
+            self.repo.git("checkout", "-q", "-b", branch)
+            with self.assertRaises(release.ReleaseError, msg=branch):
+                release.cmd_bump(self.root, "0.2.1", None)
+            with self.assertRaises(release.ReleaseError, msg=branch):
+                release.cmd_tag(self.root, False)
+            with self.assertRaises(release.ReleaseError, msg=branch):
+                self.upload(False, lambda v, b: True, runner)
+            self.repo.git("checkout", "-q", "main")
+        self.assertEqual(calls, [])
+        self.repo.git("checkout", "-q", "--detach")
+        with self.assertRaises(release.ReleaseError):
+            release.cmd_bump(self.root, "0.2.1", None)
+        self.repo.git("checkout", "-q", "-b", "release/0.2", "v0.2.0-b1.1")
+        with self.assertRaises(release.ReleaseError):  # release/0.2 holds 0.2.Z only
+            release.cmd_bump(self.root, "0.3.0", None)
+        self.assertEqual(release.cmd_bump(self.root, "0.2.1", None), ("0.2.1", "2.1"))
+        self.repo.write("docs/release-notes/0.2.1/en.txt", "Fix.\n")
+        self.repo.write("docs/release-notes/0.2.1/nl.txt", "Fix.\n")
+        release.cmd_changelog(self.root, "0.2.1", "2026-12-02")
+        self.repo.commit("chore(release): 0.2.1 (2.1)")
+        self.assertEqual(self.upload(True, lambda v, b: True, runner), ["v0.2.1-b2.1", "v0.2.1"])
+        self.repo.git("checkout", "-q", "main")
+        self.assertEqual(release.cmd_bump(self.root, "0.3.0", None), ("0.3.0", "3.1"))  # main counts the tag from the branch
+
     def ready_repo(self):
         release.write_version(self.root, "0.2.0", "1.1")
         self.repo.write("docs/release-notes/0.2.0/en.txt", "New.\n")

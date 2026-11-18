@@ -20,6 +20,7 @@ There is no hosted CI for releases. Changes reach `main` only through the no-mis
 - The app sends its version to the server as `X-App-Version`. The server answers `426 Upgrade Required` with the oldest version it serves when the app is older than its minimum; the app shows an update message. Raise the server's minimum only after the new version is live in the App Store, and never above a version people can install.
 - `release.py upload` archives (keeping the archive in Xcode's Organizer, `~/Library/Developer/Xcode/Archives`), uploads and, after `Upload succeeded`, tags the commit and pushes the tag (see [RELEASING.md](RELEASING.md)).
 - Server versions are tagged in the server repository. Note in `CHANGELOG.md` which server version a release needs. Keep server changes to the database additive (new columns and tables, nothing dropped or renamed in the same release), so the previous server revision still works with the new schema and a rollback stays possible.
+- Releases are cut from `main`. A fix that cannot wait for the next version goes on `release/X.Y`, cut from the newest `vX.Y.*` tag (see [RELEASING.md](RELEASING.md)); `release.py` accepts `main` and `release/*` only.
 - The App Store **What's New** text comes from `docs/release-notes/<version>/en.txt` and `nl.txt`. TestFlight's **What to Test** uses the same text (shortened if you like) for external testers.
 
 ## Before any build goes out

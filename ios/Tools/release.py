@@ -17,6 +17,9 @@ made for TestFlight, from 1 at the reset to 0.2.0, and keeps counting across ver
 The attempt is always 1. Upload 1 to 9999 and attempt 1 to 99 are the limits App Store Connect takes for CFBundleVersion.
 Builds 1 and 352 stay under 0.1.0, as whole numbers. The upload options in ios/ExportOptions.plist tell Xcode not to change them.
 
+`bump`, `tag` and `upload` run on `main`, or on `release/X.Y` (cut from the newest vX.Y.* tag, only when a released build needs
+a fix that cannot wait; the fix merges to main first, then is copied onto the branch through the gate); on any other branch
+they refuse, and on `release/X.Y` they refuse a version outside X.Y.Z.
 `bump` takes the next upload number from the highest build tag on any branch, and refuses a number a tag already holds.
 Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
@@ -39,6 +42,7 @@ LANGUAGES = ("en", "nl")
 NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Test both stop at 4,000 characters.
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
+RELEASE_BRANCH = re.compile(r"^release/(\d+\.\d+)$")
 ARCHIVE_SCHEME = "PraiseLineup"
 PROJECT = "ios/PraiseLineup.xcodeproj"
 EXPORT_OPTIONS = "ios/ExportOptions.plist"
@@ -194,7 +198,22 @@ def check_notes(root, version):
     return problems
 
 
+def check_branch(root, version=None):
+    """A version, tag or upload comes from main, or from release/X.Y while a released build needs a fix that cannot wait.
+    On release/X.Y the version must be X.Y.Z, and the branch must hold the newest vX.Y.* tag it was cut from."""
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    if branch == "main":
+        return branch
+    m = RELEASE_BRANCH.match(branch)
+    if not m:
+        raise ReleaseError(f"releases come from main or release/X.Y only, not {branch!r}")
+    if version is not None and not version.startswith(m[1] + "."):
+        raise ReleaseError(f"{branch} holds only {m[1]}.Z versions, not {version}")
+    return branch
+
+
 def cmd_bump(root, version, build):
+    check_branch(root, version)
     if not SEMVER.match(version):
         raise ReleaseError(f"{version!r} is not a version like 1.0.0")
     current_version, current = read_version(root)
@@ -224,6 +243,7 @@ def tag_names(version, build, release):
 def check_ready(root, release):
     """Everything a build needs before it is tagged or uploaded; returns (version, build, tags)."""
     version, build = read_version(root)
+    check_branch(root, version)
     problems = check_notes(root, version)
     if not changelog_has(root, version):
         problems.append(f"{CHANGELOG} has no section for {version}")
