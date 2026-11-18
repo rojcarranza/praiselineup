@@ -321,8 +321,8 @@ struct RoleRow: View {
     var expanded = false
     /// Where the person stands on the date (`Rota`): a leader sees a notice that they cannot make it for anyone, and away for anyone; a member sees away for themselves.
     var standing: Rota.Standing = .free
-    private var cantMake: Bool { standing == .playingCantMake || standing == .cantMake }
-    private var away: Bool { standing == .playingAway || standing == .away }
+    private var cantMake: Bool { standing.saidCantMake }
+    private var away: Bool { standing.markedAway }
     var onTap: (() -> Void)?
 
     var body: some View {
@@ -477,6 +477,7 @@ struct PartsPicker: View {
     @State private var open: String?
 
     var body: some View {
+        let rota = rota
         VStack(spacing: 2) {
             ForEach(store.parts, id: \.self) { role in
                 RoleRow(role: role, person: assignments[role], me: store.me.name, expanded: open == role, standing: rota.standing(ofPart: role)) {
@@ -485,8 +486,8 @@ struct PartsPicker: View {
                 .accessibilityIdentifier("assign-\(role)")
                 if open == role {
                     PLFlowLayout(alignment: .center, spacing: 6) {
-                        ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
-                        chip(nil, role: role)
+                        ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role, standing: rota.standing(of: person)) }
+                        chip(nil, role: role, standing: .free)
                     }
                     .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
                     .accessibilityElement(children: .contain)
@@ -496,19 +497,16 @@ struct PartsPicker: View {
     }
 
     private var rota: Rota {
-        Rota(assignments: assignments, cantMake: cantMake, away: Set(assignments.values).filter { isAway($0) }.sorted())
+        let people = Set(store.assignablePeople).union(assignments.values)
+        let away = date.map { date in people.filter { store.isAway($0, on: date) }.sorted() } ?? []
+        return Rota(assignments: assignments, cantMake: cantMake, away: away)
     }
 
-    private func isAway(_ person: String?) -> Bool {
-        guard let person, let date else { return false }
-        return store.isAway(person, on: date)
-    }
-
-    private func chip(_ person: String?, role: String) -> some View {
+    private func chip(_ person: String?, role: String, standing: Rota.Standing) -> some View {
         let on = assignments[role] == person
         let first = person.map { String($0.split(separator: " ").first ?? Substring($0)) } ?? String(localized: "Unassigned")
-        let cannot = person.map(cantMake.contains) ?? false
-        let away = !cannot && isAway(person)
+        let cannot = standing.saidCantMake
+        let away = standing.markedAway
         return Button {
             assignments[role] = person
             withAnimation(PLMotion.easeOutFast) { open = nil }

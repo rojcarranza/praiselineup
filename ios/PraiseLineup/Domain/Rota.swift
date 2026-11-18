@@ -21,6 +21,8 @@ struct Rota: Equatable {
 
         var hasPart: Bool { self == .playing || self == .playingAway || self == .playingCantMake }
         var cannotCome: Bool { self != .free && self != .playing }
+        var saidCantMake: Bool { self == .cantMake || self == .playingCantMake }
+        var markedAway: Bool { self == .away || self == .playingAway }
     }
 
     private let assignments: [String: String]
