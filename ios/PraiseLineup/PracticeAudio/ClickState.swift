@@ -21,7 +21,7 @@ enum ClickEvent: Equatable {
     case start(ClickOwner)
     /// A screen goes away: it stops only its own click, so a click from elsewhere carries on.
     case ownerLeft(ClickOwner)
-    /// The click stops whoever owns it (the tuner opens, the audio session is taken).
+    /// The click stops whoever owns it (the person stops it, the tuner opens, stage mode opens over another screen's click).
     case stopAll
 }
 
