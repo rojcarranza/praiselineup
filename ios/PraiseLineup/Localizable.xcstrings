@@ -10629,22 +10629,22 @@
         }
       }
     },
-    "Band songs and setlists stay with the band. If you are its only member, the band and its songs are deleted with your account. Erasing this iPhone also removes %@.": {
+    "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this iPhone also removes %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers en setlists van de band blijven bij de band. Als jij het enige lid bent, worden de band en zijn nummers samen met je account verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
+            "value": "De nummers en setlists van de band blijven bij de band. Elke groep waarvan jij het enige lid bent, wordt samen met de nummers verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
           }
         }
       }
     },
-    "Church songs and setlists stay with the church. If you are its only member, the church and its songs are deleted with your account. Erasing this iPhone also removes %@.": {
+    "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this iPhone also removes %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers en setlists van de kerk blijven bij de kerk. Als jij het enige lid bent, worden de kerk en haar nummers samen met je account verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
+            "value": "De nummers en setlists van de kerk blijven bij de kerk. Elke groep waarvan jij het enige lid bent, wordt samen met de nummers verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
           }
         }
       }
