@@ -327,6 +327,36 @@
       ]
     },
     {
+      "name": "congregation link",
+      "in": "Account",
+      "about": "Where the church's calendar link for the congregation stands on the Members page. CongregationLink.handle is the only place it moves; each answer carries the generation it was asked in.",
+      "states": ["loading", "absent", "link", "link unchecked", "unreachable", "changing"],
+      "moves": [
+        { "from": "loading", "to": "absent", "why": "the read finds no link", "by": "server" },
+        { "from": "loading", "to": "link", "why": "the read finds the link", "by": "server" },
+        { "from": "loading", "to": "unreachable", "why": "the first read fails", "by": "Account" },
+        { "from": "unreachable", "to": "loading", "why": "the person taps Try again", "by": "Account" },
+        { "from": "absent", "to": "link", "why": "a read finds a link", "by": "server" },
+        { "from": "link", "to": "absent", "why": "a read finds none", "by": "server" },
+        { "from": "link", "to": "link unchecked", "why": "a later read fails: the link may still work, so it stays shareable", "by": "Account" },
+        { "from": "link unchecked", "to": "link", "why": "a read answers with a link", "by": "server" },
+        { "from": "link unchecked", "to": "absent", "why": "a read finds none", "by": "server" },
+        { "from": "absent", "to": "changing", "why": "an admin turns the link on", "by": "Account" },
+        { "from": "link", "to": "changing", "why": "an admin makes a new link or turns it off", "by": "Account" },
+        { "from": "link unchecked", "to": "changing", "why": "an admin makes a new link or turns it off", "by": "Account" },
+        { "from": "changing", "to": "link", "why": "the server answers with a link", "by": "server" },
+        { "from": "changing", "to": "absent", "why": "the server turned the link off, or a failed change left no link before it", "by": "server" },
+        { "from": "changing", "to": "link unchecked", "why": "the change failed: the words show and a read checks what the server holds", "by": "Account" },
+        { "from": "link", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "absent", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "link unchecked", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "unreachable", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "changing", "to": "loading", "why": "the open church changes", "by": "Account" },
+        { "from": "absent", "to": "unreachable", "why": "a read fails and no link was known", "by": "Account" },
+        { "from": "unreachable", "to": "absent", "why": "no church is open", "by": "Account" }
+      ]
+    },
+    {
       "name": "calendar link",
       "in": "Notifications",
       "about": "Where the Add my services to Calendar switch stands. Only on writes events.",
