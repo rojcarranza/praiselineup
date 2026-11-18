@@ -275,6 +275,17 @@ final class AppStatusTests: XCTestCase {
         XCTAssertTrue(again)
     }
 
+    func testThePageReadsTheMinimumTheServerAppliesAgainAfterASave() async {
+        let model = await admin()
+        await model.load()
+        XCTAssertEqual(model.serverMinimum, "1.1", "app-status names the minimum the server applies")
+        StubServer.routes["PUT admin/config"] = (200, #"{"minAppVersion":"1.4","maintenanceMessage":null}"#)
+        StubServer.routes["GET app-status"] = (200, #"{"announcements":[],"maintenanceMessage":null,"minimumAppVersion":"1.4","flags":[],"groupFlags":[]}"#)
+        let saved = await model.saveConfig(minAppVersion: "1.4", maintenanceMessage: "")
+        XCTAssertTrue(saved)
+        XCTAssertEqual(model.serverMinimum, "1.4", "a save reads the applied minimum again, not the one from before")
+    }
+
     func testAFailedCountsReadSaysSoInsteadOfStillReading() async {
         let model = await admin()
         XCTAssertEqual(model.statsState, .reading)

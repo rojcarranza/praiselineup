@@ -183,6 +183,8 @@ final class OwnerAdminModel {
     private(set) var config = AdminConfigDTO()
     private(set) var switches: [AdminSwitchDTO] = []
     private(set) var stats: AdminStatsDTO?
+    /// The minimum `app-status` says the server applies, which can be its own stricter one rather than `config.minAppVersion`.
+    private(set) var serverMinimum: String?
     /// Whether the page knows what the server holds. An empty `config` or nil `stats` means nothing until this says `.read`.
     private(set) var configState = ReadState.reading
     private(set) var statsState = ReadState.reading
@@ -209,6 +211,7 @@ final class OwnerAdminModel {
         failure = nil
         if let a: [AnnouncementDTO] = await attempt("admin/announcements") { announcements = a }
         if let c: AdminConfigDTO = await attempt("admin/config") { config = c; configState = configState.after(.answered) } else { configState = configState.after(.failed) }
+        if let s: AppStatusDTO = await attempt("app-status") { serverMinimum = s.minimumAppVersion }
         if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
         if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = statsState.after(.answered) } else { statsState = statsState.after(.failed) }
     }

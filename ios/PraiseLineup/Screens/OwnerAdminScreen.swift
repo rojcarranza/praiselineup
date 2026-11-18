@@ -119,7 +119,7 @@ struct OwnerAdminScreen: View {
                 .accessibilityIdentifier("admin-maintenance")
             PLListRow(icon: "refresh-cw", tile: .sky, title: "Minimum app version", subtitle: read ? (admin.config.minAppVersion ?? "None set") : unread, accessory: .chevron, action: { editingConfig = true })
                 .accessibilityIdentifier("admin-min-version")
-            if read, let applied = Self.appliedMinimum(set: admin.config.minAppVersion, applied: status.minimumAppVersion) {
+            if read, let applied = Self.appliedMinimum(set: admin.config.minAppVersion, applied: admin.serverMinimum) {
                 PLListRow(title: "Applied now", subtitle: "\(applied), the version the server tells apps to need").accessibilityIdentifier("admin-applied-version")
             }
         }
@@ -191,7 +191,6 @@ private struct AnnouncementSheet: View {
 private struct ConfigSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
-    @Environment(AppStatusModel.self) private var status
     @State private var message = ""
     @State private var version = ""
 
@@ -215,7 +214,7 @@ private struct ConfigSheet: View {
             }
         } footer: {
             PLButton(title: "Save", size: .lg, full: true) {
-                Task { if await admin.saveConfig(minAppVersion: version, maintenanceMessage: message) { await status.refresh(); done() } }
+                Task { if await admin.saveConfig(minAppVersion: version, maintenanceMessage: message) { done() } }
             }
             .disabled(admin.busy || admin.configState != .read).accessibilityIdentifier("admin-save-config")
         }
