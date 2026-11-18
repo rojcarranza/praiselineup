@@ -317,7 +317,7 @@
     {
       "name": "song editor sitting",
       "in": "Domain",
-      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library or sidebar tap and an arriving import review.",
+      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, and an arriving import review.",
       "states": [
         "pristine",
         "edited",

@@ -180,7 +180,7 @@ struct RootView: View {
         let current = store.account?.church?.id
         let group = store.group(holdingDate: opened.date, team: opened.team).flatMap { $0 == current ? nil : $0 }
         let church = opened.church.flatMap { c in c != (group ?? current) && store.groups.contains(where: { $0.id == c }) ? c : nil }
-        leave(to: opened.section, changesGroup: group != nil || church != nil) {
+        leave(to: opened.section, changesGroup: group != nil || church != nil, opensPage: opened.page != nil) {
             for id in [group, church].compactMap({ $0 }) {
                 store.open(group: id)
                 Task { await account.refresh() }
@@ -190,9 +190,10 @@ struct RootView: View {
         }
     }
 
-    /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs.
-    private func leave(to next: AppSection, changesGroup: Bool = false, _ proceed: @escaping () -> Void) {
-        guard sizeClass != .compact, next != section || changesGroup else { proceed(); return }
+    /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs. A page a push
+    /// opens replaces its section's stack on either, so that asks too.
+    private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
+        guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else { proceed(); return }
         leaveGate.request(proceed)
     }
 
