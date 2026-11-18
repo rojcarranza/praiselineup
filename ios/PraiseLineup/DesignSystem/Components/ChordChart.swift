@@ -80,7 +80,7 @@ struct PLChordChart: View {
                     tag(carried, continued: true)
                     Text("continued").font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
                 }
-                .accessibilityElement(children: .ignore).accessibilityLabel(String(localized: "\(carried), continued"))
+                .accessibilityElement(children: .ignore).accessibilityLabel(String(localized: "\(carried), continued")).accessibilityIdentifier("chart-continued")
             }
             if let again = s.repeatOf {
                 HStack(spacing: size * 0.4) {
@@ -88,7 +88,7 @@ struct PLChordChart: View {
                     PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
                     Text(s.repeatCount.map { String(localized: "again ×\($0)") } ?? String(localized: "again")).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
                 }
-                .accessibilityElement(children: .ignore).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount))
+                .accessibilityElement(children: .ignore).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount)).accessibilityIdentifier("chart-repeat")
             } else {
                 ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in
                     lineView(line, at: InkAnchor(section: s.origin, line: s.lineOffset + i, segment: 0))

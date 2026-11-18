@@ -129,9 +129,9 @@ final class AccessibilityAuditTests: UITestCase {
             // measures their words, 13 to 18 points tall. Their tap area is larger than the words: a heading's spans its column and the
             // gaps between it and the lines around it (LineNoteUITests' testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords), and a chip's is the
             // whole line it stands on, chord row included. A full 44 points would set every section about 26 to 31 points further apart, and
-            // the fit would shrink the chart to keep a song on one screen, so these two are exempt by name (PLS-372). VoiceOver reaches the
+            // the fit would shrink the chart to keep a song on one screen, so these two are exempt by name (PLS-372), and so are a repeat's and a carried-on section's rows, a tag and a word tall (PLS-585). VoiceOver reaches the
             // same note through the Add a note action.
-            if issue.auditType == .hitRegion, let id = issue.element?.identifier, ["chart-section-name", "chart-note"].contains(id) { return true }
+            if issue.auditType == .hitRegion, let id = issue.element?.identifier, ["chart-section-name", "chart-note", "chart-repeat", "chart-continued"].contains(id) { return true }
             // A chart syllable reads as text: a tap on it opens its chord's diagram or its line's note, which VoiceOver reaches as the
             // Show chord diagram and Add a note actions. The hit-area check measures each syllable (a 10 pt "A" fails), whose size is
             // the chart's text size, so a hit-area finding on any other text is ignored.
