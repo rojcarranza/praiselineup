@@ -331,7 +331,7 @@ final class SyncSaveTests: SyncTestCase {
             return (200, saved)
         }
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(saved)]}"#) }
-        store.resolve(conflict, keepingMine: true)
+        store.resolve(conflict, choosing: .mine)
         await engine.syncNow()
         XCTAssertEqual(store.conflicts, [])
         XCTAssertEqual(store.outbox, [])

@@ -62,7 +62,7 @@ final class ServerVersionsTests: SyncTestCase {
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#) }
         await engine.syncNow()
         let conflict = try XCTUnwrap(store.conflicts.first)
-        store.resolve(conflict, keepingMine: false)
+        store.resolve(conflict, choosing: .theirs)
 
         let theirsChart = try XCTUnwrap((try JSONSerialization.jsonObject(with: Data(theirs.utf8)) as? [String: Any])?["chordpro"] as? String)
         let server = [["version": 2, "chordpro": theirsChart, "savedAt": "2099-01-01T00:00:00Z"],

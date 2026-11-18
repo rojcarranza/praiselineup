@@ -15860,6 +15860,46 @@
           }
         }
       }
+    },
+    "%@ was removed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is verwijderd"
+          }
+        }
+      }
+    },
+    "Let it go": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat maar gaan"
+          }
+        }
+      }
+    },
+    "Bring mine back": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn versie terugzetten"
+          }
+        }
+      }
+    },
+    "A leader removed this song while you were editing it. Bring your version back as a new song, or let it go.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een leider heeft dit nummer verwijderd terwijl je het bewerkte. Zet je versie terug als nieuw nummer, of laat het gaan."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
