@@ -49,6 +49,24 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertEqual(remembered.mode(for: local), .recording)
     }
 
+    // Owner's decision (review round 1): a bundled starter adopted by a group's first save keeps its picks, since Just me and other groups
+    // still show it under its bundled id; the group's copy gets them too.
+    func testAnAdoptedStarterKeepsItsPicks() throws {
+        let d = defaults()
+        let remembered = RememberedRecordings(defaults: d)
+        let store = ChurchStore(directory: nil, listenDefaults: d)
+        let starter = try XCTUnwrap(SampleChurch.bundled.first).id
+        store.mutate { $0.sync = SyncState(churchID: UUID()) }
+        fill(remembered, starter)
+        let server = UUID()
+        store.applySaved(syncedDTO(id: server, title: "Adopted"), replacing: starter)
+        XCTAssertEqual(remembered.track(for: starter), spotifyTrack)
+        XCTAssertEqual(remembered.appleSingAlongTrack(for: starter), apple)
+        XCTAssertEqual(remembered.mode(for: starter), .singAlong)
+        XCTAssertEqual(remembered.track(for: server.uuidString), spotifyTrack)
+        XCTAssertEqual(remembered.mode(for: server.uuidString), .singAlong)
+    }
+
     // Intent: a pasted link moves too, and a pick already kept under the new id is not overwritten.
     func testALinkMovesAndAPickUnderTheNewIDStays() {
         let d = defaults()
