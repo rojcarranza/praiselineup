@@ -35,6 +35,8 @@ enum SetlistPhase: String, Codable {
     case published
     /// A leader edited a published setlist and has not published the edit: the team still sees the earlier setlist (PLS-492, answer edited_badge).
     case editWaiting
+    /// Publish was tapped on an edit and the server has not answered yet: the team still sees the earlier setlist.
+    case publishingEdit
 
     /// What happens to a setlist (PLS-374, PLS-492).
     enum Event: Equatable {
@@ -61,13 +63,15 @@ enum SetlistPhase: String, Codable {
         case (_, .edited(let count, let keptForTeam)): changed(count: count, tweak: false, keptForTeam: keptForTeam)
         case (_, .tweaked(let count)): changed(count: count, tweak: true, keptForTeam: true)
         case (.none, .publishTapped): .none
+        case (.editWaiting, .publishTapped), (.publishingEdit, .publishTapped): .publishingEdit
         case (_, .publishTapped): .publishing
         case (_, .serverPublished): .published
         case (.publishing, .publishRefused): .draft
+        case (.publishingEdit, .publishRefused): .editWaiting
         case (_, .publishRefused): self
         case (_, .pulled(let publishedAt, let firstPublishedAt, let count)):
             if publishedAt != nil { .published }
-            else if self == .publishing { .publishing }
+            else if self == .publishing || self == .publishingEdit { self }
             else if count == 0 { .none }
             else if firstPublishedAt != nil { .editWaiting }
             else { .draft }
@@ -78,7 +82,7 @@ enum SetlistPhase: String, Codable {
     private func changed(count: Int, tweak: Bool, keptForTeam: Bool) -> SetlistPhase {
         if count == 0 { return .none }
         switch self {
-        case .publishing: return .publishing
+        case .publishing, .publishingEdit: return self
         case .published: return tweak ? .published : (keptForTeam ? .editWaiting : .draft)
         case .editWaiting: return .editWaiting
         case .none, .draft: return .draft
@@ -86,7 +90,10 @@ enum SetlistPhase: String, Codable {
     }
 
     /// Whether the team reads a setlist for this date: it is published, or it was and an edit waits (they read the earlier one).
-    var teamSees: Bool { self == .published || self == .editWaiting }
+    var teamSees: Bool { self == .published || self == .editWaiting || self == .publishingEdit }
+
+    /// Whether a publish waits for the server's answer.
+    var isPublishing: Bool { self == .publishing || self == .publishingEdit }
 
     /// Whether the lineup save tells the server to keep the date published: the phone holds it published, so anything that would make it a
     /// draft has already moved the phase, and what is left is a tweak.

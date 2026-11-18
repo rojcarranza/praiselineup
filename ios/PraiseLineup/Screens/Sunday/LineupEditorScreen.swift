@@ -65,7 +65,7 @@ struct LineupEditorScreen: View {
                     Text(service.kind == .service ? service.longDate : "\(service.kind.title) · \(service.whenLine)").plText(.overline, color: PLColor.accent).frame(maxWidth: .infinity, alignment: .leading)
                     switch service.lineup {
                     case .published: PLBadge(text: "Published", tone: .accent, icon: "check")
-                    case .publishing: PLBadge(text: "Publishing", tone: .accent, icon: "megaphone")
+                    case .publishing, .publishingEdit: PLBadge(text: "Publishing", tone: .accent, icon: "megaphone")
                     case .editWaiting: PLBadge(text: "Edited", tone: .warning, icon: "pencil")
                     case .draft, .none: PLBadge(text: "Draft", tone: .warning)
                     }
@@ -334,7 +334,7 @@ struct LineupEditorScreen: View {
     }
 
     @ViewBuilder private var publishBlock: some View {
-        if service.lineup == .publishing {
+        if service.lineup.isPublishing {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "megaphone", size: 20, color: PLColor.accent)

@@ -253,7 +253,7 @@ private struct ServiceCard: View {
                             switch service.lineup {
                             case .published: PLBadge(text: "Setlist published", tone: .accent, icon: "list-music")
                             case .editWaiting: PLBadge(text: "Setlist edited", tone: .warning, icon: "pencil")
-                            case .publishing: PLBadge(text: "Setlist publishing", tone: .warning, icon: "megaphone")
+                            case .publishing, .publishingEdit: PLBadge(text: "Setlist publishing", tone: .warning, icon: "megaphone")
                             case .draft: PLBadge(text: "Setlist draft", tone: .warning)
                             case .none: PLBadge(text: "No setlist yet")
                             }
