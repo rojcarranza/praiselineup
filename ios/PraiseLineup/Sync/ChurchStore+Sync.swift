@@ -258,10 +258,15 @@ extension ChurchStore {
         let newID = newSongID(ccli: nil, title: conflict.mine.title)
         var queued: String?
         mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
+        reconcileMarks(conflict.id)
         if let queued { enqueue(.song(queued)) }
     }
 
-    func applyChanges(_ changes: ChangesDTO) { mutate { $0.applyChanges(changes) } }
+    func applyChanges(_ changes: ChangesDTO) {
+        let charts = chartsWithMarks()
+        mutate { $0.applyChanges(changes) }
+        matchMarks(to: charts)
+    }
     func applyDateHistory(_ dtos: [SundayDTO]) { mutate { $0.applyDateHistory(dtos) } }
     func applyEventList(_ dtos: [ChurchEventDTO]) { mutate { $0.applyEventList(dtos) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }

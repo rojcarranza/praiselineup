@@ -60,8 +60,11 @@ struct ChartEditSession: Equatable {
     private(set) var focus: Focus = .none
     /// The place a sheet is on its way to, for the moment between one sheet closing and the next opening. Anything else the person does ends it.
     private(set) var arriving: Focus?
+    /// The server's version of the song when the session opened (PLS-492, Newer chart); nil for a song the server does not hold yet.
+    private(set) var base: Int?
 
-    init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope, mayChangeTeam: Bool = true) {
+    init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope, mayChangeTeam: Bool = true, base: Int? = nil) {
+        self.base = base
         self.mayChangeTeam = mayChangeTeam
         self.scope = mayChangeTeam ? scope : .me
         saved = Snapshot(song: song, marks: marks, added: added)
@@ -188,6 +191,36 @@ struct ChartEditSession: Equatable {
     mutating func markSaved() {
         saved = draft
         past = []; future = []
+    }
+
+    // MARK: A newer chart
+
+    /// What Save does, as far as the server's copy goes: `saveSong` queues the team's chart, `saveMarks` keeps this person's marks only,
+    /// `conflict` hands both charts to the question of whose to keep, and `nothing` means there is nothing to save.
+    enum SaveEffect: Equatable { case saveSong, saveMarks, conflict, nothing }
+
+    /// Whether the team's chart moved on while this session was open: the server's version is not the one the session opened on, and the
+    /// chart the library holds is not the one this session last saved. A version that only moved because this session's own save was
+    /// answered leaves the chart as it was, so it is not behind. A song the server first held while the session was open has no version to
+    /// compare, so its chart alone decides. `stored` and `version` are the library's song and its server version now.
+    func isBehind(stored: Song?, version: Int?) -> Bool {
+        guard let version, version != base, let stored else { return false }
+        return stored.chordPro != saved.song.chordPro
+    }
+
+    /// The one rule for Save: a change to the team's chart made on an old copy is never sent over a teammate's newer one unasked.
+    func save(stored: Song?, version: Int?) -> SaveEffect {
+        if songChanged, mayChangeTeam { return isBehind(stored: stored, version: version) ? .conflict : .saveSong }
+        return marksChanged ? .saveMarks : .nothing
+    }
+
+    /// The song's first save was answered while the session was open, and the server's id replaced the local one: every copy the session
+    /// holds follows it, so Save never adds the song a second time.
+    mutating func follow(id: String) {
+        guard song.id != id else { return }
+        saved.song.id = id; draft.song.id = id
+        for i in past.indices { past[i].song.id = id }
+        for i in future.indices { future[i].song.id = id }
     }
 
     // MARK: Just for me

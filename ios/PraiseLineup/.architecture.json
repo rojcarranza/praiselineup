@@ -248,6 +248,19 @@
       ]
     },
     {
+      "name": "edit chart newer chart",
+      "in": "Song page",
+      "about": "Whether the team's chart moved on while Edit chart was open. ChartEditSession keeps the server version it opened on; ChartEditSession.save is the one rule for what Save does, and ChurchStore.saveChart carries it out.",
+      "states": ["clean", "changed", "behind", "asked"],
+      "moves": [
+        { "from": "clean", "to": "changed", "why": "the person changes the chart", "by": "Song page" },
+        { "from": "clean", "to": "behind", "why": "a pull brings a teammate's newer chart while the editor is open", "by": "Sync" },
+        { "from": "changed", "to": "behind", "why": "a pull brings a teammate's newer chart while the editor is open", "by": "Sync" },
+        { "from": "changed", "to": "clean", "why": "Save for everyone on the version the editor opened on, or Revert", "by": "Song page" },
+        { "from": "behind", "to": "asked", "why": "Save for everyone hands both charts to the question of whose to keep, and nothing is sent", "by": "Song page" }
+      ]
+    },
+    {
       "name": "edit chart focus",
       "in": "Song page",
       "about": "What the next tap on the chart is for, and which edit sheet shows. ChartEditSession.send is the one place the focus changes.",

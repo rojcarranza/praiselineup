@@ -295,8 +295,10 @@ extension ChurchStore {
 
     /// Finds the marks' chords again after the team changed the chart, and keeps one line about any the change took away. `name` spells a
     /// chord as this person's chart does.
-    func reconcileMarks(_ songID: String, name: (String) -> String = { $0 }) {
+    func reconcileMarks(_ songID: String, name: ((String) -> String)? = nil) {
         guard let song = song(songID) else { return }
+        let prefs = prefs(songID)
+        let name = name ?? ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: false).name(for:)
         let added = addedChords(songID)
         let keptAdded = AddedChords.reconcile(added, with: song.chart.sections)
         let marks = marks(songID)
@@ -309,6 +311,21 @@ extension ChurchStore {
             p.addedChords = keptAdded.isEmpty ? nil : keptAdded
             if let notice { p.markNotice = notice }
         }
+    }
+
+    /// The chart of every song that carries this person's marks or added chords, before something that may change a chart (PLS-529).
+    func chartsWithMarks() -> [String: String] {
+        var charts: [String: String] = [:]
+        for (id, p) in state.prefs where p.marks?.isEmpty == false || p.addedChords?.isEmpty == false {
+            if let song = song(id) { charts[id] = song.chordPro }
+        }
+        return charts
+    }
+
+    /// Marks and added chords find their chords again in each chart that changed since `charts`, whoever changed it and whether or not the
+    /// song's page is open: stage mode and every other screen then draw the person's chords on the team's new chart at once.
+    func matchMarks(to charts: [String: String]) {
+        for (id, chart) in charts where song(id)?.chordPro != chart { reconcileMarks(id) }
     }
 
     /// The notice was read.
