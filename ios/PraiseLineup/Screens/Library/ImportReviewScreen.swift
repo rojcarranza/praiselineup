@@ -3,6 +3,8 @@ import SwiftUI
 /// Import review (PRE-9 piece 5): the songs the picked files hold, one per CCLI number, and the files the app could not read
 /// fully, which are named here and never saved. Save adds the new songs to the church's library.
 struct ImportReviewScreen: View {
+    /// Where the songs go: what the person picked when the import started, not what a later plus tap left in the store.
+    var target: AddTarget
     var onSaved: ([Song]) -> Void
     @Environment(ChurchStore.self) private var store
     @Environment(LeaveGate.self) private var gate
@@ -15,7 +17,8 @@ struct ImportReviewScreen: View {
     /// The picture song being edited in the song editor, which saves it itself.
     @State private var editing: ImportSong?
 
-    init(review: ImportReview, onSaved: @escaping ([Song]) -> Void) {
+    init(review: ImportReview, target: AddTarget = .mine, onSaved: @escaping ([Song]) -> Void) {
+        self.target = target
         _review = State(initialValue: review)
         checkSongs = review.pictureSongs
         _walk = State(initialValue: PictureCheckWalk(songIDs: review.pictureSongs.map(\.id)))
@@ -61,7 +64,7 @@ struct ImportReviewScreen: View {
             if !newSongs.isEmpty {
                 PLButton(title: String(localized: "Save \(newSongs.count) songs"), size: .lg, icon: "check", full: true) {
                     // A Just me player saves up to their 30 free songs; the rest wait behind the Plus offer.
-                    let saved = newSongs.filter { store.add($0) }
+                    let saved = newSongs.filter { store.add($0, to: target) }
                     if saved.count < newSongs.count { showPlus = true } else { onSaved(saved) }
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.vertical, PLSpace.s4)
@@ -79,7 +82,7 @@ struct ImportReviewScreen: View {
                                    onSkip: { walk.skipToReview() })
                     .fullScreenCover(item: $editing) { item in
                         NavigationStack {
-                            SongEditorScreen(songID: nil, starting: item.song, onSaved: { saved in
+                            SongEditorScreen(songID: nil, starting: item.song, target: target, onSaved: { saved in
                                 // The editor saved it: it leaves the check, and the walk goes on with the rest.
                                 if let i = review.songs.firstIndex(where: { $0.id == item.id }) { review.songs[i].song = saved; review.songs[i].savedByEditor = true; review.songs[i].picture = nil }
                                 walk.editorSaved()

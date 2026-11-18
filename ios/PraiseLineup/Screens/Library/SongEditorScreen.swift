@@ -10,6 +10,8 @@ struct SongEditorScreen: View {
     var starting: Song?
     /// Paste chords and lyrics (PRD 6.1 J): the chart field takes chords-above-words text and the chart is made from it.
     var pasting = false
+    /// Where a new song goes: given by the picture check's review, else what the store holds when the editor opens (`startedFor`).
+    var target: AddTarget?
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }
     /// Set when the editor is the picture check's, which has no Back: a Cancel in the bar asks about typed changes itself, then calls this.
@@ -26,6 +28,8 @@ struct SongEditorScreen: View {
     @State private var session = SongEditorSession(mode: .new, opening: SongEditorDraft())
     @State private var cancelling = false
     @State private var seeded = false
+    /// Where a new song goes, taken when the editor opened so a plus tap beside it cannot change it.
+    @State private var startedFor: AddTarget = .mine
     @State private var pastedText = ""
     @State private var width: CGFloat = 0
     @State private var detectingKey = false
@@ -143,6 +147,8 @@ struct SongEditorScreen: View {
         let target = asNew ? nil : existing
         let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
         let song = draft.song(existing: target, id: id)
+        // A new song goes where the person picked when the editor opened; an edited one keeps its place.
+        if songID == nil || asNew { store.addTarget = startedFor }
         store.saveEdited(song)
         send(.written)
         if asNew { onSaved(song); if songID != nil { dismiss() } } else { dismiss() }

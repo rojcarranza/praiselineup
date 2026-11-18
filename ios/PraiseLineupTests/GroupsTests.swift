@@ -299,6 +299,17 @@ final class GroupsTests: XCTestCase {
         XCTAssertTrue(store.add(Song(id: "band-song", title: "Rising Sun", artist: "Trad", key: "Am", time: "6/8", bpm: 76, chordPro: "[Am]There is a house")), "a song added to a group still saves")
     }
 
+    /// Intent (PLS-492 plan, change 14): an import or a new song goes where the person picked when it started, not where a later plus tap left the store's target.
+    func testASongAddedToTheTargetTakenAtStartIgnoresWhatALaterPlusTapLeft() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate { $0.account?.church?.role = .leader; $0.parked?[churchID]?.church.role = .leader }
+        let picked = AddTarget.group(UUID(uuidString: bandID)!)
+        store.addTarget = .mine   // the plus tapped again while the read ran
+        XCTAssertTrue(store.add(Song(id: "band-import", title: "Rising Sun", artist: "Trad", key: "Am", time: "6/8", bpm: 76, chordPro: "[Am]There is a house"), to: picked))
+        XCTAssertNil(store.song("band-import")?.own, "a group's song, not one of mine")
+        XCTAssertEqual(store.churchName, "The Wanderers")
+    }
+
     func testAddingMySongToAGroupGivesTheGroupItsOwnCopyAndMineStays() async throws {
         let (_, store) = try await twoGroups()
         store.mutate { $0.account?.church?.role = .leader }

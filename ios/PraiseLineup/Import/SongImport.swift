@@ -106,10 +106,10 @@ enum SongImport {
 
     /// Reads what the person picked: a folder gives its PDFs and ChordPro files by name. Files are read where they are,
     /// inside the folder's security scope, and nothing is copied or saved here; the review does the saving.
-    /// `readers` files are read at once, each as `candidate(for:)` reads it alone, and they come back in the order listed.
+    /// `readers` files are read at once, each as `candidate(for:)` reads it alone, and they come back in the order listed. `isStopped` is asked before each file.
     /// `progress` hears how many files are read so far, 1 to the total, each count once and in order, on the thread that
     /// finished that file; the next count waits for it, so it only passes the count on.
-    static func read(_ picked: [URL], readers: Int = SongImport.readers, progress: (@Sendable (Int, Int) -> Void)? = nil) -> [ImportCandidate] {
+    static func read(_ picked: [URL], readers: Int = SongImport.readers, isStopped: @escaping @Sendable () -> Bool = { false }, progress: (@Sendable (Int, Int) -> Void)? = nil) -> [ImportCandidate] {
         let groups = picked.map { root -> (root: URL, files: [URL]) in
             let scoped = root.startAccessingSecurityScopedResource()
             defer { if scoped { root.stopAccessingSecurityScopedResource() } }
@@ -125,7 +125,8 @@ enum SongImport {
         let reading = FolderReading(count: files.count, progress: progress)
         // Each reader takes the next file no one has taken, so a slow picture holds up one reader, not the files after it.
         DispatchQueue.concurrentPerform(iterations: max(1, min(readers, files.count))) { _ in
-            while let index = reading.next() {
+            // A stopped read takes no further file; the ones being read finish.
+            while !isStopped(), let index = reading.next() {
                 reading.finish(index, autoreleasepool { candidate(for: files[index]) })
             }
         }
@@ -188,9 +189,9 @@ enum SongImport {
     }
 
     /// Pages scanned together with the camera, held in memory and never saved: they are one song, named by `name` until its title is read.
-    static func candidate(scan pages: [CGImage], name: String, progress: (Int) -> Void = { _ in }) -> ImportCandidate {
+    static func candidate(scan pages: [CGImage], name: String, isStopped: () -> Bool = { false }, progress: (Int) -> Void = { _ in }) -> ImportCandidate {
         let url = URL(fileURLWithPath: "/scans").appendingPathComponent(name)
-        guard let reading = PictureSheet.read(pages: pages, progress: progress), reading.chordCount > 0 else {
+        guard let reading = PictureSheet.read(pages: pages, isStopped: isStopped, progress: progress), reading.chordCount > 0 else {
             return ImportCandidate(url: url, kind: .picture, problems: [String(localized: "No chords recognised; scan the sheet again flat and in good light")])
         }
         return pictureCandidate(url: url, kind: .picture, reading: reading)

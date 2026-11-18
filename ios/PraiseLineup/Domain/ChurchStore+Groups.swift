@@ -350,6 +350,15 @@ extension ChurchState {
 /// Where Add song puts a new song.
 enum AddTarget: Hashable { case mine, group(UUID) }
 
+extension ChurchStore {
+    /// Adds a song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the save.
+    @discardableResult
+    func add(_ song: Song, to target: AddTarget) -> Bool {
+        addTarget = target
+        return add(song)
+    }
+}
+
 /// Whose song a Library row is.
 enum LibraryOwner: Hashable {
     case mine, starter

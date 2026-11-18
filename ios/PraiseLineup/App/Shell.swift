@@ -23,7 +23,7 @@ struct PhoneShell: View {
                                     switch route {
                                     case .song(let id): SongScreen(songID: id)
                                     case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
-                                    case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                                    case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
                                     case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
                                     case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
                                     }
@@ -164,7 +164,7 @@ struct PadShell: View {
                         switch libraryPath.first {
                         case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
                         case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
-                        case .importReview(let review): ImportReviewScreen(review: review, onSaved: { _ in libraryPath = [] })
+                        case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
                         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
                                     case .pasteChords: SongEditorScreen(songID: nil, pasting: true, onSaved: { libraryPath = [.song($0.id)] })
                         case nil:

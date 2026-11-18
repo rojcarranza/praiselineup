@@ -18,8 +18,8 @@ struct LibraryScreen: View {
     @State private var showPlus = false
     @State private var removing: Song?
     @State private var showName = false
-    /// Files read so far while an import is being prepared; nil when none is.
-    @State private var reading: ImportProgress?
+    /// The one import run, held by the shell: its overlay and its review outlive this screen.
+    @Environment(ImportRunHost.self) private var imports
 
     static func matches(_ song: Song, query: String) -> Bool {
         let q = query.trimmingCharacters(in: .whitespaces)
@@ -119,6 +119,8 @@ struct LibraryScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 PLIconButton(icon: "plus", variant: .tinted, size: 36, label: "Add song") { store.addTarget = .mine; showAdd = true }
+                    // One import at a time: the plus waits while files are read and while their review is held or open.
+                    .disabled(!imports.run.isIdle)
             }
             .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
         }
@@ -133,21 +135,6 @@ struct LibraryScreen: View {
                          onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.isJustMe || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
         }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-        .overlay {
-            if let reading {
-                VStack(spacing: PLSpace.s4) {
-                    PLProgressRing(value: reading.done, total: reading.total, size: 56)
-                    Text(reading.label).plText(.body)
-                    if reading.pictures {
-                        Text("Pictures are read on this phone. The first time takes longer.").plText(.footnote, color: PLColor.textSecondary).multilineTextAlignment(.center)
-                    }
-                }
-                .padding(PLSpace.s8)
-                .background(PLColor.surfaceRaised, in: RoundedRectangle(cornerRadius: PLRadius.lg, style: .continuous))
-                .shadow(color: .black.opacity(0.12), radius: 24, y: 8)
-                .accessibilityElement(children: .combine)
-            }
-        }
     }
 
     /// One song's row. The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
@@ -170,78 +157,37 @@ struct LibraryScreen: View {
             }
     }
 
-    /// Reads the picked files where they are, off the main thread, then opens the review. Nothing is saved until Save.
+    /// Reads the picked files where they are, off the main thread, then the review opens. Nothing is saved until Save.
     private func importFiles(_ urls: [URL]) {
-        reading = ImportProgress(pictures: urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath })
-        let existing = store.songs
-        Task.detached(priority: .userInitiated) {
-            let candidates = SongImport.read(urls) { done, total in
-                // The count only goes up, and stays gone once the review opens, whatever order the updates reach the screen in.
-                Task { @MainActor in
-                    guard let shown = reading, done > shown.done else { return }
-                    reading = ImportProgress(done: done, total: total, pictures: shown.pictures)
-                }
-            }
-            let review = SongImport.review(candidates, existing: existing)
-            await MainActor.run {
-                reading = nil
-                onOpen(.importReview(review))
-            }
+        let pictures = urls.contains { [.picture, .songSelectPDF].contains(SongImport.kind(of: $0)) || $0.hasDirectoryPath }
+        imports.start(ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs }) { stop, progress in
+            SongImport.read(urls, isStopped: { stop.isStopped }, progress: progress)
         }
     }
 
     /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
     private func importPhotos(_ items: [PhotosPickerItem]) {
-        reading = ImportProgress(total: items.count, pictures: true)
-        let existing = store.songs
-        Task.detached(priority: .userInitiated) {
+        imports.start(ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
             var candidates: [ImportCandidate] = []
             for (number, item) in items.enumerated() {
+                if stop.isStopped { break }
                 let name = String(localized: "Photo \(number + 1)")
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     candidates.append(SongImport.candidate(photo: data, name: name))
                 } else {
                     candidates.append(ImportCandidate(url: URL(fileURLWithPath: "/photos").appendingPathComponent(name), kind: .picture, problems: [String(localized: "The photo could not be loaded")]))
                 }
-                await MainActor.run { reading = ImportProgress(done: number + 1, total: items.count, pictures: true) }
+                progress(number + 1, items.count)
             }
-            let review = SongImport.review(candidates, existing: existing)
-            await MainActor.run {
-                reading = nil
-                onOpen(.importReview(review))
-            }
+            return candidates
         }
     }
 
     /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
     private func importScan(_ pages: [CGImage]) {
-        reading = ImportProgress(total: pages.count, pictures: true, scan: true)
-        let existing = store.songs
-        Task.detached(priority: .userInitiated) {
-            let candidate = SongImport.candidate(scan: pages, name: String(localized: "Scanned sheet")) { done in
-                Task { @MainActor in reading = ImportProgress(done: done, total: pages.count, pictures: true, scan: true) }
-            }
-            let review = SongImport.review([candidate], existing: existing)
-            await MainActor.run {
-                reading = nil
-                onOpen(.importReview(review))
-            }
+        imports.start(ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs }) { stop, progress in
+            [SongImport.candidate(scan: pages, name: String(localized: "Scanned sheet"), isStopped: { stop.isStopped }) { progress($0, pages.count) }]
         }
-    }
-}
-
-struct ImportProgress: Equatable {
-    var done = 0
-    var total = 0
-    /// Pictures take longer to read, most of all the first time, so the overlay says so.
-    var pictures = false
-    /// The pages of one camera scan, which are one song.
-    var scan = false
-
-    var label: String {
-        guard total > 0 else { return String(localized: "Reading files") }
-        if scan { return String(localized: "Reading page \(done) of \(total)") }
-        return pictures ? String(localized: "Reading \(done) of \(total) pictures and files") : String(localized: "Reading \(done) of \(total) files")
     }
 }
 
