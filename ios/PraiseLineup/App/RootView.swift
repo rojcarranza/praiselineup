@@ -83,7 +83,8 @@ struct RootView: View {
             imports.show = { review, target in
                 let route = LibraryRoute.importReview(review, target)
                 section = .library
-                if sizeClass == .compact { libraryPath.append(route) } else { libraryPath = [route] }
+                // A discarded editor goes with the question's answer, so the review replaces the stack then, as on iPad.
+                if sizeClass == .compact && !leaveGate.holdsWork { libraryPath.append(route) } else { libraryPath = [route] }
             }
         }
         // A review that left the stack, saved, backed out of or replaced, ends the run.

@@ -110,7 +110,15 @@ struct LibraryScreen: View {
         .navigationTitle("Library")
         // A Getting started step asked for Add song.
         .onChange(of: store.pendingAddSong, initial: true) { _, asked in
-            guard asked else { return }
+            // While an import reads or its review is held or open, the step waits: Add song would take a pick the run refuses.
+            guard asked, imports.run.isIdle else { return }
+            store.pendingAddSong = false
+            store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
+            store.pendingAddGroup = nil
+            showAdd = true
+        }
+        .onChange(of: imports.run.isIdle) { _, idle in
+            guard idle, store.pendingAddSong else { return }
             store.pendingAddSong = false
             store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
             store.pendingAddGroup = nil
