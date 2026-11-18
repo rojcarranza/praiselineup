@@ -158,7 +158,10 @@ final class AccountModel {
     func restore() async {
         guard storage.token != nil, let saved = snapshot else { return }
         do {
-            let user: UserDTO = try await client.value(.get, "me")
+            let fetched: UserDTO = try await client.value(.get, "me")
+            // A rename that finished while this was waiting is newer than the answer: keep the user the phone holds now.
+            let current = snapshot?.user ?? saved.user
+            let user = current.displayName != saved.user.displayName ? current : fetched
             store.setAccount({ var s = saved; s.user = user; return s }())
             await followStarterSongs(user)
             let churches: [ChurchDTO] = try await client.value(.get, "churches")
