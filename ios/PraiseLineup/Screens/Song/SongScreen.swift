@@ -226,8 +226,7 @@ struct SongScreen: View {
         .ignoresSafeArea(.keyboard)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(edit == nil ? "" : "Edit chart")
-        // Editing, the way out is Done, which asks about unsaved changes.
-        .navigationBarBackButtonHidden(edit != nil)
+        .navigationBarBackButtonHidden(edit != nil) // Editing, the way out is Done, which asks about unsaved changes.
         .holdsUnsavedWork(.chartEdit, edit?.hasChanges == true, in: gate)
         .toolbar {
             if let focus, edit == nil {
