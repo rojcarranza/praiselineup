@@ -106,7 +106,10 @@ final class FollowStateTests: XCTestCase {
     /// Intent (PLS-492 change 25): a leader who leads learns that a later leader took the lead, and does not send over them.
     func testALeaderWhoLeadsStepsBackToFollowingWhenAnotherLeaderTakesTheLead() {
         var (state, _) = run(.leader, [.read(.nobody(here: holy)), .sendAccepted(holy)])
-        XCTAssertEqual(state.handle(.read(.leader(holy, index: 0, page: 0))), [], "their own position is not another leader's")
+        var stamped = holy
+        stamped.updatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(state.handle(.read(.leader(stamped, index: 0, page: 0))), [], "their own position, as the server stamps it, is not another leader's")
+        XCTAssertEqual(state.phase, .leading)
         XCTAssertEqual(state.handle(.read(.nobody(here: holy))), [], "a lost position is put back by the next turn")
         XCTAssertTrue(state.isLeading)
         XCTAssertEqual(state.handle(.read(.leader(oceans, index: 2, page: 1))), [.jump(index: 2, page: 1)])

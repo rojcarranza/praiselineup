@@ -8,6 +8,9 @@ struct LivePosition: Codable, Equatable, Sendable {
     var index: Int
     var page: Int
     var updatedAt: Date? = nil
+
+    /// The song and page alone: the server stamps `updatedAt` on what a phone sent, so a phone knows its own position by place.
+    var place: LivePosition { LivePosition(songID: songID, index: index, page: page) }
 }
 
 /// What a leader's phone sends: the position without the server's own stamp.

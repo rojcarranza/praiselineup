@@ -23,7 +23,7 @@ final class LeaderFollowTests: SyncTestCase {
         func send(_ position: LivePosition) async throws {
             let delay = sendTime
             if delay > 0 { await withCheckedContinuation { done in DispatchQueue.global().asyncAfter(deadline: .now() + delay) { done.resume() } } }
-            try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; held = position; sentCount += 1 }
+            try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; held = LivePosition(songID: position.songID, index: position.index, page: position.page, updatedAt: Date()); sentCount += 1 }
         }
         func read() async throws -> LivePosition? {
             try lock.withLock { if down { throw APIError(status: nil, message: "offline") }; return held }
@@ -124,7 +124,7 @@ final class LeaderFollowTests: SyncTestCase {
         leader.turned(LivePosition(songID: "amazing", index: 1, page: 1))
         slot.offline = false
         await leader.settled()
-        XCTAssertEqual(slot.position, LivePosition(songID: "amazing", index: 1, page: 1), "a turn made offline reaches the server once the network is back")
+        XCTAssertEqual(slot.position?.place, LivePosition(songID: "amazing", index: 1, page: 1), "a turn made offline reaches the server once the network is back")
         XCTAssertTrue(leader.live)
     }
 
@@ -136,11 +136,11 @@ final class LeaderFollowTests: SyncTestCase {
         let session = StageSession(count: 4)
         await leader.pollOnce(session, songIDs: songs)
         await leader.settled()
-        XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 0))
+        XCTAssertEqual(slot.position?.place, LivePosition(songID: "holy", index: 0, page: 0))
         leader.turned(LivePosition(songID: "holy", index: 0, page: 1))
         leader.turned(LivePosition(songID: "holy", index: 0, page: 1))
         await leader.settled()
-        XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 1))
+        XCTAssertEqual(slot.position?.place, LivePosition(songID: "holy", index: 0, page: 1))
         XCTAssertTrue(leader.isLeadingLive)
         XCTAssertEqual(ends, 0)
         leader.stop()
@@ -162,7 +162,7 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertEqual(slot.sends, 0, "opening stage mode moves nobody")
         second.takeLead(session: session, songIDs: songs)
         await second.settled()
-        XCTAssertEqual(slot.position, LivePosition(songID: "oceans", index: 2, page: 1))
+        XCTAssertEqual(slot.position?.place, LivePosition(songID: "oceans", index: 2, page: 1))
         XCTAssertTrue(second.isLeadingLive)
         XCTAssertFalse(second.canTakeLead)
     }
@@ -198,7 +198,7 @@ final class LeaderFollowTests: SyncTestCase {
         XCTAssertEqual(session.index, 0, "and the leader is not moved to the old place either")
         again.turned(LivePosition(songID: "holy", index: 0, page: 1))
         await again.settled()
-        XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 1))
+        XCTAssertEqual(slot.position?.place, LivePosition(songID: "holy", index: 0, page: 1))
     }
 
     func testALeaderWhoLeavesWhileATurnIsOnItsWayQueuesTheEndOnlyAfterItLanded() async throws {

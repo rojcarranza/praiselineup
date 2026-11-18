@@ -38,7 +38,7 @@ struct FollowState: Equatable {
         /// A leader's run opened and its own end was still waiting to be sent: the same leader carries on, so nothing is sent.
         case resumed
         case read(Reading)
-        /// The ask failed (no network, no route, a bad answer). `here` is where this phone is now.
+        /// The ask failed (no network, no route, a bad answer).
         case readFailed
         /// The person turned a page or song themselves, to this place.
         case turned(LivePosition)
@@ -122,9 +122,9 @@ struct FollowState: Equatable {
             switch phase {
             case .steppedOut, .leadingOffline:
                 return []
-            case .leading where position == sent:
+            case .leading where position.place == sent?.place:
                 return []
-            case .following where position == applied:
+            case .following where position.place == applied?.place:
                 return []
             default:
                 phase = .following
