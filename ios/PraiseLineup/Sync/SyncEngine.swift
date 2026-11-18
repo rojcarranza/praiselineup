@@ -195,6 +195,12 @@ final class SyncEngine {
         case .removeEvent(let id):
             guard ChurchEvent.isServerID(id) else { return }
             do { try await api.run(.delete, "\(churchPath)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
+        case .liveEnd(let id):
+            let sid = store.state.currentServiceID(id)
+            guard ChurchState.isServerID(sid) else { return }
+            // No position, a route this server does not have, or a leader no longer allowed to end it (403, 404, 409) is the end already,
+            // and not a refusal worth a line in Settings.
+            do { try await api.run(.delete, "\(churchPath)/sundays/\(sid)/live") } catch let error as APIError where [403, 404, 409].contains(error.status ?? 0) { return }
         }
     }
 

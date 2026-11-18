@@ -59,6 +59,14 @@ extension ChurchStore {
         onOutboxChange?()
     }
 
+    /// Takes back a change still waiting. The one on its way is never taken back. Says whether there was one.
+    @discardableResult
+    func cancel(_ op: OutboxOp) -> Bool {
+        guard outbox.waiting.contains(op) else { return false }
+        mutate { $0.sync?.move(.discard { $0 == op }) }
+        return true
+    }
+
     /// Starts the next waiting change and answers it, or nil when none waits (or this device has no church).
     func beginSending() -> OutboxOp? {
         guard isSynced else { return nil }

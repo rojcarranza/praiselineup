@@ -358,6 +358,9 @@ enum OutboxOp: Codable, Hashable {
     case event(String)
     /// A church event a leader deleted: its id, sent as a delete. Queued so a pull cannot bring the event back before it is sent.
     case removeEvent(String)
+    /// A leader's stage mode ended on a published date: its server id, sent as a delete of the live position, so followers stop following.
+    /// Queued so it survives no network and a relaunch; a new run on the date takes it back (PLS-492 change 25).
+    case liveEnd(String)
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").

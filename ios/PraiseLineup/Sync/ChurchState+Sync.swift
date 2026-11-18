@@ -423,6 +423,7 @@ extension ChurchState {
             case .tempo(old, let s): .tempo(new, s)
             case .ready(old, let s): .ready(new, s)
             case .removeService(old): .removeService(new)
+            case .liveEnd(old): .liveEnd(new)
             case .cantMake(old): .cantMake(new)
             default: op
             }

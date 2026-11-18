@@ -15950,6 +15950,16 @@
           }
         }
       }
+    },
+    "Lead the team": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leid het team"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
