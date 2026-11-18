@@ -54,7 +54,7 @@ extension ChurchStore {
     /// sent: its request was built before this edit, and the pull after it would put the server's older copy over the edit.
     func enqueue(_ op: OutboxOp) {
         guard isSynced, !(sendingFirst ? state.queue.dropFirst() : state.queue[...]).contains(op) else { return }
-        mutate { $0.sync?.outbox.append(op); $0.sync?.lastRefusal = nil }
+        mutate { $0.sync?.outbox.append(op) }
         onOutboxChange?()
     }
 
@@ -65,14 +65,36 @@ extension ChurchStore {
         }
     }
 
-    /// The server refused the first change for good (this person may not, or it is gone): drop it and say so; the next pull restores the truth.
+    /// The server refused the first change for good (this person may not, or it is gone): drop it and say so. The pull asks only for what
+    /// changed since the last one, so `since` is cleared and the next pull reads the whole group once, which brings the server's copy back.
+    /// The refusal line stays until a round ends with nothing refused (`clearRefusal`).
     func refuseFirst(because message: String) {
-        if case .publish(let id)? = outbox.first {
+        switch outbox.first {
+        case .publish(let id)?:
             let current = state.currentServiceID(id)
             mutate { $0.setlistEvent(.publishRefused, for: current) }
+        case .removeSong(let id)?:
+            showAgain(id)
+        case .song(let id)?:
+            // A song save that archives is a removal a setlist used.
+            if song(id)?.archived == true { showAgain(id) }
+        default:
+            break
         }
         finishFirst()
-        mutate { $0.sync?.lastRefusal = message }
+        mutate { $0.sync?.lastRefusal = message; $0.sync?.since = nil }
+    }
+
+    /// A removal the server refused: the song shows in the library again, unless a setlist plays it (then it stays archived).
+    private func showAgain(_ id: String) {
+        guard !isUsed(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return }
+        mutate { $0.customSongs[i].archived = nil }
+    }
+
+    /// A round ended with nothing refused: the line in Settings that says a change was not taken goes.
+    func clearRefusal() {
+        guard state.sync?.lastRefusal != nil else { return }
+        mutate { $0.sync?.lastRefusal = nil }
     }
 
     func recordSync(at date: Date, since: Date?) {
