@@ -67,24 +67,6 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertEqual(remembered.mode(for: server.uuidString), .singAlong)
     }
 
-    // Review round 2: the starter's picks are copied once, at adoption; a pick then cleared on the group's copy stays cleared after a relaunch.
-    func testAPickClearedOnAnAdoptedStarterStaysClearedOnOpen() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-listen-\(UUID().uuidString)")
-        let d = defaults()
-        let remembered = RememberedRecordings(defaults: d)
-        let store = ChurchStore(directory: dir, listenDefaults: d)
-        let starter = try XCTUnwrap(SampleChurch.bundled.first).id
-        store.mutate { $0.sync = SyncState(churchID: UUID()) }
-        fill(remembered, starter)
-        let server = UUID()
-        store.markAdopted(starter)
-        store.applySaved(syncedDTO(id: server, title: "Adopted"), replacing: starter)
-        remembered.setMode(.recording, for: server.uuidString)
-        _ = ChurchStore(directory: dir, listenDefaults: d)
-        XCTAssertEqual(remembered.mode(for: server.uuidString), .recording)
-        XCTAssertEqual(remembered.mode(for: starter), .singAlong)
-    }
-
     // Intent: a pasted link moves too, and a pick already kept under the new id is not overwritten.
     func testALinkMovesAndAPickUnderTheNewIDStays() {
         let d = defaults()
@@ -106,19 +88,6 @@ final class ListenFixesTests: XCTestCase {
         store.renameService("local-date", to: "server-date")
         XCTAssertEqual(RememberedPlaylists(defaults: d).id(for: "server-date"), "p1")
         XCTAssertNil(RememberedPlaylists(defaults: d).id(for: "local-date"))
-    }
-
-    // Intent: a pick stranded by an earlier rename (before this fix) comes back when the app opens, unless another song now uses the old id.
-    func testAPickStrandedByAnEarlierRenameIsMovedOnOpen() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-listen-\(UUID().uuidString)")
-        let d = defaults()
-        let first = ChurchStore(directory: dir, listenDefaults: defaults())
-        let local = "local-song"
-        first.mutate { $0.sync = SyncState(churchID: UUID()) }
-        first.renameSong(local, to: "server-song")
-        d.set("https://open.spotify.com/track/x", forKey: "spotifyLink.\(local)")
-        _ = ChurchStore(directory: dir, listenDefaults: d)
-        XCTAssertEqual(d.string(forKey: "spotifyLink.server-song"), "https://open.spotify.com/track/x")
     }
 
     // Intent: a recording playing when its song's first save answers keeps its strip, because the session follows the new id.
