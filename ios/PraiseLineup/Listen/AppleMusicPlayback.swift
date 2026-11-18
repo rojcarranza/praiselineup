@@ -20,6 +20,9 @@ enum AppleMusicAccess: Equatable {
     case denied
     /// Allowed, but no Apple Music subscription: full songs cannot play, and Apple has an offer.
     case noSubscription
+    /// Allowed, but Apple would not say whether there is a subscription (no connection, privacy terms not accepted): nothing is known, so no
+    /// offer is made and the person can try again.
+    case unreadable
     case ready
 }
 
@@ -29,7 +32,8 @@ protocol AppleMusicService: AnyObject {
     /// nil until Apple's permission sheet has been answered.
     var isAuthorized: Bool? { get }
     func requestAuthorization() async -> Bool
-    func canPlayCatalog() async -> Bool
+    /// Throws when Apple cannot say; that is not the same answer as no subscription.
+    func canPlayCatalog() async throws -> Bool
     /// The catalog's songs for a title, at most 10, in Apple's order.
     func search(title: String) async throws -> [AppleMusicTrack]
     func play(_ track: AppleMusicTrack) async throws
@@ -98,7 +102,15 @@ final class AppleMusicPlayback {
         switch service.isAuthorized {
         case nil: access = .notAsked
         case false?: access = .denied
-        case true?: access = await service.canPlayCatalog() ? .ready : .noSubscription
+        case true?:
+            do {
+                access = try await service.canPlayCatalog() ? .ready : .noSubscription
+            } catch is CancellationError {
+                // The read was cut short (a sheet closed); what was known stays.
+            } catch {
+                // A read that fails once must not take away a recording that already works.
+                if access != .ready { access = .unreadable }
+            }
         }
     }
 
@@ -232,8 +244,8 @@ final class MusicKitService: AppleMusicService {
 
     func requestAuthorization() async -> Bool { await MusicAuthorization.request() == .authorized }
 
-    func canPlayCatalog() async -> Bool {
-        (try? await MusicSubscription.current.canPlayCatalogContent) ?? false
+    func canPlayCatalog() async throws -> Bool {
+        try await MusicSubscription.current.canPlayCatalogContent
     }
 
     func search(title: String) async throws -> [AppleMusicTrack] {

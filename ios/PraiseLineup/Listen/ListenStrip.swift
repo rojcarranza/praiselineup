@@ -202,6 +202,10 @@ struct AppleMusicSettingsGroup: View {
             case .noSubscription:
                 PLListRow(icon: "music-2", tile: .red, title: "Apple Music is allowed", subtitle: "Playing full songs needs an Apple Music subscription.")
                     .accessibilityIdentifier("apple-no-subscription")
+            case .unreadable:
+                PLListRow(icon: "music-2", tile: .red, title: "Apple Music is allowed", subtitle: "Could not check your subscription. Tap to try again.", accessory: .chevron,
+                          action: { Task { await apple.refreshAccess() } })
+                    .accessibilityIdentifier("apple-unreadable")
             case .ready:
                 PLListRow(icon: "music-2", tile: .red, title: "Apple Music is ready", subtitle: "Listen plays from your subscription.")
                     .accessibilityIdentifier("apple-ready")

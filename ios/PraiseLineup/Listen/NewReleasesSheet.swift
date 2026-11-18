@@ -36,7 +36,7 @@ struct NewReleasesSheet: View {
                 case .denied:
                     Text("Apple Music is off for PraiseLineup. Turn it on in Settings to see new releases.").plText(.callout, color: PLColor.textSecondary)
                     PLButton(title: "Open Settings", variant: .secondary, full: true) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
-                case .unknown, .notAsked, .ready, .noSubscription:
+                case .unknown, .notAsked, .ready, .noSubscription, .unreadable:
                     content
                 }
             }
@@ -82,7 +82,7 @@ struct NewReleasesSheet: View {
         await apple.refreshAccess()
         if apple.access == .notAsked { await apple.requestAccess() }
         // The catalog is open to any signed-in Apple Music app; a subscription is not needed to read it.
-        if apple.access == .ready || apple.access == .noSubscription { await load() }
+        if apple.access == .ready || apple.access == .noSubscription || apple.access == .unreadable { await load() }
     }
 
     private func load() async {
