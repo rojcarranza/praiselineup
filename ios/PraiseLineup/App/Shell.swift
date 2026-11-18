@@ -153,7 +153,7 @@ struct PadShell: View {
             } content: {
                 LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { route in
                     // A tap that would replace the detail column asks first when it holds typed work, an Edit chart session, a Combine draft or an open review.
-                    guard libraryPath.first != route else { return }
+                    guard libraryPath != [route] else { return }
                     gate.request { libraryPath = [route] }
                 }
                     .navigationSplitViewColumnWidth(min: 320, ideal: 372)
@@ -206,8 +206,9 @@ struct PadShell: View {
                         switch route {
                         // One song, at the front: the detail shows the first song in the path.
                         case .song:
-                            guard sundayPath.first != route else { return }
-                            gate.request { sundayPath = [route] + sundayPath.filter { !Self.isSong($0) } }
+                            let next = [route] + sundayPath.filter { !Self.isSong($0) }
+                            guard sundayPath != next else { return }
+                            gate.request { sundayPath = next }
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
