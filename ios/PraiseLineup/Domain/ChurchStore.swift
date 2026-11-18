@@ -152,9 +152,11 @@ final class ChurchStore {
         moveStrandedListenKeys()
     }
 
-    /// Picks saved before a rename moved them stay under the old id; bring them across once. An old id that a song here now uses is left alone.
+    /// Picks saved before a rename moved them stay under the old id; bring them across once. An old id that a song here now uses, or a bundled starter's id, is left alone.
     private func moveStrandedListenKeys() {
-        for (old, new) in state.sync?.renamedSongs ?? [:] where state.song(old) == nil { DeviceKeys.renameSong(from: old, to: new, in: listenDefaults) }
+        for (old, new) in state.sync?.renamedSongs ?? [:] where state.song(old) == nil && !SampleChurch.bundled.contains(where: { $0.id == old }) {
+            DeviceKeys.renameSong(from: old, to: new, in: listenDefaults)
+        }
         for (old, new) in state.sync?.renamedServices ?? [:] where !(state.services ?? []).contains(where: { $0.id == old }) {
             DeviceKeys.renameDate(from: old, to: new, in: listenDefaults)
         }
