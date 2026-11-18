@@ -69,7 +69,6 @@ final class AppStatusTests: XCTestCase {
         let (_, model) = await signedIn(owner: false, status: status(maintenance: "Back at 10:00"))
         await model.refresh()
         XCTAssertEqual(model.maintenanceMessage, "Back at 10:00")
-        XCTAssertEqual(model.minimumAppVersion, "1.1")
     }
 
     func testOfflineKeepsTheLastAnswerAndAServerWithoutTheRouteClearsIt() async {

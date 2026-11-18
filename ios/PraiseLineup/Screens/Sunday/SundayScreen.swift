@@ -43,7 +43,7 @@ struct SundayScreen: View {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                     if service.kind != .service { DateFacts(service: service) }
-                    if case .updateRequired = sync.status {
+                    if case .updateRequired = sync.status.outcome {
                         PLBanner(tone: .danger, title: "Update the app", message: String(localized: "This version is too old to sync. Your songs and setlist stay on this \(device); update PraiseLineup to share changes again."))
                             .accessibilityIdentifier("update-required-banner")
                     } else if connectivity.isOffline {

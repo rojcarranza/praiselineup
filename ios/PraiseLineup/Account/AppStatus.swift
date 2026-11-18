@@ -73,7 +73,6 @@ final class AppStatusModel {
 
     private(set) var announcements: [AnnouncementDTO] = []
     private(set) var maintenanceMessage: String?
-    private(set) var minimumAppVersion: String?
     private(set) var flags: [FeatureSwitchDTO] = []
     private(set) var groupFlags: [GroupSwitchDTO] = []
     /// The account the server last accepted on its admin routes, kept so Settings shows the row offline.
@@ -134,7 +133,6 @@ final class AppStatusModel {
             let status: AppStatusDTO = try await api.value(.get, "app-status")
             announcements = status.announcements
             maintenanceMessage = status.maintenanceMessage
-            minimumAppVersion = status.minimumAppVersion
             flags = status.flags
             groupFlags = status.groupFlags
             keepSwitches()
@@ -155,7 +153,7 @@ final class AppStatusModel {
     }
 
     private func clearStatus() {
-        announcements = []; maintenanceMessage = nil; minimumAppVersion = nil; flags = []; groupFlags = []
+        announcements = []; maintenanceMessage = nil; flags = []; groupFlags = []
         keepSwitches()
     }
 

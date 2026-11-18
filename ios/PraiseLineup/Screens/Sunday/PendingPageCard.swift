@@ -10,12 +10,12 @@ struct PendingPageCard: View {
     @Environment(SyncEngine.self) private var sync
 
     /// Why the pull has not brought it, in words; nil while a round runs or nothing went wrong.
-    static func reason(for status: SyncEngine.Status) -> String? {
-        switch status {
+    static func reason(for outcome: SyncStatus.Outcome) -> String? {
+        switch outcome {
         case .offline: String(localized: "You're offline, so it can't load yet. It loads once you're back online.")
         case .failed(let message): String(localized: "Could not sync: \(message)")
         case .updateRequired: String(localized: "This version is too old to sync. Update PraiseLineup.")
-        case .idle, .syncing: nil
+        case .idle: nil
         }
     }
 
@@ -23,11 +23,11 @@ struct PendingPageCard: View {
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text(words).plText(.subhead, color: PLColor.textSecondary)
-                if let reason = Self.reason(for: sync.status) {
+                if let reason = Self.reason(for: sync.status.outcome) {
                     Text(reason).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("\(id)-reason")
                 }
                 PLButton(title: "Try again", variant: .secondary, full: true) { Task { await sync.syncNow() } }
-                    .disabled(sync.status == .syncing)
+                    .disabled(sync.status.isRunning)
                     .accessibilityIdentifier("\(id)-retry")
             }
         }
