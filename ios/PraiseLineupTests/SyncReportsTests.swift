@@ -63,7 +63,7 @@ final class SyncReportsTests: SyncTestCase {
         XCTAssertEqual(store.reportedPosts.map(\.body), [amp], "Keep takes it off the list at once")
         store.remove(ampPost)
         XCTAssertEqual(store.reportedPosts, [], "and Remove too")
-        XCTAssertEqual(store.outbox, [.resolveReport(swapReport), .removePost(ampPost)] + ampReports.map { .resolveReport($0) })
+        XCTAssertEqual(Array(store.outbox), [.resolveReport(swapReport), .removePost(ampPost)] + ampReports.map { .resolveReport($0) })
 
         SyncStub.log.removeAll()
         await engine.syncNow()

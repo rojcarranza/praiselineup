@@ -113,8 +113,6 @@ final class ChurchStore {
     @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
-    /// Whether the first change in the outbox is on its way to the server right now.
-    @ObservationIgnored var sendingFirst = false
     /// Where Add song puts the next new song (PRD L); not saved. Mine unless a leader picked one of their groups.
     var addTarget: AddTarget = .mine
     /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.

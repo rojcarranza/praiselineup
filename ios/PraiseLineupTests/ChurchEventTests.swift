@@ -158,6 +158,36 @@ final class ChurchEventTests: SyncTestCase {
         XCTAssertTrue(store.outbox.isEmpty, "nothing was ever sent, so nothing needs deleting")
     }
 
+    /// PLS-529: a new event deleted after its first save reached the server, but before the answer came, is deleted on the server too.
+    func testAnEventDeletedAfterALostFirstSaveAnswerIsDeletedOnTheServer() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: []))
+        await engine.syncNow()
+        SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas)) }
+        SyncStub.routes["DELETE \(eventsPath)/\(christmas)"] = { _ in (204, "") }
+        SyncStub.lostAnswers = ["POST \(eventsPath)"]
+        let event = try XCTUnwrap(store.addChurchEvent(title: "Oops", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.event(event.id)], "the answer was lost")
+        store.deleteChurchEvent(event.id)
+        XCTAssertTrue(store.churchEvents.isEmpty)
+        XCTAssertEqual(store.outbox, [.event(event.id), .removeEvent(event.id)], "the first save goes on so the delete can follow it")
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE \(eventsPath)/\(christmas)" }.count, 1)
+        XCTAssertTrue(store.outbox.isEmpty)
+        XCTAssertTrue(store.churchEvents.isEmpty)
+    }
+
+    /// The rule that keeps the change on its way and queues the delete behind it holds for events too: the answer finishes the save, not the delete.
+    func testAnEventDeletedWhileItsFirstSaveIsOnItsWayKeepsBothChanges() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: []))
+        await engine.syncNow()
+        let event = try XCTUnwrap(store.addChurchEvent(title: "Oops", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: ""))
+        XCTAssertEqual(store.beginSending(), .event(event.id))
+        store.deleteChurchEvent(event.id)
+        XCTAssertEqual(store.outbox.sending, .event(event.id))
+        XCTAssertEqual(store.outbox.waiting, [.removeEvent(event.id)])
+    }
+
     func testAPullDoesNotPutTheServersOlderCopyOverAnEditWaitingToBeSent() async throws {
         let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: [eventJSON(christmas)]))
         await engine.syncNow()
@@ -213,7 +243,7 @@ final class ChurchEventTests: SyncTestCase {
         store.mutate {
             var sync = SyncState(churchID: second.id)
             sync.events = [ChurchEvent(id: "local-picnic", title: "Picnic", startsAt: soon), ChurchEvent(id: edited.uuidString, title: "Prayer night (new time)", startsAt: soon)]
-            sync.outbox = [.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)]
+            for op in [OutboxOp.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)] { sync.move(.enqueue(op)) }
             var group = ParkedGroup(church: second)
             group.sync = sync
             $0.parked?[second.id.uuidString] = group

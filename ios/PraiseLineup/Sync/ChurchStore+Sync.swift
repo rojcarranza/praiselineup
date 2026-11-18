@@ -6,7 +6,7 @@ import Foundation
 extension ChurchStore {
     /// Whether this device keeps a church that lives on the server.
     var isSynced: Bool { state.isSynced }
-    var outbox: [OutboxOp] { state.queue }
+    var outbox: Outbox { state.sync?.outbox ?? Outbox() }
     var conflicts: [SongConflict] { state.sync?.conflicts ?? [] }
     var lastSyncedAt: Date? { state.sync?.lastSyncedAt }
     var lastRefusal: String? { state.sync?.lastRefusal }
@@ -53,23 +53,39 @@ extension ChurchStore {
     /// Queues a change for the server. The same change queued twice stays one entry, in its first place, unless that entry is being
     /// sent: its request was built before this edit, and the pull after it would put the server's older copy over the edit.
     func enqueue(_ op: OutboxOp) {
-        guard isSynced, !(sendingFirst ? state.queue.dropFirst() : state.queue[...]).contains(op) else { return }
-        mutate { $0.sync?.outbox.append(op) }
+        guard isSynced, !outbox.waiting.contains(op) else { return }
+        mutate { $0.sync?.move(.enqueue(op)) }
         onOutboxChange?()
     }
 
-    /// The first change in the queue is done. Sending it can rename what it names, so it is taken off by place, not by value.
-    func finishFirst() {
-        mutate { state in
-            if state.sync?.outbox.isEmpty == false { state.sync?.outbox.removeFirst() }
+    /// Starts the next waiting change and answers it, or nil when none waits (or this device has no church).
+    func beginSending() -> OutboxOp? {
+        guard isSynced else { return nil }
+        mutate { $0.sync?.move(.begin) }
+        guard let op = outbox.sending else { return nil }
+        // A new event's first save may reach the server without the answer reaching the phone: remember it was started.
+        if case .event(let id) = op, !ChurchEvent.isServerID(id) {
+            mutate { state in
+                var tried = state.sync?.eventsTried ?? []
+                tried.insert(id)
+                state.sync?.eventsTried = tried
+            }
         }
+        return op
     }
 
-    /// The server refused the first change for good (this person may not, or it is gone): drop it and say so. The pull asks only for what
+    /// The server has the change on its way. It is taken off as itself: sending it can rename what it names, and a change queued while it
+    /// was on its way stays.
+    func finishSending() { mutate { $0.sync?.move(.finish) } }
+
+    /// The send stopped and the change was not taken (offline, a server fault, update required): it waits at the front again.
+    func sendStopped() { mutate { $0.sync?.move(.offline) } }
+
+    /// The server refused the change on its way for good (this person may not, or it is gone): drop it and say so. The pull asks only for what
     /// changed since the last one, so `since` is cleared and the next pull reads the whole group once, which brings the server's copy back.
     /// The refusal line stays until a round ends with nothing refused (`clearRefusal`).
-    func refuseFirst(because message: String) {
-        switch outbox.first {
+    func refuseSending(because message: String) {
+        switch outbox.sending {
         case .publish(let id)?:
             let current = state.currentServiceID(id)
             mutate { $0.setlistEvent(.publishRefused, for: current) }
@@ -78,11 +94,15 @@ extension ChurchStore {
         case .song(let id)?:
             // A song save that archives is a removal a setlist used.
             if song(id)?.archived == true { showAgain(id) }
+        case .sunday(let id)?:
+            mutate { $0.sync?.sundaysLeaving?[id] = nil }
+        case .event(let id)?:
+            // An event deleted while its first save was on the way has nothing left to delete.
+            mutate { $0.sync?.eventsLeaving?[id] = nil }
         default:
             break
         }
-        finishFirst()
-        mutate { $0.sync?.lastRefusal = message; $0.sync?.since = nil }
+        mutate { $0.sync?.move(.refuse); $0.sync?.lastRefusal = message; $0.sync?.since = nil }
     }
 
     /// A removal the server refused: the song shows in the library again, unless a setlist plays it (then it stays archived).
@@ -242,13 +262,22 @@ extension ChurchStore {
     /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
     func removeService(_ id: String) {
         let id = state.currentServiceID(id)
-        let creating = sendingFirst && state.queue.first == .sunday(id)
+        // A first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
+        let started = !ChurchState.isServerID(id) && (outbox.sending == .sunday(id) || state.sync?.sundayClientIDs?[id] != nil)
         mutate { state in
             // Before there is a church the schedule is the sample one, which is not stored until it changes.
             if state.services == nil && !state.isSynced { state.services = SampleChurch.schedule }
-            state.removeService(id, keepingFirst: sendingFirst)
+            if started, let service = state.services?.first(where: { $0.id == id }) {
+                var leaving = state.sync?.sundaysLeaving ?? [:]
+                leaving[id] = service
+                state.sync?.sundaysLeaving = leaving
+            }
+            state.removeService(id, keepingFirstSave: started)
         }
-        if ChurchState.isServerID(id) || creating { enqueue(.removeService(id)) }
+        if ChurchState.isServerID(id) || started {
+            if started, !outbox.contains(.sunday(id)) { enqueue(.sunday(id)) }
+            enqueue(.removeService(id))
+        }
     }
     func renameService(_ old: String, to new: String) {
         mutate { $0.renameService(old, to: new) }

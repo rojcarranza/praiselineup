@@ -37,7 +37,7 @@ final class DateHistoryTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
         SyncStub.offline = true
-        store.mutate { $0.sync?.outbox.append(.sunday(self.other)) }
+        store.mutate { $0.sync?.move(.enqueue(.sunday(self.other))) }
         XCTAssertNil(store.state.services?.first { $0.id == other }, "the date is queued but not held")
         store.applyDateHistory([dto(pastJSON(id: other))])
         XCTAssertNil(store.state.services?.first { $0.id == other }, "the server's copy is not taken over a queued change")
