@@ -3,6 +3,7 @@ import SwiftUI
 struct PhoneShell: View {
     @Environment(ChurchStore.self) private var store
     @Environment(PushModel.self) private var push
+    @Environment(LeaveGate.self) private var gate
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
@@ -17,7 +18,7 @@ struct PhoneShell: View {
                 Tab(s.title(store), systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
                     if s == .library {
                         NavigationStack(path: $libraryPath) {
-                            LibraryScreen { libraryPath.append($0) }
+                            LibraryScreen { route in gate.request { libraryPath.append(route) } }
                                 .navigationDestination(for: LibraryRoute.self) { route in
                                     switch route {
                                     case .song(let id): SongScreen(songID: id)
@@ -112,6 +113,7 @@ struct PadShell: View {
     var onGroups: (FirstRunStep) -> Void
     @Environment(ChurchStore.self) private var store
     @Environment(PushModel.self) private var push
+    @Environment(LeaveGate.self) private var gate
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
@@ -149,7 +151,11 @@ struct PadShell: View {
             NavigationSplitView(columnVisibility: $libraryColumns) {
                 PadSidebar(section: $section, group: $openGroup)
             } content: {
-                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { libraryPath = [$0] }
+                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { route in
+                    // A tap that would replace the detail column asks first when it holds typed work, an Edit chart session, a Combine draft or an open review.
+                    guard libraryPath != [route] else { return }
+                    gate.request { libraryPath = [route] }
+                }
                     .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
@@ -199,7 +205,10 @@ struct PadShell: View {
                     SundayScreen(selection: sundaySong.map(store.currentSongID), onOpen: { route in
                         switch route {
                         // One song, at the front: the detail shows the first song in the path.
-                        case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }
+                        case .song:
+                            let next = [route] + sundayPath.filter { !Self.isSong($0) }
+                            guard sundayPath != next else { return }
+                            gate.request { sundayPath = next }
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
@@ -208,7 +217,7 @@ struct PadShell: View {
                         // the bar carries the avatar that opens Settings, as it does on iPhone.
                         if portrait {
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button { section = .settings } label: { ToolbarAvatar(name: store.me.name) }
+                                Button { gate.request { section = .settings } } label: { ToolbarAvatar(name: store.me.name) }
                                     .accessibilityLabel("Settings, \(store.me.name)")
                             }
                         }
@@ -283,20 +292,25 @@ struct PadSidebar: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(LeaveGate.self) private var gate
     @GestureState private var pressed: SidebarItem? = nil
 
     /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
     private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
     private var selected: SidebarItem { openGroup.map(SidebarItem.group) ?? .section(section) }
 
+    /// A row that leaves a screen holding unsaved work asks first; a row for where the person already is does not.
     private func choose(_ item: SidebarItem) {
-        switch item {
-        case .section(let s): group = nil; section = s
-        case .group(let id):
-            store.open(group: id)
-            group = id
-            section = .team
-            Task { await account.refresh() }
+        guard item != selected else { return }
+        gate.request {
+            switch item {
+            case .section(let s): group = nil; section = s
+            case .group(let id):
+                store.open(group: id)
+                group = id
+                section = .team
+                Task { await account.refresh() }
+            }
         }
     }
 
@@ -379,7 +393,7 @@ struct PadSidebar: View {
 
     /// The name card opens Settings, as the avatar in the bar does on iPhone.
     private var nameCard: some View {
-        Button { section = .settings } label: {
+        Button { gate.request { section = .settings } } label: {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 if !store.isJustMe, let look = store.openLook { PLGroupMark(look: look, size: 34) } else { PLAvatar(name: store.me.name, size: 34) }

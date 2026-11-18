@@ -45,6 +45,8 @@ struct RootView: View {
     @State private var nothingToPlay = false
     /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
     @State private var firstRun: FirstRunFlow
+    /// Where leaving a screen that holds unsaved work is asked (`LeaveGate`).
+    @State private var leaveGate = LeaveGate()
 
     init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
 
@@ -75,9 +77,14 @@ struct RootView: View {
 
     var body: some View {
         shell
+        .environment(leaveGate)
+        .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
+            Button("Discard changes", role: .destructive) { leaveGate.discard() }
+            Button("Keep editing", role: .cancel) {}
+        } message: { Text("What you changed on this screen is not saved.") }
         .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
         .environment(\.openFirstRun, { send(.opened($0)) })
-        .environment(\.openSection, { section = $0 })
+        .environment(\.openSection, { next, arrive in leave(to: next) { arrive(); section = next } })
         .alert("No songs to play yet", isPresented: $nothingToPlay) {
             Button("OK") {}
         } message: {
@@ -173,16 +180,24 @@ struct RootView: View {
     private func openPush() {
         guard !run.isPlaying, let opened = push.opened else { return }
         push.opened = nil
-        if let group = store.group(holdingDate: opened.date, team: opened.team), group != store.account?.church?.id {
-            store.open(group: group)
-            Task { await account.refresh() }
+        let current = store.account?.church?.id
+        let group = store.group(holdingDate: opened.date, team: opened.team).flatMap { $0 == current ? nil : $0 }
+        let church = opened.church.flatMap { c in c != (group ?? current) && store.groups.contains(where: { $0.id == c }) ? c : nil }
+        leave(to: opened.section, changesGroup: group != nil || church != nil, opensPage: opened.page != nil) {
+            for id in [group, church].compactMap({ $0 }) {
+                store.open(group: id)
+                Task { await account.refresh() }
+            }
+            section = opened.section
+            push.page = store.identity == nil || store.isJustMe ? nil : opened.page
         }
-        if let church = opened.church, church != store.account?.church?.id, store.groups.contains(where: { $0.id == church }) {
-            store.open(group: church)
-            Task { await account.refresh() }
-        }
-        section = opened.section
-        push.page = store.identity == nil || store.isJustMe ? nil : opened.page
+    }
+
+    /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs. A page a push
+    /// opens replaces its section's stack on either, so that asks too.
+    private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
+        guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else { proceed(); return }
+        leaveGate.request(proceed)
     }
 
     /// The launch route `stage` opens stage mode on the song `-plState stageSong=` names.

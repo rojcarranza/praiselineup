@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Where a Getting started step goes: a tab, or a page pushed on the Sunday stack.
-private struct OpenSectionKey: EnvironmentKey { static let defaultValue: @MainActor (AppSection) -> Void = { _ in } }
+private struct OpenSectionKey: EnvironmentKey { static let defaultValue: @MainActor (AppSection, @escaping @MainActor () -> Void) -> Void = { _, _ in } }
 
 extension EnvironmentValues {
-    /// Shows a tab, from wherever the card sits.
-    var openSection: @MainActor (AppSection) -> Void {
+    /// Shows a tab, from wherever the card sits, doing `arrive` as it goes there.
+    var openSection: @MainActor (AppSection, @escaping @MainActor () -> Void) -> Void {
         get { self[OpenSectionKey.self] }
         set { self[OpenSectionKey.self] = newValue }
     }
@@ -91,8 +91,8 @@ struct GroupGettingStartedCard: View {
     /// A step goes to where it happens.
     private func go(_ step: GroupGuideStep) {
         switch step {
-        case .invite: store.pendingMembers = true; openSection(.team)
-        case .addSongs: store.pendingAddSong = true; store.pendingAddGroup = store.account?.church?.id; openSection(.library)
+        case .invite: openSection(.team) { store.pendingMembers = true }
+        case .addSongs: openSection(.library) { store.pendingAddSong = true; store.pendingAddGroup = store.account?.church?.id }
         case .choosePlayers, .planDate, .seeSchedule: onRoute(.schedule)
         case .buildSetlist, .publish: onRoute(.lineupEditor)
         case .openSong: if let first = store.lineup.first { onRoute(.song(first.id)) }

@@ -313,6 +313,80 @@
         { "from": "stepping", "to": "none", "why": "the song page closes", "by": "Song page" },
         { "from": "void", "to": "none", "why": "the song page closes", "by": "Song page" }
       ]
+    },
+    {
+      "name": "song editor sitting",
+      "in": "Domain",
+      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, and an arriving import review.",
+      "states": [
+        "pristine",
+        "edited",
+        "asking to restore",
+        "asking to save as new",
+        "saved"
+      ],
+      "moves": [
+        {
+          "from": "pristine",
+          "to": "edited",
+          "why": "the person types or picks something that differs from the draft the editor opened with",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "pristine",
+          "why": "the draft is back to the one the editor opened with",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "asking to restore",
+          "why": "Restore is tapped over typed changes",
+          "by": "App shell"
+        },
+        {
+          "from": "asking to restore",
+          "to": "edited",
+          "why": "the person restores the version, or keeps editing",
+          "by": "App shell"
+        },
+        {
+          "from": "pristine",
+          "to": "asking to save as new",
+          "why": "Save is tapped for a song that was removed while the editor was open",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "asking to save as new",
+          "why": "Save is tapped for a song that was removed while the editor was open",
+          "by": "App shell"
+        },
+        {
+          "from": "asking to save as new",
+          "to": "edited",
+          "why": "the person saves it as a new song, or keeps editing",
+          "by": "App shell"
+        },
+        {
+          "from": "asking to save as new",
+          "to": "pristine",
+          "why": "the person keeps editing a draft still the same as the one the editor opened with",
+          "by": "App shell"
+        },
+        {
+          "from": "pristine",
+          "to": "saved",
+          "why": "the song is written",
+          "by": "App shell"
+        },
+        {
+          "from": "edited",
+          "to": "saved",
+          "why": "the song is written",
+          "by": "App shell"
+        }
+      ]
     }
   ]
 }

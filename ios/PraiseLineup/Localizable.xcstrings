@@ -15670,6 +15670,86 @@
           }
         }
       }
+    },
+    "Discard your changes?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzigingen weggooien?"
+          }
+        }
+      }
+    },
+    "What you changed on this screen is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je op dit scherm hebt gewijzigd, is niet bewaard."
+          }
+        }
+      }
+    },
+    "Restore this version": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze versie herstellen"
+          }
+        }
+      }
+    },
+    "Restoring replaces what you typed in this editor.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstellen vervangt wat je in deze editor hebt getypt."
+          }
+        }
+      }
+    },
+    "This song was removed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit nummer is verwijderd"
+          }
+        }
+      }
+    },
+    "Save as a new song": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar als nieuw nummer"
+          }
+        }
+      }
+    },
+    "The song you opened is no longer in the library. Saving makes a new song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het nummer dat je opende staat niet meer in de bibliotheek. Bewaren maakt een nieuw nummer."
+          }
+        }
+      }
+    },
+    "What you typed in this editor is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je in deze editor hebt getypt, is niet bewaard."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
