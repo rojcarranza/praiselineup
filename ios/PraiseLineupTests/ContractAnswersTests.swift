@@ -58,6 +58,7 @@ final class ContractAnswersTests: XCTestCase {
         "auth-google": { try $0.readOnly(SessionDTO.self, $1) },
         "me": { try $0.keptFields(UserDTO.self, $1) },
         "me-update": { try $0.keptFields(UserDTO.self, $1) },
+        "me-photo-put": { try $0.keptFields(UserDTO.self, $1) },
         "churches": { try $0.keptFields([ChurchDTO].self, $1) },
         "church-create": { try $0.keptFields(ChurchDTO.self, $1) },
         "church-get": { try $0.keptFields(ChurchDTO.self, $1) },

@@ -90,7 +90,7 @@ struct SettingsScreen: View {
                     } else {
                         NavigationLink(value: SettingsRoute.profile) {
                             // While the name is the server's "Member" the row asks for one; a name is shown as the person typed it.
-                            PLListRow(avatar: store.me.name, title: store.needsName ? String(localized: "Add your name") : store.me.name, subtitle: subtitle, accessory: .chevron, verbatim: !store.needsName)
+                            PLListRow(avatar: store.me.name, avatarID: store.account?.user.id, title: store.needsName ? String(localized: "Add your name") : store.me.name, subtitle: subtitle, accessory: .chevron, verbatim: !store.needsName)
                         }
                         .buttonStyle(PLRowPressStyle())
                         .accessibilityIdentifier("settings-profile")

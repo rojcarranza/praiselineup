@@ -97,6 +97,7 @@ struct PraiseLineupApp: App {
                 .environment(settings)
                 .environment(store)
                 .environment(account)
+                .environment(account.photos)
                 .environment(sync)
                 .environment(plus)
                 .environment(appStatus)

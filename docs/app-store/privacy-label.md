@@ -8,6 +8,7 @@ Answers for App Store Connect's App Privacy section, read from the app's code an
 | --- | --- | --- | --- | --- |
 | Contact info: name | Yes, when a person signs in to a team | Yes | No | App functionality |
 | Identifiers: user ID (the account made by sign-in with Apple or Google) | Yes, when signed in | Yes | No | App functionality |
+| Photos or videos: the optional profile photo (PLS-569) | Yes, when a person adds one while signed in | Yes | No | App functionality |
 | User content: songs, setlists, dates, posts, notes | Yes, when signed in or synced to a team | Yes | No | App functionality |
 | Diagnostics: crash data, performance data | Yes | No | No | App functionality |
 | Usage data: product interaction (which screen, that practice, stage mode or a published setlist was used) | Yes, when signed in, once TELEMETRYDECK_APP_ID is set for the release build | No | No | Analytics |
@@ -19,7 +20,7 @@ Notes:
 
 ## Manifest and label
 
-ios/PraiseLineup/PrivacyInfo.xcprivacy declares the name, user ID and user content as collected and linked, along with crash and performance data (PLS-337) and product interaction usage data (PLS-292). It matches the table above. Keep the two in step: if the label changes, change the manifest too.
+ios/PraiseLineup/PrivacyInfo.xcprivacy declares the name, user ID, user content and photos (the profile photo) as collected and linked, along with crash and performance data (PLS-337) and product interaction usage data (PLS-292). It matches the table above. Keep the two in step: if the label changes, change the manifest too.
 
 ## Other App Store Connect answers
 

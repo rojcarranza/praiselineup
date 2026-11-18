@@ -117,7 +117,19 @@ struct APIClient: Sendable {
         _ = try await raw(method, path, body)
     }
 
-    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?) async throws -> Data {
+    /// A request whose answer is the bytes themselves, such as a profile photo.
+    func bytes(_ method: Method, _ path: String) async throws -> Data {
+        try await raw(method, path, nil)
+    }
+
+    /// A request that sends `data` as it is (a JPEG, with its content type) and reads a JSON answer.
+    func value<R: Decodable>(_ method: Method, _ path: String, sending data: Data, as contentType: String) async throws -> R {
+        let answer = try await raw(method, path, nil, sending: (data, contentType))
+        do { return try Self.decoder.decode(R.self, from: answer) }
+        catch { throw APIError(status: nil, message: "The server answered in a way this version cannot read.") }
+    }
+
+    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil) async throws -> Data {
         var request = URLRequest(url: URL(string: path, relativeTo: baseURL)!.absoluteURL, timeoutInterval: 20)
         request.httpMethod = method.rawValue
         if let appVersion { request.setValue(appVersion, forHTTPHeaderField: "X-App-Version") }
@@ -125,6 +137,9 @@ struct APIClient: Sendable {
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try Self.encoder.encode(body)
+        } else if let sending {
+            request.setValue(sending.type, forHTTPHeaderField: "Content-Type")
+            request.httpBody = sending.data
         }
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) }

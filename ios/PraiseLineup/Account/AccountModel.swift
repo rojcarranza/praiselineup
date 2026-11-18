@@ -15,6 +15,8 @@ final class AccountModel {
     /// The same client sync uses: this server, this session.
     var api: APIClient { client }
     private let base: URL
+    /// The profile pictures kept on this phone (PLS-569).
+    let photos: ProfilePhotos
 
     /// A request is under way: buttons wait.
     private(set) var busy = false
@@ -36,11 +38,12 @@ final class AccountModel {
         madeClientID = UUID()
     }
 
-    init(store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared) {
+    init(store: ChurchStore, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared, photosDirectory: URL? = ProfilePhotos.defaultDirectory) {
         self.store = store
         self.storage = storage
         self.base = baseURL
         self.client = APIClient(baseURL: baseURL, session: session, token: { [storage] in storage.token })
+        self.photos = ProfilePhotos(store: store, client: client, directory: photosDirectory)
     }
 
     var snapshot: AccountSnapshot? { store.account }
@@ -221,6 +224,7 @@ final class AccountModel {
 
     func signOut() {
         forgetToken()
+        photos.eraseAll()
         store.clearAccount()
     }
 
@@ -242,6 +246,7 @@ final class AccountModel {
     /// Keeping songs, their own songs, setlist and settings stay and every group's rows leave; erasing, the iPhone goes back to a new install.
     func signOut(_ leaving: LeaveChoice) async {
         let old = forgetToken()
+        photos.eraseAll()
         switch leaving {
         case .keepSongs: store.dropGroups()
         case .erase: store.wipe()
@@ -279,6 +284,7 @@ final class AccountModel {
         guard let user = snapshot?.user else { return }
         if madeGroup?.id == church.id { forgetMade() }
         store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
+        await photos.refresh()
     }
 
     /// Just the member list, the cheap part of a refresh that sync does every time.
@@ -287,6 +293,7 @@ final class AccountModel {
         // The answer goes to the group it was asked for, never to whichever group is open when it lands.
         if let members: [MemberDTO] = try? await client.value(.get, "churches/\(church.id.uuidString)/members") {
             store.applyMembers(members, to: church.id)
+            await photos.refresh()
         }
     }
 
@@ -435,6 +442,29 @@ final class AccountModel {
         }
     }
 
+    /// Sends the picture this person framed (a JPEG from `ProfilePhotoCrop`). The server keeps one per account for every group; this
+    /// phone keeps its copy at the version the server answers. Needs a connection.
+    @discardableResult
+    func setPhoto(_ jpeg: Data) async -> Bool {
+        guard snapshot != nil else { return false }
+        return await perform {
+            let updated: UserDTO = try await self.client.value(.put, "me/photo", sending: jpeg, as: "image/jpeg")
+            self.store.renameMe(updated)
+            if let version = updated.photoVersion { self.photos.keep(own: jpeg, version: version, of: updated.id) }
+        }
+    }
+
+    /// Removes this person's picture; their avatar goes back to initials in every group. Needs a connection.
+    @discardableResult
+    func removePhoto() async -> Bool {
+        guard let me = snapshot?.user.id else { return false }
+        return await perform {
+            try await self.client.run(.delete, "me/photo")
+            if var user = self.snapshot?.user { user.photoVersion = nil; self.store.renameMe(user) }
+            self.photos.forget(me)
+        }
+    }
+
     // MARK: Asking for a name
 
     /// A page is asking for the person's name before joining or starting a group opens (PLS-569).
@@ -572,6 +602,7 @@ final class AccountModel {
         let done = await perform { try await self.client.run(.delete, "me") }
         if done {
             storage.token = nil
+            photos.eraseAll()
             switch leaving {
             case .keepSongs: store.dropGroups()
             case .erase: store.wipe()

@@ -1,0 +1,135 @@
+import Foundation
+import Observation
+import UIKit
+
+/// Profile photos (PLS-569, piece 3): the picture each person in the open group has, kept on this phone.
+///
+/// The member list says which version of a member's picture exists (`photoVersion`); this phone downloads a version once, keeps it in
+/// its own folder and shows it offline. Names are the phone's key for people, so a name that matches no member or more than one member
+/// shows initials, as does anyone without a picture, a person without the app and a teammate this person blocked (the server leaves
+/// the version out for them).
+@Observable
+@MainActor
+final class ProfilePhotos {
+    private let store: ChurchStore
+    private let client: APIClient
+    private let directory: URL?
+    /// What is held in memory: the version each picture is, and the picture.
+    @ObservationIgnored private var held: [UUID: (version: Int, image: UIImage)] = [:]
+    /// Counts every picture saved or dropped, so a view that drew a name's initials draws the picture once it arrives.
+    private var revision = 0
+    /// Pictures being fetched now, so one version is asked for once.
+    @ObservationIgnored private var fetching: Set<String> = []
+
+    nonisolated static let defaultDirectory: URL? = ChurchStore.defaultDirectory?.appendingPathComponent("ProfilePhotos", isDirectory: true)
+
+    init(store: ChurchStore, client: APIClient, directory: URL? = ProfilePhotos.defaultDirectory) {
+        self.store = store
+        self.client = client
+        self.directory = directory
+    }
+
+    // MARK: What to show
+
+    /// The picture of an account at a version, from memory or the phone's folder; nil when this phone has not got that version.
+    func image(of userID: UUID, version: Int) -> UIImage? {
+        _ = revision
+        if let hit = held[userID], hit.version == version { return hit.image }
+        guard let data = try? Data(contentsOf: file(userID, version)), let image = UIImage(data: data) else { return nil }
+        held[userID] = (version, image)
+        return image
+    }
+
+    /// The picture for an account, at the version the member list (or, for this person, the account) names now.
+    func image(of userID: UUID) -> UIImage? {
+        version(of: userID).flatMap { image(of: userID, version: $0) }
+    }
+
+    /// The picture for a name in the open group: only when exactly one member has that name and that member has a picture.
+    func image(named name: String) -> UIImage? {
+        let members = store.account?.members ?? []
+        let same = members.filter { $0.displayName == name }
+        guard same.count == 1 else { return nil }
+        return image(of: same[0].userID)
+    }
+
+    private func version(of userID: UUID) -> Int? {
+        if store.account?.user.id == userID { return store.account?.user.photoVersion }
+        return store.account?.members.first { $0.userID == userID }?.photoVersion
+    }
+
+    // MARK: Keeping them
+
+    /// This person's own picture, which this phone just sent: kept at the version the server answered, with no download.
+    func keep(own data: Data, version: Int, of userID: UUID) {
+        save(data, userID, version)
+    }
+
+    /// Downloads every picture of the open group the phone does not hold at the member list's version. Offline, what is kept stays.
+    func refresh() async {
+        guard let church = store.account?.church else { return }
+        let me = store.account?.user.id
+        for member in store.account?.members ?? [] where member.userID != me {
+            // No version: they removed their picture, or this person blocked them. Their kept picture goes too.
+            guard let version = member.photoVersion else { forget(member.userID); continue }
+            await fetch(church.id, member.userID, version)
+        }
+        // A person's own picture that another device set: this phone reads it too.
+        if let me, let version = store.account?.user.photoVersion, image(of: me, version: version) == nil {
+            await fetchOwn(me, version)
+        }
+    }
+
+    private func fetch(_ churchID: UUID, _ userID: UUID, _ version: Int) async {
+        guard image(of: userID, version: version) == nil, fetching.insert("\(userID)-\(version)").inserted else { return }
+        defer { fetching.remove("\(userID)-\(version)") }
+        guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo"), UIImage(data: data) != nil else { return }
+        save(data, userID, version)
+    }
+
+    private func fetchOwn(_ userID: UUID, _ version: Int) async {
+        guard fetching.insert("\(userID)-\(version)").inserted else { return }
+        defer { fetching.remove("\(userID)-\(version)") }
+        guard let data = try? await client.bytes(.get, "me/photo"), UIImage(data: data) != nil else { return }
+        save(data, userID, version)
+    }
+
+    /// Drops what is kept for a person whose picture was removed.
+    func forget(_ userID: UUID) {
+        let kept = files(of: userID)
+        guard held[userID] != nil || !kept.isEmpty else { return }
+        held[userID] = nil
+        revision += 1
+        for url in kept { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Erases every kept picture: signing out and deleting an account do this.
+    func eraseAll() {
+        held = [:]
+        revision += 1
+        guard let directory else { return }
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    // MARK: The phone's folder
+
+    private func file(_ userID: UUID, _ version: Int) -> URL {
+        (directory ?? FileManager.default.temporaryDirectory).appendingPathComponent("\(userID.uuidString)-\(version).jpg")
+    }
+
+    private func files(of userID: UUID) -> [URL] {
+        guard let directory, let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
+        return names.filter { $0.hasPrefix(userID.uuidString) }.map { directory.appendingPathComponent($0) }
+    }
+
+    private func save(_ data: Data, _ userID: UUID, _ version: Int) {
+        guard let image = UIImage(data: data) else { return }
+        if let directory {
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            for old in files(of: userID) { try? FileManager.default.removeItem(at: old) }
+            try? data.write(to: file(userID, version), options: .atomic)
+        }
+        held[userID] = (version, image)
+        revision += 1
+    }
+}
