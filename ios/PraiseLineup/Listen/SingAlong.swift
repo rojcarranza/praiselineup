@@ -70,6 +70,9 @@ struct SingAlongResult<Track: SingAlongCandidate>: Identifiable {
     var id: String { track.id }
 }
 
+extension SingAlongResult: Equatable where Track: Equatable {}
+extension SingAlongResult: Sendable where Track: Sendable {}
+
 /// Sing-along search: three title searches ("instrumental", "backing track", "karaoke") merged into one list (PLS-490).
 enum SingAlong {
     static let limit = 10
@@ -83,6 +86,11 @@ enum SingAlong {
 
     /// Runs the three searches together. One that fails is left out; only when all three fail does the first failure reach the caller.
     static func gather<Track: Sendable>(_ queries: [String], fetch: @escaping @Sendable (String) async throws -> [Track]) async throws -> [[Track]] {
+        try await gatherCounting(queries, fetch: fetch).lists
+    }
+
+    /// `gather`, and how many of the three failed: with none found, a failed search is not "no version found".
+    static func gatherCounting<Track: Sendable>(_ queries: [String], fetch: @escaping @Sendable (String) async throws -> [Track]) async throws -> (lists: [[Track]], failed: Int) {
         precondition(queries.count == 3)
         async let first = attempt(queries[0], fetch)
         async let second = attempt(queries[1], fetch)
@@ -90,7 +98,7 @@ enum SingAlong {
         let outcomes = await [first, second, third]
         let lists = outcomes.compactMap { try? $0.get() }
         if lists.isEmpty, case .failure(let error)? = outcomes.first { throw error }
-        return lists
+        return (lists, outcomes.count - lists.count)
     }
 
     private static func attempt<Track: Sendable>(_ query: String, _ fetch: @Sendable (String) async throws -> [Track]) async -> Result<[Track], Error> {

@@ -129,5 +129,12 @@ final class SingAlongTests: XCTestCase {
             _ = try await SingAlong.gather(SingAlong.queries(title: "x")) { _ -> [String] in throw Down() }
             XCTFail("all three failed and nothing was thrown")
         } catch { XCTAssertTrue(error is Down) }
+        // PLS-529: how many failed is told, so a failed search is not read as "none found".
+        let counted = try await SingAlong.gatherCounting(SingAlong.queries(title: "x")) { query -> [String] in
+            if query.hasSuffix("karaoke") { throw Down() }
+            return []
+        }
+        XCTAssertEqual(counted.failed, 1)
+        XCTAssertEqual(counted.lists.count, 2)
     }
 }

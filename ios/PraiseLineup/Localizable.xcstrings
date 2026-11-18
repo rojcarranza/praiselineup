@@ -9969,6 +9969,26 @@
         }
       }
     },
+    "Some searches could not finish. Check your connection and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet alle zoekopdrachten zijn gelukt. Controleer je verbinding en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Your Spotify sign-in ended. Connect Spotify again in Settings.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je Spotify-aanmelding is verlopen. Verbind Spotify opnieuw in Instellingen."
+          }
+        }
+      }
+    },
     "Spotify needs you to sign in again.": {
       "localizations": {
         "nl": {
