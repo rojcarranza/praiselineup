@@ -26,7 +26,10 @@ struct WelcomeScreen: View {
     @ViewBuilder private var steps: some View {
         switch page {
         case .closed, .welcome: welcome
-        case .choose: ChooseStep(back: { send(.back) }, go: { send(.chose($0)) }, justMe: { send(.justMe) })
+        case .choose:
+            // Signed in with the group list unread (the read failed): retry before asking how the person will play, so Create never makes a second group.
+            if account.isLoadingGroups { ReadingGroupsStep(back: { send(.back) }) }
+            else { ChooseStep(back: { send(.back) }, go: { send(.chose($0)) }, justMe: { send(.justMe) }) }
         case .instrument: InstrumentStep(back: { send(.back) }, pick: { answer in
             if let answer { answer.apply(to: settings) }
             send(.justMe)
@@ -222,6 +225,24 @@ private struct ChooseStep: View {
             }
         } bottom: {
             PLButton(title: "Join with a code or link", variant: .secondary, size: .lg, full: true) { go(.join) }
+        }
+    }
+}
+
+/// Shown instead of How will you play? while a signed-in person's groups could not be read: Try again reads them, and what they have opens.
+private struct ReadingGroupsStep: View {
+    let back: () -> Void
+    @Environment(AccountModel.self) private var account
+
+    var body: some View {
+        StepPage(back: back) {
+            Text("Could not read your groups").plText(.displayL).accessibilityAddTraits(.isHeader)
+            Text("PraiseLineup could not reach the server to see which groups you are in. Try again before you choose how to play, so nothing is made twice.")
+                .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            FailureLine(text: account.failure)
+        } bottom: {
+            PLButton(title: "Try again", size: .lg, full: true) { Task { await account.loadGroups() } }
+                .disabled(account.busy).accessibilityIdentifier("groups-try-again")
         }
     }
 }

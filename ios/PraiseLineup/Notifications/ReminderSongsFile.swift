@@ -8,7 +8,7 @@ enum ReminderSongsFile {
     static func make(from store: ChurchStore) -> ReminderSongs {
         guard store.state.isSynced else { return ReminderSongs(titles: [:]) }
         var titles: [String: String] = [:]
-        for song in store.state.library + (store.state.parked ?? [:]).values.flatMap(\.songs) {
+        for song in store.state.library + store.state.visibleParked.values.flatMap(\.songs) {
             titles[ReminderSongs.key(song.id)] = song.title
         }
         return ReminderSongs(titles: titles)

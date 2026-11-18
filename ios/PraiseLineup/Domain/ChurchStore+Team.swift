@@ -44,32 +44,55 @@ extension ChurchStore {
             // parts, posts and blocks follow (PLS-569).
             if let was { state.rekey(ChurchState.renames(from: was, to: account.members)) }
             state.account = account
+            state.move(.account(user: account.user.id, open: account.church?.id))
         }
         if let church = account.church { syncChurch(church.id, isLeader: church.role.isLeader) }
     }
 
-    /// Signing out: this device forgets who signed in, and first run shows again. Songs and settings stay.
-    func clearAccount() { mutate { $0.account = nil; $0.memberName = nil } }
+    /// A sign-in was answered: this phone holds the person, and their groups are still to be read. Groups parked for another person (a
+    /// session the server ended, then someone else signing in) leave now, so their unsent songs never go to this person's group; groups
+    /// parked for this same person stay and come back as they open.
+    func startSession(_ account: AccountSnapshot) {
+        var account = account
+        if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
+        mutate { state in
+            state.parked = state.parked?.filter { $0.value.owner == nil || $0.value.owner == account.user.id }
+            if state.parked?.isEmpty == true { state.parked = nil }
+            state.account = account
+            state.move(.signedIn(user: account.user.id))
+        }
+    }
+
+    /// The server ended the session (it ran out, or the account is gone): this device forgets who signed in, and first run shows again, or
+    /// Just me for a person who began there. Songs and settings stay. The open group's rows park under the person and every parked group
+    /// hides, so a queued change and an unsent song are still here when the same person signs in again; they are never dropped.
+    func endSession() {
+        mutate { state in
+            guard let me = state.account?.user.id else { return }
+            state.parkOpenGroup()
+            for id in state.parked?.keys.map({ $0 }) ?? [] where state.parked?[id]?.owner == nil { state.parked?[id]?.owner = me }
+            state.move(.ended)
+            state.account = nil
+            state.memberName = nil
+        }
+    }
 
     /// Signing out for good, or deleting an account but keeping the songs: every group's rows, dates, feed and unsent changes leave this
-    /// device; this person's own songs, setlist and settings stay. A person who was in a group sees Welcome next; a Just me player stays on Practice.
+    /// device; this person's own songs, setlist and settings stay. A person who began as Just me lands on Just me, with their songs in view
+    /// (as leaving their last group does); one who began with a group sees Welcome next.
     func dropGroups() {
         mutate { state in
-            let hadGroup = state.account?.church != nil || state.parked?.isEmpty == false
             state.forgetOpenGroup()
             let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-            state.customSongs.removeAll { $0.own != true }
             state.ink = state.ink?.filter { ownIDs.contains($0.key) }
-            state.sharedInk = nil
+            state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
             state.parked = nil
             state.groupGuide = nil
-            state.sync = nil
             state.myAway = nil
             state.account = nil
             state.memberName = nil
-            state.services = nil; state.lineups = nil; state.readyEvent(.cleared); state.teamBpm = [:]; state.dismissedAnnouncement = nil
-            state.team = TeamState(posts: SampleTeam.posts(now: .now))
-            if hadGroup { state.justMe = nil }
+            state.clearRows(team: TeamState(posts: SampleTeam.posts(now: .now)))
+            state.move(.signedOut)
         }
     }
 

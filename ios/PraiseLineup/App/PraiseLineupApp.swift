@@ -85,7 +85,7 @@ struct PraiseLineupApp: App {
             diagnostics = nil
             Analytics.shared.disable()
         } else {
-            diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { KeychainSessionStorage().token != nil })
+            diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { SessionMirror.shared.isSignedIn })
             diagnostics?.start()
         }
     }

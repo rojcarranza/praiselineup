@@ -111,11 +111,39 @@
     {
       "name": "group rows",
       "in": "Domain",
-      "about": "Whether a group's rows and unsent changes are the open group's or kept apart while another group is open.",
-      "states": ["open", "parked"],
+      "about": "Whether a group's rows and unsent changes are the open group's or kept apart while another group is open, or while the person's session has ended. GroupRows is the one list of what a group owns: ChurchState.takeRows, putRows and clearRows are the only places that move it.",
+      "states": ["open", "parked", "hidden", "gone"],
       "moves": [
         { "from": "open", "to": "parked", "why": "the person opens another group; the rows and waiting changes move into the parked group", "by": "Domain" },
-        { "from": "parked", "to": "open", "why": "the person opens that group again", "by": "Domain" }
+        { "from": "parked", "to": "open", "why": "the person opens that group again", "by": "Domain" },
+        { "from": "open", "to": "hidden", "why": "the server ended the session: the rows park under the person and show nowhere, and nothing is dropped", "by": "Account" },
+        { "from": "parked", "to": "hidden", "why": "the server ended the session", "by": "Account" },
+        { "from": "hidden", "to": "parked", "why": "the same person signs in again", "by": "Account" },
+        { "from": "hidden", "to": "gone", "why": "a different person signs in, or the server no longer lists the group", "by": "Account" },
+        { "from": "parked", "to": "gone", "why": "the person left the group, signed out for good or the server no longer lists it", "by": "Domain" },
+        { "from": "open", "to": "gone", "why": "the person left the group, signed out for good or the server no longer lists it", "by": "Domain" }
+      ]
+    },
+    {
+      "name": "session",
+      "in": "Account",
+      "about": "Who is signed in and which group is open. ChurchState.move is the only place Session changes; Session.after is the pure step. The server's list of groups being read, and a session the server ended, are states of their own.",
+      "states": ["signed out", "loading groups", "no groups", "in group", "ended"],
+      "moves": [
+        { "from": "signed out", "to": "loading groups", "why": "a sign-in was answered", "by": "Account" },
+        { "from": "ended", "to": "loading groups", "why": "a person signs in again; groups parked for a different person leave", "by": "Account" },
+        { "from": "loading groups", "to": "no groups", "why": "the server's list of groups was read and holds none", "by": "Account" },
+        { "from": "loading groups", "to": "in group", "why": "the first group of the list opened", "by": "Account" },
+        { "from": "no groups", "to": "in group", "why": "the person joined or made a group", "by": "Account" },
+        { "from": "in group", "to": "in group", "why": "another group opens", "by": "Domain" },
+        { "from": "in group", "to": "no groups", "why": "the person left their last group, or the server no longer lists it", "by": "Domain" },
+        { "from": "in group", "to": "ended", "why": "the server ended the session", "by": "Account" },
+        { "from": "loading groups", "to": "ended", "why": "the server ended the session", "by": "Account" },
+        { "from": "no groups", "to": "ended", "why": "the server ended the session", "by": "Account" },
+        { "from": "in group", "to": "signed out", "why": "the person signed out or deleted their account", "by": "Account" },
+        { "from": "loading groups", "to": "signed out", "why": "the person signed out or deleted their account", "by": "Account" },
+        { "from": "no groups", "to": "signed out", "why": "the person signed out or deleted their account", "by": "Account" },
+        { "from": "ended", "to": "signed out", "why": "the person signed out or deleted their account", "by": "Account" }
       ]
     },
     {

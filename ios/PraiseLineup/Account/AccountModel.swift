@@ -47,8 +47,13 @@ final class AccountModel {
     }
 
     var snapshot: AccountSnapshot? { store.account }
-    var isSignedIn: Bool { storage.token != nil && snapshot != nil }
+    /// Who is signed in and which group is open (`Session`).
+    var session: Session { store.state.session }
+    /// Signed in means the session says so and this phone holds the sign-in token: the one answer for first run, push, analytics and diagnostics.
+    var isSignedIn: Bool { storage.token != nil && session.isSignedIn }
     var hasChurch: Bool { snapshot?.church != nil }
+    /// Signed in, with the server's list of this person's groups not read yet (or the read failed): first run retries instead of asking what the person plays.
+    var isLoadingGroups: Bool { if case .loadingGroups = session { isSignedIn } else { false } }
 
     /// "https://<server>/join/<code>" for the live invite, if this person is a leader with one.
     var inviteLink: URL? { snapshot?.inviteCode.map { ServerConfig.inviteLink($0, base: base) } }
@@ -158,17 +163,31 @@ final class AccountModel {
         storage.token = session.token
         forgetMade()
         let wasJustMe = store.isJustMe
-        store.setAccount(AccountSnapshot(user: session.user, signedInWith: provider))
+        store.startSession(AccountSnapshot(user: session.user, signedInWith: provider))
         if wasJustMe { store.keepDeviceStarterSongs() }
         await followStarterSongs(session.user)
+        try await readGroups()
+    }
+
+    /// Reads the server's list of this person's groups and opens the first. A failed read leaves the session at `loadingGroups`, which first run retries.
+    private func readGroups() async throws {
         let churches: [ChurchDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
         if let church = churches.first { try await load(church) }
         await refreshGroups()
     }
 
+    /// Reads the groups again after a failed read at sign-in ("Try again" on first run). False when there is nothing to read or it failed again.
+    @discardableResult
+    func loadGroups() async -> Bool {
+        guard isLoadingGroups else { return false }
+        return await perform { try await self.readGroups() }
+    }
+
     /// Opens the app signed in: asks the server who this is and refreshes the church. Offline, the saved copy stays.
     func restore() async {
+        // A token the Keychain kept across a reinstall, with no person on this phone to belong to: it opens nothing and sends nothing.
+        if storage.token != nil, case .signedOut = session { storage.token = nil }
         guard let token = storage.token, let saved = snapshot else { return }
         // The person may sign out or open another group while a request waits; an answer then belongs to nobody and is dropped.
         func current() -> Bool { storage.token == token }
@@ -225,7 +244,7 @@ final class AccountModel {
     func signOut() {
         forgetToken()
         photos.eraseAll()
-        store.clearAccount()
+        store.endSession()
     }
 
     /// Stops push for this person and drops the saved sign-in; returns the old session so the server can be told.
@@ -351,6 +370,9 @@ final class AccountModel {
         // Signing in just now found groups this person already has: they are theirs to use, so nothing new is made.
         if freshSignIn, hasChurch { return false }
         return await perform {
+            // A group list that was not read yet may hold groups this person already has: read it first, so Create never makes a second one.
+            if self.isLoadingGroups { try await self.readGroups() }
+            if freshSignIn, self.hasChurch { return }
             try await self.confirmAge()
             try await self.make(.church, name: name) { clientID in
                 let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team, clientID: clientID)
@@ -364,6 +386,8 @@ final class AccountModel {
     func createBand(name: String, part: String, freshSignIn: Bool = false) async -> Bool {
         if freshSignIn, hasChurch { return false }
         return await perform {
+            if self.isLoadingGroups { try await self.readGroups() }
+            if freshSignIn, self.hasChurch { return }
             try await self.confirmAge()
             try await self.make(.band, name: name) { clientID in
                 let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part, clientID: clientID)
