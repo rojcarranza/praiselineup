@@ -205,7 +205,9 @@ struct PadShell: View {
                     SundayScreen(selection: sundaySong.map(store.currentSongID), onOpen: { route in
                         switch route {
                         // One song, at the front: the detail shows the first song in the path.
-                        case .song: sundayPath = [route] + sundayPath.filter { !Self.isSong($0) }
+                        case .song:
+                            guard sundayPath.first != route else { return }
+                            gate.request { sundayPath = [route] + sundayPath.filter { !Self.isSong($0) } }
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
@@ -214,7 +216,7 @@ struct PadShell: View {
                         // the bar carries the avatar that opens Settings, as it does on iPhone.
                         if portrait {
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button { section = .settings } label: { ToolbarAvatar(name: store.me.name) }
+                                Button { gate.request { section = .settings } } label: { ToolbarAvatar(name: store.me.name) }
                                     .accessibilityLabel("Settings, \(store.me.name)")
                             }
                         }
@@ -390,7 +392,7 @@ struct PadSidebar: View {
 
     /// The name card opens Settings, as the avatar in the bar does on iPhone.
     private var nameCard: some View {
-        Button { section = .settings } label: {
+        Button { gate.request { section = .settings } } label: {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 if !store.isJustMe, let look = store.openLook { PLGroupMark(look: look, size: 34) } else { PLAvatar(name: store.me.name, size: 34) }

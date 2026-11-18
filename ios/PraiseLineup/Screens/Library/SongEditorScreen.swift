@@ -18,6 +18,8 @@ struct SongEditorScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(LeaveGate.self) private var gate
     @Environment(\.dismiss) private var dismiss
+    /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
+    @Environment(\.isPresented) private var pushed
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var draft = SongEditorDraft()
     /// This sitting: its mode is fixed when the editor opens, and it says whether typed changes are unsaved (`SongEditorSession`).
@@ -37,6 +39,8 @@ struct SongEditorScreen: View {
     private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
+    /// Typed changes in an editor that was pushed: its Back asks first.
+    private var asksOnBack: Bool { session.hasUnsavedWork && cancelsWith == nil && pushed }
 
     var body: some View {
         ScrollView {
@@ -57,9 +61,9 @@ struct SongEditorScreen: View {
         .navigationTitle(pasting ? "Paste chords and lyrics" : "Song editor")
         .navigationBarTitleDisplayMode(.inline)
         // With typed changes the way out is the Back below, which asks first (as Done does in Edit chart); that also keeps swipe-back from dropping them.
-        .navigationBarBackButtonHidden(session.hasUnsavedWork && cancelsWith == nil)
+        .navigationBarBackButtonHidden(asksOnBack)
         .toolbar {
-            if session.hasUnsavedWork, cancelsWith == nil {
+            if asksOnBack {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { gate.request { dismiss() } } label: { Label("Back", systemImage: "chevron.backward") }
                         .accessibilityIdentifier("editor-back")

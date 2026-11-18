@@ -369,6 +369,12 @@
           "by": "App shell"
         },
         {
+          "from": "asking to save as new",
+          "to": "pristine",
+          "why": "the person keeps editing a draft still the same as the one the editor opened with",
+          "by": "App shell"
+        },
+        {
           "from": "pristine",
           "to": "saved",
           "why": "the song is written",

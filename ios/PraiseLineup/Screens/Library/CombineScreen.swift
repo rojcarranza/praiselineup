@@ -63,6 +63,7 @@ struct CombineScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
+        defer { seedState = draftState }
         let songs = store.songs
         guard songs.count >= 2 else { return }
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
@@ -72,7 +73,6 @@ struct CombineScreen: View {
         let wellChorus = well.chart.sections.firstIndex { $0.label?.lowercased().hasPrefix("chorus") == true } ?? 0
         picks = [.init(songID: grace.id, sectionIndex: 0), .init(songID: well.id, sectionIndex: wellChorus),
                  .init(songID: grace.id, sectionIndex: min(1, grace.chart.sections.count - 1)), .init(songID: well.id, sectionIndex: wellChorus)]
-        seedState = draftState
     }
 
     private func save() {
