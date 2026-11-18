@@ -10,8 +10,6 @@ struct PlayerTool: View {
     @State private var loadedCurrent = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var deviceName: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
-
     var body: some View {
         VStack(spacing: PLSpace.s5) {
             PLCard(padding: 18) {
@@ -22,7 +20,7 @@ struct PlayerTool: View {
                             .lineLimit(typeSize <= .large ? 1 : nil).truncationMode(.middle)
                             .accessibilityLabel(player.fileURL.map(AudioLibrary.spokenName) ?? String(localized: "No file yet"))
                             .accessibilityIdentifier("player-file")
-                        Text(player.hasFile ? "Stays on this \(deviceName). Never uploaded." : "Pick a recording from Files. It is copied here and never uploaded.")
+                        Text(player.hasFile ? "Stays on this \(plDeviceName). Never uploaded." : "Pick a recording from Files. It is copied here and never uploaded.")
                             .plText(.footnote, color: PLColor.textSecondary)
                     }
                     if player.hasFile {

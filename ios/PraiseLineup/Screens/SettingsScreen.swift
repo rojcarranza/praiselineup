@@ -49,7 +49,7 @@ struct SettingsScreen: View {
                 ? String(localized: "Handing over makes another member the band's leader and you a leader. Deleting your account needs a band you lead to have another admin first.")
                 : String(localized: "Handing over makes another member the church admin and you a leader. Deleting your account needs a church you lead to have another admin first."))
             : store.account == nil
-                ? "You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome."
+                ? String(localized: "You have no account, so nothing of yours is on the server. Start over erases this \(plDeviceName) and shows Welcome.")
                 : "Deleting your account removes you from the server."
     }
 
@@ -106,7 +106,7 @@ struct SettingsScreen: View {
                     }
                 }
                 if store.isJustMe {
-                    PLListGroup(header: "Groups", footer: "A band, a church team or a code. Your own songs stay on this iPhone.") {
+                    PLListGroup(header: "Groups", footer: String(localized: "A band, a church team or a code. Your own songs stay on this \(plDeviceName).")) {
                         PLListRow(icon: "users", tile: .sky, title: "Start or join a group", accessory: .chevron, action: { openFirstRun(.choose) })
                             .accessibilityIdentifier("start-or-join-group")
                     }

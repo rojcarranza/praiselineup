@@ -341,3 +341,7 @@ func plLocalizedString(_ text: String) -> String {
 }
 
 func plLocalized(_ text: String) -> Text { Text(verbatim: plLocalizedString(text)) }
+
+/// The device the person holds, as words name it: "iPad" on an iPad and "iPhone" on an iPhone. Words that say what stays on, or is
+/// erased from, this device use it, so an iPad never reads "this iPhone" (PLS-612).
+@MainActor var plDeviceName: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }

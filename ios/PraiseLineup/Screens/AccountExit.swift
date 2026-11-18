@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The three ways out of an account or a start (PLS-265), with the same words in Settings and on first run:
-/// Sign out and Delete my account each ask what stays on this iPhone, and Start over (nobody is signed in) erases it.
+/// Sign out and Delete my account each ask what stays on this device, and Start over (nobody is signed in) erases it.
+/// The words name the device the person holds, this iPad or this iPhone (PLS-612).
 /// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
 struct AccountExitDialogs: ViewModifier {
     @Environment(ChurchStore.self) private var store
@@ -19,7 +20,7 @@ struct AccountExitDialogs: ViewModifier {
         if waiting == 1 { parts.append(String(localized: "1 change is not sent yet and is lost if you sign out now.")) }
         else if waiting > 1 { parts.append(String(localized: "\(waiting) changes are not sent yet and are lost if you sign out now.")) }
         parts.append(String(localized: "Keeping your songs leaves your own songs, setlist and settings here; every group's songs, dates and feed leave. Nothing is deleted from the server."))
-        if Payments.enabled { parts.append(String(localized: "Plus stays on this iPhone.")) }
+        if Payments.enabled { parts.append(String(localized: "Plus stays on this \(plDeviceName).")) }
         return parts.joined(separator: " ")
     }
     private var deleteMessage: String {
@@ -27,13 +28,13 @@ struct AccountExitDialogs: ViewModifier {
             ? String(localized: "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.")
             : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.")]
         parts.append(store.words.isBand
-            ? String(localized: "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this iPhone also removes \(songs).")
-            : String(localized: "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this iPhone also removes \(songs)."))
+            ? String(localized: "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this \(plDeviceName) also removes \(songs).")
+            : String(localized: "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this \(plDeviceName) also removes \(songs)."))
         if Payments.enabled { parts.append(String(localized: "Plus stays with your Apple Account and can be restored.")) }
         return parts.joined(separator: " ")
     }
     private var startOverMessage: String {
-        var parts = [String(localized: "This erases \(songs), your setlist and your settings from this iPhone and shows Welcome.")]
+        var parts = [String(localized: "This erases \(songs), your setlist and your settings from this \(plDeviceName) and shows Welcome.")]
         if Payments.enabled { parts.append(String(localized: "Plus comes back by itself if the App Store holds it.")) }
         return parts.joined(separator: " ")
     }
@@ -46,20 +47,20 @@ struct AccountExitDialogs: ViewModifier {
                 }
                 Button(waiting > 0 ? "Sign out anyway, keep my songs here" : "Sign out, keep my songs here") { Task { await account.signOut(.keepSongs) } }
                     .accessibilityIdentifier("sign-out-keep")
-                Button("Sign out and erase this iPhone", role: .destructive) { Task { await account.signOut(.erase) } }
+                Button("Sign out and erase this \(plDeviceName)", role: .destructive) { Task { await account.signOut(.erase) } }
                     .accessibilityIdentifier("sign-out-erase")
             } message: {
                 Text(verbatim: signOutMessage)
             }
             .confirmationDialog("Delete your account?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Delete and erase this iPhone", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
+                Button("Delete and erase this \(plDeviceName)", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
                 Button("Delete but keep my songs here") { delete(.keepSongs) }.accessibilityIdentifier("delete-keep")
             } message: {
                 // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
                 Text(verbatim: deleteMessage)
             }
             .confirmationDialog("Start over?", isPresented: $startingOver, titleVisibility: .visible) {
-                Button("Erase this iPhone and start over", role: .destructive) { store.wipe() }.accessibilityIdentifier("start-over-confirm")
+                Button("Erase this \(plDeviceName) and start over", role: .destructive) { store.wipe() }.accessibilityIdentifier("start-over-confirm")
             } message: {
                 Text(verbatim: startOverMessage)
             }
