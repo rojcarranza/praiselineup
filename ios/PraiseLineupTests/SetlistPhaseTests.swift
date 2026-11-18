@@ -52,6 +52,7 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(SetlistPhase.publishingEdit.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .publishingEdit)
         XCTAssertEqual(SetlistPhase.editWaiting.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting)
         XCTAssertEqual(SetlistPhase.published.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting, "another leader's edit shows here")
+        XCTAssertEqual(SetlistPhase.none.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting, "a new phone or a second leader reads the same state")
         XCTAssertEqual(SetlistPhase.editWaiting.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published)
         XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .draft)
         XCTAssertEqual(SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .publishing, "a publish still waiting is not undone by a pull")
