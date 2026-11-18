@@ -44,6 +44,8 @@ struct RootView: View {
     @State private var nothingToPlay = false
     /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
     @State private var firstRun: FirstRunFlow
+    /// Where leaving a screen that holds unsaved work is asked (`LeaveGate`).
+    @State private var leaveGate = LeaveGate()
 
     init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
 
@@ -74,6 +76,11 @@ struct RootView: View {
 
     var body: some View {
         shell
+        .environment(leaveGate)
+        .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
+            Button("Discard changes", role: .destructive) { leaveGate.discard() }
+            Button("Keep editing", role: .cancel) {}
+        } message: { Text("What you changed on this screen is not saved.") }
         .environment(\.startStage, StartStageAction { id in self.startStage(on: id) })
         .environment(\.openFirstRun, { send(.opened($0)) })
         .environment(\.openSection, { section = $0 })

@@ -41,6 +41,7 @@ struct SongScreen: View {
     @State private var currentID: String
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
+    @Environment(LeaveGate.self) private var gate
     @State private var sheet: SongSheet?
     @State private var listenMode: RecordingMode = .recording // Which pick Listen opens on: the strip's switch asks for the sing-along choice when the song has no sing-along pick yet.
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
@@ -227,6 +228,7 @@ struct SongScreen: View {
         .navigationTitle(edit == nil ? "" : "Edit chart")
         // Editing, the way out is Done, which asks about unsaved changes.
         .navigationBarBackButtonHidden(edit != nil)
+        .holdsUnsavedWork(.chartEdit, edit?.hasChanges == true, in: gate)
         .toolbar {
             if let focus, edit == nil {
                 ToolbarItem(placement: .topBarLeading) {

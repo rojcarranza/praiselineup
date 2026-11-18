@@ -5,6 +5,7 @@ import SwiftUI
 struct ImportReviewScreen: View {
     var onSaved: ([Song]) -> Void
     @Environment(ChurchStore.self) private var store
+    @Environment(LeaveGate.self) private var gate
     @State private var review: ImportReview
     @State private var showPlus = false
     /// Every song read off a picture opens on the check page before the review.
@@ -69,6 +70,7 @@ struct ImportReviewScreen: View {
         }
         .plScreenBackground()
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+        .holdsUnsavedWork(.importReview, !newSongs.isEmpty, in: gate)
         .fullScreenCover(isPresented: Binding(get: { walk.phase != .reviewing }, set: { if !$0 { walk.skipToReview() } })) {
             NavigationStack {
                 PictureCheckScreen(songs: checkSongs, walk: walk,
@@ -82,12 +84,11 @@ struct ImportReviewScreen: View {
                                 if let i = review.songs.firstIndex(where: { $0.id == item.id }) { review.songs[i].song = saved; review.songs[i].savedByEditor = true; review.songs[i].picture = nil }
                                 walk.editorSaved()
                                 editing = nil
-                            })
-                            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { walk.editorCancelled(); editing = nil } } }
+                            }, cancelsWith: { walk.editorCancelled(); editing = nil })
                         }
                     }
             }
-            .environment(store)
+            .environment(store).environment(gate)
         }
     }
 
