@@ -415,10 +415,11 @@ struct StageView: View {
         .padding(.top, Self.chartTopPadding)
     }
 
-    /// The drummer's chart. A scroll view offers it no height of its own, so on the page that scrolls it is a screen high.
+    /// The drummer's chart. A scroll view offers it no height of its own, so on the page that scrolls it is a screen high less the camera's
+    /// strip (`rail`): stopped at its top under the camera (`chartStop`), its end is the screen's, and the next press turns the page.
     @ViewBuilder private func drumsChart(_ song: Song) -> some View {
         if drumsPageScrolls {
-            chart(song).containerRelativeFrame(.vertical)
+            chart(song).containerRelativeFrame(.vertical) { length, _ in length - rail }
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
         } else {
             chart(song)
