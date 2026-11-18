@@ -365,11 +365,11 @@ const iconData = {
   },
   "ukulele": {
     "vb": "0 0 24 24",
-    "body": "<circle cx=\"8.5\" cy=\"15.5\" r=\"5\"></circle><circle cx=\"8.5\" cy=\"15.5\" r=\"1\" fill=\"currentColor\"></circle><path d=\"m12 12 7-7\"></path><path d=\"m18 3 3 3-2 2-3-3z\"></path>"
+    "body": "<circle cx=\"9\" cy=\"15\" r=\"6\"></circle><circle cx=\"9\" cy=\"15\" r=\"1.5\"></circle><path d=\"m13.5 10.5 3.5-3.5\"></path><circle cx=\"19\" cy=\"5\" r=\"2\"></circle>"
   },
   "bass": {
     "vb": "0 0 24 24",
-    "body": "<path d=\"M8 11.5c1-1.5 3-1.5 4 0l.5 1.5c1 .8 1.5 2.5.5 4l-2 3.5c-1 1.5-3 2-5 1.5S3 19.5 4 17.5l1.5-2.5c.5-1 1-2 2.5-3.5z\"></path><path d=\"m12 12 6-6\"></path><path d=\"m17 2 4 4-2 2-4-4z\"></path><path d=\"m7 16 2 2\"></path>"
+    "body": "<path d=\"M6 13.5c1.5-1.5 3.5-1.5 5 0l1 1c1 1 1 2.5 0 4l-2 2.5c-1.5 1.5-4.5 1.5-6.5 0S2 17 4 15z\"></path><path d=\"m5.5 16.5 3-3\"></path><path d=\"m12 13 7.5-7.5m-5.5 8.5 7.5-7.5\"></path><path d=\"m19 2 3 3-2.5 2.5-3-3z\"></path>"
   }
 };
 Object.assign(__ds_scope, { iconData });
