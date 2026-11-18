@@ -51,7 +51,7 @@ struct SetlistPlaylistSheet: View {
                 case .noSubscription:
                     Text("Saving songs to a playlist needs an Apple Music subscription.").plText(.callout, color: PLColor.textSecondary)
                 case .unreadable:
-                    Text("Apple Music did not say whether you have a subscription. Check your connection and try again.").plText(.callout, color: PLColor.textSecondary)
+                    Text("Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again.").plText(.callout, color: PLColor.textSecondary)
                 case .unknown, .notAsked, .ready:
                     progress
                 }
