@@ -168,6 +168,23 @@ struct RememberedRecordings {
         mode == .recording ? setAppleTrack(track, for: songID) : setAppleSingAlongTrack(track, for: songID)
     }
 
+    /// Forgets the Spotify pick of this version. The recording's also clears a pasted link; a version that was the one chosen last goes back to the recording.
+    func forgetSpotify(for songID: String, mode: RecordingMode) {
+        setTrack(nil, for: songID, mode: mode)
+        if mode == .recording { set(nil, for: songID) }
+        resetModeIfChosen(mode, for: songID)
+    }
+
+    /// Forgets the Apple Music pick of this version.
+    func forgetApple(for songID: String, mode: RecordingMode) {
+        setAppleTrack(nil, for: songID, mode: mode)
+        resetModeIfChosen(mode, for: songID)
+    }
+
+    private func resetModeIfChosen(_ mode: RecordingMode, for songID: String) {
+        if self.mode(for: songID) == mode { setMode(.recording, for: songID) }
+    }
+
     func set(_ url: URL?, for songID: String) {
         if let url { defaults.set(url.absoluteString, forKey: key(songID)) } else { defaults.removeObject(forKey: key(songID)) }
     }

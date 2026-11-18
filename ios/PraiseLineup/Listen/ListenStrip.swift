@@ -5,8 +5,9 @@ struct ListenStrip: View {
     let song: Song
     /// The key the chart shows now.
     var chartKey: String
-    /// Opens Listen on this version's choice: Change opens the one the strip shows, and the switch opens the other when it has no pick yet.
-    var onOpenListen: (RecordingMode) -> Void
+    /// Opens Listen on this version's choice: Change opens the one the strip shows, on its results (`changing`), and the switch opens the other
+    /// when it has no pick yet.
+    var onOpenListen: (RecordingMode, _ changing: Bool) -> Void
     /// Moves the chart into the song's original key; the strip offers it and never does it by itself.
     var onPlayInOriginal: () -> Void
     @Environment(SpotifyAccount.self) private var spotify
@@ -45,7 +46,7 @@ struct ListenStrip: View {
     private func switchVersion() {
         let target = mode.other
         guard let source = RecordingSession.pick(for: song.id, mode: target, spotifyConnected: spotify.isConnected, appleReady: apple.access == .ready, remembered: store) else {
-            onOpenListen(target); return
+            onOpenListen(target, false); return
         }
         store.setMode(target, for: song.id)
         startRecording(source, songID: song.id, mode: target, spotify: spotify, playback: playback, apple: apple)
@@ -74,7 +75,7 @@ struct ListenStrip: View {
                 PLFlowLayout(alignment: .center, spacing: 14, lineSpacing: 0) {
                     // The other version plays from the beginning: the two recordings do not line up.
                     Button(mode == .singAlong ? "With vocals" : "Sing along") { switchVersion() }.accessibilityIdentifier("strip-switch")
-                    Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onOpenListen(mode) }.accessibilityIdentifier("strip-change")
+                    Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onOpenListen(mode, true) }.accessibilityIdentifier("strip-change")
                     if let original = song.originalKey, original != chartKey {
                         Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
                     }
