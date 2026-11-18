@@ -12,7 +12,7 @@ This covers how the app gets its version, its build number, its change log, its 
 
 ## Each release
 
-All commands run from the repository root, on `main`, with a clean working copy.
+All commands run from the repository root, on `main` (or on `release/X.Y` for a fix to a released build, below), with a clean working copy.
 
 1. `python3 ios/Tools/release.py bump 1.0.0` sets the version and the next build number (the same version again gives the next upload).
 2. `python3 ios/Tools/release.py changelog` drafts the `1.0.0` section of `CHANGELOG.md` from the `feat`, `fix`, `perf` and breaking (`!`) commit subjects since the last `vX.Y.Z` tag. Chores, docs, tests, refactors and build-only scopes (`gate`, `ci`, `e2e`, `install`, `nightly`, `tools`) stay out. Edit the draft in plain words.
