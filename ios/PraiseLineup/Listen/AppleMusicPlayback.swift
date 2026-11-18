@@ -122,13 +122,13 @@ final class AppleMusicPlayback {
         previous?.cancel()
         let run = Task {
             await previous?.value
-            await begin(track, songID: songID, start: start)
+            await begin(track, start: start)
         }
         lastStart = run
         await run.value
     }
 
-    private func begin(_ track: AppleMusicTrack, songID: String, start: Int) async {
+    private func begin(_ track: AppleMusicTrack, start: Int) async {
         do {
             try await service.play(track)
             guard session.isCurrent(start), session.plays(.appleMusic) else {
@@ -143,7 +143,7 @@ final class AppleMusicPlayback {
             // The old recording must not go on sounding with no strip to stop it.
             service.stop()
             current = nil; state = nil
-            session.handle(.failed(songID: songID, service: .appleMusic,
+            session.handle(.failed(start: start, service: .appleMusic,
                                    .message(String(localized: "Apple Music could not play that recording. Check your connection and try again."))))
         }
     }

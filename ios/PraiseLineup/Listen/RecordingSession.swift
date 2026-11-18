@@ -43,7 +43,8 @@ final class RecordingSession {
         case start(songID: String, service: RecordingService)
         case playing(RecordingService)
         case linkLost(RecordingService)
-        case failed(songID: String, service: RecordingService, RecordingProblem)
+        /// A start failed; `start` is the number `.start` returned, so a rename of its song since then does not lose the failure.
+        case failed(start: Int, service: RecordingService, RecordingProblem)
         case stopped(RecordingService)
         /// The song's id changed (its first save answered): the recording playing for it follows the new id.
         case songRenamed(from: String, to: String)
@@ -87,9 +88,9 @@ final class RecordingSession {
             case .starting: phase = .problem(.message(String(localized: "Could not reach the recording. Try Play again.")))
             case .idle, .linkLost, .problem: break
             }
-        case .failed(let id, let service, let problem):
+        case .failed(let start, let service, let problem):
             // Only the start that is current can fail: a failure that answers after a newer start changes nothing.
-            guard songID == id, self.service == service else { break }
+            guard generation == start, self.service == service else { break }
             phase = .problem(problem)
         case .songRenamed(let old, let new):
             if songID == old { songID = new }

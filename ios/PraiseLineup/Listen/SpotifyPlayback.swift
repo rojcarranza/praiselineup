@@ -95,7 +95,7 @@ final class SpotifyPlayback {
         state = nil
         let start = session.handle(.start(songID: songID, service: .spotify))
         // The start stops the other player's recording with its strip, so nothing sounds without a control; the song then says Spotify is missing.
-        guard installed() else { session.handle(.failed(songID: songID, service: .spotify, .notInstalled)); return }
+        guard installed() else { session.handle(.failed(start: start, service: .spotify, .notInstalled)); return }
         do {
             let token = try await account.validAccessToken()
             // Another song's start came while the token was fetched: it plays, this one does not.
@@ -112,22 +112,22 @@ final class SpotifyPlayback {
                     if isActive { left -= tick }
                 }
                 guard let self else { return }
-                if session.isCurrent(start), session.phase(for: songID) == .starting {
-                    fail(songID, String(localized: "Spotify did not answer. Open the Spotify app, then try Play again."))
+                if session.isCurrent(start), let id = session.songID, session.phase(for: id) == .starting {
+                    fail(start, String(localized: "Spotify did not answer. Open the Spotify app, then try Play again."))
                 }
             }
         } catch let failure as SpotifyFailure {
-            if session.isCurrent(start) { fail(songID, failure.message) }
+            if session.isCurrent(start) { fail(start, failure.message) }
         } catch {
-            if session.isCurrent(start) { fail(songID, String(localized: "Could not reach Spotify.")) }
+            if session.isCurrent(start) { fail(start, String(localized: "Could not reach Spotify.")) }
         }
     }
 
     /// The start failed: say so on that song, and stop what was playing before it.
-    private func fail(_ songID: String, _ message: String) {
+    private func fail(_ start: Int, _ message: String) {
         remote.pause(); remote.disconnect()
         state = nil
-        session.handle(.failed(songID: songID, service: .spotify, .message(message)))
+        session.handle(.failed(start: start, service: .spotify, .message(message)))
     }
 
     /// The app went to the background or came back. On return, a recording whose link dropped while away connects again,

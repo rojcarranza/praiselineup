@@ -148,6 +148,30 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertEqual(playback.state?.uri, "spotify:track:x")
     }
 
+    // Intent: a start that never answers says so on the song even when the song's first save renamed it while Spotify woke.
+    func testASpotifyStartRenamedMidwayStillFails() async {
+        let remote = StubRemote()
+        let playback = SpotifyPlayback(remote: remote, installed: { true }, startLimit: .milliseconds(30), startTick: .milliseconds(10))
+        let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(tokens: signedInTokens()), transport: { _ in (Data(), 500) })
+        await playback.play(uri: "spotify:track:x", songID: "local", account: account)
+        playback.session.handle(.songRenamed(from: "local", to: "server"))
+        let deadline = ContinuousClock.now + .seconds(2)
+        while playback.session.phase(for: "server") == .starting, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNotNil(playback.session.phase(for: "server").message, "the limit ran out under the new id")
+    }
+
+    // Intent: an Apple Music start that fails after its song was renamed shows the problem under the new id.
+    func testAnAppleStartRenamedMidwayStillFails() async {
+        let service = RecordingSessionTests.Service(); service.holdNext = true; service.failNext = true
+        let apple = AppleMusicPlayback(service: service)
+        let start = Task { await apple.play(AppleMusicTrack(id: "1", title: "T", artist: "A", duration: 100), songID: "local") }
+        await service.held()
+        apple.session.handle(.songRenamed(from: "local", to: "server"))
+        service.gate?.resume()
+        await start.value
+        XCTAssertNotNil(apple.session.phase(for: "server").message)
+    }
+
     // Intent: a second tap on Connect while a sign-in runs does not open a second sign-in.
     func testASecondConnectWhileConnectingOpensNoSecondSignIn() async {
         let account = SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage(), transport: { _ in (Data(), 500) })
