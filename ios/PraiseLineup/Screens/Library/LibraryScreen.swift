@@ -31,12 +31,13 @@ struct LibraryScreen: View {
     /// With two or more groups the chips are All, Mine, each group by name and Starter; the rows carry whose song each is (PRD L).
     private var several: Bool { store.hasSeveralGroups }
 
-    /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524).
+    /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524),
+    /// in one group too: a Just me player who started or joined one keeps their songs apart from its Church or Band chip (PLS-493).
     private var chips: [String] {
         let starter = store.showStarterSongs ? ["Starter"] : []
         let mine = store.hasOwnSongs ? ["Mine"] : []
         if several { return ["All"] + mine + store.groups.map { $0.id.uuidString } + starter }
-        return (store.isJustMe ? ["All"] + mine : ["All", store.words.libraryChip]) + starter
+        return ["All"] + mine + (store.isJustMe ? [] : [store.words.libraryChip]) + starter
     }
 
     private func chipLabel(_ chip: String) -> String { chip == "Mine" ? store.libraryName : UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
@@ -56,7 +57,7 @@ struct LibraryScreen: View {
         return store.songs.filter { song in
             switch filter {
             case "Mine": song.own == true
-            case store.words.libraryChip: !song.starter
+            case store.words.libraryChip: !song.starter && song.own != true
             case "Starter" where store.showStarterSongs: song.starter
             default: true
             }

@@ -216,9 +216,11 @@ final class ChurchStore {
     var hasOwnSongs: Bool { state.listedSongs.contains { $0.own == true } }
     /// The name of that tab, as the person set it or "Mine" in the app's language. Always shown as it is, never translated again.
     var libraryName: String { state.libraryName ?? plLocalizedString("Mine") }
-    /// The names another tab already has, which the library's name may not take: All, Starter and every group's full and tab name.
+    /// The names another tab already has, which the library's name may not take: All, Starter, every group's full and tab name, and with one
+    /// group the Church or Band tab that sits beside it (PLS-493).
     var libraryNamesTaken: [String] {
-        ["All", "Starter", plLocalizedString("All"), plLocalizedString("Starter")] + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
+        let groupTab = isJustMe || hasSeveralGroups ? [] : [words.libraryChip]
+        return ["All", "Starter", plLocalizedString("All"), plLocalizedString("Starter")] + groupTab + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
     }
     /// Saves the name; the answer says why it was refused. Empty text goes back to "Mine".
     @discardableResult func setLibraryName(_ raw: String) -> LibraryName.Result {

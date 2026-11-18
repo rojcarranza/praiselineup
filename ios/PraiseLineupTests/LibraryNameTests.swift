@@ -97,6 +97,18 @@ final class LibraryNameTests: XCTestCase {
         XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
     }
 
+    /// Intent (PLS-493): in one church the Mine tab sits beside a tab that reads Church, so the library may not take that name, while a band's word is free.
+    func testInOneChurchTheChurchTabsNameIsTaken() {
+        let store = store()
+        store.startJustMe(starterSongs: false)
+        XCTAssertTrue(store.add(song("a")))
+        let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
+        store.mutate { $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church) }
+        XCTAssertTrue(store.hasOwnSongs, "the song stays theirs in the church")
+        XCTAssertEqual(store.setLibraryName("church"), .problem(.taken))
+        XCTAssertEqual(store.setLibraryName("Band"), .name("Band"))
+    }
+
     func testRenamingTheTabRetiresTheHintThatSaysHow() {
         let store = store()
         XCTAssertNotEqual(store.state.libraryNameHintSeen, true)
