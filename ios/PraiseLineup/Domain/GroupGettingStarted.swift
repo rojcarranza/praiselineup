@@ -48,7 +48,7 @@ extension ChurchStore {
         case .choosePlayers: return services.contains { $0.assignments.values.contains { !$0.isEmpty } }
         case .planDate: return !services.isEmpty
         case .buildSetlist: return services.contains { !state.lineup(for: $0.id).entries.isEmpty }
-        case .publish: return services.contains { $0.lineup == .published }
+        case .publish: return services.contains { $0.lineup.teamSees }
         case .seeSchedule: return guideState?.openedSchedule == true
         case .openSong: return guideState?.openedSong == true
         case .markReady: return !state.ready.isEmpty

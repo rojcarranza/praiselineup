@@ -9,14 +9,14 @@ final class SetlistPhaseTests: SyncTestCase {
     private let published = Date(timeIntervalSince1970: 1_800_000_000)
 
     func testEveryMoveOfThePhaseIsOneFunction() {
-        let edit = SetlistPhase.Event.edited(songCount: 2)
+        let edit = SetlistPhase.Event.edited(songCount: 2, keptForTeam: false)
         XCTAssertEqual(SetlistPhase.published.after(edit), .draft, "an edit returns a published setlist to draft")
         XCTAssertEqual(SetlistPhase.draft.after(edit), .draft)
         XCTAssertEqual(SetlistPhase.none.after(edit), .draft)
-        XCTAssertEqual(SetlistPhase.draft.after(.edited(songCount: 0)), .none, "an emptied setlist is no setlist, as the server reads it")
-        XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 0)), .none)
+        XCTAssertEqual(SetlistPhase.draft.after(.edited(songCount: 0, keptForTeam: false)), .none, "an emptied setlist is no setlist, as the server reads it")
+        XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 0, keptForTeam: false)), .none)
         XCTAssertEqual(SetlistPhase.publishing.after(edit), .publishing, "the waiting publish sends the setlist as it then stands")
-        XCTAssertEqual(SetlistPhase.publishing.after(.edited(songCount: 0)), .none, "a setlist emptied while its publish waits is no setlist")
+        XCTAssertEqual(SetlistPhase.publishing.after(.edited(songCount: 0, keptForTeam: false)), .none, "a setlist emptied while its publish waits is no setlist")
         XCTAssertEqual(SetlistPhase.draft.after(.publishTapped), .publishing)
         XCTAssertEqual(SetlistPhase.none.after(.publishTapped), .none, "there is nothing to publish")
         XCTAssertEqual(SetlistPhase.publishing.after(.serverPublished), .published)
@@ -25,11 +25,58 @@ final class SetlistPhaseTests: SyncTestCase {
     }
 
     func testAPulledSetlistIsReadTheSameWayForEveryone() {
-        XCTAssertEqual(SetlistPhase.none.after(.pulled(publishedAt: published, songCount: 2)), .published)
-        XCTAssertEqual(SetlistPhase.published.after(.pulled(publishedAt: nil, songCount: 2)), .draft, "another leader's edit shows here")
-        XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: published, songCount: 2)), .published, "another leader's publish shows here")
-        XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: nil, songCount: 0)), .none)
-        XCTAssertEqual(SetlistPhase.publishing.after(.pulled(publishedAt: nil, songCount: 2)), .publishing, "a publish still waiting is not undone by a pull")
+        XCTAssertEqual(SetlistPhase.none.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published)
+        XCTAssertEqual(SetlistPhase.published.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .draft, "another leader's edit shows here")
+        XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published, "another leader's publish shows here")
+        XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 0)), .none)
+        XCTAssertEqual(SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .publishing, "a publish still waiting is not undone by a pull")
+    }
+
+    /// Intent (PLS-492, the captain's answer edited_badge = edited, change 21): after a leader edits a published setlist in a group on the
+    /// server, the phone reads "edit waiting": the team still sees the earlier setlist, so every reader that means "the team sees it" asks
+    /// `teamSees`, and every move still goes through `after(_:)`.
+    func testAnEditToAPublishedSetlistInAServerGroupLeavesAnEditWaiting() {
+        let edit = SetlistPhase.Event.edited(songCount: 2, keptForTeam: true)
+        XCTAssertEqual(SetlistPhase.published.after(edit), .editWaiting)
+        XCTAssertEqual(SetlistPhase.editWaiting.after(edit), .editWaiting)
+        XCTAssertEqual(SetlistPhase.draft.after(edit), .draft, "a setlist the team never saw stays a draft")
+        XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 2, keptForTeam: false)), .draft, "with no team to keep it for, an edit makes a draft")
+        XCTAssertEqual(SetlistPhase.editWaiting.after(.edited(songCount: 0, keptForTeam: true)), .none)
+        XCTAssertEqual(SetlistPhase.published.after(.tweaked(songCount: 2)), .published, "a tempo or key saved for the team keeps it published")
+        XCTAssertEqual(SetlistPhase.editWaiting.after(.tweaked(songCount: 2)), .editWaiting)
+        XCTAssertEqual(SetlistPhase.draft.after(.tweaked(songCount: 2)), .draft)
+        XCTAssertEqual(SetlistPhase.editWaiting.after(.publishTapped), .publishing)
+        XCTAssertEqual(SetlistPhase.editWaiting.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting)
+        XCTAssertEqual(SetlistPhase.published.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .editWaiting, "another leader's edit shows here")
+        XCTAssertEqual(SetlistPhase.editWaiting.after(.pulled(publishedAt: published, firstPublishedAt: published, songCount: 2)), .published)
+        XCTAssertEqual(SetlistPhase.draft.after(.pulled(publishedAt: nil, firstPublishedAt: nil, songCount: 2)), .draft)
+        XCTAssertEqual(SetlistPhase.publishing.after(.pulled(publishedAt: nil, firstPublishedAt: published, songCount: 2)), .publishing, "a publish still waiting is not undone by a pull")
+        XCTAssertEqual(SetlistPhase.publishing.after(.publishRefused), .draft)
+        let sees: [SetlistPhase: Bool] = [.none: false, .draft: false, .publishing: false, .published: true, .editWaiting: true]
+        for (phase, expected) in sees { XCTAssertEqual(phase.teamSees, expected, "\(phase)") }
+    }
+
+    /// The faults a leader met after an edit: no page turns reached the team, and can't make it answers stopped arriving.
+    func testAnEditWaitingInAServerGroupKeepsFollowTheLeaderAndCantMakeItReading() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        var lineup = store.lineup(for: sunday)
+        lineup.scriptNote = "Pray later"
+        store.saveLineup(lineup, for: sunday)
+        XCTAssertEqual(store.thisSunday.lineup, .editWaiting)
+        XCTAssertTrue(store.thisSunday.lineup.teamSees)
+
+        // The server's answer to an edit: publishedAt empty, firstPublishedAt set. The phone stays on "edit waiting" after the sync.
+        let waiting = editWaitingJSON
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, waiting) }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, waiting) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(waiting)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#)
+        }
+        SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, "[]") }
+        let sent = await requests { await engine.syncNow() }
+        XCTAssertEqual(store.thisSunday.lineup, .editWaiting, "the pull reads the server's state, not a draft")
+        XCTAssertTrue(sent.contains("GET churches/\(church)/sundays/\(sunday)/unavailable"), "the leader still reads who can't make it")
     }
 
     func testAnEditToAPublishedSetlistOnThisDeviceReturnsItToDraft() {
@@ -46,21 +93,26 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(store.thisSunday.lineup, .none)
     }
 
-    func testAnEditToAPublishedSetlistInAServerGroupReturnsItToDraft() async throws {
+    func testAnEditToAPublishedSetlistInAServerGroupLeavesItWaitingAndPublishesNothing() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         XCTAssertEqual(store.thisSunday.lineup, .published)
         var lineup = store.lineup(for: sunday)
         lineup.scriptNote = "Pray later"
         store.saveLineup(lineup, for: sunday)
-        XCTAssertEqual(store.thisSunday.lineup, .draft)
+        XCTAssertEqual(store.thisSunday.lineup, .editWaiting)
         XCTAssertFalse(store.outbox.contains(.publish(sunday)), "the edit does not publish again by itself")
 
-        SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, self.sundayJSON(published: false)) }
-        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, self.sundayJSON(published: false)) }
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, self.editWaitingJSON) }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, self.editWaitingJSON) }
         let sent = await requests { await engine.syncNow() }
         XCTAssertFalse(sent.contains("POST churches/\(church)/sundays/\(sunday)/publish"))
         XCTAssertNil(try lineupSave()["keepPublished"], "the lineup save lets the server make it a draft too")
+    }
+
+    /// The server's answer to a leader's edit of a published setlist: publishedAt empty, firstPublishedAt set.
+    private var editWaitingJSON: String {
+        sundayJSON(published: false).replacingOccurrences(of: #""songs":[{"#, with: #""firstPublishedAt":"2026-10-30T10:56:00Z","songs":[{"#)
     }
 
     /// Intent (the follow-up to the server's rule that an edited published setlist returns to draft, PLSB-74): a leader's tempo or key

@@ -2,6 +2,56 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "Edited": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast"
+          }
+        }
+      }
+    },
+    "Setlist edited": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setlist aangepast"
+          }
+        }
+      }
+    },
+    "Publish changes": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzigingen publiceren"
+          }
+        }
+      }
+    },
+    "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast. Je band ziet nog de eerdere setlist tot je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
+    "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast. Je team ziet nog de eerdere setlist tot je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
     "Straight 8ths": {
       "localizations": {
         "nl": {

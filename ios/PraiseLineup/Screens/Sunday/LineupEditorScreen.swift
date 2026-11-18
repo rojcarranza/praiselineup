@@ -66,6 +66,7 @@ struct LineupEditorScreen: View {
                     switch service.lineup {
                     case .published: PLBadge(text: "Published", tone: .accent, icon: "check")
                     case .publishing: PLBadge(text: "Publishing", tone: .accent, icon: "megaphone")
+                    case .editWaiting: PLBadge(text: "Edited", tone: .warning, icon: "pencil")
                     case .draft, .none: PLBadge(text: "Draft", tone: .warning)
                     }
                 }
@@ -352,6 +353,15 @@ struct LineupEditorScreen: View {
                 }
             }
             .accessibilityElement(children: .combine)
+        } else if service.lineup == .editWaiting {
+            // The server tells people about the first publish only, so this button does not promise a notice.
+            VStack(spacing: PLSpace.s3) {
+                PLButton(title: "Publish changes", size: .lg, icon: "megaphone", full: true, action: publish)
+                Text(store.words.isBand ? String(localized: "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.")
+                     : String(localized: "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice."))
+                    .plText(.caption, color: PLColor.textSecondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            }
         } else {
             VStack(spacing: PLSpace.s3) {
                 PLButton(title: "Publish and notify the team", size: .lg, icon: "megaphone", full: true, action: publish).disabled(lineup.entries.isEmpty)

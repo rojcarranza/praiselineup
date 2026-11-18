@@ -164,7 +164,7 @@ struct RootView: View {
     private func leaderFollow(for dateID: String?) -> LeaderFollow? {
         guard let dateID, !store.isJustMe, store.isSynced, let church = store.state.account?.church else { return nil }
         let id = store.state.currentServiceID(dateID)
-        guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup == .published else { return nil }
+        guard ChurchState.isServerID(id), store.state.services?.first(where: { $0.id == id })?.lineup.teamSees == true else { return nil }
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(role: church.role.isLeader ? .leader : .follower, link: link)
     }

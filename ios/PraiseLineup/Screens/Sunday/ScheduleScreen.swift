@@ -252,6 +252,7 @@ private struct ServiceCard: View {
                             if service.sets.count > 0 { PLBadge(text: String(localized: "\(service.sets.count) sets"), icon: "list-music") }
                             switch service.lineup {
                             case .published: PLBadge(text: "Setlist published", tone: .accent, icon: "list-music")
+                            case .editWaiting: PLBadge(text: "Setlist edited", tone: .warning, icon: "pencil")
                             case .publishing: PLBadge(text: "Setlist publishing", tone: .warning, icon: "megaphone")
                             case .draft: PLBadge(text: "Setlist draft", tone: .warning)
                             case .none: PLBadge(text: "No setlist yet")
@@ -291,7 +292,7 @@ private struct ServiceCard: View {
                     .accessibilityIdentifier("open-\(service.id)")
                 }
                 // On the server only a published date takes the notice: members see no other.
-                if !store.isLeader && mine && (!store.isSynced || service.lineup == .published) {
+                if !store.isLeader && mine && (!store.isSynced || service.lineup.teamSees) {
                     let leader = store.leaderToTell(about: service)
                     PLButton(title: store.cantMake(service) ? String(localized: "You told \(leader) you can't make it. Undo") : String(localized: "Can't make it? Tell \(leader)"),
                              variant: .plain, size: .sm, action: onCantMakeIt)

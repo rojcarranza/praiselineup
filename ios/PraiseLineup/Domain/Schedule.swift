@@ -23,45 +23,74 @@ enum ServiceRole: String, CaseIterable, Codable, Identifiable {
 }
 
 /// How far a date's setlist is. One value, one function (`after`) for every move, so the editor, the Schedule and the team read the same phase.
-/// The raw values are the ones saved before `publishing` existed, so a saved file reads as it was.
+/// The raw values are the ones saved before `publishing` and `editWaiting` existed, so a saved file reads as it was.
 enum SetlistPhase: String, Codable {
     /// No songs.
     case none
-    /// Songs saved on this device (and on the server), not shown to the team.
+    /// Songs saved on this device (and on the server), never shown to the team.
     case draft
     /// Publish was tapped and the server has not answered yet: the team does not see the songs.
     case publishing
     /// The team sees the songs.
     case published
+    /// A leader edited a published setlist and has not published the edit: the team still sees the earlier setlist (PLS-492, answer edited_badge).
+    case editWaiting
 
-    /// What happens to a setlist (PLS-374).
+    /// What happens to a setlist (PLS-374, PLS-492).
     enum Event: Equatable {
-        /// A leader changed the setlist, which now holds this many songs.
-        case edited(songCount: Int)
+        /// A leader changed the setlist, which now holds this many songs. `keptForTeam` is whether a team on the server keeps reading the
+        /// earlier setlist meanwhile; with no server there is no team, so the edit makes a draft.
+        case edited(songCount: Int, keptForTeam: Bool)
+        /// A tweak to one song of the setlist (a tempo or key saved for the team, a set clamped): a published setlist stays published, since
+        /// the lineup save tells the server to keep it so (`keepsPublishedOnSend`).
+        case tweaked(songCount: Int)
         case publishTapped
         /// The server took the publish, or this group has no server to ask.
         case serverPublished
         /// The server refused the publish for good.
         case publishRefused
-        /// The server's copy arrived: when it was published (nil when it was not) and how many songs it holds.
-        case pulled(publishedAt: Date?, songCount: Int)
+        /// The server's copy arrived: when it was published (nil while an edit waits or when it never was), when it was first published
+        /// (nil when it never was), and how many songs it holds.
+        case pulled(publishedAt: Date?, firstPublishedAt: Date?, songCount: Int)
     }
 
-    /// The phase after an event. An edit returns a published setlist to draft until the leader publishes again; an edit that leaves songs while a publish
-    /// waits leaves it waiting, since the publish sends the setlist as it stands then.
+    /// The phase after an event. An edit to a published setlist leaves an edit waiting, which the team does not see until the leader publishes
+    /// again; an edit that leaves songs while a publish waits leaves it waiting, since the publish sends the setlist as it stands then.
     func after(_ event: Event) -> SetlistPhase {
         switch (self, event) {
-        case (.publishing, .edited(let count)) where count > 0: .publishing
-        case (_, .edited(let count)): count == 0 ? .none : .draft
+        case (_, .edited(let count, let keptForTeam)): changed(count: count, tweak: false, keptForTeam: keptForTeam)
+        case (_, .tweaked(let count)): changed(count: count, tweak: true, keptForTeam: true)
         case (.none, .publishTapped): .none
         case (_, .publishTapped): .publishing
         case (_, .serverPublished): .published
         case (.publishing, .publishRefused): .draft
         case (_, .publishRefused): self
-        case (_, .pulled(let publishedAt, let count)):
-            if publishedAt != nil { .published } else if self == .publishing { .publishing } else { count == 0 ? .none : .draft }
+        case (_, .pulled(let publishedAt, let firstPublishedAt, let count)):
+            if publishedAt != nil { .published }
+            else if self == .publishing { .publishing }
+            else if count == 0 { .none }
+            else if firstPublishedAt != nil { .editWaiting }
+            else { .draft }
         }
     }
+
+    /// An edit and a tweak move a setlist alike, except that a tweak leaves a published one published.
+    private func changed(count: Int, tweak: Bool, keptForTeam: Bool) -> SetlistPhase {
+        if count == 0 { return .none }
+        switch self {
+        case .publishing: return .publishing
+        case .published: return tweak ? .published : (keptForTeam ? .editWaiting : .draft)
+        case .editWaiting: return .editWaiting
+        case .none, .draft: return .draft
+        }
+    }
+
+    /// Whether the team reads a setlist for this date: it is published, or it was and an edit waits (they read the earlier one).
+    var teamSees: Bool { self == .published || self == .editWaiting }
+
+    /// Whether the lineup save tells the server to keep the date published: the phone holds it published, so anything that would make it a
+    /// draft has already moved the phase, and what is left is a tweak.
+    var keepsPublishedOnSend: Bool { self == .published }
 }
 
 /// What a date is (PRD M): a church's service, or a band's gig or rehearsal.

@@ -195,6 +195,8 @@ struct SundayDTO: Codable, Hashable {
     var loadInAt: Date?
     var sets: [SetBody]
     var publishedAt: Date?
+    /// When the date was first published; with `publishedAt` empty it means a leader's edit waits to be published again. A server from before this field sends none.
+    var firstPublishedAt: Date?
     var songs: [LineupSongDTO]
     var roles: [RoleAssignmentDTO]
     var deletedAt: Date?
@@ -207,6 +209,7 @@ struct SundayDTO: Codable, Hashable {
         kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "service"; place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
         loadInAt = try c.decodeIfPresent(Date.self, forKey: .loadInAt); sets = try c.decodeIfPresent([SetBody].self, forKey: .sets) ?? []
         publishedAt = try c.decodeIfPresent(Date.self, forKey: .publishedAt)
+        firstPublishedAt = try c.decodeIfPresent(Date.self, forKey: .firstPublishedAt)
         songs = try c.decode([LineupSongDTO].self, forKey: .songs); roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
