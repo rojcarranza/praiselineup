@@ -113,8 +113,9 @@ struct StageView: View {
         // Stage mode shows its own click only: a click another screen started does not carry in.
         .onAppear { if metronome.isPlaying, !clicking { metronome.stop() } }
         .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end() }
-        // The Lock Screen and Dynamic Island show the song being played and the one after it.
-        .onChange(of: [String(session.index)] + songs.map(shownKey), initial: true) { _, _ in showActivity() }
+        // The Lock Screen and Dynamic Island show the song being played and the one after it: they follow exactly what they show, so a
+        // swapped song in the same key or a renamed title updates them too, and a change to a song further on does not.
+        .onChange(of: activityState, initial: true) { _, _ in showActivity() }
         // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
         // song, so a pad a call stopped comes back on the next song even in the same key; a key change on the same song follows too.
         .onChange(of: onScreen) { _, _ in
@@ -130,6 +131,10 @@ struct StageView: View {
             if let song { follow?.leaderMoved(LivePosition(songID: song.id, index: session.index, page: session.page)) }
         }
         .task(id: songs.map(\.id)) { await follow?.poll(session, songIDs: { songs.map(\.id) }) }
+    }
+
+    private var activityState: StageActivityAttributes.ContentState? {
+        StageActivityAttributes.state(songs: songs.map { ($0.title, shownKey($0)) }, index: session.index)
     }
 
     private func showActivity() {
@@ -191,10 +196,11 @@ struct StageView: View {
     private var singerPageScrolls: Bool { !drums && pageScrolls }
     private nonisolated static let pageSpace = "stage-page"
 
+    /// A page that scrolls, the drummer's and the singer's: one rule for both decides whether a press scrolls first (`scrollThroughChart`).
+    private var pageScrollsAtAll: Bool { drumsPageScrolls || singerPageScrolls }
+
     @ViewBuilder private func content(_ song: Song) -> some View {
-        if drumsPageScrolls {
-            ScrollView { page(song) }
-        } else if singerPageScrolls {
+        if pageScrollsAtAll {
             ScrollView { page(song).coordinateSpace(name: Self.pageSpace) }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollPosition($scrollPosition)
@@ -231,7 +237,7 @@ struct StageView: View {
     /// Moves down the page while the chart page's end is under the screen, so a tap or pedal never turns past lines nobody has seen: first
     /// to the chart's top, then on by most of a screen through a line taller than it. Says whether there was anything to move to.
     private func scrollThroughChart() -> Bool {
-        guard singerPageScrolls, chartFrame.maxY > scrollY + screen.height + 1 else { return false }
+        guard pageScrollsAtAll, chartFrame.maxY > scrollY + screen.height + 1 else { return false }
         let target = scrollY < chartStop - 1 ? chartStop : scrollY + screen.height * 0.85
         withAnimation(PLMotion.easeOutFast) { scrollPosition.scrollTo(y: min(target, chartFrame.maxY - screen.height)) }
         return true
@@ -411,7 +417,12 @@ struct StageView: View {
 
     /// The drummer's chart. A scroll view offers it no height of its own, so on the page that scrolls it is a screen high.
     @ViewBuilder private func drumsChart(_ song: Song) -> some View {
-        if drumsPageScrolls { chart(song).containerRelativeFrame(.vertical) } else { chart(song) }
+        if drumsPageScrolls {
+            chart(song).containerRelativeFrame(.vertical)
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.pageSpace)) }) { chartFrame = $0 }
+        } else {
+            chart(song)
+        }
     }
 
     /// The chart on the scrolling page. It takes the height of what it draws, so even a line taller than the screen pushes the footer down.
@@ -433,7 +444,7 @@ struct StageView: View {
         }
         .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { drag in
             // On the scrolling page a finger going down the page drifts sideways too, and that is not a swipe.
-            if singerPageScrolls && abs(drag.translation.height) > abs(drag.translation.width) { return }
+            if pageScrollsAtAll && abs(drag.translation.height) > abs(drag.translation.width) { return }
             if drag.translation.width < -40 { forward() } else if drag.translation.width > 40 { session.back() }
         })
     }
