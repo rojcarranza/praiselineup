@@ -37,11 +37,7 @@ struct ListenSheet: View {
                                                            canSearch: true, changing: startsChanging))
     }
 
-    private var openTarget: URL {
-        // A sing-along version is never found by the recording's pasted link: with no pick yet, Spotify searches for one.
-        singAlong ? (track?.link ?? SpotifyListen.url(title: SingAlong.queries(title: song.title)[1], remembered: nil))
-                  : SpotifyListen.url(title: song.title, remembered: track?.link ?? remembered)
-    }
+    private var openTarget: URL { SpotifyListen.url(title: song.title, remembered: track?.link ?? remembered) }
     private var playable: Bool { store.playableURI(for: song.id, mode: shownMode) != nil }
     /// A sing-along version plays only here, inside the app, so the choice shows once Spotify or Apple Music can play.
     private var canPlayHere: Bool { spotify.isConnected || apple.access == .ready }
@@ -95,7 +91,8 @@ struct ListenSheet: View {
         let spotify = spotify, playback = playback, store = store, onClose = onClose
         picker.find = { version in
             do {
-                return try await RecordingPickerSearch.run(version: version, title: title, chartKey: chartKey, singerKeys: singerKeys) { try await spotify.search(title: $0) }
+                let token = try await spotify.validAccessToken()
+                return try await RecordingPickerSearch.run(version: version, title: title, chartKey: chartKey, singerKeys: singerKeys) { try await spotify.search(title: $0, token: token) }
             } catch SpotifyFailure.signedOut {
                 throw RecordingPickerError.signedOut
             } catch let failure as SpotifyFailure {
@@ -171,14 +168,6 @@ struct ListenSheet: View {
                  : "Nothing found for that title.").plText(.footnote, color: PLColor.textSecondary)
                 .accessibilityIdentifier("listen-nothing")
         }
-        // A pasted link that cannot play here (an album, a playlist) still opens in Spotify: Listen names it and lets it go.
-        if let remembered, track == nil, !singAlong, !state.hasSaved {
-            HStack(spacing: 10) {
-                Text(remembered.absoluteString).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                PLButton(title: "Forget", variant: .secondary, size: .sm) { picker.send(.forgot); reload() }.accessibilityIdentifier("listen-forget")
-            }
-        }
         if state.canKeep { PLButton(title: singAlong ? "Keep the saved version" : "Keep the saved recording", variant: .plain, size: .sm) { picker.send(.keepTapped) } }
         PLButton(title: "Open in Spotify", variant: .secondary, full: true) { openURL(openTarget) }.accessibilityIdentifier("listen-open")
     }
@@ -186,7 +175,7 @@ struct ListenSheet: View {
     // MARK: Everyone else: open the Spotify app
 
     @ViewBuilder private var anyone: some View {
-        Text(remembered == nil && track == nil
+        Text(remembered == nil
              ? "Hear \(song.title) in your own Spotify and copy how it is played or sung."
              : "Opens the recording you saved for this song in Spotify.")
             .plText(.callout, color: PLColor.textSecondary)
@@ -195,13 +184,7 @@ struct ListenSheet: View {
         if spotify.isAvailable {
             Text("Connect Spotify in Settings to play it inside PraiseLineup, with the chart on screen.").plText(.footnote, color: PLColor.textSecondary)
         }
-        if let track {
-            // Not connected, a pick saved earlier still opens in Spotify: Listen names it and lets it go.
-            HStack(spacing: 10) {
-                RecordingRow(title: track.title, artist: track.artist).frame(maxWidth: .infinity, alignment: .leading)
-                PLButton(title: "Forget", variant: .secondary, size: .sm) { forget() }.accessibilityIdentifier("listen-forget")
-            }
-        } else if let remembered {
+        if let remembered {
             HStack(spacing: 10) {
                 Text(remembered.absoluteString).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)

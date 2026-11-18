@@ -200,9 +200,8 @@ final class SpotifyAccount {
         tokens = nil; storage.tokens = nil; problem = nil
     }
 
-    /// Spotify's tracks for a search, with a token that is good now; signs the person out when Spotify refuses the refresh.
-    func search(title: String) async throws -> [SpotifyTrack] {
-        let token = try await validAccessToken()
+    /// Spotify's tracks for a search, with a token from `validAccessToken`: several searches share one refresh.
+    func search(title: String, token: String) async throws -> [SpotifyTrack] {
         let (data, status) = try await send(SpotifySearch.request(title: title, token: token))
         guard status == 200 else { throw SpotifyFailure.network(String(localized: "Spotify did not answer. Try again.")) }
         return SpotifySearch.tracks(from: data)
