@@ -232,11 +232,10 @@ struct ChartFitter {
                 h += max(tagH, noteH)
             }
         } else if let carried = s.continues {
-            h += tagWordsHeight(tag: carried, wordsWidth: textWidth("continued", "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size, width: width)
+            h += tagWordsHeight(tag: carried, wordsWidth: textWidth(ChartSectionModel.continuedWord, "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size, width: width)
         }
         if let again = s.repeatOf {
-            let word = s.repeatCount.map { "again ×\($0)" } ?? "again"
-            h += (h > 0 ? spacing : 0) + tagWordsHeight(tag: ChartSectionModel.withoutCount(again), wordsWidth: textWidth(word, "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size, width: width)
+            h += (h > 0 ? spacing : 0) + tagWordsHeight(tag: ChartSectionModel.withoutCount(again), wordsWidth: textWidth(ChartSectionModel.againWord(count: s.repeatCount), "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size, width: width)
             return h
         }
         for line in s.lines {

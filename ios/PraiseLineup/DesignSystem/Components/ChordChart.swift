@@ -77,14 +77,14 @@ struct PLChordChart: View {
             if s.label == nil, let carried = s.continues {
                 // A section the fit split carries its name on, paler, at the top of the next column or page.
                 tagRow(carried, continued: true) {
-                    Text("continued").font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
+                    Text(ChartSectionModel.continuedWord).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
                 }
                 .accessibilityElement(children: .combine).accessibilityLabel(String(localized: "\(carried), continued")).accessibilityIdentifier("chart-continued")
             }
             if let again = s.repeatOf {
                 tagRow(ChartSectionModel.withoutCount(again)) {
                     PLIcon(name: "repeat-2", size: size * 0.8, color: PLColor.textSecondary)
-                    Text(s.repeatCount.map { String(localized: "again ×\($0)") } ?? String(localized: "again")).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
+                    Text(ChartSectionModel.againWord(count: s.repeatCount)).font(PLFont.sans(600, size * 0.85, relativeTo: .body)).foregroundStyle(PLColor.textSecondary).lineLimit(1).fixedSize()
                 }
                 .accessibilityElement(children: .combine).accessibilityLabel(ChartSectionModel.againText(again, count: s.repeatCount)).accessibilityIdentifier("chart-repeat")
             } else {
@@ -436,7 +436,6 @@ enum ChartSpacing {
     static let section: CGFloat = 0.75
 }
 
-/// The spacing of a bar grid, in text sizes; ChartFitter measures the same boxes.
 /// The tag of a section name, in times the chart's text size (PLS-585); ChartFitter measures the same numbers.
 enum SectionTag {
     static let textScale: CGFloat = 0.7
@@ -460,6 +459,7 @@ extension SectionKind {
     }
 }
 
+/// The spacing of a bar grid, in text sizes; ChartFitter measures the same boxes.
 enum BarGrid {
     static let gap: CGFloat = 0.4
     static let cellGap: CGFloat = 0.2
@@ -473,6 +473,14 @@ extension ChartSectionModel {
         let name = withoutCount(again)
         return count.map { String(localized: "\(name) again ×\($0)") } ?? String(localized: "\(name) again")
     }
+
+    /// The word after a repeat's sign, "again" or "again ×2"; the chart draws it and ChartFitter measures it.
+    static func againWord(count: Int?) -> String {
+        count.map { String(localized: "again ×\($0)") } ?? String(localized: "again")
+    }
+
+    /// The word after the tag of a section carried on from the column before; the chart draws it and ChartFitter measures it.
+    static var continuedWord: String { String(localized: "continued") }
 }
 
 enum ChartColumns {
