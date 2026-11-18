@@ -269,11 +269,11 @@ def cmd_upload(root, release, confirm, runner=run):
     archive = os.path.join(work, "PraiseLineup.xcarchive")
     try:
         code, _ = runner(["xcodebuild", "archive", "-project", PROJECT, "-scheme", ARCHIVE_SCHEME,
-                          "-destination", "generic/platform=iOS", "-archivePath", archive], root)
+                          "-destination", "generic/platform=iOS", "-archivePath", archive, "-allowProvisioningUpdates"], root)
         if code != 0:
             raise ReleaseError(f"the archive failed (exit {code}); nothing was uploaded and nothing was tagged")
         code, out = runner(["xcodebuild", "-exportArchive", "-archivePath", archive, "-exportOptionsPlist", EXPORT_OPTIONS,
-                            "-exportPath", os.path.join(work, "export")], root)
+                            "-exportPath", os.path.join(work, "export"), "-allowProvisioningUpdates"], root)
         if code != 0 or "Upload succeeded" not in out:
             raise ReleaseError(f"the upload did not report 'Upload succeeded' (exit {code}); nothing was tagged. "
                                "Check App Store Connect before trying again: the build may have arrived.")

@@ -29,8 +29,9 @@ case "$1" in
   origin)
     # The release step tags each uploaded build and pushes only the tags (ios/Tools/release.py upload).
     # Git feeds the push's refs on stdin: <local ref> <local sha> <remote ref> <remote sha>.
-    # Allow it when there is at least one ref and every one creates a refs/tags/v* tag; no branch, no delete.
+    # Allow it when there is at least one ref and every one creates a new refs/tags/v* tag; no branch, no delete, no overwrite.
     zero=0000000000000000000000000000000000000000
+    zero256=0000000000000000000000000000000000000000000000000000000000000000
     seen=0
     ok=1
     while read -r local_ref local_sha remote_ref remote_sha; do
@@ -44,7 +45,11 @@ case "$1" in
         *) ok=0 ;;
       esac
       case "$local_sha" in
-        "$zero"|00000000000000000000000000000000000000000000000000000000000000000) ok=0 ;;
+        "$zero"|"$zero256") ok=0 ;;
+      esac
+      case "$remote_sha" in
+        "$zero"|"$zero256") ;;
+        *) ok=0 ;;
       esac
     done
     [ "$seen" = 1 ] && [ "$ok" = 1 ] && exit 0

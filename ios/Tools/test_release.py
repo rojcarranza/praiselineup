@@ -185,6 +185,8 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(tags, ["v0.2.0-b1.1", "v0.2.0"])
         self.assertEqual([c[1] for c in calls], ["archive", "-exportArchive"])
         self.assertIn(release.EXPORT_OPTIONS, calls[1])
+        for call in calls:  # automatic signing fetches the distribution profile only with this flag
+            self.assertIn("-allowProvisioningUpdates", call)
         pushed = subprocess.run(["git", "--git-dir", origin, "tag"], capture_output=True, text=True).stdout.split()
         self.assertEqual(sorted(pushed), ["v0.2.0", "v0.2.0-b1.1"])
         with self.assertRaises(release.ReleaseError):  # the same build again is refused before anything is built

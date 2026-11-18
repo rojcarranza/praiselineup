@@ -152,7 +152,7 @@ Each should answer its health route. **(unverified)** the health route's path; t
 Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEASE.md](RELEASE.md):
 
 1. Set up an internal group with automatic distribution, and add yourself.
-2. Merge a release commit from `ios/Tools/release.py bump` first ([RELEASING.md](RELEASING.md)): Xcode no longer numbers the build. Then archive in Xcode with **Any iOS Device** selected, then **Distribute App > TestFlight & App Store**, with **Manage Version and Build Number** off.
+2. Merge a release commit from `ios/Tools/release.py bump` first ([RELEASING.md](RELEASING.md)): Xcode no longer numbers the build. Then, after the captain's yes, run `python3 ios/Tools/release.py upload`: it archives, uploads with `ios/ExportOptions.plist` and, only after Xcode reports `Upload succeeded`, creates the build's `v*` tags and pushes them to `origin`. (By hand: archive in Xcode with **Any iOS Device** selected, then **Distribute App > TestFlight & App Store**, with **Manage Version and Build Number** off; then tag with `release.py tag` and push the tags with `git push origin refs/tags/<tag>`.)
 3. Check the build shows no **Missing Compliance** notice.
 4. Add an external group when you want other testers. The first build of a version gets a full TestFlight App Review.
 

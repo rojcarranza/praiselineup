@@ -735,6 +735,12 @@ class CloneHooks(Scratch):
             self.assertIn("Push through: git push no-mistakes", result.stderr)
         tags = git(None, "--git-dir", origin, "tag", env=self.env).stdout.split()
         self.assertEqual(sorted(tags), ["v0.2.0", "v0.2.0-b1.1"])
+        published = git(None, "--git-dir", origin, "rev-parse", "refs/tags/v0.2.0", env=self.env).stdout
+        git(self.clone, "tag", "-f", "-a", "v0.2.0", "-m", "rewritten", env=self.env)
+        result = self.push_refs("origin", "--force", "refs/tags/v0.2.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Push through: git push no-mistakes", result.stderr)
+        self.assertEqual(git(None, "--git-dir", origin, "rev-parse", "refs/tags/v0.2.0", env=self.env).stdout, published)
 
     def test_refuses_a_gate_agent_tag_push_to_origin(self):
         git(self.clone, "tag", "-a", "v0.2.0-b1.1", "-m", "x", env=self.env)
