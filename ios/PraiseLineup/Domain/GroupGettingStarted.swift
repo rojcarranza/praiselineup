@@ -60,12 +60,24 @@ extension ChurchStore {
 
     private var groupGuideHasStepsLeft: Bool { groupGuideDoneCount < groupGuideSteps.count }
 
-    /// The card shows on a group's home page for a person who started or joined the group after it shipped, until they hide it or finish.
-    var showsGroupGuide: Bool { inGroup && guideEnrolled && guideState?.hidden != true && groupGuideHasStepsLeft }
+    /// The card shows on a group's home page for a person who started or joined the group after it shipped, until they hide it or finish; a finished card stays gone (`GettingStartedState.finished`).
+    var showsGroupGuide: Bool { inGroup && guideEnrolled && guideState?.hidden != true && guideState?.finished != true && groupGuideHasStepsLeft }
 
     /// Settings offers the card for a group whose card is not showing and has steps left: hidden, or a group from before it shipped.
     var groupGuideOffered: Bool {
-        inGroup && !showsGroupGuide && groupGuideHasStepsLeft && (state.account?.church != nil || guideEnrolled)
+        inGroup && !showsGroupGuide && guideState?.finished != true && groupGuideHasStepsLeft && (state.account?.church != nil || guideEnrolled)
+    }
+
+    /// Notes that a card whose steps all read done is finished, for good (`GettingStartedState.finished`). The one writer of `finished`: `mutate` calls it
+    /// after every change and the store calls it when it loads, so a person who finished before this was kept is noted on first read. A card is noted
+    /// only in the context it shows in: Just me's, or the open group's once the person's card is on.
+    func settleGuides() {
+        if isJustMe {
+            guard state.guide?.finished != true, guideDoneCount == GuideStep.allCases.count else { return }
+            markGuideFinished(group: nil)
+        } else if inGroup, guideEnrolled, guideState?.finished != true, !groupGuideHasStepsLeft {
+            markGuideFinished(group: state.guideKey)
+        }
     }
 
     func hideGroupGuide() { mutateGroupGuide { $0.hidden = true } }

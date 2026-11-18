@@ -168,8 +168,7 @@ struct DatePageScreen: View {
                         .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("date-removed")
                 default:
                     // A date of a group opened just now: the group's own rows arrive from the server a moment later.
-                    PLCard { Text("Loading this date…").plText(.subhead, color: PLColor.textSecondary) }
-                        .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("date-loading")
+                    PendingPageCard(words: "Loading this date…", id: "date-loading")
                 }
             }
         }

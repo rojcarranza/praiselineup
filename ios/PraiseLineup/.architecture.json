@@ -121,6 +121,17 @@
       ]
     },
     {
+      "name": "event identity",
+      "in": "Sync",
+      "about": "Where a church event stands for a page that holds its id, as date identity does for dates: a New event notice can open the page before the pull that brings the event. ChurchState.lookup(event:) is the one reader of the renames.",
+      "states": ["arriving", "here", "gone"],
+      "moves": [
+        { "from": "arriving", "to": "here", "why": "the event is pulled", "by": "Sync" },
+        { "from": "arriving", "to": "gone", "why": "the event was deleted before it arrived", "by": "Sync" },
+        { "from": "here", "to": "gone", "why": "the event was deleted here or by the server", "by": "Sync" }
+      ]
+    },
+    {
       "name": "click owner",
       "in": "Practice audio",
       "about": "Who started the click that is running. Each screen follows and stops only its own click. ClickState.after is the one function.",

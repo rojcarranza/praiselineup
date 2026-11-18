@@ -25,7 +25,7 @@ struct ScheduleList: View {
     @State private var cantMakeIt: Service?
     @State private var planning = false
     @State private var markingAway = false
-    /// The dates shown whole. Until the leader or a member opens or folds one, only the next date is (PLS-82).
+    /// The dates shown whole, by the ids they were opened with (read through `currentServiceID`). Until the leader or a member opens or folds one, only the next date is (PLS-82).
     @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
     @State private var planned: Service?
@@ -71,7 +71,8 @@ struct ScheduleList: View {
                     }
                 }
             } else {
-                let openIDs = opened ?? Set(services.first.map { [$0.id] } ?? [])
+                // A date opened before its first save was answered keeps its card when the server's id takes its place.
+                let openIDs = opened.map(store.currentServiceIDs) ?? Set(services.first.map { [$0.id] } ?? [])
                 ForEach(monthGroups(services.map(ScheduleItem.service) + store.comingChurchEvents().map(ScheduleItem.event)), id: \.id) { group in
                     VStack(alignment: .leading, spacing: PLSpace.s3) {
                         // The month keeps 14 points above its first date, 8 more than the dates keep between them. At 6, an open date's

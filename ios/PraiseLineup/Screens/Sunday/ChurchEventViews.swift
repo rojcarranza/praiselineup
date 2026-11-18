@@ -47,7 +47,8 @@ struct ChurchEventScreen: View {
 
     var body: some View {
         ScrollView {
-            if let event = store.churchEvent(eventID) {
+            switch store.eventLookup(eventID) {
+            case .here(let event):
                 VStack(alignment: .leading, spacing: PLSpace.s6) {
                     PLBadge(text: "Church event", tone: .accent, icon: "calendar")
                     Text(event.title).plText(.displayS).accessibilityIdentifier("church-event-title")
@@ -73,7 +74,10 @@ struct ChurchEventScreen: View {
                     }
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
-            } else {
+            case .arriving:
+                // A New event notice can open the page before the pull that brings the event.
+                PendingPageCard(words: "Loading this event…", id: "church-event-loading")
+            case .gone:
                 PLCard { Text("This event was removed.").plText(.subhead, color: PLColor.textSecondary) }
                     .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("church-event-removed")
             }

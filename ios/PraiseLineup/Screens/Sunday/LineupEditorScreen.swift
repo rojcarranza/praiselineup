@@ -31,7 +31,7 @@ struct LineupEditorScreen: View {
         switch lookup {
         case .here: editor
         case .arriving:
-            lockedPage(String(localized: "Loading this date…"), id: "date-loading")
+            lockedPage(id: "date-loading") { PendingPageCard(words: "Loading this date…", id: "date-loading") }
         case .gone:
             lockedPage(String(localized: "This date was removed, so its setlist can't be changed."), id: "date-removed")
         case .ended:
@@ -41,9 +41,15 @@ struct LineupEditorScreen: View {
 
     /// The page for a date that cannot be edited: it says why and changes nothing.
     private func lockedPage(_ words: String, id: String) -> some View {
-        ScrollView {
+        lockedPage(id: id) {
             PLCard { Text(words).plText(.subhead, color: PLColor.textSecondary) }
                 .padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier(id)
+        }
+    }
+
+    private func lockedPage<Card: View>(id: String, @ViewBuilder card: () -> Card) -> some View {
+        ScrollView {
+            card()
         }
         .plScreenBackground()
         .navigationTitle("Setlist editor")

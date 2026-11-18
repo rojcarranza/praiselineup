@@ -81,8 +81,14 @@ final class NotificationTests: XCTestCase {
     /// Intent (PLS-350): a tapped "A post was reported" push opens the leader's review list on Team, and a tapped "Schedule changed" push
     /// opens that date on Sunday; every other kind still opens Sunday or Team.
     func testATappedPushOpensItsSectionAndAReportOrAMovedDateItsPage() {
-        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.sunday))
+        XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"lineup"}"#)), .section(.sunday), "a setlist push that names no date still opens Sunday")
         XCTAssertEqual(PushDestination(userInfo: payload(#"{"kind":"rota"}"#)), .section(.sunday))
+        for kind in ["lineup", "rota", "unavailable"] {
+            let named = PushDestination(userInfo: payload(#"{"kind":"\#(kind)","teamID":"\#(team)","sundayID":"\#(sundayID)"}"#))
+            XCTAssertEqual(named.page, .date(sundayID), "\(kind) opens that date's page, as moved does")
+            XCTAssertEqual(named.team, UUID(uuidString: team))
+        }
+        XCTAssertEqual(NotificationKind.of(userInfo: payload(#"{"kind":"unavailable"}"#)), .rota, "muted with rota changes, as the server does")
         XCTAssertEqual(PushDestination(userInfo: payload(announcement)), .section(.team))
         XCTAssertNil(PushDestination(userInfo: payload(announcement)).page)
 

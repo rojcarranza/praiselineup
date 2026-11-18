@@ -417,4 +417,7 @@ struct SyncState: Codable, Equatable {
     var events: [ChurchEvent]?
     /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it. Optional so a store saved earlier still reads.
     var renamedEvents: [String: String]?
+    /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
+    /// not pulled yet reads as still arriving. Optional so a store saved earlier still reads.
+    var removedEvents: Set<String>?
 }

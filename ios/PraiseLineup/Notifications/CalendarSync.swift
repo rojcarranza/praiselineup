@@ -80,6 +80,16 @@ struct CalendarGroup: Equatable {
     /// The church's events, and its name for their titles; none for a band.
     var events: [ChurchEvent] = []
     var church: String = ""
+    /// The calendar keys the server has replaced, old to new: a new date or event is first written under its local id, and the server's
+    /// id takes its place (`ChurchState.renamedServices`, `renamedEvents`). Events carry the `event-` prefix, as `CalendarPlan` keys them.
+    var renamedKeys: [String: String] = [:]
+
+    /// The rename maps of one group as calendar keys.
+    static func keys(services: [String: String]?, events: [String: String]?) -> [String: String] {
+        var keys = services ?? [:]
+        for (old, new) in events ?? [:] { keys["event-\(old)"] = "event-\(new)" }
+        return keys
+    }
 }
 
 /// Where the Calendar switch stands. Only `on` reads as On and writes events.
@@ -189,6 +199,14 @@ final class CalendarSync {
             link = access ? .on : .blocked
             if !access { problem = Self.accessOff; return }
             if problem == Self.accessOff { problem = nil }
+        }
+        // An event written under a local id stays the same Calendar event under the server's id, so the alerts and notes the person added to it stay.
+        for group in groups {
+            for (old, new) in group.renamedKeys where old != new {
+                guard let item = written[old], written[new] == nil else { continue }
+                written[new] = item
+                written[old] = nil
+            }
         }
         var wanted: [String: CalendarEntry] = [:]
         for group in groups {

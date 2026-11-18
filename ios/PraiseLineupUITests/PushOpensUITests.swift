@@ -44,6 +44,28 @@ final class PushOpensUITests: UITestCase {
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5), "Back goes to This Sunday")
     }
 
+    /// Dates fixes: a rota change opens the date it names, as a moved date does (the same goes for Setlist published and Someone can't make it).
+    func testARotaChangePushOpensThatDate() {
+        let app = launch(push: #"{"aps":{"alert":{"body":"Rota changed for Sunday band"}},"kind":"rota","teamID":"3B0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"n15"}"#)
+        XCTAssertTrue(app.buttons["date-stage"].waitForExistence(timeout: 8), "the tap opened the date's own page, not only Sunday")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] '15 November' OR label CONTAINS[c] 'November 15'")).firstMatch.exists)
+    }
+
+    /// Dates fixes: a New event notice opens the event it names, and an event this phone has not pulled yet shows Loading with Try again, not
+    /// This event was removed.
+    func testANewEventPushOpensTheEventAndLoadsOneNotPulledYet() {
+        var app = launch(["-plState", "events=solo-leader"], push: #"{"aps":{"alert":{"body":"New event in Riverside Church"}},"kind":"event","eventID":"AAAAAAAA-0000-4000-8000-000000000001"}"#)
+        XCTAssertTrue(app.staticTexts["church-event-title"].waitForExistence(timeout: 8), "the tap opened the event's page")
+        XCTAssertEqual(app.staticTexts["church-event-title"].label, "Christmas Eve service")
+        app.terminate()
+
+        app = launch(["-plState", "events=solo-leader"], push: #"{"aps":{"alert":{"body":"New event in Riverside Church"}},"kind":"event","eventID":"AAAAAAAA-0000-4000-8000-0000000000FF"}"#)
+        XCTAssertTrue(app.descendants(matching: .any)["church-event-loading"].waitForExistence(timeout: 8), "an event on its way shows Loading")
+        XCTAssertTrue(app.buttons["Try again"].exists, "with a way to ask again")
+        XCTAssertFalse(app.descendants(matching: .any)["church-event-removed"].exists, "and does not say it was removed")
+        shoot("push-new-event-loading")
+    }
+
     /// PLS-331: tapping the day-before reminder opens tomorrow's date page, as a moved date does.
     func testADayBeforeReminderOpensThatDate() {
         let app = launch(push: #"{"aps":{"alert":{"title":"Sunday band tomorrow","body":"2 songs not marked Ready yet"},"mutable-content":1},"kind":"reminder","teamID":"3B0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"n15","songIDs":["0B3A4E8C-1D2F-4A5B-9C6D-7E8F9A0B1C2D"]}"#)

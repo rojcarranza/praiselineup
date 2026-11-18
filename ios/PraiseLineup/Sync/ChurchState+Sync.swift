@@ -74,7 +74,7 @@ extension ChurchState {
             let id = dto.id.uuidString
             guard !hasPending(.event(id)), !hasPending(.removeEvent(id)) else { continue }
             all.removeAll { $0.id == id }
-            if dto.deletedAt == nil { all.append(ChurchEvent(dto)) }
+            if dto.deletedAt == nil { all.append(ChurchEvent(dto)) } else { noteRemoved(event: id) }
         }
         sync?.events = all
     }
@@ -301,10 +301,30 @@ extension ChurchState {
         return .gone
     }
 
+    /// Where an event stands for a page that holds its id, the one reader of `renamedEvents`. `arriving` is a server event this phone has not
+    /// pulled yet; `gone` is one that was deleted, or a local one that is no longer held.
+    func lookup(event id: String) -> EventLookup {
+        let current = sync?.renamedEvents?[id] ?? id
+        if let event = sync?.events?.first(where: { $0.id == current }) { return .here(event) }
+        if isSynced, ChurchEvent.isServerID(current), sync?.removedEvents?.contains(current) != true { return .arriving }
+        return .gone
+    }
+
+    /// Records a removed event, so a page holding its id says it was removed.
+    mutating func noteRemoved(event id: String) {
+        guard sync != nil else { return }
+        var removed = sync?.removedEvents ?? []
+        removed.insert(id)
+        sync?.removedEvents = removed
+    }
+
     /// The id a date goes by now: a page opened just before the date's first save was answered still holds the local id the server replaced.
     func currentServiceID(_ id: String) -> String { sync?.renamedServices?[id] ?? id }
 
+    /// The lineup of a date by the id a holder has, which follows the date to the server's id: a stage set started on a date planned offline
+    /// keeps its songs and set labels when the server answers the date's first save.
     func lineup(for serviceID: String) -> Lineup {
+        let serviceID = currentServiceID(serviceID)
         if let saved = lineups?[serviceID] { return saved }
         return !isSynced && serviceID == SampleChurch.schedule[0].id ? SampleChurch.defaultLineup : Lineup()
     }

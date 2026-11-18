@@ -99,4 +99,102 @@ final class DateIdentityTests: SyncTestCase {
         XCTAssertEqual(store.service(shown.id)?.assignments, ["Keys": "Daniel Bakker"], "the empty date is created by its first save")
         XCTAssertTrue(store.outbox.contains(.roles(shown.id)))
     }
+
+    // MARK: Dates fixes (change 20)
+
+    private final class CountingCalendar: CalendarWriting {
+        var hasAccess = true
+        var events: [String: CalendarEntry] = [:]
+        var saves = 0, removes = 0
+        func requestAccess() async -> Bool { true }
+        func save(_ entry: CalendarEntry, replacing id: String?) throws -> String { saves += 1; let key = id ?? "ek-\(events.count)"; events[key] = entry; return key }
+        func remove(_ id: String) { removes += 1; events[id] = nil }
+    }
+
+    /// Intent (PLS-535 Dates fixes): a Calendar event written under a date's local id is the same event under the server's id, so the alerts and
+    /// notes the person added in Calendar stay. Today the next refresh removes it and writes a new one.
+    func testACalendarEventKeepsItsEventWhenTheServerGivesTheDateItsID() async {
+        let now = Service.sunday(year: 2026, month: 10, day: 30)
+        let date = now.addingTimeInterval(86_400 * 3)
+        let writer = CountingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
+        await calendar.turnOn()
+        let local = "s-1"
+        calendar.refresh(groups: [CalendarGroup(services: [Service(id: local, date: date, assignments: ["Keys": "Anna"])], team: "Band")], me: "Anna", now: now)
+        XCTAssertEqual(writer.events.count, 1)
+        let kept = Set(writer.events.keys)
+
+        let renamed = CalendarGroup(services: [Service(id: sunday, date: date, assignments: ["Keys": "Anna"])], team: "Band", renamedKeys: [local: sunday])
+        calendar.refresh(groups: [renamed], me: "Anna", now: now)
+        XCTAssertEqual(Set(writer.events.keys), kept, "the same Calendar event")
+        XCTAssertEqual(writer.removes, 0)
+        XCTAssertEqual(writer.saves, 1, "nothing is written again")
+    }
+
+    func testACalendarEventForAChurchEventKeepsItsEventWhenTheServerGivesItsID() async {
+        let now = Service.sunday(year: 2026, month: 10, day: 30)
+        let writer = CountingCalendar()
+        let calendar = CalendarSync(writer: writer, defaults: UserDefaults(suiteName: "pl-dates-fixes-\(UUID().uuidString)")!)
+        await calendar.turnOn()
+        let start = now.addingTimeInterval(86_400)
+        calendar.refresh(groups: [CalendarGroup(services: [], team: "Band", events: [ChurchEvent(id: "local-1", title: "Lunch", startsAt: start)], church: "Church")], me: "Anna", now: now)
+        let kept = Set(writer.events.keys)
+        let keys = CalendarGroup.keys(services: nil, events: ["local-1": other])
+        calendar.refresh(groups: [CalendarGroup(services: [], team: "Band", events: [ChurchEvent(id: other, title: "Lunch", startsAt: start)], church: "Church", renamedKeys: keys)], me: "Anna", now: now)
+        XCTAssertEqual(Set(writer.events.keys), kept)
+        XCTAssertEqual(writer.removes, 0)
+        XCTAssertEqual(writer.saves, 1)
+    }
+
+    /// The store hands Calendar the renames of the open group, in the keys Calendar writes under.
+    func testTheStoresCalendarGroupsCarryTheRenames() async {
+        let (store, local) = await renamedDate()
+        XCTAssertEqual(store.calendarGroups.first?.renamedKeys[local], sunday)
+    }
+
+    /// A stage set started on a date planned offline keeps its lineup and set labels when the server answers the date's first save.
+    func testAStageSetStartedOnADatePlannedOfflineFollowsTheDatesNewID() async {
+        let (store, _, engine) = await signedIn(changes: empty)
+        await engine.syncNow()
+        SyncStub.offline = true
+        let sets = [GigSet(name: "One", minutes: 20), GigSet(name: "Two", minutes: 20)]
+        let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", loadIn: nil, sets: sets, assignments: [:]).id
+        let song = "g-1"
+        XCTAssertTrue(store.add(Song(id: song, title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}")))
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: song), LineupEntry(songID: song, set: 1)]), for: local)
+        XCTAssertEqual(store.stageSets(on: local).count, 2)
+        store.renameService(local, to: sunday)
+        XCTAssertEqual(store.stageSongs(on: local).map(\.id), [song, song], "the old id still finds the setlist")
+        XCTAssertEqual(store.stageSets(on: local).count, 2, "and its set labels")
+    }
+
+    /// A date opened before its first save was answered keeps its Schedule card open under the server's id.
+    func testAnOpenScheduleCardFollowsTheDateToTheServersID() async {
+        let (store, local) = await renamedDate()
+        XCTAssertEqual(store.currentServiceIDs([local, "s-other"]), [sunday, "s-other"])
+    }
+
+    func testALoadingPageGivesTheSyncLinesReason() {
+        XCTAssertNil(PendingPageCard.reason(for: .idle))
+        XCTAssertNil(PendingPageCard.reason(for: .syncing))
+        XCTAssertNotNil(PendingPageCard.reason(for: .offline))
+        XCTAssertTrue(PendingPageCard.reason(for: .failed("The server is busy."))?.contains("The server is busy.") == true)
+        XCTAssertNotNil(PendingPageCard.reason(for: .updateRequired(nil)))
+    }
+
+    // MARK: Church event lookup
+
+    func testAnEventPageKnowsHereArrivingRenamedAndGone() async {
+        let (store, _, engine) = await signedIn(role: "leader", changes: empty)
+        await engine.syncNow()
+        XCTAssertEqual(store.eventLookup(other), .arriving, "a New event notice can name an event this phone has not pulled")
+        let event = store.addChurchEvent(title: "Lunch", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: "")!
+        if case .here = store.eventLookup(event.id) {} else { XCTFail("a local event is here") }
+        XCTAssertEqual(store.eventLookup("local-nothing"), .gone, "a local event this phone does not hold is gone")
+        store.applyEventSaved(ChurchEventDTO(id: UUID(uuidString: other)!, title: "Lunch", startsAt: event.startsAt, endsAt: nil, place: "", note: "", updatedAt: nil, deletedAt: nil), replacing: event.id)
+        if case .here(let found) = store.eventLookup(event.id) { XCTAssertEqual(found.id, other) } else { XCTFail("the old id follows the event") }
+        store.deleteChurchEvent(other)
+        XCTAssertEqual(store.eventLookup(other), .gone)
+        XCTAssertEqual(store.eventLookup(event.id), .gone)
+    }
 }

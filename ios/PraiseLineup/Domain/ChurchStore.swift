@@ -143,12 +143,29 @@ final class ChurchStore {
             state = ChurchState()
         }
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+        settleGuides()
     }
 
     /// Changes the state and saves it; the extensions in other files write through here.
     func mutate(_ change: (inout ChurchState) -> Void) {
         change(&state)
+        settleGuides()
         save()
+    }
+
+    /// Writes `finished` on Just me's card (`group` nil) or on a group's; only `settleGuides` calls it, from `mutate` and the initialiser.
+    func markGuideFinished(group: String?) {
+        if let group {
+            var all = state.groupGuide ?? [:]
+            var g = all[group] ?? GettingStartedState()
+            g.finished = true
+            all[group] = g
+            state.groupGuide = all
+        } else {
+            var g = state.guide ?? GettingStartedState()
+            g.finished = true
+            state.guide = g
+        }
     }
 
     func save() {
