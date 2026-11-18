@@ -11,16 +11,19 @@ private struct SongConflictAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         let conflict = store.conflicts.first
-        content.alert("\(conflict?.mine.title ?? String(localized: "This song")) changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
+        let gone = conflict?.state == .songGone
+        let title = conflict?.mine.title ?? String(localized: "This song")
+        content.alert(gone ? "\(title) was deleted" : "\(title) changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
             if let conflict {
-                Button("Keep theirs") { store.resolve(conflict, keepingMine: false) }
-                Button("Use mine") {
-                    store.resolve(conflict, keepingMine: true)
+                Button(gone ? "Let it go" : "Keep theirs") { store.resolve(conflict, choosing: .theirs) }
+                Button(gone ? "Bring mine back" : "Use mine") {
+                    store.resolve(conflict, choosing: .mine)
                     Task { await sync.syncNow() }
                 }
             }
         } message: {
-            Text("Someone saved a newer version while you were editing. Both are kept in the song's history.")
+            Text(gone ? "A leader deleted this song while you were editing it. Bring your version back as a new song, or let it go."
+                      : "Someone saved a newer version while you were editing. Both are kept in the song's history.")
         }
     }
 }

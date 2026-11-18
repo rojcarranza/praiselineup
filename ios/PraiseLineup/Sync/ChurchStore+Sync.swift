@@ -244,13 +244,13 @@ extension ChurchStore {
 
     func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
 
-    /// The person picked: Theirs drops my edit; Mine saves my version over theirs, now that it is built on theirs.
-    func resolve(_ conflict: SongConflict, keepingMine: Bool) {
-        mutate { state in
-            state.sync?.conflicts.removeAll { $0.id == conflict.id }
-            if keepingMine, let i = state.customSongs.firstIndex(where: { $0.id == conflict.id }) { state.customSongs[i] = conflict.mine }
-        }
-        if keepingMine { enqueue(.song(conflict.id)) }
+    /// The person picked: Theirs drops my edit; Mine is sent as a change on the version they were shown, and when a leader deleted the song
+    /// meanwhile it comes back as a new song.
+    func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) {
+        let newID = newSongID(ccli: nil, title: conflict.mine.title)
+        var queued: String?
+        mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
+        if let queued { enqueue(.song(queued)) }
     }
 
     func applyChanges(_ changes: ChangesDTO) { mutate { $0.applyChanges(changes) } }

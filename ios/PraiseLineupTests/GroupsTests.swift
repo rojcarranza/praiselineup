@@ -383,11 +383,11 @@ final class GroupsTests: XCTestCase {
         store.mutate { $0.myAway = MyAway(userID: me, ranges: [], unsent: true) }
         XCTAssertEqual(store.waitingChangeCount, 1, "away dates changed here and not taken yet")
         let song = Song(id: "s", title: "Mine", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line")
-        store.mutate { $0.sync?.conflicts = [SongConflict(mine: song, theirs: song, theirsVersion: 2)] }
+        store.mutate { $0.sync?.record(SongConflict(mine: song, theirs: song, theirsVersion: 2)) }
         XCTAssertEqual(store.waitingChangeCount, 2, "and a song question the person has not answered")
         store.mutate {
             $0.parked?[churchID]?.sync = SyncState(churchID: UUID(uuidString: churchID)!)
-            $0.parked?[churchID]?.sync?.conflicts = [SongConflict(mine: song, theirs: song, theirsVersion: 2)]
+            $0.parked?[churchID]?.sync?.record(SongConflict(mine: song, theirs: song, theirsVersion: 2))
         }
         XCTAssertEqual(store.waitingChangeCount, 3, "and a song question still open in a parked group")
     }

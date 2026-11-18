@@ -256,8 +256,7 @@ extension ChurchState {
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
     mutating func recordConflict(mine: Song, theirs: SongDTO) {
         let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
-        sync?.conflicts.removeAll { $0.id == conflict.id }
-        sync?.conflicts.append(conflict)
+        sync?.record(conflict)
         var all = revisions ?? [:]
         var list = all[mine.id] ?? []
         list.append(SongRevision(date: .now.addingTimeInterval(-1), song: mine))
@@ -266,6 +265,25 @@ extension ChurchState {
         revisions = all
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
         sync?.songVersions[mine.id] = theirs.version
+    }
+
+    /// The person's pick on a changed-on-the-server question: the one place the question is answered. Answers the song to queue for
+    /// sending, if any. A song missing from the library while the question reads open was deleted by a pull this phone has not recorded.
+    mutating func resolve(songID id: String, choosing choice: SongConflict.Choice, newID: String) -> String? {
+        if choice == .mine, !customSongs.contains(where: { $0.id == id }) { sync?.songDeleted(id) }
+        guard let (conflict, outcome) = sync?.choose(choice, for: id) else { return nil }
+        switch outcome {
+        case .stillAsking, .keepTheirs: return nil
+        case .sendMine(let version):
+            sync?.songVersions[id] = version
+            if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = conflict.mine } else { customSongs.append(conflict.mine) }
+            return id
+        case .bringBack:
+            var song = conflict.mine
+            song.id = newID
+            customSongs.append(song)
+            return newID
+        }
     }
 
     // MARK: Prefs
@@ -453,6 +471,7 @@ extension ChurchState {
             if dto.deletedAt != nil || (dto.archived && !isUsed(id)) {
                 customSongs.removeAll { $0.id == id }
                 sync?.songVersions[id] = nil
+                if dto.deletedAt != nil { sync?.songDeleted(id) }
             } else {
                 upsertSong(dto)
             }

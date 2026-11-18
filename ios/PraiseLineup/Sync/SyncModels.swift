@@ -361,14 +361,72 @@ enum OutboxOp: Codable, Hashable {
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
+/// `after(_:)` is the one place a move of this question is decided; `SyncState.record`, `songDeleted` and `choose` are the only writers of the list.
 struct SongConflict: Codable, Hashable, Identifiable {
     var mine: Song
     var theirs: Song
+    /// The version of the server's copy the person was shown: Use mine is sent as a change on it.
     var theirsVersion: Int
+    /// nil reads as open, so a store saved earlier still reads.
+    private(set) var standing: State?
     var id: String { mine.id }
+    var state: State { standing ?? .open }
+
+    init(mine: Song, theirs: Song, theirsVersion: Int) {
+        self.mine = mine
+        self.theirs = theirs
+        self.theirsVersion = theirsVersion
+    }
+
+    /// open: the server's copy is shown and the person has not picked. songGone: a leader deleted the song meanwhile.
+    enum State: String, Codable { case open, songGone }
+    enum Choice { case mine, theirs }
+    enum Event { case songDeleted, chose(Choice) }
+    /// What a move leaves: the question still up, or an answer the store carries out.
+    enum Outcome: Equatable {
+        case stillAsking(SongConflict)
+        /// Send mine as a change on the version the person was shown; a newer server copy answers 409 and asks again.
+        case sendMine(onVersion: Int)
+        /// The song is gone from the server: save mine as a new song.
+        case bringBack
+        case keepTheirs
+    }
+
+    func after(_ event: Event) -> Outcome {
+        switch (state, event) {
+        case (.open, .songDeleted), (.songGone, .songDeleted):
+            var gone = self
+            gone.standing = .songGone
+            return .stillAsking(gone)
+        case (.open, .chose(.mine)): return .sendMine(onVersion: theirsVersion)
+        case (.songGone, .chose(.mine)): return .bringBack
+        case (_, .chose(.theirs)): return .keepTheirs
+        }
+    }
 }
 
 extension SyncState {
+    /// My edit and the server's newer copy: the question opens, or starts over when one was already up for the song.
+    mutating func record(_ conflict: SongConflict) {
+        conflicts.removeAll { $0.id == conflict.id }
+        conflicts.append(conflict)
+    }
+
+    /// A pull found the song deleted on the server while its question may be up.
+    mutating func songDeleted(_ id: String) {
+        guard let i = conflicts.firstIndex(where: { $0.id == id }), case .stillAsking(let next) = conflicts[i].after(.songDeleted) else { return }
+        conflicts[i] = next
+    }
+
+    /// The person picked: the question leaves the list and what to do is answered. nil when no question is up for the song.
+    mutating func choose(_ choice: SongConflict.Choice, for id: String) -> (SongConflict, SongConflict.Outcome)? {
+        guard let i = conflicts.firstIndex(where: { $0.id == id }) else { return nil }
+        let conflict = conflicts[i]
+        let outcome = conflict.after(.chose(choice))
+        conflicts.remove(at: i)
+        return (conflict, outcome)
+    }
+
     /// Makes one move of the outbox (`Outbox.after(_:)` is the only place a move is decided); written this way so a caller never reads and
     /// writes the same rows in one statement.
     mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
@@ -393,7 +451,8 @@ struct SyncState: Codable, Equatable {
     var unavailable: [String: [String]]?
     /// For a leader: the group's members' away ranges that have not ended, by person id, as the server last said (PLS-327). Optional so a store saved earlier still reads.
     var away: [String: [AwayRange]]?
-    var conflicts: [SongConflict] = []
+    /// Written only through `record`, `songDeleted` and `choose`, which go through `SongConflict.after(_:)`.
+    private(set) var conflicts: [SongConflict] = []
     /// The server's starter library, once it has one; until then the five bundled hymns stand in.
     var starters: [Song] = []
     /// Bundled starter hymns that became church songs when a lineup first used them.
