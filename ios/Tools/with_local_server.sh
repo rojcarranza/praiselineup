@@ -21,6 +21,22 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 export PATH="$HOME/.rd/bin:$PATH"
 command -v docker > /dev/null || { echo "docker is not installed, so there is no Postgres to make a database in." >&2; exit 1; }
 
+# The test Postgres runs in Rancher Desktop's Docker engine, which does not start at login and which anyone may quit: until someone opens
+# it again, Docker does not answer and every run, the nightly one included, has no server. So when Docker does not answer, start Rancher
+# Desktop hidden, without changing its settings, and wait for Docker, five minutes at most. It stays running afterwards, as an opened
+# Rancher Desktop does: other runs on this Mac may be using the same Postgres by then.
+if ! docker info > /dev/null 2>&1; then
+  [ -d "/Applications/Rancher Desktop.app" ] || { echo "Docker does not answer, so there is no Postgres to make a database in. Start its engine." >&2; exit 1; }
+  echo "Docker does not answer; starting Rancher Desktop." >&2
+  open -g -j -a "Rancher Desktop" || { echo "Rancher Desktop did not open." >&2; exit 1; }
+  tries=0
+  until docker info > /dev/null 2>&1; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 150 ] || { echo "Rancher Desktop opened, but Docker did not answer within five minutes." >&2; exit 1; }
+    sleep 2
+  done
+fi
+
 db="pl_live_$$_$(date +%s)"
 log="$(mktemp -t pl-local-server)"
 pid=""
