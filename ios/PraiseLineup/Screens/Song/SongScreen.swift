@@ -457,7 +457,7 @@ struct SongScreen: View {
                             .accessibilityIdentifier("edit-scope")
                     }
                     Text(editHint(edit)).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("edit-hint")
-                    if edit.mayChangeTeam, edit.isBehind(stored: store.song(edit.song.id), version: store.state.sync?.songVersions[edit.song.id]) {
+                    if edit.mayChangeTeam, edit.isBehind(stored: store.song(store.currentSongID(edit.song.id)), version: store.state.sync?.songVersions[store.currentSongID(edit.song.id)]) {
                         // A pull brought the team's newer chart while this was open; Save for everyone will ask which to keep.
                         PLBanner(tone: .info, icon: "info", message: String(localized: "The team's chart changed while you were editing. Saving for everyone asks which one to keep."))
                             .accessibilityIdentifier("edit-behind")
