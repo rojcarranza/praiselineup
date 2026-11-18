@@ -112,17 +112,11 @@ struct LibraryScreen: View {
         .onChange(of: store.pendingAddSong, initial: true) { _, asked in
             // While an import reads or its review is held or open, the step waits: Add song would take a pick the run refuses.
             guard asked, imports.run.isIdle else { return }
-            store.pendingAddSong = false
-            store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
-            store.pendingAddGroup = nil
-            showAdd = true
+            openPendingAddSong()
         }
         .onChange(of: imports.run.isIdle) { _, idle in
             guard idle, store.pendingAddSong else { return }
-            store.pendingAddSong = false
-            store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
-            store.pendingAddGroup = nil
-            showAdd = true
+            openPendingAddSong()
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -163,6 +157,14 @@ struct LibraryScreen: View {
                     Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
                 }
             }
+    }
+
+    /// A Getting started step asked for Add song: it opens on the group the step names, or on the person's own songs.
+    private func openPendingAddSong() {
+        store.pendingAddSong = false
+        store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
+        store.pendingAddGroup = nil
+        showAdd = true
     }
 
     /// Reads the picked files where they are, off the main thread, then the review opens. Nothing is saved until Save.

@@ -89,6 +89,13 @@ final class ImportRunTests: XCTestCase {
         XCTAssertTrue(run.isIdle)
     }
 
+    func testNotNowOnAHeldReviewEndsTheRunSoAnotherCanStart() {
+        var run = reading()
+        _ = run.handle(.finished(id: run1, review: review, opensNow: false))
+        XCTAssertEqual(run.handle(.dismissReview), [])
+        XCTAssertTrue(run.isIdle)
+    }
+
     func testReviewOrCancelWithNothingToOpenDoesNothing() {
         var run = ImportRun()
         XCTAssertEqual(run.handle(.openReview), [])

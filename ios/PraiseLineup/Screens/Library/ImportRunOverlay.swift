@@ -27,6 +27,8 @@ struct ImportRunOverlay: View {
                     Spacer()
                     HStack(spacing: PLSpace.s4) {
                         Text("Your import is ready to review.").plText(.body).frame(maxWidth: .infinity, alignment: .leading)
+                        PLButton(title: "Discard", variant: .secondary, size: .sm) { imports.send(.dismissReview) }
+                            .accessibilityIdentifier("import-dismiss")
                         // Opening the review replaces what is on screen, so it asks first when typed work is held.
                         PLButton(title: "Review", size: .sm) { gate.request { imports.send(.openReview) } }
                             .accessibilityIdentifier("import-review")

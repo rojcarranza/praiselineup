@@ -613,6 +613,7 @@
         { "from": "reading", "to": "idle", "why": "the person taps Cancel", "by": "App shell" },
         { "from": "reading", "to": "reviewing", "why": "the read ends with nothing holding the person back, and the review opens in the Library", "by": "Import" },
         { "from": "reading", "to": "review ready", "why": "the read ends while an editor holds typed work or the person is in another section", "by": "Import" },
+        { "from": "review ready", "to": "idle", "why": "the person taps Discard on the held bar", "by": "App shell" },
         { "from": "review ready", "to": "reviewing", "why": "Review is tapped, after the question about typed work", "by": "App shell" },
         { "from": "reviewing", "to": "idle", "why": "the review is saved, backed out of or replaced", "by": "App shell" }
       ]

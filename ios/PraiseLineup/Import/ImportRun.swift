@@ -40,6 +40,8 @@ struct ImportRun: Equatable {
         case finished(id: UUID, review: ImportReview, opensNow: Bool)
         /// Cancel on the overlay.
         case cancel
+        /// Not now on the held bar: the read songs are dropped and the run ends.
+        case dismissReview
         /// Review was tapped (after the leaving question, when typed work was held).
         case openReview
         /// The review left the Library stack: saved, backed out of or replaced.
@@ -82,6 +84,9 @@ struct ImportRun: Equatable {
         case (.reviewReady(let review, let target), .openReview):
             state = .reviewing(review: review, target: target)
             return [.showReview(review, target)]
+        case (.reviewReady, .dismissReview):
+            state = .idle
+            return []
         case (.reviewing, .reviewClosed):
             state = .idle
             return []
