@@ -262,10 +262,40 @@ final class StageModeUITests: UITestCase {
             XCTAssertGreaterThan(chart.frame.minY, top, "\(size): a drag on the chart did not move the page")
             XCTAssertTrue(verse.exists, "\(size): a drag up the page turned the chart's page")
             XCTAssertTrue(position(app, 4).exists, "\(size): a drag up the page moved to another song")
-            onChart.press(forDuration: 0.05, thenDragTo: onChart.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            // The drag moved the chart's end back down, so a swipe brings it in first (PLS-492 change 24), and the next one moves on.
+            for _ in 0..<3 where verse.exists && position(app, 4).exists {
+                onChart.press(forDuration: 0.05, thenDragTo: onChart.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+                _ = settles { !verse.exists || !self.position(app, 4).exists || chart.frame.maxY <= app.frame.maxY + 1 }
+            }
             XCTAssertTrue(settles { !verse.exists || !self.position(app, 4).exists }, "\(size): a swipe did not move on")
             leave(app, drag: drag)
         }
+    }
+
+    /// PLS-492 change 24 (stage-forward-press): on the drummer's scrolling page a tap brings in the end of the chart, as the singer's does, before it
+    /// turns the page or moves to the next song, and the next song opens at its top.
+    func testDrummerTapBringsInTheEndOfTheChartBeforeItMovesOn() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has room for all of the page at these sizes")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch(route: "stage", state: "stageSong=4", extra: ["-myPart", "Drums"])
+        defer { app.terminate() }
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.waitForExistence(timeout: 10), "stage mode did not open")
+        try XCTSkipIf(app.frame.width < app.frame.height, "the iPhone Duo's app does not turn with it")
+        let chart = app.descendants(matching: .any)["stage-mode"].buttons["stage-next"]
+        XCTAssertGreaterThan(chart.frame.maxY, app.frame.maxY, "the chart's end started on the screen")
+        let drag = pageDrag(app)
+        for _ in 0..<8 where chart.frame.minY > app.frame.height - 60 { drag(-app.frame.height * 0.3) }
+        XCTAssertGreaterThan(chart.frame.maxY, app.frame.maxY, "the chart's end came onto the screen by the drag")
+        let tap = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: chart.frame.midX, dy: app.frame.height - 30))
+        tap.tap()
+        XCTAssertTrue(settles { chart.frame.maxY <= app.frame.maxY + 1 }, "a tap did not bring in the end of the chart; it ends at \(chart.frame.maxY)")
+        XCTAssertTrue(position(app, 4).exists, "the tap moved on before the end of the chart was on the screen")
+        var taps = 0
+        while !position(app, 5).exists, taps < 20 { tap.tap(); taps += 1 }
+        XCTAssertTrue(position(app, 5).waitForExistence(timeout: 5), "\(taps) taps did not reach the next song")
+        XCTAssertTrue(settles { hold.frame.minY >= 0 }, "the next song did not open at the top of its page")
     }
 
     /// PREB-62: "On the iPhone Duo, stage mode's page fills the screen's width for every part at every text size." The strip its cover display keeps down the right edge
