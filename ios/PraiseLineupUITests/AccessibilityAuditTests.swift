@@ -9,7 +9,7 @@ final class AccessibilityAuditTests: UITestCase {
     // members, the Tools pages and first run (tools-tuner, tools-player, team-schedule, team-members, welcome, join); piece 6 the song
     // editor and the lineup editor (song-editor, lineup-editor).
     private static let routes = ["sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "song-edit", "combine", "song-editor", "tools",
-                                 "tools-tuner", "tools-player", "team", "team-schedule", "team-members", "settings", "notifications", "welcome", "join", "gallery",
+                                 "tools-tuner", "tools-player", "team", "team-schedule", "team-members", "settings", "profile", "notifications", "welcome", "join", "gallery",
                                  "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
                                  "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed"]
 

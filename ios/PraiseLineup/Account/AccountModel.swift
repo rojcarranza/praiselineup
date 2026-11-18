@@ -375,6 +375,41 @@ final class AccountModel {
         }
     }
 
+    /// Saves this person's own name (PLS-569). The server keeps it for every group; the phone moves every saved place that held the old
+    /// name to the new one, so the person keeps their parts, their posts and the teammates they blocked. Needs a connection.
+    @discardableResult
+    func rename(to name: String) async -> Bool {
+        guard snapshot != nil else { return false }
+        return await perform {
+            let updated: UserDTO = try await self.client.value(.patch, "me", body: UpdateMeBody(displayName: name))
+            self.store.renameMe(updated)
+        }
+    }
+
+    // MARK: Asking for a name
+
+    /// A page is asking for the person's name before joining or starting a group opens (PLS-569).
+    private(set) var askingName = false
+    @ObservationIgnored private var nameAnswer: CheckedContinuation<Bool, Never>?
+
+    /// Before a join or a start: a signed-in person still named "Member" is asked once. False when they leave the question, which stops the join.
+    /// A person whose sign-in found groups they already have is not asked: nothing is joined or made for them.
+    func ensureName() async -> Bool {
+        guard snapshot != nil, !hasChurch, store.needsName else { return true }
+        return await withCheckedContinuation { answer in
+            nameAnswer?.resume(returning: false)
+            nameAnswer = answer
+            askingName = true
+        }
+    }
+
+    /// The sheet that asks closed: saved the name (true) or left it (false).
+    func answerName(_ saved: Bool) {
+        askingName = false
+        nameAnswer?.resume(returning: saved)
+        nameAnswer = nil
+    }
+
     /// Hands the church to another member: they become church admin, this person a leader.
     @discardableResult
     func handOver(to member: MemberDTO) async -> Bool {

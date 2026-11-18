@@ -397,7 +397,8 @@ struct PadSidebar: View {
         Button { gate.request { section = .settings } } label: {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
-                if !store.isJustMe, let look = store.openLook { PLGroupMark(look: look, size: 34) } else { PLAvatar(name: store.me.name, size: 34) }
+                // The person's own avatar, as the Profile row in Settings shows it (PLS-569); the group is named on the line below.
+                PLAvatar(name: store.me.name, size: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(store.me.name).font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.textPrimary)
                     Text(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)").plText(.caption, color: PLColor.textSecondary)

@@ -154,6 +154,8 @@ struct PLListRow<Trailing: View>: View {
     var tile: PLRowTile = .accent
     /// A group's own mark instead of an icon on a tile (PLS-89).
     var look: GroupLook?
+    /// A person's avatar (initials) instead of an icon on a tile, for the Profile row (PLS-569). The row's words name the person already.
+    var avatar: String?
     let title: String
     var subtitle: String?
     var detail: String?
@@ -177,6 +179,12 @@ struct PLListRow<Trailing: View>: View {
             if let look {
                 HStack(spacing: PLSpace.s5) {
                     PLGroupMark(look: look)
+                    words
+                }
+                .accessibilityElement(children: .combine)
+            } else if let avatar {
+                HStack(spacing: PLSpace.s5) {
+                    PLAvatar(name: avatar, size: 44).accessibilityHidden(true)
                     words
                 }
                 .accessibilityElement(children: .combine)
@@ -220,9 +228,9 @@ struct PLListRow<Trailing: View>: View {
 }
 
 extension PLListRow where Trailing == EmptyView {
-    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
+    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
          accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil) {
-        self.init(icon: icon, tile: tile, look: look, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+        self.init(icon: icon, tile: tile, look: look, avatar: avatar, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
                   destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
     }
 }

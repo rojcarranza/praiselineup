@@ -7,6 +7,9 @@ enum WordFilter {
     /// What the person sees when a post is held back. It names no word, so the filter is no guide to what slips through.
     static var message: String { String(localized: "This post has a word that is not allowed in a group feed. Change it and try again.") }
 
+    /// What the person sees when a name is held back (PLS-569): a name shows in every group's lists and feed, as a post does.
+    static var nameMessage: String { String(localized: "This name has a word that is not allowed in a group. Change it and try again.") }
+
     /// English and Dutch profanity and slurs, in lower case without accents. A word is one run of letters.
     static let words: Set<String> = [
         "fuck", "fucker", "fucking", "motherfucker", "shit", "bullshit", "bitch", "bastard", "asshole", "arsehole", "cunt", "dick",

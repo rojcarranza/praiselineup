@@ -37,6 +37,8 @@ extension ChurchStore {
             // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
             if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup() }
             if let new = account.church, state.account?.church?.id != new.id { state.unpark(new.id) }
+            // The same group's member list brings a person under a new name: their saved parts, posts and blocks follow (PLS-569).
+            if let old = state.account, old.church?.id == account.church?.id { state.rekey(ChurchState.renames(from: old.members, to: account.members)) }
             state.account = account
         }
         if let church = account.church { syncChurch(church.id, isLeader: church.role.isLeader) }

@@ -1,11 +1,12 @@
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-    case root, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery, group(GalleryGroup)
+    case root, profile, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery, group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
         case .root: SettingsScreen()
+        case .profile: ProfileScreen()
         case .notifications: NotificationsScreen()
         case .stageFocus: StageFocusSetupScreen()
         case .contactAndPrivacy: ContactPrivacyScreen()
@@ -83,9 +84,19 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(spacing: 22) {
                 PLListGroup {
-                    PLListRow(look: store.isJustMe ? nil : store.openLook, title: store.me.name,
-                              subtitle: store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)")
+                    let subtitle = store.isJustMe ? (store.account == nil ? "Just me · Not signed in" : "Just me") : "\(store.churchName) · \(store.me.roleLabel)"
+                    if store.account == nil {
+                        // Not signed in there is no profile to open: the row only says who this is, as it always did.
+                        PLListRow(look: store.isJustMe ? nil : store.openLook, title: store.me.name, subtitle: subtitle)
+                            .accessibilityIdentifier("settings-profile")
+                    } else {
+                        NavigationLink(value: SettingsRoute.profile) {
+                            // While the name is the server's "Member" the row asks for one; a name is shown as the person typed it.
+                            PLListRow(avatar: store.me.name, title: store.needsName ? String(localized: "Add your name") : store.me.name, subtitle: subtitle, accessory: .chevron, verbatim: !store.needsName)
+                        }
+                        .buttonStyle(PLRowPressStyle())
                         .accessibilityIdentifier("settings-profile")
+                    }
                 }
                 if store.account == nil {
                     // A Just me player has no account (PLS-265): signing in brings back their groups and Plus sync; an unknown sign-in makes nothing.
