@@ -80,7 +80,7 @@ final class SpotifyPlayback {
             session.handle(.linkLost(.spotify))
             state = nil
         }
-        session.register(.spotify) { [weak self] in self?.stop() }
+        session.register(.spotify, stop: { [weak self] in self?.stop() }, pause: { [weak self] in self?.pause() })
     }
 
     /// Whether the Spotify app is on this phone (the Info.plist lists the spotify scheme for this check).
@@ -89,11 +89,11 @@ final class SpotifyPlayback {
     var isPlaying: Bool { state.map { !$0.isPaused } ?? false }
     var hasRecording: Bool { state != nil }
 
-    func play(uri: String, songID: String, account: SpotifyAccount) async {
+    func play(uri: String, songID: String, mode: RecordingMode = .recording, account: SpotifyAccount) async {
         timeoutTask?.cancel()
         replacedURI = state?.uri ?? replacedURI; requestedURI = uri
         state = nil
-        let start = session.handle(.start(songID: songID, service: .spotify))
+        let start = session.handle(.start(songID: songID, service: .spotify, mode: mode))
         // The start stops the other player's recording with its strip, so nothing sounds without a control; the song then says Spotify is missing.
         guard installed() else { session.handle(.failed(start: start, service: .spotify, .notInstalled)); return }
         do {

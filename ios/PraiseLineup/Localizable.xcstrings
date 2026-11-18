@@ -4461,6 +4461,16 @@
         }
       }
     },
+    "Pause sing-along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meezingversie pauzeren"
+          }
+        }
+      }
+    },
     "Pause recording": {
       "localizations": {
         "nl": {
@@ -4695,6 +4705,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speel één snaar tegelijk. Draai aan de stemschroef tot de markering in het groen staat."
+          }
+        }
+      }
+    },
+    "Play again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw afspelen"
+          }
+        }
+      }
+    },
+    "Play sing-along": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meezingversie afspelen"
           }
         }
       }
