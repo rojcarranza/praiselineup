@@ -378,7 +378,7 @@ struct SongConflict: Codable, Hashable, Identifiable {
         self.theirsVersion = theirsVersion
     }
 
-    /// open: the server's copy is shown and the person has not picked. songGone: a leader deleted the song meanwhile.
+    /// open: the server's copy is shown and the person has not picked. songGone: a leader deleted the song meanwhile, or archived it while no date uses it.
     enum State: String, Codable { case open, songGone }
     enum Choice { case mine, theirs }
     enum Event { case songDeleted, chose(Choice) }

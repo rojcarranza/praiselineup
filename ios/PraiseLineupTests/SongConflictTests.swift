@@ -33,8 +33,8 @@ final class SongConflictTests: SyncTestCase {
     // MARK: Through the app
 
     /// The phone's edit meets a teammate's version 2: the question is up.
-    private func openQuestion() async -> (ChurchStore, SyncEngine, SongConflict) {
-        let (store, _, engine) = await signedIn()
+    private func openQuestion(firstPull: String? = nil) async -> (ChurchStore, SyncEngine, SongConflict) {
+        let (store, _, engine) = await signedIn(changes: firstPull)
         await engine.syncNow()
         var mine = store.song(song)!
         mine.chordPro = "{title: Holy}\n[D]Holy mine"
@@ -92,6 +92,16 @@ final class SongConflictTests: SyncTestCase {
         XCTAssertNil(posted["baseVersion"] ?? nil, "as a new song")
         XCTAssertTrue(store.song(created)?.chordPro.contains("Holy mine") == true)
         _ = conflict
+    }
+
+    func testASongArchivedWhileTheAlertIsUpAsksToBringMineBack() async {
+        let (store, engine, _) = await openQuestion(firstPull: changes(songs: songJSON))
+        XCTAssertFalse(store.isUsed(song), "no date uses the song")
+        let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(songs: archived)) }
+        await engine.syncNow()
+        XCTAssertNil(store.song(song), "an archived song no date uses leaves the library")
+        XCTAssertEqual(store.conflicts.first?.state, .songGone, "and the question says it was removed, not changed")
     }
 
     func testLetItGoDropsMineWithoutSendingAnything() async throws {

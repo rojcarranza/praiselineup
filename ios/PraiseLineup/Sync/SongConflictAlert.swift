@@ -13,7 +13,7 @@ private struct SongConflictAlert: ViewModifier {
         let conflict = store.conflicts.first
         let gone = conflict?.state == .songGone
         let title = conflict?.mine.title ?? String(localized: "This song")
-        content.alert(gone ? "\(title) was deleted" : "\(title) changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
+        content.alert(gone ? "\(title) was removed" : "\(title) changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
             if let conflict {
                 Button(gone ? "Let it go" : "Keep theirs") { store.resolve(conflict, choosing: .theirs) }
                 Button(gone ? "Bring mine back" : "Use mine") {
@@ -22,7 +22,7 @@ private struct SongConflictAlert: ViewModifier {
                 }
             }
         } message: {
-            Text(gone ? "A leader deleted this song while you were editing it. Bring your version back as a new song, or let it go."
+            Text(gone ? "A leader removed this song while you were editing it. Bring your version back as a new song, or let it go."
                       : "Someone saved a newer version while you were editing. Both are kept in the song's history.")
         }
     }

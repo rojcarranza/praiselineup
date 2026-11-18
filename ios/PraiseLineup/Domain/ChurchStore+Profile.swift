@@ -16,10 +16,10 @@ extension SyncState {
     /// A waiting change that names a teammate by name (a block or unblock) names them by the new name.
     func rekeyed(_ renames: [String: String]) -> SyncState {
         var s = self
-        s.outbox = outbox.map { op in
+        s.move(.rename { op in
             if case .block(let name) = op, let new = renames[name] { return .block(new) }
             return op
-        }
+        })
         return s
     }
 }
