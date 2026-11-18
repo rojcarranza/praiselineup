@@ -51,22 +51,32 @@
       "about": "Which page of first run is up, and the one way out of it. FirstRunFlow.handle is the only place a page changes.",
       "states": ["closed", "welcome", "choose", "instrument", "join", "create", "made", "invite"],
       "moves": [
-        { "from": "closed", "to": "welcome", "why": "the app opens with nothing set up", "by": "App shell" },
-        { "from": "closed", "to": "choose", "why": "the app opens signed in with no group", "by": "App shell" },
-        { "from": "closed", "to": "join", "why": "an invite link is tapped", "by": "App shell" },
-        { "from": "welcome", "to": "choose", "why": "the person chooses to continue", "by": "Domain" },
+        { "from": "closed", "to": "welcome", "why": "the app opens with nothing set up, the person signs out, or Welcome is opened from the app", "by": "App shell" },
+        { "from": "closed", "to": "choose", "why": "the app opens or is signed out still signed in with no group, or Groups opens it", "by": "App shell" },
+        { "from": "closed", "to": "join", "why": "an invite link is tapped, or the app opens or signs out with a link's code waiting", "by": "App shell" },
+        { "from": "closed", "to": "create", "why": "a launch route or the app opens Create", "by": "App shell" },
+        { "from": "welcome", "to": "choose", "why": "the person chooses to continue, or signs in with no group", "by": "Domain" },
+        { "from": "welcome", "to": "join", "why": "the person has a code, or an invite link is tapped", "by": "Domain" },
+        { "from": "welcome", "to": "closed", "why": "sign-in found the person's groups, or Just me from the app", "by": "Account" },
         { "from": "choose", "to": "instrument", "why": "the person picks Just me on a new install", "by": "Domain" },
-        { "from": "choose", "to": "join", "why": "the person picks to join with a code", "by": "Domain" },
+        { "from": "choose", "to": "join", "why": "the person picks to join with a code, or an invite link is tapped", "by": "Domain" },
         { "from": "choose", "to": "create", "why": "the person picks to make a church or band", "by": "Domain" },
-        { "from": "create", "to": "made", "why": "the server made the group", "by": "Account" },
-        { "from": "made", "to": "invite", "why": "the group loaded on the phone", "by": "Account" },
-        { "from": "invite", "to": "closed", "why": "the person is done with the invite", "by": "Domain" },
-        { "from": "invite", "to": "join", "why": "a link's code was waiting", "by": "Domain" },
-        { "from": "join", "to": "closed", "why": "the join worked and a group is open", "by": "Account" },
+        { "from": "choose", "to": "welcome", "why": "Back on a new install", "by": "Domain" },
+        { "from": "choose", "to": "closed", "why": "Back or Just me from the app, or sign-in found the person's groups", "by": "Domain" },
+        { "from": "instrument", "to": "choose", "why": "Back", "by": "Domain" },
         { "from": "instrument", "to": "closed", "why": "the person starts Just me", "by": "Domain" },
-        { "from": "welcome", "to": "closed", "why": "sign-in found the person's groups", "by": "Account" },
+        { "from": "join", "to": "closed", "why": "the join worked and a group is open, or Back from the app", "by": "Account" },
         { "from": "join", "to": "welcome", "why": "Back on a new install", "by": "Domain" },
-        { "from": "choose", "to": "welcome", "why": "Back on a new install", "by": "Domain" }
+        { "from": "join", "to": "choose", "why": "sign-in found no group", "by": "Account" },
+        { "from": "join", "to": "join", "why": "another invite link is tapped", "by": "App shell" },
+        { "from": "create", "to": "made", "why": "the server made the group", "by": "Account" },
+        { "from": "create", "to": "choose", "why": "Back on a new install", "by": "Domain" },
+        { "from": "create", "to": "closed", "why": "Back from the app, or sign-in found the person's groups", "by": "Account" },
+        { "from": "made", "to": "invite", "why": "the group loaded on the phone", "by": "Account" },
+        { "from": "made", "to": "choose", "why": "Back on a new install", "by": "Domain" },
+        { "from": "made", "to": "closed", "why": "Back from the app", "by": "Domain" },
+        { "from": "invite", "to": "closed", "why": "the person is done with the invite", "by": "Domain" },
+        { "from": "invite", "to": "join", "why": "a link's code was waiting", "by": "Domain" }
       ]
     },
     {
@@ -75,13 +85,17 @@
       "about": "Where one date's setlist stands: whether the team sees it. SetlistPhase.after is the one function every move goes through.",
       "states": ["none", "draft", "publishing", "published"],
       "moves": [
-        { "from": "none", "to": "draft", "why": "a leader adds songs", "by": "Domain" },
-        { "from": "draft", "to": "none", "why": "a leader removes the last song", "by": "Domain" },
+        { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Domain" },
+        { "from": "none", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
+        { "from": "draft", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Domain" },
         { "from": "draft", "to": "publishing", "why": "Publish is tapped", "by": "Domain" },
-        { "from": "publishing", "to": "published", "why": "the server took the publish", "by": "Sync" },
+        { "from": "draft", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
+        { "from": "publishing", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
         { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
-        { "from": "published", "to": "draft", "why": "a leader edits the setlist", "by": "Domain" },
-        { "from": "draft", "to": "published", "why": "the server's copy arrives published", "by": "Sync" }
+        { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Domain" },
+        { "from": "published", "to": "draft", "why": "a leader edits the setlist, or the server's copy arrives unpublished", "by": "Domain" },
+        { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Domain" },
+        { "from": "published", "to": "publishing", "why": "Publish is tapped again", "by": "Domain" }
       ]
     },
     {
@@ -112,13 +126,18 @@
       "about": "Who started the click that is running. Each screen follows and stops only its own click. ClickState.after is the one function.",
       "states": ["stopped", "running for Tools", "running for the song page", "running for stage mode"],
       "moves": [
-        { "from": "stopped", "to": "running for Tools", "why": "the Tools metronome starts", "by": "Practice audio" },
-        { "from": "stopped", "to": "running for the song page", "why": "the song page's click starts", "by": "Practice audio" },
-        { "from": "stopped", "to": "running for stage mode", "why": "stage mode's click starts", "by": "Practice audio" },
-        { "from": "running for Tools", "to": "stopped", "why": "Tools leaves, or the tuner opens", "by": "Practice audio" },
-        { "from": "running for the song page", "to": "stopped", "why": "the song page leaves, or the tuner opens", "by": "Practice audio" },
-        { "from": "running for stage mode", "to": "stopped", "why": "stage mode leaves, or the tuner opens", "by": "Practice audio" },
-        { "from": "running for Tools", "to": "running for stage mode", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" }
+        { "from": "stopped", "to": "running for Tools", "why": "the Tools metronome starts its click", "by": "Practice audio" },
+        { "from": "stopped", "to": "running for the song page", "why": "the song page starts its click", "by": "Practice audio" },
+        { "from": "stopped", "to": "running for stage mode", "why": "stage mode starts its click", "by": "Practice audio" },
+        { "from": "running for Tools", "to": "stopped", "why": "Tools leaves, the tuner opens, or the audio session is taken", "by": "Practice audio" },
+        { "from": "running for the song page", "to": "stopped", "why": "the song page leaves, the tuner opens, or the audio session is taken", "by": "Practice audio" },
+        { "from": "running for stage mode", "to": "stopped", "why": "stage mode leaves, the tuner opens, or the audio session is taken", "by": "Practice audio" },
+        { "from": "running for Tools", "to": "running for the song page", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
+        { "from": "running for Tools", "to": "running for stage mode", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
+        { "from": "running for the song page", "to": "running for Tools", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
+        { "from": "running for the song page", "to": "running for stage mode", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
+        { "from": "running for stage mode", "to": "running for Tools", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" },
+        { "from": "running for stage mode", "to": "running for the song page", "why": "another screen starts its click, which replaces whoever owns the running one", "by": "Practice audio" }
       ]
     },
     {
@@ -142,12 +161,20 @@
       "states": ["idle", "starting", "playing", "link lost", "problem"],
       "moves": [
         { "from": "idle", "to": "starting", "why": "Play is pressed", "by": "Listen" },
+        { "from": "starting", "to": "starting", "why": "Play is pressed on another song, or with the other player", "by": "Listen" },
         { "from": "starting", "to": "playing", "why": "the player answers", "by": "Spotify and Apple Music" },
         { "from": "starting", "to": "problem", "why": "the player failed or never answered", "by": "Spotify and Apple Music" },
+        { "from": "starting", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
+        { "from": "playing", "to": "starting", "why": "Play is pressed again, or on another song", "by": "Listen" },
         { "from": "playing", "to": "link lost", "why": "the player went away, such as the Spotify app closing", "by": "Spotify and Apple Music" },
-        { "from": "playing", "to": "idle", "why": "the player stopped", "by": "Listen" },
+        { "from": "playing", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
+        { "from": "playing", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
+        { "from": "link lost", "to": "playing", "why": "the player answers again", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
-        { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" }
+        { "from": "link lost", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
+        { "from": "link lost", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
+        { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
+        { "from": "problem", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" }
       ]
     },
     {
@@ -167,15 +194,16 @@
       "states": ["none", "menu", "picking", "word", "versions", "moving"],
       "moves": [
         { "from": "none", "to": "menu", "why": "a chord is tapped", "by": "Song page" },
-        { "from": "none", "to": "picking", "why": "a word is tapped to add a chord", "by": "Song page" },
-        { "from": "none", "to": "word", "why": "the word editor opens", "by": "Song page" },
+        { "from": "none", "to": "picking", "why": "a word is tapped to add a chord, or the picker arrives after the menu closes", "by": "Song page" },
+        { "from": "none", "to": "word", "why": "the word editor arrives after the picker closes", "by": "Song page" },
         { "from": "none", "to": "versions", "why": "Versions is opened", "by": "Song page" },
+        { "from": "menu", "to": "menu", "why": "another chord is tapped", "by": "Song page" },
         { "from": "menu", "to": "moving", "why": "Move is chosen on a chord", "by": "Song page" },
-        { "from": "moving", "to": "none", "why": "the chord is put on a word, or the move is cancelled", "by": "Song page" },
-        { "from": "menu", "to": "none", "why": "the sheet closes, or the side changes", "by": "Song page" },
-        { "from": "picking", "to": "none", "why": "the sheet closes, or the side changes", "by": "Song page" },
-        { "from": "word", "to": "none", "why": "the sheet closes, or the side changes", "by": "Song page" },
-        { "from": "versions", "to": "none", "why": "the sheet closes", "by": "Song page" }
+        { "from": "menu", "to": "none", "why": "the sheet closes or gives way to another, the side changes, or a step is undone", "by": "Song page" },
+        { "from": "picking", "to": "none", "why": "the sheet closes or gives way to another, the side changes, or a step is undone", "by": "Song page" },
+        { "from": "word", "to": "none", "why": "the sheet closes, the side changes, or a step is undone", "by": "Song page" },
+        { "from": "versions", "to": "none", "why": "the sheet closes, the side changes, or a step is undone or reverted", "by": "Song page" },
+        { "from": "moving", "to": "none", "why": "the chord is put on a word, the move is cancelled, the side changes, or a step is undone", "by": "Song page" }
       ]
     },
     {
@@ -185,15 +213,31 @@
       "states": ["still", "counting in", "by chord", "by time", "held", "off"],
       "moves": [
         { "from": "still", "to": "counting in", "why": "the click starts and counts in", "by": "Song page" },
+        { "from": "still", "to": "by chord", "why": "the click starts without a count-in on a song with chord beats", "by": "Song page" },
+        { "from": "still", "to": "by time", "why": "the click starts without a count-in on a song without chord beats", "by": "Song page" },
+        { "from": "still", "to": "held", "why": "the click starts while a hand has the chart", "by": "Song page" },
+        { "from": "still", "to": "off", "why": "the click starts with the Auto-scroll pill off, or for a drummer on a song without chord beats", "by": "Song page" },
         { "from": "counting in", "to": "by chord", "why": "the count-in ends on a song with chord beats", "by": "Song page" },
         { "from": "counting in", "to": "by time", "why": "the count-in ends on a song without chord beats", "by": "Song page" },
+        { "from": "counting in", "to": "held", "why": "a finger, a drawing or a tap holds the chart", "by": "Song page" },
+        { "from": "counting in", "to": "off", "why": "the Auto-scroll pill is switched off", "by": "Song page" },
+        { "from": "counting in", "to": "still", "why": "the click stops", "by": "Song page" },
         { "from": "by chord", "to": "held", "why": "a finger, a drawing, a tap or a page swipe holds the chart", "by": "Song page" },
         { "from": "by time", "to": "held", "why": "a finger, a drawing or a tap holds the chart", "by": "Song page" },
+        { "from": "by chord", "to": "by time", "why": "another song without chord beats is on the page", "by": "Song page" },
+        { "from": "by time", "to": "by chord", "why": "another song with chord beats is on the page", "by": "Song page" },
         { "from": "held", "to": "by chord", "why": "the hand lets go, or the chord reaches the page shown", "by": "Song page" },
         { "from": "held", "to": "by time", "why": "the hand lets go, or the pill is pressed", "by": "Song page" },
+        { "from": "held", "to": "counting in", "why": "the hand lets go during the count-in", "by": "Song page" },
+        { "from": "held", "to": "off", "why": "the Auto-scroll pill is switched off", "by": "Song page" },
+        { "from": "held", "to": "still", "why": "the click stops", "by": "Song page" },
         { "from": "by chord", "to": "off", "why": "the Auto-scroll pill is switched off", "by": "Song page" },
         { "from": "by time", "to": "off", "why": "the Auto-scroll pill is switched off", "by": "Song page" },
-        { "from": "off", "to": "by time", "why": "the pill is switched on", "by": "Song page" },
+        { "from": "off", "to": "by chord", "why": "the pill is switched on, on a song with chord beats", "by": "Song page" },
+        { "from": "off", "to": "by time", "why": "the pill is switched on, on a song without chord beats", "by": "Song page" },
+        { "from": "off", "to": "counting in", "why": "the pill is switched on during the count-in", "by": "Song page" },
+        { "from": "off", "to": "held", "why": "the pill is switched on while a hand has the chart", "by": "Song page" },
+        { "from": "off", "to": "still", "why": "the click stops", "by": "Song page" },
         { "from": "by chord", "to": "still", "why": "the click stops", "by": "Song page" },
         { "from": "by time", "to": "still", "why": "the click stops", "by": "Song page" }
       ]
@@ -205,6 +249,7 @@
       "states": ["closed", "playing"],
       "moves": [
         { "from": "closed", "to": "playing", "why": "Start stage mode resolves to songs", "by": "Stage mode" },
+        { "from": "playing", "to": "playing", "why": "the lineup changes and the run follows it", "by": "Stage mode" },
         { "from": "playing", "to": "closed", "why": "the person holds to exit", "by": "Stage mode" }
       ]
     },
@@ -216,7 +261,8 @@
       "moves": [
         { "from": "checking", "to": "checking", "why": "Looks right opens the next song", "by": "Import" },
         { "from": "checking", "to": "editing", "why": "Edit opens the song editor", "by": "Import" },
-        { "from": "editing", "to": "checking", "why": "the editor saved or closed, and the walk goes on or stays", "by": "Import" },
+        { "from": "editing", "to": "checking", "why": "the editor saved and the next song opens, or it closed and the same song stays", "by": "Import" },
+        { "from": "editing", "to": "reviewing", "why": "the editor saved the last song", "by": "Import" },
         { "from": "checking", "to": "reviewing", "why": "the last song is checked, or Skip to review", "by": "Import" }
       ]
     },
@@ -227,11 +273,18 @@
       "states": ["off", "asking", "refused", "on", "blocked", "removal owed"],
       "moves": [
         { "from": "off", "to": "asking", "why": "the person turns the switch on", "by": "Notifications" },
+        { "from": "refused", "to": "asking", "why": "the person turns the switch on again", "by": "Notifications" },
+        { "from": "blocked", "to": "asking", "why": "the person turns the switch on again", "by": "Notifications" },
+        { "from": "removal owed", "to": "asking", "why": "the person turns the switch on again", "by": "Notifications" },
         { "from": "asking", "to": "on", "why": "the person allows calendar access", "by": "Calendar" },
-        { "from": "asking", "to": "refused", "why": "the person says no", "by": "Calendar" },
+        { "from": "asking", "to": "refused", "why": "the person says no, and nothing was wished or written", "by": "Calendar" },
+        { "from": "asking", "to": "blocked", "why": "the person says no while the switch was wished on", "by": "Calendar" },
+        { "from": "asking", "to": "removal owed", "why": "the person says no while events are still written", "by": "Calendar" },
         { "from": "on", "to": "blocked", "why": "the person took the access away in Settings", "by": "Calendar" },
         { "from": "blocked", "to": "on", "why": "access is given again", "by": "Calendar" },
         { "from": "on", "to": "off", "why": "the switch is turned off and the events are removed", "by": "Notifications" },
+        { "from": "on", "to": "removal owed", "why": "the switch is turned off without access while events are written", "by": "Notifications" },
+        { "from": "blocked", "to": "off", "why": "the switch is turned off, and the events are removed or none were written", "by": "Notifications" },
         { "from": "blocked", "to": "removal owed", "why": "the switch is turned off without access", "by": "Notifications" },
         { "from": "removal owed", "to": "off", "why": "access is back and the events are removed", "by": "Notifications" }
       ]
