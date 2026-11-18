@@ -12259,6 +12259,46 @@
         }
       }
     },
+    "%@, continued": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, vervolg"
+          }
+        }
+      }
+    },
+    "continued": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vervolg"
+          }
+        }
+      }
+    },
+    "again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opnieuw"
+          }
+        }
+      }
+    },
+    "again ×%lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opnieuw ×%lld"
+          }
+        }
+      }
+    },
     "Section %lld": {
       "localizations": {
         "nl": {
