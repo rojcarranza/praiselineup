@@ -141,7 +141,7 @@ final class LeaderFollowTests: SyncTestCase {
         leader.turned(LivePosition(songID: "holy", index: 0, page: 1))
         await leader.settled()
         XCTAssertEqual(slot.position, LivePosition(songID: "holy", index: 0, page: 1))
-        XCTAssertTrue(leader.isLeading)
+        XCTAssertTrue(leader.isLeadingLive)
         XCTAssertEqual(ends, 0)
         leader.stop()
         for _ in 0..<50 where ends == 0 { await Task.yield() }
@@ -163,7 +163,7 @@ final class LeaderFollowTests: SyncTestCase {
         second.takeLead(session: session, songIDs: songs)
         await second.settled()
         XCTAssertEqual(slot.position, LivePosition(songID: "oceans", index: 2, page: 1))
-        XCTAssertTrue(second.isLeading)
+        XCTAssertTrue(second.isLeadingLive)
         XCTAssertFalse(second.canTakeLead)
     }
 
