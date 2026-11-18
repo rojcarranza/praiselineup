@@ -119,8 +119,14 @@ final class ChurchStore {
     var pendingAddGroup: UUID?
     /// Set by a group's Getting started step: the Team tab opens on Members when it next shows. Not saved.
     var pendingMembers = false
-    /// The steps Undo and Redo take on the drawing open on the song page (PLS-461); not saved, never sent.
-    var inkSteps: InkSteps?
+    /// The steps Undo and Redo take on the drawing, one InkSteps for each song, key, capo and view drawn in since the song page opened
+    /// (PLS-461). Only keepInkSteps writes it; the rest of the app reads it through InkSteps.swift. Not saved, never sent.
+    private(set) var inkSteps: [InkSteps.Place: InkSteps] = [:]
+
+    /// The one write to inkSteps: keeps these steps under their place, or with nil forgets every place's steps (the song page closed).
+    func keepInkSteps(_ steps: InkSteps?) {
+        if let steps { inkSteps[steps.place] = steps } else { inkSteps = [:] }
+    }
 
     nonisolated static let defaultDirectory: URL? = {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)

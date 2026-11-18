@@ -21,7 +21,4 @@ extension SongScreen {
         guard shared else { return base }
         return base + " " + String(localized: "It also leaves your \(store.words.group)'s charts.")
     }
-
-    /// The song, key, capo and view the drawing is on: the steps end when any of them changes.
-    func inkPlace(_ song: Song, _ prefs: SongPrefs) -> String { "\(song.id)|\(prefs.key ?? song.key)|\(prefs.capo)|\(lyricsOnly(prefs))" }
 }

@@ -215,4 +215,46 @@ final class InkUITests: UITestCase {
         XCTAssertFalse(undo.exists)
         app.terminate()
     }
+
+    /// Intent (PLS-492 change 16): Clear promises Undo until the person leaves the song, so a key round trip while drawing keeps the
+    /// cleared drawing's steps, and each key keeps its own. Fails before the fix: back in G, Undo was off and the drawing was lost.
+    func testUndoSurvivesAKeyRoundTrip() {
+        let app = launch(route: "song-grace", reset: true)
+        let draw = app.buttons["song-draw"]
+        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        let undo = app.buttons["song-ink-undo"], clear = app.buttons["song-ink-clear"]
+        draw.tap()
+        drawThreeLines(app)
+        clear.tap()
+        app.alerts.buttons["Clear drawing"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Clear left a drawing")
+        shot(app, "roundtrip-1-cleared-in-G")
+
+        // Another key, drawn in, then back to G.
+        app.buttons["Key, G"].firstMatch.tap()
+        app.buttons["A"].firstMatch.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Key, A"].firstMatch.waitForExistence(timeout: 5))
+        scribble(app, from: CGVector(dx: 0.15, dy: 0.45), to: CGVector(dx: 0.85, dy: 0.46))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '1 stroke'")).firstMatch.waitForExistence(timeout: 5), "no line in A")
+        shot(app, "roundtrip-2-drawn-in-A")
+        app.buttons["Not the team key. Back to G"].tap()
+        XCTAssertTrue(app.buttons["Key, G"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        shot(app, "roundtrip-3-back-in-G-before-undo")
+        XCTAssertTrue(undo.isEnabled, "the key round trip lost the Clear step")
+        undo.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'song-ink' AND value == '3 strokes'")).firstMatch.waitForExistence(timeout: 5), "Undo after the key round trip did not bring the cleared drawing back")
+        shot(app, "roundtrip-4-undo-brought-back-in-G")
+
+        // A keeps its own steps.
+        app.buttons["Key, G"].firstMatch.tap()
+        app.buttons["A"].firstMatch.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 5) && undo.isEnabled, "A lost its steps")
+        undo.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "song-ink").firstMatch.waitForNonExistence(timeout: 5), "Undo in A did not take back A's line")
+        shot(app, "roundtrip-5-undo-in-A")
+        app.terminate()
+    }
 }
