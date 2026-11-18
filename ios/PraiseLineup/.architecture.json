@@ -194,8 +194,10 @@
         { "from": "link lost", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "link lost", "to": "problem", "why": "the player failed", "by": "Spotify and Apple Music" },
         { "from": "link lost", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" },
-        { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Song page and stage mode" },
-        { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Song page and stage mode" },
+        { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Song page" },
+        { "from": "starting", "to": "idle", "why": "another song is shown (recording_leave: pause): the start in flight is stopped", "by": "Stage mode" },
+        { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Song page" },
+        { "from": "playing", "to": "playing", "why": "another song is shown: the recording pauses and stays its song's (the shown event)", "by": "Stage mode" },
         { "from": "problem", "to": "starting", "why": "Play is pressed again", "by": "Listen" },
         { "from": "problem", "to": "idle", "why": "the player stopped", "by": "Spotify and Apple Music" }
       ]
