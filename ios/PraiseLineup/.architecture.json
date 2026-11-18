@@ -512,6 +512,23 @@
         { "from": "signed out", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" },
         { "from": "cannot search yet", "to": "cannot search yet", "why": "the shown version changes to one with no saved pick while the service cannot search (Spotify signed out, Apple Music not allowed yet)", "by": "Listen" }
       ]
+    },
+    {
+      "name": "who can make it",
+      "in": "Domain",
+      "about": "Where one person stands on one date: free, playing, away, can't make it, or a part with away or can't make it. Rota.standing(of:) is the one function that says it, and the badges count Rota's people with a part, so the badge and the role rows agree. Rota holds no state of its own; it is built from the date's parts, the notices and the away dates.",
+      "states": ["free", "playing", "away", "can't make it", "playing away", "playing can't make it"],
+      "moves": [
+        { "from": "free", "to": "playing", "why": "a leader gives the person a part", "by": "Domain" },
+        { "from": "playing", "to": "free", "why": "a leader takes the part away", "by": "Domain" },
+        { "from": "free", "to": "can't make it", "why": "the server's list names a team member with no part", "by": "Sync" },
+        { "from": "playing", "to": "playing can't make it", "why": "the person says they can't make it, or the leader's list names them", "by": "Sync" },
+        { "from": "playing can't make it", "to": "playing", "why": "the person takes it back, or the date moved and the server cleared the answers", "by": "Sync" },
+        { "from": "playing can't make it", "to": "can't make it", "why": "a leader moves the part to someone else", "by": "Domain" },
+        { "from": "free", "to": "away", "why": "the person marks the day away", "by": "Domain" },
+        { "from": "playing", "to": "playing away", "why": "the person marks the day away", "by": "Domain" },
+        { "from": "playing away", "to": "playing can't make it", "why": "the person says they can't make it, which takes precedence", "by": "Sync" }
+      ]
     }
   ]
 }

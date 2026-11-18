@@ -131,8 +131,7 @@ final class AwayDatesTests: SyncTestCase {
         let service = leader.services.first { $0.id == sunday }!
         XCTAssertTrue(leader.isAway("Daniel Bakker", on: service.date))
         XCTAssertEqual(leader.awayPeople(on: service.date), ["Daniel Bakker"], "the rota editor names him")
-        XCTAssertEqual(leader.awayAssigned(on: service, besides: []), ["Daniel Bakker"], "he holds Keys that day, so the date shows 1 away")
-        XCTAssertEqual(leader.awayAssigned(on: service, besides: ["Daniel Bakker"]), [], "told can't make it, he is counted once")
+        XCTAssertEqual(leader.rota(for: service).awayWithPart, ["Daniel Bakker"], "he holds Keys that day, so the date shows 1 away")
         XCTAssertFalse(leader.isAway("Anna Probe", on: service.date))
 
         SyncStub.routes["GET churches/\(church)/away"] = { _ in (200, "[]") }

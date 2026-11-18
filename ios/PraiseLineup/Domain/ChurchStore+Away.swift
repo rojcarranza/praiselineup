@@ -46,11 +46,6 @@ extension ChurchStore {
     /// Whether the person with this name marked the day of `date` away.
     func isAway(_ name: String, on date: Date) -> Bool { awayRanges(of: name).contains { $0.contains(date) } }
 
-    /// The people on the date who marked its day away, apart from those already listed as unable to make it.
-    func awayAssigned(on service: Service, besides cantMake: [String]) -> [String] {
-        Set(service.assignments.values).filter { !cantMake.contains($0) && isAway($0, on: service.date) }.sorted()
-    }
-
     /// Everyone the leader can put on the date who marked its day away, in the order the rota lists them.
     func awayPeople(on date: Date) -> [String] { assignablePeople.filter { isAway($0, on: date) } }
 }
