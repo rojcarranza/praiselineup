@@ -420,7 +420,7 @@
       "states": ["open", "song gone", "answered"],
       "moves": [
         { "from": "open", "to": "open", "why": "a pull brings a teammate's newer copy; Use mine still goes on the version the person was shown, so the newer copy answers 409 and asks again", "by": "Sync" },
-        { "from": "open", "to": "song gone", "why": "a pull finds a leader deleted the song", "by": "Sync" },
+        { "from": "open", "to": "song gone", "why": "a pull finds a leader deleted the song, or archived it while no date uses it", "by": "Sync" },
         { "from": "open", "to": "answered", "why": "Use mine is sent on the version shown, or Keep theirs drops mine", "by": "Sync" },
         { "from": "song gone", "to": "answered", "why": "Bring mine back saves it as a new song, or Let it go drops it", "by": "Sync" }
       ]
