@@ -45,14 +45,14 @@ final class SyncSaveTests: SyncTestCase {
         SyncStub.lostAnswers = [songPost]
         store.add(typed)
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .offline, "the phone gave up on the answer")
+        XCTAssertEqual(engine.status.outcome, .offline, "the phone gave up on the answer")
         XCTAssertEqual(store.outbox, [.song(typed.id)], "and keeps the save to send again")
         let key = sent().first?["clientID"] as? String
         XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the title")
         XCTAssertEqual(ChurchStore(directory: dir).state.sync?.songClientIDs?[typed.id], key, "a relaunch sends the same save")
 
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(sent().map { $0["clientID"] as? String }, [key, key])
         XCTAssertEqual(store.state.customSongs.map(\.id), [firstChurchSong], "the one church song, under the server's id")
@@ -112,7 +112,7 @@ final class SyncSaveTests: SyncTestCase {
             return (200, storedSong(from: body, id: id, version: 2))
         }
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(sent().count, 2)
         XCTAssertEqual(puts.first?["baseVersion"] as? Int, 1)
@@ -260,7 +260,7 @@ final class SyncSaveTests: SyncTestCase {
         let local = store.thisSunday.id
         store.saveLineup(Lineup(scriptNote: "Pray first"), for: local)
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .offline, "the phone gave up on the answer")
+        XCTAssertEqual(engine.status.outcome, .offline, "the phone gave up on the answer")
         XCTAssertEqual(store.outbox, [.sunday(local), .lineup(local)], "and keeps the save to send again")
         let key = sent().first?["clientID"] as? String
         XCTAssertNotNil(UUID(uuidString: key ?? ""), "the first send carries a key that is not made from the date")
@@ -268,7 +268,7 @@ final class SyncSaveTests: SyncTestCase {
 
         SyncStub.log.removeAll()
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(sent().map { $0["clientID"] as? String }, [key, key])
         XCTAssertEqual(store.state.services?.map(\.id), [firstSunday], "the one Sunday, under the server's id")
@@ -290,7 +290,7 @@ final class SyncSaveTests: SyncTestCase {
 
         SyncStub.log.removeAll()
         await engine.syncNow()
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(sent().count, 2)
         let patches = SyncStub.log.filter { $0.key == "PATCH churches/\(church)/sundays/\(firstSunday)" }.map { try! JSONSerialization.jsonObject(with: $0.body) as! [String: Any] }
@@ -353,7 +353,7 @@ final class SyncSaveTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
         XCTAssertEqual(store.lastRefusal, "Not allowed")
-        XCTAssertEqual(engine.status, .idle)
+        XCTAssertEqual(engine.status.outcome, .idle)
     }
 
     /// Intent (PLS-7, the captain's answer): "No Pray button and no expiry anywhere". A post goes through the outbox and the local post

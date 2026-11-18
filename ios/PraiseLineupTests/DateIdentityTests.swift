@@ -176,7 +176,6 @@ final class DateIdentityTests: SyncTestCase {
 
     func testALoadingPageGivesTheSyncLinesReason() {
         XCTAssertNil(PendingPageCard.reason(for: .idle))
-        XCTAssertNil(PendingPageCard.reason(for: .syncing))
         XCTAssertNotNil(PendingPageCard.reason(for: .offline))
         XCTAssertTrue(PendingPageCard.reason(for: .failed("The server is busy."))?.contains("The server is busy.") == true)
         XCTAssertNotNil(PendingPageCard.reason(for: .updateRequired(nil)))

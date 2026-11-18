@@ -57,8 +57,8 @@ struct SettingsScreen: View {
 
     private var syncGroup: some View {
         let waiting = store.waitingChangeCount
-        let title: String = switch sync.status {
-        case .syncing: "Syncing"
+        let title: String = switch sync.status.outcome {
+        case .idle where sync.status.isRunning: "Syncing"
         case .offline: "Offline"
         case .updateRequired: "Update the app"
         case .failed: "Could not sync"
@@ -67,8 +67,8 @@ struct SettingsScreen: View {
         var lines: [String] = []
         if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
         if let at = store.lastSyncedAt { lines.append(String(localized: "Last synced \(at.formatted(date: .omitted, time: .shortened))")) }
-        if case .failed(let message) = sync.status { lines.append(message) }
-        if case .updateRequired(let minimum) = sync.status {
+        if case .failed(let message) = sync.status.outcome { lines.append(message) }
+        if case .updateRequired(let minimum) = sync.status.outcome {
             lines.append(minimum.map { String(localized: "This version is too old to sync. Update PraiseLineup to \($0) or later.") } ?? String(localized: "This version is too old to sync. Update PraiseLineup."))
         }
         if let refusal = store.lastRefusal { lines.append(String(localized: "The server did not take a change: \(refusal)")) }

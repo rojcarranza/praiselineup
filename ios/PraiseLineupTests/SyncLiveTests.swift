@@ -86,7 +86,7 @@ final class SyncLiveTests: XCTestCase {
         await member.engine.syncNow()
         await leader.engine.syncNow()
         let seen = try XCTUnwrap(leader.store.feed().first { $0.body == "Pray for the service" },
-                                 "member refusal: \(member.store.lastRefusal ?? "none"), member status: \(member.engine.status), member outbox: \(member.store.outbox), leader feed: \(leader.store.team.posts.count), status \(leader.engine.status)")
+                                 "member refusal: \(member.store.lastRefusal ?? "none"), member status: \(member.engine.status.outcome), member outbox: \(member.store.outbox), leader feed: \(leader.store.team.posts.count), status \(leader.engine.status.outcome)")
         XCTAssertEqual(seen.author, "Dan Member")
         XCTAssertNotEqual(seen.id, post.id, "the member's local id became the server's")
         XCTAssertEqual(seen.kind, .post)

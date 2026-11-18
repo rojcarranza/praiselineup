@@ -10,12 +10,9 @@ import Observation
 @Observable
 @MainActor
 final class SyncEngine {
-    /// `updateRequired` carries the oldest app version the server still serves, when it named one.
-    enum Status: Equatable { case idle, syncing, offline, updateRequired(String?), failed(String) }
-
     private let store: ChurchStore
     private let account: AccountModel
-    private(set) var status: Status = .idle
+    private(set) var status = SyncStatus()
     /// How long the loop waits between rounds while the app is open.
     var interval: Duration = .seconds(30)
     /// How long a light round may stand in for a full refresh while the app is open.
@@ -91,7 +88,7 @@ final class SyncEngine {
     }
 
     private func round(full: Bool) async {
-        status = .syncing
+        status.after(.roundStarted)
         refusedInRound = false
         do {
             try await flush()
@@ -103,13 +100,13 @@ final class SyncEngine {
             try await pull(full: full)
             if full { lastFull = clock.now }
             if !refusedInRound { store.clearRefusal() }
-            status = .idle
+            status.after(.roundEnded(.idle))
         } catch let error as APIError {
-            if error.isUnauthorized { account.signOut(); status = .idle }
-            else if error.isUpdateRequired { status = .updateRequired(error.minimumAppVersion) }
-            else { status = error.isOffline ? .offline : .failed(error.message) }
+            if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
+            else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
+            else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {
-            status = .failed(error.localizedDescription)
+            status.after(.roundEnded(.failed(error.localizedDescription)))
         }
     }
 
@@ -538,5 +535,25 @@ final class SyncEngine {
             await pullAway()
         }
         store.recordSync(at: .now, since: changes.serverTime)
+    }
+}
+
+/// How the last sync round ended, kept apart from whether a round is running now, so a round never hides the Update the app banner or
+/// the Offline line while it runs. `after(_:)` is the one function that moves it; `SyncEngine` moves it only through that,
+/// and everything else can only read it.
+struct SyncStatus: Equatable {
+    /// `updateRequired` carries the oldest app version the server still serves, when it named one.
+    enum Outcome: Equatable { case idle, offline, updateRequired(String?), failed(String) }
+    enum Event: Equatable { case roundStarted, roundEnded(Outcome) }
+
+    /// How the last round ended; idle before the first round ends.
+    private(set) var outcome: Outcome = .idle
+    private(set) var isRunning = false
+
+    mutating func after(_ event: Event) {
+        switch event {
+        case .roundStarted: isRunning = true
+        case .roundEnded(let ended): outcome = ended; isRunning = false
+        }
     }
 }

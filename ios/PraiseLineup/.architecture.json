@@ -157,6 +157,26 @@
       ]
     },
     {
+      "name": "sync status",
+      "in": "Sync",
+      "about": "How the last sync round ended, kept apart from whether a round is running, so a round never hides Update the app or Offline. SyncStatus.after is the one function; SyncEngine reads it and writes it only through that function. Update required is told here once.",
+      "states": ["idle", "offline", "update required", "failed"],
+      "moves": [
+        { "from": "idle", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
+        { "from": "idle", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" },
+        { "from": "idle", "to": "failed", "why": "a round ends with a fault", "by": "Sync" },
+        { "from": "offline", "to": "idle", "why": "a round ends well", "by": "Sync" },
+        { "from": "offline", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" },
+        { "from": "offline", "to": "failed", "why": "a round ends with a fault", "by": "Sync" },
+        { "from": "update required", "to": "idle", "why": "a round ends well once the server serves this app again", "by": "Sync" },
+        { "from": "update required", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
+        { "from": "update required", "to": "failed", "why": "a round ends with a fault", "by": "Sync" },
+        { "from": "failed", "to": "idle", "why": "a round ends well", "by": "Sync" },
+        { "from": "failed", "to": "offline", "why": "a round ends with the server out of reach", "by": "Sync" },
+        { "from": "failed", "to": "update required", "why": "the server answers that this app is too old", "by": "Sync" }
+      ]
+    },
+    {
       "name": "click owner",
       "in": "Practice audio",
       "about": "Who started the click that is running. Each screen follows and stops only its own click. ClickState.after is the one function.",
