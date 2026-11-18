@@ -15640,6 +15640,26 @@
           }
         }
       }
+    },
+    "You're offline, so it can't load yet. It loads once you're back online.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent offline, dus het kan nog niet laden. Het laadt zodra je weer online bent."
+          }
+        }
+      }
+    },
+    "Could not sync: %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniseren mislukt: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
