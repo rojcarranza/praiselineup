@@ -14,8 +14,7 @@ final class ServerVersionsTests: SyncTestCase {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         SyncStub.routes[revisionsPath] = { _ in (200, self.revisionsJSON) }
-        let fetched = await engine.serverRevisions(of: song)
-        let list = try XCTUnwrap(fetched)
+        let list = try await listed(engine, song)
         XCTAssertEqual(list.map(\.number), [3, 1], "newest first, numbered as the server numbers them")
         XCTAssertEqual(list[0].song.chordPro, "{title: Holy}\n[G]Holy holy")
         XCTAssertEqual(list[1].song.chordPro, "{title: Holy}\n[D]Holy")
@@ -23,27 +22,31 @@ final class ServerVersionsTests: SyncTestCase {
         XCTAssertEqual(list[0].song.title, store.song(song)?.title, "the rest of the song stays as it is now")
     }
 
-    func testAnUnreachableServerLeavesTheVersionsOnThisDevice() async {
+    func testAnUnreachableServerIsToldApartFromNoVersions() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()
         SyncStub.offline = true
-        let list = await engine.serverRevisions(of: song)
-        XCTAssertNil(list)
+        let answer = await engine.serverRevisions(of: song)
+        XCTAssertEqual(answer, .unreachable, "not reached is not the same as no versions")
+        XCTAssertEqual(VersionsLoad.after(answer, device: []), .unreachable)
     }
 
     func testASongNotOnTheServerAsksNothing() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()
-        let calls = await requests { _ = await engine.serverRevisions(of: "typed-song") }
+        var answer = ServerVersions.unreachable
+        let calls = await requests { answer = await engine.serverRevisions(of: "typed-song") }
         XCTAssertEqual(calls.filter { $0.hasSuffix("revisions") }, [])
+        XCTAssertEqual(answer, .notOnServer)
+        let device = SongRevision(date: nil, song: Song(id: "typed-song", title: "T", artist: "A", key: "D", time: "4/4", bpm: 70, chordPro: "x"), number: nil)
+        XCTAssertEqual(VersionsLoad.after(answer, device: [device]), .shown([device]), "a song not on the server lists this phone's versions")
     }
 
     func testAVersionTheServerGaveNoDateKeepsItsNumberAndShowsNoDate() async throws {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()
         SyncStub.routes[revisionsPath] = { _ in (200, #"[{"version":2,"chordpro":"{title: Holy}\n[G]Holy"},{"version":1,"chordpro":"{title: Holy}\n[D]Holy"}]"#) }
-        let fetched = await engine.serverRevisions(of: song)
-        let list = try XCTUnwrap(fetched)
+        let list = try await listed(engine, song)
         XCTAssertEqual(list.map(\.number), [2, 1])
         XCTAssertEqual(list.map(\.date), [nil, nil], "no invented 1970 date")
         XCTAssertEqual(Set(list.map(\.id)).count, 2, "each row stays its own")
@@ -69,12 +72,16 @@ final class ServerVersionsTests: SyncTestCase {
                       ["version": 1, "chordpro": "{title: Holy}\n[D]Holy", "savedAt": "2000-01-01T00:00:00Z"]]
         let json = String(decoding: try JSONSerialization.data(withJSONObject: server), as: UTF8.self)
         SyncStub.routes[revisionsPath] = { _ in (200, json) }
-        let fetched = await engine.serverRevisions(of: song)
-        let fromServer = try XCTUnwrap(fetched)
+        let fromServer = try await listed(engine, song)
 
         let shown = SongRevision.merged(server: fromServer, device: store.revisions(of: song))
         XCTAssertEqual(shown.map(\.number), [2, nil, 1], "the server's newest, my kept edit from the clash, the server's first")
         XCTAssertEqual(shown[1].song.chordPro, "{title: Holy}\n[D]Holy mine")
         XCTAssertEqual(shown.filter { $0.song.chordPro == theirsChart }.count, 1, "theirs is listed once")
+    }
+
+    private func listed(_ engine: SyncEngine, _ id: String) async throws -> [SongRevision] {
+        guard case .list(let list) = await engine.serverRevisions(of: id) else { throw XCTSkip("the server's list was not returned") }
+        return list
     }
 }

@@ -107,6 +107,20 @@ final class MetronomeTests: XCTestCase {
         }
     }
 
+    // Intent (the plan's change 19): one tap must not save an unrelated tempo, so the engine answers no tempo until two taps are in.
+    @MainActor func testTheFirstTapGivesCallersNoTempoAndLeavesTheEngineTempo() throws {
+        let suite = "metronome-tests-first-tap"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let engine = MetronomeEngine(defaults: defaults, engine: AVAudioEngine(), managesSession: false)
+        engine.bpm = 97
+        let start = Date(timeIntervalSinceReferenceDate: 1000)
+        XCTAssertNil(engine.tap(at: start))
+        XCTAssertEqual(engine.bpm, 97)
+        XCTAssertEqual(engine.tap(at: start.addingTimeInterval(0.5)), 120)
+        XCTAssertEqual(engine.bpm, 120)
+    }
+
     // Intent: tap tempo as in the design kit: taps within 2.5 s, the last five, bpm from their average interval,
     // clamped to 30...250; a single tap only starts the window.
     func testTapTempoAveragesRecentTaps() {

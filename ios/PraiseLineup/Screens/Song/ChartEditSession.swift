@@ -273,10 +273,23 @@ struct ChartEditSession: Equatable {
             let new = edit(old)
             guard new != old else { return }
             snap.song.chordPro = ChordPro.replacingLine(in: snap.song.chordPro, section: anchor.section, line: anchor.line, with: new)
+            // A line's beats are one per chord, in order. When the chords change in number or order the beats were written for other
+            // chords, and the parser would attach them again whenever the count matched, so they go in the same edit. A chord renamed
+            // in place keeps them. (A stale `{x_beats}` line that already ignores itself goes too: nothing reads it.)
+            if Self.beatsNoLongerFit(old: old, new: new) {
+                snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: anchor.section, line: anchor.line, to: nil)
+            }
             let moved = ChordMarks.remapped(snap.marks, section: anchor.section, line: anchor.line, by: new.segmentMap(from: old))
             snap.marks = ChordMarks.settle(moved, with: snap.song.chart.sections)
             snap.added = AddedChords.reconcile(snap.added, with: snap.song.chart.sections)
         }
+    }
+
+    /// True when the chords of `new` are not the chords of `old` in the same places: another count, or the same chords in another order.
+    static func beatsNoLongerFit(old: ChartLineModel, new: ChartLineModel) -> Bool {
+        let before = old.segments.compactMap(\.chord), after = new.segments.compactMap(\.chord)
+        if before.count != after.count { return true }
+        return before != after && before.sorted() == after.sorted()
     }
 
     @discardableResult

@@ -209,8 +209,13 @@ final class MetronomeEngine {
     }
 
     /// Tap tempo: sets `bpm` from the recent taps once there are two of them.
-    func tap(at date: Date = .now) {
-        if let tapped = tapTempo.tap(at: date.timeIntervalSinceReferenceDate) { bpm = tapped }
+    /// Returns the tapped tempo, or nil for a first tap, which only starts the window: a caller saves a tempo only when one comes back,
+    /// never the engine's tempo from the last run.
+    @discardableResult
+    func tap(at date: Date = .now) -> Int? {
+        guard let tapped = tapTempo.tap(at: date.timeIntervalSinceReferenceDate) else { return nil }
+        bpm = tapped
+        return tapped
     }
 
     /// The beat sounding at `date` on the audio clock; nil when stopped. Not observable: poll it every frame.

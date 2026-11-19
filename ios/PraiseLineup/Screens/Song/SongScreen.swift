@@ -350,7 +350,7 @@ struct SongScreen: View {
         .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
         .onChange(of: inputs(song, prefs), initial: true) { _, _ in refit(song, prefs) }
         // A recording belongs to the song on screen: Prev, Next or leaving the page stops it. The session decides.
-        .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))) }
+        .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))); restartClickIfPlaying(song, prefs) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
         .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
@@ -590,7 +590,7 @@ struct SongScreen: View {
             let position = metronome.beatPosition(at: ctx.date)
             PLMetronomeBar(bpm: bpm, teamBpm: song.bpm, time: song.time, playing: clicking, beat: position?.beatInBar ?? -1,
                            countIn: position?.isCountIn == true, autoScroll: follow.pillShows(prefs.autoScroll),
-                           onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
+                           onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
                            onAutoScroll: { if follow.tapped { follow.send(.resume) } else { store.update(song.id) { $0.autoScroll.toggle() } } },
                            onSound: { sheet = .sound })
         }
@@ -613,7 +613,7 @@ struct SongScreen: View {
                 PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
                              playing: clicking, beat: position?.beatInBar ?? -1,
                              nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
-                             onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
+                             onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
                              onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
                              onNext: next.map { n in { currentID = n.id } },
                              onSaveTeam: saveTeam(song, bpm: bpm, from: inLineup ? .thisSunday : .library))
@@ -643,6 +643,14 @@ struct SongScreen: View {
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
         }
+    }
+
+    /// Next or Previous while this page's click plays: the click follows the new song's tempo and time with no count-in, as stage mode does,
+    /// so the panel, the strip and the chord lights all read the song on screen.
+    private func restartClickIfPlaying(_ song: Song, _ prefs: SongPrefs) {
+        guard clicking else { return }
+        metronome.stop()
+        metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: 0, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
     }
 
     private func showBar() {
