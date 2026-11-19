@@ -5,7 +5,7 @@ import Foundation
 enum ListenEvent: Equatable {
     /// The Tuner page is shown, the app is in front, and the person is on it.
     case want
-    /// The page is left, or the app goes to the background.
+    /// The page is left.
     case unwant
     case granted
     case refused
