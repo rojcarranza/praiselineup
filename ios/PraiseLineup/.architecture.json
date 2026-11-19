@@ -677,6 +677,8 @@
         { "from": "reading", "to": "read", "why": "the server answered", "by": "server" },
         { "from": "reading", "to": "failed", "why": "the read failed", "by": "server" },
         { "from": "failed", "to": "read", "why": "a later read was answered", "by": "server" },
+        { "from": "failed", "to": "failed", "why": "a later read failed too", "by": "server" },
+        { "from": "read", "to": "read", "why": "a later read was answered", "by": "server" },
         { "from": "read", "to": "read", "why": "a later read failed: what was read stays", "by": "server" }
       ]
     },
