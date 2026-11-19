@@ -64,6 +64,10 @@ class ReleaseTests(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
         self.addCleanup(self.repo.tmp.cleanup)
+        nightly = tempfile.TemporaryDirectory()
+        self.addCleanup(nightly.cleanup)
+        self.nightly = nightly.name
+        os.makedirs(os.path.join(self.nightly, "runs"))
         self.root = self.repo.root
 
     def test_bump_numbers_builds_upload_dot_attempt_from_the_reset_and_never_goes_back(self):
@@ -187,12 +191,14 @@ class ReleaseTests(unittest.TestCase):
         self.repo.git("checkout", "-q", "main")
         self.assertEqual(release.cmd_bump(self.root, "0.3.0", None), ("0.3.0", "3.1"))  # main counts the tag from the branch
 
-    def ready_repo(self):
+    def ready_repo(self, passed=True):
         release.write_version(self.root, "0.2.0", "1.1")
         self.repo.write("docs/release-notes/0.2.0/en.txt", "New.\n")
         self.repo.write("docs/release-notes/0.2.0/nl.txt", "Nieuw.\n")
         release.cmd_changelog(self.root, "0.2.0", "2026-12-01")
         self.repo.commit("chore(release): 0.2.0 (1.1)")
+        if passed:
+            self.pass_nightly()
         origin = tempfile.TemporaryDirectory()
         self.addCleanup(origin.cleanup)
         subprocess.run(["git", "init", "-q", "--bare", origin.name], check=True)
@@ -213,8 +219,67 @@ class ReleaseTests(unittest.TestCase):
             return export_code, export_out
         return calls, runner
 
-    def upload(self, release_too, confirm, runner):
-        return release.cmd_upload(self.root, release_too, confirm, runner, archives=self.archives)
+    def upload(self, release_too, confirm, runner, **kw):
+        kw.setdefault("nightly_home", self.nightly)
+        return release.cmd_upload(self.root, release_too, confirm, runner, archives=self.archives, **kw)
+
+    def pass_nightly(self, commit=None, status="passed"):
+        commit = commit or self.repo.git("rev-parse", "HEAD").strip()
+        run = os.path.join(self.nightly, "runs", f"2026-12-01-02300{len(os.listdir(os.path.join(self.nightly, 'runs')))}")
+        os.makedirs(run)
+        with open(os.path.join(run, "result"), "w") as f:
+            f.write(f"{status} {commit}\n")
+        return commit
+
+    def test_upload_builds_only_a_commit_the_nightly_run_passed(self):
+        # PLS-565 option B, piece 4: upload refuses a commit without a passing nightly full run; release-only commits may follow it.
+        self.ready_repo(passed=False)
+        calls, runner = self.fake_xcodebuild()
+        for status in ("failed",):  # a failed run covers nothing
+            self.pass_nightly(status=status)
+        for overrides in ({}, {"override": "hotfix"}):  # no run, no override typed: nothing is built
+            with self.assertRaises(release.ReleaseError, msg=overrides) as raised:
+                self.upload(False, lambda v, b: True, runner, **overrides)
+            self.assertIn("nightly" if not overrides else "override", str(raised.exception))
+        self.assertEqual((calls, self.repo.git("tag")), ([], ""))
+        covered = self.pass_nightly()
+        self.repo.write("docs/release-notes/0.2.0/en.txt", "New, edited.\n")
+        self.repo.commit("chore(release): edit notes")  # release files only on top of the passed commit
+        self.upload(False, lambda v, b: True, runner)
+        self.assertIn(covered[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+        self.assertNotIn("override", self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+
+    def test_a_product_change_after_the_passed_run_is_not_covered(self):
+        self.ready_repo(passed=False)
+        self.pass_nightly()
+        self.repo.write("ios/PraiseLineup/App.swift", "// new\n")
+        self.repo.commit("feat: something")
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+        self.repo.git("checkout", "-q", "-b", "other", "HEAD~2")  # a passed commit not in this history covers nothing
+        self.repo.commit("feat: elsewhere")
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+
+    def test_a_project_change_beyond_the_version_after_the_passed_run_is_not_covered(self):
+        self.ready_repo(passed=False)
+        covered = self.pass_nightly()
+        release.write_version(self.root, "0.2.0", "1.2")
+        self.repo.commit("chore(release): 0.2.0 (1.2)")  # the version alone changed: still covered
+        self.assertEqual(release.nightly_cover(self.root, self.nightly), covered)
+        with open(os.path.join(self.root, release.PBXPROJ), "a") as f:
+            f.write("\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 26.0;\n")
+        self.repo.commit("chore(release): 0.2.0 (1.2)")  # a build setting rides along with the release commit
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+
+    def test_an_override_needs_the_typed_yes_and_goes_into_the_tag_message(self):
+        self.ready_repo(passed=False)
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError):  # the captain declines the override
+            self.upload(False, lambda v, b: True, runner, override="fix for the church", confirm_override=lambda c, r: False)
+        self.assertEqual((calls, self.repo.git("tag")), ([], ""))
+        self.upload(False, lambda v, b: True, runner, override="fix for the church", confirm_override=lambda c, r: True)
+        message = self.repo.git("tag", "-n1", "v0.2.0-b1.1")
+        self.assertIn("override by the captain", message)
+        self.assertIn("fix for the church", message)
 
     def test_upload_tags_and_pushes_only_after_upload_succeeded(self):
         origin = self.ready_repo()
