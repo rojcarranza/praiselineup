@@ -50,6 +50,8 @@ struct RootView: View {
     /// What the screens below call to start stage mode, open first run or show a tab. They are the same values on every redraw of this view:
     /// a new closure in the environment each time redrew every screen that reads one, hidden tabs included (PLS-567).
     @State private var actions = ShellActions()
+    /// The one import run: its overlay, its held review and its open review outlive the Library screen (`ImportRun`).
+    @State private var imports = ImportRunHost()
 
     init(firstRun: FirstRunFlow = FirstRunFlow()) { _firstRun = State(initialValue: firstRun) }
 
@@ -69,11 +71,32 @@ struct RootView: View {
             } else if sizeClass == .compact {
                 PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { send(.opened($0)) })
             } else {
-                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { send(.opened($0)) })
+                // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
+                // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
+                VStack(spacing: 0) {
+                    PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { send(.opened($0)) })
+                    ImportReviewBar()
+                }
             }
         }
         .background(PLColor.bgApp)
+        .overlay { ImportRunOverlay() }
         .onChange(of: section, initial: true) { _, section in reportScreen(section) }
+        // The review arrives on the Library stack only when nothing holds the person back; otherwise Review waits on the overlay.
+        .onChange(of: sizeClass, initial: true) { _, _ in
+            imports.opensNow = { !leaveGate.holdsWork && section == .library }
+            imports.show = { review, target in
+                let route = LibraryRoute.importReview(review, target)
+                section = .library
+                // A discarded editor goes with the question's answer, so the review replaces the stack then, as on iPad.
+                if sizeClass == .compact && !leaveGate.holdsWork { libraryPath.append(route) } else { libraryPath = [route] }
+            }
+        }
+        // A review that left the stack, saved, backed out of or replaced, ends the run.
+        .onChange(of: libraryPath) { _, path in
+            guard case .reviewing = imports.run.state else { return }
+            if !path.contains(where: { if case .importReview = $0 { true } else { false } }) { imports.send(.reviewClosed) }
+        }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .stageRun(run, launch: { launchStage() }, openPush: openPush)
     }
@@ -82,6 +105,7 @@ struct RootView: View {
         let _ = actions.bind(startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) }, openSection: { next, arrive in leave(to: next) { arrive(); section = next } })
         shell
         .environment(leaveGate)
+        .environment(imports)
         .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
             Button("Discard changes", role: .destructive) { leaveGate.discard() }
             Button("Keep editing", role: .cancel) {}
@@ -291,7 +315,7 @@ struct LaunchRoute {
         if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .sunday, sundayPath: [.song(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
-        if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review)]) }
+        if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review, .mine)]) }
         return LaunchRoute(section: AppSection(rawValue: raw) ?? .sunday)
     }()
 }

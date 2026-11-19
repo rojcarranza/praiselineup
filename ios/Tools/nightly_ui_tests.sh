@@ -96,6 +96,9 @@ finish() {
   # latest is the last full run of origin/main; a --here, --ref or --only trial leaves it where it was.
   [ $mode = main ] && [ -z "$only" ] && ln -sfn "$run" "$home_dir/latest"
   overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
+  # result is what release.py upload reads: "passed <full commit>" or "failed <full commit>", for a full run of a checkout (main or --ref),
+  # never a --here or --only trial, which tests something other than a commit or only part of the run.
+  [ $mode != here ] && [ -z "$only" ] && [ -n "$full_commit" ] && echo "$overall $full_commit" > "$run/result"
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
     title="PraiseLineup nightly: $overall"
@@ -134,6 +137,7 @@ limit_pid=
 wd=""      # the running stage's watchdog
 dpid=""    # phase D's run, in the background while C runs
 commit=unknown
+full_commit=
 trap cleanup EXIT
 # The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 6 hours), even when a simulator command hangs. The timer acts
 # only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
@@ -178,6 +182,7 @@ else
 fi
 export PL_BACKEND_DIR=$backend_src
 commit=$(git -C "$src" rev-parse --short HEAD)
+full_commit=$(git -C "$src" rev-parse HEAD)
 log "testing $commit ($mode)"
 dd="$run/DerivedData"
 proj="$src/ios/PraiseLineup.xcodeproj"

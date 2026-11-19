@@ -32,9 +32,6 @@ final class ScanChordSheetUITests: UITestCase {
         shoot(app, "1-add-song")
         scan.tap()
 
-        let reading = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "of 2 pages")).firstMatch
-        if reading.waitForExistence(timeout: 5) { shoot(app, "2-reading") }
-
         // Reading two pages on the simulator takes a while, and the first read after install longer.
         XCTAssertTrue(app.buttons["check-looks-right"].waitForExistence(timeout: 180), "the scanned song opens on the check page")
         XCTAssertTrue(app.navigationBars["Check song"].exists, "both pages are one song, so there is one song to check")

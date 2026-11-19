@@ -16011,6 +16011,36 @@
         }
       }
     },
+    "Discard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weggooien"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk"
+          }
+        }
+      }
+    },
+    "Your import is ready to review.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je import staat klaar om te bekijken."
+          }
+        }
+      }
+    },
     "Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again.": {
       "localizations": {
         "nl": {
