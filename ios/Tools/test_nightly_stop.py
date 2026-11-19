@@ -21,7 +21,9 @@ Intent (issue #596): on a busy night the run still gives every stage a real resu
 19 November 2026 the two UI stages, which ran first and one after the other, each used up the 9000-second stage limit, the
 total limit then stopped the live sync stage, and the journey and both Thread Sanitizer stages never ran. So the short stages
 run before the UI stages, the iPhone and iPad UI stages run side by side, a stage stops in time for the run to end by itself
-inside its total limit, and a stop while the UI stages run records both and leaves nothing of them running.
+inside its total limit, and a stop while the UI stages run records both and leaves nothing of them running. The UI stages now
+run after the journey and must not run with its settings: its PL_SHOTS_DIR would turn on every screenshot harness in them, and
+its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it.
 
 Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
@@ -487,6 +489,43 @@ class StoppedUIStages(UIStagesSideBySide):
             self.assertIn("the time that was left before the run's total limit", r[5])
         self.assertNotEqual(status, 0)
         self.assert_nothing_left(proc)
+
+
+# The build and every stage pass at once and leave a result bundle; journey phase D says the member waits, as the real phase does,
+# and a UI stage notes each of the journey's settings it was started with.
+JOURNEY_THEN_UI_XCODEBUILD = """#!/bin/sh
+bundle=""; dd=""; prev=""
+for a; do
+  [ "$prev" = -resultBundlePath ] && bundle=$a
+  [ "$prev" = -derivedDataPath ] && dd=$a
+  prev=$a
+done
+stage=$(basename "$bundle" .xcresult)
+echo "$stage started" >> "$PL_MARKS"
+case $stage in
+  build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
+  D) touch "$TEST_RUNNER_PL_JOURNEY_DIR/member-waiting" ;;
+  ui-*) env | grep -E '^TEST_RUNNER_PL_(JOURNEY_(PHASE|DIR|RUN)|SHOTS_DIR)=' | sed "s/^/$stage saw /" >> "$PL_MARKS" ;;
+esac
+mkdir -p "$bundle"
+echo '** TEST EXECUTE SUCCEEDED **'
+"""
+
+
+class UIStagesAfterTheJourney(UIStagesSideBySide):
+    only = "journey phones ipad"
+    xcodebuild = JOURNEY_THEN_UI_XCODEBUILD
+    app_files = dict(UIStagesSideBySide.app_files, **{"ios/PraiseLineupUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE})
+
+    def test_the_ui_stages_run_without_the_journeys_settings(self):
+        status, out = self.finish(self.start(self.env))
+        rows = [r[:2] for r in self.stages()]
+        self.assertEqual(rows[-2:], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertTrue(all(r[1] == "passed" for r in rows), out)
+        marks = self.marks_seen()
+        self.assertIn("E started", marks)
+        self.assertEqual([m for m in marks if " saw " in m], [], "a UI stage ran with the journey's settings")
+        self.assertEqual(status, 0, out)
 
 
 def write(path, body):

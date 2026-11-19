@@ -409,6 +409,10 @@ if [ $built -eq 0 ]; then
     fi
     # E deletes the two test accounts even when an earlier phase failed.
     phase E "$leader" "the two test accounts are deleted"
+    # The stages after the journey must not run with its settings: PL_SHOTS_DIR would turn on every screenshot harness
+    # and per-test picture, and a phase would run instead of skipping. sh keeps an assignment that prefixes a function
+    # call, such as the phase's in phase(), exported after the call, so it is unset here too.
+    unset TEST_RUNNER_PL_JOURNEY_PHASE TEST_RUNNER_PL_JOURNEY_DIR TEST_RUNNER_PL_JOURNEY_RUN TEST_RUNNER_PL_SHOTS_DIR
   fi
 
   # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in a Release build, against the saved baseline, on iPhone clones of their own ---
