@@ -245,10 +245,15 @@ bounded() {
     status_of_last=1
     return 0
   fi
-  "$@" > "$logfile" 2>&1 &
+  # The command appends to its log and the watchdog's line goes in once the command has ended, so that line is the log's last and
+  # nothing overwrites it. Before, the command wrote from where it was in the file: on 19 November 2026 the stopped xcodebuild
+  # wrote "** BUILD INTERRUPTED **" over "stopped after 9000 seconds", which left "ds".
+  : > "$logfile"
+  rm -f "$logfile.stopped"
+  "$@" >> "$logfile" 2>&1 &
   xpid=$!
   running=$logfile
-  ( sleep "$stage_limit" || exit 0; echo "stopped after $stage_limit seconds$why" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
+  ( sleep "$stage_limit" || exit 0; echo "stopped after $stage_limit seconds$why" > "$logfile.stopped"; killtree "$xpid" ) > /dev/null 2>&1 &
   wd=$!
   wait "$xpid"
   status_of_last=$?
@@ -256,6 +261,10 @@ bounded() {
   killtree "$wd"
   wait "$wd" 2> /dev/null
   wd=""
+  if [ -e "$logfile.stopped" ]; then
+    cat "$logfile.stopped" >> "$logfile"
+    rm -f "$logfile.stopped"
+  fi
   return 0
 }
 xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_RUNNER_* come from the environment

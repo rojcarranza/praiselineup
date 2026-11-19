@@ -23,7 +23,8 @@ total limit then stopped the live sync stage, and the journey and both Thread Sa
 run before the UI stages, the iPhone and iPad UI stages run side by side, a stage stops in time for the run to end by itself
 inside its total limit, and a stop while the UI stages run records both and leaves nothing of them running. The UI stages now
 run after the journey and must not run with its settings: its PL_SHOTS_DIR would turn on every screenshot harness in them, and
-its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it.
+its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it. A stage a limit stopped ends its log with the
+line that says so: on 19 November 2026 the stopped xcodebuild's "** BUILD INTERRUPTED **" overwrote "stopped after 9000 seconds".
 
 Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
@@ -282,9 +283,9 @@ class ScratchCheckouts(unittest.TestCase):
         self.addCleanup(end_group, proc.pid)
         return proc
 
-    def finish(self, proc):
+    def finish(self, proc, timeout=60):
         try:
-            out, _ = proc.communicate(timeout=60)
+            out, _ = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
             self.fail("the run did not end")
@@ -371,7 +372,8 @@ class StoppedJourney(ScratchCheckouts):
                  "ios/PraiseLineupUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE}
 
     def test_a_stop_during_phase_c_ends_phase_d_with_the_run(self):
-        limit = 6
+        # D's watchdog must not run out before the stop: on a Mac at a load average of 800, C started more than 6 seconds after D.
+        limit = 20
         proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT=str(limit)))
         wait_for_mark(self, self.marks, "C started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
@@ -381,6 +383,8 @@ class StoppedJourney(ScratchCheckouts):
         for phase in ("C", "D"):
             with open(os.path.join(journey, phase + ".log")) as f:
                 self.assertNotIn("stopped after", f.read(), f"phase {phase}'s watchdog outlived the run and wrote into its log")
+            # A watchdog leaves its line beside the log until its stage has ended.
+            self.assertFalse(os.path.exists(os.path.join(journey, phase + ".log.stopped")), f"phase {phase}'s watchdog outlived the run")
         self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
 
 
@@ -398,6 +402,7 @@ exec "$(dirname "$0")/xcrun-devices" "$@"
 # xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
 # build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
 # ends before the other starts only when the two run one after the other; with PL_UI_HANGS set it then works on until stopped.
+# Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
 STAGE_XCODEBUILD = """#!/bin/sh
 bundle=""; dd=""; prev=""
 for a; do
@@ -412,7 +417,7 @@ case $stage in
   ui-*) ;;
   *) mkdir -p "$bundle"; echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
 esac
-trap 'echo "$stage got TERM" >> "$PL_MARKS"; exit 143' TERM
+trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
 i=0
 while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
 if [ -n "${PL_UI_HANGS:-}" ]; then
@@ -477,16 +482,24 @@ class StoppedUIStages(UIStagesSideBySide):
         self.assert_nothing_left(proc)
 
     def test_the_stages_stop_in_time_for_the_run_to_end_inside_its_total_limit(self):
-        total, reserve = 40, 25
+        # The deadline falls 45 seconds after the start: the scratch checkouts and clones before the UI stages took 14 seconds on a
+        # Mac at a load average of 800, and the stand-in UI stages work on for 60 seconds after both have started.
+        total, reserve = 90, 45
         started = time.monotonic()
         proc = self.start(dict(self.env, PL_UI_HANGS="1", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
-        status, out = self.finish(proc)
+        status, out = self.finish(proc, timeout=total + 30)
         self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
         rows = self.stages()
         self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
         for r in rows:
             self.assertIn("the stage hit its time limit and was stopped", r[5])
             self.assertIn("the time that was left before the run's total limit", r[5])
+        # The stage's log ends with the line that says why it stopped, after what the stopped xcodebuild wrote last.
+        for key in ("iphone", "ipad"):
+            with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
+                lines = f.read().splitlines()
+            self.assertEqual(lines[-2], "** BUILD INTERRUPTED **", lines)
+            self.assertRegex(lines[-1], r"^stopped after \d+ seconds, the time that was left before the run's total limit$")
         self.assertNotEqual(status, 0)
         self.assert_nothing_left(proc)
 
