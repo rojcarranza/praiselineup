@@ -215,7 +215,11 @@ final class ChurchStore {
     /// The tab of the person's own songs is listed only while they have one that is not archived (PLS-524).
     var hasOwnSongs: Bool { state.listedSongs.contains { $0.own == true } }
     /// The name of that tab, as the person set it or "Mine" in the app's language. Always shown as it is, never translated again.
-    var libraryName: String { state.libraryName ?? plLocalizedString("Mine") }
+    /// A saved name that another tab has since taken, such as Church after joining one church, shows as "Mine" but is kept, and comes back once free (PLS-493).
+    var libraryName: String {
+        guard let name = state.libraryName, case .name = LibraryName.check(name, taken: libraryNamesTaken) else { return plLocalizedString("Mine") }
+        return name
+    }
     /// The names another tab already has, which the library's name may not take: All, Starter, every group's full and tab name, and with one
     /// group the Church or Band tab that sits beside it (PLS-493).
     var libraryNamesTaken: [String] {

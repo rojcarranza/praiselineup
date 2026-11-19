@@ -109,6 +109,20 @@ final class LibraryNameTests: XCTestCase {
         XCTAssertEqual(store.setLibraryName("Band"), .name("Band"))
     }
 
+    /// Intent (PLS-493): a name saved while Just me that the church's tab then takes shows as Mine, so two tabs never read the same, and is kept for later.
+    func testASavedNameTheChurchTabTakesShowsAsMineAndComesBackWhenFree() {
+        let store = store()
+        store.startJustMe(starterSongs: false)
+        XCTAssertTrue(store.add(song("a")))
+        XCTAssertEqual(store.setLibraryName("Church"), .name("Church"))
+        let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
+        store.mutate { $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church) }
+        XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
+        XCTAssertEqual(store.state.libraryName, "Church", "the person's own name is kept")
+        store.mutate { $0.account = nil }
+        XCTAssertEqual(store.libraryName, "Church")
+    }
+
     func testRenamingTheTabRetiresTheHintThatSaysHow() {
         let store = store()
         XCTAssertNotEqual(store.state.libraryNameHintSeen, true)
