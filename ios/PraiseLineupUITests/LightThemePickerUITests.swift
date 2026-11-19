@@ -70,8 +70,9 @@ final class LightThemePickerUITests: UITestCase {
         }
         let shot = XCUIScreen.main.screenshot().image
         let scale = shot.scale
-        // The icon tile is 30 pt wide and ends one s5 (see Theme.swift) before the label; sample 4 pt inside its left edge.
-        let point = CGPoint(x: (label.frame.minX - 12 - 30 + 4) * scale, y: label.frame.midY * scale)
+        // PLListRow reads its icon tile and its words as one element, so the element starts at the tile's left edge and the tile sits
+        // centred on its height; sample 4 pt inside that edge.
+        let point = CGPoint(x: (label.frame.minX + 4) * scale, y: label.frame.midY * scale)
         guard let cg = shot.cgImage, let data = cg.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return (-1, -1, -1) }
         let offset = Int(point.y) * cg.bytesPerRow + Int(point.x) * (cg.bitsPerPixel / 8)
         let bgra = cg.bitmapInfo.contains(.byteOrder32Little)
