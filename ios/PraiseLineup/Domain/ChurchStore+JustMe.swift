@@ -21,6 +21,19 @@ extension ChurchStore {
     /// Songs of this person's own past the free limit need Plus, in a group or not (PRD L: group songs never count).
     var canAddMine: Bool { !Payments.enabled || hasPlus || ownSongCount < Self.freeSongLimit }
 
+    /// Whether a new song saved now is this person's own. Only a leader adds to a group's library (PRD Q15): a member's new song is their own,
+    /// kept apart from the group's songs, so it is never queued for a send the server would refuse and Sign out, keep my songs keeps it.
+    var newSongIsMine: Bool {
+        if hasSeveralGroups {
+            guard case .group(let id) = addTarget else { return true }
+            return !groupsToAddTo.contains { $0.church.id == id }
+        }
+        return isJustMe || (state.account?.church != nil && !isLeader)
+    }
+
+    /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.
+    var canAddNewSong: Bool { newSongIsMine ? canAddMine : canAddOwnSong }
+
     /// Just me: this device is the whole app, no sign-in, no network. Starter songs start on for a new start (PLS-435), so Practice and
     /// the Library are not empty; a switch already set, on or off, keeps its value.
     /// Test launches and pictures start with `starterSongs: false` so their lists stay as they were.
