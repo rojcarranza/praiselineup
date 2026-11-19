@@ -472,7 +472,9 @@ final class SyncEngine {
     }
 
     /// Saves the lineup as ordered; every song in it is a church song on the server first. A song of the leader's own goes as the group's
-    /// copy of it, never as itself (PLS-517). Answers the Sunday's server id.
+    /// copy of it, never as itself (PLS-517). An own song the swap could not copy is not sent either: its id is no server id, so the
+    /// body leaves it out, and the server's setlist goes without it until a later save can copy it, while the phone keeps it.
+    /// Answers the Sunday's server id.
     /// While the phone holds the setlist as published, the save says `keepPublished`: every edit that makes it a draft has already done
     /// so on the phone, so what is left is a tweak (a tempo or key saved for the team from a chart, songs moved by a removed set), which
     /// the server then keeps published, with no second publish. Any other save leaves it out, and the server makes the setlist a draft too.
@@ -480,7 +482,8 @@ final class SyncEngine {
     private func sendLineup(_ id: String) async throws -> String {
         let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id)
         store.swapOwnSongsForGroupCopies(in: sid)
-        for entry in store.state.lineup(for: sid).entries where !ChurchState.isServerID(entry.songID) { try await sendSong(entry.songID) }
+        for entry in store.state.lineup(for: sid).entries
+        where !ChurchState.isServerID(entry.songID) && store.song(entry.songID)?.own != true { try await sendSong(entry.songID) }
         let songs = store.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
             guard let song = UUID(uuidString: e.songID) else { return nil }
             return LineupSongBody(id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm, timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))

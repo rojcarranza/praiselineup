@@ -441,8 +441,10 @@ extension ChurchStore {
 
     /// A date's setlist the open group's server is about to receive: each song of this person's own in it is swapped for the group's
     /// copy, so the song is never sent to the group as a song of the group's (PLS-517). A setlist saved by an earlier version can hold one.
-    /// A song the setlist then holds twice keeps its first place. A copy made here goes with the setlist's save, which sends every song
-    /// the server does not know yet, so its own queued save is dropped rather than sent a second time.
+    /// A song the setlist then holds twice keeps its first place; that is the only entry the swap removes. An own song no copy can be
+    /// made for stays in the setlist on the phone, as it was, and the next save of the setlist tries the copy again. A copy made here
+    /// goes with the setlist's save, which sends every song the server does not know yet, so its own queued save is dropped rather
+    /// than sent a second time.
     func swapOwnSongsForGroupCopies(in serviceID: String) {
         let serviceID = state.currentServiceID(serviceID)
         let lineup = state.lineup(for: serviceID)
@@ -452,7 +454,8 @@ extension ChurchStore {
         var seen = Set<String>()
         swapped.entries = lineup.entries.compactMap { entry in
             var entry = entry
-            guard let id = setlistSongID(for: entry.songID), seen.insert(id).inserted else { return nil }
+            let id = setlistSongID(for: entry.songID) ?? entry.songID
+            guard seen.insert(id).inserted else { return nil }
             entry.songID = id
             return entry
         }
