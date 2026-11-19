@@ -22,12 +22,10 @@ struct ProgressRingTests {
         }
     }
 
-    /// The ring drawn at three times the screen's points, on the overlay's background, in light mode.
+    /// The ring drawn at three times the screen's points, on the overlay's background, in light mode, on the CPU (`cpuPicture`).
     private static func picture(of ring: PLProgressRing, at typeSize: DynamicTypeSize) throws -> CGImage {
-        let renderer = ImageRenderer(content: ring.background(PLColor.surfaceRaised)
-            .environment(\.dynamicTypeSize, typeSize).environment(\.colorScheme, .light))
-        renderer.scale = 3
-        return try #require(renderer.cgImage)
+        try #require(cpuPicture(of: ring.background(PLColor.surfaceRaised)
+            .environment(\.dynamicTypeSize, typeSize).environment(\.colorScheme, .light), scale: 3))
     }
 
     /// The lines of text the picture shows.

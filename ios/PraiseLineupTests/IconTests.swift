@@ -26,26 +26,18 @@ final class IconTests: XCTestCase {
         return names
     }
 
-    /// Whether the icon puts any paint on its frame: a name that reaches no SF Symbol leaves the frame clear on every render.
-    /// Under a loaded Mac the run's first render once came back clear for a symbol the system has ("a-arrow-down", whose
-    /// symbol `testEveryIconIsAnAppleSymbolThisSystemHasOrTheDrawnCross` found in the same run), so a clear frame is drawn again
-    /// before it counts as nothing.
+    /// Whether the icon puts any paint on its frame: a name that reaches no SF Symbol leaves the frame clear. It is drawn on the
+    /// CPU (`cpuPicture`), so a slow GPU on a loaded Mac cannot hand back a clear frame for a symbol the system has.
     @MainActor private func draws(_ name: String) throws -> Bool {
-        for _ in 0..<3 {
-            if try paints(name) { return true }
-        }
-        return false
-    }
-
-    @MainActor private func paints(_ name: String) throws -> Bool {
-        let renderer = ImageRenderer(content: PLIcon(name: name, color: .black))
-        renderer.scale = 2
-        let image = try XCTUnwrap(renderer.cgImage, "\(name) rendered no picture")
+        let image = try XCTUnwrap(cpuPicture(of: PLIcon(name: name, color: .black), scale: 2), "\(name) rendered no picture")
         let (width, height) = (image.width, image.height)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                                  bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
         return stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] > 0 }
     }
 
