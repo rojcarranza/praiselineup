@@ -15,7 +15,7 @@ There are two ways to get the app onto a phone or an iPad:
 | Install on an iPad with `ios/Tools/install_on_ipad.sh`, and on the iPhone and the iPad at the same time with `ios/Tools/install_on_iphone_and_ipad.sh` | Done on 2 November 2026 on your iPad (A16) with iPadOS 27.2, which the Mac reached over the cable, and your iPhone 16 Pro Max over Wi-Fi. The script for both installed and opened the app on both in under a minute. The iPad over Wi-Fi has not been tried yet. |
 | A new phone or iPad added to your developer team by the script, instead of by Xcode's first Run | Done on 2 November 2026 for your iPad: the script for both added it, and the next build's signing profile listed it beside your iPhone. Your iPhone was added by Xcode's first Run. |
 | Sign in with Apple and an invite link on a real phone | Not confirmed yet. |
-| Anything in TestFlight: app record, archive, upload, testers, review | **Not tried yet.** Part 2 comes from Apple's documentation, not from doing it here. |
+| Anything in TestFlight: app record, archive, upload, testers, review | **Partly done.** Uploads have gone up: 0.1.0 (1) and 0.1.0 (352) before tags existed, and 0.2.0 (1.1), tagged `v0.2.0-b1.1` on GitHub. Not confirmed yet: that TestFlight lists 0.2.0 (1.1), the testers, and Apple's review. Part 2 is still partly Apple's documentation, not this Mac's experience. |
 
 ## The facts this guide relies on
 
