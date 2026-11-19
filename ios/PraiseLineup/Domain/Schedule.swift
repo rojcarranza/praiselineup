@@ -274,6 +274,7 @@ extension Service {
 
 extension ServiceRole {
     /// The icon for a part by its name: the six a church starts with keep theirs, a name with a known word gets the nearest, and any other role gets a neutral person.
+    /// Instruments come before lead, so Lead guitar gets the guitar and only a lead without an instrument, such as Worship leader, gets the leader's flag.
     static func icon(forPart name: String) -> String {
         if let known = ServiceRole(rawValue: name) { return known.icon }
         let n = name.lowercased()
@@ -281,8 +282,8 @@ extension ServiceRole {
         if has(["drum", "perc"]) { return "drum" }
         if has(["key", "piano", "synth"]) { return "piano" }
         if has(["vocal", "sing", "mic"]) { return "mic-vocal" }
-        if has(["lead"]) { return "flag" }
         if has(["guitar", "bass", "ukulele", "banjo", "violin", "cello"]) { return "guitar" }
+        if has(["lead"]) { return "flag" }
         if has(["devotion", "prayer", "pray", "reading", "scripture", "bible", "word"]) { return "book-open" }
         if has(["welcome", "host", "greet", "usher", "hospitality"]) { return "hand-heart" }
         if has(["sound", "tech", "mix", "audio", "monitor"]) { return "audio-lines" }
