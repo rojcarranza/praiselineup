@@ -30,7 +30,7 @@ struct SongScreen: View {
 
     @Environment(ChurchStore.self) var store
     @Environment(SyncEngine.self) private var sync
-    @Environment(DisplaySettings.self) private var settings
+    @Environment(DisplaySettings.self) var settings
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.
@@ -643,14 +643,6 @@ struct SongScreen: View {
             // The bar shows where it is, without moving in, so a drummer's panel stays under the finger that started the click.
             barShown = true; barTouch += 1
         }
-    }
-
-    /// Next or Previous while this page's click plays: the click follows the new song's tempo and time with no count-in, as stage mode does,
-    /// so the panel, the strip and the chord lights all read the song on screen.
-    private func restartClickIfPlaying(_ song: Song, _ prefs: SongPrefs) {
-        guard clicking else { return }
-        metronome.stop()
-        metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: 0, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
     }
 
     private func showBar() {
