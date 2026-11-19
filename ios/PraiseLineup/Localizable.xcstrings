@@ -16001,18 +16001,21 @@
         }
       }
     },
-<<<<<<< HEAD
     "Lead the team": {
-=======
-    "Discard": {
->>>>>>> 289386fb (fix(test): Add Dutch for the import run overlay texts)
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-<<<<<<< HEAD
             "value": "Leid het team"
-=======
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
             "value": "Weggooien"
           }
         }
@@ -16034,7 +16037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je import staat klaar om te bekijken."
->>>>>>> 289386fb (fix(test): Add Dutch for the import run overlay texts)
           }
         }
       }
