@@ -20,6 +20,10 @@ final class ProfilePhotos {
     private var revision = 0
     /// Pictures being fetched now, so one version is asked for once.
     @ObservationIgnored private var fetching: Set<String> = []
+    /// The downloads running now, one pass after another, so the caller is never held up by them.
+    @ObservationIgnored private var downloads: Task<Void, Never>?
+    /// Counts every erase, so a download that lands after one keeps nothing.
+    @ObservationIgnored private var generation = 0
 
     nonisolated static let defaultDirectory: URL? = ChurchStore.defaultDirectory?.appendingPathComponent("ProfilePhotos", isDirectory: true)
 
@@ -62,36 +66,51 @@ final class ProfilePhotos {
 
     /// This person's own picture, which this phone just sent: kept at the version the server answered, with no download.
     func keep(own data: Data, version: Int, of userID: UUID) {
-        save(data, userID, version)
+        save(data, userID, version, since: generation)
     }
 
-    /// Downloads every picture of the open group the phone does not hold at the member list's version. Offline, what is kept stays.
-    func refresh() async {
-        guard let church = store.account?.church else { return }
+    /// Starts downloading every picture of the open group the phone does not hold at the member list's version, after any pass
+    /// already running, and returns at once. Offline, what is kept stays.
+    func refresh() {
+        let previous = downloads
+        let generation = generation
+        downloads = Task {
+            await previous?.value
+            await download(since: generation)
+        }
+    }
+
+    /// Waits for the downloads started so far.
+    func downloaded() async {
+        await downloads?.value
+    }
+
+    private func download(since generation: Int) async {
+        guard generation == self.generation, let church = store.account?.church else { return }
         let me = store.account?.user.id
         for member in store.account?.members ?? [] where member.userID != me {
             // No version: they removed their picture, or this person blocked them. Their kept picture goes too.
             guard let version = member.photoVersion else { forget(member.userID); continue }
-            await fetch(church.id, member.userID, version)
+            await fetch(church.id, member.userID, version, since: generation)
         }
         // A person's own picture that another device set: this phone reads it too.
         if let me, let version = store.account?.user.photoVersion, image(of: me, version: version) == nil {
-            await fetchOwn(me, version)
+            await fetchOwn(me, version, since: generation)
         }
     }
 
-    private func fetch(_ churchID: UUID, _ userID: UUID, _ version: Int) async {
+    private func fetch(_ churchID: UUID, _ userID: UUID, _ version: Int, since generation: Int) async {
         guard image(of: userID, version: version) == nil, fetching.insert("\(userID)-\(version)").inserted else { return }
         defer { fetching.remove("\(userID)-\(version)") }
         guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo"), UIImage(data: data) != nil else { return }
-        save(data, userID, version)
+        save(data, userID, version, since: generation)
     }
 
-    private func fetchOwn(_ userID: UUID, _ version: Int) async {
+    private func fetchOwn(_ userID: UUID, _ version: Int, since generation: Int) async {
         guard fetching.insert("\(userID)-\(version)").inserted else { return }
         defer { fetching.remove("\(userID)-\(version)") }
         guard let data = try? await client.bytes(.get, "me/photo"), UIImage(data: data) != nil else { return }
-        save(data, userID, version)
+        save(data, userID, version, since: generation)
     }
 
     /// Drops what is kept for a person whose picture was removed.
@@ -105,6 +124,9 @@ final class ProfilePhotos {
 
     /// Erases every kept picture: signing out and deleting an account do this.
     func eraseAll() {
+        generation += 1
+        downloads?.cancel()
+        downloads = nil
         held = [:]
         revision += 1
         guard let directory else { return }
@@ -122,8 +144,9 @@ final class ProfilePhotos {
         return names.filter { $0.hasPrefix(userID.uuidString) }.map { directory.appendingPathComponent($0) }
     }
 
-    private func save(_ data: Data, _ userID: UUID, _ version: Int) {
-        guard let image = UIImage(data: data) else { return }
+    /// Keeps a picture, unless the phone was erased or signed out since it was asked for.
+    private func save(_ data: Data, _ userID: UUID, _ version: Int, since generation: Int) {
+        guard generation == self.generation, store.account != nil, let image = UIImage(data: data) else { return }
         if let directory {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             for old in files(of: userID) { try? FileManager.default.removeItem(at: old) }

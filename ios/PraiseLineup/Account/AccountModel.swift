@@ -284,7 +284,7 @@ final class AccountModel {
         guard let user = snapshot?.user else { return }
         if madeGroup?.id == church.id { forgetMade() }
         store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
-        await photos.refresh()
+        photos.refresh()
     }
 
     /// Just the member list, the cheap part of a refresh that sync does every time.
@@ -293,7 +293,7 @@ final class AccountModel {
         // The answer goes to the group it was asked for, never to whichever group is open when it lands.
         if let members: [MemberDTO] = try? await client.value(.get, "churches/\(church.id.uuidString)/members") {
             store.applyMembers(members, to: church.id)
-            await photos.refresh()
+            photos.refresh()
         }
     }
 

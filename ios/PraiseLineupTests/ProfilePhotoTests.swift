@@ -148,6 +148,7 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.routes["PUT me/photo"] = { _ in (200, #"{"ageConfirmed16":true,"displayName":"Roj Carranza","id":"\#(self.me)","photoVersion":7}"#) }
         let (account, store) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
         XCTAssertNil(account.photos.image(of: UUID(uuidString: me)!))
 
         let done = await account.setPhoto(sent)
@@ -166,6 +167,7 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.routes["PUT me/photo"] = { _ in (413, #"{"error":true,"reason":"The picture is larger than 150 KB"}"#) }
         let (account, store) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
 
         let done = await account.setPhoto(jpeg(.green))
 
@@ -178,6 +180,7 @@ final class ProfilePhotoTests: XCTestCase {
         stubServer(members: [member(me, "Roj Carranza")])
         let (account, store) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
         SyncStub.offline = true
 
         let done = await account.setPhoto(jpeg(.green))
@@ -193,6 +196,7 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.routes["DELETE me/photo"] = { _ in (204, "") }
         let (account, store) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
         await account.setPhoto(jpeg(.green))
         let myID = UUID(uuidString: me)!
         XCTAssertNotNil(account.photos.image(of: myID))
@@ -210,6 +214,7 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
         let (account, store) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
 
         XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
         XCTAssertNil(account.photos.image(named: "Sam Mulder"), "a member with no photo keeps initials")
@@ -217,6 +222,7 @@ final class ProfilePhotoTests: XCTestCase {
         let downloads = { SyncStub.log.filter { $0.key.hasSuffix("/photo") }.count }
         XCTAssertEqual(downloads(), 1)
         await account.refreshMembers()
+        await account.photos.downloaded()
         XCTAssertEqual(downloads(), 1, "the same version is not downloaded again")
 
         SyncStub.offline = true
@@ -229,9 +235,12 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
         let (account, _) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
         SyncStub.routes["GET churches/\(newLife)/members"] = { _ in (200, "[\(self.member(self.me, "Roj Carranza")),\(self.member(self.ruth, "Ruth Jansen", photo: 3))]") }
 
         await account.refreshMembers()
+
+        await account.photos.downloaded()
 
         XCTAssertEqual(SyncStub.log.filter { $0.key.hasSuffix("/photo") }.count, 2)
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("photos").path)
@@ -243,11 +252,14 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
         let (account, _) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
         XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
         // The server leaves the version out of a member this person blocked, as it does for one with no photo.
         SyncStub.routes["GET churches/\(newLife)/members"] = { _ in (200, "[\(self.member(self.me, "Roj Carranza")),\(self.member(self.ruth, "Ruth Jansen"))]") }
 
         await account.refreshMembers()
+
+        await account.photos.downloaded()
 
         XCTAssertNil(account.photos.image(named: "Ruth Jansen"))
         let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("photos").path)) ?? []
@@ -261,6 +273,7 @@ final class ProfilePhotoTests: XCTestCase {
         SyncStub.pictures["GET churches/\(newLife)/members/\(sam)/photo"] = jpeg(.blue)
         let (account, _) = model()
         await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
 
         XCTAssertNil(account.photos.image(named: "Member"))
         XCTAssertNotNil(account.photos.image(of: UUID(uuidString: ruth)!), "by account the photo is there; only the name is ambiguous")
@@ -276,6 +289,7 @@ final class ProfilePhotoTests: XCTestCase {
                 SyncStub.routes["DELETE me/session"] = { _ in (204, "") }
                 let (account, _) = model()
                 await account.signInForTest(id: "roj", name: nil)
+                await account.photos.downloaded()
                 XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
 
                 if deleting { await account.deleteAccount(leaving) } else { await account.signOut(leaving) }
@@ -284,6 +298,35 @@ final class ProfilePhotoTests: XCTestCase {
                 XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("photos").path), "the folder is gone")
             }
         }
+    }
+
+    func testSigningInDoesNotWaitForTeammatesPhotos() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        let (account, _) = model()
+        var signedIn = false
+        SyncStub.duringPicture = { signedIn = account.isSignedIn && !account.busy }
+
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+
+        XCTAssertTrue(signedIn, "sign-in finished before the photo arrived")
+        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+    }
+
+    func testAPhotoThatLandsAfterSigningOutIsNotKept() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        let (account, _) = model()
+        SyncStub.duringPicture = { account.signOut() }
+
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+        try await Task.sleep(for: .milliseconds(200))
+
+        XCTAssertFalse(account.isSignedIn)
+        XCTAssertNil(account.photos.image(of: UUID(uuidString: ruth)!, version: 2))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("photos").path), "nothing is written back")
     }
 
     func testAnOlderServerThatSendsNoVersionDecodes() throws {
