@@ -49,4 +49,12 @@ final class RolesTests: XCTestCase {
             XCTAssertNotNil(PLIcon.symbols[name], "\(name) has a symbol")
         }
     }
+
+    /// Intent (PLS-592): a part named for a lead instrument, such as Lead guitar, shows that instrument, not the leader's flag.
+    func testALeadInstrumentShowsTheInstrumentNotTheFlag() {
+        let guitar = ServiceRole.acousticGuitar.icon
+        XCTAssertEqual(ServiceRole.icon(forPart: "Lead guitar"), guitar)
+        XCTAssertEqual(ServiceRole.icon(forPart: "Lead bass"), guitar)
+        XCTAssertEqual(ServiceRole.icon(forPart: "Worship leader"), ServiceRole.leader.icon, "a leader without an instrument keeps the flag")
+    }
 }
