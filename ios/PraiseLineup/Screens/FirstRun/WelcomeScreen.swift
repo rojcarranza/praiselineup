@@ -141,6 +141,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
                     .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-sign-out")
                 Button { deleting = true } label: { Text("Delete this account").plText(.subhead, color: PLColor.danger).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle()) }
                     .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-delete")
+                    .accountExitQuestion(.delete, isPresented: $deleting)
             }
         }
     }
@@ -179,7 +180,6 @@ private struct StepPage<Content: View, Bottom: View>: View {
                 .background(PLColor.bgApp)
         }
         .background(PLColor.bgApp)
-        .accountExitDialogs(signingOut: .constant(false), deleting: $deleting)
         .asksForName(account)
     }
 }

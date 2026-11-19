@@ -197,6 +197,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(confirm.label, "Erase this \(thisDevice) and start over")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your settings from this \(thisDevice) and shows Welcome.")).firstMatch.exists,
                       "the question says what leaves this \(thisDevice)")
+        app.assertQuestion(pointsAt: startOver, "Start over")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in the question name the \(otherDevice)")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "erasing shows Welcome")

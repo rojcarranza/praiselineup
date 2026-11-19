@@ -222,13 +222,16 @@ struct SettingsScreen: View {
                         PLListRow(title: "Sign out", subtitle: (signedIn.signedInWith ?? .apple) == .google ? "Signed in with Google" : "Signed in with Apple",
                                   action: { signingOut = true })
                             .accessibilityIdentifier("sign-out")
+                            .accountExitQuestion(.signOut, isPresented: $signingOut)
                     }
                     if store.account == nil {
                         PLListRow(title: "Start over", destructive: true, action: { startingOver = true })
                             .accessibilityIdentifier("start-over")
+                            .accountExitQuestion(.startOver, isPresented: $startingOver)
                     } else {
                         PLListRow(title: "Delete my account", destructive: true, action: { confirmingDelete = true })
                             .accessibilityIdentifier("delete-account")
+                            .accountExitQuestion(.delete, isPresented: $confirmingDelete)
                     }
                 }
                 if let signedIn = store.account {
@@ -271,7 +274,6 @@ struct SettingsScreen: View {
         .plSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
-        .accountExitDialogs(signingOut: $signingOut, deleting: $confirmingDelete, startingOver: $startingOver)
         .alert("Could not link the sign-in", isPresented: Binding(get: { linkProblem != nil }, set: { if !$0 { linkProblem = nil; account.failure = nil } }), presenting: linkProblem) { _ in
             Button("OK") {}
         } message: { text in

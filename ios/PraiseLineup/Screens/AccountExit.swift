@@ -4,13 +4,18 @@ import SwiftUI
 /// Sign out and Delete my account each ask what stays on this device, and Start over (nobody is signed in) erases it.
 /// The words name the device the person holds, this iPad or this iPhone (PLS-612).
 /// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
-struct AccountExitDialogs: ViewModifier {
+enum AccountExit {
+    case signOut, delete, startOver
+}
+
+/// One of the three questions, attached to the row or button that asks it: iOS 27 opens a confirmation dialog as a popover from the view
+/// it is attached to, so on a whole screen it pointed at the screen's middle and covered other rows (PLS-620); on its row it points there.
+struct AccountExitQuestion: ViewModifier {
     @Environment(ChurchStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
-    @Binding var signingOut: Bool
-    @Binding var deleting: Bool
-    @Binding var startingOver: Bool
+    let exit: AccountExit
+    @Binding var isPresented: Bool
     @State private var problem: String?
 
     private var waiting: Int { store.waitingChangeCount }
@@ -39,9 +44,10 @@ struct AccountExitDialogs: ViewModifier {
         return parts.joined(separator: " ")
     }
 
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog("Sign out?", isPresented: $signingOut, titleVisibility: .visible) {
+    @ViewBuilder func body(content: Content) -> some View {
+        switch exit {
+        case .signOut:
+            content.confirmationDialog("Sign out?", isPresented: $isPresented, titleVisibility: .visible) {
                 if waiting > 0 {
                     Button("Sync now") { Task { await sync.syncNow() } }.accessibilityIdentifier("sign-out-sync")
                 }
@@ -52,21 +58,25 @@ struct AccountExitDialogs: ViewModifier {
             } message: {
                 Text(verbatim: signOutMessage)
             }
-            .confirmationDialog("Delete your account?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Delete and erase this \(plDeviceName)", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
-                Button("Delete but keep my songs here") { delete(.keepSongs) }.accessibilityIdentifier("delete-keep")
-            } message: {
-                // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
-                Text(verbatim: deleteMessage)
-            }
-            .confirmationDialog("Start over?", isPresented: $startingOver, titleVisibility: .visible) {
+        case .delete:
+            content
+                .confirmationDialog("Delete your account?", isPresented: $isPresented, titleVisibility: .visible) {
+                    Button("Delete and erase this \(plDeviceName)", role: .destructive) { delete(.erase) }.accessibilityIdentifier("delete-erase")
+                    Button("Delete but keep my songs here") { delete(.keepSongs) }.accessibilityIdentifier("delete-keep")
+                } message: {
+                    // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
+                    Text(verbatim: deleteMessage)
+                }
+                .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                    Button("OK") {}
+                } message: { Text(problem ?? "") }
+        case .startOver:
+            content.confirmationDialog("Start over?", isPresented: $isPresented, titleVisibility: .visible) {
                 Button("Erase this \(plDeviceName) and start over", role: .destructive) { store.wipe() }.accessibilityIdentifier("start-over-confirm")
             } message: {
                 Text(verbatim: startOverMessage)
             }
-            .alert("Could not delete your account", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("OK") {}
-            } message: { Text(problem ?? "") }
+        }
     }
 
     private func delete(_ leaving: LeaveChoice) {
@@ -75,8 +85,9 @@ struct AccountExitDialogs: ViewModifier {
 }
 
 extension View {
-    func accountExitDialogs(signingOut: Binding<Bool>, deleting: Binding<Bool>, startingOver: Binding<Bool> = .constant(false)) -> some View {
-        modifier(AccountExitDialogs(signingOut: signingOut, deleting: deleting, startingOver: startingOver))
+    /// Asks one of the three account questions from this view, which the question then opens beside and points at.
+    func accountExitQuestion(_ exit: AccountExit, isPresented: Binding<Bool>) -> some View {
+        modifier(AccountExitQuestion(exit: exit, isPresented: isPresented))
     }
 }
 

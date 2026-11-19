@@ -175,6 +175,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "delete-keep").firstMatch.waitForExistence(timeout: 5), "Delete offers to keep the songs")
         XCTAssertTrue(app.buttons.matching(identifier: "delete-erase").firstMatch.exists, "and to erase the device")
         shoot(app, "first-run-delete-options")
+        app.assertQuestion(pointsAt: app.buttons["first-run-delete"], "first run's Delete this account")
         app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
     }
@@ -200,6 +201,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(signOutErase.waitForExistence(timeout: 5), "Sign out asks what stays")
         shoot(app, "sign-out-options")
         XCTAssertEqual(signOutErase.label, "Sign out and erase this \(thisDevice)")
+        app.assertQuestion(pointsAt: signOut, "Sign out")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in Sign out name the \(otherDevice)")
         // A tap outside the question closes it and chooses nothing, as on This Sunday's confirmations.
         let outside = app.otherElements.matching(identifier: "PopoverDismissRegion").allElementsBoundByIndex.filter(\.isHittable)
@@ -214,6 +216,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(deleteErase.waitForExistence(timeout: 5), "Delete asks what stays")
         shoot(app, "delete-options")
         XCTAssertEqual(deleteErase.label, "Delete and erase this \(thisDevice)")
+        app.assertQuestion(pointsAt: delete, "Delete my account")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Erasing this \(thisDevice) also removes")).firstMatch.exists,
                       "the question says what erasing this \(thisDevice) removes")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in Delete name the \(otherDevice)")
