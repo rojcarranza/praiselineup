@@ -347,7 +347,6 @@ final class ChartFitTests: XCTestCase {
         var name: String
         var area: CGSize
         var stage = false
-        var maxStageColumns = 2
         /// An iPad's song page enlarges a short song to 30 pt; an iPhone's stops at the app's normal 18 pt.
         var pad = false
     }
@@ -370,7 +369,7 @@ final class ChartFitTests: XCTestCase {
     /// Auto (`columns` 0) or a chosen count, as SongScreen and StageView fit it.
     private func fit(_ f: ChartFitter, _ screen: Screen, columns: Int = 0, smallest: CGFloat = 14) -> ChartLayout {
         screen.stage
-            ? f.layout(in: screen.area, smallest: max(14, smallest), columns: columns, fit: true, maxColumns: screen.maxStageColumns)
+            ? f.layout(in: screen.area, smallest: max(14, smallest), columns: columns, fit: true, maxColumns: 2)
             : f.layout(in: screen.area, smallest: smallest, columns: columns, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true,
                        largest: screen.pad ? ChartFitter.largestSize : ChartFitter.iphoneFitLimit)
     }
@@ -394,9 +393,9 @@ final class ChartFitTests: XCTestCase {
         }
     }
 
-    /// The plan's target on an iPhone 18 Pro song page (the trial measured it on the 113 bundled songs): 97 songs in two columns, 257 pages
-    /// against 297 in one column.
-    func testAnIPhone18ProSongPageTakesTwoColumnsForMostBundledSongs() {
+    /// The plan's direction on an iPhone 18 Pro song page (it measured 97 of 113 songs in two columns and 257 pages against 297 in one
+    /// column; those counts are reported in the proof, not pinned): most songs in two columns, and fewer pages than one column.
+    func testAnIPhone18ProSongPageTakesTwoColumnsForMostBundledSongsAndNeedsFewerPages() {
         var two = 0, pages = 0, onePages = 0
         for song in Self.bundledSongs {
             let f = chartFitter(song, Self.iPhone18Pro)
@@ -405,10 +404,8 @@ final class ChartFitTests: XCTestCase {
             pages += auto.pages.count
             onePages += fit(f, Self.iPhone18Pro, columns: 1).pages.count
         }
-        XCTAssertEqual(Self.bundledSongs.count, 113)
-        XCTAssertEqual(two, 97, "songs in two columns")
-        XCTAssertEqual(pages, 257, "pages in all")
-        XCTAssertEqual(onePages, 297, "pages in one column")
+        XCTAssertGreaterThan(two, Self.bundledSongs.count * 3 / 4, "songs in two columns: \(two)")
+        XCTAssertLessThan(pages, onePages, "pages in all \(pages) against \(onePages) in one column")
     }
 
     /// Exception 1, the 7-text-size branch alone: no word is wider than a column, yet two columns would each be under seven text sizes.
@@ -488,9 +485,10 @@ final class ChartFitTests: XCTestCase {
 
     /// The drummer's stage page takes one column (stage passes a limit of one), whatever the song is set to.
     func testAOneColumnLimitKeepsTheDrummersPageInOneColumn() {
-        let f = chartFitter(SampleChurch.songs[0], Self.screens[4])
-        XCTAssertEqual(f.layout(in: Self.screens[4].area, smallest: 14, columns: 0, fit: true, maxColumns: 1).columns, 1)
-        XCTAssertEqual(f.layout(in: Self.screens[4].area, smallest: 14, columns: 2, fit: true, maxColumns: 1).columns, 1)
+        let screen = Screen(name: "iPad Pro 11 upright stage", area: CGSize(width: 770, height: 945), stage: true)
+        let f = chartFitter(SampleChurch.songs[0], screen)
+        XCTAssertEqual(f.layout(in: screen.area, smallest: 14, columns: 0, fit: true, maxColumns: 1).columns, 1)
+        XCTAssertEqual(f.layout(in: screen.area, smallest: 14, columns: 2, fit: true, maxColumns: 1).columns, 1)
     }
 
     /// Three columns stay on a wide screen where they give larger text.

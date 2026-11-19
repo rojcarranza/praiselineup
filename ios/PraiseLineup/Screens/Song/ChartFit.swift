@@ -38,9 +38,9 @@ struct ChartFitter {
     /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
     func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize) -> ChartLayout {
         let cap = max(maxColumns, 1)
-        let options = columns == 0 ? [1] : [min(max(columns, 1), cap)]
+        let options = [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
-            let cols = columns == 0 ? 1 : options[0]
+            let cols = options[0]
             let size = largestWholeSize(from: fixedSize ?? smallest, smallest: smallest, columns: cols, in: area)
             return ChartLayout(size: size, pages: pages(size: size, count: cols, in: area, tail: 0, limitPages: 1))
         }
