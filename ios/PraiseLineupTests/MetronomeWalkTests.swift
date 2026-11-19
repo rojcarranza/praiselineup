@@ -1,0 +1,103 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent: PLS-492 change 27 (Tools click). The Tools metronome holds its song by id, so a lineup change never leaves the click
+/// playing a song other than the one shown, and a reorder alone never restarts it.
+final class MetronomeWalkTests: XCTestCase {
+    private typealias Entry = MetronomeWalk.Entry
+    private let grace = Entry(songID: "grace", bpm: 72, time: "3/4", countInBars: 1)
+    private let love = Entry(songID: "love", bpm: 90, time: "4/4", countInBars: 1)
+    private let hope = Entry(songID: "hope", bpm: 110, time: "4/4", countInBars: 0)
+
+    private func loaded(_ id: String, in lineup: [Entry]) -> MetronomeWalk {
+        var walk = MetronomeWalk()
+        _ = walk.handle(.lineupChanged, lineup: lineup)
+        _ = walk.handle(.load(songID: id), lineup: lineup)
+        return walk
+    }
+
+    func testTheFirstSongIsLoadedUntilAnotherIsChosen() {
+        var walk = MetronomeWalk()
+        XCTAssertEqual(walk.shown(in: [grace, love])?.songID, "grace")
+        _ = walk.handle(.lineupChanged, lineup: [grace, love])
+        XCTAssertEqual(walk.songID, "grace")
+    }
+
+    func testARemovedSongBeforeTheLoadedOneKeepsTheLoadedSongAndItsClick() {
+        var walk = loaded("love", in: [grace, love, hope])
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [love, hope]), .none)
+        XCTAssertEqual(walk.shown(in: [love, hope])?.songID, "love")
+    }
+
+    func testAReorderRestartsNothing() {
+        var walk = loaded("love", in: [grace, love, hope])
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [hope, love, grace]), .none)
+        XCTAssertEqual(walk.songID, "love")
+    }
+
+    func testARetimedLoadedSongRestartsTheClick() {
+        var walk = loaded("love", in: [grace, love])
+        var faster = love
+        faster.bpm = 100
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [grace, faster]), .restart)
+        var otherTime = faster
+        otherTime.time = "6/8"
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [grace, otherTime]), .restart)
+    }
+
+    func testARetimedOtherSongLeavesTheClickAlone() {
+        var walk = loaded("love", in: [grace, love])
+        var other = grace
+        other.bpm = 60
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [other, love]), .none)
+    }
+
+    func testTheLoadedSongLeavingMovesToItsNeighbourAndRestarts() {
+        var walk = loaded("love", in: [grace, love, hope])
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [grace, hope]), .restart)
+        XCTAssertEqual(walk.songID, "hope")
+        // The last song leaving gives way to the one before it, never to nothing shown.
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [grace]), .restart)
+        XCTAssertEqual(walk.songID, "grace")
+    }
+
+    func testAnEmptiedLineupStopsTheClickAndAFilledOneLoadsTheFirstSong() {
+        var walk = loaded("love", in: [grace, love])
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: []), .stop)
+        XCTAssertNil(walk.songID)
+        XCTAssertNil(walk.shown(in: []))
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: []), .none)
+        _ = walk.handle(.lineupChanged, lineup: [hope, grace])
+        XCTAssertEqual(walk.songID, "hope")
+    }
+
+    func testPreviousAndNextStepThroughTheLineupAndStopAtItsEnds() {
+        var walk = loaded("grace", in: [grace, love])
+        XCTAssertEqual(walk.handle(.previous, lineup: [grace, love]), .none)
+        XCTAssertEqual(walk.handle(.next, lineup: [grace, love]), .restart)
+        XCTAssertEqual(walk.songID, "love")
+        XCTAssertEqual(walk.handle(.next, lineup: [grace, love]), .none)
+        XCTAssertEqual(walk.handle(.previous, lineup: [grace, love]), .restart)
+        XCTAssertEqual(walk.songID, "grace")
+    }
+
+    func testAPracticeTempoTheClickAlreadyFollowsDoesNotRestartIt() {
+        var walk = loaded("love", in: [grace, love])
+        XCTAssertEqual(walk.handle(.tempoSet(95), lineup: [grace, love]), .none)
+        var practised = love
+        practised.bpm = 95
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: [grace, practised]), .none)
+    }
+
+    func testFreeKeepsItsOwnTempoAndTimeAndIgnoresTheLineup() {
+        var walk = loaded("love", in: [grace, love])
+        XCTAssertEqual(walk.handle(.chose(.free), lineup: [grace, love]), .restart)
+        XCTAssertEqual(walk.mode, .free)
+        XCTAssertEqual(walk.handle(.tempoSet(80), lineup: [grace, love]), .none)
+        XCTAssertEqual(walk.handle(.timeSet("6/8"), lineup: [grace, love]), .restart)
+        XCTAssertEqual([walk.freeBpm, walk.songID == "love" ? 1 : 0], [80, 1])
+        XCTAssertEqual(walk.freeTime, "6/8")
+        XCTAssertEqual(walk.handle(.lineupChanged, lineup: []), .none)
+        XCTAssertEqual(walk.handle(.chose(.lineup), lineup: []), .stop)
+    }
+}

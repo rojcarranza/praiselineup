@@ -197,6 +197,21 @@
       ]
     },
     {
+      "name": "tools metronome",
+      "in": "Practice audio",
+      "about": "Which song or free tempo the Tools metronome plays. MetronomeWalk.handle is the one function every move goes through; it holds the loaded song by id and says whether a playing click restarts or stops.",
+      "states": ["song loaded", "lineup empty", "free"],
+      "moves": [
+        { "from": "song loaded", "to": "song loaded", "why": "the person loads, steps to another song, or a sync moves the loaded song to its neighbour", "by": "Practice audio" },
+        { "from": "song loaded", "to": "lineup empty", "why": "a sync leaves This Sunday with no songs", "by": "Sync" },
+        { "from": "lineup empty", "to": "song loaded", "why": "a sync gives This Sunday its first songs", "by": "Sync" },
+        { "from": "song loaded", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
+        { "from": "lineup empty", "to": "free", "why": "the person picks Free", "by": "Practice audio" },
+        { "from": "free", "to": "song loaded", "why": "the person picks This Sunday and it has songs", "by": "Practice audio" },
+        { "from": "free", "to": "lineup empty", "why": "the person picks This Sunday and it has no songs", "by": "Practice audio" }
+      ]
+    },
+    {
       "name": "audio session",
       "in": "Practice audio",
       "about": "What the app's one audio session is doing: the click, pad and recording claim it while they sound, the tuner and key finder hold it while they listen.",

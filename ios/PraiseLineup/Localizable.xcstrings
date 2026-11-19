@@ -3855,6 +3855,16 @@
         }
       }
     },
+    "No songs on This Sunday yet. Free plays any tempo.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen nummers voor deze zondag. Met Vrij speel je elk tempo."
+          }
+        }
+      }
+    },
     "No songs to play yet": {
       "localizations": {
         "nl": {
