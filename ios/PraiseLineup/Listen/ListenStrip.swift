@@ -95,7 +95,7 @@ struct ListenStrip: View {
             case .starting: Text("Starting the recording…").plText(.footnote, color: PLColor.textSecondary).padding(.horizontal, 12)
                     .accessibilityIdentifier("strip-starting")
             case .problem(.notInstalled):
-                Button("Spotify is not on this phone. Get it from the App Store.") { openURL(URL(string: "https://apps.apple.com/app/spotify-music-and-podcasts/id324684580")!) }
+                Button("Spotify is not on this \(plDeviceWord). Get it from the App Store.") { openURL(URL(string: "https://apps.apple.com/app/spotify-music-and-podcasts/id324684580")!) }
                     .font(PLFont.sans(600, 13, relativeTo: .footnote)).padding(.horizontal, 12)
             case let phase:
                 if let message = phase.message { Text(message).plText(.footnote, color: PLColor.danger).padding(.horizontal, 12) }

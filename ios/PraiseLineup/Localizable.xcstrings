@@ -970,13 +970,13 @@
         }
       }
     },
-    "A picture of a chord sheet, read on this phone": {
+    "A picture of a chord sheet, read on this %@": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Een foto van een akkoordenblad, gelezen op deze telefoon"
+            "value": "Een foto van een akkoordenblad, gelezen op deze %@"
           }
         }
       }
@@ -1307,13 +1307,23 @@
         }
       }
     },
-    "Allowed for this phone in the Settings app": {
+    "phone": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "telefoon"
+          }
+        }
+      }
+    },
+    "Allowed for this %@ in the Settings app": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toegestaan voor deze telefoon in de Instellingen-app"
+            "value": "Toegestaan voor deze %@ in de Instellingen-app"
           }
         }
       }
@@ -2998,13 +3008,13 @@
         }
       }
     },
-    "Its songs, dates and feed leave this phone": {
+    "Its songs, dates and feed leave this %@": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers, datums en feed verdwijnen van deze telefoon"
+            "value": "De nummers, datums en feed verdwijnen van deze %@"
           }
         }
       }
@@ -4542,12 +4552,12 @@
         }
       }
     },
-    "Pictures are read on this phone. The first time takes longer.": {
+    "Pictures are read on this %@. The first time takes longer.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foto's worden op deze telefoon gelezen. De eerste keer duurt langer."
+            "value": "Foto's worden op deze %@ gelezen. De eerste keer duurt langer."
           }
         }
       }
@@ -6210,12 +6220,12 @@
         }
       }
     },
-    "Spotify is not on this phone. Get it from the App Store.": {
+    "Spotify is not on this %@. Get it from the App Store.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spotify staat niet op deze telefoon. Haal het in de App Store."
+            "value": "Spotify staat niet op deze %@. Haal het in de App Store."
           }
         }
       }
@@ -7878,12 +7888,12 @@
         }
       }
     },
-    "It could not be opened on this iPhone yet. Check your connection and try again. Nothing is made twice.": {
+    "It could not be opened on this %@ yet. Check your connection and try again. Nothing is made twice.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hij kon nog niet worden geopend op deze iPhone. Controleer je verbinding en probeer het opnieuw. Er wordt niets twee keer gemaakt."
+            "value": "Hij kon nog niet worden geopend op deze %@. Controleer je verbinding en probeer het opnieuw. Er wordt niets twee keer gemaakt."
           }
         }
       }
@@ -10878,12 +10888,12 @@
         }
       }
     },
-    "Just me stays on your phone": {
+    "Just me stays on your device": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alleen ik blijft op je telefoon"
+            "value": "Alleen ik blijft op je apparaat"
           }
         }
       }
@@ -11008,12 +11018,12 @@
         }
       }
     },
-    "Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this phone.": {
+    "Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this device.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mijn account verwijderen in Instellingen verwijdert jou van de server, beëindigt je login en verwijdert je berichten. Opnieuw beginnen wist alles op deze telefoon."
+            "value": "Mijn account verwijderen in Instellingen verwijdert jou van de server, beëindigt je login en verwijdert je berichten. Opnieuw beginnen wist alles op dit apparaat."
           }
         }
       }

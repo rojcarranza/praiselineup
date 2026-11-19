@@ -9,7 +9,7 @@ struct NotificationsScreen: View {
     private var accessRow: some View {
         switch push.access {
         case .allowed:
-            PLListRow(icon: "bell", tile: .red, title: "Notifications are on", subtitle: "Allowed for this phone in the Settings app", wholeWords: true)
+            PLListRow(icon: "bell", tile: .red, title: "Notifications are on", subtitle: String(localized: "Allowed for this \(plDeviceWord) in the Settings app"), wholeWords: true)
         case .denied:
             PLListRow(icon: "bell", tile: .red, title: "Notifications are off", subtitle: "Allow them in the Settings app", accessory: .chevron, wholeWords: true,
                       action: { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } })

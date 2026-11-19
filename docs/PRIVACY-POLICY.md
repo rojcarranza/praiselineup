@@ -2,7 +2,7 @@
 
 The same words are in the app (Settings > Contact and privacy > Privacy policy, `PrivacyPolicyScreen.sections`). Publish this text at a public web address for the App Store listing's privacy policy link. The contact address in this document must match `PLContact.contactAddress` in `ios/PraiseLineup/Screens/ContactPrivacyScreen.swift` and be updated together with it.
 
-## Just me stays on your phone
+## Just me stays on your device
 
 If you use PraiseLineup without signing in, your songs, setlists and settings stay on this device. Nothing is sent to us.
 
@@ -32,7 +32,7 @@ You must be 16 or older to start or join a team.
 
 ## Removing your data
 
-Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this phone.
+Delete my account in Settings removes you from the server, ends your sign-in and removes your posts. Start over erases everything on this device.
 
 ## Safety
 

@@ -95,7 +95,7 @@ struct LeaveGroupSheet: View {
                         PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed are deleted")
                     } else {
                         PLListRow(icon: "users", title: store.words.isBand ? String(localized: "Songs you added stay with the band") : String(localized: "Songs you added stay with the church"), subtitle: "They remain its copies.")
-                        PLListRow(icon: "calendar", tile: .dawn, title: "Its songs, dates and feed leave this phone")
+                        PLListRow(icon: "calendar", tile: .dawn, title: String(localized: "Its songs, dates and feed leave this \(plDeviceWord)"))
                     }
                 }
                 if isLast {
