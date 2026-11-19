@@ -1,19 +1,20 @@
 #!/bin/sh
 # The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post]
 #
-# Builds the app and its UI tests once, then runs, one after the other and each on its own clone of a simulator:
-#   1. every UI suite on an iPhone 18 Pro,
-#   2. every UI suite on an iPad Pro 11-inch,
-#   3. the live sync tests (SyncLiveTests) on an iPhone clone,
-#   4. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
+# Builds the app and its UI tests once while it starts a local server, then runs, each on its own clone of a simulator:
+#   1. the live sync tests (SyncLiveTests) on an iPhone clone,
+#   2. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
-#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), and
-#   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
-#   7. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
+#   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
 #      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it); do it on a quiet Mac, after a change
-#      that moves a speed on purpose.
-# Stages 2 to 4 and the UI suites run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
+#      that moves a speed on purpose,
+#   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
+#   5. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
+#   6. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
+# The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
+# which before ran behind them and on 19 November 2026 never ran at all (issue #596).
+# Stages 1, 2 and 6 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests and LineupServerChurchUITests take its address.
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
@@ -25,7 +26,10 @@
 # on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
-# seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why); PL_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
+# seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
+# A stage stops sooner when less time is left before the total limit, keeping PL_NIGHTLY_END_RESERVE seconds (default 600) for the
+# summary and the cleanup, so a slow night still ends by itself with a row for every stage. PL_NIGHTLY_UI_SELECTION narrows the UI
+# suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -116,7 +120,8 @@ cleanup() {
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
   # What a stop cut short still runs ends here, before the summary and before its simulator goes: the stage's watchdog, and phase D's
   # run in the background while C runs. Left alone they would run on after the script and, at the stage limit, write into a log and
-  # signal an old pid (issue #182).
+  # signal an old pid (issue #182). The UI stages running side by side end the same way, each with its row.
+  [ -n "$lanes" ] && lane_rows "the run ended while it ran"
   stop_child "$wd"
   stop_child "$dpid"
   finish
@@ -136,20 +141,26 @@ stop_child() {
 limit_pid=
 wd=""      # the running stage's watchdog
 dpid=""    # phase D's run, in the background while C runs
+lanes=""   # the UI stages running side by side, "<pid>:<key>" each, in the order their rows go into stages.tsv
 commit=unknown
 full_commit=
 trap cleanup EXIT
 # The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 6 hours), even when a simulator command hangs. The timer acts
 # only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
-( sleep "${PL_NIGHTLY_TOTAL_LIMIT:-21600}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
+total=${PL_NIGHTLY_TOTAL_LIMIT:-21600}
+( sleep "$total" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
+# Every stage ends by this time, so the summary and the cleanup still fit inside the total limit (bounded below).
+deadline=$(($(date +%s) + total - ${PL_NIGHTLY_END_RESERVE:-600}))
 # A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
 # the signal, and that stage's xcodebuild is stopped with it, and cleanup its watchdog and phase D's run, so the summary says what
 # happened and nothing runs on after the night.
 running=""
 xpid=""
 stopped() { # $1 the signal's name
-  if [ -n "$running" ]; then
+  if [ -n "$lanes" ]; then
+    lane_rows "stopped by SIG$1 while it ran"
+  elif [ -n "$running" ]; then
     [ -n "$xpid" ] && killtree "$xpid"
     printf '%s\tfailed\t0\t0\t0\tstopped by SIG%s while it ran; see %s\n' "$(basename "$running" .log)" "$1" "$(basename "$running")" >> "$rows"
   else
@@ -220,15 +231,24 @@ killtree() {
   for c in $(pgrep -P "$1" 2> /dev/null); do killtree "$c"; done
   kill "$1" 2> /dev/null
 }
-# bounded <log> <command...>: runs it with its output in the log, stopped after $limit seconds; its status is in status_of_last.
+# bounded <log> <command...>: runs it with its output in the log, stopped after $limit seconds or at the run's deadline, whichever
+# comes first; its status is in status_of_last. A stage the deadline leaves no time for does not start, and its log says why.
 # killtree stops the watchdog's sleep before its shell, so the watchdog acts only when its sleep ran out, as the total limit's timer.
 bounded() {
   logfile=$1
   shift
+  stage_limit=$((deadline - $(date +%s)))
+  why=", the time that was left before the run's total limit"
+  [ $stage_limit -ge "$limit" ] && stage_limit=$limit why=""
+  if [ $stage_limit -le 0 ]; then
+    echo "stopped after 0 seconds: no time was left before the run's total limit" > "$logfile"
+    status_of_last=1
+    return 0
+  fi
   "$@" > "$logfile" 2>&1 &
   xpid=$!
   running=$logfile
-  ( sleep "$limit" || exit 0; echo "stopped after $limit seconds" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
+  ( sleep "$stage_limit" || exit 0; echo "stopped after $stage_limit seconds$why" >> "$logfile"; killtree "$xpid" ) > /dev/null 2>&1 &
   wd=$!
   wait "$xpid"
   status_of_last=$?
@@ -255,7 +275,41 @@ record_script() { # $1 name, $2 log: for a script that runs the tests itself and
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
 
-# --- A server of this run's own: with_local_server.sh holds it up until server.stop appears ---
+# --- The two UI stages, which run side by side in the background ---
+lane_name() { case $1 in iphone) echo "UI suites, iPhone 18 Pro" ;; *) echo "UI suites, iPad Pro 11-inch" ;; esac; }
+# Starts the UI suites on clone $2 from derived data $3. The stage's row waits in lane-$1.tsv until both stages have ended, so
+# stages.tsv keeps the iPhone's row before the iPad's whichever ends first.
+ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
+  log "$(lane_name "$1"): started"
+  (
+    # lane_rows stops a lane with a TERM when the run is stopped: its xcodebuild and its watchdog end with it.
+    trap '[ -n "$xpid" ] && killtree "$xpid"; [ -n "$wd" ] && killtree "$wd"; exit 1' HUP TERM
+    rows="$run/lane-$1.tsv" dd=$3
+    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests"
+    record "$(lane_name "$1")" "$run/ui-$1.xcresult" "$run/ui-$1.log" 0
+  ) &
+  lanes="$lanes $!:$1"
+}
+# Ends the UI stages still running and puts each one's row into stages.tsv in order: its own when it finished, otherwise one that
+# says what ended it ($1).
+lane_rows() {
+  for lane in $lanes; do
+    lane_pid=${lane%%:*} key=${lane#*:}
+    if [ "$(ps -o ppid= -p "$lane_pid" 2> /dev/null | tr -d ' ')" = "$$" ]; then
+      kill "$lane_pid" 2> /dev/null
+      wait "$lane_pid" 2> /dev/null
+    fi
+    if [ -s "$run/lane-$key.tsv" ]; then
+      cat "$run/lane-$key.tsv" >> "$rows"
+    else
+      printf '%s\tfailed\t0\t0\t0\t%s; see ui-%s.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
+    fi
+  done
+  lanes=""
+}
+
+# --- A server of this run's own, started while the app builds: with_local_server.sh holds it up until server.stop appears ---
+# It builds the server from the backend's source first, which took 2 to 14 minutes on November 2026 nights.
 need_server=""
 for st in phones ipad live journey; do wanted $st && need_server=1; done
 if [ -n "$need_server" ]; then
@@ -263,6 +317,16 @@ if [ -n "$need_server" ]; then
   sh "$here/with_local_server.sh" sh -c 'echo "$TEST_RUNNER_PL_SYNC_SERVER" > "$1"; while [ ! -e "$2" ]; do sleep 2; done' sh "$run/server.url" "$run/server.stop" \
     > "$run/server.log" 2>&1 &
   spid=$!
+fi
+
+# --- Build once ---
+log "building"
+xcb "$run/build.xcresult" "$run/build.log" "$(new_sim build "$phone_base" 'iPhone 18 Pro')" build-for-testing
+built=$status_of_last
+if [ $built -ne 0 ]; then
+  printf 'build\tfailed\t0\t0\t0\tthe app or its tests did not build; see build.log\n' >> "$rows"
+  stop_server
+elif [ -n "$spid" ]; then
   n=0
   while [ ! -s "$run/server.url" ] && [ $n -lt 450 ] && kill -0 "$spid" 2> /dev/null; do sleep 2; n=$((n + 1)); done
   if [ -s "$run/server.url" ]; then
@@ -277,60 +341,8 @@ if [ -n "$need_server" ]; then
   fi
 fi
 
-# --- Build once ---
-log "building"
-xcb "$run/build.xcresult" "$run/build.log" "$(new_sim build "$phone_base" 'iPhone 18 Pro')" build-for-testing
-if [ $status_of_last -ne 0 ]; then
-  printf 'build\tfailed\t0\t0\t0\tthe app or its tests did not build; see build.log\n' >> "$rows"
-else
-  # --- The UI suites on an iPhone and an iPad ---
-  if wanted phones; then
-    log "UI suites on an iPhone 18 Pro"
-    xcb "$run/ui-iphone.xcresult" "$run/ui-iphone.log" "$(new_sim iphone "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests"
-    record "UI suites, iPhone 18 Pro" "$run/ui-iphone.xcresult" "$run/ui-iphone.log" 0
-  fi
-  if wanted ipad; then
-    log "UI suites on an iPad Pro 11-inch"
-    xcb "$run/ui-ipad.xcresult" "$run/ui-ipad.log" "$(new_sim ipad "$ipad_base" "$ipad_type")" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests"
-    record "UI suites, iPad Pro 11-inch" "$run/ui-ipad.xcresult" "$run/ui-ipad.log" 0
-  fi
-
-  # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in a Release build, against the saved baseline, on iPhone clones of their own ---
-  # A tab switch is measured on a Release build because a Debug one is several times slower than the app a person holds (PLS-567); the other
-  # three keep the Debug build their saved medians came from. The unit tests import the app with @testable and cannot build against a Release app,
-  # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
-  if wanted speed; then
-    log "speed on an iPhone 18 Pro"
-    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
-    speed_status=$status_of_last
-    log "tab switches on an iPhone 18 Pro, Release build"
-    debug_dd=$dd
-    dd="$run/DerivedDataRelease"
-    scheme=PraiseLineupSpeed
-    sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
-    xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
-    if [ $status_of_last -eq 0 ]; then
-      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
-    fi
-    tabs_status=$status_of_last
-    dd=$debug_dd
-    scheme=PraiseLineup
-    if [ $speed_status -ne 0 ]; then status_of_last=$speed_status; else status_of_last=$tabs_status; fi
-    speed_results="$run/speed.xcresult,$run/speed-tabs.xcresult"
-    if [ -n "$save_baseline" ]; then
-      if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$speed_results" "$repo/ios/Tools/speed_baseline.json"; then
-        log "saved ios/Tools/speed_baseline.json in $repo; commit it"
-        printf 'Speed baseline saved\tpassed\t1\t0\t0\t\n' >> "$rows"
-      else
-        printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log and speed-tabs.log\n' >> "$rows"
-      fi
-    else
-      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" >> "$rows"
-      tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
-    fi
-  fi
-
+# The stages that take minutes go first, so a slow night cuts the long UI stages at the end short rather than these.
+if [ $built -eq 0 ]; then
   # --- The live sync tests: a leader and a member through the real sync engine against the local server ---
   if wanted live; then
     if [ -n "$server_url" ]; then
@@ -398,8 +410,43 @@ else
     # E deletes the two test accounts even when an earlier phase failed.
     phase E "$leader" "the two test accounts are deleted"
   fi
+
+  # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in a Release build, against the saved baseline, on iPhone clones of their own ---
+  # A tab switch is measured on a Release build because a Debug one is several times slower than the app a person holds (PLS-567); the other
+  # three keep the Debug build their saved medians came from. The unit tests import the app with @testable and cannot build against a Release app,
+  # so the Release build uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
+  if wanted speed; then
+    log "speed on an iPhone 18 Pro"
+    xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
+      -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
+    speed_status=$status_of_last
+    log "tab switches on an iPhone 18 Pro, Release build"
+    debug_dd=$dd
+    dd="$run/DerivedDataRelease"
+    scheme=PraiseLineupSpeed
+    sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
+    xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
+    if [ $status_of_last -eq 0 ]; then
+      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
+    fi
+    tabs_status=$status_of_last
+    dd=$debug_dd
+    scheme=PraiseLineup
+    if [ $speed_status -ne 0 ]; then status_of_last=$speed_status; else status_of_last=$tabs_status; fi
+    speed_results="$run/speed.xcresult,$run/speed-tabs.xcresult"
+    if [ -n "$save_baseline" ]; then
+      if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$speed_results" "$repo/ios/Tools/speed_baseline.json"; then
+        log "saved ios/Tools/speed_baseline.json in $repo; commit it"
+        printf 'Speed baseline saved\tpassed\t1\t0\t0\t\n' >> "$rows"
+      else
+        printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log and speed-tabs.log\n' >> "$rows"
+      fi
+    else
+      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" >> "$rows"
+      tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
+    fi
+  fi
 fi
-stop_server
 
 # --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---
 if wanted tsan; then
@@ -415,6 +462,22 @@ if wanted tsan; then
   fi
 fi
 
+# --- The UI suites on an iPhone and an iPad, side by side; the Thread Sanitizer runs above need no build, these do ---
+# Two xcodebuild runs at once each take derived data of their own: the iPad's is a copy of the build's, an APFS clone where it can be.
+if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
+  if wanted phones; then
+    phone_sim=$(new_sim iphone "$phone_base" 'iPhone 18 Pro')
+  fi
+  if wanted ipad; then
+    ipad_sim=$(new_sim ipad "$ipad_base" "$ipad_type")
+    cp -c -R "$dd" "$run/DerivedData-ipad" 2> /dev/null || { rm -rf "$run/DerivedData-ipad"; cp -R "$dd" "$run/DerivedData-ipad"; }
+  fi
+  wanted phones && ui_lane iphone "$phone_sim" "$dd"
+  wanted ipad && ui_lane ipad "$ipad_sim" "$run/DerivedData-ipad"
+  for lane in $lanes; do wait "${lane%%:*}"; done
+  lane_rows "it ended without a result"
+fi
+stop_server
 finish
 overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
 [ "$overall" = passed ]
