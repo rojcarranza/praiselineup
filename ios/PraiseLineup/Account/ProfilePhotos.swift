@@ -53,7 +53,10 @@ final class ProfilePhotos {
     private func held(of userID: UUID) -> UIImage? {
         if let hit = held[userID] { return hit.image }
         for url in files(of: userID) {
-            if let data = try? Data(contentsOf: url), let image = UIImage(data: data) { return image }
+            guard let version = Int(url.deletingPathExtension().lastPathComponent.dropFirst(userID.uuidString.count + 1)),
+                  let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { continue }
+            held[userID] = (version, image)
+            return image
         }
         return nil
     }
@@ -132,10 +135,12 @@ final class ProfilePhotos {
         for url in kept { try? FileManager.default.removeItem(at: url) }
     }
 
-    /// Drops the pictures of people who are no longer members of the open group, so a left member's file does not stay on this phone.
+    /// Drops the pictures of people who are in none of this person's groups any more, so a left member's file does not stay on this
+    /// phone. The folder serves every group, so a teammate of a parked group keeps theirs.
     private func forgetLeftMembers() {
         guard let account = store.account, !account.members.isEmpty else { return }
-        let current = Set(account.members.map(\.userID) + [account.user.id])
+        let parked = (store.state.parked ?? [:]).values.flatMap(\.members)
+        let current = Set(account.members.map(\.userID) + parked.map(\.userID) + [account.user.id])
         for id in Set(held.keys).union(keptIDs()) where !current.contains(id) { forget(id) }
     }
 

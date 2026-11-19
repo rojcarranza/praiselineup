@@ -15,6 +15,8 @@ final class ProfilePhotoTests: XCTestCase {
     private let sam = "6B6B6B6B-4019-42AF-B2B2-5CA463ED2D9A"
     private let newLife = "A70D0099-4019-42AF-B2B2-5CA463ED2D9A"
     private let team = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let band = "B4B4B4B4-4019-42AF-B2B2-5CA463ED2D9A"
+    private let bandTeam = "C5C5C5C5-C4FA-45E4-A5F3-32083E14130E"
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-photo-\(UUID().uuidString)", isDirectory: true)
@@ -279,6 +281,33 @@ final class ProfilePhotoTests: XCTestCase {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("photos").path)) ?? []
         XCTAssertEqual(files, [], "the left member's picture is not kept on the phone")
         XCTAssertNil(account.photos.image(of: UUID(uuidString: ruth)!))
+    }
+
+    /// Intent (PLS-610): the folder serves every group, so opening another group keeps the pictures of the first group's teammates.
+    func testOpeningAnotherGroupKeepsTheFirstGroupsPicturesForOffline() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
+        let bandJSON = #"{"name":"The Wanderers","id":"\#(band)","role":"member","country":"NL","kind":"band"}"#
+        SyncStub.routes["GET churches"] = { _ in (200, #"[{"name":"New Life","id":"\#(self.newLife)","role":"leader","country":"NL","kind":"church"},\#(bandJSON)]"#) }
+        SyncStub.routes["GET churches/\(band)"] = { _ in (200, bandJSON) }
+        SyncStub.routes["GET churches/\(band)/members"] = { _ in (200, "[\(self.member(self.me, "Roj Carranza")),\(self.member(self.sam, "Sam Mulder", photo: 1))]") }
+        SyncStub.routes["GET churches/\(band)/teams"] = { _ in (200, #"[{"name":"The Wanderers","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.bandTeam)"}]"#) }
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        SyncStub.pictures["GET churches/\(band)/members/\(sam)/photo"] = jpeg(.blue)
+        let (account, store) = model()
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+
+        await account.open(group: UUID(uuidString: band)!)
+        await account.photos.downloaded()
+        XCTAssertEqual(store.churchName, "The Wanderers")
+        XCTAssertNotNil(account.photos.image(named: "Sam Mulder"), "the band's pass ran")
+
+        let files = try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("photos").path).sorted()
+        XCTAssertEqual(files, ["\(ruth)-2.jpg", "\(sam)-1.jpg"].sorted(), "a teammate of the other group keeps their picture")
+        SyncStub.offline = true
+        await account.open(group: UUID(uuidString: newLife)!)
+        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"), "back in the first group with no connection, the picture shows")
     }
 
     func testATeammateWhoRemovesTheirPhotoOrIsBlockedLosesTheKeptPicture() async throws {
