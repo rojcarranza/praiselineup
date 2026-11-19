@@ -28,7 +28,7 @@ final class ServerVersionsTests: SyncTestCase {
         SyncStub.offline = true
         let answer = await engine.serverRevisions(of: song)
         XCTAssertEqual(answer, .unreachable, "not reached is not the same as no versions")
-        XCTAssertEqual(VersionsLoad.after(answer, device: []), .unreachable)
+        XCTAssertEqual(VersionsLoad.loading.after(.answered(answer, device: [])), .unreachable([]))
     }
 
     func testASongNotOnTheServerAsksNothing() async {
@@ -39,7 +39,7 @@ final class ServerVersionsTests: SyncTestCase {
         XCTAssertEqual(calls.filter { $0.hasSuffix("revisions") }, [])
         XCTAssertEqual(answer, .notOnServer)
         let device = SongRevision(date: nil, song: Song(id: "typed-song", title: "T", artist: "A", key: "D", time: "4/4", bpm: 70, chordPro: "x"), number: nil)
-        XCTAssertEqual(VersionsLoad.after(answer, device: [device]), .shown([device]), "a song not on the server lists this phone's versions")
+        XCTAssertEqual(VersionsLoad.loading.after(.answered(answer, device: [device])), .shown([device]), "a song not on the server lists this phone's versions")
     }
 
     func testAVersionTheServerGaveNoDateKeepsItsNumberAndShowsNoDate() async throws {
@@ -80,8 +80,32 @@ final class ServerVersionsTests: SyncTestCase {
         XCTAssertEqual(shown.filter { $0.song.chordPro == theirsChart }.count, 1, "theirs is listed once")
     }
 
+    /// Intent (the captain's decision on the gate's review): offline, the Versions sheet says the server could not be reached and offers
+    /// Try again, and still lists the versions this device kept for a sync conflict, which the server never held, so they stay restorable.
+    /// The versions this device numbered are the server's, so they wait for the server.
+    func testOfflineTheVersionsKeptFromAConflictStayRestorableAndTryAgainLoadsAgain() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.offline = true
+        let answer = await engine.serverRevisions(of: song)
+        func version(_ chart: String, _ number: Int?) -> SongRevision {
+            SongRevision(date: nil, song: Song(id: song, title: "Holy", artist: "A", key: "D", time: "4/4", bpm: 70, chordPro: chart), number: number)
+        }
+        let kept = version("{title: Holy}\n[D]Holy mine", nil)
+        let numbered = version("{title: Holy}\n[D]Holy", 1)
+        let offline = VersionsLoad.loading.after(.answered(answer, device: [numbered, kept]))
+        XCTAssertEqual(offline, .unreachable([kept]), "only the version kept from the conflict, not the one the server numbered")
+        XCTAssertEqual(offline.after(.retry), .loading, "Try again asks the server again")
+        XCTAssertEqual(VersionsLoad.shown([]).after(.retry), .shown([]), "a shown list is not asked again")
+        XCTAssertEqual(VersionsLoad.shown([]).after(.answered(.unreachable, device: [kept])), .shown([]), "a late answer never changes the rows under the finger")
+    }
+
     private func listed(_ engine: SyncEngine, _ id: String) async throws -> [SongRevision] {
-        guard case .list(let list) = await engine.serverRevisions(of: id) else { throw XCTSkip("the server's list was not returned") }
+        let answer = await engine.serverRevisions(of: id)
+        guard case .list(let list) = answer else {
+            XCTFail("the server's list was not returned: \(answer)")
+            throw CancellationError()
+        }
         return list
     }
 }

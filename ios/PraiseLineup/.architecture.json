@@ -284,6 +284,18 @@
       ]
     },
     {
+      "name": "versions load",
+      "in": "Song page",
+      "about": "Where the Versions sheet stands while it asks the server for a song's saved versions. VersionsLoad.after is the one move; the sheet holds the value. No rows show until the first answer, an unreachable server still lists the versions this device kept for a sync conflict, and Try again asks again.",
+      "states": ["loading", "shown", "unreachable"],
+      "moves": [
+        { "from": "loading", "to": "shown", "why": "the server lists its versions, or the song is not on the server and this device's versions are listed", "by": "Sync" },
+        { "from": "loading", "to": "unreachable", "why": "the server could not be reached", "by": "server" },
+        { "from": "unreachable", "to": "loading", "why": "Try again is pressed", "by": "Song page" },
+        { "from": "shown", "to": "shown", "why": "a later answer or Try again leaves the listed rows as they are", "by": "Song page" }
+      ]
+    },
+    {
       "name": "edit chart focus",
       "in": "Song page",
       "about": "What the next tap on the chart is for, and which edit sheet shows. ChartEditSession.send is the one place the focus changes.",
