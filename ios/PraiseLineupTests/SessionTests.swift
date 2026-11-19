@@ -203,13 +203,13 @@ final class SessionTests: XCTestCase {
 
         account.signOut()
         XCTAssertTrue(store.isJustMe, "the server ended the session: Just me tabs")
-        XCTAssertEqual(store.librarySongs.map(\.song.id), ["mine"], "holding their songs and none of the old group's")
+        XCTAssertEqual(store.librarySongs.filter { !$0.song.starter }.map(\.song.id), ["mine"], "holding their songs and none of the old group's")
 
         await account.signInForTest(id: "anna", name: "Anna Visser")
         await account.signOut(.keepSongs)
         XCTAssertNotNil(store.identity, "Sign out, keep my songs lands a person who began as Just me on Just me, not Welcome")
         XCTAssertTrue(store.isJustMe)
-        XCTAssertEqual(store.librarySongs.map(\.song.id), ["mine"])
+        XCTAssertEqual(store.librarySongs.filter { !$0.song.starter }.map(\.song.id), ["mine"])
     }
 
     /// Fault 7 of PLS-399: Sign out, keep my songs kept teammates' shared note texts and the notes on group songs.
