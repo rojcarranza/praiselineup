@@ -8,7 +8,7 @@ enum ToolSegment: String, CaseIterable, Hashable {
 }
 
 /// The Tools tab (PRD 7.3 screens 15 to 17, design ToolsScreen): the metronome, the tuner and the own-audio player (shown as Play along)
-/// behind one segmented control. The tuner listens only while its page shows; the metronome stops when you leave Tools, as the song page's click does, and opening the tuner silences
+/// behind one segmented control. The tuner listens only while its page shows; the metronome and the Play along recording stop when you leave Tools, as the song page's click does, and opening the tuner silences
 /// the metronome and the player so it hears the instrument alone.
 struct ToolsScreen: View {
     @State var segment: ToolSegment = .metronome
@@ -50,6 +50,6 @@ struct ToolsScreen: View {
             }
         }
         .onAppear { shown = true }
-        .onDisappear { shown = false; tuner.stop(); MetronomeEngine.shared.stop(for: .tools) }
+        .onDisappear { shown = false; tuner.stop(); MetronomeEngine.shared.stop(for: .tools); player.pause() }
     }
 }
