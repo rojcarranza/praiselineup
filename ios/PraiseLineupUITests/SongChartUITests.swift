@@ -133,9 +133,11 @@ final class SongChartUITests: UITestCase {
     func testClickStartsInOneTapAndItsBarHidesIntoTheClickButton() {
         let app = launchGrace()
         let pages = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page '")).firstMatch
-        let firstChord = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'chord '")).firstMatch
-        XCTAssertTrue(firstChord.waitForExistence(timeout: 5), "the chart did not show")
-        let fit = (pages: pages.exists ? pages.label : nil, line: firstChord.frame)
+        // The chart's first section name stands for its fit: its place and size follow the chart's text size. A chord would not do:
+        // once the count-in ends the chord playing is lit on a pill that grows outward, and its frame takes in the pill.
+        let heading = app.staticTexts.matching(identifier: "chart-section-name").firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "the chart did not show")
+        let fit = (pages: pages.exists ? pages.label : nil, heading: heading.frame)
 
         app.buttons["Click"].tap()
         let stop = app.buttons["Stop click"]
@@ -146,12 +148,12 @@ final class SongChartUITests: UITestCase {
         XCTAssertTrue(app.buttons["Auto-scroll"].exists)
         // The bar floats over the chart: the chart keeps its pages and its text size.
         XCTAssertEqual(pages.exists ? pages.label : nil, fit.pages, "the chart's pages changed when the click started")
-        XCTAssertEqual(firstChord.frame, fit.line, "the chart moved or changed size when the click started")
+        XCTAssertEqual(heading.frame, fit.heading, "the chart moved or changed size when the click started")
 
         // After the count-in and 3 seconds the bar hides by itself, and the Click button shows the tempo.
         XCTAssertTrue(stop.waitForNonExistence(timeout: 12), "the bar did not hide by itself")
         XCTAssertTrue(app.buttons["Click, 72"].exists, "the Click button did not show the tempo while the bar was hidden")
-        XCTAssertEqual(firstChord.frame, fit.line, "the chart moved when the bar hid")
+        XCTAssertEqual(heading.frame, fit.heading, "the chart moved when the bar hid")
 
         // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again:
         // three touches about 2 seconds apart keep it up longer than 3 seconds. The first touch comes as soon as the bar is

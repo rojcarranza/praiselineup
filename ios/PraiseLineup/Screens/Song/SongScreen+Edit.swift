@@ -1,0 +1,185 @@
+import SwiftUI
+
+extension SongScreen {
+    // MARK: Edit chart (PLS-112)
+    /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
+    func canEditTeam(_ song: Song) -> Bool { song.own == true ? !song.starter && !store.isParkedSong(song.id) : store.mayChangeGroupSong(song) }
+
+    func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
+        guard let master = store.song(song.id) else { return }
+        drawing = false
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.stop(); barShown = false }
+        savedNote = nil
+        // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
+        edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
+                                scope: scope ?? settings.lastEditScope, mayChangeTeam: canEditTeam(master),
+                                base: store.state.sync?.songVersions[master.id])
+    }
+
+    /// Changes the draft; a change after a save takes the save's note off the bar.
+    func withEdit(_ body: (inout ChartEditSession) -> Void) {
+        guard var e = edit else { return }
+        body(&e)
+        if e.hasChanges { savedNote = nil }
+        edit = e
+    }
+
+    func leave(_ how: EditLeave) {
+        guard let edit else { return }
+        if edit.hasChanges { leaving = how } else { leaving = how; finishLeaving() }
+    }
+
+    func finishLeaving() {
+        let how = leaving
+        edit = nil; leaving = nil
+        if how == .text { textEditorShown = true }
+    }
+
+    /// Just for me keeps the marks with this person's song settings; For everyone saves the team's song as the text editor does, as a new
+    /// version, and the drawings on an edited line follow their words.
+    func save(_ song: Song) {
+        guard var e = edit else { return }
+        switch store.saveChart(&e) {
+        case .saved(let number): // A song on the server gets its version number there, which this device's count does not match.
+            savedNote = ChurchState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
+        case .savedMarks: savedNote = String(localized: "Saved your marks")
+        case .asked: // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
+            edit = nil; leaving = nil; return
+        case .nothing: break
+        }
+        edit = e
+    }
+
+    func editHint(_ edit: ChartEditSession) -> String {
+        if edit.moving != nil { return String(localized: "Tap the word to move the chord to.") }
+        switch edit.scope {
+        case .me: return String(localized: "Tap a word to add a chord, or a chord to hide it, strike it or play another one. Only your chart changes.")
+        case .all: return String(localized: "Tap a chord to change, move or remove it. Tap a word to add a chord or fix it. Everyone sees it.")
+        }
+    }
+
+    func editStatus(_ edit: ChartEditSession) -> String {
+        if edit.hasChanges {
+            return edit.songChanged ? String(localized: "\(edit.changeCount) changes for everyone") : String(localized: "\(edit.changeCount) changes")
+        }
+        return savedNote ?? String(localized: "No changes")
+    }
+
+    /// Tapped a chord: while one is on the move it goes here; otherwise the chord's menu opens.
+    func chordTapped(_ target: ChartChordTarget) {
+        guard let e = edit else { return }
+        guard edit != nil else { return }
+        withEdit { $0.send(.tapChord(target)) }
+    }
+
+    /// Tapped a word: a chord on the move goes here; otherwise the chord picker opens at once, with Edit the word inside it.
+    func wordTapped(_ word: ChartWordTarget) {
+        guard edit != nil else { return }
+        withEdit { $0.send(.tapWord(word)) }
+    }
+
+    /// A chord picked as the chart spells it, written back in the song's own key.
+    func picked(_ shown: String, for pick: ChartChordPick, spell: ChordDisplay) {
+        let written = ChordPro.transposed(chord: shown, by: spell.transposition.inverse)
+        withEdit { e in
+            switch pick {
+            case .playAnother(let target): e.setMark(.play(written), on: target)
+            case .change(let target): e.changeChord(target, to: written)
+            case .add(let word):
+                if e.allows(.addChord, word: word) {
+                    e.addChord(written, at: word)
+                } else if e.scope == .me, let team = word.chord, word.mark != .added {
+                    // A word under the team's chord: on their own chart they play another chord there.
+                    e.setMark(.play(written), on: ChartChordTarget(anchor: word.anchor, chord: team, mark: word.mark, offset: word.offset))
+                } else {
+                    e.addPersonalChord(written, at: word)
+                }
+            case .changeAdded(let target): e.addPersonalChord(written, at: ChartWordTarget(anchor: target.anchor, offset: target.offset, text: ""))
+            }
+        }
+    }
+
+    /// The first word under a chord, for its menu's title.
+    func wordUnder(_ target: ChartChordTarget, _ song: Song) -> String {
+        let words = ChordMarks.segment(at: target.anchor, in: edit?.sections ?? song.chart.sections).map(ChordMarks.word(of:)) ?? ""
+        return words.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? words
+    }
+
+    /// One sheet closes before the next opens, so the second is not drawn into the first.
+    /// The session holds the place it is going to, and shows it only if nothing else happened meanwhile, so Done or another tap in that
+    /// moment cannot open a picker over the reading chart.
+    func switchSheet(to focus: ChartEditSession.Focus) {
+        sheet = nil
+        withEdit { $0.send(.switchTo(focus)) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { withEdit { $0.send(.arrive) } }
+    }
+
+    /// The edit sheet the session's focus calls for, if any.
+    var editSheet: SongSheet? {
+        switch edit?.focus {
+        case .menu(let target): .chordMenu(target)
+        case .picking(let pick): .pickChord(pick)
+        case .word(let word): .editWord(word)
+        case .versions: .versions
+        default: nil
+        }
+    }
+
+    var openSheet: SongSheet? { editSheet ?? sheet }
+
+    var shownSheet: Binding<SongSheet?> {
+        Binding(get: { openSheet }, set: { new in
+            if new == nil, editSheet != nil { withEdit { $0.send(.close) } }
+            sheet = new
+        })
+    }
+
+    /// The bar under the chart while editing: Undo, Redo and Revert, what stands unsaved, and Save; editing for everyone, Versions and Edit as text above them.
+    func editBar(_ song: Song, _ edit: ChartEditSession) -> some View {
+        VStack(spacing: 8) {
+            if edit.scope == .all {
+                HStack(spacing: 8) {
+                    PLButton(title: "Versions", variant: .secondary, icon: "history") { withEdit { $0.send(.openVersions) } }
+                    PLButton(title: "Edit as text", variant: .secondary, icon: "type") { leave(.text) }
+                    Spacer()
+                }
+            }
+            HStack(spacing: 2) {
+                EditTool(icon: "undo-2", label: "Undo", enabled: edit.canUndo) { withEdit { $0.undo() } }
+                EditTool(icon: "redo-2", label: "Redo", enabled: edit.canRedo) { withEdit { $0.redo() } }
+                EditTool(icon: "rotate-ccw", label: "Revert", enabled: edit.hasChanges) { withEdit { $0.revert() } }
+                Spacer(minLength: 4)
+                if edit.moving != nil {
+                    PLButton(title: "Cancel move", variant: .plain) { withEdit { $0.send(.cancelMove) } }.fixedSize()
+                } else {
+                    Text(editStatus(edit)).plText(.footnote, color: PLColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier("edit-status")
+                }
+                PLButton(title: "Save") { save(song) }.disabled(!edit.hasChanges).fixedSize().padding(.leading, 6)
+            }
+            .padding(.horizontal, 6).padding(.vertical, 5)
+            .plGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+}
+
+/// One of the edit bar's tools: an icon over a small label, dimmed while there is nothing for it to do.
+private struct EditTool: View {
+    let icon: String
+    let label: String
+    var enabled = true
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 1) {
+                PLIcon(name: icon, size: 18, color: PLColor.textPrimary)
+                plLocalized(label).font(PLFont.sans(600, 10, relativeTo: .caption)).foregroundStyle(PLColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .frame(minWidth: 50, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(PLPressStyle(dims: false))
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityLabel(plLocalizedString(label))
+    }
+}
