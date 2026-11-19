@@ -103,7 +103,7 @@ Waits across rows:
 - 30 Recording picker waits for PLS-522.
 - 32 Post delivery waits for App needs.
 
-Tasks named in the waits that are not part of this plan: PLS-487 (a leader's Save for team on their own song), PLS-493 (own songs under the group's chip, in the backlog), PLS-511 (the backing band on the click), PLS-522 (sing-along versions in Listen). PLS-488 merged on 17 Nov 2026. PLS-509 and PLS-510 (church events) change the server's sync and the Schedule and Lineup pages; bring a branch up to date with them.
+Tasks named in the waits that are not part of this plan: PLS-487 (a leader's Save for team on their own song), PLS-493 (own songs in one group, built: they sit under Mine and the group's chip leaves them out, docs/PRD.md screen 10), PLS-511 (the backing band on the click), PLS-522 (sing-along versions in Listen). PLS-488 merged on 17 Nov 2026. PLS-509 and PLS-510 (church events) change the server's sync and the Schedule and Lineup pages; bring a branch up to date with them.
 
 Changes that stop a loss of a person's work, to start first: Sync fixes, Outbox value, Conflict choice, PLS-418, Blocked notice, Library fixes, Song editor, Import run, Member's song, Drawing undo, Newer chart, Dates fixes, Listen fixes, Setlist state, Account fixes, Blocked group.
 
