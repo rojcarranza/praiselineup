@@ -15,11 +15,10 @@ struct ToolsScreen: View {
     @State private var tuner = Tuner()
     @State private var player = AudioPlayer(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
     @State private var shown = false
-    @Environment(\.scenePhase) private var scenePhase
 
-    /// The tuner listens exactly while its page shows and the app is in front or answering the microphone question (inactive); it closes the
-    /// microphone when the page or the app is left, and listens again on return.
-    private var wantsTuner: Bool { segment == .tuner && shown && scenePhase != .background }
+    /// The tuner listens exactly while its page shows; it closes the microphone when the page is left, and listens again on return.
+    /// The app going to the background is not part of this: stage mode covers Tools without leaving it and must never be interrupted.
+    private var wantsTuner: Bool { segment == .tuner && shown }
 
     var body: some View {
         ScrollView {

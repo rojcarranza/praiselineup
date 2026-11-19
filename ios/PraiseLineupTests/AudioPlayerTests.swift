@@ -112,6 +112,8 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertFalse(player.isPlaying, "the recording kept showing Pause while silent")
         XCTAssertEqual(player.run, .suspended)
         let heldAt = player.position
+        _ = try await rig.render(1)
+        try await Task.sleep(for: .milliseconds(600))
         XCTAssertEqual(player.position, heldAt, accuracy: 0.001, "the time kept moving while stopped")
         player.systemEvent(.systemResumed(shouldResume: true))
         XCTAssertTrue(player.isPlaying, "the recording did not carry on")

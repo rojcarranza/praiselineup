@@ -124,7 +124,7 @@ final class PlaybackSession {
     /// iOS gave the audio back. When it offers to resume, the session is made active again first (a holder that carries on needs it),
     /// then each holder and listener is told; each decides to carry on or stay stopped, and a stopped one lets the session go itself.
     func interruptionEnded(shouldResume: Bool) {
-        guard interrupted else { return }
+        // Always sent, even when a claim cleared `interrupted` meanwhile: each sound acts only if it is `suspended`, so a late notice is harmless.
         interrupted = false
         if shouldResume {
             if !listeners.isEmpty { listen() } else if !holders.isEmpty { activate(holders.values.allSatisfy { $0 }) }

@@ -211,6 +211,8 @@ final class Tuner {
     func stop() {
         defer { clearSession() }
         if phase == .listening || phase == .suspended { closeMicrophone() }
+        // Also after a resume that is still asking: the tuner is a listener again by then, and the session must not stay recording.
+        else { PlaybackSession.shared.stopListening(by: self) }
         phase = phase.after(.unwant)
     }
 
