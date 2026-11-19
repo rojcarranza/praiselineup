@@ -771,7 +771,7 @@ struct SongScreen: View {
     private func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }
         drawing = false
-        if clicking { metronome.stop(); barShown = false }
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.stop(); barShown = false }
         savedNote = nil
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
