@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PhoneShell: View {
     @Environment(ChurchStore.self) private var store
+    @Environment(ImportRunHost.self) private var imports
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
     @Binding var section: AppSection
@@ -83,6 +84,8 @@ struct PhoneShell: View {
                 }
             }
         }
+        // A held import review waits above the tab bar, where every screen, pushed ones too, keeps its own bottom bar clear of it.
+        .tabViewBottomAccessory(isEnabled: imports.run.heldReview) { ImportReviewBar(card: false) }
         .onAppear {
             // Settings is behind the avatar on iPhone, so a launch route to it opens it from Sunday.
             if section == .settings {

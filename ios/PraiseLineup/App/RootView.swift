@@ -71,7 +71,12 @@ struct RootView: View {
             } else if sizeClass == .compact {
                 PhoneShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, onStage: startStage, onGroups: { send(.opened($0)) })
             } else {
-                PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { send(.opened($0)) })
+                // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
+                // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
+                VStack(spacing: 0) {
+                    PadShell(section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage, onGroups: { send(.opened($0)) })
+                    ImportReviewBar()
+                }
             }
         }
         .background(PLColor.bgApp)
