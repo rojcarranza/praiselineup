@@ -649,10 +649,10 @@
     {
       "name": "tuner microphone",
       "in": "Practice audio",
-      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page, the segment and the app being in front, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may.",
+      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may.",
       "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
       "moves": [
-        { "from": "off", "to": "asking", "why": "the Tuner page is shown with the app in front", "by": "Practice audio" },
+        { "from": "off", "to": "asking", "why": "the Tuner page is shown", "by": "Practice audio" },
         { "from": "asking", "to": "listening", "why": "the person allowed the microphone", "by": "Practice audio" },
         { "from": "asking", "to": "denied", "why": "the person refused the microphone", "by": "Practice audio" },
         { "from": "asking", "to": "off", "why": "the page or the app was left during the question", "by": "Practice audio" },

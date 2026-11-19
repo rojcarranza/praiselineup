@@ -3,7 +3,7 @@ import Foundation
 /// What happens to the microphone of the tuner: a screen wants it or no longer wants it, the person answers the permission question,
 /// the engine fails, and iOS takes the audio for a call and gives it back.
 enum ListenEvent: Equatable {
-    /// The Tuner page is shown, the app is in front, and the person is on it.
+    /// The Tuner page is shown.
     case want
     /// The page is left.
     case unwant
