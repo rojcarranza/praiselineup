@@ -45,7 +45,9 @@ struct GoogleSignInBody: Encodable { var identityToken: String; var nonce: Strin
 struct SessionDTO: Decodable { var token: String; var user: UserDTO }
 /// `showStarterSongs` is the Starter songs switch kept with the sign-in; nil from a server that does not send it yet.
 /// `signIns` lists the sign-ins that open this account ("apple", "google", or both once linked, PLS-265); nil from a server that does not send it yet.
-struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool?; var signIns: [String]? }
+struct UserDTO: Codable, Hashable { var id: UUID; var displayName: String; var ageConfirmed16: Bool; var showStarterSongs: Bool?; var signIns: [String]?
+    /// The version of this person's profile photo (PLS-569); nil when there is none, or from a server that does not send it yet.
+    var photoVersion: Int? }
 /// `POST /me/links/test` (test servers only): links a stand-in sign-in of this kind, as the tests' `-plTestSignIn` does for signing in.
 struct TestLinkBody: Encodable { var provider: String; var id: String }
 struct UpdateMeBody: Encodable { var displayName: String?; var ageConfirmed16: Bool?; var showStarterSongs: Bool? }
@@ -75,7 +77,9 @@ struct ChurchDTO: Codable, Hashable {
 }
 struct PartsBody: Encodable { var parts: [String] }
 struct TeamDTO: Codable, Hashable { var id: UUID; var name: String; var archived: Bool; var memberIDs: [UUID] }
-struct MemberDTO: Codable, Hashable { var userID: UUID; var displayName: String; var role: ServerRole; var teamIDs: [UUID]; var part: String? }
+struct MemberDTO: Codable, Hashable { var userID: UUID; var displayName: String; var role: ServerRole; var teamIDs: [UUID]; var part: String?
+    /// The version of this member's profile photo; nil when they have none, when this person blocked them, or from a server that does not send it yet.
+    var photoVersion: Int? }
 struct TransferBody: Encodable { var toUserID: UUID }
 /// A group's new name: the server trims it and cuts it to 80 characters, as when the group was made.
 struct ChurchNameBody: Encodable { var name: String }

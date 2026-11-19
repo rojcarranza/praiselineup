@@ -401,7 +401,7 @@ struct PadSidebar: View {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 // The person's own avatar, as the Profile row in Settings shows it (PLS-569); the group is named on the line below.
-                PLAvatar(name: store.me.name, size: 34)
+                PLAvatar(name: store.me.name, userID: store.account?.user.id, size: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(store.me.name).font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.textPrimary)
                     Text(store.isJustMe ? "Just me" : "\(store.churchName) · \(store.me.roleLabel)").plText(.caption, color: PLColor.textSecondary)
@@ -470,9 +470,13 @@ struct PlaceholderScreen: View {
 struct ToolbarAvatar: View {
     let name: String
     @Environment(\.displayScale) private var displayScale
+    @Environment(ChurchStore.self) private var store
+    @Environment(ProfilePhotos.self) private var photos: ProfilePhotos?
 
     var body: some View {
-        let renderer = ImageRenderer(content: PLAvatar(name: name, size: 32))
+        // The renderer draws outside this view's environment, so the picture goes in by hand; reading it here redraws this when it arrives.
+        let _ = store.account.flatMap { photos?.image(of: $0.user.id) }
+        let renderer = ImageRenderer(content: PLAvatar(name: name, userID: store.account?.user.id, size: 32).environment(photos))
         let _ = renderer.scale = displayScale
         if let image = renderer.uiImage {
             Image(uiImage: image).renderingMode(.original).accessibilityHidden(true)
