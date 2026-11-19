@@ -110,7 +110,7 @@ struct SongScreen: View {
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, nashville: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
-        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote]
+        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -121,8 +121,10 @@ struct SongScreen: View {
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
-                  notes: edit == nil ? store.shownLineNotes(song.id) : [])
+                  notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song))
     }
+
+    private func showsReady(_ song: Song) -> Bool { inLineup && edit == nil && store.isOnThisSunday(song.id) }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
     func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
@@ -151,7 +153,7 @@ struct SongScreen: View {
         let fit = prefs.fit && height >= Self.minimumFitHeight && !editing
         let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup && !editing ? Self.readyBlock : 0,
+        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: showsReady(song) ? Self.readyBlock : 0,
                                pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true,
                                largest: UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
@@ -494,7 +496,7 @@ struct SongScreen: View {
         }
         return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
-                            footer: credits && inLineup && edit == nil && store.isOnThisSunday(song.id) ? AnyView(readyRow(song)) : nil,
+                            footer: credits && showsReady(song) ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
                             lit: edit == nil ? lit : nil)
