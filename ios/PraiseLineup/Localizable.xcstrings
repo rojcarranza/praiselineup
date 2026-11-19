@@ -4993,7 +4993,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gepubliceerd op dit %1$@. Je %2$@ krijgt bericht zodra je een %3$@ aanmaakt of je aansluit bij een %3$@."
+            "value": "Gepubliceerd op deze %1$@. Je %2$@ krijgt bericht zodra je een %3$@ aanmaakt of je aansluit bij een %3$@."
           }
         }
       }
@@ -5468,7 +5468,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bewaard op dit %@ als concept totdat je publiceert."
+            "value": "Bewaard op deze %@ als concept totdat je publiceert."
           }
         }
       }
@@ -6340,7 +6340,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blijft op dit %@. Wordt nooit geüpload."
+            "value": "Blijft op deze %@. Wordt nooit geüpload."
           }
         }
       }
@@ -8903,7 +8903,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gepubliceerd op dit %@. Je band krijgt bericht zodra je een band aanmaakt of je aansluit bij een band."
+            "value": "Gepubliceerd op deze %@. Je band krijgt bericht zodra je een band aanmaakt of je aansluit bij een band."
           }
         }
       }
@@ -8923,7 +8923,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gepubliceerd op dit %@. Je team krijgt bericht zodra je een kerk aanmaakt of je aansluit bij een kerk."
+            "value": "Gepubliceerd op deze %@. Je team krijgt bericht zodra je een kerk aanmaakt of je aansluit bij een kerk."
           }
         }
       }
