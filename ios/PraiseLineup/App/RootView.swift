@@ -213,9 +213,11 @@ struct RootView: View {
 
     /// Signing out leaves the app on Sunday with no page open: the next sign-in does not open on Settings, or on a song of a group that is gone.
     private func resetPlace() {
-        let place = ShellCarry.afterSignOut
+        let now = ShellCarry.Place(section: section, settingsPath: settingsPath, sundayPath: sundayPath, libraryPath: libraryPath,
+                                   phoneStack: ShellCarry.stack(of: sundayNav) ?? ShellCarry.Stack())
+        let place = ShellCarry.signedOut(now)
         section = place.section; settingsPath = place.settingsPath; sundayPath = place.sundayPath
-        libraryPath = []; sundayNav = NavigationPath()
+        libraryPath = place.libraryPath; sundayNav = ShellCarry.path(of: place.phoneStack)
     }
 
     /// A group opens, or the open group is left: a Sunday page of a song the open group does not have, a parked group's song included,

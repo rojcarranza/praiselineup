@@ -44,16 +44,18 @@ enum ShellCarry {
         var section: AppSection
         var settingsPath: [SettingsRoute]
         var sundayPath: [SundayRoute]
+        var libraryPath: [LibraryRoute] = []
+        var phoneStack = Stack()
     }
 
     private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
 
-    /// The iPhone became an iPad layout: Settings, open in the phone's stack, opens as the Settings section with its pages, and the
-    /// Sunday pages go to the iPad's column, with one song at the front as that layout shows it.
+    /// The iPhone became an iPad layout: Settings, open in the phone's stack while the person is on Sunday, opens as the Settings section
+    /// with its pages; on another tab the tab stays. The Sunday pages go to the iPad's column, with one song at the front as that layout shows it.
     static func toPad(_ stack: Stack, section: AppSection, settingsPath: [SettingsRoute]) -> Place {
         let songs = stack.sunday.filter(isSong).prefix(1)
         let place = Place(section: section, settingsPath: settingsPath, sundayPath: Array(songs) + stack.sunday.filter { !isSong($0) })
-        guard !stack.settings.isEmpty else { return place }
+        guard section == .sunday, !stack.settings.isEmpty else { return place }
         return Place(section: .settings, settingsPath: Array(stack.settings.drop { $0 == .root }), sundayPath: place.sundayPath)
     }
 
@@ -86,7 +88,9 @@ enum ShellCarry {
         Stack(sunday: pruned(stack.sunday, songExists: songExists), settings: stack.settings)
     }
 
-    /// Where the app stands after sign-out: Sunday, with no page open, so the next sign-in does not open on Settings or on a song of a
-    /// group that is gone.
-    static let afterSignOut = Place(section: .sunday, settingsPath: [], sundayPath: [])
+    /// Where the app stands after sign-out: Sunday, with no page open in either shell, so the next sign-in does not open on Settings or on
+    /// a song of a group that is gone.
+    static func signedOut(_ place: Place) -> Place {
+        Place(section: .sunday, settingsPath: [], sundayPath: [])
+    }
 }

@@ -64,8 +64,25 @@ final class ShellCarryTests: XCTestCase {
         XCTAssertNil(ShellCarry.launchOnPhone(section: .library, settingsPath: []))
     }
 
+    func testSettingsLeftOpenOnSundayDoesNotMoveAPersonOnAnotherTab() {
+        let stack = ShellCarry.Stack(sunday: [.date("d1")], settings: [.root, .notifications])
+        let place = ShellCarry.toPad(stack, section: .library, settingsPath: [])
+        XCTAssertEqual(place.section, .library, "the person was reading Library, not Settings")
+        XCTAssertEqual(place.sundayPath, [.date("d1")])
+        let back = ShellCarry.toPhone(section: place.section, settingsPath: place.settingsPath, sundayPath: place.sundayPath)
+        XCTAssertEqual(back.section, .library, "turning back lands on Library again")
+    }
+
     func testSignOutLeavesTheAppOnSundayWithNoPageOpen() {
-        XCTAssertEqual(ShellCarry.afterSignOut, ShellCarry.Place(section: .sunday, settingsPath: [], sundayPath: []))
+        let filled = ShellCarry.Place(section: .settings, settingsPath: [.notifications], sundayPath: [.song("s1"), .schedule],
+                                      libraryPath: [.song("s1"), .combine],
+                                      phoneStack: ShellCarry.Stack(sunday: [.date("d1")], settings: [.root, .gallery]))
+        let place = ShellCarry.signedOut(filled)
+        XCTAssertEqual(place.section, .sunday)
+        XCTAssertEqual(place.settingsPath, [])
+        XCTAssertEqual(place.sundayPath, [])
+        XCTAssertEqual(place.libraryPath, [], "a Library song page does not wait for the next account")
+        XCTAssertEqual(place.phoneStack, ShellCarry.Stack(), "nor does the phone's Settings stack")
     }
 
     func testAPageOfASongTheGroupNoLongerHasIsDropped() {
