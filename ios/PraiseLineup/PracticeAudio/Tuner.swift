@@ -124,6 +124,8 @@ final class Tuner {
     @ObservationIgnored private var hold = InTuneHold()
     @ObservationIgnored private var lastSpoken = Date.distantPast
     @ObservationIgnored private var holdString: Int?
+    /// Counts each permission ask, so only the latest one goes on to open the microphone once the answer comes.
+    @ObservationIgnored private var askCount = 0
 
     init() {}
 
@@ -136,9 +138,13 @@ final class Tuner {
     }
 
     /// The permission answer and the engine, for `phase == .asking`: after `want`, and after iOS gave the audio back.
+    /// An older ask still waiting on the same question (the page was left and opened again, or a call came and went) does nothing,
+    /// so the tap is never put on twice.
     private func askAndListen() async {
+        askCount += 1
+        let ask = askCount
         let granted = await AVAudioApplication.requestRecordPermission()
-        guard phase == .asking else { return }
+        guard ask == askCount, phase == .asking else { return }
         guard granted else { phase = phase.after(.refused); return }
         phase = phase.after(.granted)
         PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
