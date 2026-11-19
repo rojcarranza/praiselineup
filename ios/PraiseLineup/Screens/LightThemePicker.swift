@@ -28,11 +28,18 @@ struct LightThemePicker: View {
                     Image(theme.iconTileImage).resizable().frame(width: 26, height: 26)
                         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(8)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: "Aa").font(PLFont.sans(700, 15, relativeTo: .subheadline)).foregroundStyle(ink)
-                        Capsule().fill(fill).frame(width: 40, height: 16)
-                            .overlay { Text("Play").font(PLFont.sans(700, 9, relativeTo: .caption)).foregroundStyle(label) }
+                    // A small picture of the theme, drawn as a picture: its Aa and Play keep their size at every text size, as a chord
+                    // diagram's numbers do, so they stay inside the tile and the 16-point pill; as text they spilled out of the pill at the
+                    // accessibility sizes. The theme's name under the tile is the text a person reads, and it grows with the text size.
+                    Canvas { context, _ in
+                        let face = { (size: CGFloat) in Font.custom(PLFont.faceName(family: .sans, weight: 700), fixedSize: size) }
+                        context.draw(Text(verbatim: "Aa").font(face(15)).foregroundStyle(ink), at: .zero, anchor: .topLeading)
+                        let pill = CGRect(x: 0, y: 24, width: 40, height: 16)
+                        context.fill(Path(roundedRect: pill, cornerRadius: pill.height / 2), with: .color(fill))
+                        context.draw(Text("Play").font(face(9)).foregroundStyle(label), at: CGPoint(x: pill.midX, y: pill.midY), anchor: .center)
                     }
+                    .frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
                     .padding(.leading, 10)
                 }
                 .frame(maxWidth: .infinity).frame(height: 64)

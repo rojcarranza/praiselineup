@@ -262,12 +262,8 @@ struct PLTextField: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var multilineField = 0
 
-    @ViewBuilder var body: some View {
-        if multiline {
-            field.modifier(PLRisesAboveKeyboard(focused: focused))
-        } else {
-            field
-        }
+    var body: some View {
+        field.modifier(PLRisesAboveKeyboard(focused: focused))
     }
 
     private var field: some View {
@@ -297,9 +293,10 @@ struct PLTextField: View {
     }
 }
 
-/// Once the keyboard is up, and again each time a field in use grows, scrolls it the least it takes to clear the keyboard. The system raises a single-line field,
-/// and on an iPhone or an upright iPad a multi-line one, but on an iPad on its side it leaves a multi-line field under the keyboard however much is typed
-/// (PREB-47). It moves to a mark just past the field's end, not to the whole field, so one too tall for the room above the keyboard shows its last lines, where typing goes.
+/// Once the keyboard is up, and again each time a field in use grows, scrolls it the least it takes to clear the keyboard. The system raises a field only as far
+/// as it chooses: on an iPad on its side it left a multi-line field under the keyboard however much was typed (PREB-47), and on an upright iPad it left the song
+/// editor's tag field half under the keys with the Add button beside it, so a tap on Add landed on the keys. It moves to a mark just past the field's end, not to the
+/// whole field, so one too tall for the room above the keyboard shows its last lines, where typing goes.
 private struct PLRisesAboveKeyboard: ViewModifier {
     let focused: Bool
     @State private var end = UUID()

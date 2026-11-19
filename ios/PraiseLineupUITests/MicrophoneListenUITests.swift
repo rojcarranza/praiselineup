@@ -67,6 +67,7 @@ final class MicrophoneListenUITests: UITestCase {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "the app asks for the microphone")
         XCTAssertTrue(alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") })
-        alert.buttons["Allow"].tap()
+        // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
+        alert.buttons["Allow"].firstMatch.tap()
     }
 }

@@ -123,7 +123,7 @@ extension AccessibilityAuditTests {
                 note.tap()
                 XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keys did not come up")
                 let typedNote = list.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch
-                type(typed, into: typedNote, of: app)
+                app.type(typed, into: typedNote)
                 let cutWithKeysUp = try wordsCut(from: save, of: app)
                 XCTAssertTrue(cutWithKeysUp.isEmpty, "at \(size) with the keys up the button did not show these words whole: \(cutWithKeysUp)")
                 let inNote = try linesShown(in: typedNote, of: app)
@@ -167,7 +167,7 @@ extension AccessibilityAuditTests {
 
             let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Start soft'")).firstMatch
             for (typed, last) in [("Start soft, build on verse three", "three"), (", then all in on the last chorus, and hold the final chord until the pastor stands", "stands")] {
-                type(typed, into: note, of: app)
+                app.type(typed, into: note)
                 let lines = try linesShown(in: note, of: app)
                 XCTAssertTrue(lines.joined(separator: " ").contains(last), "at \(size) with the keys up the note did not show \(last): \(lines)")
                 let cut = try wordsCut(from: save, of: app)
@@ -235,10 +235,12 @@ extension AccessibilityAuditTests {
                 let keys = app.otherElements.matching(identifier: "inputView").firstMatch
                 let keysUp = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in keys.exists && keys.frame.minY < app.frame.maxY }, object: nil)
                 XCTAssertEqual(XCTWaiter.wait(for: [keysUp], timeout: 10), .completed, "no on-screen keyboard came up for the note")
-                app.typeText(typed)
+                // Through `type`, as the tests above: a picture taken as the typing ends showed the sheet with the keys down, the caption where the note was.
+                let note = app.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch
+                app.type(typed, into: note)
                 let cutFromButton = try wordsCut(from: save, of: app)
                 XCTAssertTrue(cutFromButton.isEmpty, "at \(size) with the keys up the button did not show these words whole: \(cutFromButton)")
-                let inNote = try linesShown(in: app.textFields.matching(NSPredicate(format: "value == %@", typed)).firstMatch, of: app)
+                let inNote = try linesShown(in: note, of: app)
                 XCTAssertTrue(inNote.joined(separator: " ").contains("three"), "at \(size) with the keys up the note did not show its last word: \(inNote)")
 
                 let way = turned ? "turned after launch" : "launched on its side"
@@ -272,20 +274,6 @@ extension AccessibilityAuditTests {
     private func wordsCut(from element: XCUIElement, of app: XCUIApplication) throws -> Set<String> {
         let shown = Self.words(in: try linesShown(in: element, of: app).joined(separator: " "))
         return Self.words(in: element.label).filter { word in !shown.contains { Self.reads($0, as: word) } }
-    }
-
-    /// Types into the field in use, then waits for the on-screen keys to stand on the screen again with the field's end above them, as a person typing on the keys
-    /// has them all along. The harness types through a hardware keyboard it attaches for the typing, and on the iOS 27.0 simulator the system takes the keys below
-    /// the screen until it detaches, so a picture taken as the typing ends showed the sheet laid out with the keys down, its Save or caption where the note was;
-    /// one taken as the keys rose again showed the keys over the note, before the page brought it above them. The simulator logs "Hardware keyboard attached",
-    /// then "setMinimized:1", and "setMinimized:0" as it detaches, though keep_keys_on_screen.sh has turned automatic minimizing off. A field that never comes
-    /// above the keys fails here, as it fails the picture.
-    private func type(_ text: String, into field: XCUIElement, of app: XCUIApplication, line: UInt = #line) {
-        app.typeText(text)
-        let keys = app.otherElements.matching(identifier: "inputView").firstMatch
-        let shown = NSPredicate { _, _ in keys.exists && keys.frame.minY < app.frame.maxY && field.exists && field.frame.maxY <= keys.frame.minY + 0.5 }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: shown, object: nil)], timeout: 10), .completed,
-                       "after typing, the keys did not stand on the screen with the field's end above them", line: line)
     }
 
     /// Drags a list by that distance in the margin beside its rows, as a person would, so no row takes the touch: up for a positive

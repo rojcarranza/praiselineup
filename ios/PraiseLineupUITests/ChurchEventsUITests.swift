@@ -61,7 +61,8 @@ final class ChurchEventsUITests: UITestCase {
 
     func testAMemberHasNoCalendarLink() {
         let app = launch("team-members", "events=solo-member")
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        // The Members page is up (an iPad has no tab bar to wait for).
+        XCTAssertTrue(app.buttons["members-roles"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["calendar-link-section"].firstMatch.waitForExistence(timeout: 2))
     }
 

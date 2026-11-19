@@ -21,9 +21,18 @@ final class InkUITests: UITestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
+    /// A finger's line on the song page: across from the left of the song's own column, down from the top of the window. On an iPhone
+    /// that column is the whole window; on an iPad the Library or This Sunday's setlist stands to its left, where a line scrolls the list
+    /// and draws nothing. The column is the width of the song page's bar, which holds Draw.
     private func scribble(_ app: XCUIApplication, from a: CGVector, to b: CGVector) {
         let window = app.windows.firstMatch
-        window.coordinate(withNormalizedOffset: a).press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: b))
+        let bar = app.navigationBars.containing(.button, identifier: "song-draw").firstMatch
+        XCTAssertTrue(bar.exists, "no song page bar holds Draw")
+        let page = bar.frame
+        func point(_ v: CGVector) -> XCUICoordinate {
+            window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: page.minX + v.dx * page.width, dy: window.frame.height * v.dy))
+        }
+        point(a).press(forDuration: 0.05, thenDragTo: point(b))
     }
 
     func testDrawingIsKeptHidesInAnotherKeyAndShowsOnStage() {

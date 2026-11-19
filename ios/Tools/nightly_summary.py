@@ -56,7 +56,9 @@ def script_row(name, log, status):
         passed += int(xc[-1][0]) - skipped - failed
     for n, outcome in re.findall(r"Test run with (\d+) tests?.*?\b(passed|failed)\b", text):
         passed, failed = (passed + int(n), failed) if outcome == "passed" else (passed, failed + int(n))
-    races = [l.strip() for l in text.splitlines() if "ThreadSanitizer" in l]
+    # A race report reads "WARNING: ThreadSanitizer: data race", "SUMMARY: ThreadSanitizer: ..." and "ThreadSanitizer: reported N warnings".
+    # The bare word is not one: xcodebuild prints its own command line, whose -enableThreadSanitizer YES failed every clean night.
+    races = [l.strip() for l in text.splitlines() if "ThreadSanitizer:" in l]
     ok = int(status) == 0 and not races and failed == 0 and passed > 0
     detail = ""
     if not ok:

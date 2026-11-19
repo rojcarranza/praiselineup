@@ -115,10 +115,19 @@ final class TwoDeviceJourney: UITestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND identifier != 'song-dock'")).allElementsBoundByIndex
         let ids = rows.map(\.identifier)
         XCTAssertEqual(ids.count, 2, "the lineup has two song rows")
+        // Mark ready sits under the chart's last page, and the library's first songs are long hymns of several pages, so the
+        // pages are turned until it shows, as a person would.
+        let mark = app.buttons["Mark ready"]
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         for (i, id) in ids.enumerated() {
             app.descendants(matching: .any)[id].firstMatch.tap()
-            wait(app.buttons["Mark ready"], 10, "the song opens with Mark ready")
-            app.buttons["Mark ready"].tap()
+            var turns = 0
+            while !mark.waitForExistence(timeout: 2), turns < 8 {
+                if page.exists { page.swipeLeft() }
+                turns += 1
+            }
+            wait(mark, 5, "the song opens with Mark ready under its last page")
+            mark.tap()
             wait(app.buttons["Ready"], 5, "the song is marked ready")
             if i == 0 { shoot("b3-member-ready") }
             if !lineup.isHittable { app.navigationBars.buttons.firstMatch.tap() } // the iPhone pushed the song; the iPad shows it beside
@@ -306,23 +315,35 @@ final class TwoDeviceJourney: UITestCase {
     /// Saves the push the server sends the member for the leader's announcement: the server's own payload for a new post
     /// (`kind` post, `postKind` announcement, the alert "New announcement in <team>"), with the team and post ids this run's
     /// server gave them. The app reads `kind` and `postKind` to decide whether to show it, and fetches either way.
+    /// The app shows a new post at once and sends it in a sync round after a short pause for more edits (`SyncEngine.editPause`),
+    /// so the server is asked until it holds the announcement, as the member's device waits for it.
     private func saveAnnouncementPush() throws {
         let leader = signInThroughAPI(leaderID, name: leaderName)
         let churches = api("GET", "churches", token: leader.token).1 as? [[String: Any]] ?? []
         let church = try XCTUnwrap(churches.first?["id"] as? String, "the leader's church is on the server")
-        let teams = api("GET", "churches/\(church)/teams", token: leader.token).1 as? [[String: Any]] ?? []
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            if let push = announcementPush(church: church, token: leader.token) {
+                try JSONSerialization.data(withJSONObject: push).write(to: dir.appendingPathComponent("announcement-push.json"))
+                return
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        } while Date() < deadline
+        XCTFail("the server holds the leader's announcement within 30 seconds of posting")
+    }
+
+    private func announcementPush(church: String, token: String) -> [String: Any]? {
+        let teams = api("GET", "churches/\(church)/teams", token: token).1 as? [[String: Any]] ?? []
         for team in teams {
             guard let teamID = team["id"] as? String, let teamName = team["name"] as? String else { continue }
-            let posts = api("GET", "churches/\(church)/teams/\(teamID)/posts", token: leader.token).1 as? [[String: Any]] ?? []
+            let posts = api("GET", "churches/\(church)/teams/\(teamID)/posts", token: token).1 as? [[String: Any]] ?? []
             guard let post = posts.first(where: { $0["kind"] as? String == "announcement" && $0["body"] as? String == announcement }),
                   let postID = post["id"] as? String else { continue }
-            let push: [String: Any] = [
+            return [
                 "aps": ["alert": ["body": "New announcement in \(teamName)"], "sound": "default", "thread-id": teamID],
                 "kind": "post", "postKind": "announcement", "teamID": teamID, "postID": postID,
             ]
-            try JSONSerialization.data(withJSONObject: push).write(to: dir.appendingPathComponent("announcement-push.json"))
-            return
         }
-        XCTFail("the server holds the leader's announcement")
+        return nil
     }
 }

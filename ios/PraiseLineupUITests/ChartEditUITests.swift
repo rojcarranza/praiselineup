@@ -36,7 +36,7 @@ final class ChartEditUITests: UITestCase {
     private func type(_ text: String, into field: XCUIElement, in app: XCUIApplication) {
         field.tap()
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
-        field.typeText(text)
+        app.type(text, into: field)
     }
 
     func testAMemberMarksChordsOnTheirOwnChartAndTheMarksStay() {

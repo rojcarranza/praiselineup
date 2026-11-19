@@ -25,7 +25,7 @@
 # on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
-# seconds: PL_NIGHTLY_STAGE_LIMIT (default 5400); PL_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
+# seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why); PL_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -36,7 +36,7 @@ if [ -n "${NO_MISTAKES_GATE:-}" ] && [ -z "${PL_NIGHTLY_HOME:-}" ]; then
   exit 2
 fi
 home_dir=${PL_NIGHTLY_HOME:-$HOME/Library/Application Support/PraiseLineup/nightly}
-limit=${PL_NIGHTLY_STAGE_LIMIT:-5400}
+limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
 ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower selection is for trying the script itself
 mode=main
 ref=origin/main
@@ -135,9 +135,9 @@ wd=""      # the running stage's watchdog
 dpid=""    # phase D's run, in the background while C runs
 commit=unknown
 trap cleanup EXIT
-# The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 4 hours), even when a simulator command hangs. The timer acts
+# The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 6 hours), even when a simulator command hangs. The timer acts
 # only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
-( sleep "${PL_NIGHTLY_TOTAL_LIMIT:-14400}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
+( sleep "${PL_NIGHTLY_TOTAL_LIMIT:-21600}" || exit 0; printf '%s\tfailed\t0\t0\t0\tthe nightly run hit its total time limit and was stopped\n' "the run" >> "$rows"; kill $$ 2> /dev/null ) > /dev/null 2>&1 &
 limit_pid=$!
 # A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
 # the signal, and that stage's xcodebuild is stopped with it, and cleanup its watchdog and phase D's run, so the summary says what

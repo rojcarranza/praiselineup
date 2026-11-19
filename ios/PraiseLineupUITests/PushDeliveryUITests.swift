@@ -95,7 +95,8 @@ final class PushDeliveryUITests: UITestCase {
         let on = app.staticTexts["Notifications are on"]
         if !on.waitForExistence(timeout: 3) { // a simulator that already allowed them is not asked twice
             access.tap()
-            let allow = springboard.buttons["Allow"]
+            // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
+            let allow = springboard.buttons["Allow"].firstMatch
             XCTAssertTrue(allow.waitForExistence(timeout: 90), "the system did not ask for permission") // a just-made simulator takes its time
             allow.tap()
         }
