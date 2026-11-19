@@ -167,15 +167,17 @@ final class Tuner {
     func systemEvent(_ event: AudioRunEvent) {
         switch event {
         case .systemStopped:
-            guard phase == .listening else { return }
+            guard phase == .listening || phase == .asking else { return }
             // The session keeps the tuner as a listener through the call, so it still hears when iOS gives the audio back.
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
+            if phase == .listening {
+                engine.inputNode.removeTap(onBus: 0)
+                engine.stop()
+            }
             phase = phase.after(.systemStopped)
         case .systemResumed(let shouldResume):
             guard phase == .suspended else { return }
             phase = phase.after(.systemResumed(shouldResume: shouldResume))
-            if phase == .asking { Task { await askAndListen() } } else { PlaybackSession.shared.stopListening(by: self) }
+            if phase == .asking { Task { await askAndListen() } }
         default: break
         }
     }

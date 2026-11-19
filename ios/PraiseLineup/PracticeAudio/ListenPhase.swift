@@ -38,8 +38,8 @@ enum ListenPhase: Equatable {
         case (.asking, .refused): return .denied
         case (.asking, .failed), (.listening, .failed): return .unavailable
         case (.listening, .systemStopped), (.asking, .systemStopped): return .suspended
-        case (.suspended, .systemResumed(shouldResume: true)): return .asking
-        case (.suspended, .systemResumed(shouldResume: false)): return .off
+        // The page is still shown (leaving it ends `suspended` through `unwant`), so the tuner listens again whatever iOS offers: it has no Play button.
+        case (.suspended, .systemResumed): return .asking
         default: return self
         }
     }

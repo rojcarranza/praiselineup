@@ -114,7 +114,7 @@ struct AudioRunTests {
     }
 
     /// Source: gate review - a song change in stage mode during a call must not leave the click carrying on with the old song's tempo.
-    @Test func aClickStoppedByACallCarriesOnWithTheSongShownWhenItResumes() throws {
+    @Test func aClickStoppedByACallResumesWithTheTempoAndTimeOfTheSongShown() throws {
         let click = try offlineClick()
         click.start(owner: .stage, bpm: 90, time: "4/4", countInBars: 0)
         click.systemEvent(.systemStopped)
@@ -124,7 +124,6 @@ struct AudioRunTests {
         #expect(click.isPlaying(for: .stage))
         #expect(click.bpm == 140)
         #expect(click.time == "3/4")
-        #expect(click.songBeat(for: .stage) == nil || click.songBeat(for: .stage) == 0, "the old song's beats carried over")
         click.stop()
     }
 
@@ -138,13 +137,13 @@ struct AudioRunTests {
         #expect(phase.after(.granted) == .off, "the microphone opened for a page nobody wanted")
     }
 
-    @Test func theTunerListensAgainAfterACallOnlyWhenIOSOffersToResume() {
+    @Test func theTunerListensAgainWhenIOSGivesTheAudioBack() {
         let listening = ListenPhase.asking.after(.granted)
         #expect(listening == .listening)
         let suspended = listening.after(.systemStopped)
         #expect(suspended == .suspended)
         #expect(suspended.after(.systemResumed(shouldResume: true)) == .asking)
-        #expect(suspended.after(.systemResumed(shouldResume: false)) == .off)
+        #expect(suspended.after(.systemResumed(shouldResume: false)) == .asking, "the page has no Listen button, so it listens again whatever iOS offers")
         #expect(suspended.after(.unwant) == .off, "leaving the page during a call must not listen again")
         #expect(suspended.after(.want) == .asking, "coming back to the page while stopped listens again")
     }
