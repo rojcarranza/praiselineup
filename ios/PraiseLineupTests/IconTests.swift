@@ -29,11 +29,15 @@ final class IconTests: XCTestCase {
     /// Whether the icon puts any paint on its frame: a name that reaches no SF Symbol leaves the frame clear on every render.
     /// Under a loaded Mac the run's first render once came back clear for a symbol the system has ("a-arrow-down", whose
     /// symbol `testEveryIconIsAnAppleSymbolThisSystemHasOrTheDrawnCross` found in the same run), so a clear frame is drawn again
-    /// before it counts as nothing.
+    /// before it counts as nothing. It is always the run's first icon, and three renders in a row came back clear too at a load
+    /// average near 1000, so the tries are spread over ten seconds with the main run loop left to run between them. A name
+    /// that reaches no symbol stays clear however long it waits, so the wait cannot pass a missing glyph.
     @MainActor private func draws(_ name: String) throws -> Bool {
-        for _ in 0..<3 {
+        let deadline = Date().addingTimeInterval(10)
+        repeat {
             if try paints(name) { return true }
-        }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.25))
+        } while Date() < deadline
         return false
     }
 
