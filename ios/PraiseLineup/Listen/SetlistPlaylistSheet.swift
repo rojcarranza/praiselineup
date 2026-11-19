@@ -7,15 +7,17 @@ struct SetlistPlaylistButton: View {
     let serviceID: String
     @Environment(ChurchStore.self) private var store
     @State private var showing = false
-    @State private var made = false
+    /// Bumped when the sheet closes, so the word below is read again from what is saved for this date.
+    @State private var closes = 0
     private let playlists = RememberedPlaylists()
 
     var body: some View {
         if let service = store.service(serviceID), !store.lineup(for: serviceID).entries.isEmpty {
+            // Read from what is saved each time the button draws, so a change of date never keeps the last date's word.
+            let made = closes >= 0 && playlists.id(for: serviceID) != nil
             PLButton(title: made ? "Update Apple Music playlist" : "Make Apple Music playlist", variant: .secondary, icon: "list-music", full: true) { showing = true }
                 .accessibilityIdentifier("setlist-playlist")
-                .onAppear { made = playlists.id(for: serviceID) != nil }
-                .onChange(of: showing) { _, open in if !open { made = playlists.id(for: serviceID) != nil } }
+                .onChange(of: showing) { _, open in if !open { closes += 1 } }
                 .plSheet(isPresented: $showing, detent: .large) {
                     SetlistPlaylistSheet(setlist: SetlistPlaylist.of(service, lineup: store.lineup(for: serviceID), group: store.churchName) { store.song($0)?.title },
                                          onClose: { showing = false })
@@ -31,19 +33,25 @@ struct SetlistPlaylistSheet: View {
     var onClose: () -> Void
     @Environment(AppleMusicPlayback.self) private var apple
     @Environment(\.openURL) private var openURL
-    @State private var phase: Phase = .working
+    @State private var phase: Phase = .checking
     @State private var offering = false
+    /// Each run is the sheet's own task, so closing the sheet stops it; Try again and Apple's offer start the next one.
+    @State private var attempt = 0
 
-    enum Phase: Equatable { case working, done(SetlistPlaylist.Result), failed(String) }
+    enum Phase: Equatable { case checking, blocked, working, done(SetlistPlaylist.Result), failed(String) }
 
     var body: some View {
         PLSheetContent(title: "Apple Music playlist", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 switch apple.access {
+                case _ where phase == .checking:
+                    progress
                 case .denied:
                     Text("Apple Music is off for PraiseLineup. Turn it on in Settings to make this playlist.").plText(.callout, color: PLColor.textSecondary)
                 case .noSubscription:
                     Text("Saving songs to a playlist needs an Apple Music subscription.").plText(.callout, color: PLColor.textSecondary)
+                case .unreadable:
+                    Text("Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again.").plText(.callout, color: PLColor.textSecondary)
                 case .unknown, .notAsked, .ready:
                     progress
                 }
@@ -52,12 +60,20 @@ struct SetlistPlaylistSheet: View {
             footer
         }
         .musicSubscriptionOffer(isPresented: $offering, options: .default, onLoadCompletion: { _ in })
-        .onChange(of: offering) { _, showing in if !showing { Task { await start() } } }
-        .task { await start() }
+        .onChange(of: offering) { _, showing in if !showing { attempt += 1 } }
+        .task(id: attempt) { await start() }
     }
 
     @ViewBuilder private var progress: some View {
         switch phase {
+        case .checking:
+            HStack(spacing: PLSpace.s4) {
+                ProgressView()
+                Text("Checking Apple Music…").plText(.callout, color: PLColor.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+        case .blocked:
+            EmptyView()
         case .working:
             HStack(spacing: PLSpace.s4) {
                 ProgressView()
@@ -88,13 +104,15 @@ struct SetlistPlaylistSheet: View {
 
     @ViewBuilder private var footer: some View {
         switch (apple.access, phase) {
+        case (_, .checking):
+            EmptyView()
         case (.denied, _):
             PLButton(title: "Open Settings", variant: .secondary, full: true) { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
                 .accessibilityIdentifier("playlist-settings")
         case (.noSubscription, _):
             PLButton(title: "See Apple Music plans", icon: "play", full: true) { offering = true }.accessibilityIdentifier("playlist-offer")
-        case (.ready, .failed):
-            PLButton(title: "Try again", full: true) { Task { await make() } }.accessibilityIdentifier("playlist-retry")
+        case (.unreadable, _), (.ready, .failed):
+            PLButton(title: "Try again", full: true) { attempt += 1 }.accessibilityIdentifier("playlist-retry")
         case (.ready, .done(let result)):
             VStack(spacing: PLSpace.s3) {
                 PLButton(title: "Open in Apple Music", icon: "list-music", full: true) { open(result.playlist) }.accessibilityIdentifier("playlist-open")
@@ -107,9 +125,12 @@ struct SetlistPlaylistSheet: View {
 
     /// Asks Apple only when nobody has answered yet; the tap that opened this sheet is the person asking for the playlist.
     private func start() async {
+        phase = .checking
         await apple.refreshAccess()
         if apple.access == .notAsked { await apple.requestAccess() }
-        if apple.access == .ready, phase == .working { await make() }
+        guard !Task.isCancelled else { return }
+        guard apple.access == .ready else { phase = .blocked; return }
+        await make()
     }
 
     private func make() async {

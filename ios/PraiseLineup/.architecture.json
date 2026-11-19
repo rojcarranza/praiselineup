@@ -626,6 +626,34 @@
       ]
     },
     {
+      "name": "apple music access",
+      "in": "Listen",
+      "about": "Where Apple Music stands for the person: not read yet, not asked, turned off, allowed with no subscription, allowed with a subscription Apple would not tell, or ready to play. AppleMusicAccess is held in AppleMusicPlayback.access (private(set)); refreshAccess is the one read that moves it, requestAccess shows Apple's permission sheet and then reads through it, and only the demo launch sets ready directly. A failed read never takes away ready, and a cancelled read keeps what was known.",
+      "states": ["unknown", "not asked", "denied", "no subscription", "unreadable", "ready"],
+      "moves": [
+        { "from": "unknown", "to": "not asked", "why": "the first read finds Apple's permission sheet never answered", "by": "Listen" },
+        { "from": "unknown", "to": "denied", "why": "the first read finds Apple Music turned off for the app", "by": "Spotify and Apple Music" },
+        { "from": "unknown", "to": "no subscription", "why": "the first read finds no subscription", "by": "Spotify and Apple Music" },
+        { "from": "unknown", "to": "unreadable", "why": "Apple would not say whether there is a subscription (no connection, privacy terms not accepted)", "by": "Spotify and Apple Music" },
+        { "from": "unknown", "to": "ready", "why": "the first read finds a subscription, or the demo launch", "by": "Spotify and Apple Music" },
+        { "from": "not asked", "to": "denied", "why": "the person says no on Apple's permission sheet", "by": "Spotify and Apple Music" },
+        { "from": "not asked", "to": "no subscription", "why": "the person allows Apple Music and has no subscription", "by": "Spotify and Apple Music" },
+        { "from": "not asked", "to": "unreadable", "why": "the person allows Apple Music and Apple would not say whether there is a subscription", "by": "Spotify and Apple Music" },
+        { "from": "not asked", "to": "ready", "why": "the person allows Apple Music and has a subscription", "by": "Spotify and Apple Music" },
+        { "from": "denied", "to": "no subscription", "why": "Apple Music is turned on in Settings and read again, with no subscription", "by": "Spotify and Apple Music" },
+        { "from": "denied", "to": "unreadable", "why": "Apple Music is turned on in Settings and Apple would not say whether there is a subscription", "by": "Spotify and Apple Music" },
+        { "from": "denied", "to": "ready", "why": "Apple Music is turned on in Settings and read again, with a subscription", "by": "Spotify and Apple Music" },
+        { "from": "no subscription", "to": "ready", "why": "the person subscribes through Apple's offer and the read after it finds the subscription", "by": "Spotify and Apple Music" },
+        { "from": "no subscription", "to": "unreadable", "why": "a later read fails", "by": "Spotify and Apple Music" },
+        { "from": "no subscription", "to": "denied", "why": "Apple Music is turned off in Settings", "by": "Spotify and Apple Music" },
+        { "from": "unreadable", "to": "ready", "why": "Try again finds a subscription", "by": "Listen" },
+        { "from": "unreadable", "to": "no subscription", "why": "Try again finds no subscription", "by": "Listen" },
+        { "from": "unreadable", "to": "denied", "why": "Apple Music is turned off in Settings", "by": "Spotify and Apple Music" },
+        { "from": "ready", "to": "no subscription", "why": "a later read finds the subscription ended", "by": "Spotify and Apple Music" },
+        { "from": "ready", "to": "denied", "why": "Apple Music is turned off in Settings", "by": "Spotify and Apple Music" }
+      ]
+    },
+    {
       "name": "import run",
       "in": "Import",
       "about": "One import, from picking files, photos or a scan until its review is closed. ImportRun.handle is the only place the state changes; the shell holds it (ImportRunHost), so it outlives the Library screen. A second run is refused while one is going, Cancel stops the readers between files, photos and pages, and a review that finishes while an editor holds typed work waits behind Review. The add target is taken when the run starts.",

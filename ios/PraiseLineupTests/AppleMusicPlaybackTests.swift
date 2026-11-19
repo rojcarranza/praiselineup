@@ -8,6 +8,7 @@ final class AppleMusicPlaybackTests: XCTestCase {
     final class FakeService: AppleMusicService {
         var isAuthorized: Bool?
         var subscribed = true
+        var failSubscriptionRead = false
         var catalog: [AppleMusicTrack] = []
         var asked = 0
         var playing = false
@@ -17,7 +18,7 @@ final class AppleMusicPlaybackTests: XCTestCase {
         var onChange: (() -> Void)?
         var isPlaying: Bool { playing }
         func requestAuthorization() async -> Bool { asked += 1; isAuthorized = true; return true }
-        func canPlayCatalog() async -> Bool { subscribed }
+        func canPlayCatalog() async throws -> Bool { if failSubscriptionRead { throw CocoaError(.fileReadUnknown) }; return subscribed }
         func search(title: String) async throws -> [AppleMusicTrack] { catalog }
         func play(_ track: AppleMusicTrack) async throws { if failPlay { throw CocoaError(.fileNoSuchFile) }; playedIDs.append(track.id); playing = true }
         func pause() { playing = false }
@@ -45,6 +46,22 @@ final class AppleMusicPlaybackTests: XCTestCase {
         XCTAssertEqual(apple.access, .denied)
         await apple.requestAccess()
         XCTAssertEqual(service.asked, 1, "a refusal is changed in Settings, not asked again")
+    }
+
+    // Intent: a subscription read that fails is not "no subscription" (nobody is offered Apple's plans), and it never takes away a working recording.
+    func testFailedSubscriptionReadIsNotNoSubscription() async {
+        let service = FakeService()
+        service.isAuthorized = true
+        service.failSubscriptionRead = true
+        let apple = AppleMusicPlayback(service: service)
+        await apple.refreshAccess()
+        XCTAssertEqual(apple.access, .unreadable)
+        service.failSubscriptionRead = false
+        await apple.refreshAccess()
+        XCTAssertEqual(apple.access, .ready)
+        service.failSubscriptionRead = true
+        await apple.refreshAccess()
+        XCTAssertEqual(apple.access, .ready, "a failed read keeps what was known")
     }
 
     // Intent: the pick sheet shows at most 10 recordings, as Spotify's does.

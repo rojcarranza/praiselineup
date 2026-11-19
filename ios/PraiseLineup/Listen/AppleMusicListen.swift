@@ -43,6 +43,10 @@ struct AppleMusicListen: View {
             case .noSubscription:
                 Text("Playing a full song here needs an Apple Music subscription.").plText(.callout, color: PLColor.textSecondary)
                 PLButton(title: "See Apple Music plans", icon: "play", full: true) { offering = true }.accessibilityIdentifier("listen-apple-offer")
+            case .unreadable:
+                Text("Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again.").plText(.callout, color: PLColor.textSecondary)
+                PLButton(title: "Try again", variant: .secondary, full: true) { Task { await apple.refreshAccess() } }
+                    .accessibilityIdentifier("listen-apple-retry")
             case .ready:
                 ready
             }

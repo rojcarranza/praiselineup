@@ -16229,6 +16229,36 @@
           }
         }
       }
+    },
+    "Apple Music did not say whether you have a subscription. Check your connection, open the Music app to accept any terms it shows, then try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music gaf geen antwoord op de vraag of je een abonnement hebt. Controleer je verbinding, open de Muziek-app om eventuele voorwaarden te accepteren en probeer het dan opnieuw."
+          }
+        }
+      }
+    },
+    "Could not check your subscription. Open the Music app, then tap to try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je abonnement kon niet worden gecontroleerd. Open de Muziek-app en tik dan om het opnieuw te proberen."
+          }
+        }
+      }
+    },
+    "Checking Apple Music…": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music controleren…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
