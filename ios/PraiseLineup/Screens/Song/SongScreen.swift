@@ -668,7 +668,7 @@ struct SongScreen: View {
     private func setPractice(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
-        if clicking { metronome.bpm = clamped }
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.bpm = clamped }
     }
 
     // MARK: Launch state (screenshots and tests)
