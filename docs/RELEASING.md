@@ -8,7 +8,7 @@ This covers how the app gets its version, its build number, its change log, its 
 - **`release/X.Y`** exists only while a released build needs a fix that cannot wait (see "A fix to a released build" below). The captain makes it on GitHub from the newest `vX.Y.*` tag. Delete it once a newer version from `main` has replaced it.
 - **Task branches are deleted when their pull request merges.** The GitHub setting "Automatically delete head branches" is on in both repositories (PLS-565 piece 6). Branches merged before the setting was on are removed once, by hand, after the captain's yes. A branch with an open pull request is never deleted.
 - There is no `develop` branch. Work that is not ready for people goes behind a feature switch (`docs/TECH-SPEC.md` section 13), not into a long-lived branch.
-- **Tags** name each upload (`vX.Y.Z-bU.A`) and each App Store build (`vX.Y.Z`). Server tags are planned (`docs/RELEASE.md`).
+- **Tags** name each upload (`vX.Y.Z-bU.A`) and each App Store build (`vX.Y.Z`). The server's tags (`live-YYYY-MM-DD-N`) are in its repository (`docs/RELEASE.md`).
 
 ## The rules
 
