@@ -246,22 +246,14 @@ final class ChurchStore {
     func starterSongsSent(_ on: Bool) { if state.showStarterSongs == on { mutate { $0.starterSongsUnsent = nil } } }
     var starterSongsUnsent: Bool { state.starterSongsUnsent == true }
 
-    /// Saves a song. A new song of a Just me player's own past the free limit is refused (PRD I); editing one always saves.
+    /// Saves a song. A new song of this person's own past the free limit is refused (PRD I, L); editing one always saves.
     @discardableResult
     func add(_ song: Song) -> Bool {
         var song = song
         let isNew = !state.customSongs.contains { $0.id == song.id }
-        var mine = isJustMe
-        if isNew, hasSeveralGroups {
-            switch addTarget {
-            case .mine: mine = true
-            case .group(let id): open(group: id)
-            }
-        }
-        // Only a leader adds to a group's library (PRD Q15): a member's new song is their own, kept apart from the group's songs, so it is
-        // never queued for a send the server would refuse and Sign out, keep my songs keeps it.
-        if isNew, state.account?.church != nil, !isLeader { mine = true }
-        if isNew, mine ? !canAddMine : !canAddOwnSong { return false }
+        let mine = newSongIsMine
+        if isNew, !canAddNewSong { return false }
+        if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         if isNew { song.own = mine ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
         state.customSongs.removeAll { $0.id == song.id }

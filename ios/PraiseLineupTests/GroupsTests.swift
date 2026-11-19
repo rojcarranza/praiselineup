@@ -75,6 +75,24 @@ final class GroupsTests: XCTestCase {
         XCTAssertNotNil(store.state.customSongs.first { $0.id == id })
     }
 
+    /// Intent (PRD I and L: own songs past 30 need Plus, in a group or not): a one-group member's new song is their own, so Add song offers Plus
+    /// at 30 of 30, the same check `add` makes, instead of opening an editor whose save is then dropped.
+    func testAOneGroupMembersThirtyFirstOwnSongGetsThePlusOfferFromAddSong() async throws {
+        Payments.enabled = true   // the 30-song limit exists only while payment is on (PLS-320)
+        defer { Payments.enabled = false }
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[\(church)]")
+        stubChurch(churchID, team: churchTeam, name: "Sunday band", part: "Drums")
+        let (account, store) = model()
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertFalse(store.isLeader)
+        XCTAssertTrue(store.newSongIsMine)
+        for n in 1...30 { XCTAssertTrue(store.add(Song(id: "m\(n)", title: "Mine \(n)", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La"))) }
+        XCTAssertEqual(store.ownSongCount, 30)
+        XCTAssertFalse(store.canAddNewSong, "Add song offers Plus")
+        XCTAssertFalse(store.add(Song(id: "m31", title: "Mine 31", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La")))
+    }
+
     func testJoiningASecondGroupKeepsTheFirstAndTheTabsBecomeLineupAndGroups() async throws {
         let (_, store) = try await twoGroups()
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church", "The Wanderers"])
