@@ -124,6 +124,7 @@ struct AudioRunTests {
         #expect(click.isPlaying(for: .stage))
         #expect(click.bpm == 140)
         #expect(click.time == "3/4")
+        #expect(click.songBeat(for: .stage) == nil || click.songBeat(for: .stage) == 0, "the old song's beats carried over")
         click.stop()
     }
 
