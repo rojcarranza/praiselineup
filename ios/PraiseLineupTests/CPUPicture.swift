@@ -5,7 +5,7 @@ import SwiftUI
 /// `ImageRenderer.cgImage` draws on the GPU. On the simulator the first GPU drawing of a test run waits for a Metal pipeline the Mac
 /// builds; on a loaded Mac that build took from 7 to 325 seconds, `cgImage` gave up after 6 and returned a clear picture, and the test
 /// that drew first failed (IconTests, on "a-arrow-down", the first name it sorts). Tests that read what a view draws use this
-/// instead, so none of them waits on the GPU.
+/// instead, so a slow GPU cannot hand them a clear picture.
 @MainActor func cpuPicture(of view: some View, scale: CGFloat) -> CGImage? {
     var picture: CGImage?
     ImageRenderer(content: view).render(rasterizationScale: scale) { size, draw in
