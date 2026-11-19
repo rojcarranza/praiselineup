@@ -19,6 +19,61 @@ enum PLPart: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// What a person plays (PLS-600): the seven tiles under My part. Each one opens one of the three screens `PLPart` names; `PLPart` stays the
+/// value song screens and stage mode read, so nothing there changes.
+enum PLPlays: String, CaseIterable, Identifiable {
+    case guitar = "Guitar", piano = "Piano or keys", ukulele = "Ukulele", bass = "Bass", drums = "Drums", vocals = "Vocals", songLeader = "Song leader"
+    var id: String { rawValue }
+
+    /// The tiles a person sees: Song leader is for church groups (VISION.md keeps church words inside church groups), or for a person who already chose it.
+    static func listed(inChurch: Bool, current: PLPlays) -> [PLPlays] {
+        allCases.filter { $0 != .songLeader || inChurch || current == .songLeader }
+    }
+
+    /// The screen this part opens; a song leader's depends on what they hold.
+    func screen(holds: PLLeaderHolds) -> PLPart {
+        switch self {
+        case .guitar, .piano, .ukulele, .bass: .chords
+        case .drums: .drums
+        case .vocals: .vocals
+        case .songLeader: holds.screen
+        }
+    }
+
+    /// The chord diagrams this part sets; nil leaves them as they are (there are no bass diagrams, and drums and vocals show no chords).
+    func diagrams(holds: PLLeaderHolds) -> DiagramInstrument? {
+        switch self {
+        case .guitar: .guitar
+        case .piano: .piano
+        case .ukulele: .ukulele
+        case .songLeader: holds.diagrams
+        case .bass, .drums, .vocals: nil
+        }
+    }
+
+    /// The tile a saved My part and chord diagrams carry over to: Chords is Guitar, or Piano or keys, or Ukulele by the saved diagrams.
+    static func carriedOver(part: PLPart, diagrams: DiagramInstrument) -> PLPlays {
+        switch part {
+        case .drums: .drums
+        case .vocals: .vocals
+        case .chords: switch diagrams { case .guitar: .guitar; case .piano: .piano; case .ukulele: .ukulele }
+        }
+    }
+}
+
+/// What a song leader holds while leading (PLS-600, the captain: most hold an instrument, commonly guitar or keys).
+enum PLLeaderHolds: String, CaseIterable, Identifiable {
+    case guitar = "Guitar", keys = "Keys", drums = "Drums", voice = "Voice"
+    var id: String { rawValue }
+
+    var screen: PLPart {
+        switch self { case .guitar, .keys: .chords; case .drums: .drums; case .voice: .vocals }
+    }
+    var diagrams: DiagramInstrument? {
+        switch self { case .guitar: .guitar; case .keys: .piano; case .drums, .voice: nil }
+    }
+}
+
 /// Display preferences saved on the device.
 @Observable
 final class DisplaySettings {
@@ -36,10 +91,27 @@ final class DisplaySettings {
     }
     var smallestTextSize: Int { didSet { defaults.set(smallestTextSize, forKey: "smallestTextSize") } }
     var myPart: PLPart { didSet { defaults.set(myPart.rawValue, forKey: "myPart") } }
+    /// The tile last picked and what a song leader holds (PLS-600). Only read through `plays`, which ignores a tile whose screen is no longer `myPart`.
+    private var pickedPlays: PLPlays? { didSet { defaults.set(pickedPlays?.rawValue, forKey: "myPartPlays") } }
+    private(set) var leaderHolds: PLLeaderHolds { didSet { defaults.set(leaderHolds.rawValue, forKey: "myPartLeaderHolds") } }
     /// The side Edit chart opened on last on this device (PLS-171).
     var lastEditScope: ChartEditSession.Scope { didSet { defaults.set(lastEditScope.rawValue, forKey: "lastEditScope") } }
     /// The instrument a tapped chord and the diagram strip show (PLS-332), chosen in the chord sheet.
     var diagramInstrument: DiagramInstrument { didSet { defaults.set(diagramInstrument.rawValue, forKey: "diagramInstrument") } }
+
+    /// What this person plays. A saved My part from before the tiles, or one set by a launch argument, carries over by `PLPlays.carriedOver`.
+    var plays: PLPlays {
+        if let pickedPlays, pickedPlays.screen(holds: leaderHolds) == myPart { return pickedPlays }
+        return .carriedOver(part: myPart, diagrams: diagramInstrument)
+    }
+
+    /// The one move for a tile: sets My part and, for Guitar, Piano or keys, Ukulele and a leader who holds one, the chord diagrams.
+    func choose(_ plays: PLPlays, holds: PLLeaderHolds? = nil) {
+        if let holds { leaderHolds = holds }
+        pickedPlays = plays
+        myPart = plays.screen(holds: leaderHolds)
+        if let diagrams = plays.diagrams(holds: leaderHolds) { diagramInstrument = diagrams }
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -51,6 +123,8 @@ final class DisplaySettings {
         let size = defaults.integer(forKey: "smallestTextSize")
         smallestTextSize = size == 0 ? Self.defaultTextSize : min(max(size, Self.minTextSize), Self.maxTextSize)
         myPart = defaults.string(forKey: "myPart").flatMap(PLPart.init) ?? .chords
+        pickedPlays = defaults.string(forKey: "myPartPlays").flatMap(PLPlays.init)
+        leaderHolds = defaults.string(forKey: "myPartLeaderHolds").flatMap(PLLeaderHolds.init) ?? .guitar
         lastEditScope = defaults.string(forKey: "lastEditScope").flatMap(ChartEditSession.Scope.init) ?? .me
         diagramInstrument = defaults.string(forKey: "diagramInstrument").flatMap(DiagramInstrument.init) ?? .guitar
     }

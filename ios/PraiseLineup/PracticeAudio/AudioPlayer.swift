@@ -13,7 +13,10 @@ final class AudioPlayer {
 
     private(set) var fileURL: URL?
     private(set) var duration: Double = 0
-    private(set) var isPlaying = false
+    /// Where playback stands, including a stop by iOS (a call): one value, moved only by `AudioRun.after`.
+    private(set) var run = AudioRun.stopped
+    /// True only while it sounds; a recording iOS stopped reads as paused, and carries on by itself when iOS says it may.
+    var isPlaying: Bool { run.isSounding }
     /// 48 loudness bars, 0...1, for the waveform.
     private(set) var waveform: [Float] = []
     /// Where playback is, in seconds; read it from a TimelineView.
@@ -85,7 +88,7 @@ final class AudioPlayer {
         engine.prepare()
         guard (try? engine.start()) != nil else {
             node.stop()
-            isPlaying = false
+            run = run.after(.startFailed)
             pausedAt = at
             endedSounding()
             return
@@ -125,14 +128,15 @@ final class AudioPlayer {
 
     func play() {
         guard file != nil, !isPlaying else { return }
-        if managesSession { session.claim(by: self, mixesWithOthers: false) }
+        run = run.after(.start)
+        if managesSession { session.claim(by: self, mixesWithOthers: false, onSystemEvent: { [weak self] in self?.systemEvent($0) }) }
         if !engine.isRunning {
             engine.prepare()
-            do { try engine.start() } catch { endedSounding(); return }
+            do { try engine.start() } catch { run = run.after(.startFailed); endedSounding(); return }
         }
         schedule(from: loops ? max(loopA, min(pausedAt, loopB)) : pausedAt)
-        guard (try? node.playAudio()) != nil else { endedSounding(); return }
-        isPlaying = true
+        guard (try? node.playAudio()) != nil else { run = run.after(.startFailed); endedSounding(); return }
+        run = run.after(.started)
         followPosition()
         if !practiceCounted {
             practiceCounted = true
@@ -141,18 +145,35 @@ final class AudioPlayer {
     }
 
     func pause() {
-        guard isPlaying else { return }
-        pausedAt = currentPosition()
-        node.stop()
-        isPlaying = false
+        guard run != .stopped else { return }
+        if isPlaying { pausedAt = currentPosition(); node.stop() }
+        run = run.after(.stop)
         endedSounding()
+    }
+
+    /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer). The recording shows Play at the place it was; when iOS says
+    /// it may resume, it plays on from there by itself (the captain's answer, carry-on), and otherwise it stays paused.
+    func systemEvent(_ event: AudioRunEvent) {
+        switch event {
+        case .systemStopped:
+            guard isPlaying else { return }
+            pausedAt = currentPosition()
+            node.stop()
+            positionTimer?.invalidate()
+            positionTimer = nil
+            run = run.after(event)
+        case .systemResumed(let shouldResume):
+            guard run == .suspended else { return }
+            if shouldResume { play() } else { run = run.after(event); endedSounding() }
+        default: break
+        }
     }
 
     func toggle() { isPlaying ? pause() : play() }
 
     func stop() {
         if isPlaying { node.stop() }
-        isPlaying = false
+        run = run.after(.stop)
         endedSounding()
         pausedAt = 0
         practiceCounted = false
@@ -209,7 +230,7 @@ final class AudioPlayer {
             let scheduled = generation
             append(file: file, from: start, length: length, generation: scheduled) { [weak self] in
                 guard let self, self.generation == scheduled, self.isPlaying else { return }
-                self.isPlaying = false
+                self.run = self.run.after(.stop)
                 self.endedSounding()
                 self.pausedAt = 0
                 self.practiceCounted = false

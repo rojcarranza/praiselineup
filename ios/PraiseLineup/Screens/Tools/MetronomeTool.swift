@@ -45,7 +45,7 @@ struct MetronomeTool: View {
                 }
             }
             .padding(PLSpace.s6).background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)).plShadow(.card)
-            .onChange(of: freeBpm) { _, now in if !isLineup, clicking { metronome.bpm = now } }
+            .onChange(of: freeBpm) { _, now in if !isLineup, clicking || metronome.isSuspended(for: .tools) { metronome.bpm = now } }
             PLCard { MetronomeSoundControls() }
             if isLineup {
                 Text("\(store.thisSunday.longDate) · tap a song to load it").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
@@ -90,6 +90,15 @@ struct MetronomeTool: View {
     }
 
     private func restartIfPlaying() {
+        if metronome.isSuspended(for: .tools) {
+            // A call stopped the click: it carries on with this song's tempo and time, not the old ones.
+            if isLineup, let song {
+                metronome.retuneSuspended(for: .tools, bpm: store.prefs(song.id).practiceBpm ?? song.bpm, time: song.time)
+            } else {
+                metronome.retuneSuspended(for: .tools, bpm: freeBpm, time: freeTime)
+            }
+            return
+        }
         guard clicking else { return }
         metronome.stop()
         start()
@@ -112,6 +121,6 @@ struct MetronomeTool: View {
     private func setPractice(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
-        if clicking { metronome.bpm = clamped }
+        if clicking || metronome.isSuspended(for: .tools) { metronome.bpm = clamped }
     }
 }

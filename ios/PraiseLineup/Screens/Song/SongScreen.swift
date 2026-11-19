@@ -668,7 +668,7 @@ struct SongScreen: View {
     private func setPractice(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         store.update(song.id) { $0.practiceBpm = clamped == song.bpm ? nil : clamped }
-        if clicking { metronome.bpm = clamped }
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.bpm = clamped }
     }
 
     // MARK: Launch state (screenshots and tests)
@@ -771,7 +771,7 @@ struct SongScreen: View {
     private func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }
         drawing = false
-        if clicking { metronome.stop(); barShown = false }
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.stop(); barShown = false }
         savedNote = nil
         // Edit chart opens on the side this person used last on this device; a person who cannot change the team's chart is on their own.
         edit = ChartEditSession(song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
