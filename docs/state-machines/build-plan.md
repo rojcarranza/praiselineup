@@ -655,7 +655,7 @@ What to build:
 - Reading, drawing and Edit chart (`song-page-modes`): Leave: its nine checks agree today; nothing a person meets.
 - Picture heading decided twice (`picture-heading-twice`): Leave until a real two-column photo exists as a fixture: the known fix lets heading lines become lyrics.
 - Day-before reminder claim (`reminder-claim`): Leave: the tech spec accepts a missed reminder after a server failure, and each failure alerts the owner.
-- Library chip outlives its choices (`library-filter-chip`): Fold into PLS-493, which rewrites these chips.
+- Library chip outlives its choices (`library-filter-chip`): Leave: the Library goes back to All when the picked chip is no longer offered (guarded since PLS-524, and PLS-493's one-group Mine chip goes through the same guard); what is left is structure only, one chip type in place of chip words and group ids, payoff 2.
 
 ## PLS-422
 
