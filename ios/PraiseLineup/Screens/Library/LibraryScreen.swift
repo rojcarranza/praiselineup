@@ -32,7 +32,7 @@ struct LibraryScreen: View {
     private var several: Bool { store.hasSeveralGroups }
 
     /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524),
-    /// in one group too: a Just me player who started or joined one keeps their songs apart from its Church or Band chip (PLS-493).
+    /// in one group too: songs kept from playing alone, and a member's own new songs, stay apart from its Church or Band chip (PLS-493).
     private var chips: [String] {
         let starter = store.showStarterSongs ? ["Starter"] : []
         let mine = store.hasOwnSongs ? ["Mine"] : []
