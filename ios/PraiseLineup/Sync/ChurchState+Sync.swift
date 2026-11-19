@@ -500,10 +500,13 @@ extension ChurchState {
         var lineupsNow = lineups ?? [:]
         for d in c.sundays {
             let id = d.id.uuidString
+            adoptCantMake(d)
             if d.deletedAt != nil {
                 noteRemoved(id)
                 all.removeAll { $0.id == id }
                 lineupsNow[id] = nil
+                sync?.cantMake?.remove(id)
+                sync?.unavailable?[id] = nil
             } else if !hasPendingSunday(id) {
                 let (service, lineup) = apply(d, from: all.first { $0.id == id }?.lineup ?? .none)
                 if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
@@ -632,6 +635,16 @@ extension ChurchState {
     /// Who cannot make the date, by name, as the server last told this leader. Empty for anyone else.
     func unavailableNames(_ serviceID: String) -> [String] {
         (sync?.unavailable?[currentServiceID(serviceID)] ?? []).compactMap { id in UUID(uuidString: id).flatMap(name(of:)) }
+    }
+
+    /// The server's word on this person's own can't make it answer for a date, which a second phone or a reinstall has not heard. An answer
+    /// still waiting to be sent wins, and a server that sends none leaves the mark as it is.
+    mutating func adoptCantMake(_ d: SundayDTO) {
+        let id = d.id.uuidString
+        guard let answered = d.cantMake, !hasPending(.cantMake(id)) else { return }
+        var marks = sync?.cantMake ?? []
+        if answered { marks.insert(id) } else { marks.remove(id) }
+        sync?.cantMake = marks.isEmpty ? nil : marks
     }
 
     /// The leader's list for one date, as the server just said it.

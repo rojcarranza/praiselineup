@@ -180,8 +180,9 @@ private struct ServiceRow: View {
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
         let open = service.openRoles(in: store.parts)
-        let away = store.isLeader ? store.unavailable(service) : []
-        let marked = store.isLeader ? store.awayAssigned(on: service, besides: away) : []
+        let rota = store.rota(for: service)
+        let away = store.isLeader ? rota.cantMakeWithPart : []
+        let marked = store.isLeader ? rota.awayWithPart : []
         Button(action: onOpen) {
             PLBesideOrUnder(spacing: 10, underSpacing: PLSpace.s2) {
                 PLFlowLayout(alignment: .center, spacing: 8) {
@@ -230,8 +231,9 @@ private struct ServiceCard: View {
 
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
-        let away = store.isLeader ? store.unavailable(service) : []
-        let marked = store.isLeader ? store.awayAssigned(on: service, besides: away) : []
+        let rota = store.rota(for: service)
+        let away = store.isLeader ? rota.cantMakeWithPart : []
+        let marked = store.isLeader ? rota.awayWithPart : []
         PLCard(padding: 14) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 // Edit or You're on goes under the badges where it does not fit on one line with the date, since beside it the
@@ -276,8 +278,7 @@ private struct ServiceCard: View {
                 VStack(spacing: 0) {
                     ForEach(store.parts, id: \.self) { part in
                         let person = service.member(for: part)
-                        RoleRow(role: part, person: person, me: store.me.name, cantMake: person.map(away.contains) ?? false,
-                                away: person.map { store.isAway($0, on: service.date) } ?? false)
+                        RoleRow(role: part, person: person, me: store.me.name, standing: rota.standing(ofPart: part))
                     }
                 }
                 if store.words.isBand {
@@ -318,10 +319,10 @@ struct RoleRow: View {
     var person: String?
     var me: String?
     var expanded = false
-    /// The leader's view: this person told them they cannot make the date, so the part is open.
-    var cantMake = false
-    /// The person marked the date's day away (PLS-327): a leader sees it for anyone, a member for themselves.
-    var away = false
+    /// Where the person stands on the date (`Rota`): a leader sees a notice that they cannot make it for anyone, and away for anyone; a member sees away for themselves.
+    var standing: Rota.Standing = .free
+    private var cantMake: Bool { standing.saidCantMake }
+    private var away: Bool { standing.markedAway }
     var onTap: (() -> Void)?
 
     var body: some View {
@@ -404,7 +405,7 @@ struct AssignSheet: View {
         PLSheetContent(title: service.longDate, onClose: onClose) {
             VStack(spacing: PLSpace.s4) {
                 AwayLine(date: service.date)
-                PartsPicker(assignments: $assignments, date: service.date)
+                PartsPicker(assignments: $assignments, date: service.date, cantMake: store.isLeader ? store.unavailable(service) : [])
                 AddRoleRow()
                 if onRemove != nil {
                     PLButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
@@ -470,20 +471,23 @@ struct PartsPicker: View {
     @Binding var assignments: [String: String]
     /// The date being filled: who marked its day away shows on their row and chip (PLS-327).
     var date: Date?
+    /// The people who told the leader they can't make this date: they show on their row and chip too, so a part is not given to them unseen.
+    var cantMake: [String] = []
     @Environment(ChurchStore.self) private var store
     @State private var open: String?
 
     var body: some View {
+        let rota = rota
         VStack(spacing: 2) {
             ForEach(store.parts, id: \.self) { role in
-                RoleRow(role: role, person: assignments[role], me: store.me.name, expanded: open == role, away: isAway(assignments[role])) {
+                RoleRow(role: role, person: assignments[role], me: store.me.name, expanded: open == role, standing: rota.standing(ofPart: role)) {
                     withAnimation(PLMotion.easeOutFast) { open = open == role ? nil : role }
                 }
                 .accessibilityIdentifier("assign-\(role)")
                 if open == role {
                     PLFlowLayout(alignment: .center, spacing: 6) {
-                        ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role) }
-                        chip(nil, role: role)
+                        ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role, standing: rota.standing(of: person)) }
+                        chip(nil, role: role, standing: .free)
                     }
                     .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
                     .accessibilityElement(children: .contain)
@@ -492,15 +496,17 @@ struct PartsPicker: View {
         }
     }
 
-    private func isAway(_ person: String?) -> Bool {
-        guard let person, let date else { return false }
-        return store.isAway(person, on: date)
+    private var rota: Rota {
+        let people = Set(store.assignablePeople).union(assignments.values)
+        let away = date.map { date in people.filter { store.isAway($0, on: date) }.sorted() } ?? []
+        return Rota(assignments: assignments, cantMake: cantMake, away: away)
     }
 
-    private func chip(_ person: String?, role: String) -> some View {
+    private func chip(_ person: String?, role: String, standing: Rota.Standing) -> some View {
         let on = assignments[role] == person
         let first = person.map { String($0.split(separator: " ").first ?? Substring($0)) } ?? String(localized: "Unassigned")
-        let away = isAway(person)
+        let cannot = standing.saidCantMake
+        let away = standing.markedAway
         return Button {
             assignments[role] = person
             withAnimation(PLMotion.easeOutFast) { open = nil }
@@ -508,7 +514,10 @@ struct PartsPicker: View {
             HStack(spacing: 6) {
                 if let person { PLAvatar(name: person, size: 24) }
                 Text(first).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
-                if away {
+                if cannot {
+                    PLIcon(name: "user-round-x", size: 13, color: on ? PLColor.textOnAccent : PLColor.warningSoftText)
+                    Text("can't make it").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(on ? PLColor.textOnAccent : PLColor.warningSoftText)
+                } else if away {
                     PLIcon(name: "calendar-x", size: 13, color: on ? PLColor.textOnAccent : PLColor.warningSoftText)
                     Text("away").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(on ? PLColor.textOnAccent : PLColor.warningSoftText)
                 }
@@ -518,7 +527,7 @@ struct PartsPicker: View {
             .frame(minHeight: PLLayout.hitMin).contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: false))
-        .accessibilityLabel(person.map { away ? "\($0), " + String(localized: "away") : $0 } ?? String(localized: "Unassigned"))
+        .accessibilityLabel(person.map { cannot ? "\($0), " + String(localized: "can't make it") : away ? "\($0), " + String(localized: "away") : $0 } ?? String(localized: "Unassigned"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
