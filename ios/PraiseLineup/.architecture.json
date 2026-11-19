@@ -200,14 +200,22 @@
       "name": "audio session",
       "in": "Practice audio",
       "about": "What the app's one audio session is doing: the click, pad and recording claim it while they sound, the tuner and key finder hold it while they listen.",
-      "states": ["inactive", "playing", "listening"],
+      "states": ["inactive", "playing", "listening", "interrupted"],
       "moves": [
         { "from": "inactive", "to": "playing", "why": "the click, pad or recording claims it", "by": "Practice audio" },
         { "from": "playing", "to": "inactive", "why": "the last holder is done", "by": "Practice audio" },
         { "from": "inactive", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
         { "from": "playing", "to": "listening", "why": "the tuner or key finder opens the microphone", "by": "Practice audio" },
         { "from": "listening", "to": "playing", "why": "the listen ends under a holder still playing", "by": "Practice audio" },
-        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" }
+        { "from": "listening", "to": "inactive", "why": "the listen ends and nobody holds it", "by": "Practice audio" },
+        { "from": "playing", "to": "interrupted", "why": "iOS took the audio (a call, Siri, an alarm); every holder is told once", "by": "Practice audio" },
+        { "from": "listening", "to": "interrupted", "why": "iOS took the audio; every holder is told once", "by": "Practice audio" },
+        { "from": "interrupted", "to": "playing", "why": "iOS gave the audio back; holders carry on only when it offered to resume", "by": "Practice audio" },
+        { "from": "interrupted", "to": "listening", "why": "iOS gave the audio back and the microphone is still held", "by": "Practice audio" },
+        { "from": "inactive", "to": "interrupted", "why": "iOS took the audio", "by": "Practice audio" },
+        { "from": "interrupted", "to": "inactive", "why": "the last holder lets go after iOS gave the audio back", "by": "Practice audio" },
+        { "from": "interrupted", "to": "playing", "why": "a new claim after iOS never said it ended", "by": "Practice audio" },
+        { "from": "interrupted", "to": "listening", "why": "a new listen after iOS never said it ended", "by": "Practice audio" }
       ]
     },
     {
@@ -616,6 +624,48 @@
         { "from": "review ready", "to": "idle", "why": "the person taps Discard on the held bar", "by": "App shell" },
         { "from": "review ready", "to": "reviewing", "why": "Review is tapped, after the question about typed work", "by": "App shell" },
         { "from": "reviewing", "to": "idle", "why": "the review is saved, backed out of or replaced", "by": "App shell" }
+      ]
+    },
+    {
+      "name": "audio run",
+      "in": "Practice audio",
+      "about": "Where one sound stands - the click, the pad, the Play along recording - when iOS stops and gives back the audio (a call, Siri, an alarm). AudioRun.after is the one function; PlaybackSession observes the interruption once and tells each holder. After a call a sound carries on by itself only when iOS says it may (resume: carry-on).",
+      "states": ["stopped", "starting", "running", "suspended", "failed"],
+      "moves": [
+        { "from": "stopped", "to": "starting", "why": "the person starts it", "by": "Practice audio" },
+        { "from": "starting", "to": "running", "why": "the engine is going", "by": "Practice audio" },
+        { "from": "starting", "to": "failed", "why": "the engine could not start", "by": "Practice audio" },
+        { "from": "running", "to": "suspended", "why": "iOS took the audio: a call, Siri or an alarm", "by": "Practice audio" },
+        { "from": "suspended", "to": "starting", "why": "iOS ended the interruption and offered to resume, or the person taps", "by": "Practice audio" },
+        { "from": "suspended", "to": "stopped", "why": "iOS ended the interruption without an offer (the pad stays suspended and waits for the next song), or the person stops it", "by": "Practice audio" },
+        { "from": "running", "to": "stopped", "why": "the person stops it", "by": "Practice audio" },
+        { "from": "failed", "to": "starting", "why": "the person taps again", "by": "Practice audio" },
+        { "from": "running", "to": "failed", "why": "the engine would not start again after a route change", "by": "Practice audio" },
+        { "from": "starting", "to": "suspended", "why": "iOS took the audio while it was starting", "by": "Practice audio" },
+        { "from": "starting", "to": "stopped", "why": "the person stops it while it is starting", "by": "Practice audio" },
+        { "from": "failed", "to": "stopped", "why": "the person stops it", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "tuner microphone",
+      "in": "Practice audio",
+      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may.",
+      "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
+      "moves": [
+        { "from": "off", "to": "asking", "why": "the Tuner page is shown", "by": "Practice audio" },
+        { "from": "asking", "to": "listening", "why": "the person allowed the microphone", "by": "Practice audio" },
+        { "from": "asking", "to": "denied", "why": "the person refused the microphone", "by": "Practice audio" },
+        { "from": "asking", "to": "off", "why": "the page was left during the question", "by": "Practice audio" },
+        { "from": "asking", "to": "unavailable", "why": "the device has no input or the engine failed", "by": "Practice audio" },
+        { "from": "listening", "to": "off", "why": "the page is left", "by": "Practice audio" },
+        { "from": "listening", "to": "suspended", "why": "iOS took the audio for a call", "by": "Practice audio" },
+        { "from": "suspended", "to": "asking", "why": "iOS gave the audio back, or the person returns to the page", "by": "Practice audio" },
+        { "from": "suspended", "to": "off", "why": "the page is left", "by": "Practice audio" },
+        { "from": "unavailable", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
+        { "from": "asking", "to": "suspended", "why": "iOS took the audio during the question", "by": "Practice audio" },
+        { "from": "listening", "to": "unavailable", "why": "the engine failed", "by": "Practice audio" },
+        { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
+        { "from": "unavailable", "to": "off", "why": "the page is left", "by": "Practice audio" }
       ]
     }
   ]

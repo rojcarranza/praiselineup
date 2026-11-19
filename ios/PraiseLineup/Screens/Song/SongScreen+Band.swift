@@ -24,7 +24,7 @@ extension SongScreen {
 
     /// A band that plays on through a change of key, chords or style plays the new ones from the top of the next bar.
     func bandFollowsChart(_ song: Song, _ prefs: SongPrefs, drummer: Bool) {
-        guard clicking, metronome.bandPlays else { return }
+        guard clicking || metronome.isSuspended(for: clickOwner), metronome.band != nil else { return }
         metronome.setBand(bandArranger(song, prefs, drummer: drummer))
     }
 

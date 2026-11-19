@@ -110,7 +110,7 @@ struct StageView: View {
             .allowsHitTesting(false)
         }
         // Stage mode shows its own click only: a click another screen started does not carry in.
-        .onAppear { if metronome.isPlaying, !clicking { metronome.stop() } }
+        .onAppear { if metronome.run != .stopped, !clicking, !metronome.isSuspended(for: clickOwner) { metronome.stop() } }
         .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end(); recording.handle(.shown(songID: nil)) }
         // A recording belongs to the song on screen: opening stage mode on another song, or moving to one, stops it. The session decides.
         .onChange(of: song?.id, initial: true) { _, id in recording.handle(.shown(songID: id)) }
@@ -563,7 +563,7 @@ struct StageView: View {
     private func setTempo(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         session.tempos[song.id] = clamped == song.bpm ? nil : clamped
-        if clicking { metronome.bpm = clamped }
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.bpm = clamped }
     }
 
     private func toggleClick(_ song: Song) {
@@ -577,7 +577,10 @@ struct StageView: View {
     /// A running click follows the next song's tempo without a count-in.
     private func restartClickIfPlaying() {
         guard let song else { return }
-        guard clicking else { return }
+        guard clicking else {
+            metronome.retuneSuspended(for: clickOwner, bpm: session.tempos[song.id] ?? song.bpm, time: song.time)
+            return
+        }
         metronome.stop()
         metronome.start(owner: .stage, bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
     }
