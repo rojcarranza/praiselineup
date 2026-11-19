@@ -667,6 +667,22 @@
         { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
         { "from": "unavailable", "to": "off", "why": "the page is left", "by": "Practice audio" }
       ]
+    },
+    {
+      "name": "import run",
+      "in": "Import",
+      "about": "One import, from picking files, photos or a scan until its review is closed. ImportRun.handle is the only place the state changes; the shell holds it (ImportRunHost), so it outlives the Library screen. A second run is refused while one is going, Cancel stops the readers between files, photos and pages, and a review that finishes while an editor holds typed work waits behind Review. The add target is taken when the run starts.",
+      "states": ["idle", "reading", "review ready", "reviewing"],
+      "moves": [
+        { "from": "idle", "to": "reading", "why": "files, photos or a scan are picked in Add song", "by": "Domain" },
+        { "from": "reading", "to": "reading", "why": "a file, photo or page is read (the count only goes up)", "by": "Import" },
+        { "from": "reading", "to": "idle", "why": "the person taps Cancel", "by": "App shell" },
+        { "from": "reading", "to": "reviewing", "why": "the read ends with nothing holding the person back, and the review opens in the Library", "by": "Import" },
+        { "from": "reading", "to": "review ready", "why": "the read ends while an editor holds typed work or the person is in another section", "by": "Import" },
+        { "from": "review ready", "to": "idle", "why": "the person taps Discard on the held bar", "by": "App shell" },
+        { "from": "review ready", "to": "reviewing", "why": "Review is tapped, after the question about typed work", "by": "App shell" },
+        { "from": "reviewing", "to": "idle", "why": "the review is saved, backed out of or replaced", "by": "App shell" }
+      ]
     }
   ]
 }
