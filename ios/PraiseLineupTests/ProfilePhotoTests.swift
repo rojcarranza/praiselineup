@@ -329,6 +329,24 @@ final class ProfilePhotoTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("photos").path), "nothing is written back")
     }
 
+    func testSigningOutStopsTheDownloadsAndSigningBackInGetsEveryPhoto() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2), member(sam, "Sam Mulder", photo: 1)])
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        SyncStub.pictures["GET churches/\(newLife)/members/\(sam)/photo"] = jpeg(.blue)
+        let (account, _) = model()
+        SyncStub.duringPicture = { SyncStub.duringPicture = nil; account.signOut() }
+        await account.signInForTest(id: "roj", name: nil)
+        try await Task.sleep(for: .milliseconds(200))
+        let asked = { (id: String) in SyncStub.log.filter { $0.key == "GET churches/\(self.newLife)/members/\(id)/photo" }.count }
+        XCTAssertEqual(asked(sam), 0, "no photo is asked for after signing out")
+
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+
+        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+        XCTAssertNotNil(account.photos.image(named: "Sam Mulder"))
+    }
+
     func testAnOlderServerThatSendsNoVersionDecodes() throws {
         let user = try JSONDecoder().decode(UserDTO.self, from: Data(#"{"ageConfirmed16":true,"displayName":"Roj","id":"\#(me)"}"#.utf8))
         XCTAssertNil(user.photoVersion)

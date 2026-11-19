@@ -18,8 +18,6 @@ final class ProfilePhotos {
     @ObservationIgnored private var held: [UUID: (version: Int, image: UIImage)] = [:]
     /// Counts every picture saved or dropped, so a view that drew a name's initials draws the picture once it arrives.
     private var revision = 0
-    /// Pictures being fetched now, so one version is asked for once.
-    @ObservationIgnored private var fetching: Set<String> = []
     /// The downloads running now, one pass after another, so the caller is never held up by them.
     @ObservationIgnored private var downloads: Task<Void, Never>?
     /// Counts every erase, so a download that lands after one keeps nothing.
@@ -86,29 +84,27 @@ final class ProfilePhotos {
     }
 
     private func download(since generation: Int) async {
-        guard generation == self.generation, let church = store.account?.church else { return }
+        guard let church = store.account?.church else { return }
         let me = store.account?.user.id
         for member in store.account?.members ?? [] where member.userID != me {
+            guard generation == self.generation else { return }
             // No version: they removed their picture, or this person blocked them. Their kept picture goes too.
             guard let version = member.photoVersion else { forget(member.userID); continue }
             await fetch(church.id, member.userID, version, since: generation)
         }
         // A person's own picture that another device set: this phone reads it too.
-        if let me, let version = store.account?.user.photoVersion, image(of: me, version: version) == nil {
+        if generation == self.generation, let me, let version = store.account?.user.photoVersion, image(of: me, version: version) == nil {
             await fetchOwn(me, version, since: generation)
         }
     }
 
     private func fetch(_ churchID: UUID, _ userID: UUID, _ version: Int, since generation: Int) async {
-        guard image(of: userID, version: version) == nil, fetching.insert("\(userID)-\(version)").inserted else { return }
-        defer { fetching.remove("\(userID)-\(version)") }
+        guard image(of: userID, version: version) == nil else { return }
         guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo"), UIImage(data: data) != nil else { return }
         save(data, userID, version, since: generation)
     }
 
     private func fetchOwn(_ userID: UUID, _ version: Int, since generation: Int) async {
-        guard fetching.insert("\(userID)-\(version)").inserted else { return }
-        defer { fetching.remove("\(userID)-\(version)") }
         guard let data = try? await client.bytes(.get, "me/photo"), UIImage(data: data) != nil else { return }
         save(data, userID, version, since: generation)
     }
