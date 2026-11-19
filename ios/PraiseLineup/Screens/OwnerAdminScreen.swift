@@ -83,6 +83,8 @@ struct OwnerAdminScreen: View {
                 PLListRow(title: "People", detail: "\(s.users)").accessibilityIdentifier("admin-stat-people")
                 PLListRow(title: "Published dates", detail: "\(s.publishedLineups)").accessibilityIdentifier("admin-stat-published")
                 PLListRow(title: "Blocked groups", detail: "\(s.blockedChurches)").accessibilityIdentifier("admin-stat-blocked")
+            } else if admin.statsState == .failed {
+                PLListRow(title: "Could not read counts", subtitle: "Pull down to try again.").accessibilityIdentifier("admin-stats-failed")
             } else {
                 PLListRow(title: "Reading counts…")
             }
@@ -110,12 +112,23 @@ struct OwnerAdminScreen: View {
     }
 
     private func configGroup(_ admin: OwnerAdminModel) -> some View {
-        PLListGroup(header: "Maintenance and version", footer: "An app older than the minimum version is told to update. The maintenance message shows as a banner for everyone.") {
-            PLListRow(icon: "settings", tile: .sky, title: "Maintenance message", subtitle: admin.config.maintenanceMessage ?? "None", accessory: .chevron, action: { editingConfig = true })
+        let read = admin.configState == .read
+        let unread = admin.configState == .failed ? String(localized: "Could not read") : String(localized: "Reading…")
+        return PLListGroup(header: "Maintenance and version", footer: "An app older than the minimum version is told to update. The maintenance message shows as a banner for everyone.") {
+            PLListRow(icon: "settings", tile: .sky, title: "Maintenance message", subtitle: read ? (admin.config.maintenanceMessage ?? "None") : unread, accessory: .chevron, action: { editingConfig = true })
                 .accessibilityIdentifier("admin-maintenance")
-            PLListRow(icon: "refresh-cw", tile: .sky, title: "Minimum app version", subtitle: admin.config.minAppVersion ?? "None set", accessory: .chevron, action: { editingConfig = true })
+            PLListRow(icon: "refresh-cw", tile: .sky, title: "Minimum app version", subtitle: read ? (admin.config.minAppVersion ?? "None set") : unread, accessory: .chevron, action: { editingConfig = true })
                 .accessibilityIdentifier("admin-min-version")
+            if read, let applied = Self.appliedMinimum(set: admin.config.minAppVersion, applied: admin.serverMinimum) {
+                PLListRow(title: "Applied now", subtitle: "\(applied), the version the server tells apps to need").accessibilityIdentifier("admin-applied-version")
+            }
         }
+    }
+
+    /// The server also holds a minimum of its own and applies the stricter one; the owner's page names it when it is not the one just set.
+    static func appliedMinimum(set: String?, applied: String?) -> String? {
+        guard let applied, !applied.isEmpty, applied != set else { return nil }
+        return applied
     }
 
     private func switchesGroup(_ admin: OwnerAdminModel) -> some View {
@@ -180,10 +193,28 @@ private struct ConfigSheet: View {
     let done: () -> Void
     @State private var message = ""
     @State private var version = ""
+    @State private var filledMessage = ""
+    @State private var filledVersion = ""
+
+    /// Puts the server's values in the fields, except a field the owner has typed in since the last fill:
+    /// a read that succeeds after "Read again" keeps what was typed.
+    private func fill() {
+        let readMessage = admin.config.maintenanceMessage ?? "", readVersion = admin.config.minAppVersion ?? ""
+        if message == filledMessage { message = readMessage }
+        if version == filledVersion { version = readVersion }
+        filledMessage = readMessage; filledVersion = readVersion
+    }
 
     var body: some View {
         PLSheetContent(title: "Maintenance and version", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
+                if admin.configState != .read {
+                    // Saving would send two empty fields and clear what the server holds, so Save waits for a read.
+                    Text("The current message and version could not be read yet, so nothing can be saved. Read them again first.")
+                        .plText(.subhead, color: PLColor.textSecondary).accessibilityIdentifier("admin-config-unread")
+                    PLButton(title: "Read again", variant: .secondary, full: true) { Task { await admin.load() } }
+                        .disabled(admin.busy).accessibilityIdentifier("admin-config-reread")
+                }
                 PLTextField(label: "Maintenance message", placeholder: "Back at 10:00", text: $message, helper: "Up to 300 characters. Empty clears it.", multiline: true, rows: 3)
                     .accessibilityIdentifier("admin-maintenance-text")
                 PLTextField(label: "Minimum app version", placeholder: "1.4 or 1.4.2", text: $version, helper: "Empty clears it.", mono: true)
@@ -194,9 +225,10 @@ private struct ConfigSheet: View {
             PLButton(title: "Save", size: .lg, full: true) {
                 Task { if await admin.saveConfig(minAppVersion: version, maintenanceMessage: message) { done() } }
             }
-            .disabled(admin.busy).accessibilityIdentifier("admin-save-config")
+            .disabled(admin.busy || admin.configState != .read).accessibilityIdentifier("admin-save-config")
         }
-        .onAppear { message = admin.config.maintenanceMessage ?? ""; version = admin.config.minAppVersion ?? ""; admin.failure = nil }
+        .onAppear { fill(); admin.failure = nil }
+        .onChange(of: admin.configState) { _, state in if state == .read { fill() } }
     }
 }
 
@@ -257,7 +289,7 @@ private struct SwitchSheet: View {
                         Text("Groups set apart").plText(.headline)
                         ForEach(item.churches, id: \.churchID) { own in
                             PLListRow(title: name(of: own.churchID), subtitle: own.enabled ? "On" : "Off") {
-                                Button("Clear") { Task { await admin.clearSwitch(key, in: own.churchID) } }.plText(.callout, color: PLColor.danger)
+                                Button("Clear") { Task { await admin.clearSwitch(key, in: own.churchID) } }.plText(.callout, color: PLColor.danger).disabled(admin.busy)
                             }
                         }
                         groupPicker(item)
@@ -279,14 +311,15 @@ private struct SwitchSheet: View {
             let own = item.churches.first { $0.churchID == group.id }
             PLListRow(title: group.church.name, subtitle: own.map { $0.enabled ? "On for this group" : "Off for this group" } ?? "Follows the global switch") {
                 Button(own?.enabled == true ? "Turn off" : "Turn on") { Task { await admin.setSwitch(key, in: group.id, enabled: own?.enabled != true) } }
-                    .plText(.callout, color: PLColor.accent)
+                    .plText(.callout, color: PLColor.accent).disabled(admin.busy)
             }
         }
         PLTextField(label: "Another group's id", placeholder: "Paste a group id", text: $groupID, mono: true)
             .autocorrectionDisabled().textInputAutocapitalization(.never)
         HStack {
-            PLButton(title: "Turn on", variant: .secondary) { if let id = typedGroup { Task { await admin.setSwitch(key, in: id, enabled: true); groupID = "" } } }
-            PLButton(title: "Turn off", variant: .secondary) { if let id = typedGroup { Task { await admin.setSwitch(key, in: id, enabled: false); groupID = "" } } }
+            // The pasted id stays after a refusal, as the block sheet's does, so the owner does not paste it again.
+            PLButton(title: "Turn on", variant: .secondary) { if let id = typedGroup { Task { if await admin.setSwitch(key, in: id, enabled: true) { groupID = "" } } } }
+            PLButton(title: "Turn off", variant: .secondary) { if let id = typedGroup { Task { if await admin.setSwitch(key, in: id, enabled: false) { groupID = "" } } } }
         }
         .disabled(typedGroup == nil || admin.busy)
     }
@@ -311,8 +344,8 @@ private struct BlockSheet: View {
                         ForEach(store.groups) { group in
                             PLListRow(title: group.church.name, subtitle: group.summary) {
                                 HStack(spacing: PLSpace.s4) {
-                                    Button("Block") { Task { await admin.setBlocked(group.id, blocked: true) } }.plText(.callout, color: PLColor.danger)
-                                    Button("Unblock") { Task { await admin.setBlocked(group.id, blocked: false) } }.plText(.callout, color: PLColor.accent)
+                                    Button("Block") { Task { await admin.setBlocked(group.id, blocked: true) } }.plText(.callout, color: PLColor.danger).disabled(admin.busy)
+                                    Button("Unblock") { Task { await admin.setBlocked(group.id, blocked: false) } }.plText(.callout, color: PLColor.accent).disabled(admin.busy)
                                 }
                             }
                         }

@@ -85,6 +85,22 @@ struct TransferBody: Encodable { var toUserID: UUID }
 struct ChurchNameBody: Encodable { var name: String }
 struct CreateInviteBody: Encodable { var teamID: UUID }
 struct InviteDTO: Codable, Hashable { var code: String; var teamID: UUID; var role: ServerRole; var expiresAt: Date; var usedCount: Int }
+
+/// Which invite a leader shares: the live member invite of their team that expires last, and a new one when that has under a day left
+/// (or when there is none), so a link sent today does not stop working before the person opens it.
+enum InvitePick: Equatable {
+    case use(InviteDTO)
+    /// Ask the server for a new one; `keeping` is the nearly expired one to share if that fails.
+    case make(keeping: InviteDTO?)
+
+    static let renewBelow: TimeInterval = 86_400
+
+    static func of(_ invites: [InviteDTO], team: UUID, now: Date) -> InvitePick {
+        let live = invites.filter { $0.teamID == team && $0.role == .member && $0.expiresAt > now }
+        guard let last = live.max(by: { $0.expiresAt < $1.expiresAt }) else { return .make(keeping: nil) }
+        return last.expiresAt.timeIntervalSince(now) < renewBelow ? .make(keeping: last) : .use(last)
+    }
+}
 struct InvitePreviewDTO: Codable, Hashable {
     var churchName: String; var teamName: String; var role: ServerRole; var kind: GroupKind
 

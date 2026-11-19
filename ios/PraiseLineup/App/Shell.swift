@@ -6,12 +6,11 @@ struct PhoneShell: View {
     @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
     @Binding var section: AppSection
-    @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
+    /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack. The root view holds it, so it survives a swap to the iPad shell.
+    @Binding var sundayNav: NavigationPath
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
-    /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack.
-    @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
 
     var body: some View {
         TabView(selection: $section.timed()) {
@@ -64,10 +63,6 @@ struct PhoneShell: View {
                                     case .event(let id): ChurchEventScreen(eventID: id)
                                     }
                                 }
-                                // The leader's Edit on a lineup song opens the song editor over the chart.
-                                .navigationDestination(for: LibraryRoute.self) { route in
-                                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
-                                }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                         }
                     } else if s == .tools {
@@ -86,14 +81,6 @@ struct PhoneShell: View {
         }
         // A held import review waits above the tab bar, where every screen, pushed ones too, keeps its own bottom bar clear of it.
         .tabViewBottomAccessory(isEnabled: imports.run.heldReview) { ImportReviewBar(card: false) }
-        .onAppear {
-            // Settings is behind the avatar on iPhone, so a launch route to it opens it from Sunday.
-            if section == .settings {
-                section = .sunday
-                sundayNav.append(SettingsRoute.root)
-                for route in settingsPath { sundayNav.append(route) }
-            }
-        }
         // A tapped "Schedule changed" push opens the date over This Sunday; with several groups Lineup opens it.
         .onChange(of: push.page, initial: true) { _, page in
             guard !store.hasSeveralGroups, !store.isJustMe else { return }
@@ -175,10 +162,6 @@ struct PadShell: View {
                                 .plScreenBackground(PLColor.surfaceCard)
                         }
                     }
-                    // The leader's Edit on a song's chart pushes the song editor over it in this column.
-                    .navigationDestination(for: LibraryRoute.self) { route in
-                        if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
-                    }
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -197,7 +180,8 @@ struct PadShell: View {
                 if let id = openGroup, id == store.account?.church?.id {
                     NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }.id(id)
                 } else {
-                    GroupsTab(onGroups: onGroups)
+                    // A group opened from the list is the one the sidebar lights, as when its own row is chosen.
+                    GroupsTab(onGroups: onGroups, onOpenGroup: { openGroup = $0 })
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -246,9 +230,6 @@ struct PadShell: View {
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
                                 .plScreenBackground(PLColor.surfaceCard)
                         }
-                    }
-                    .navigationDestination(for: LibraryRoute.self) { route in
-                        if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
                     }
                 }
             }

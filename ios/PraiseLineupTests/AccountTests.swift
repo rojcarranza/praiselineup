@@ -37,7 +37,7 @@ final class AccountTests: XCTestCase {
             "GET churches": (200, #"[{"name":"\#(churchName)","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
             "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"Anna Visser","userID":"\#(userID)"},{"teamIDs":["\#(teamID)"],"role":"member","displayName":"Daniel Bakker","userID":"\#(otherID)"}]"#),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(userID)","\#(otherID)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
             "GET churches/\(churchID)": (200, #"{"name":"\#(churchName)","id":"\#(churchID)","role":"leader","country":"NL"}"#),
             "POST churches/\(churchID)/transfer": (200, ""),
             "DELETE me": (204, ""),
@@ -604,6 +604,21 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4mwl")!), "RT4-MWL")
         XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/join/rt4")!))
         XCTAssertNil(ServerConfig.inviteCode(in: URL(string: "https://x.praiselineup.com/me")!))
+    }
+
+    // Intent: PLS-492 invite-life (app half): a leader shares the live invite that expires last, and a new one when it has under a day left.
+    func testTheSharedInviteIsTheLiveOneThatExpiresLastAndIsRenewedUnderADay() {
+        let team = UUID(), now = Date(timeIntervalSince1970: 1_800_000_000)
+        let early = InviteDTO(code: "EARLY1", teamID: team, role: .member, expiresAt: now.addingTimeInterval(72 * 3600), usedCount: 0)
+        let late = InviteDTO(code: "LATE22", teamID: team, role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([early, late], team: team, now: now), .use(late), "the one that expires last, not the first in the list")
+        let leaving = InviteDTO(code: "SOON33", teamID: team, role: .member, expiresAt: now.addingTimeInterval(23 * 3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([leaving], team: team, now: now), .make(keeping: leaving), "under a day left: make a new one")
+        let expired = InviteDTO(code: "GONE44", teamID: team, role: .member, expiresAt: now.addingTimeInterval(-3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([expired], team: team, now: now), .make(keeping: nil), "an expired invite is not shared")
+        let other = InviteDTO(code: "OTHER5", teamID: UUID(), role: .member, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
+        let leader = InviteDTO(code: "LEAD66", teamID: team, role: .leader, expiresAt: now.addingTimeInterval(150 * 3600), usedCount: 0)
+        XCTAssertEqual(InvitePick.of([other, leader], team: team, now: now), .make(keeping: nil), "only this team's member invite is shared")
     }
 }
 

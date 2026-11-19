@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Where the Sunday stack goes: a lineup song's chart, the schedule or the leader's lineup editor.
-enum SundayRoute: Hashable {
+enum SundayRoute: Hashable, Codable {
     case song(String)
     case schedule
     case lineupEditor

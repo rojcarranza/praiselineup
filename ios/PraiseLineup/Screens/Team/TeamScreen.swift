@@ -15,8 +15,8 @@ struct TeamScreen: View {
     @State private var requesting = false
     @State private var menuPost: Post?
     @State private var confirming: PostConfirm?
-    /// Set by a tapped report push: Members scrolls to the review list once it is on screen.
-    @State private var showingReports = false
+    /// Set by a tapped report push: Members scrolls to the review list once it is on screen and the list is there.
+    @State private var reviewList = ReviewListRequest.idle
 
     var body: some View {
         page
@@ -42,7 +42,7 @@ struct TeamScreen: View {
                 guard page == .reports else { return }
                 push.page = nil
                 segment = .members
-                showingReports = true
+                reviewList = reviewList.after(.asked)
             }
     }
 
@@ -63,13 +63,22 @@ struct TeamScreen: View {
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
             }
             .refreshable { await sync.syncNow() }
-            // After the update that put Members on screen, so the review list is there to scroll to.
-            .onChange(of: showingReports, initial: true) { _, showing in
-                guard showing else { return }
-                showingReports = false
-                DispatchQueue.main.async { withAnimation { proxy.scrollTo(MembersSegment.reviewList, anchor: .top) } }
+            // After the update that put Members on screen, so the review list is there to scroll to. The list exists only while reports are
+            // held, and they can arrive after the push did: the request waits for them, and for Members, instead of being spent on a first try.
+            .onChange(of: reviewList, initial: true) { _, _ in scrollToReviewList(proxy) }
+            .onChange(of: store.reportedPosts.count) { _, _ in scrollToReviewList(proxy) }
+            .onChange(of: segment) { _, segment in
+                reviewList = reviewList.after(.segmentChanged(segment))
+                scrollToReviewList(proxy)
             }
         }
+    }
+
+    private func scrollToReviewList(_ proxy: ScrollViewProxy) {
+        let next = reviewList.after(.shown(segment: segment, listShown: store.isLeader && !store.reportedPosts.isEmpty))
+        guard next != reviewList else { return }
+        reviewList = next
+        DispatchQueue.main.async { withAnimation { proxy.scrollTo(MembersSegment.reviewList, anchor: .top) } }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -83,6 +92,26 @@ struct TeamScreen: View {
 
     private var menuShown: Binding<Bool> {
         Binding(get: { menuPost != nil }, set: { if !$0 { menuPost = nil } })
+    }
+}
+
+/// A tapped "A post was reported" push asks Members to scroll to the review list. The ask waits until Members shows and the list is there,
+/// and ends when the person moves to another segment. `after(_:)` makes every move; a move from `.waiting` on `.shown` is the scroll.
+enum ReviewListRequest: Equatable {
+    case idle, waiting
+
+    enum Event: Equatable {
+        case asked
+        case segmentChanged(TeamSegment)
+        case shown(segment: TeamSegment, listShown: Bool)
+    }
+
+    func after(_ event: Event) -> ReviewListRequest {
+        switch event {
+        case .asked: .waiting
+        case .segmentChanged(let segment): segment == .members ? self : .idle
+        case .shown(let segment, let listShown): segment == .members && listShown ? .idle : self
+        }
     }
 }
 

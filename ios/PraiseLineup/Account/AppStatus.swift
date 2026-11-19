@@ -183,8 +183,26 @@ final class OwnerAdminModel {
     private(set) var config = AdminConfigDTO()
     private(set) var switches: [AdminSwitchDTO] = []
     private(set) var stats: AdminStatsDTO?
+    /// The minimum `app-status` says the server applies, which can be its own stricter one rather than `config.minAppVersion`.
+    private(set) var serverMinimum: String?
+    /// Whether the page knows what the server holds. An empty `config` or nil `stats` means nothing until this says `.read`.
+    private(set) var configState = ReadState.reading
+    private(set) var statsState = ReadState.reading
     private(set) var busy = false
     var failure: String?
+
+    enum ReadState: Equatable {
+        case reading, read, failed
+        enum Outcome { case answered, failed }
+
+        /// A failed read after a good one keeps `.read`: the value shown is still what the server held.
+        func after(_ outcome: Outcome) -> ReadState {
+            switch outcome {
+            case .answered: .read
+            case .failed: self == .read ? .read : .failed
+            }
+        }
+    }
 
     init(api: APIClient) { self.api = api }
 
@@ -192,9 +210,11 @@ final class OwnerAdminModel {
     func load() async {
         failure = nil
         if let a: [AnnouncementDTO] = await attempt("admin/announcements") { announcements = a }
-        if let c: AdminConfigDTO = await attempt("admin/config") { config = c }
+        if let c: AdminConfigDTO = await attempt("admin/config") { config = c; configState = configState.after(.answered) } else { configState = configState.after(.failed) }
+        // A failed read hides the row: an old value beside a fresh saved one would name the wrong minimum.
+        if let s: AppStatusDTO = await attempt("app-status") { serverMinimum = s.minimumAppVersion } else { serverMinimum = nil }
         if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
-        if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s }
+        if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = statsState.after(.answered) } else { statsState = statsState.after(.failed) }
     }
 
     private func attempt<T: Decodable>(_ path: String) async -> T? {
@@ -222,9 +242,11 @@ final class OwnerAdminModel {
         await change { try await self.api.run(.delete, "admin/announcements/\(announcement.id.uuidString)") }
     }
 
-    /// An empty version or message clears it.
+    /// An empty version or message clears it. Both fields are sent together, so nothing is saved until the page has read what the server
+    /// holds: a failed read leaves the fields empty, and saving them would clear the other value.
     @discardableResult
     func saveConfig(minAppVersion: String, maintenanceMessage: String) async -> Bool {
+        guard configState == .read else { return false }
         let version = minAppVersion.trimmingCharacters(in: .whitespaces)
         let message = maintenanceMessage.trimmingCharacters(in: .whitespaces)
         let versionToSend = version.isEmpty ? nil : version

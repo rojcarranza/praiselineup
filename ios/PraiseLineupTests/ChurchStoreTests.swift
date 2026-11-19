@@ -79,6 +79,7 @@ final class ChurchStoreTests: XCTestCase {
         store.mutate { $0.parked?[church.id.uuidString]?.songs = [parkedSong] }
         XCTAssertTrue(store.isParkedSong("parked-1"))
         XCTAssertNotNil(store.song("parked-1"))
+        XCTAssertNil(store.state.song("parked-1"), "the open group's songs leave out a parked group's, so a group switch drops its pages")
         XCTAssertFalse(store.isParkedSong("grace"))
         XCTAssertFalse(store.isParkedSong("nobody"))
     }

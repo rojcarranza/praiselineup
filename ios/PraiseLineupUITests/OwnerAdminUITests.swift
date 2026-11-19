@@ -140,7 +140,7 @@ final class OwnerAdminUITests: UITestCase {
         for _ in 0..<6 where !maintenance.isHittable { app.swipeUp() }
         maintenance.tap()
         type("Back at 10:00", into: app.textViews["admin-maintenance-text"].exists ? app.textViews["admin-maintenance-text"] : app.textFields["admin-maintenance-text"])
-        type("1.0", into: app.textFields["admin-version-text"])
+        type("0.1", into: app.textFields["admin-version-text"])
         app.buttons["admin-save-config"].tap()
         var config: Any?
         for _ in 0..<20 {
@@ -150,7 +150,7 @@ final class OwnerAdminUITests: UITestCase {
         }
         shoot(app, "owner-maintenance-after-save")
         XCTAssertEqual((config as? [String: Any])?["maintenanceMessage"] as? String, "Back at 10:00")
-        XCTAssertEqual((config as? [String: Any])?["minAppVersion"] as? String, "1.0")
+        XCTAssertEqual((config as? [String: Any])?["minAppVersion"] as? String, "0.1")
         shoot(app, "owner-maintenance-saved")
     }
 }
