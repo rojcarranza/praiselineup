@@ -115,6 +115,27 @@ final class SameNameTests: SyncTestCase {
         XCTAssertNotNil(updated.since, "every name said who it was, so nothing needs reading again")
     }
 
+    // The move ran again after Delete my account with erase, giving a person without the app a member's account.
+    func testAfterErasingThisPhoneAPartHeldByANameIsNotMovedToAMemberAgain() async throws {
+        let (store, _, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        let account = try XCTUnwrap(store.account)
+        var services: [Service]?
+        store.mutate { services = $0.services }
+        store.wipe()
+        store.mutate { state in
+            state.account = account
+            state.services = services
+            let i = state.services!.firstIndex { $0.id == self.sunday }!
+            state.services![i].assignments = ["Drums": .name("Daniel Bakker")]
+        }
+
+        let reopened = ChurchStore(directory: dir)
+
+        XCTAssertEqual(reopened.service(sunday)?.assignments, ["Drums": .name("Daniel Bakker")],
+                       "the person without the app who shares Daniel's name keeps the part")
+    }
+
     func testAStoreAnEarlierBuildSavedWithTwoMembersNamedMemberReadsItsDatesAgain() async throws {
         let (store, _, _) = await twoMembers()
         saveAsAnEarlierBuild(store, parts: ["Keys": "Member", "Drums": "Member"], blocked: ["Member"])

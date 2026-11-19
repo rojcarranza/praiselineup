@@ -100,7 +100,7 @@ extension ChurchStore {
 
     /// Delete my account: nothing of the church or the person stays on this device.
     func wipe() {
-        mutate { $0 = ChurchState(); $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+        mutate { $0 = ChurchState(); $0.membersByAccount = true; $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }
     }
 
     // MARK: The feed
