@@ -3296,6 +3296,7 @@ What to build:
 #### Library chip outlives its choices (`library-filter-chip`)
 
 - Area: library-import. Stands: new. My decision: fold (PLS-493).
+- Since then: LibraryScreen.swift falls back to All in `.onChange(of: chips)` when the picked chip is no longer offered (PLS-524), and PLS-493 added the one-group Mine chip without a second rule, so the decision is now leave; what is left is the one chip type.
 - Finder: size S, payoff 3, confidence high, decision fold-into. Second reader: verdict holds-with-corrections, size S, payoff 2, decision fold-into.
 - In one line: The Library's chip is a string kept apart from the chips on offer. When groups, Just me or the starter switch change, it can stay on a chip that is gone: none lit, the list empty or unfiltered.
 - What a person meets today: The Library shows 0 songs because of a chip no longer on screen.

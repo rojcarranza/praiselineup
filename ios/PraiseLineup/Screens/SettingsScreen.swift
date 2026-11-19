@@ -156,7 +156,8 @@ struct SettingsScreen: View {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
                     }
                     .accessibilityIdentifier("starter-songs")
-                    if store.isJustMe || store.hasSeveralGroups {
+                    // Wherever the Mine tab can show: in one group it shows only while the person has a song of their own (PLS-493).
+                    if store.isJustMe || store.hasSeveralGroups || store.hasOwnSongs {
                         PLListRow(icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron, verbatim: true) { namingLibrary = true }
                             .accessibilityIdentifier("library-name-row")
                     }

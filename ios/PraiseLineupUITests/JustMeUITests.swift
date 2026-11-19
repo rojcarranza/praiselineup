@@ -316,4 +316,41 @@ final class JustMeUITests: UITestCase {
         XCTAssertFalse(app.buttons["Mine"].exists)
         shoot(app, "library-renamed")
     }
+
+    /// Intent (PLS-493, PRD screen 10: "chips for All, Mine, each group by name, and Starter"): a Just me player who started a church and
+    /// kept their songs finds them under the Mine tab, and the Church tab lists only the church's songs. `events=solo-leader` stands in for
+    /// the church they started; its song is a ChordPro file imported at launch, before the Just me songs are added.
+    func testInOneChurchYourOwnSongsAreUnderMineAndNotUnderChurch() throws {
+        let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try AccessibilityAuditTests.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: songFile) }
+        let state = "justMe=1,own=2,events=solo-leader"
+        let app = launch(state: state, route: "library", extra: ["-plImport", songFile.path, "-plImportSave"], payments: false, starterSwitch: "0")
+        let churchSong = app.staticTexts["Praise to the Lord, the Almighty, the King of Creation"]
+        XCTAssertTrue(churchSong.waitForExistence(timeout: 10), "the church's song is in the Library")
+        XCTAssertTrue(app.staticTexts["My song 1"].exists && app.staticTexts["My song 2"].exists, "All lists your own songs too")
+        shoot(app, "one-church-all")
+
+        app.buttons["Church"].tap()
+        XCTAssertTrue(app.staticTexts["1 song"].waitForExistence(timeout: 3), "the Church tab counts only the church's song")
+        shoot(app, "one-church-church")
+        XCTAssertTrue(churchSong.exists)
+        XCTAssertFalse(app.staticTexts["My song 1"].exists || app.staticTexts["My song 2"].exists, "your own songs are not the church's")
+
+        let mine = app.buttons["Mine"]
+        XCTAssertTrue(mine.exists, "a song of your own lists the Mine tab in one church too")
+        mine.tap()
+        XCTAssertTrue(app.staticTexts["2 songs"].waitForExistence(timeout: 3), "the Mine tab counts only your own songs")
+        XCTAssertTrue(app.staticTexts["My song 1"].exists && app.staticTexts["My song 2"].exists)
+        XCTAssertFalse(churchSong.exists, "the church's song is not yours")
+        XCTAssertTrue(app.otherElements["library-name-hint"].exists || app.staticTexts["library-name-hint"].exists, "the hint says how to rename the tab")
+        shoot(app, "one-church-mine")
+        app.terminate()
+
+        // Settings > Library > Your library renames the tab wherever it can show.
+        let settings = launch(state: state, route: "settings", payments: false, starterSwitch: "0")
+        let row = settings.descendants(matching: .any)["library-name-row"].firstMatch
+        for _ in 0..<8 where !row.exists { settings.swipeUp() }
+        XCTAssertTrue(row.exists, "Settings offers Your library in one church with a song of your own")
+    }
 }
