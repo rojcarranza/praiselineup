@@ -251,9 +251,10 @@ final class ChurchStore {
     func add(_ song: Song) -> Bool {
         var song = song
         let isNew = !state.customSongs.contains { $0.id == song.id }
+        // The chosen group opens first, so the limit check reads the group the song goes to.
+        if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         let mine = newSongIsMine
         if isNew, !canAddNewSong { return false }
-        if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         if isNew { song.own = mine ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
         state.customSongs.removeAll { $0.id == song.id }
