@@ -342,82 +342,155 @@ final class ChartFitTests: XCTestCase {
 
     private static let bundledSongs = SampleChurch.songs + StarterLibrary.songs
 
-    /// Song page, as SongScreen fits it: Auto, Fit on, up to three columns, an iPhone's 18 pt limit.
-    private func songPage(_ f: ChartFitter, _ area: CGSize, columns: Int = 0, smallest: CGFloat = 14) -> ChartLayout {
-        f.layout(in: area, smallest: smallest, columns: columns, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true, largest: ChartFitter.iphoneFitLimit)
+    /// A screen the plan measured: the chart area as the song page or stage mode fits it.
+    private struct Screen {
+        var name: String
+        var area: CGSize
+        var stage = false
+        var maxStageColumns = 2
+        /// An iPad's song page enlarges a short song to 30 pt; an iPhone's stops at the app's normal 18 pt.
+        var pad = false
     }
 
-    private static let upright = CGSize(width: 362, height: 610), compact = CGSize(width: 350, height: 560)
+    private static let iPhone18Pro = Screen(name: "iPhone 18 Pro song page", area: CGSize(width: 362, height: 567))
+    private static let screens = [
+        iPhone18Pro,
+        Screen(name: "iPhone SE song page", area: CGSize(width: 335, height: 370)),
+        Screen(name: "iPhone 18 Pro Max song page", area: CGSize(width: 400, height: 589)),
+        Screen(name: "iPhone 18 Pro stage", area: CGSize(width: 362, height: 556), stage: true),
+        Screen(name: "iPad Pro 11 upright stage", area: CGSize(width: 770, height: 945), stage: true),
+        Screen(name: "iPad Pro 11 song page beside the Library", area: CGSize(width: 397, height: 944), pad: true),
+    ]
 
-    /// PLS-585 (owner: "display 2 columns by default in all devices"): Auto on an upright iPhone is two columns for most songs, never
-    /// more pages than one column, and never a word broken at the smallest size.
-    func testAutoIsTwoColumnsOnAnUprightIPhoneAndNeverNeedsMorePagesThanOne() {
-        for area in [Self.upright, Self.compact] {
-            var two = 0
-            for song in Self.bundledSongs {
-                let f = ChartFitter(sections: song.chart.sections, display: .identity, lyricsOnly: false, showNotes: true, credits: song.credits, traits: UITraitCollection(preferredContentSizeCategory: .large))
-                let auto = songPage(f, area), one = songPage(f, area, columns: 1)
-                XCTAssertLessThanOrEqual(auto.pages.count, one.pages.count, "\(song.title) at \(area)")
-                XCTAssertGreaterThanOrEqual(auto.size, 14, song.title)
-                XCTAssertTrue(auto.columns == 1 || auto.columns == 2, song.title)
-                if auto.columns == 2 { two += 1; XCTAssertTrue(f.keepsWordsWhole(size: 14, columns: 2, in: area), "\(song.title) breaks a word at \(area)") }
+    private func chartFitter(_ song: Song, _ screen: Screen, _ category: UIContentSizeCategory = .large) -> ChartFitter {
+        ChartFitter(sections: song.chart.sections, display: .identity, lyricsOnly: false, showNotes: true, credits: screen.stage ? [] : song.credits,
+                    traits: UITraitCollection(preferredContentSizeCategory: category), beatsPerBar: song.beatsPerBar)
+    }
+
+    /// Auto (`columns` 0) or a chosen count, as SongScreen and StageView fit it.
+    private func fit(_ f: ChartFitter, _ screen: Screen, columns: Int = 0, smallest: CGFloat = 14) -> ChartLayout {
+        screen.stage
+            ? f.layout(in: screen.area, smallest: max(14, smallest), columns: columns, fit: true, maxColumns: screen.maxStageColumns)
+            : f.layout(in: screen.area, smallest: smallest, columns: columns, fit: true, pageInset: 30, maxColumns: 3, linesStayWhole: true,
+                       largest: screen.pad ? ChartFitter.largestSize : ChartFitter.iphoneFitLimit)
+    }
+
+    /// PLS-585 (owner: "display 2 columns by default in all devices"; plan item 8): on every measured screen, at the default, the largest
+    /// standard and an accessibility text size and at other smallest sizes, Auto never needs more pages than one column, never goes under the
+    /// smallest size, and where it takes two or more columns no word breaks at the smallest size.
+    func testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen() {
+        let looks: [(UIContentSizeCategory, CGFloat)] = [(.large, 14), (.large, 12), (.large, 20), (.extraExtraExtraLarge, 14), (.accessibilityLarge, 14)]
+        for screen in Self.screens {
+            for (category, smallest) in looks {
+                for song in Self.bundledSongs {
+                    let f = chartFitter(song, screen, category)
+                    let auto = fit(f, screen, smallest: smallest), one = fit(f, screen, columns: 1, smallest: smallest)
+                    let context = "\(song.title), \(screen.name), \(category.rawValue), smallest \(smallest)"
+                    XCTAssertLessThanOrEqual(auto.pages.count, one.pages.count, context)
+                    XCTAssertGreaterThanOrEqual(auto.size, screen.stage ? max(14, smallest) : smallest, context)
+                    if auto.columns >= 2 { XCTAssertTrue(f.keepsWordsWhole(size: max(screen.stage ? 14 : 0, smallest), columns: 2, in: screen.area), "a word breaks: " + context) }
+                }
             }
-            XCTAssertGreaterThan(two, Self.bundledSongs.count * 3 / 4, "most songs take two columns at \(area)")
         }
     }
 
-    /// Exception 1: a word would break at the smallest size, or a column would be narrower than 7 text sizes.
-    func testAutoKeepsOneColumnWhereTwoWouldBeTooNarrow() {
-        let song = SampleChurch.songs.first { $0.id == "well" }!
-        let f = fitter(song)
-        let narrow = songPage(f, CGSize(width: 14 * 7 * 2 - 10, height: 900))
-        XCTAssertEqual(narrow.columns, 1, "two columns narrower than 7 text sizes")
-        let area = Self.compact
-        let words = Self.bundledSongs.filter { s in
-            let g = ChartFitter(sections: s.chart.sections, display: .identity, traits: UITraitCollection(preferredContentSizeCategory: .accessibilityLarge))
-            return !g.keepsWordsWhole(size: 14, columns: 2, in: area) && songPage(g, area).columns == 1
+    /// The plan's target on an iPhone 18 Pro song page (the trial measured it on the 113 bundled songs): 97 songs in two columns, 257 pages
+    /// against 297 in one column.
+    func testAnIPhone18ProSongPageTakesTwoColumnsForMostBundledSongs() {
+        var two = 0, pages = 0, onePages = 0
+        for song in Self.bundledSongs {
+            let f = chartFitter(song, Self.iPhone18Pro)
+            let auto = fit(f, Self.iPhone18Pro)
+            two += auto.columns == 2 ? 1 : 0
+            pages += auto.pages.count
+            onePages += fit(f, Self.iPhone18Pro, columns: 1).pages.count
         }
-        XCTAssertFalse(words.isEmpty, "at an accessibility size a real song has a word wider than half the screen, and stays one column")
+        XCTAssertEqual(Self.bundledSongs.count, 113)
+        XCTAssertEqual(two, 97, "songs in two columns")
+        XCTAssertEqual(pages, 257, "pages in all")
+        XCTAssertEqual(onePages, 297, "pages in one column")
     }
 
-    /// Exception 2: one column needs fewer pages than two.
+    /// Exception 1, the 7-text-size branch alone: no word is wider than a column, yet two columns would each be under seven text sizes.
+    func testAutoKeepsOneColumnWhereTwoColumnsWouldBeUnderSevenTextSizes() {
+        let f = ChartFitter(sections: [ChartSectionModel(label: "Verse", lines: [ChartLineModel("[G]Go [D]on"), ChartLineModel("[C]Go [G]on")])], display: .identity,
+                            traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let area = CGSize(width: 200, height: 600)
+        XCTAssertTrue(f.keepsWordsWhole(size: 14, columns: 2, in: area), "no word breaks, so only the width rule is at work")
+        XCTAssertEqual(f.layout(in: area, smallest: 14, columns: 2, fit: true, maxColumns: 3).columns, 2)
+        XCTAssertEqual(f.layout(in: area, smallest: 14, columns: 0, fit: true, maxColumns: 3).columns, 1)
+    }
+
+    /// Exception 1, the word-break branch alone, on real songs: at 20 pt on an iPhone 18 Pro a column is 159 pt, over seven text sizes (140),
+    /// yet some songs have a word that would break there.
+    func testAutoKeepsOneColumnWhereARealSongWouldBreakAWord() {
+        let screen = Self.iPhone18Pro
+        var breaking = 0
+        for song in Self.bundledSongs {
+            let f = chartFitter(song, screen)
+            guard !f.keepsWordsWhole(size: 20, columns: 2, in: screen.area) else { continue }
+            breaking += 1
+            XCTAssertEqual(fit(f, screen, smallest: 20).columns, 1, song.title)
+        }
+        XCTAssertGreaterThan(breaking, 0, "a real song with a word wider than half the screen at 20 pt")
+    }
+
+    /// Exception 2: one column needs fewer pages than two, on real songs.
     func testAutoKeepsOneColumnWhereItNeedsFewerPages() {
         var found = 0
         for song in Self.bundledSongs {
-            let f = ChartFitter(sections: song.chart.sections, display: .identity, credits: song.credits, traits: UITraitCollection(preferredContentSizeCategory: .large))
-            let one = songPage(f, Self.upright, columns: 1), two = songPage(f, Self.upright, columns: 2)
-            if one.pages.count < two.pages.count {
-                found += 1
-                XCTAssertEqual(songPage(f, Self.upright).columns, 1, song.title)
-                XCTAssertEqual(songPage(f, Self.upright).pages.count, one.pages.count, song.title)
-            }
+            let f = chartFitter(song, Self.iPhone18Pro)
+            let one = fit(f, Self.iPhone18Pro, columns: 1), two = fit(f, Self.iPhone18Pro, columns: 2)
+            guard one.pages.count < two.pages.count else { continue }
+            found += 1
+            let auto = fit(f, Self.iPhone18Pro)
+            XCTAssertEqual(auto.columns, 1, song.title)
+            XCTAssertEqual(auto.pages.count, one.pages.count, song.title)
         }
         XCTAssertGreaterThan(found, 0, "a real song that needs fewer pages in one column")
     }
 
-    /// Exception 3: the second column would stay empty.
+    /// Exception 3: the second column would stay empty, on real songs.
     func testAutoKeepsOneColumnWhereTheSecondWouldStayEmpty() {
-        let f = ChartFitter(sections: [ChartSectionModel(label: "Verse", lines: [ChartLineModel("[G]It is [D]well")])], display: .identity, traits: UITraitCollection(preferredContentSizeCategory: .large))
-        let auto = songPage(f, Self.upright)
-        XCTAssertEqual(auto.columns, 1)
-        XCTAssertTrue(songPage(f, Self.upright, columns: 2).leavesLaterColumnsEmpty)
+        var found = 0
+        for song in Self.bundledSongs {
+            let f = chartFitter(song, Self.iPhone18Pro)
+            let two = fit(f, Self.iPhone18Pro, columns: 2)
+            guard two.leavesLaterColumnsEmpty else { continue }
+            found += 1
+            XCTAssertEqual(fit(f, Self.iPhone18Pro).columns, 1, song.title)
+        }
+        XCTAssertGreaterThan(found, 0, "a real song whose second column would stay empty")
     }
 
-    /// A short song that fits one screen in one column is still two columns, as every other song (the owner's answer to the plan).
-    func testAShortSongThatFitsOneScreenStillTakesTwoColumns() {
-        let song = SampleChurch.songs.first { $0.id == "well" }!
-        let f = fitter(song)
-        let two = songPage(f, Self.upright, columns: 2)
-        if two.pages.count == 1, !two.leavesLaterColumnsEmpty { XCTAssertEqual(songPage(f, Self.upright).columns, 2) }
+    /// A short song that already fits one screen in one column is two columns like every other song (the owner's answer to the plan),
+    /// unless two columns leave the second empty.
+    func testAShortSongThatFitsOneScreenInOneColumnStillTakesTwoColumns() {
+        var found = 0
+        for song in Self.bundledSongs {
+            let f = chartFitter(song, Self.iPhone18Pro)
+            let one = fit(f, Self.iPhone18Pro, columns: 1), two = fit(f, Self.iPhone18Pro, columns: 2)
+            guard one.pages.count == 1, two.pages.count == 1, !two.leavesLaterColumnsEmpty else { continue }
+            found += 1
+            XCTAssertEqual(fit(f, Self.iPhone18Pro).columns, 2, song.title)
+        }
+        XCTAssertGreaterThan(found, 0, "a real song that fits one screen in either count")
     }
 
     /// Fit to screen off, and a song set to 1 or 2, are untouched: one scrolling column, and the chosen count.
     func testAChosenColumnCountAndFitOffAreKept() {
         let f = fitter(SampleChurch.songs[0])
-        XCTAssertEqual(songPage(f, Self.upright, columns: 1).columns, 1)
-        XCTAssertEqual(songPage(f, Self.upright, columns: 2).columns, 2)
-        let off = f.layout(in: Self.upright, smallest: 14, columns: 0, fit: false, fixedSize: 14, maxColumns: 3)
-        XCTAssertEqual(off.columns, 1)
+        let area = Self.iPhone18Pro.area
+        XCTAssertEqual(fit(chartFitter(SampleChurch.songs[0], Self.iPhone18Pro), Self.iPhone18Pro, columns: 1).columns, 1)
+        XCTAssertEqual(fit(chartFitter(SampleChurch.songs[0], Self.iPhone18Pro), Self.iPhone18Pro, columns: 2).columns, 2)
+        XCTAssertEqual(f.layout(in: area, smallest: 14, columns: 0, fit: false, fixedSize: 14, maxColumns: 3).columns, 1)
+    }
+
+    /// The drummer's stage page takes one column (stage passes a limit of one), whatever the song is set to.
+    func testAOneColumnLimitKeepsTheDrummersPageInOneColumn() {
+        let f = chartFitter(SampleChurch.songs[0], Self.screens[4])
+        XCTAssertEqual(f.layout(in: Self.screens[4].area, smallest: 14, columns: 0, fit: true, maxColumns: 1).columns, 1)
+        XCTAssertEqual(f.layout(in: Self.screens[4].area, smallest: 14, columns: 2, fit: true, maxColumns: 1).columns, 1)
     }
 
     /// Three columns stay on a wide screen where they give larger text.

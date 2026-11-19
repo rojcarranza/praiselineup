@@ -38,7 +38,7 @@ struct ChartFitter {
     /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
     func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize) -> ChartLayout {
         let cap = max(maxColumns, 1)
-        let options = columns == 0 ? Array(1...(area.width >= 900 ? cap : area.width >= 600 ? min(cap, 2) : 1)) : [min(max(columns, 1), cap)]
+        let options = columns == 0 ? [1] : [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
             let cols = columns == 0 ? 1 : options[0]
             let size = largestWholeSize(from: fixedSize ?? smallest, smallest: smallest, columns: cols, in: area)
@@ -66,7 +66,10 @@ struct ChartFitter {
         guard columns == 0, cap >= 2 else { return solve(options) }
         let twoWidth = columnWidth(smallest, count: 2, in: area)
         guard twoWidth >= scaled(smallest, .body) * Self.minColumnSizes, keepsWordsWhole(size: smallest, columns: 2, in: area) else { return solve([1]) }
-        let one = solve([1]), many = solve(Array(2...(area.width >= 900 ? cap : 2)))
+        let many = solve(Array(2...(area.width >= 900 ? cap : 2)))
+        // One page is the fewest there is, so one column is tried only when the columns page or leave one of them empty.
+        if many.pages.count == 1, !many.leavesLaterColumnsEmpty { return many }
+        let one = solve([1])
         return one.pages.count < many.pages.count || many.leavesLaterColumnsEmpty ? one : many
     }
 
