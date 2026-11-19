@@ -259,6 +259,17 @@ class ReleaseTests(unittest.TestCase):
         self.repo.commit("feat: elsewhere")
         self.assertIsNone(release.nightly_cover(self.root, self.nightly))
 
+    def test_a_project_change_beyond_the_version_after_the_passed_run_is_not_covered(self):
+        self.ready_repo(passed=False)
+        covered = self.pass_nightly()
+        release.write_version(self.root, "0.2.0", "1.2")
+        self.repo.commit("chore(release): 0.2.0 (1.2)")  # the version alone changed: still covered
+        self.assertEqual(release.nightly_cover(self.root, self.nightly), covered)
+        with open(os.path.join(self.root, release.PBXPROJ), "a") as f:
+            f.write("\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 26.0;\n")
+        self.repo.commit("chore(release): 0.2.0 (1.2)")  # a build setting rides along with the release commit
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+
     def test_an_override_needs_the_typed_yes_and_goes_into_the_tag_message(self):
         self.ready_repo(passed=False)
         calls, runner = self.fake_xcodebuild()

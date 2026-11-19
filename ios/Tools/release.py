@@ -112,12 +112,14 @@ def version_key(version):
     return tuple(int(part) for part in version.split("."))
 
 
+def with_version(text, version, build):
+    text = re.sub(r"(MARKETING_VERSION = )[^;]+;", rf"\g<1>{version};", text)
+    return re.sub(r"(CURRENT_PROJECT_VERSION = )[^;]+;", rf"\g<1>{build};", text)
+
+
 def write_version(root, version, build):
     path = os.path.join(root, PBXPROJ)
-    text = read(path)
-    text = re.sub(r"(MARKETING_VERSION = )[^;]+;", rf"\g<1>{version};", text)
-    text = re.sub(r"(CURRENT_PROJECT_VERSION = )[^;]+;", rf"\g<1>{build};", text)
-    write(path, text)
+    write(path, with_version(read(path), version, build))
 
 
 def last_release_tag(root):
@@ -290,9 +292,12 @@ def run(cmd, cwd, tee=True):
     return proc.wait(), "".join(lines)
 
 
-def is_release_file(path):
-    """The files a release commit may change on top of a commit the nightly run passed: the version, the change log, the notes."""
-    return path in (PBXPROJ, CHANGELOG) or path.startswith(NOTES_DIR + "/")
+def is_release_change(root, commit, path):
+    """A change a release commit may make on top of a commit the nightly run passed: the version, the change log, the notes."""
+    if path == PBXPROJ:
+        before, after = (git(root, "show", f"{rev}:{PBXPROJ}") for rev in (commit, "HEAD"))
+        return with_version(before, "", "") == with_version(after, "", "")
+    return path == CHANGELOG or path.startswith(NOTES_DIR + "/")
 
 
 def nightly_passed_commits(home):
@@ -316,7 +321,7 @@ def nightly_cover(root, home):
         if known.returncode != 0:
             continue
         changed = git(root, "diff", "--name-only", f"{commit}..HEAD").split()
-        if all(is_release_file(f) for f in changed):
+        if all(is_release_change(root, commit, f) for f in changed):
             return commit
     return None
 
