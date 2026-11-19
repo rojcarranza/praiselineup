@@ -664,7 +664,8 @@
         { "from": "unavailable", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
         { "from": "asking", "to": "suspended", "why": "iOS took the audio during the question", "by": "Practice audio" },
         { "from": "listening", "to": "unavailable", "why": "the engine failed", "by": "Practice audio" },
-        { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" }
+        { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
+        { "from": "unavailable", "to": "off", "why": "the page is left", "by": "Practice audio" }
       ]
     }
   ]

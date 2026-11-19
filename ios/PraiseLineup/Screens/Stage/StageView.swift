@@ -563,7 +563,7 @@ struct StageView: View {
     private func setTempo(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         session.tempos[song.id] = clamped == song.bpm ? nil : clamped
-        if clicking { metronome.bpm = clamped }
+        if clicking { metronome.bpm = clamped } else { metronome.retuneSuspended(for: clickOwner, bpm: clamped, time: song.time) }
     }
 
     private func toggleClick(_ song: Song) {
@@ -577,7 +577,10 @@ struct StageView: View {
     /// A running click follows the next song's tempo without a count-in.
     private func restartClickIfPlaying() {
         guard let song else { return }
-        guard clicking else { return }
+        guard clicking else {
+            metronome.retuneSuspended(for: clickOwner, bpm: session.tempos[song.id] ?? song.bpm, time: song.time)
+            return
+        }
         metronome.stop()
         metronome.start(owner: .stage, bpm: session.tempos[song.id] ?? song.bpm, time: song.time, countInBars: 0, sound: .click)
     }

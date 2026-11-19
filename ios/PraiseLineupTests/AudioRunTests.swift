@@ -113,6 +113,20 @@ struct AudioRunTests {
         #expect(!click.isPlaying, "the Tools click came back after Tools was left")
     }
 
+    /// Source: gate review - a song change in stage mode during a call must not leave the click carrying on with the old song's tempo.
+    @Test func aClickStoppedByACallCarriesOnWithTheSongShownWhenItResumes() throws {
+        let click = try offlineClick()
+        click.start(owner: .stage, bpm: 90, time: "4/4", countInBars: 0)
+        click.systemEvent(.systemStopped)
+        #expect(click.isSuspended(for: .stage))
+        click.retuneSuspended(for: .stage, bpm: 140, time: "3/4")
+        click.systemEvent(.systemResumed(shouldResume: true))
+        #expect(click.isPlaying(for: .stage))
+        #expect(click.bpm == 140)
+        #expect(click.time == "3/4")
+        click.stop()
+    }
+
     // MARK: The tuner
 
     @Test func aStopDuringTheMicrophoneQuestionEndsTheListenBeforeItStarts() {

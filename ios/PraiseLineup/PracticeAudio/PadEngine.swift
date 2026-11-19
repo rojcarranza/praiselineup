@@ -259,6 +259,8 @@ final class PadEngine {
     /// `afterSystemStop` is false for a route change, which must not start the engine while iOS still holds the audio for a call.
     private func resume(afterSystemStop: Bool = true) {
         guard !mix.isSilent, !engine.isRunning, afterSystemStop || run != .suspended else { return }
+        // A song change during a call must not start the engine under it: it would fail, and iOS's offer to resume would find the pad failed.
+        if managesSession, run == .suspended, PlaybackSession.shared.state == .interrupted { return }
         if managesSession { PlaybackSession.shared.claim(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) }) }
         if run == .suspended || run == .failed { run = run.after(.start) }
         do { try engine.start() } catch { run = run.after(.startFailed); return }

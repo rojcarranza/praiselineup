@@ -255,6 +255,19 @@ final class MetronomeEngine {
         if let beat = player.currentBeat() { lastSounding = beat }
     }
 
+    /// True while iOS holds the audio under a click that `owner` started and that will carry on when iOS offers.
+    func isSuspended(for owner: ClickOwner) -> Bool { run == .suspended && state.isRunning(for: owner) }
+
+    /// A screen moved to another song while its click was stopped by iOS: the click carries on from the top with the new tempo and time,
+    /// not the old song's.
+    func retuneSuspended(for owner: ClickOwner, bpm: Int, time: String) {
+        guard isSuspended(for: owner) else { return }
+        self.bpm = bpm
+        self.time = time
+        resumedAtSongBeat = 0
+        lastSounding = nil
+    }
+
     /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer). A stopped click shows as stopped and keeps its place; when iOS
     /// says it may resume, it carries on from the next bar without a count-in (the captain's answer, carry-on), and otherwise it stays stopped.
     func systemEvent(_ event: AudioRunEvent) {
