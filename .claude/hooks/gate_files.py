@@ -141,9 +141,11 @@ def gate_targets(here):
         return _targets_cache[key]
     hooks = cfgwt = None
     try:
+        # No timeout of its own: a slow git under load would read as "not a gate repository" and let a hook
+        # write through. The hook's own limit in .claude/settings.json bounds the wait.
         result = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir",
                                  "--git-path", "hooks", "--git-path", "config.worktree"],
-                                cwd=here or None, capture_output=True, text=True, timeout=5)
+                                cwd=here or None, capture_output=True, text=True)
         lines = result.stdout.splitlines() if result.returncode == 0 else []
     except (OSError, subprocess.SubprocessError):
         lines = []

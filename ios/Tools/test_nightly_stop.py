@@ -487,8 +487,9 @@ class StoppedUIStages(UIStagesSideBySide):
 
     def test_the_stages_stop_in_time_for_the_run_to_end_inside_its_total_limit(self):
         # The deadline falls 45 seconds after the start: the scratch checkouts and clones before the UI stages took 14 seconds on a
-        # Mac at a load average of 800, and the stand-in UI stages work on for 60 seconds after both have started.
-        total, reserve = 90, 45
+        # Mac at a load average of 800, and the stand-in UI stages work on for 60 seconds after both have started. The summary and
+        # cleanup after the deadline take about 4 seconds, but once took more than 45 at a load average of 650, so the reserve is 105.
+        total, reserve = 150, 105
         started = time.monotonic()
         proc = self.start(dict(self.env, PL_UI_HANGS="1", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
         status, out = self.finish(proc, timeout=total + 30)
