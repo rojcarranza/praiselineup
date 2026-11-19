@@ -266,6 +266,21 @@ final class ProfilePhotoTests: XCTestCase {
         XCTAssertEqual(files, [], "the picture is not kept on the phone")
     }
 
+    func testBlockingATeammateShowsInitialsBeforeTheNextMemberList() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        let (account, store) = model()
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+
+        store.setBlocked(true, "Ruth Jansen")
+
+        XCTAssertNil(account.photos.image(named: "Ruth Jansen"), "a blocked teammate shows initials at once, offline too")
+        store.setBlocked(false, "Ruth Jansen")
+        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+    }
+
     func testTwoMembersWithOneNameAndABlockedTeammateKeepInitials() async throws {
         // Two members called Member cannot be told apart by name (PLS-587); a teammate this person blocked comes with no version.
         stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Member", photo: 1), member(sam, "Member", photo: 1)])

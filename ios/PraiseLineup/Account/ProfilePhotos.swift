@@ -47,8 +47,10 @@ final class ProfilePhotos {
         version(of: userID).flatMap { image(of: userID, version: $0) }
     }
 
-    /// The picture for a name in the open group: only when exactly one member has that name and that member has a picture.
+    /// The picture for a name in the open group: only when exactly one member has that name, that member has a picture and this
+    /// person has not blocked them.
     func image(named name: String) -> UIImage? {
+        guard !store.isBlocked(name) else { return nil }
         let members = store.account?.members ?? []
         let same = members.filter { $0.displayName == name }
         guard same.count == 1 else { return nil }
