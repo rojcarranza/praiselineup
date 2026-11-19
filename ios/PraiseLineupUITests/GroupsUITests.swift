@@ -214,10 +214,12 @@ final class GroupsUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "New Life's song does not")
         shoot("library-band")
         app.buttons["All"].tap()
-        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it.
+        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it. The swipe is on
+        // the Library list itself: on an iPad the middle of the screen is the song pane beside it, which does not scroll the list.
         let faithfulness = app.staticTexts["Great Is Thy Faithfulness"]
-        for _ in 0..<25 where !faithfulness.exists { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(faithfulness.waitForExistence(timeout: 3))
+        let list = app.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
+        for _ in 0..<25 where !faithfulness.exists { list.swipeUp(velocity: .fast) }
+        XCTAssertTrue(faithfulness.waitForExistence(timeout: 3), "the list scrolls to Great Is Thy Faithfulness")
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)
