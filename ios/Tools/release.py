@@ -9,7 +9,8 @@ The version lives in one place: MARKETING_VERSION and CURRENT_PROJECT_VERSION in
   release.py changelog [VERSION]       draft CHANGELOG.md's next section from the commit subjects since the last release tag
   release.py notes-check [VERSION]     check docs/release-notes/<VERSION>/en.txt and nl.txt exist and fit App Store Connect
   release.py tag [--release]           check everything, then tag this commit v<VERSION>-b<BUILD>; --release also tags v<VERSION>
-  release.py upload [--release]        check everything, ask for the captain's yes, archive, upload to App Store Connect,
+  release.py upload [--release] [--override REASON]
+                                       check everything, ask for the captain's yes, archive, upload to App Store Connect,
                                        then tag this commit and push the tag(s) to origin (the one step that uploads)
 
 A build number is <upload>.<attempt>, like Infinitary's TestFlight builds (0.15.0 (21.1)): the upload counts every build
@@ -22,6 +23,10 @@ a fix that cannot wait; the fix merges to main first, then is copied onto the br
 they refuse, and on `release/X.Y` they refuse a version outside X.Y.Z.
 `bump` takes the next upload number from the highest build tag on any branch, and refuses a number a tag already holds.
 Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
+`upload` builds only a commit the nightly full run passed (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>")
+in its folder, and the commit being uploaded must be that commit or sit on top of it with nothing but release files changed (the
+version, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `upload --override "reason"` builds anyway after a second
+typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
 Run the tests with: python3 ios/Tools/test_release.py
 """
@@ -43,6 +48,7 @@ NOTES_LIMIT = 4000  # App Store Connect's What's New and TestFlight's What to Te
 RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
 RELEASE_BRANCH = re.compile(r"^release/(\d+\.\d+)$")
+NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
 ARCHIVE_SCHEME = "PraiseLineup"
 PROJECT = "ios/PraiseLineup.xcodeproj"
 EXPORT_OPTIONS = "ios/ExportOptions.plist"
@@ -284,10 +290,55 @@ def run(cmd, cwd, tee=True):
     return proc.wait(), "".join(lines)
 
 
-def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES):
+def is_release_file(path):
+    """The files a release commit may change on top of a commit the nightly run passed: the version, the change log, the notes."""
+    return path in (PBXPROJ, CHANGELOG) or path.startswith(NOTES_DIR + "/")
+
+
+def nightly_passed_commits(home):
+    """Every commit a full nightly run passed, from the `result` files in its runs folder."""
+    found = []
+    runs = os.path.join(home, "runs")
+    for name in sorted(os.listdir(runs)) if os.path.isdir(runs) else []:
+        try:
+            status, commit = read(os.path.join(runs, name, "result")).split()
+        except (OSError, ValueError):
+            continue
+        if status == "passed":
+            found.append(commit)
+    return found
+
+
+def nightly_cover(root, home):
+    """The commit of a passing nightly run that covers HEAD: HEAD itself, or an ancestor with only release files changed since."""
+    for commit in reversed(nightly_passed_commits(home)):
+        known = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root, capture_output=True)
+        if known.returncode != 0:
+            continue
+        changed = git(root, "diff", "--name-only", f"{commit}..HEAD").split()
+        if all(is_release_file(f) for f in changed):
+            return commit
+    return None
+
+
+def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_home=NIGHTLY_HOME, override=None,
+               confirm_override=None):
     """Archive into Xcode's Archives folder, upload, and only after "Upload succeeded" tag and push.
     `confirm` is asked once, before anything is built."""
     version, build, tags = check_ready(root, release)
+    head = git(root, "rev-parse", "HEAD").strip()
+    covered = nightly_cover(root, nightly_home)
+    tag_message = f"PraiseLineup {version} ({build}), uploaded"
+    if covered:
+        tag_message += f"; nightly full run passed on {covered[:8]}"
+    else:
+        if not override:
+            raise ReleaseError(f"no passing nightly full run covers {head[:8]}: nothing was built or uploaded. Build from a commit "
+                               f"the nightly run passed (read its result in {nightly_home}/latest/summary.md), or ask the captain "
+                               "to allow it and run upload --override \"reason\".")
+        if confirm_override is None or not confirm_override(head[:8], override):
+            raise ReleaseError("the override was not confirmed; nothing was built or uploaded")
+        tag_message += f"; override by the captain, no passing nightly full run on {head[:8]}: {override}"
     if not confirm(version, build):
         raise ReleaseError("not confirmed; nothing was built or uploaded")
     day = os.path.join(archives, datetime.date.today().isoformat())
@@ -307,7 +358,7 @@ def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES):
     finally:
         shutil.rmtree(work, ignore_errors=True)
     for tag in tags:
-        git(root, "tag", "-a", tag, "-m", f"PraiseLineup {version} ({build}), uploaded")
+        git(root, "tag", "-a", tag, "-m", tag_message)
     done, err = push_tags(root, tags)
     if not done:
         raise ReleaseError(f"uploaded and tagged {', '.join(tags)}, but the push failed: {err}\n"
@@ -329,6 +380,14 @@ def ask_yes(version, build):
     return answer.strip().lower() == "yes"
 
 
+def ask_override(commit, reason):
+    try:
+        answer = input(f"No passing nightly full run covers {commit}. Reason given: {reason!r}. Upload anyway, with the reason in the tag? Type override: ")
+    except EOFError:
+        raise ReleaseError("no answer could be read (stdin is closed); nothing was built or uploaded")
+    return answer.strip().lower() == "override"
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -344,6 +403,7 @@ def main(argv=None):
     t.add_argument("--release", action="store_true")
     u = sub.add_parser("upload")
     u.add_argument("--release", action="store_true")
+    u.add_argument("--override", metavar="REASON")
     args = p.parse_args(argv)
     root = root_of(os.getcwd())
     try:
@@ -367,7 +427,7 @@ def main(argv=None):
             tags = cmd_tag(root, args.release)
             print("Tagged " + ", ".join(tags) + ". Push them with: git push origin " + " ".join(f"refs/tags/{t}" for t in tags))
         elif args.cmd == "upload":
-            tags = cmd_upload(root, args.release, ask_yes)
+            tags = cmd_upload(root, args.release, ask_yes, override=args.override, confirm_override=ask_override)
             print("Uploaded, tagged and pushed " + ", ".join(tags) + ".")
     except ReleaseError as e:
         print(e, file=sys.stderr)
