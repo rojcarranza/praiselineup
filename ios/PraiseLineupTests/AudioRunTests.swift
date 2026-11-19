@@ -134,13 +134,24 @@ struct AudioRunTests {
         #expect(suspended.after(.want) == .asking, "coming back to the page while stopped listens again")
     }
 
+    /// Source: gate review - iOS does not promise an ended notification after every began (another app's audio takes over and leaves).
+    @Test func aNewClaimClearsAnInterruptionThatNeverEnded() {
+        let session = PlaybackSession(activate: { _ in }, deactivate: {})
+        let recording = NSObject()
+        session.claim(by: recording)
+        session.interruptionBegan()
+        #expect(session.state == .interrupted)
+        session.claim(by: recording)
+        #expect(session.state == .playing)
+    }
+
     @Test func aRefusedMicrophoneStaysRefusedWhenThePageIsLeft() {
         #expect(ListenPhase.asking.after(.refused) == .denied)
         #expect(ListenPhase.denied.after(.unwant) == .denied)
         #expect(ListenPhase.unavailable.after(.unwant) == .off)
     }
 
-    @Test func theTunerReadsNotListeningWhileAskingOrStoppedByACall() {
+    @Test func theTunerReadsListeningOnlyWhileItsMicrophoneIsOpen() {
         let tuner = Tuner()
         #expect(tuner.status == .idle)
         tuner.markListeningForTests()

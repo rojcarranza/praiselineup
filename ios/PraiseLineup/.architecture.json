@@ -633,7 +633,7 @@
         { "from": "starting", "to": "failed", "why": "the engine could not start", "by": "Practice audio" },
         { "from": "running", "to": "suspended", "why": "iOS took the audio: a call, Siri or an alarm", "by": "Practice audio" },
         { "from": "suspended", "to": "starting", "why": "iOS ended the interruption and offered to resume, or the person taps", "by": "Practice audio" },
-        { "from": "suspended", "to": "stopped", "why": "iOS ended the interruption without an offer, or the person stops it", "by": "Practice audio" },
+        { "from": "suspended", "to": "stopped", "why": "iOS ended the interruption without an offer (the pad stays on and waits for the next song), or the person stops it", "by": "Practice audio" },
         { "from": "running", "to": "stopped", "why": "the person stops it", "by": "Practice audio" },
         { "from": "failed", "to": "starting", "why": "the person taps again", "by": "Practice audio" }
       ]

@@ -79,6 +79,8 @@ final class PlaybackSession {
     /// mixes in only while every holder allows it. While the microphone is open the claim is kept and the session stays as it is.
     func claim(by holder: AnyObject, mixesWithOthers: Bool = true, onSystemEvent: ((AudioRunEvent) -> Void)? = nil) {
         holders[ObjectIdentifier(holder)] = mixesWithOthers
+        // A new claim means iOS gave the audio back, even if it never said so (another app's audio took it and left).
+        interrupted = false
         if let onSystemEvent { self.onSystemEvent[ObjectIdentifier(holder)] = onSystemEvent }
         if listeners.isEmpty { activate(holders.values.allSatisfy { $0 }) }
     }
@@ -96,6 +98,7 @@ final class PlaybackSession {
     /// Opens the session for recording, for `listener`.
     func startListening(by listener: AnyObject, onSystemEvent: ((AudioRunEvent) -> Void)? = nil) {
         listeners.insert(ObjectIdentifier(listener))
+        interrupted = false
         if let onSystemEvent { self.onSystemEvent[ObjectIdentifier(listener)] = onSystemEvent }
         listen()
     }
