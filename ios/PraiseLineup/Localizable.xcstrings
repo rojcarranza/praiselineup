@@ -10649,12 +10649,12 @@
         }
       }
     },
-    "Plus stays on this iPhone.": {
+    "Plus stays on this %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus blijft op deze iPhone."
+            "value": "Plus blijft op deze %@."
           }
         }
       }
@@ -10679,22 +10679,22 @@
         }
       }
     },
-    "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this iPhone also removes %@.": {
+    "Band songs and setlists stay with the band. Any group where you are the only member is deleted with its songs. Erasing this %@ also removes %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers en setlists van de band blijven bij de band. Elke groep waarvan jij het enige lid bent, wordt samen met de nummers verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
+            "value": "De nummers en setlists van de band blijven bij de band. Elke groep waarvan jij het enige lid bent, wordt samen met de nummers verwijderd. Als je deze %1$@ wist, verdwijnen ook %2$@."
           }
         }
       }
     },
-    "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this iPhone also removes %@.": {
+    "Church songs and setlists stay with the church. Any group where you are the only member is deleted with its songs. Erasing this %@ also removes %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De nummers en setlists van de kerk blijven bij de kerk. Elke groep waarvan jij het enige lid bent, wordt samen met de nummers verwijderd. Als je deze iPhone wist, verdwijnen ook %@."
+            "value": "De nummers en setlists van de kerk blijven bij de kerk. Elke groep waarvan jij het enige lid bent, wordt samen met de nummers verwijderd. Als je deze %1$@ wist, verdwijnen ook %2$@."
           }
         }
       }
@@ -10709,12 +10709,12 @@
         }
       }
     },
-    "This erases %@, your setlist and your settings from this iPhone and shows Welcome.": {
+    "This erases %@, your setlist and your settings from this %@ and shows Welcome.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dit wist %@, je setlist en je instellingen van deze iPhone en toont Welkom."
+            "value": "Dit wist %1$@, je setlist en je instellingen van deze %2$@ en toont Welkom."
           }
         }
       }
@@ -10759,22 +10759,22 @@
         }
       }
     },
-    "Sign out and erase this iPhone": {
+    "Sign out and erase this %@": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uitloggen en deze iPhone wissen"
+            "value": "Uitloggen en deze %@ wissen"
           }
         }
       }
     },
-    "Delete and erase this iPhone": {
+    "Delete and erase this %@": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwijderen en deze iPhone wissen"
+            "value": "Verwijderen en deze %@ wissen"
           }
         }
       }
@@ -10799,12 +10799,12 @@
         }
       }
     },
-    "Erase this iPhone and start over": {
+    "Erase this %@ and start over": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deze iPhone wissen en opnieuw beginnen"
+            "value": "Deze %@ wissen en opnieuw beginnen"
           }
         }
       }
@@ -11309,12 +11309,12 @@
         }
       }
     },
-    "You have no account, so nothing of yours is on the server. Start over erases this iPhone and shows Welcome.": {
+    "You have no account, so nothing of yours is on the server. Start over erases this %@ and shows Welcome.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je hebt geen account, dus er staat niets van jou op de server. Met Opnieuw beginnen wordt deze iPhone gewist en zie je Welkom."
+            "value": "Je hebt geen account, dus er staat niets van jou op de server. Met Opnieuw beginnen wordt deze %@ gewist en zie je Welkom."
           }
         }
       }
@@ -11449,12 +11449,12 @@
         }
       }
     },
-    "A band, a church team or a code. Your own songs stay on this iPhone.": {
+    "A band, a church team or a code. Your own songs stay on this %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Een band, een kerkteam of een code. Je eigen nummers blijven op deze iPhone."
+            "value": "Een band, een kerkteam of een code. Je eigen nummers blijven op deze %@."
           }
         }
       }

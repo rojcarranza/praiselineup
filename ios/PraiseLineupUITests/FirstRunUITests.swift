@@ -173,9 +173,51 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "first-run-signed-in")
         app.buttons["first-run-delete"].tap()
         XCTAssertTrue(app.buttons.matching(identifier: "delete-keep").firstMatch.waitForExistence(timeout: 5), "Delete offers to keep the songs")
-        XCTAssertTrue(app.buttons["Delete and erase this iPhone"].exists)
+        XCTAssertTrue(app.buttons.matching(identifier: "delete-erase").firstMatch.exists, "and to erase the device")
         shoot(app, "first-run-delete-options")
         app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
+    }
+
+    /// Intent (PLS-612, "On an iPad, Settings, Sign out, Delete my account and Start over name the device the person holds (this iPad), and
+    /// an iPhone keeps its words"): a signed-in church admin's Sign out and Delete my account say they erase this iPad on an iPad and
+    /// this iPhone on an iPhone.
+    func testSignOutAndDeleteInSettingsNameTheDeviceThePersonHolds() {
+        let leaderID = "ui-device-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(leaderID, name: "Anna Visser")
+        _ = makeChurch(for: leader)
+        defer { _ = api("DELETE", "me", token: leader.token) }
+
+        let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
+        app.buttons["I have an invite code"].tap()
+        app.buttons["Sign in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
+        let signOut = app.buttons["sign-out"]
+        for _ in 0..<6 where !signOut.isHittable { app.swipeUp() }
+        signOut.tap()
+        let signOutErase = app.buttons.matching(identifier: "sign-out-erase").firstMatch
+        XCTAssertTrue(signOutErase.waitForExistence(timeout: 5), "Sign out asks what stays")
+        shoot(app, "sign-out-options")
+        XCTAssertEqual(signOutErase.label, "Sign out and erase this \(thisDevice)")
+        XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in Sign out name the \(otherDevice)")
+        // A tap outside the question closes it and chooses nothing, as on This Sunday's confirmations.
+        let outside = app.otherElements.matching(identifier: "PopoverDismissRegion").allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertFalse(outside.isEmpty, "no place outside the Sign out question to tap")
+        outside.last?.tap()
+        XCTAssertTrue(signOutErase.waitForNonExistence(timeout: 5), "the Sign out question closed")
+
+        let delete = app.buttons["delete-account"]
+        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let deleteErase = app.buttons.matching(identifier: "delete-erase").firstMatch
+        XCTAssertTrue(deleteErase.waitForExistence(timeout: 5), "Delete asks what stays")
+        shoot(app, "delete-options")
+        XCTAssertEqual(deleteErase.label, "Delete and erase this \(thisDevice)")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Erasing this \(thisDevice) also removes")).firstMatch.exists,
+                      "the question says what erasing this \(thisDevice) removes")
+        XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in Delete name the \(otherDevice)")
+        deleteErase.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
     }
 

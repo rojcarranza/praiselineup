@@ -165,21 +165,33 @@ final class JustMeUITests: UITestCase {
     }
 
     /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):
-    /// with nobody signed in, Settings says so, offers Sign in, has no Delete my account, and Start over erases this iPhone and shows Welcome.
+    /// with nobody signed in, Settings says so, offers Sign in, has no Delete my account, and Start over erases the device and shows Welcome.
+    /// Intent (PLS-612, "On an iPad, Settings, Sign out, Delete my account and Start over name the device the person holds (this iPad), and
+    /// an iPhone keeps its words"): Settings' footers and the Start over question say this iPad on an iPad and this iPhone on an iPhone.
     func testStartOverFromSettingsWhenNobodyIsSignedIn() {
         let app = launch(state: "justMe=1", route: "settings", extra: ["-plDesignSystem", "0"])
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["settings-sign-in"].exists, "Settings offers Sign in to a Just me player")
         XCTAssertTrue(app.staticTexts["Not signed in"].exists)
+        shoot(app, "settings-groups-footer")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Your own songs stay on this \(thisDevice).")).firstMatch.exists,
+                      "the Groups footer says the songs stay on this \(thisDevice)")
         let startOver = app.buttons["start-over"]
         for _ in 0..<8 where !startOver.isHittable { app.swipeUp() }
         XCTAssertTrue(startOver.exists, "nobody is signed in: Start over is offered")
         XCTAssertFalse(app.buttons["delete-account"].exists, "and there is no account to delete")
         shoot(app, "start-over-settings")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Start over erases this \(thisDevice) and shows Welcome.")).firstMatch.exists,
+                      "the Account footer says Start over erases this \(thisDevice)")
+        XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words on Settings name the \(otherDevice)")
         startOver.tap()
         let confirm = app.buttons.matching(identifier: "start-over-confirm").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Start over asks first")
         shoot(app, "start-over-confirm")
+        XCTAssertEqual(confirm.label, "Erase this \(thisDevice) and start over")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your settings from this \(thisDevice) and shows Welcome.")).firstMatch.exists,
+                      "the question says what leaves this \(thisDevice)")
+        XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in the question name the \(otherDevice)")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "erasing shows Welcome")
         XCTAssertTrue(app.buttons["Get started"].exists && app.buttons["I have an invite code"].exists && app.buttons["I already have an account"].exists)

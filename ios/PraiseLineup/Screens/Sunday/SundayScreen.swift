@@ -26,8 +26,6 @@ struct SundayScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     private let connectivity = Connectivity.shared
 
-    private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
-
     var body: some View {
         let service = store.thisSunday
         let songs = store.lineup
@@ -44,10 +42,10 @@ struct SundayScreen: View {
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                     if service.kind != .service { DateFacts(service: service) }
                     if case .updateRequired = sync.status.outcome {
-                        PLBanner(tone: .danger, title: "Update the app", message: String(localized: "This version is too old to sync. Your songs and setlist stay on this \(device); update PraiseLineup to share changes again."))
+                        PLBanner(tone: .danger, title: "Update the app", message: String(localized: "This version is too old to sync. Your songs and setlist stay on this \(plDeviceName); update PraiseLineup to share changes again."))
                             .accessibilityIdentifier("update-required-banner")
                     } else if connectivity.isOffline {
-                        PLBanner(tone: .offline, title: "Offline", message: String(localized: "Showing the setlist saved on this \(device)."))
+                        PLBanner(tone: .offline, title: "Offline", message: String(localized: "Showing the setlist saved on this \(plDeviceName)."))
                     }
                     banner(roles: roles)
                     readyCard(songs: songs, roles: roles)

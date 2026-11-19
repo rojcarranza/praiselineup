@@ -25,7 +25,6 @@ struct LineupEditorScreen: View {
         return store.thisSunday
     }
     private var lineup: Lineup { store.lineup(for: service.id) }
-    private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
     var body: some View {
         switch lookup {
@@ -327,10 +326,10 @@ struct LineupEditorScreen: View {
     private var publishedText: String {
         if store.words.isBand {
             return store.isSynced ? String(localized: "Published to your band. Your band sees these songs on Next gig.")
-                : String(localized: "Published on this \(device). Your band is told once you create or join a band.")
+                : String(localized: "Published on this \(plDeviceName). Your band is told once you create or join a band.")
         }
         return store.isSynced ? String(localized: "Published to your church. Your team sees these songs on This Sunday.")
-            : String(localized: "Published on this \(device). Your team is told once you create or join a church.")
+            : String(localized: "Published on this \(plDeviceName). Your team is told once you create or join a church.")
     }
 
     @ViewBuilder private var publishBlock: some View {
@@ -365,7 +364,7 @@ struct LineupEditorScreen: View {
         } else {
             VStack(spacing: PLSpace.s3) {
                 PLButton(title: "Publish and notify the team", size: .lg, icon: "megaphone", full: true, action: publish).disabled(lineup.entries.isEmpty)
-                Text("Saved on this \(device) as a draft until you publish.").plText(.caption, color: PLColor.textSecondary)
+                Text("Saved on this \(plDeviceName) as a draft until you publish.").plText(.caption, color: PLColor.textSecondary)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             }
         }
