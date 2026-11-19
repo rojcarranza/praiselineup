@@ -153,9 +153,28 @@ private struct PostRow: View {
     let onMenu: (Post) -> Void
 
     var body: some View {
-        PLPostCard(kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
-                   body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) })
-            .accessibilityIdentifier("post-\(post.id)")
+        VStack(spacing: PLSpace.s3) {
+            PLPostCard(kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
+                       body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) })
+                .accessibilityIdentifier("post-\(post.id)")
+            if post.deliveryState.refusal != nil { refused }
+        }
+    }
+
+    /// A post the server turned down stays here, marked, so its author can send it again or delete it (change 32, answer post_refused).
+    private var refused: some View {
+        VStack(alignment: .leading, spacing: PLSpace.s3) {
+            Text("Not sent. The team has not seen this post.").plText(.footnote, color: PLColor.danger)
+                .accessibilityIdentifier("post-refused-\(post.id)")
+            HStack(spacing: PLSpace.s4) {
+                PLButton(title: String(localized: "Try again"), variant: .secondary, size: .sm, action: { store.retry(post.id) })
+                    .accessibilityIdentifier("post-retry-\(post.id)")
+                PLButton(title: String(localized: "Delete"), variant: .destructive, size: .sm, action: { store.remove(post.id) })
+                    .accessibilityIdentifier("post-delete-\(post.id)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, PLSpace.s6)
     }
 }
 

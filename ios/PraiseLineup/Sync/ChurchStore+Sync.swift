@@ -72,6 +72,7 @@ extension ChurchStore {
         guard isSynced else { return nil }
         mutate { $0.sync?.move(.begin) }
         guard let op = outbox.sending else { return nil }
+        if case .post(let id) = op { mutate { $0.movePost(id, .sendStarted) } }
         // A new event's first save may reach the server without the answer reaching the phone: remember it was started.
         if case .event(let id) = op, !ChurchEvent.isServerID(id) {
             mutate { state in
@@ -98,6 +99,9 @@ extension ChurchStore {
         case .publish(let id)?:
             let current = state.currentServiceID(id)
             mutate { $0.setlistEvent(.publishRefused, for: current) }
+        case .post(let id)?:
+            // The post stays on its author's feed, marked, with Try again and Delete.
+            mutate { $0.movePost(id, .refused(message)) }
         case .removeSong(let id)?:
             showAgain(id)
         case .song(let id)?:

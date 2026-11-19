@@ -761,6 +761,20 @@
         { "from": "not offered", "to": "this phone", "why": "a Just me player opens a starter song from the Library", "by": "Song page" },
         { "from": "group song", "to": "not offered", "why": "the person is no longer a leader of the group, or the group is parked", "by": "Account" }
       ]
+    },
+    {
+      "name": "post delivery",
+      "in": "Domain",
+      "about": "A post's way to the team. PostDelivery.after is the one function every move goes through; a post holds the value privately and Post.move is the only writer. A new post starts queued; a send that stops without an answer leaves it sending, since the server may have it. A post saved before this existed reads a server id as sent and a local id as queued.",
+      "states": ["queued", "sending", "sent", "refused", "withdrawn"],
+      "moves": [
+        { "from": "queued", "to": "sending", "why": "the round starts to send it", "by": "Sync" },
+        { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
+        { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the author's feed, marked, with Try again and Delete", "by": "Sync" },
+        { "from": "refused", "to": "queued", "why": "the author taps Try again", "by": "Domain" },
+        { "from": "queued", "to": "withdrawn", "why": "the author deletes it before it goes: the post and its queued send are dropped", "by": "Domain" },
+        { "from": "refused", "to": "withdrawn", "why": "the author deletes a refused post", "by": "Domain" }
+      ]
     }
   ]
 }

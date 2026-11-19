@@ -41,6 +41,42 @@ enum SongRequestWire {
     }
 }
 
+/// A post's way to the team (docs/state-machines/build-plan.md, change 32). One value on each post, moved only by `after(_:)`:
+/// `queued` (made here, waiting to be sent), `sending` (on its way, or stopped without an answer: the server may have it, so a delete is sent after it), `sent` (the server has it and gave it its own id), `refused` (the
+/// server turned it down for good: it stays on its author's feed, marked, with Try again and Delete) and `withdrawn` (deleted before it
+/// went: the store drops the post and its waiting send, so teammates never hear of it).
+enum PostDelivery: Codable, Hashable {
+    case queued, sending, sent, refused(String), withdrawn
+
+    enum Event: Equatable {
+        /// The send of the post starts.
+        case sendStarted
+        /// The server has the post.
+        case accepted
+        /// The server refused the post for good, with its words.
+        case refused(String)
+        /// The author deleted it.
+        case deleted
+        /// The author taps Try again on a refused post.
+        case retried
+    }
+
+    /// The server's words when the post was refused.
+    var refusal: String? { if case .refused(let why) = self { why } else { nil } }
+
+    func after(_ event: Event) -> PostDelivery {
+        switch (self, event) {
+        case (.withdrawn, _): return .withdrawn
+        case (.queued, .deleted), (.refused, .deleted): return .withdrawn
+        case (.queued, .sendStarted): return .sending
+        case (.sending, .accepted): return .sent
+        case (.sending, .refused(let why)): return .refused(why)
+        case (.refused, .retried): return .queued
+        default: return self
+        }
+    }
+}
+
 /// A post in the team feed (PRD 6.1 G): announcements by the leader, posts by anyone. Nothing expires.
 struct Post: Identifiable, Codable, Hashable {
     var id: String
@@ -52,6 +88,12 @@ struct Post: Identifiable, Codable, Hashable {
     var createdAt: Date
     /// Announcements are pinned to the top of the feed.
     var pinned = false
+    /// How the post is getting to the team. Missing in a feed saved before this existed: `delivery` reads a server id as sent and a local
+    /// id as queued. Moved only by `move(_:)`.
+    private(set) var delivery: PostDelivery?
+
+    var deliveryState: PostDelivery { delivery ?? (UUID(uuidString: id) != nil ? .sent : .queued) }
+    mutating func move(_ event: PostDelivery.Event) { delivery = deliveryState.after(event) }
 
     /// "Now", "12m", "3h", "Yesterday", "Mon" or "26 Oct", as the design's cards show it.
     func timeLabel(now: Date, calendar: Calendar = .current) -> String {

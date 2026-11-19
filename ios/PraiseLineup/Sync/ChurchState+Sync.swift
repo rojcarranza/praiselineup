@@ -663,7 +663,19 @@ extension ChurchState {
 
     // MARK: The feed
 
+    /// The id a post has now, for a holder that kept the one it had (the post menu and its alert open while the send was answered).
+    func currentPostID(_ id: String) -> String { sync?.renamedPosts?[id] ?? id }
+
+    /// The one place a post's delivery moves.
+    mutating func movePost(_ id: String, _ event: PostDelivery.Event) {
+        guard let i = team?.posts.firstIndex(where: { $0.id == id }) else { return }
+        team?.posts[i].move(event)
+        if team?.posts[i].deliveryState == .withdrawn { team?.posts.remove(at: i) }
+    }
+
     mutating func renamePost(_ old: String, to new: String) {
+        movePost(old, .accepted)
+        if sync != nil { var renamed = sync?.renamedPosts ?? [:]; renamed[old] = new; sync?.renamedPosts = renamed }
         for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
         if team?.reported.remove(old) != nil { team?.reported.insert(new) }
         if team?.removed.remove(old) != nil { team?.removed.insert(new) }

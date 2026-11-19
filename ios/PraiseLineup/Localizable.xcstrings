@@ -7868,6 +7868,16 @@
         }
       }
     },
+    "Not sent. The team has not seen this post.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verzonden. Het team heeft dit bericht niet gezien."
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "nl": {
