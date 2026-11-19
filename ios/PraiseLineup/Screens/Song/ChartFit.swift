@@ -9,6 +9,8 @@ struct ChartLayout: Equatable {
     var columns: Int { pages.first?.count ?? 1 }
     var isPaged: Bool { pages.count > 1 }
     var fitsOnePage: Bool { pages.count <= 1 }
+    /// The first page's second column and every one after it hold nothing, so a second column only narrows the first.
+    var leavesLaterColumnsEmpty: Bool { pages.first.map { $0.count > 1 && $0.dropFirst().allSatisfy(\.isEmpty) } ?? false }
 }
 
 /// Fit to screen (tech spec 9, PRD 6.1 C): the largest size from `smallest` to `largest` whose chart fits the area, never below
@@ -28,8 +30,10 @@ struct ChartFitter {
     static let iphoneFitLimit: CGFloat = 18
     /// Analytic measuring is a point or two off SwiftUI's; this keeps the fitted chart inside the screen.
     static let slack: CGFloat = 0.97
+    /// Auto takes one column where two would make each narrower than this many text sizes (PLS-585).
+    static let minColumnSizes: CGFloat = 7
 
-    /// `columns` 0 means auto: the column count (1 or 2 where the area is wide enough, up to `maxColumns` where it is wider) that lets the biggest text fit.
+    /// `columns` 0 means auto: two columns (three where the area is 900 pt wide or more and they give larger text), except in the three cases `layout` names.
     /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
     /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
     func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize) -> ChartLayout {
@@ -40,20 +44,30 @@ struct ChartFitter {
             let size = largestWholeSize(from: fixedSize ?? smallest, smallest: smallest, columns: cols, in: area)
             return ChartLayout(size: size, pages: pages(size: size, count: cols, in: area, tail: 0, limitPages: 1))
         }
-        var best: (size: CGFloat, cols: Int)?
-        for cols in options {
-            // A chart that does not fit at the smallest size fits at no larger one, so one check ends what was 17 failed tries.
-            guard fits(size: smallest, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) else { continue }
-            var size = max(min(largest, Self.largestSize), smallest)  // the smallest size wins over a limit below it
-            while size >= smallest {
-                if fits(size: size, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) { break }
-                size -= 1
+        func solve(_ options: [Int]) -> ChartLayout {
+            var best: (size: CGFloat, cols: Int)?
+            for cols in options {
+                // A chart that does not fit at the smallest size fits at no larger one, so one check ends what was 17 failed tries.
+                guard fits(size: smallest, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) else { continue }
+                var size = max(min(largest, Self.largestSize), smallest)  // the smallest size wins over a limit below it
+                while size >= smallest {
+                    if fits(size: size, columns: cols, in: area, tail: tail, linesStayWhole: linesStayWhole) { break }
+                    size -= 1
+                }
+                if size >= smallest, best == nil || size > best!.size { best = (size, cols) }
             }
-            if size >= smallest, best == nil || size > best!.size { best = (size, cols) }
+            if let best { return ChartLayout(size: best.size, pages: pages(size: best.size, count: best.cols, in: area, tail: tail)) }
+            let cols = options.last ?? 1
+            return ChartLayout(size: smallest, pages: pages(size: smallest, count: cols, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail))
         }
-        if let best { return ChartLayout(size: best.size, pages: pages(size: best.size, count: best.cols, in: area, tail: tail)) }
-        let cols = options.last ?? 1
-        return ChartLayout(size: smallest, pages: pages(size: smallest, count: cols, in: CGSize(width: area.width, height: area.height - pageInset), tail: tail))
+        // Auto is two columns on every screen (PLS-585), three on a wide one where they give larger text, unless a word would break at
+        // the smallest size or a column would be narrower than `minColumnSizes` text sizes, one column needs fewer pages, or the
+        // second column would stay empty.
+        guard columns == 0, cap >= 2 else { return solve(options) }
+        let twoWidth = columnWidth(smallest, count: 2, in: area)
+        guard twoWidth >= scaled(smallest, .body) * Self.minColumnSizes, keepsWordsWhole(size: smallest, columns: 2, in: area) else { return solve([1]) }
+        let one = solve([1]), many = solve(Array(2...(area.width >= 900 ? cap : 2)))
+        return one.pages.count < many.pages.count || many.leavesLaterColumnsEmpty ? one : many
     }
 
     func fits(size: CGFloat, columns: Int, in area: CGSize, tail: CGFloat = 0, linesStayWhole: Bool = false) -> Bool {
@@ -79,6 +93,11 @@ struct ChartFitter {
         let count = max(columns, 1)
         while size > smallest, !keepsWordsWhole(size: size, width: columnWidth(size, count: count, in: area)) { size -= 1 }
         return size
+    }
+
+    /// No word would break in `columns` columns of `area` at `size`.
+    func keepsWordsWhole(size: CGFloat, columns: Int, in area: CGSize) -> Bool {
+        keepsWordsWhole(size: size, width: columnWidth(size, count: columns, in: area))
     }
 
     /// A word wider than its column would have to break, so a size that makes one does not fit (PREB-43).
