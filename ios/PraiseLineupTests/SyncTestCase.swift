@@ -167,7 +167,11 @@ final class SyncStub: URLProtocol {
     nonisolated(unsafe) static var offline = false
     /// Requests the server handles once while the phone never gets the answer, as when the app's timeout ends the request.
     nonisolated(unsafe) static var lostAnswers: Set<String> = []
-    static func reset() { routes = [:]; log = []; offline = false; lostAnswers = [] }
+    /// Routes that answer with picture bytes (a profile photo), which a text answer cannot carry.
+    nonisolated(unsafe) static var pictures: [String: Data] = [:]
+    /// Runs on the main actor while a picture is being sent, before the phone gets it.
+    nonisolated(unsafe) static var duringPicture: (@MainActor () -> Void)?
+    static func reset() { routes = [:]; log = []; offline = false; lostAnswers = []; pictures = [:]; duringPicture = nil }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -185,6 +189,14 @@ final class SyncStub: URLProtocol {
             return
         }
         Self.log.append(Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version")))
+        if let picture = Self.pictures[key] {
+            if let during = Self.duringPicture { DispatchQueue.main.sync { MainActor.assumeIsolated { during() } } }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/jpeg"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: picture)
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        }
         // The routes are closures of the tests' main-actor classes, so each runs on the main actor while this loading thread waits for it.
         let route = Self.routes[key]
         let (status, text) = DispatchQueue.main.sync { MainActor.assumeIsolated { route?(body) } } ?? (404, #"{"error":true,"reason":"Not found"}"#)

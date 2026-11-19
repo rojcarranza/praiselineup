@@ -232,11 +232,21 @@ struct PLCard<Content: View>: View {
 
 // MARK: Avatar
 
+/// A person's initials, or their profile photo when the phone has one (PLS-569): this person's own by `userID`, anyone else by their name,
+/// which must match exactly one member of the open group. Without `ProfilePhotos` in the environment (the gallery) it is always initials.
 struct PLAvatar: View {
     let name: String
+    var userID: UUID?
     var size: CGFloat = 32
     var ready = false
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(ProfilePhotos.self) private var photos: ProfilePhotos?
+
+    init(name: String, userID: UUID? = nil, size: CGFloat = 32, ready: Bool = false) {
+        self.name = name; self.userID = userID; self.size = size; self.ready = ready
+    }
+
+    private var photo: UIImage? { userID.map { photos?.image(of: $0) } ?? photos?.image(named: name) }
 
     /// The bundle's five tints; the dawn and sky pairs take dark initials because dawn-600 on dawn-100 (3.8:1) and sky-500 on
     /// sky-50 (4.0:1) miss WCAG AA for initials-sized text, which the accessibility audit gate measures.
@@ -255,6 +265,11 @@ struct PLAvatar: View {
                 .frame(width: size, height: size)
                 // Initials never go under 12 pt: a 10 pt label reads as partial Dynamic Type support in the accessibility audit.
                 .overlay(Text(initials).font(PLFont.sans(600, max(12, (self.size * 0.4).rounded()), relativeTo: .body)).foregroundStyle(PLColor.palette(hue.1)).accessibilityHidden(true))
+                .overlay {
+                    if let photo {
+                        Image(uiImage: photo).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle()).accessibilityHidden(true)
+                    }
+                }
             if ready {
                 let d = max(14, size * 0.42)
                 Circle().fill(PLColor.ready).frame(width: d, height: d)

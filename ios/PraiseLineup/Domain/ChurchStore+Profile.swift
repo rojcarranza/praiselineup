@@ -64,12 +64,18 @@ extension ChurchState {
         account?.user = user
         if let old, old != user.displayName {
             rekey(Self.renames(me: old, to: user.displayName, among: account?.members ?? []))
-            if let members = account?.members { account?.members = members.naming(user) }
-            for (key, var group) in parked ?? [:] {
+            for (key, group) in parked ?? [:] {
+                var group = group
                 group.rekey(Self.renames(me: old, to: user.displayName, among: group.members))
-                group.members = group.members.naming(user)
                 parked?[key] = group
             }
+        }
+        // The account is the newest word on this person's own name and picture: their entry on every list follows it.
+        if let members = account?.members { account?.members = members.naming(user) }
+        for (key, group) in parked ?? [:] {
+            var group = group
+            group.members = group.members.naming(user)
+            parked?[key] = group
         }
     }
 
@@ -84,7 +90,7 @@ extension [MemberDTO] {
     /// The list with this person's own entry under their own name: the account's name is the newest, so a list the server sent before a
     /// rename landed cannot move them back.
     func naming(_ user: UserDTO) -> [MemberDTO] {
-        map { var m = $0; if m.userID == user.id { m.displayName = user.displayName }; return m }
+        map { var m = $0; if m.userID == user.id { m.displayName = user.displayName; m.photoVersion = user.photoVersion }; return m }
     }
 }
 

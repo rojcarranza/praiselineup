@@ -156,6 +156,8 @@ struct PLListRow<Trailing: View>: View {
     var look: GroupLook?
     /// A person's avatar (initials) instead of an icon on a tile, for the Profile row (PLS-569). The row's words name the person already.
     var avatar: String?
+    /// The account whose photo the avatar shows, when it is the person's own.
+    var avatarID: UUID?
     let title: String
     var subtitle: String?
     var detail: String?
@@ -184,7 +186,7 @@ struct PLListRow<Trailing: View>: View {
                 .accessibilityElement(children: .combine)
             } else if let avatar {
                 HStack(spacing: PLSpace.s5) {
-                    PLAvatar(name: avatar, size: 44).accessibilityHidden(true)
+                    PLAvatar(name: avatar, userID: avatarID, size: 44).accessibilityHidden(true)
                     words
                 }
                 .accessibilityElement(children: .combine)
@@ -228,9 +230,9 @@ struct PLListRow<Trailing: View>: View {
 }
 
 extension PLListRow where Trailing == EmptyView {
-    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
+    init(icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, avatarID: UUID? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
          accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil) {
-        self.init(icon: icon, tile: tile, look: look, avatar: avatar, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
+        self.init(icon: icon, tile: tile, look: look, avatar: avatar, avatarID: avatarID, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
                   destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
     }
 }

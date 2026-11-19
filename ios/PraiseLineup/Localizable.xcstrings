@@ -16040,6 +16040,116 @@
           }
         }
       }
+    },
+    "Choose photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies een foto"
+          }
+        }
+      }
+    },
+    "Change photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto wijzigen"
+          }
+        }
+      }
+    },
+    "Remove photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto verwijderen"
+          }
+        }
+      }
+    },
+    "Move and scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verplaatsen en schalen"
+          }
+        }
+      }
+    },
+    "Use photo": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto gebruiken"
+          }
+        }
+      }
+    },
+    "That picture could not be opened. Choose another.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die foto kon niet worden geopend. Kies een andere."
+          }
+        }
+      }
+    },
+    "That picture could not be made small enough. Choose another.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die foto kon niet klein genoeg worden gemaakt. Kies een andere."
+          }
+        }
+      }
+    },
+    "Drag the picture and pinch to zoom. The circle is what others see.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep de foto en knijp om te zoomen. De cirkel is wat anderen zien."
+          }
+        }
+      }
+    },
+    "Your photo, framed in a circle": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je foto, in een cirkel"
+          }
+        }
+      }
+    },
+    "Use photo sends it as it is shown": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto gebruiken verstuurt hem zoals hij te zien is"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

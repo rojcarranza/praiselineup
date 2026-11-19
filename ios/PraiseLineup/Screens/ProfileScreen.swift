@@ -50,15 +50,14 @@ private struct ProfileNameForm: View {
     }
 }
 
-/// Settings > Profile: the person's avatar and the one name every group shows. The photo is a later piece, so the avatar is initials.
+/// Settings > Profile: the person's photo and the one name every group shows.
 struct ProfileScreen: View {
     @Environment(ChurchStore.self) private var store
 
     var body: some View {
         ScrollView {
             VStack(spacing: PLSpace.s7) {
-                PLAvatar(name: store.me.name, size: 88)
-                    .padding(.top, PLSpace.s5)
+                ProfilePhotoSection().padding(.top, PLSpace.s5)
                 PLListGroup {
                     ProfileNameForm().padding(PLSpace.s6)
                 }

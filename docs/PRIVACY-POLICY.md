@@ -8,7 +8,11 @@ If you use PraiseLineup without signing in, your songs, setlists and settings st
 
 ## What we keep when you sign in
 
-When you sign in to start or join a team, or to buy Plus, we keep your display name, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.
+When you sign in to start or join a team, or to buy Plus, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.
+
+## Your profile photo
+
+A profile photo is optional; without one, your initials show. You pick it from your photo library with the system picker, which gives the app only the picture you choose and asks for no access to your library. The app crops it to a square of 512 by 512 pixels and removes any location and camera details before it is sent. One photo is kept for your account and is shown to the people who share a team with you, and to no one else. It never appears in a notification, on a calendar link or in our logs. A person you block no longer sees your photo, and you can remove it at any time in Profile; deleting your account deletes it. Photos other people send are kept on your device so they show without a connection, and they are erased when you sign out or delete your account.
 
 ## Where it is kept
 
