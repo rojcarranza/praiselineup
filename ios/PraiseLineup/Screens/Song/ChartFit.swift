@@ -84,7 +84,9 @@ struct ChartFitter {
     /// A word wider than its column would have to break, so a size that makes one does not fit (PREB-43).
     private func keepsWordsWhole(size: CGFloat, width: CGFloat) -> Bool {
         sections.allSatisfy { section in
-            section.lines.allSatisfy { line in
+            // A section's tag never wraps (PLS-585), so a name wider than the column is a word that would break.
+            let tags = [section.label, section.repeatOf.map(ChartSectionModel.withoutCount)].compactMap { $0 }
+            return tags.allSatisfy { tagWidth($0, size) <= width } && section.lines.allSatisfy { line in
                 let hasChords = !lyricsOnly && line.hasChords
                 return ChartLineWrap.keepsWordsWhole(wrapItems(line.pieces(showingChords: hasChords), size: size, hasChords: hasChords), in: width)
             }
@@ -171,6 +173,7 @@ struct ChartFitter {
             let room = height - used - (column.isEmpty ? 0 : gap)
             var head = s; head.lines = []
             var tailPart = s; tailPart.label = nil; tailPart.note = nil
+            tailPart.continues = s.label ?? s.continues
             var headHeight: CGFloat = 0
             while let line = tailPart.lines.first {
                 var trial = head; trial.lines.append(line)
@@ -221,16 +224,44 @@ struct ChartFitter {
         let spacing = size * ChartSpacing.line
         let chipHeight = lineHeight("Newsreader-MediumItalic", size * 0.72, .caption1) + 2
         if s.label != nil || (showNotes && s.note != nil) {
-            h += max(s.label == nil ? 0 : lineHeight("Figtree-Bold", size * 0.62, .caption1), showNotes && s.note != nil ? chipHeight : 0)
+            let tagH = s.label == nil ? 0 : tagHeight(size), noteH = showNotes && s.note != nil ? chipHeight : 0
+            if let label = s.label, showNotes, let note = s.note,
+               tagWidth(label, size) + PLSpace.s4 + textWidth(note, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 > width {
+                h += tagH + spacing + noteH  // the note stands under a tag it does not fit beside
+            } else {
+                h += max(tagH, noteH)
+            }
+        } else if let carried = s.continues {
+            h += tagWordsHeight(tag: carried, wordsWidth: textWidth(ChartSectionModel.continuedWord, "Figtree-SemiBold", size * 0.85, .body), icon: false, size: size, width: width)
         }
-        if s.repeatOf != nil {
-            h += (h > 0 ? spacing : 0) + max(lineHeight("Newsreader-MediumItalic", size * 0.85, .body), size * 0.8)
+        if let again = s.repeatOf {
+            h += (h > 0 ? spacing : 0) + tagWordsHeight(tag: ChartSectionModel.withoutCount(again), wordsWidth: textWidth(ChartSectionModel.againWord(count: s.repeatCount), "Figtree-SemiBold", size * 0.85, .body), icon: true, size: size, width: width)
             return h
         }
         for line in s.lines {
             h += (h > 0 ? spacing : 0) + self.lineHeight(line, size: size, width: width, chipHeight: chipHeight)
         }
         return h
+    }
+
+    /// A section name's tag as PLChordChart.tag draws it: the name in capitals, tracked, with its padding at the sides.
+    private func tagWidth(_ label: String, _ size: CGFloat) -> CGFloat {
+        let tagSize = size * SectionTag.textScale
+        let text = textWidth(label.uppercased(), "Figtree-Bold", tagSize, .caption1) + scaled(tagSize * SectionTag.tracking, .caption1) * CGFloat(label.count)
+        return (text + 2 * size * SectionTag.padH).rounded(.up)
+    }
+
+    /// A tag with its words after it (PLChordChart.tagRow): one row, or the words under the tag where the column is too narrow for both.
+    private func tagWordsHeight(tag: String, wordsWidth: CGFloat, icon: Bool, size: CGFloat, width: CGFloat) -> CGFloat {
+        let gap = size * SectionTag.rowGap
+        let words = wordsWidth + (icon ? size * 0.8 + gap : 0)
+        let wordsHeight = max(lineHeight("Figtree-SemiBold", size * 0.85, .body), icon ? size * 0.8 : 0)
+        if tagWidth(tag, size) + gap + words <= width { return max(tagHeight(size), wordsHeight) }
+        return tagHeight(size) + size * ChartSpacing.line + wordsHeight
+    }
+
+    private func tagHeight(_ size: CGFloat) -> CGFloat {
+        lineHeight("Figtree-Bold", size * SectionTag.textScale, .caption1) + 2 * size * SectionTag.padV
     }
 
     private func chordWidth(_ chord: String, size: CGFloat) -> CGFloat {

@@ -212,8 +212,10 @@ extension AccessibilityAuditTests {
             walk(try scroll.snapshot())
             XCTAssertGreaterThan(texts.count, 20, "\(page.state): the chart did not show")
             for text in texts {
-                XCTAssertGreaterThanOrEqual(text.frame.minX, left - 0.5, "\(page.route) \(page.state): \"\(text.label)\" starts past the page's margin")
-                XCTAssertLessThanOrEqual(text.frame.maxX, right + 0.5, "\(page.route) \(page.state): \"\(text.label)\" ends past the page's margin")
+                // A repeat's or carried-on row is one element over a tag, a sign and a word, and its frame is rounded out to whole points.
+                let slack: CGFloat = ["chart-repeat", "chart-continued"].contains(text.identifier) ? 1.5 : 0.5
+                XCTAssertGreaterThanOrEqual(text.frame.minX, left - slack, "\(page.route) \(page.state): \"\(text.label)\" starts past the page's margin")
+                XCTAssertLessThanOrEqual(text.frame.maxX, right + slack, "\(page.route) \(page.state): \"\(text.label)\" ends past the page's margin")
             }
             let shown = try wordsOnScreen()
             for words in page.meter { XCTAssertTrue(shown.contains(words), "\(words) was cut; the screen showed: \(shown)") }

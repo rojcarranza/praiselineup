@@ -93,7 +93,7 @@ final class ChartFitTests: XCTestCase {
                           fitter(song, showNotes: true).sectionHeight(verse1, size: 14, width: 200), "the note chip takes room on its line")
         var grew = false
         for height in stride(from: 200, through: 800, by: 1) {
-            let area = CGSize(width: 362, height: CGFloat(height))
+            let area = CGSize(width: 200, height: CGFloat(height))  // narrow: a section note on its tag's row costs no height now that the tag is as tall as the note, but a line note wraps
             let withNotes = fitter(song, showNotes: true).layout(in: area, smallest: 14, columns: 1, fit: true)
             let without = fitter(song, showNotes: false).layout(in: area, smallest: 14, columns: 1, fit: true)
             XCTAssertLessThanOrEqual(without.pages.count, withNotes.pages.count, "height \(height)")
@@ -371,5 +371,53 @@ final class ChartFitTests: XCTestCase {
         XCTAssertEqual(layout.size, 14)
         XCTAssertEqual(layout.pages.flatMap { $0 }.flatMap { $0 }.reduce(0) { $0 + $1.lines.count }, 36, "every line is placed")
         XCTAssertLessThan(took, 0.3, "the fit took \(took) s")
+    }
+
+    /// PLS-585 (the captain: make each section visible): the first word of a name sets the colour of its tag, in any capitals; every other name is grey.
+    func testTheFirstWordOfASectionNameGivesItsKind() {
+        let expected: [(String, SectionKind)] = [
+            ("Verse 1", .verse), ("VERSE", .verse), ("Pre-Chorus", .preChorus), ("Pre Chorus 2", .preChorus), ("Chorus 2", .chorus),
+            ("refrain", .chorus), ("Bridge", .bridge), ("Intro", .other), ("Prelude", .other), ("Tag", .other), ("", .other),
+        ]
+        for (name, kind) in expected { XCTAssertEqual(SectionKind(name: name), kind, name) }
+    }
+
+    /// PLS-585: a section the fit splits over two columns starts its second part under its name again (a paler tag and "continued"), and the
+    /// tag's height counts in every part, so no part of a real song is taller than the column it was packed into.
+    func testASplitSectionCarriesItsNameIntoTheNextColumn() {
+        let song = SampleChurch.songs.max { $0.chart.sections.map(\.lines.count).max() ?? 0 < $1.chart.sections.map(\.lines.count).max() ?? 0 }!
+        let fitter = ChartFitter(sections: song.chart.sections.anchoredToChart, display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
+        var parts: [ChartSectionModel] = []
+        for height in stride(from: 240, through: 60, by: -20) where !parts.contains(where: { $0.continues != nil }) {
+            parts = fitter.pages(size: 14, count: 2, in: CGSize(width: 700, height: CGFloat(height)), tail: 0).flatMap { $0 }.flatMap { $0 }
+        }
+        let carried = parts.filter { $0.continues != nil }
+        XCTAssertFalse(carried.isEmpty, "the fixture has to split a section")
+        for part in carried {
+            XCTAssertNil(part.label)
+            XCTAssertTrue(parts.contains { $0.label == part.continues }, "the name belongs to a section drawn earlier")
+            XCTAssertGreaterThan(fitter.sectionHeight(part, size: 14, width: 300), fitter.sectionHeight(ChartSectionModel(lines: part.lines), size: 14, width: 300), "the carried tag takes room")
+        }
+    }
+
+    /// PLS-585: a repeat's tag, sign and word stand on one row where the column holds them, and the word goes under the tag where it does not
+    /// (an iPad's column at 48 pt), so the fit counts the taller row.
+    func testARepeatRowWrapsUnderItsTagInANarrowColumn() {
+        let fitter = ChartFitter(sections: [], display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let repeatRow = ChartSectionModel(repeatOf: "Verse 1")
+        let wide = fitter.sectionHeight(repeatRow, size: 48, width: 700)
+        let narrow = fitter.sectionHeight(repeatRow, size: 48, width: 330)
+        XCTAssertGreaterThan(narrow, wide, "the words stand under the tag in a column of 330 pt at 48 pt")
+        XCTAssertEqual(fitter.sectionHeight(repeatRow, size: 14, width: 330), fitter.sectionHeight(repeatRow, size: 14, width: 700), "one row at 14 pt")
+    }
+
+    /// PLS-585: a section name never wraps, so a name wider than its column counts as a word that breaks and the fit takes a smaller size.
+    func testASectionNameWiderThanItsColumnShrinksTheText() {
+        let song = SampleChurch.songs[0]
+        let long = ChartSectionModel(label: "Chorus (key change, all in)", lines: Array(song.chart.sections[0].lines.prefix(2)))
+        let fitter = ChartFitter(sections: [long], display: .identity, credits: [], traits: UITraitCollection(preferredContentSizeCategory: .large))
+        let area = CGSize(width: 362, height: 900)
+        XCTAssertTrue(fitter.fits(size: 14, columns: 1, in: area))
+        XCTAssertFalse(fitter.fits(size: 30, columns: 1, in: area), "the tag is wider than the column at 30 pt")
     }
 }
