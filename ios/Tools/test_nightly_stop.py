@@ -124,12 +124,15 @@ class StoppedRun(unittest.TestCase):
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks)
         self.env.pop("NO_MISTAKES_GATE", None)
 
-    def run_script(self, args, stop_after=None, env=None):
-        """Runs the script in its own process group; after stop_after seconds sends the group a TERM, as timeout(1) does."""
+    def run_script(self, args, stop_in_build=False, env=None):
+        """Runs the script in its own process group; with stop_in_build, once the build has started (its stand-in marks it)
+        sends the group a TERM, as timeout(1) does. A fixed wait of 3 seconds was not enough on a Mac at a load average of 850:
+        the TERM came before the script had made its run folder."""
         proc = subprocess.Popen(["/bin/sh", SCRIPT, *args], env=env or self.env, start_new_session=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        if stop_after is not None:
-            time.sleep(stop_after)
+        self.addCleanup(end_group, proc.pid)
+        if stop_in_build:
+            wait_for_mark(self, self.marks, "started", proc)
             os.killpg(proc.pid, signal.SIGTERM)
         try:
             out, _ = proc.communicate(timeout=30)
@@ -145,7 +148,7 @@ class StoppedRun(unittest.TestCase):
         return os.path.join(runs, names[0])
 
     def test_a_stop_during_the_build_is_a_failed_stage_and_stops_the_build(self):
-        status, _ = self.run_script(["--here", "--only", "tsan"], stop_after=3)
+        status, _ = self.run_script(["--here", "--only", "tsan"], stop_in_build=True)
         run = self.only_run()
         self.assertNotEqual(status, 0)
         with open(os.path.join(run, "stages.tsv")) as f:
@@ -161,7 +164,7 @@ class StoppedRun(unittest.TestCase):
             self.assertIn("got TERM", f.read(), "the build was not stopped")
 
     def test_a_trial_never_moves_latest(self):
-        self.run_script(["--here", "--only", "tsan"], stop_after=3)
+        self.run_script(["--here", "--only", "tsan"], stop_in_build=True)
         self.assertFalse(os.path.lexists(os.path.join(self.home, "latest")))
 
     def test_under_the_gate_the_script_needs_its_own_folder(self):
@@ -470,7 +473,8 @@ class StoppedUIStages(UIStagesSideBySide):
         wait_for_mark(self, self.marks, "ui-iphone started", proc)
         wait_for_mark(self, self.marks, "ui-ipad started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
-        status, out = self.finish(proc)
+        # 60 seconds was not enough for the stopped run's cleanup on a Mac at a load average of 850.
+        status, out = self.finish(proc, timeout=180)
         self.assertNotEqual(status, 0)
         rows = self.stages()
         self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
