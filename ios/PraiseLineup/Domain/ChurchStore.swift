@@ -258,6 +258,9 @@ final class ChurchStore {
             case .group(let id): open(group: id)
             }
         }
+        // Only a leader adds to a group's library (PRD Q15): a member's new song is their own, kept apart from the group's songs, so it is
+        // never queued for a send the server would refuse and Sign out, keep my songs keeps it.
+        if isNew, state.account?.church != nil, !isLeader { mine = true }
         if isNew, mine ? !canAddMine : !canAddOwnSong { return false }
         if isNew { song.own = mine ? true : nil } else { song.own = state.customSongs.first { $0.id == song.id }?.own }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }

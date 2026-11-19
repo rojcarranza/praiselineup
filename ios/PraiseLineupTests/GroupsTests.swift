@@ -57,6 +57,24 @@ final class GroupsTests: XCTestCase {
         return (account, store)
     }
 
+    /// Intent (PLS-492 change 15, answer member_song = own-song; PRD Q15: only a leader adds to a group's library): a member's Add song in a
+    /// one-group Library makes a song of their own, which is never queued for the server and stays through Sign out, keep my songs.
+    func testAMembersAddSongInOneGroupIsTheirOwnSongAndIsNotSent() async throws {
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[\(church)]")
+        stubChurch(churchID, team: churchTeam, name: "Sunday band", part: "Drums")
+        let (account, store) = model()
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertEqual(store.groups.count, 1)
+        XCTAssertFalse(store.isLeader)
+        let id = "22222222-2222-2222-2222-222222222222"
+        XCTAssertTrue(store.add(Song(id: id, title: "My Song", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Mine")))
+        XCTAssertEqual(store.state.customSongs.first { $0.id == id }?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song(id)))
+        store.dropGroups()
+        XCTAssertNotNil(store.state.customSongs.first { $0.id == id })
+    }
+
     func testJoiningASecondGroupKeepsTheFirstAndTheTabsBecomeLineupAndGroups() async throws {
         let (_, store) = try await twoGroups()
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church", "The Wanderers"])
