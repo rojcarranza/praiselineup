@@ -55,7 +55,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
   3. Fill in the Test Information (beta description and feedback email) on the TestFlight tab.
   4. Answer App Privacy consistently with `ios/PraiseLineup/PrivacyInfo.xcprivacy` and [app-store/privacy-label.md](app-store/privacy-label.md).
   5. For Plus, create one non-consumable product with the id `com.rojcarranza.praiselineup.plus`. **Not created, and on hold:** the captain's standing direction is that payment work stays off until the captain says otherwise. The app's switch is `ios/PraiseLineup/Purchase/Payments.swift`.
-- **Current state:** the app record and TestFlight are in the process described in [iphone-and-testflight.md](iphone-and-testflight.md). Whether a build has been uploaded is **unverified** here.
+- **Current state:** builds have been uploaded; what is done and what is not yet confirmed is in [iphone-and-testflight.md](iphone-and-testflight.md).
 
 ### TestFlight
 
