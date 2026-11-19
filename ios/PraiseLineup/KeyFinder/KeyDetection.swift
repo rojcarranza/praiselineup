@@ -7,6 +7,8 @@ import Observation
 final class KeyDetection {
     enum State: Equatable {
         case idle
+        /// Waiting for the answer to the microphone question; nothing is heard yet.
+        case asking
         case listening
         case reading
         case result(KeyFinder.Estimate)
@@ -44,12 +46,14 @@ final class KeyDetection {
 
     /// Asks for the microphone now, then listens. The sheet calls it on the person's tap, never at launch.
     func listen() async {
-        guard state != .listening, state != .reading else { return }
+        guard state != .listening, state != .asking, state != .reading else { return }
         guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
+        state = .asking
+        let granted = await AVAudioApplication.requestRecordPermission()
+        guard state == .asking else { return }
+        guard granted else { state = .denied; return }
         state = .listening
-        guard await AVAudioApplication.requestRecordPermission() else { state = .denied; return }
-        guard state == .listening else { return }
-        PlaybackSession.shared.startListening(by: self)
+        PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
@@ -78,6 +82,13 @@ final class KeyDetection {
                 if self.heard >= Self.maximumSeconds { self.finish(); return }
             }
         }
+    }
+
+    /// iOS took the audio for a call: the listen ends and the sheet is back at its start, since the seconds heard so far are cut in two.
+    /// It does not carry on by itself: a round of listening is one unbroken recording of the song.
+    func systemEvent(_ event: AudioRunEvent) {
+        guard event == .systemStopped, state == .listening else { return }
+        reset()
     }
 
     /// Ends listening and shows what the chart matched.
@@ -113,7 +124,7 @@ final class KeyDetection {
     // MARK: An audio file
 
     func read(_ url: URL) {
-        guard state != .listening, state != .reading else { return }
+        guard state != .listening, state != .asking, state != .reading else { return }
         guard hasChords else { state = .failed(String(localized: "This chart has no chords to match yet.")); return }
         state = .reading
         reader = Task { [weak self] in

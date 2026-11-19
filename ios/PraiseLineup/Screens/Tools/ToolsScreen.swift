@@ -14,6 +14,12 @@ struct ToolsScreen: View {
     @State var segment: ToolSegment = .metronome
     @State private var tuner = Tuner()
     @State private var player = AudioPlayer(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
+    @State private var shown = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The tuner listens exactly while its page shows and the app is in front or answering the microphone question (inactive); it closes the
+    /// microphone when the page or the app is left, and listens again on return.
+    private var wantsTuner: Bool { segment == .tuner && shown && scenePhase != .background }
 
     var body: some View {
         ScrollView {
@@ -35,8 +41,8 @@ struct ToolsScreen: View {
         .plScreenBackground()
         .navigationTitle("Tools")
         .navigationBarTitleDisplayMode(.large)
-        .onChange(of: segment, initial: true) { _, now in
-            if now == .tuner {
+        .onChange(of: wantsTuner, initial: true) { _, wants in
+            if wants {
                 MetronomeEngine.shared.stop()
                 player.pause()
                 if Tuner.demoTarget == nil { Task { await tuner.start() } }
@@ -44,6 +50,7 @@ struct ToolsScreen: View {
                 tuner.stop()
             }
         }
-        .onDisappear { tuner.stop(); MetronomeEngine.shared.stop(for: .tools) }
+        .onAppear { shown = true }
+        .onDisappear { shown = false; tuner.stop(); MetronomeEngine.shared.stop(for: .tools) }
     }
 }

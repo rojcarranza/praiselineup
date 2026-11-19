@@ -86,7 +86,17 @@ final class Tuner {
         case unavailable
     }
 
-    private(set) var status: Status = .idle
+    /// When the microphone is open, as one value moved only by `ListenPhase.after`.
+    private(set) var phase = ListenPhase.off
+    /// What the Tuner page shows: listening only while the microphone is open; asking and a stop by iOS read as not listening.
+    var status: Status {
+        switch phase {
+        case .off, .asking, .suspended: .idle
+        case .listening: .listening
+        case .denied: .denied
+        case .unavailable: .unavailable
+        }
+    }
     /// What is sounding now; nil in silence.
     private(set) var reading: PitchReading?
     /// The string the person tapped to tune; nil is Auto.
@@ -117,31 +127,61 @@ final class Tuner {
 
     init() {}
 
-    /// Asks for the microphone now, then listens. Safe to call again; a second call while listening does nothing.
+    /// Asks for the microphone now, then listens. Safe to call again; a second call while listening or asking does nothing. A `stop()`
+    /// during the permission question ends the listen before it starts.
     func start() async {
-        guard status != .listening else { return }
+        guard phase != .listening, phase != .asking else { return }
+        phase = phase.after(.want)
+        await askAndListen()
+    }
+
+    /// The permission answer and the engine, for `phase == .asking`: after `want`, and after iOS gave the audio back.
+    private func askAndListen() async {
         let granted = await AVAudioApplication.requestRecordPermission()
-        guard granted else { status = .denied; return }
-        PlaybackSession.shared.startListening(by: self)
+        guard phase == .asking else { return }
+        guard granted else { phase = phase.after(.refused); return }
+        phase = phase.after(.granted)
+        PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); status = .unavailable; return }
+        guard format.sampleRate > 0, format.channelCount > 0 else { PlaybackSession.shared.stopListening(by: self); phase = phase.after(.failed); return }
         do {
             try listen(to: input, format: format)
         } catch {
             PlaybackSession.shared.stopListening(by: self)
-            status = .unavailable
+            phase = phase.after(.failed)
             return
         }
         engine.prepare()
         do {
             try engine.start()
-            status = .listening
         } catch {
             input.removeTap(onBus: 0)
             PlaybackSession.shared.stopListening(by: self)
-            status = .unavailable
+            phase = phase.after(.failed)
         }
+    }
+
+    /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer). The microphone closes for a call, and opens again when iOS
+    /// says it may and the Tuner page is still wanted.
+    func systemEvent(_ event: AudioRunEvent) {
+        switch event {
+        case .systemStopped:
+            guard phase == .listening else { return }
+            closeMicrophone()
+            phase = phase.after(.systemStopped)
+        case .systemResumed(let shouldResume):
+            guard phase == .suspended else { return }
+            phase = phase.after(.systemResumed(shouldResume: shouldResume))
+            if phase == .asking { Task { await askAndListen() } }
+        default: break
+        }
+    }
+
+    private func closeMicrophone() {
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        PlaybackSession.shared.stopListening(by: self)
     }
 
     /// Puts the tap on `node`: the microphone's input in `start()`, and an engine that plays a recording in the unit tests.
@@ -168,16 +208,13 @@ final class Tuner {
 
     func stop() {
         defer { clearSession() }
-        guard status == .listening else { if status != .denied { status = .idle }; return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        PlaybackSession.shared.stopListening(by: self)
-        status = .idle
+        if phase == .listening { closeMicrophone() }
+        phase = phase.after(.unwant)
     }
 
     #if DEBUG
     /// Lets unit tests feed readings without the microphone.
-    func markListeningForTests() { status = .listening }
+    func markListeningForTests() { phase = .listening }
     #endif
 
     /// Tapping a string locks the tuner to it until `useAuto()`.

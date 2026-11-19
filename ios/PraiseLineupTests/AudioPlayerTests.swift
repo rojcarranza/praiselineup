@@ -100,6 +100,28 @@ final class AudioPlayerTests: XCTestCase {
         XCTAssertEqual(player.position, before + 1, accuracy: 0.4, "the recording did not carry on from where it was")
     }
 
+    /// Source: the captain's answer `resume: carry-on` (PLS-492 change 26). A call stops the recording: it shows Play at the place it was, and
+    /// plays on from there by itself when iOS says it may; when iOS does not, it stays paused there.
+    func testARecordingStoppedByACallShowsPlayAndCarriesOnWhenIOSOffersToResume() async throws {
+        var rig = try Rig()
+        let player = AudioPlayer(engine: rig.engine, managesSession: false)
+        try player.load(try toneFile(hz: 220, seconds: 8))
+        player.play()
+        _ = try await rig.render(2)
+        player.systemEvent(.systemStopped)
+        XCTAssertFalse(player.isPlaying, "the recording kept showing Pause while silent")
+        XCTAssertEqual(player.run, .suspended)
+        let heldAt = player.position
+        XCTAssertEqual(player.position, heldAt, accuracy: 0.001, "the time kept moving while stopped")
+        player.systemEvent(.systemResumed(shouldResume: true))
+        XCTAssertTrue(player.isPlaying, "the recording did not carry on")
+        XCTAssertEqual(player.run, .running)
+        player.systemEvent(.systemStopped)
+        player.systemEvent(.systemResumed(shouldResume: false))
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertEqual(player.run, .stopped)
+    }
+
     func testKeyChangeMovesThePitchWhilePlaybackContinues() async throws {
         var rig = try Rig()
         let player = AudioPlayer(engine: rig.engine, managesSession: false)

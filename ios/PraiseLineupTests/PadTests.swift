@@ -113,6 +113,28 @@ struct PadTests {
         #expect(calls.filter { $0 == "inactive" }.count == 1)
     }
 
+    /// Source: the captain's answer `resume: carry-on` (PLS-492 change 26): after a call the pad carries on when iOS says it may, and
+    /// stays on, awaiting the next song, when it does not.
+    @Test func aCallSuspendsThePadAndItCarriesOnWhenIOSOffersToResume() async throws {
+        let rig = try OfflinePad(sampleRate: Self.sampleRate)
+        rig.pad.start(key: "G")
+        try await rig.settle()
+        #expect(rig.pad.run == .running)
+        rig.pad.systemEvent(.systemStopped)
+        #expect(rig.pad.run == .suspended)
+        #expect(rig.pad.isOn, "the pad stays on through a call")
+        rig.engine.stop()
+        rig.pad.systemEvent(.systemResumed(shouldResume: true))
+        #expect(rig.pad.run == .running)
+        #expect(rig.engine.isRunning)
+        rig.pad.systemEvent(.systemStopped)
+        rig.engine.stop()
+        rig.pad.systemEvent(.systemResumed(shouldResume: false))
+        #expect(!rig.engine.isRunning, "the pad carried on without iOS's offer")
+        rig.pad.follow(key: "G")
+        #expect(rig.engine.isRunning, "the next song did not bring the pad back")
+    }
+
     // MARK: Reading the sound
 
     private static func rms(_ samples: [Float]) -> Float {

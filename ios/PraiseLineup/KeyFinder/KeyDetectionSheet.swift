@@ -18,7 +18,7 @@ struct KeyDetectionSheet: View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             Text("Find the original key").plText(.title2).accessibilityAddTraits(.isHeader)
             switch detection.state {
-            case .idle: start
+            case .idle, .asking: start
             case .listening: listening
             case .reading: reading
             case .result(let estimate): result(estimate)

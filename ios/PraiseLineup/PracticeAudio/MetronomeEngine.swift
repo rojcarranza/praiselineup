@@ -111,7 +111,10 @@ final class MetronomeEngine {
     nonisolated static let soundKey = "metronomeSound", volumeKey = "metronomeVolume"
 
     private var ticksPerBeat: Int { storedMeter.ticksPerBeat(for: playingSound) }
-    private(set) var isPlaying = false
+    /// Where the click stands, including a stop by iOS (a call): one value, moved only by `AudioRun.after`.
+    private(set) var run = AudioRun.stopped
+    /// True only while the click sounds; a click iOS stopped reads as stopped, and carries on by itself when iOS says it may.
+    var isPlaying: Bool { run.isSounding }
     /// Who started the click that plays, or stopped. Read it through `isPlaying(for:)` and `songBeat(for:)`.
     private(set) var state = ClickState.stopped
     /// True while the click plays and `owner` started it: a screen shows and follows only its own click.
@@ -144,7 +147,8 @@ final class MetronomeEngine {
     /// Starts with these settings (or the current ones), restarting if it is already playing.
     /// `sound` plays instead of the chosen one for this run, as on the drummer's stage panel, which never plays a drum beat.
     func start(owner: ClickOwner, bpm: Int? = nil, time: String? = nil, countInBars: Int? = nil, sound: MetronomeSound? = nil, band: BandArranger? = nil) {
-        if isPlaying { stop() }
+        if run != .stopped { stop() }
+        run = run.after(.start)
         self.band = band
         resumedAtSongBeat = 0
         lastSounding = nil
@@ -154,12 +158,12 @@ final class MetronomeEngine {
         if let countInBars { self.countInBars = countInBars }
         var sampleRate = 48_000.0, outputLatency: TimeInterval = 0
         if managesSession {
-            PlaybackSession.shared.claim(by: self)
+            PlaybackSession.shared.claim(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
             let session = AVAudioSession.sharedInstance()
             if session.sampleRate > 0 { sampleRate = session.sampleRate }
             outputLatency = session.outputLatency
         }
-        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { releaseSession(); return }
+        guard let player = try? self.player ?? ClickPlayer(engine: engine, sampleRate: sampleRate) else { run = run.after(.startFailed); releaseSession(); return }
         self.player = player
         player.pattern = MetronomePattern(sound: playingSound, meter: storedMeter)
         player.band = band
@@ -172,10 +176,11 @@ final class MetronomeEngine {
             try player.start(schedule: schedule(countInBars: self.countInBars, sampleRate: player.sampleRate))
         } catch {
             engine.stop()
+            run = run.after(.startFailed)
             releaseSession()
             return
         }
-        isPlaying = true
+        run = run.after(.started)
         state = state.after(.start(owner))
         let timer = Timer(timeInterval: Self.schedulingInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.scheduleAhead() }
@@ -189,14 +194,14 @@ final class MetronomeEngine {
         scheduler = nil
         player?.stop()
         engine.stop()
-        isPlaying = false
+        run = run.after(.stop)
         state = state.after(.stopAll)
         releaseSession()
     }
 
     /// A screen's own stop, or its leaving: stops the click only when `owner` started it.
     func stop(for owner: ClickOwner) {
-        if isPlaying, state.after(.ownerLeft(owner)) == .stopped { stop() }
+        if run != .stopped, state.after(.ownerLeft(owner)) == .stopped { stop() }
     }
 
     private func releaseSession() {
@@ -250,6 +255,22 @@ final class MetronomeEngine {
         if let beat = player.currentBeat() { lastSounding = beat }
     }
 
+    /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer). A stopped click shows as stopped and keeps its place; when iOS
+    /// says it may resume, it carries on from the next bar without a count-in (the captain's answer, carry-on), and otherwise it stays stopped.
+    func systemEvent(_ event: AudioRunEvent) {
+        switch event {
+        case .systemStopped:
+            guard run == .running else { return }
+            lastSounding = player?.currentBeat() ?? lastSounding
+            run = run.after(event)
+        case .systemResumed(let shouldResume):
+            guard run == .suspended else { return }
+            run = run.after(event)
+            if shouldResume, player != nil { resume() } else { stop() }
+        default: break
+        }
+    }
+
     /// A route or sample-rate change stops the engine; start it again and resume the click without a count-in.
     private func engineConfigurationChanged() {
         guard isPlaying, !engine.isRunning else { return }
@@ -271,6 +292,7 @@ final class MetronomeEngine {
         do {
             if !engine.isRunning { try engine.start() }
             try player.start(schedule: schedule(countInBars: 0, sampleRate: player.sampleRate), bandStartTick: bandTick(songBeat: resumedAtSongBeat))
+            if run == .starting { run = run.after(.started) }
         } catch {
             stop()
         }

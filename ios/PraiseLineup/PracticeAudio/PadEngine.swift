@@ -22,6 +22,9 @@ final class PadEngine {
     /// The key the pad plays or is fading to, as the song names it; nil while it is off.
     private(set) var key: String?
     var isOn: Bool { key != nil }
+    /// Where the pad's engine stands, including a stop by iOS (a call): one value, moved only by `AudioRun.after`. The pad stays on while
+    /// suspended; it carries on when iOS says it may, and otherwise at the next song (`follow`).
+    private(set) var run = AudioRun.stopped
 
     @ObservationIgnored private let engine: AVAudioEngine
     @ObservationIgnored private let managesSession: Bool
@@ -49,15 +52,21 @@ final class PadEngine {
         self.managesSession = managesSession
         self.ticksItself = ticksItself
         let center = NotificationCenter.default
-        // A route or sample-rate change stops the engine; a call takes the audio and gives it back when it ends.
+        // A route or sample-rate change stops the engine. A call is not one: `PlaybackSession` sends `systemEvent` for that.
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.resume() }
+            MainActor.assumeIsolated { self?.resume(afterSystemStop: false) }
         })
-        if managesSession {
-            observers.append(center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: nil, queue: .main) { [weak self] note in
-                let context = note.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext
-                MainActor.assumeIsolated { if context?.recommendation == .shouldResume { self?.resume() } }
-            })
+    }
+
+    /// iOS stopped or gave back the audio (`PlaybackSession`'s one observer).
+    func systemEvent(_ event: AudioRunEvent) {
+        switch event {
+        case .systemStopped:
+            run = run.after(event)
+        case .systemResumed(let shouldResume):
+            guard run == .suspended else { return }
+            if shouldResume { resume() }
+        default: break
         }
     }
 
@@ -72,7 +81,9 @@ final class PadEngine {
     /// Fades the pad in, in `key`.
     func start(key: String) {
         guard !isOn else { return follow(key: key) }
-        guard prepareEngine() else { return }
+        run = run.after(.start)
+        guard prepareEngine() else { run = run.after(.startFailed); return }
+        run = run.after(.started)
         self.key = key
         go(to: PadSound.pitchClass(ofKey: key), over: Self.fadeIn)
     }
@@ -177,7 +188,7 @@ final class PadEngine {
 
     /// Claims the session, attaches the nodes the first time and starts the engine; false when the engine cannot start.
     private func prepareEngine() -> Bool {
-        if managesSession { PlaybackSession.shared.claim(by: self) }
+        if managesSession { PlaybackSession.shared.claim(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) }) }
         if nodes.isEmpty {
             let rate = engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
             guard let format = AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : SilentAudioEngine.sampleRate, channels: 2) else {
@@ -221,6 +232,7 @@ final class PadEngine {
         for node in nodes { node.stop() }
         sounding = [:]
         mix = PadMix()
+        run = run.after(.stop)
         // A test's offline engine keeps running for the next render.
         if ticksItself { engine.stop() }
         if managesSession { PlaybackSession.shared.release(by: self) }
@@ -244,10 +256,13 @@ final class PadEngine {
     }
 
     /// After a route change or a call the engine has stopped: start it again and play each sounding key's loop from its top.
-    private func resume() {
-        guard !mix.isSilent, !engine.isRunning else { return }
-        if managesSession { PlaybackSession.shared.claim(by: self) }
-        do { try engine.start() } catch { return }
+    /// `afterSystemStop` is false for a route change, which must not start the engine while iOS still holds the audio for a call.
+    private func resume(afterSystemStop: Bool = true) {
+        guard !mix.isSilent, !engine.isRunning, afterSystemStop || run != .suspended else { return }
+        if managesSession { PlaybackSession.shared.claim(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) }) }
+        if run == .suspended || run == .failed { run = run.after(.start) }
+        do { try engine.start() } catch { run = run.after(.startFailed); return }
+        if run == .starting { run = run.after(.started) }
         for (pitchClass, node) in sounding {
             node.stop()
             if let loop = loops[pitchClass] { play(loop, on: node) }
