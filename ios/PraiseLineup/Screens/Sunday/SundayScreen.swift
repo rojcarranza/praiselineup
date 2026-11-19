@@ -263,7 +263,7 @@ struct SundayScreen: View {
         // They wrap: on one line five of them at the accessibility text sizes, or a big team at any size, stood wider than the column,
         // which set the whole page's width and centred it past both edges (PREB-44, PREB-51).
         PLFlowLayout(spacing: -6) {
-            ForEach(team) { PLAvatar(name: $0.name, size: 30, ready: store.isTeammateReady($0)) }
+            ForEach(team) { PLAvatar(name: $0.name, userID: $0.key.account, size: 30, ready: store.isTeammateReady($0)) }
         }
         .accessibilityElement(children: .combine)
     }

@@ -254,7 +254,7 @@ final class NotificationTests: XCTestCase {
 
     // MARK: Calendar
 
-    private func sunday(_ day: Int, _ assignments: [String: String]) -> Service {
+    private func sunday(_ day: Int, _ assignments: [String: PersonKey]) -> Service {
         Service(id: "s\(day)", date: Service.sunday(year: 2026, month: 11, day: day), assignments: assignments)
     }
     private let now = Service.sunday(year: 2026, month: 10, day: 30)
@@ -486,7 +486,7 @@ final class NotificationTests: XCTestCase {
         let calendar = CalendarSync(writer: EventKitCalendar(), defaults: suite)
         await calendar.turnOn()
         let start = Date().addingTimeInterval(3 * 86_400)
-        func service(_ roles: [String: String]) -> Service { Service(id: "live", date: start, assignments: roles) }
+        func service(_ roles: [String: PersonKey]) -> Service { Service(id: "live", date: start, assignments: roles) }
         func found() -> [EKEvent] {
             let store = EKEventStore()
             return store.events(matching: store.predicateForEvents(withStart: start.addingTimeInterval(-3600), end: start.addingTimeInterval(7200), calendars: nil)).filter { $0.title.hasPrefix(team) }

@@ -15,6 +15,8 @@ struct PLPostCard: View {
     /// A word for the kind in place of its own, such as a band's "Note" for a post.
     var kindLabel: String?
     let author: String
+    /// The author's account, for their picture: two members can share a name (PLS-587).
+    var authorID: UUID?
     var role: String?
     var time: String?
     var title: String?
@@ -27,7 +29,7 @@ struct PLPostCard: View {
         let shape = RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous)
         VStack(alignment: .leading, spacing: PLSpace.s5) {
             HStack(spacing: 10) {
-                PLAvatar(name: author, size: 36)
+                PLAvatar(name: author, userID: authorID, size: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     PLWholeWords(author).plText(.headline)
                     PLWholeWords([role, time].compactMap { $0 }.joined(separator: " · ")).plText(.footnote, color: PLColor.textSecondary)

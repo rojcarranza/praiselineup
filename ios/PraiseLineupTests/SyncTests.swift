@@ -19,7 +19,7 @@ final class SyncTests: SyncTestCase {
         let service = store.thisSunday
         XCTAssertEqual(service.id, sunday)
         XCTAssertEqual(service.lineup, .published)
-        XCTAssertEqual(service.assignments["Keys"], "Daniel Bakker")
+        XCTAssertEqual(service.assignments["Keys"], key(other), "Daniel, by his account")
         let lineup = store.lineup(for: sunday)
         XCTAssertEqual(lineup.entries.map(\.songID), [song])
         XCTAssertEqual(lineup.entries.first?.lineupSongID, lineupSong)
@@ -41,8 +41,8 @@ final class SyncTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: changesWithPeople())
         await engine.syncNow()
         XCTAssertEqual(store.thisSunday.assignments["Keys"], "Maya Keys")
-        XCTAssertEqual(store.thisSunday.assignments["Drums"], "Daniel Bakker")
-        XCTAssertEqual(store.assignablePeople, ["Anna Probe", "Daniel Bakker", "Maya Keys", "Sam Drums"])
+        XCTAssertEqual(store.thisSunday.assignments["Drums"], key(other))
+        XCTAssertEqual(store.assignablePeople.map(\.name), ["Anna Probe", "Daniel Bakker", "Maya Keys", "Sam Drums"])
         XCTAssertEqual(store.people.map(\.name), ["Anna Probe", "Daniel Bakker"], "the teammates ready count never includes them")
         XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums"])
     }
@@ -57,7 +57,7 @@ final class SyncTests: SyncTestCase {
             sent = json["roles"] as! [[String: String]]
             return (200, "{}")
         }
-        store.assign(["Keys": "Sam Drums", "Drums": "Daniel Bakker"], to: sunday)
+        store.assign(["Keys": "Sam Drums", "Drums": key(other)], to: sunday)
         await engine.syncNow()
         XCTAssertEqual(Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
                        ["Keys:\(sam):-", "Drums:-:\(other)"], "a person goes by personID, a member by userID")
@@ -66,8 +66,27 @@ final class SyncTests: SyncTestCase {
         let removed = await account.remove(store.peopleWithoutApp.first { $0.displayName == "Sam Drums" }!)
         XCTAssertTrue(removed, account.failure ?? "")
         XCTAssertNil(store.thisSunday.assignments["Keys"], "coming dates are free again")
-        XCTAssertEqual(store.thisSunday.assignments["Drums"], "Daniel Bakker")
+        XCTAssertEqual(store.thisSunday.assignments["Drums"], key(other))
         XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys"])
+    }
+
+    /// Intent (PLS-85, PLS-587): a person without the app whom the server linked to a member keeps their part when a leader's save goes
+    /// out before this phone has read the date again, which names the member by account: the save names that member.
+    func testASaveSendsTheMemberAPersonWithoutTheAppWasLinkedToBeforeTheDateIsReadAgain() async {
+        let (store, _, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        var sent: [[String: String]] = []
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/roles"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            sent = json["roles"] as! [[String: String]]
+            return (200, "{}")
+        }
+        store.assign(["Keys": "Maya Keys", "Drums": key(other), "Vocals": key(me)], to: sunday)
+        store.applyPerson(PersonDTO(id: UUID(uuidString: maya)!, displayName: "Maya Keys", userID: UUID(uuidString: other)!))
+        await engine.syncNow()
+
+        XCTAssertEqual(Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
+                       ["Keys:-:\(other)", "Drums:-:\(other)", "Vocals:-:\(me)"], "Maya's keys go to the member she is now")
     }
 
     // Intent (PLS-165, issue #156): the server frees a removed person's dates only until they start (`serviceAt >= now`), and a date
@@ -137,7 +156,7 @@ final class SyncTests: SyncTestCase {
     func testATeammatesReadyMarksShowOnThisSundayOnceTheyAreAllSet() async {
         let (store, _, engine) = await signedIn(changes: changesJSON(ready: [(other, true)]))
         await engine.syncNow()
-        let daniel = Member(name: "Daniel Bakker", role: "Member")
+        let daniel = Member(name: "Daniel Bakker", role: "Member", key: key(other))
         XCTAssertTrue(store.isTeammateReady(daniel))
         XCTAssertFalse(store.isReady(song), "my own mark is not set")
     }
@@ -273,7 +292,7 @@ final class SyncTests: SyncTestCase {
         var lineup = Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")])
         lineup.scriptNote = "Pray first"
         store.saveLineup(lineup, for: service.id, publish: true)
-        store.assign(["Keys": "Daniel Bakker", "Leader": "Anna Probe"], to: service.id)
+        store.assign(["Keys": key(other), "Leader": key(me)], to: service.id)
         XCTAssertEqual(store.lineup.map(\.title), ["Holy, Holy, Holy", "Amazing Grace"], "stage mode and This Sunday read the store, offline")
         XCTAssertEqual(store.outbox, [.sunday(service.id), .lineup(service.id), .publish(service.id), .roles(service.id)])
 
@@ -417,7 +436,7 @@ final class SyncTests: SyncTestCase {
         let (leader, _, leaderEngine) = await signedIn(role: "leader")
         SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, #"[{"createdAt":"2026-10-30T11:00:00Z","userID":"\#(self.other)"}]"#) }
         await leaderEngine.syncNow()
-        XCTAssertEqual(leader.unavailable(leader.services.first { $0.id == sunday }!), ["Daniel Bakker"])
+        XCTAssertEqual(leader.unavailable(leader.services.first { $0.id == sunday }!), [key(other)])
 
         SyncStub.routes["GET churches/\(church)/sundays/\(sunday)/unavailable"] = { _ in (200, "[]") }
         await leaderEngine.syncNow()

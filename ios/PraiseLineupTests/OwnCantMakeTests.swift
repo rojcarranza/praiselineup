@@ -44,7 +44,7 @@ final class OwnCantMakeTests: SyncTestCase {
         await engine.syncNow()
         let service = leader.services.first { $0.id == sunday }!
         XCTAssertEqual(service.lineup, .editWaiting)
-        XCTAssertEqual(leader.unavailable(service), ["Daniel Bakker"])
-        XCTAssertEqual(leader.rota(for: service).cantMakeWithPart, ["Daniel Bakker"], "he holds Keys, so the badge counts him")
+        XCTAssertEqual(leader.unavailable(service), [key(other)], "Daniel, by his account")
+        XCTAssertEqual(leader.rota(for: service).cantMakeWithPart, [key(other)], "he holds Keys, so the badge counts him")
     }
 }

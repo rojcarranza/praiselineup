@@ -40,24 +40,26 @@ extension ChurchStore {
     /// Someone who is no longer a leader of the open group keeps no one else's ranges.
     func clearGroupAway() { if state.sync?.away != nil { mutate { $0.sync?.away = nil } } }
 
-    /// The ranges of the person with this name: this person's own list, else what the server told this leader. A member knows only their own.
-    func awayRanges(of name: String) -> [AwayRange] { state.awayRanges(of: name, me: me.name) }
+    /// A person's ranges: this person's own list, else what the server told this leader. A member knows only their own.
+    func awayRanges(of person: PersonKey) -> [AwayRange] { state.awayRanges(of: person, me: me.key) }
 
-    /// Whether the person with this name marked the day of `date` away.
-    func isAway(_ name: String, on date: Date) -> Bool { awayRanges(of: name).contains { $0.contains(date) } }
+    /// Whether the person marked the day of `date` away.
+    func isAway(_ person: PersonKey, on date: Date) -> Bool { awayRanges(of: person).contains { $0.contains(date) } }
 
     /// Everyone the leader can put on the date who marked its day away, in the order the rota lists them.
-    func awayPeople(on date: Date) -> [String] { assignablePeople.filter { isAway($0, on: date) } }
+    func awayPeople(on date: Date) -> [Member] { assignablePeople.filter { isAway($0.key, on: date) } }
 }
 
 extension ChurchState {
     /// The list kept here, when it is the signed-in person's (or, before there is an account, this phone's).
     var myAwayRanges: [AwayRange] { myAway?.userID == account?.user.id ? myAway?.ranges ?? [] : [] }
 
-    func awayRanges(of name: String, me: String) -> [AwayRange] {
-        if name == me { return myAwayRanges }
-        if isSynced { return userID(of: name).flatMap { sync?.away?[$0.uuidString] } ?? [] }
-        return LaunchState.current.sampleAway[name] ?? []
+    func awayRanges(of person: PersonKey, me: PersonKey) -> [AwayRange] {
+        if person == me { return myAwayRanges }
+        switch person {
+        case .account(let id): return sync?.away?[id.uuidString] ?? []
+        case .name(let name): return isSynced ? [] : LaunchState.current.sampleAway[name] ?? []
+        }
     }
 
     mutating func applyGroupAway(_ dtos: [MemberAwayDTO]) {

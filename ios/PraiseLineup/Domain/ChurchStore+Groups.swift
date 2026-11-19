@@ -212,7 +212,7 @@ extension ChurchState {
         group.dates = parked?[church.id.uuidString]?.dates ?? []
         // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.
         if group.dates.isEmpty {
-            let me = account.user.displayName
+            let me = PersonKey.account(account.user.id)
             group.dates = (group.services ?? []).compactMap { service in
                 let parts = service.roles(of: me, in: church.parts)
                 return GroupDate(id: service.id, groupID: church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
@@ -250,7 +250,7 @@ extension ChurchStore {
             CalendarGroup(services: group.dates.compactMap { date -> Service? in
                 let parts = date.myParts ?? date.myPart.map { [$0] } ?? []
                 guard !parts.isEmpty else { return nil }
-                return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.name) }, uniquingKeysWith: { first, _ in first }))
+                return Service(id: date.id, date: date.date, assignments: Dictionary(parts.map { ($0, me.key) }, uniquingKeysWith: { first, _ in first }))
             }, team: group.teamName ?? SampleChurch.teamName,
                events: group.church.kind == .church ? (group.sync?.events ?? []) : [], church: group.church.name,
                renamedKeys: CalendarGroup.keys(services: group.sync?.renamedServices, events: group.sync?.renamedEvents))
@@ -354,15 +354,12 @@ extension ChurchStore {
     /// whichever it was when the request was made, so they go to that group's own rows.
     func applyMembers(_ members: [MemberDTO], to id: UUID) {
         mutate { state in
+            // A teammate whose name changed keeps their parts, posts and blocks, which name them by account (PLS-587).
             let members = state.account.map { members.naming($0.user) } ?? members
-            // A teammate whose name changed keeps their parts, posts and blocks: those saved names move to the new one (PLS-569).
             if state.account?.church?.id == id {
-                state.rekey(ChurchState.renames(from: state.account?.members ?? [], to: members))
                 state.account?.members = members
-            } else if var group = state.parked?[id.uuidString] {
-                group.rekey(ChurchState.renames(from: group.members, to: members))
-                group.members = members
-                state.parked?[id.uuidString] = group
+            } else {
+                state.parked?[id.uuidString]?.members = members
             }
         }
     }
@@ -618,13 +615,19 @@ extension ChurchStore {
         let newLife = ChurchDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)
         let wanderers = ChurchDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
         let sam = UUID(), anna = UUID()
-        let user = UserDTO(id: me, displayName: "Ruth Jansen", ageConfirmed16: true)
-        let churchMembers = [MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
-                             MemberDTO(userID: me, displayName: "Ruth Jansen", role: .member, teamIDs: [churchTeam], part: "Drums")]
+        // Test seed: `repro=same-name` names this person and a second member of New Life "Member", as the server names everyone whose
+        // sign-in carried no name (PLS-587): the second plays keys on the coming Sunday, and each has a post on the feed.
+        let sameName = LaunchState.current["repro"] == "same-name"
+        let other = UUID(uuidString: "0DDD0DDD-4019-42AF-B2B2-5CA463ED2D9A")!
+        let myName = sameName ? "Member" : "Ruth Jansen"
+        let user = UserDTO(id: me, displayName: myName, ageConfirmed16: true)
+        var churchMembers = [MemberDTO(userID: anna, displayName: "Anna Visser", role: .leader, teamIDs: [churchTeam], part: "Keys"),
+                             MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [churchTeam], part: "Drums")]
+        if sameName { churchMembers.append(MemberDTO(userID: other, displayName: "Member", role: .member, teamIDs: [churchTeam], part: "Keys")) }
         let bandMembers = [MemberDTO(userID: sam, displayName: "Sam Mulder", role: .churchAdmin, teamIDs: [bandTeam], part: "Guitar"),
                            MemberDTO(userID: UUID(), displayName: "Lotte Smit", role: .member, teamIDs: [bandTeam], part: "Vocals"),
                            MemberDTO(userID: UUID(), displayName: "Bram de Wit", role: .member, teamIDs: [bandTeam], part: "Bass"),
-                           MemberDTO(userID: me, displayName: "Ruth Jansen", role: .member, teamIDs: [bandTeam], part: "Drums")]
+                           MemberDTO(userID: me, displayName: myName, role: .member, teamIDs: [bandTeam], part: "Drums")]
         let churchSong = Song(id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Thomas Chisholm", key: "D", time: "4/4", bpm: 72,
                               chordPro: "{start_of_verse: Verse 1}\n[D]Great is Thy [G]faithfulness, O God my [D]Father\n{end_of_verse}")
         let bandSong = Song(id: "22222222-2222-2222-2222-222222222222", title: "House of the Rising Sun", artist: "Traditional", key: "Am", time: "6/8", bpm: 76,
@@ -639,12 +642,12 @@ extension ChurchStore {
         band.dates = [GroupDate(id: "gig-1", groupID: bandID, date: gig, myPart: "Drums", kind: .gig, songs: 6, ready: 2),
                       GroupDate(id: "reh-1", groupID: bandID, date: next(3, hour: 19, minute: 30, weeks: 1), myPart: "Drums", kind: .rehearsal, songs: 4, ready: 0),
                       GroupDate(id: "gig-2", groupID: bandID, date: next(7, hour: 18, weeks: 2), myPart: "Drums", kind: .gig, songs: 0, ready: 0)]
-        band.services = [Service(id: "gig-1", date: gig, assignments: ["Drums": "Ruth Jansen"], kind: .gig, place: "The Rusty Anchor"),
+        band.services = [Service(id: "gig-1", date: gig, assignments: ["Drums": .account(me)], kind: .gig, place: "The Rusty Anchor"),
                          Service(id: "reh-1", date: band.dates[1].date, kind: .rehearsal),
                          Service(id: "gig-2", date: band.dates[2].date, kind: .gig)]
         band.sync = SyncState(churchID: bandID)
         band.sync?.songVersions[bandSong.id] = 1
-        var sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: ["Drums": "Ruth Jansen"]),
+        var sundays = [Service(id: "sun-1", date: next(1, hour: 10, after: gig), assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
                        Service(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig))]
         // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
         // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
@@ -653,8 +656,14 @@ extension ChurchStore {
             sundays[0] = Service(id: "sun-1", date: calendar.date(bySettingHour: 10, minute: 0, second: 0, of: now) ?? now)
             if repro == "church-songs" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: churchSong.id)])] }
             if repro == "church-missing" { lineups = ["sun-1": Lineup(entries: [LineupEntry(songID: "33333333-3333-3333-3333-333333333333")])] }
-            if repro == "church-serving" { sundays[0].assignments = ["Drums": "Ruth Jansen"] }
+            if repro == "church-serving" { sundays[0].assignments = ["Drums": .account(me)] }
         }
+        let feed = sameName ? TeamState(posts: [
+            Post(id: "0DDD0001-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(other), body: "See you Sunday",
+                 createdAt: now.addingTimeInterval(-3_600)),
+            Post(id: "0DDD0002-4019-42AF-B2B2-5CA463ED2D9A", kind: .post, author: "Member", authorKey: .account(me), body: "Thank you all for tonight",
+                 createdAt: now.addingTimeInterval(-7_200)),
+        ]) : nil
         mutate {
             $0.justMe = true
             $0.account = AccountSnapshot(user: user, church: newLife, teamID: churchTeam, teamName: "Sunday band", members: churchMembers)
@@ -663,6 +672,7 @@ extension ChurchStore {
             $0.services = sundays
             $0.lineups = lineups
             $0.parked = [bandID.uuidString: band]
+            if let feed { $0.team = feed }
         }
     }
 
@@ -676,8 +686,9 @@ extension ChurchStore {
             return calendar.date(byAdding: .day, value: -7 * weeks, to: at) ?? at
         }
         let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
-        let past = (0..<3).map { Service(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": "Ruth Jansen"] : [:]) }
-        let gig = Service(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": "Ruth Jansen"], kind: .gig, place: "The Rusty Anchor")
+        let me = PersonKey.account(UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!)
+        let past = (0..<3).map { Service(id: "sun-past-\($0 + 1)", date: last(1, hour: 10, weeks: $0), assignments: $0 == 0 ? ["Drums": me] : [:]) }
+        let gig = Service(id: "gig-past-1", date: last(6, hour: 20, minute: 30), assignments: ["Drums": me], kind: .gig, place: "The Rusty Anchor")
         mutate {
             $0.services = ($0.services ?? []) + past
             var lineups = $0.lineups ?? [:]

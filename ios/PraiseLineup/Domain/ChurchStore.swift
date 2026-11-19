@@ -99,6 +99,9 @@ struct ChurchState: Codable {
     var lineNotes: [String: [LineNote]]?
     /// Teammates' notes a leader shared with the team, by song id, as the server last sent them. Optional so a store saved before still reads.
     var sharedLineNotes: [String: [LineNote]]?
+    /// Whether the members a store saved before PLS-587 named by name have been moved to their accounts (`keyMembersByAccount`), which
+    /// happens once at launch. nil on a store saved before; a new store is moved, with nothing to move, at its first launch.
+    var membersByAccount: Bool?
 }
 
 /// A Just me player's one setlist: a name and song ids in order.
@@ -161,6 +164,7 @@ final class ChurchStore {
             state = ChurchState()
         }
         state.migrateLegacyReady()
+        state.keyMembersByAccount()
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
         state.migrateLegacyAnnouncement()
         settleGuides()
@@ -306,7 +310,10 @@ final class ChurchStore {
         if state.justMe == true, state.account?.church == nil {
             return Member(name: state.account?.user.displayName ?? state.memberName ?? String(localized: "You"), role: "Member")
         }
-        if let account = state.account { return Member(name: account.user.displayName, role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member") }
+        if let account = state.account {
+            return Member(name: account.user.displayName, role: account.church?.role.detail(in: kind, part: account.members.first { $0.userID == account.user.id }?.part) ?? "Member",
+                          key: account.church == nil ? nil : .account(account.user.id))
+        }
         return SampleChurch.people.first { $0.name == state.memberName } ?? SampleChurch.people[0]
     }
     var isLeader: Bool { me.isLeader }
@@ -322,7 +329,7 @@ final class ChurchStore {
     /// The parts a date in this group can be filled with, in the group's order.
     var parts: [String] { state.account?.church?.parts ?? state.localParts ?? kind.defaultParts }
 
-    func myRoles(in service: Service) -> [String] { service.roles(of: me.name, in: parts) }
+    func myRoles(in service: Service) -> [String] { service.roles(of: me.key, in: parts) }
 
     /// The next service after this Sunday where this person plays.
     var nextServiceOfMine: Service? { services.dropFirst().first { !myRoles(in: $0).isEmpty } }
@@ -332,12 +339,12 @@ final class ChurchStore {
 
     /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
     func isTeammateReady(_ member: Member) -> Bool {
-        if member == me { return readyForSunday }
-        return isSynced ? state.serverSaysReady(member.name) : SampleChurch.teammatesReady[member.name] ?? false
+        if member.key == me.key { return readyForSunday }
+        return isSynced ? state.serverSaysReady(member.key) : SampleChurch.teammatesReady[member.name] ?? false
     }
 
     /// The leader's assign sheet: who plays what on one service.
-    func assign(_ assignments: [String: String], to serviceID: String) {
+    func assign(_ assignments: [String: PersonKey], to serviceID: String) {
         let id = state.currentServiceID(serviceID)
         guard changeDate(id, { $0.assignments = assignments }) else { return }
         enqueue(.roles(id))

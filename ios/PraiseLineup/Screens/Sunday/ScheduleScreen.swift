@@ -290,7 +290,7 @@ private struct ServiceCard: View {
                 VStack(spacing: 0) {
                     ForEach(store.parts, id: \.self) { part in
                         let person = service.member(for: part)
-                        RoleRow(role: part, person: person, me: store.me.name, standing: rota.standing(ofPart: part))
+                        RoleRow(role: part, person: person, standing: rota.standing(ofPart: part))
                     }
                 }
                 if store.words.isBand {
@@ -330,17 +330,19 @@ private struct ServiceCard: View {
 /// A role with who plays it: "You" on the accent when it is this person, "Unassigned" in warning text when nobody does.
 struct RoleRow: View {
     let role: String
-    var person: String?
-    var me: String?
+    /// Who plays it: a member by account, so of two members with one name only this person's own parts read You (PLS-587).
+    var person: PersonKey?
     var expanded = false
     /// Where the person stands on the date (`Rota`): a leader sees a notice that they cannot make it for anyone, and away for anyone; a member sees away for themselves.
     var standing: Rota.Standing = .free
     private var cantMake: Bool { standing.saidCantMake }
     private var away: Bool { standing.markedAway }
     var onTap: (() -> Void)?
+    @Environment(ChurchStore.self) private var store
 
     var body: some View {
-        let mine = person != nil && person == me
+        let mine = self.person != nil && self.person == store.me.key
+        let person = self.person.flatMap(store.name(of:))
         let row = HStack(spacing: 12) {
             PLIcon(name: ServiceRole.icon(forPart: role), size: 15, color: mine ? PLColor.textOnAccent : PLColor.textSecondary).frame(width: 28, height: 28)
                 .background(mine ? PLColor.accentFill : PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -361,7 +363,7 @@ struct RoleRow: View {
                     PLBesideOrUnder(spacing: 8, underSpacing: PLSpace.s2, underAlignment: .trailing) {
                         Text(mine ? String(localized: "You") : String(person.split(separator: " ").first ?? Substring(person)))
                             .font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(mine ? PLColor.accentSoftText : PLColor.textPrimary)
-                        PLAvatar(name: person, size: 24)
+                        PLAvatar(name: person, userID: self.person?.account, size: 24)
                     }
                 } else {
                     Text("Unassigned").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
@@ -396,18 +398,18 @@ struct AssignSheet: View {
     let service: Service
     var onClose: () -> Void
     var onRemove: (() -> Void)?
-    var onSave: ([String: String]) -> Void
+    var onSave: ([String: PersonKey]) -> Void
 
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var assignments: [String: String]
+    @State private var assignments: [String: PersonKey]
     @State private var confirmingRemove: Service?
 
     /// At the two largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the
     /// sheet and still cut the caption, and on an iPhone SE the button too (PREB-56). An iPad's sheet holds it whole at every size.
     private var captionScrolls: Bool { UIDevice.current.userInterfaceIdiom == .phone && typeSize >= .accessibility4 }
 
-    init(service: Service, onClose: @escaping () -> Void, onRemove: (() -> Void)? = nil, onSave: @escaping ([String: String]) -> Void) {
+    init(service: Service, onClose: @escaping () -> Void, onRemove: (() -> Void)? = nil, onSave: @escaping ([String: PersonKey]) -> Void) {
         self.service = service
         self.onClose = onClose
         self.onRemove = onRemove
@@ -482,11 +484,11 @@ struct AddRoleRow: View {
 
 /// Who plays each of the group's parts on one date: tap a part, then pick a person or Unassigned.
 struct PartsPicker: View {
-    @Binding var assignments: [String: String]
+    @Binding var assignments: [String: PersonKey]
     /// The date being filled: who marked its day away shows on their row and chip (PLS-327).
     var date: Date?
     /// The people who told the leader they can't make this date: they show on their row and chip too, so a part is not given to them unseen.
-    var cantMake: [String] = []
+    var cantMake: [PersonKey] = []
     @Environment(ChurchStore.self) private var store
     @State private var open: String?
 
@@ -494,13 +496,13 @@ struct PartsPicker: View {
         let rota = rota
         VStack(spacing: 2) {
             ForEach(store.parts, id: \.self) { role in
-                RoleRow(role: role, person: assignments[role], me: store.me.name, expanded: open == role, standing: rota.standing(ofPart: role)) {
+                RoleRow(role: role, person: assignments[role], expanded: open == role, standing: rota.standing(ofPart: role)) {
                     withAnimation(PLMotion.easeOutFast) { open = open == role ? nil : role }
                 }
                 .accessibilityIdentifier("assign-\(role)")
                 if open == role {
                     PLFlowLayout(alignment: .center, spacing: 6) {
-                        ForEach(store.assignablePeople, id: \.self) { person in chip(person, role: role, standing: rota.standing(of: person)) }
+                        ForEach(store.assignablePeople) { person in chip(person, role: role, standing: rota.standing(of: person.key)) }
                         chip(nil, role: role, standing: .free)
                     }
                     .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
@@ -511,22 +513,23 @@ struct PartsPicker: View {
     }
 
     private var rota: Rota {
-        let people = Set(store.assignablePeople).union(assignments.values)
-        let away = date.map { date in people.filter { store.isAway($0, on: date) }.sorted() } ?? []
+        let people = Set(store.assignablePeople.map(\.key)).union(assignments.values)
+        let away = date.map { date in Array(people.filter { store.isAway($0, on: date) }) } ?? []
         return Rota(assignments: assignments, cantMake: cantMake, away: away)
     }
 
-    private func chip(_ person: String?, role: String, standing: Rota.Standing) -> some View {
-        let on = assignments[role] == person
+    private func chip(_ member: Member?, role: String, standing: Rota.Standing) -> some View {
+        let on = assignments[role] == member?.key
+        let person = member?.name
         let first = person.map { String($0.split(separator: " ").first ?? Substring($0)) } ?? String(localized: "Unassigned")
         let cannot = standing.saidCantMake
         let away = standing.markedAway
         return Button {
-            assignments[role] = person
+            assignments[role] = member?.key
             withAnimation(PLMotion.easeOutFast) { open = nil }
         } label: {
             HStack(spacing: 6) {
-                if let person { PLAvatar(name: person, size: 24) }
+                if let person { PLAvatar(name: person, userID: member?.key.account, size: 24) }
                 Text(first).font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
                 if cannot {
                     PLIcon(name: "user-round-x", size: 13, color: on ? PLColor.textOnAccent : PLColor.warningSoftText)

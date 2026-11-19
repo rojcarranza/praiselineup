@@ -137,13 +137,14 @@ final class GroupsTests: XCTestCase {
         let now = Date()
         let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
         let church = UUID(uuidString: churchID)!
+        let me = store.me.key
         store.mutate {
-            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": "Ruth Jansen"])]
+            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": me])]
             $0.parked?[self.churchID]?.dates = [GroupDate(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
                                                 GroupDate(id: "sun-2", groupID: church, date: day(12), myPart: nil)]
         }
         func wanted() -> [CalendarEntry] {
-            store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: "Ruth Jansen", team: $0.team, now: now).values }.sorted { $0.start < $1.start }
+            store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: store.me.key, team: $0.team, now: now).values }.sorted { $0.start < $1.start }
         }
         XCTAssertEqual(wanted().map(\.title), ["Sunday band · Keys, Drums", "The Wanderers · Drums"], "both groups, the parked one from its dates, none for a date without a part")
         // The leader moves the parked group's date and takes the person off it: the sync answer replaces its dates.
@@ -157,11 +158,12 @@ final class GroupsTests: XCTestCase {
         let church = UUID(uuidString: churchID)!
         let now = Date()
         store.open(group: church)
-        store.mutate { $0.services = [Service(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": "Ruth Jansen"])] }
+        let me = store.me.key
+        store.mutate { $0.services = [Service(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
         store.open(group: UUID(uuidString: bandID)!)
         XCTAssertEqual(store.state.parked?[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
         func wanted() -> [String] {
-            store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: "Ruth Jansen", team: $0.team, now: now).values.map(\.title) }
+            store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: store.me.key, team: $0.team, now: now).values.map(\.title) }
         }
         XCTAssertEqual(wanted(), ["Sunday band · Drums"])
         store.applyDates([], to: church)
@@ -172,8 +174,9 @@ final class GroupsTests: XCTestCase {
         let (_, store) = try await twoGroups()
         let now = Date(timeIntervalSince1970: 1_793_000_000) // 26 Oct 2026
         let day = { (n: Double) in now.addingTimeInterval(n * 86_400) }
+        let me = store.me.key
         store.mutate {
-            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": "Ruth Jansen"]), Service(id: "gig-0", date: day(3))]
+            $0.services = [Service(id: "gig-1", date: day(11), assignments: ["Drums": me]), Service(id: "gig-0", date: day(3))]
             $0.parked?[self.churchID]?.dates = [GroupDate(id: "sun-1", groupID: UUID(uuidString: self.churchID)!, date: day(5), myPart: nil),
                                                 GroupDate(id: "old", groupID: UUID(uuidString: self.churchID)!, date: day(-9), myPart: nil)]
         }

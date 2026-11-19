@@ -98,7 +98,7 @@ extension ChurchStore {
 
     /// Plans a new date and queues it for the server. The leader builds its setlist next.
     @discardableResult
-    func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: String]) -> Service {
+    func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: PersonKey]) -> Service {
         var all = state.services ?? []
         let service = Service(id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
                               place: place.trimmingCharacters(in: .whitespacesAndNewlines), sets: sets)

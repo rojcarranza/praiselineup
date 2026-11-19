@@ -23,7 +23,6 @@ extension ChurchState {
 
     // MARK: People
 
-    func userID(of name: String) -> UUID? { account?.members.first { $0.displayName == name }?.userID }
     func name(of userID: UUID) -> String? { account?.members.first { $0.userID == userID }?.displayName }
 
     /// People who serve without the app and are not yet linked to a member: the ones a leader can put on a date, by name.
@@ -31,11 +30,12 @@ extension ChurchState {
         (sync?.people ?? []).filter { $0.deletedAt == nil && $0.userID == nil }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
 
-    /// The person without the app who goes by this name. A member's name always means the member.
-    func personID(of name: String) -> UUID? {
-        guard userID(of: name) == nil else { return nil }
-        return peopleWithoutApp.first { $0.displayName == name }?.id
-    }
+    /// The person without the app who goes by this name. A member is named by account, never by name (PLS-587).
+    func personID(of name: String) -> UUID? { peopleWithoutApp.first { $0.displayName == name }?.id }
+
+    /// The member the server linked the person of this name to (PLS-85), for a date this phone still holds by the person's name until
+    /// the next read of it names the member.
+    func linkedMember(of name: String) -> UUID? { sync?.people?.first { $0.userID != nil && $0.displayName == name }?.userID }
 
     /// Merges the server's people: a removed one leaves, the rest are kept by id.
     mutating func applyPeople(_ dtos: [PersonDTO]) {
@@ -48,19 +48,19 @@ extension ChurchState {
         sync?.people = all
     }
 
-    /// A person was renamed or linked on this device: every date that named them by the old name now names them as the server will.
-    mutating func renameAssignments(from old: String, to new: String, onlyComing: Bool = false, now: Date = .now) {
+    /// A person without the app was renamed, or linked to a member, on this device: every date that named them now names them as the server will.
+    mutating func renameAssignments(from old: PersonKey, to new: PersonKey, onlyComing: Bool = false, now: Date = .now) {
         let today = Calendar.current.startOfDay(for: now)
         for i in (services ?? []).indices where !onlyComing || services![i].date >= today {
-            for (role, name) in services![i].assignments where name == old { services![i].assignments[role] = new }
+            for (role, person) in services![i].assignments where person == old { services![i].assignments[role] = new }
         }
     }
 
     /// A person was removed: the dates still to start are free again. A date that has started keeps the name, as a past one does, since
     /// the server frees only dates whose start is still ahead; so after this morning's service a removal leaves it as every phone shows it.
-    mutating func clearAssignments(of name: String, now: Date = .now) {
+    mutating func clearAssignments(of person: PersonKey, now: Date = .now) {
         for i in (services ?? []).indices where services![i].date >= now {
-            services![i].assignments = services![i].assignments.filter { $0.value != name }
+            services![i].assignments = services![i].assignments.filter { $0.value != person }
         }
     }
 
@@ -414,10 +414,12 @@ extension ChurchState {
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
     func apply(_ d: SundayDTO, from current: SetlistPhase = .none) -> (Service, Lineup) {
-        var assignments: [String: String] = [:]
+        var assignments: [String: PersonKey] = [:]
         for role in d.roles {
-            let name = role.userID.flatMap { name(of: $0) } ?? role.personID.flatMap { id in role.personName ?? sync?.people?.first { $0.id == id }?.displayName }
-            if let name, assignments[role.roleName] == nil { assignments[role.roleName] = name }
+            // A member by account, while the list holds them; a person without the app by the name they go by.
+            let member = role.userID.flatMap { id in name(of: id).map { _ in PersonKey.account(id) } }
+            let person = role.personID.flatMap { id in role.personName ?? sync?.people?.first { $0.id == id }?.displayName }.map(PersonKey.name)
+            if let who = member ?? person, assignments[role.roleName] == nil { assignments[role.roleName] = who }
         }
         let entries = d.songs.sorted { $0.position < $1.position }.map { s -> LineupEntry in
             let id = s.songID.uuidString
@@ -634,8 +636,8 @@ extension ChurchState {
     }
 
     /// Whether a teammate has marked every song of this Sunday's lineup ready on the server.
-    func serverSaysReady(_ name: String) -> Bool {
-        guard let uid = userID(of: name)?.uuidString, let sunday = serviceList().first?.id else { return false }
+    func serverSaysReady(_ person: PersonKey) -> Bool {
+        guard let uid = person.account?.uuidString, let sunday = serviceList().first?.id else { return false }
         let entries = lineup(for: sunday).entries
         return !entries.isEmpty && entries.allSatisfy { $0.lineupSongID.flatMap { sync?.readyMarks[$0]?[uid] } == true }
     }
@@ -645,9 +647,9 @@ extension ChurchState {
     /// Whether this person told the leader they cannot make the date.
     func cantMake(_ serviceID: String) -> Bool { sync?.cantMake?.contains(currentServiceID(serviceID)) == true }
 
-    /// Who cannot make the date, by name, as the server last told this leader. Empty for anyone else.
-    func unavailableNames(_ serviceID: String) -> [String] {
-        (sync?.unavailable?[currentServiceID(serviceID)] ?? []).compactMap { id in UUID(uuidString: id).flatMap(name(of:)) }
+    /// Who cannot make the date, by account, as the server last told this leader. Empty for anyone else.
+    func unavailable(_ serviceID: String) -> [PersonKey] {
+        (sync?.unavailable?[currentServiceID(serviceID)] ?? []).compactMap { UUID(uuidString: $0).map(PersonKey.account) }
     }
 
     /// The server's word on this person's own can't make it answer for a date, which a second phone or a reinstall has not heard. An answer
@@ -722,7 +724,7 @@ extension ChurchState {
 
     func post(from d: PostDTO) -> Post {
         let wire = SongRequestWire.incoming(kind: d.kind, body: d.body)
-        return Post(id: d.id.uuidString, kind: wire.kind, author: d.authorName, body: wire.body, verse: d.verse,
+        return Post(id: d.id.uuidString, kind: wire.kind, author: d.authorName, authorKey: .account(d.authorID), body: wire.body, verse: d.verse,
              createdAt: d.createdAt ?? .now, pinned: d.pinned)
     }
 
@@ -747,8 +749,8 @@ extension ChurchState {
         let local = t.posts.filter { !Self.isServerID($0.id) }
         t.posts = dtos.map { post(from: $0) } + local
         if let blocks {
-            for name in t.blocked where !hasPending(.block(name)) { t.blocked.remove(name) }
-            for b in blocks where !hasPending(.block(b.displayName)) { t.blocked.insert(b.displayName) }
+            for person in t.blocked where !hasPending(.block(person)) { t.blocked.remove(person) }
+            for b in blocks where !hasPending(.block(.account(b.userID))) { t.blocked.insert(.account(b.userID)) }
         }
         team = t
     }

@@ -272,14 +272,14 @@ final class SyncLiveTests: XCTestCase {
             let added = await leader.account.addPerson(named: name)
             XCTAssertTrue(added, leader.account.failure ?? "")
         }
-        XCTAssertEqual(leader.store.assignablePeople, ["Lea Leader", "Maya Keys", "Sam Drums", "Tom Bass"])
+        XCTAssertEqual(leader.store.assignablePeople.map(\.name), ["Lea Leader", "Maya Keys", "Sam Drums", "Tom Bass"])
         XCTAssertEqual(leader.store.people.map(\.name), ["Lea Leader"], "people with no app are not teammates")
         // A date a week ahead is still coming when Tom is removed, at any hour. This Sunday's own date would not do: on a Sunday after
         // ten it is today at ten, already past for the server, and a past date keeps the name.
         let sunday = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", sets: [], assignments: [:]).id
         // Members see a date once its lineup is published.
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday, publish: true)
-        leader.store.assign(["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"], to: sunday)
+        leader.store.assign(["Leader": leader.store.me.key, "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"], to: sunday)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
 
@@ -290,7 +290,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertTrue(danJoined, dan.account.failure ?? "")
         await dan.engine.syncNow()
         let danSunday = try XCTUnwrap(dan.store.service(dan.store.thisSunday.id))
-        XCTAssertEqual(danSunday.assignments, ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
+        XCTAssertEqual(danSunday.assignments.compactMapValues(dan.store.name(of:)), ["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"])
         XCTAssertEqual(dan.store.people.map(\.name).sorted(), ["Dan Member", "Lea Leader"])
         XCTAssertEqual(dan.store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Sam Drums", "Tom Bass"])
 
@@ -300,10 +300,10 @@ final class SyncLiveTests: XCTestCase {
         let member = try XCTUnwrap(leader.store.account?.members.first { $0.displayName == "Dan Member" })
         let linked = await leader.account.link(sam, to: member)
         XCTAssertTrue(linked, leader.account.failure ?? "")
-        XCTAssertEqual(leader.store.service(sunday)?.assignments["Drums"], "Dan Member")
-        XCTAssertFalse(leader.store.assignablePeople.contains("Sam Drums"))
+        XCTAssertEqual(leader.store.service(sunday)?.assignments["Drums"], .account(member.userID), "Dan, by his account")
+        XCTAssertFalse(leader.store.assignablePeople.map(\.name).contains("Sam Drums"))
         await dan.engine.syncNow()
-        XCTAssertEqual(dan.store.service(dan.store.thisSunday.id)?.assignments["Drums"], "Dan Member")
+        XCTAssertEqual(dan.store.service(dan.store.thisSunday.id)?.assignments["Drums"], dan.store.me.key)
         XCTAssertEqual(dan.store.myRoles(in: dan.store.thisSunday), ["Drums"])
 
         // Maya joins under the same name: the server links her on its own, with nothing sent from the app.
@@ -313,7 +313,7 @@ final class SyncLiveTests: XCTestCase {
         await maya.engine.syncNow()
         XCTAssertEqual(maya.store.myRoles(in: maya.store.thisSunday), ["Keys"])
         await leader.engine.syncNow()
-        XCTAssertEqual(leader.store.service(sunday)?.assignments["Keys"], "Maya Keys")
+        XCTAssertEqual(leader.store.service(sunday)?.assignments["Keys"], maya.store.me.key, "Maya, by her account now")
         XCTAssertEqual(leader.store.peopleWithoutApp.map(\.displayName), ["Tom Bass"])
 
         // Removing Tom frees his coming date, and every phone sees it after a sync.
@@ -326,6 +326,67 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(dan.store.peopleWithoutApp, [])
 
         _ = await maya.account.deleteAccount()
+        _ = await dan.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PLS-587): "Rosters, blocking and the feed tell apart two members of one group who share a display name, such as two people
+    /// the server named 'Member'." Two people sign in with no name, so the server names both Member: the leader puts the other on keys and
+    /// themself on drums, and each phone, the leader's other phone too, shows each their own part; the other's post is not the leader's,
+    /// and the leader's block reaches the server for that account alone and hides only that one's post.
+    func testTwoPeopleTheServerNamedMemberStayTwoPeopleOnEveryPhone() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader"), leaderAgain = person("leader-2"), dan = person("dan")
+
+        await leader.account.signInForTest(id: "member-leader-\(run)", name: nil)
+        XCTAssertEqual(leader.store.me.name, "Member", "the server names a sign-in that carried no name Member")
+        let created = await leader.account.createChurch(name: "Same name check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        await leader.engine.syncNow()
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await dan.account.signInForTest(id: "member-dan-\(run)", name: nil)
+        let joined = await dan.account.join(code: code)
+        XCTAssertTrue(joined, dan.account.failure ?? "")
+        await dan.engine.syncNow()
+        await leader.account.refreshMembers()
+        XCTAssertEqual(leader.store.people.map(\.name), ["Member", "Member"])
+        let other = try XCTUnwrap(leader.store.people.first { $0.key != leader.store.me.key })
+        XCTAssertEqual(other.key, dan.store.me.key)
+
+        // A date a week ahead, published so members see it: Dan on keys, the leader on drums.
+        let date = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", loadIn: nil, sets: [], assignments: [:]).id
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: date, publish: true)
+        leader.store.assign(["Keys": other.key, "Drums": leader.store.me.key], to: date)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        XCTAssertEqual(leader.store.myRoles(in: try XCTUnwrap(leader.store.service(date))), ["Drums"])
+
+        await dan.engine.syncNow()
+        XCTAssertEqual(dan.store.myRoles(in: dan.store.thisSunday), ["Keys"], "Dan reads keys as his, not the leader's drums")
+        await leaderAgain.account.signInForTest(id: "member-leader-\(run)", name: nil)
+        await leaderAgain.engine.syncNow()
+        let read = try XCTUnwrap(leaderAgain.store.service(leader.store.state.currentServiceID(date)))
+        XCTAssertEqual(read.assignments, ["Keys": other.key, "Drums": leaderAgain.store.me.key], "the server holds each by their own account")
+        XCTAssertEqual(leaderAgain.store.myRoles(in: read), ["Drums"])
+
+        // Dan posts and the leader posts; only the leader's own is theirs, and blocking Dan hides only his.
+        dan.store.post(.post, body: "See you Sunday")
+        await dan.engine.syncNow()
+        leader.store.post(.post, body: "Thank you all")
+        await leader.engine.syncNow()
+        let theirs = try XCTUnwrap(leader.store.feed().first { $0.body == "See you Sunday" })
+        let mine = try XCTUnwrap(leader.store.feed().first { $0.body == "Thank you all" })
+        XCTAssertFalse(leader.store.isMine(theirs), "Dan's post offers Report and Block, not Delete")
+        XCTAssertTrue(leader.store.isMine(mine))
+        leader.store.setBlocked(true, theirs.by)
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        XCTAssertEqual(leader.store.feed().map(\.body), ["Thank you all"])
+        await leaderAgain.engine.syncNow()
+        XCTAssertEqual(leaderAgain.store.team.blocked, [dan.store.me.key], "the server's list of blocks names Dan's account alone")
+        XCTAssertEqual(leaderAgain.store.feed().map(\.body), ["Thank you all"], "and the leader's other phone hides only his post")
+
         _ = await dan.account.deleteAccount()
         _ = await leader.account.deleteAccount()
     }
@@ -350,7 +411,7 @@ final class SyncLiveTests: XCTestCase {
         let startedAt = max(Calendar.current.startOfDay(for: now), now.addingTimeInterval(-60))
         let local = leader.store.planDate(kind: .service, date: startedAt, place: "", sets: [], assignments: [:]).id
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: local, publish: true)
-        leader.store.assign(["Leader": "Lea Leader", "Bass": "Tom Bass"], to: local)
+        leader.store.assign(["Leader": leader.store.me.key, "Bass": "Tom Bass"], to: local)
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
         let started = try XCTUnwrap(leader.store.service(local)?.id)

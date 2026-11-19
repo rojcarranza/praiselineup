@@ -21,13 +21,14 @@ struct MembersSegment: View {
         let people = store.people
         VStack(spacing: PLSpace.s7) {
             PLListGroup(header: String(localized: "\(people.count) members"), footer: footer, inset: false) {
-                ForEach(Array(people.enumerated()), id: \.offset) { _, person in
-                    let subtitle = person.name == store.me.name ? "\(plRoleText(person.role)) · \(String(localized: "You"))" : plRoleText(person.role)
+                // By account: of two members with one name, only this person reads You, and each blocks on their own (PLS-587).
+                ForEach(people) { person in
+                    let subtitle = person.key == store.me.key ? "\(plRoleText(person.role)) · \(String(localized: "You"))" : plRoleText(person.role)
                     PLListRow(title: person.name, subtitle: subtitle) {
-                        if store.isBlocked(person.name) {
-                            PLButton(title: "Unblock", variant: .secondary, size: .sm) { store.setBlocked(false, person.name) }
+                        if store.isBlocked(person.key) {
+                            PLButton(title: "Unblock", variant: .secondary, size: .sm) { store.setBlocked(false, person.key) }
                         } else {
-                            PLAvatar(name: person.name, size: 32)
+                            PLAvatar(name: person.name, userID: person.key.account, size: 32)
                         }
                     }
                 }
@@ -52,7 +53,7 @@ struct MembersSegment: View {
             if store.isLeader, !store.reportedPosts.isEmpty {
                 PLListGroup(header: "Reported posts", footer: "The person who reported a post no longer sees it. Keep leaves it in the feed; Remove deletes it for everyone.", inset: false) {
                     ForEach(store.reportedPosts) { post in
-                        PLListRow(title: post.body, subtitle: "\(post.author) · \(post.kind.title)") {
+                        PLListRow(title: post.body, subtitle: "\(store.authorName(of: post)) · \(post.kind.title)") {
                             HStack(spacing: PLSpace.s3) {
                                 PLButton(title: "Keep", variant: .secondary, size: .sm) { store.dismissReport(post.id) }
                                 PLButton(title: "Remove", variant: .destructive, size: .sm) { store.remove(post.id) }

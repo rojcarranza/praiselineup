@@ -5,9 +5,9 @@ import UIKit
 /// Profile photos (PLS-569, piece 3): the picture each person in the open group has, kept on this phone.
 ///
 /// The member list says which version of a member's picture exists (`photoVersion`); this phone downloads a version once, keeps it in
-/// its own folder and shows it offline. Names are the phone's key for people, so a name that matches no member or more than one member
-/// shows initials, as does anyone without a picture, a person without the app and a teammate this person blocked (the server leaves
-/// the version out for them).
+/// its own folder and shows it offline. A screen that knows a member's account asks by account, so two members who share a name each show
+/// their own picture (PLS-587); a name alone finds one only when exactly one member has it. Anyone without a picture, a person without the
+/// app and a teammate this person blocked (the server leaves the version out for them) show initials.
 @Observable
 @MainActor
 final class ProfilePhotos {
@@ -42,10 +42,11 @@ final class ProfilePhotos {
         return image
     }
 
-    /// The picture for an account, at the version the member list (or, for this person, the account) names now.
-    /// While a newer version downloads, the picture this phone holds stays, so the person never flips back to initials.
+    /// The picture for an account, at the version the member list (or, for this person, the account) names now; none for a teammate this
+    /// person blocked, before the server's next list leaves the version out. While a newer version downloads, the picture this phone holds
+    /// stays, so the person never flips back to initials.
     func image(of userID: UUID) -> UIImage? {
-        guard let version = version(of: userID) else { return nil }
+        guard !store.isBlocked(.account(userID)), let version = version(of: userID) else { return nil }
         return image(of: userID, version: version) ?? held(of: userID)
     }
 
@@ -64,9 +65,7 @@ final class ProfilePhotos {
     /// The picture for a name in the open group: only when exactly one member has that name, that member has a picture and this
     /// person has not blocked them.
     func image(named name: String) -> UIImage? {
-        guard !store.isBlocked(name) else { return nil }
-        let members = store.account?.members ?? []
-        let same = members.filter { $0.displayName == name }
+        let same = (store.account?.members ?? []).filter { $0.displayName == name }
         guard same.count == 1 else { return nil }
         return image(of: same[0].userID)
     }

@@ -409,7 +409,9 @@ struct SongEditorScreen: View {
                         }
                     }
                 }
-                let unsaved = store.assignablePeople.filter { person in !draft.singerKeys.contains { $0.isFor(person) } }
+                // Singer keys name the singer, as the song's text keeps them: two members who share a name share one row.
+                let names = store.assignablePeople.map(\.name).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+                let unsaved = names.filter { person in !draft.singerKeys.contains { $0.isFor(person) } }
                 if !unsaved.isEmpty {
                     Menu {
                         ForEach(unsaved, id: \.self) { person in

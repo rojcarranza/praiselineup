@@ -81,7 +81,10 @@ enum PostDelivery: Codable, Hashable {
 struct Post: Identifiable, Codable, Hashable {
     var id: String
     var kind: PostKind
+    /// The author's name as the server last sent it, shown when the member list does not hold them.
     var author: String
+    /// Who wrote it (PLS-587): a member's account; nil on the sample feed and on a post saved before, whose author is their name.
+    var authorKey: PersonKey?
     var body: String
     /// Scripture or a quote on a devotion posted before posts became generic, set in italic Newsreader.
     var verse: String?
@@ -94,6 +97,9 @@ struct Post: Identifiable, Codable, Hashable {
 
     var deliveryState: PostDelivery { delivery ?? (UUID(uuidString: id) != nil ? .sent : .queued) }
     mutating func move(_ event: PostDelivery.Event) { delivery = deliveryState.after(event) }
+
+    /// Who wrote it, to tell whether it is mine and whom to block.
+    var by: PersonKey { authorKey ?? .name(author) }
 
     /// "Now", "12m", "3h", "Yesterday", "Mon" or "26 Oct", as the design's cards show it.
     func timeLabel(now: Date, calendar: Calendar = .current) -> String {
@@ -114,8 +120,8 @@ struct TeamState: Codable, Hashable {
     var reported: Set<String> = []
     /// Posts the leader removed.
     var removed: Set<String> = []
-    /// Teammates this person blocked, by name.
-    var blocked: Set<String> = []
+    /// Teammates this person blocked: members by account (PLS-587), the sample band by name.
+    var blocked: Set<PersonKey> = []
     /// Announcements this person closed on This Sunday, by post id: a new announcement with the same words still shows, and one closed
     /// stays closed after a newer one is removed. `renamePost` carries an id like it carries `reported` and `removed`.
     var closedAnnouncements: Set<String> = []
@@ -128,7 +134,7 @@ extension TeamState {
         posts = try c.decode([Post].self, forKey: .posts)
         reported = try c.decode(Set<String>.self, forKey: .reported)
         removed = try c.decode(Set<String>.self, forKey: .removed)
-        blocked = try c.decode(Set<String>.self, forKey: .blocked)
+        blocked = try c.decode(Set<PersonKey>.self, forKey: .blocked)
         closedAnnouncements = try c.decodeIfPresent(Set<String>.self, forKey: .closedAnnouncements) ?? []
     }
 }
