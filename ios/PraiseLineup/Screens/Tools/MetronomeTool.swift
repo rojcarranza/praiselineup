@@ -49,7 +49,7 @@ struct MetronomeTool: View {
                                  playing: clicking, beat: beat,
                                  onToggle: { toggle() }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                                  onPrev: (position ?? 0) > 0 ? { move(.previous) } : nil, onNext: (position ?? lineup.count) + 1 < lineup.count ? { move(.next) } : nil,
-                                 onSaveTeam: { store.setLineupBpm(prefs.practiceBpm ?? song.bpm, for: song.id) })
+                                 onSaveTeam: store.tempoTarget(for: song.id, from: .thisSunday).isOffered ? { store.saveTeamTempo(prefs.practiceBpm ?? song.bpm, for: song.id, from: .thisSunday) } : nil)
                 } else {
                     VStack(spacing: PLSpace.s5) {
                         PLTempoPanel(title: "Free tempo", bpm: freeBpm, time: walk.freeTime, playing: clicking, beat: beat,

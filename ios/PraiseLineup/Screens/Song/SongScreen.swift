@@ -494,7 +494,7 @@ struct SongScreen: View {
         }
         return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
-                            footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
+                            footer: credits && inLineup && edit == nil && store.isOnThisSunday(song.id) ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
                             lit: edit == nil ? lit : nil)
@@ -619,11 +619,11 @@ struct SongScreen: View {
         }
     }
 
-    /// Save for team: from This Sunday the date's tempo, which anyone on its team may save; from the Library the song's own tempo,
-    /// offered only to someone who may change it (`maySaveTeamTempo`). A member's changed tempo there stays their practice tempo.
+    /// Save for team: from This Sunday the date's tempo, which anyone on its team may save; from the Library the song's own tempo, offered only
+    /// where `tempoTarget` says so. A member's changed tempo there stays their practice tempo.
     private func saveTeam(_ song: Song, bpm: Binding<Int>) -> (() -> Void)? {
-        if inLineup { return { store.setLineupBpm(bpm.wrappedValue, for: song.id) } }
-        return store.maySaveTeamTempo(for: song.id) ? { store.setTeamBpm(bpm.wrappedValue, for: song.id) } : nil
+        let place: TempoPlace = inLineup ? .thisSunday : .library
+        return store.tempoTarget(for: song.id, from: place).isOffered ? { store.saveTeamTempo(bpm.wrappedValue, for: song.id, from: place) } : nil
     }
 
     private func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {
@@ -766,7 +766,7 @@ struct SongScreen: View {
 
     // MARK: Edit chart (PLS-112)
     /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
-    private func canEditTeam(_ song: Song) -> Bool { (store.isLeader || song.own == true) && !song.starter && !store.isParkedSong(song.id) }
+    private func canEditTeam(_ song: Song) -> Bool { song.own == true ? !song.starter && !store.isParkedSong(song.id) : store.mayChangeGroupSong(song) }
 
     private func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }

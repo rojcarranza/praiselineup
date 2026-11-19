@@ -64,28 +64,6 @@ extension ChurchStore {
         }
     }
 
-    /// The drummer's "Save for team" on a chart opened from This Sunday and in Tools, Metronome, This Sunday: the tempo for this Sunday's
-    /// lineup, leaving the song's own tempo alone (PRD 6.1 D: "a drummer's saved tempo change for one lineup does not change the song's master tempo").
-    /// A leader saves the setlist as well. A member may not (the server refuses a date or lineup save from anyone but a leader), so
-    /// their own copy takes the tempo, for their chart and stage view, and only the tempo goes to the server, which the team may save.
-    func setLineupBpm(_ bpm: Int, for songID: String) {
-        let serviceID = thisSunday.id
-        var current = lineup(for: serviceID)
-        guard let i = current.entries.firstIndex(where: { $0.songID == songID }) else { return }
-        current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
-        update(songID) { $0.practiceBpm = nil }
-        if isLeader {
-            saveLineup(current, for: serviceID, tweak: true)
-        } else {
-            mutate { state in
-                var lineups = state.lineups ?? [:]
-                lineups[serviceID] = current
-                state.lineups = lineups
-            }
-        }
-        if isSynced { enqueue(.tempo(serviceID, songID)) }
-    }
-
     /// A leader's "For the team" on a chart opened from This Sunday: the key for this Sunday's lineup, as the setlist editor sets it.
     /// The song in the library keeps its own key, and the leader's own key for the song is cleared so the chart shows the team's.
     func setLineupKey(_ key: String, for songID: String) {

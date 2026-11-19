@@ -10,41 +10,58 @@ final class ChurchStoreTests: XCTestCase {
         return (ChurchStore(directory: dir), dir)
     }
 
+    /// A song the group's leaders keep: not a starter song, not one person's own.
+    private static let groupGroove = Song(id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 72,
+                                          chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}")
+
     func testPracticeTempoLeavesTheTeamTempoUnchanged() {
         let (store, dir) = makeStore()
-        store.update("grace") { $0.practiceBpm = 60 }
-        XCTAssertEqual(store.song("grace")?.bpm, 72, "the team tempo is still 72")
-        XCTAssertEqual(store.prefs("grace").practiceBpm, 60)
-        XCTAssertEqual(ChurchStore(directory: dir).prefs("grace").practiceBpm, 60, "the practice tempo survives a relaunch")
-        store.setTeamBpm(70, for: "grace")
-        XCTAssertEqual(store.song("grace")?.bpm, 70, "Save for team changes the team tempo")
-        XCTAssertNil(store.prefs("grace").practiceBpm, "and clears the personal one")
+        store.mutate { $0.customSongs.append(Self.groupGroove) }
+        let id = Self.groupGroove.id
+        store.update(id) { $0.practiceBpm = 60 }
+        XCTAssertEqual(store.song(id)?.bpm, 72, "the team tempo is still 72")
+        XCTAssertEqual(store.prefs(id).practiceBpm, 60)
+        XCTAssertEqual(ChurchStore(directory: dir).prefs(id).practiceBpm, 60, "the practice tempo survives a relaunch")
+        store.saveTeamTempo(70, for: id, from: .library)
+        XCTAssertEqual(store.song(id)?.bpm, 70, "Save for team changes the team tempo")
+        XCTAssertNil(store.prefs(id).practiceBpm, "and clears the personal one")
     }
 
-    /// Intent (PLS-485): Save for team on a chart opened from the Library changes the song's own tempo, which the server takes from a leader
-    /// only. A member's save reached no one, and the next copy of the song from the server took their tempo back. So it is for a leader, a
-    /// Just me player and anyone on a song of their own, and a member who changes the tempo there keeps it as their practice tempo.
-    func testOnlyWhoeverMayChangeASongsOwnTempoSavesItForTheTeam() {
-        let (store, _) = makeStore()
-        XCTAssertTrue(store.maySaveTeamTempo(for: "grace"), "the leader saves the song's tempo for the team")
-
-        store.setMe("Ruth Jansen")
-        store.update("grace") { $0.practiceBpm = 80 }
-        XCTAssertFalse(store.maySaveTeamTempo(for: "grace"), "a member may not change a group song's own tempo")
-        store.setTeamBpm(80, for: "grace")
-        XCTAssertEqual(store.song("grace")?.bpm, 72, "a member's save leaves the team tempo alone")
-        XCTAssertEqual(store.prefs("grace").practiceBpm, 80, "and keeps the tempo they set")
-
+    /// Intent (PLS-485, PLS-492 Team tempo, answer starter_tempo = hide): Save for team on a chart opened from the Library changes the song's own tempo,
+    /// which the server takes from a leader only. It is for a leader, a Just me player and anyone on a song of their own; a member who changes the tempo
+    /// there keeps it as their practice tempo; and a group's starter song offers none, since a leader's save would stay on their phone, as Edit chart
+    /// already refuses starter songs. A chart opened from This Sunday offers the date's tempo while the song is still on the date.
+    func testTempoTargetNamesWhereSaveForTeamWritesForEachPlaceAndRole() {
         let mine = Song(id: "own-groove", title: "Ruth's groove", artist: "Ruth Jansen", key: "E", time: "4/4", bpm: 96,
                         chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}", own: true)
-        store.mutate { $0.customSongs.append(mine) }
-        XCTAssertTrue(store.maySaveTeamTempo(for: mine.id), "a member changes the tempo of a song of their own")
-        store.setTeamBpm(100, for: mine.id)
+        let (store, _) = makeStore()
+        store.mutate { $0.customSongs.append(Self.groupGroove); $0.customSongs.append(mine) }
+        let group = Self.groupGroove.id
+        XCTAssertEqual(store.tempoTarget(for: group, from: .library), .groupSong, "the leader saves a group song's tempo for the team")
+        XCTAssertEqual(store.tempoTarget(for: "grace", from: .library), .notOffered, "a starter song in a group is not offered, as Edit chart does")
+        XCTAssertEqual(store.tempoTarget(for: mine.id, from: .library), .ownSong)
+        XCTAssertEqual(store.tempoTarget(for: "grace", from: .thisSunday), .date, "grace is on This Sunday's lineup")
+        XCTAssertEqual(store.tempoTarget(for: group, from: .thisSunday), .notOffered, "a song that left the date offers no date tempo")
+        XCTAssertEqual(store.tempoTarget(for: "no-such-song", from: .library), .notOffered)
+
+        store.saveTeamTempo(80, for: "grace", from: .library)
+        XCTAssertEqual(store.song("grace")?.bpm, 72, "a starter song's team tempo is not written")
+        XCTAssertNil(store.state.teamBpm["grace"], "and nothing stays on this phone that the button promised the team")
+
+        store.setMe("Ruth Jansen")
+        store.update(group) { $0.practiceBpm = 80 }
+        XCTAssertEqual(store.tempoTarget(for: group, from: .library), .notOffered, "a member may not change a group song's own tempo")
+        store.saveTeamTempo(80, for: group, from: .library)
+        XCTAssertEqual(store.song(group)?.bpm, 72, "a member's save leaves the team tempo alone")
+        XCTAssertEqual(store.prefs(group).practiceBpm, 80, "and keeps the tempo they set")
+        XCTAssertEqual(store.tempoTarget(for: mine.id, from: .library), .ownSong, "a member changes the tempo of a song of their own")
+        store.saveTeamTempo(100, for: mine.id, from: .library)
         XCTAssertEqual(store.song(mine.id)?.bpm, 100)
+        XCTAssertEqual(store.tempoTarget(for: "grace", from: .thisSunday), .date, "a member saves the date's tempo")
 
         let (alone, _) = makeStore()
         alone.startJustMe(starterSongs: false)
-        XCTAssertTrue(alone.maySaveTeamTempo(for: "grace"), "a Just me player has no one else's tempo to keep")
+        XCTAssertTrue(alone.tempoTarget(for: "grace", from: .library).isOffered, "a Just me player has no one else's tempo to keep")
     }
 
     func testReadyAndSongSettingsPersist() {
