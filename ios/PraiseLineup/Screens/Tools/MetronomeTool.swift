@@ -6,7 +6,8 @@ import SwiftUI
 struct MetronomeTool: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var walk = MetronomeWalk()
+    /// Held by ToolsScreen, so it lives as long as the click it describes when the segment changes and this page is rebuilt.
+    @Binding var walk: MetronomeWalk
     private let metronome = MetronomeEngine.shared
     /// The click this page started: a click from the song page or stage mode is not its own.
     private var clicking: Bool { metronome.isPlaying(for: .tools) }

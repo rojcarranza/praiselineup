@@ -15,6 +15,7 @@ struct ToolsScreen: View {
     @State private var tuner = Tuner()
     @State private var player = AudioPlayer(engine: AudioOutput.engine(), managesSession: AudioOutput.managesSession)
     @State private var shown = false
+    @State private var walk = MetronomeWalk()
 
     /// The tuner listens exactly while its page shows; it closes the microphone when the page is left, and listens again on return.
     /// The app going to the background is not part of this: stage mode covers Tools without leaving it and must never be interrupted.
@@ -26,7 +27,7 @@ struct ToolsScreen: View {
                 PLSegmentedControl(options: ToolSegment.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $segment)
                     .padding(.bottom, PLSpace.s3)
                 switch segment {
-                case .metronome: MetronomeTool()
+                case .metronome: MetronomeTool(walk: $walk)
                 case .tuner: TunerTool(tuner: tuner)
                 case .player:
                     Text("Play along with a recording you already have: change its key and speed, and loop a part to practise.")
