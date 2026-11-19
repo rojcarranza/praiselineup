@@ -118,8 +118,9 @@ struct APIClient: Sendable {
     }
 
     /// A request whose answer is the bytes themselves, such as a profile photo.
-    func bytes(_ method: Method, _ path: String) async throws -> Data {
-        try await raw(method, path, nil)
+    /// `fresh` skips the phone's web cache: a picture that changed must not come back as the old bytes the cache kept.
+    func bytes(_ method: Method, _ path: String, fresh: Bool = false) async throws -> Data {
+        try await raw(method, path, nil, fresh: fresh)
     }
 
     /// A request that sends `data` as it is (a JPEG, with its content type) and reads a JSON answer.
@@ -129,8 +130,9 @@ struct APIClient: Sendable {
         catch { throw APIError(status: nil, message: "The server answered in a way this version cannot read.") }
     }
 
-    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil) async throws -> Data {
+    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil, fresh: Bool = false) async throws -> Data {
         var request = URLRequest(url: URL(string: path, relativeTo: baseURL)!.absoluteURL, timeoutInterval: 20)
+        if fresh { request.cachePolicy = .reloadIgnoringLocalCacheData }
         request.httpMethod = method.rawValue
         if let appVersion { request.setValue(appVersion, forHTTPHeaderField: "X-App-Version") }
         if let token = token() { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }

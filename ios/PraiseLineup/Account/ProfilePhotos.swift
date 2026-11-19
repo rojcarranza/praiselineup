@@ -43,8 +43,22 @@ final class ProfilePhotos {
     }
 
     /// The picture for an account, at the version the member list (or, for this person, the account) names now.
+    /// While a newer version downloads, the picture this phone holds stays, so the person never flips back to initials.
     func image(of userID: UUID) -> UIImage? {
-        version(of: userID).flatMap { image(of: userID, version: $0) }
+        guard let version = version(of: userID) else { return nil }
+        return image(of: userID, version: version) ?? held(of: userID)
+    }
+
+    /// Whatever picture this phone holds for an account, at any version.
+    private func held(of userID: UUID) -> UIImage? {
+        if let hit = held[userID] { return hit.image }
+        for url in files(of: userID) {
+            guard let version = Int(url.deletingPathExtension().lastPathComponent.dropFirst(userID.uuidString.count + 1)),
+                  let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { continue }
+            held[userID] = (version, image)
+            return image
+        }
+        return nil
     }
 
     /// The picture for a name in the open group: only when exactly one member has that name, that member has a picture and this
@@ -94,6 +108,7 @@ final class ProfilePhotos {
             guard let version = member.photoVersion else { forget(member.userID); continue }
             await fetch(church.id, member.userID, version, since: generation)
         }
+        if generation == self.generation { forgetLeftMembers() }
         // A person's own picture that another device set: this phone reads it too.
         if generation == self.generation, let me, let version = store.account?.user.photoVersion, image(of: me, version: version) == nil {
             await fetchOwn(me, version, since: generation)
@@ -102,12 +117,12 @@ final class ProfilePhotos {
 
     private func fetch(_ churchID: UUID, _ userID: UUID, _ version: Int, since generation: Int) async {
         guard image(of: userID, version: version) == nil else { return }
-        guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo"), UIImage(data: data) != nil else { return }
+        guard let data = try? await client.bytes(.get, "churches/\(churchID.uuidString)/members/\(userID.uuidString)/photo", fresh: true), UIImage(data: data) != nil else { return }
         save(data, userID, version, since: generation)
     }
 
     private func fetchOwn(_ userID: UUID, _ version: Int, since generation: Int) async {
-        guard let data = try? await client.bytes(.get, "me/photo"), UIImage(data: data) != nil else { return }
+        guard let data = try? await client.bytes(.get, "me/photo", fresh: true), UIImage(data: data) != nil else { return }
         save(data, userID, version, since: generation)
     }
 
@@ -118,6 +133,20 @@ final class ProfilePhotos {
         held[userID] = nil
         revision += 1
         for url in kept { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Drops the pictures of people who are in none of this person's groups any more, so a left member's file does not stay on this
+    /// phone. The folder serves every group, so a teammate of a parked group keeps theirs.
+    private func forgetLeftMembers() {
+        guard let account = store.account, !account.members.isEmpty else { return }
+        let parked = (store.state.parked ?? [:]).values.flatMap(\.members)
+        let current = Set(account.members.map(\.userID) + parked.map(\.userID) + [account.user.id])
+        for id in Set(held.keys).union(keptIDs()) where !current.contains(id) { forget(id) }
+    }
+
+    private func keptIDs() -> [UUID] {
+        guard let directory, let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
+        return names.compactMap { UUID(uuidString: String($0.prefix(36))) }
     }
 
     /// Erases every kept picture: signing out and deleting an account do this.
