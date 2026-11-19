@@ -244,7 +244,7 @@ struct ChartFitter {
         return h
     }
 
-    /// A section name's tag as PLSectionTag draws it: the name in capitals, tracked, with its padding at the sides.
+    /// A section name's tag as PLChordChart.tag draws it: the name in capitals, tracked, with its padding at the sides.
     private func tagWidth(_ label: String, _ size: CGFloat) -> CGFloat {
         let tagSize = size * SectionTag.textScale
         let text = textWidth(label.uppercased(), "Figtree-Bold", tagSize, .caption1) + scaled(tagSize * SectionTag.tracking, .caption1) * CGFloat(label.count)
