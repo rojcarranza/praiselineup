@@ -172,7 +172,7 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
         XCTAssertTrue(store.songs.contains { $0.id == "group-song" }, "the unsent song is back")
         XCTAssertEqual(store.outbox.waiting.count, 1, "and the change still waits to be sent")
-        XCTAssertNil(store.state.parked, "nothing is left parked once the group is open again")
+        XCTAssertTrue(store.state.parked?.isEmpty ?? true, "nothing is left parked once the group is open again")
     }
 
     /// Fault 5 of PLS-399: after the server ends a session, a different person who signs in got the old group's unsent songs queued to their own group.
@@ -188,7 +188,7 @@ final class SessionTests: XCTestCase {
         await account.signInForTest(id: "daniel", name: "Daniel Bakker")
         XCTAssertFalse(store.songs.contains { $0.id == "group-song" }, "Anna's unsent song is not Daniel's")
         XCTAssertTrue(store.outbox.waiting.isEmpty, "and is not queued to the group he is in")
-        XCTAssertNil(store.state.parked)
+        XCTAssertTrue(store.state.parked?.isEmpty ?? true)
     }
 
     /// Fault 4 of PLS-399 and the owner's answer `landing: just-me`.
@@ -203,13 +203,13 @@ final class SessionTests: XCTestCase {
 
         account.signOut()
         XCTAssertTrue(store.isJustMe, "the server ended the session: Just me tabs")
-        XCTAssertEqual(store.songs.map(\.id), ["mine"], "holding their songs and none of the old group's")
+        XCTAssertEqual(store.librarySongs.map(\.song.id), ["mine"], "holding their songs and none of the old group's")
 
         await account.signInForTest(id: "anna", name: "Anna Visser")
         await account.signOut(.keepSongs)
         XCTAssertNotNil(store.identity, "Sign out, keep my songs lands a person who began as Just me on Just me, not Welcome")
         XCTAssertTrue(store.isJustMe)
-        XCTAssertEqual(store.songs.map(\.id), ["mine"])
+        XCTAssertEqual(store.librarySongs.map(\.song.id), ["mine"])
     }
 
     /// Fault 7 of PLS-399: Sign out, keep my songs kept teammates' shared note texts and the notes on group songs.

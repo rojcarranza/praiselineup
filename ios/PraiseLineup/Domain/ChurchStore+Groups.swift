@@ -51,7 +51,7 @@ struct ParkedGroup: Codable {
     private enum Keys: String, CodingKey {
         case church, teamID, teamName, members, inviteCode, rows, ready, dates, owner
         // The rows as a store saved before `GroupRows` held them, each beside the others.
-        case songs, services, lineups, readyMarks, teamBpm, dismissedAnnouncement, team, sync, sharedInk
+        case songs, services, lineups, readyMarks, teamBpm, dismissedAnnouncement, team, sync, sharedInk, sharedLineNotes
     }
 
     init(from decoder: Decoder) throws {
@@ -75,7 +75,8 @@ struct ParkedGroup: Codable {
                              dismissedAnnouncement: try c.decodeIfPresent(String.self, forKey: .dismissedAnnouncement),
                              team: try c.decodeIfPresent(TeamState.self, forKey: .team),
                              sync: try c.decodeIfPresent(SyncState.self, forKey: .sync),
-                             sharedInk: try c.decodeIfPresent([String: [InkLayer]].self, forKey: .sharedInk))
+                             sharedInk: try c.decodeIfPresent([String: [InkLayer]].self, forKey: .sharedInk),
+                             sharedLineNotes: try c.decodeIfPresent([String: [LineNote]].self, forKey: .sharedLineNotes))
         }
     }
 
