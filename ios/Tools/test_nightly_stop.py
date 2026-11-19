@@ -17,6 +17,15 @@ stage's watchdog and phase D's background run with it, so nothing of the run wri
 after the script has exited. Before, the watchdog's sleep stayed behind and, once the stage limit passed, wrote "stopped
 after N seconds" into the log and ran killtree on the old xcodebuild's pid.
 
+Intent (issue #596): on a busy night the run still gives every stage a real result and ends before its total limit. On
+19 November 2026 the two UI stages, which ran first and one after the other, each used up the 9000-second stage limit, the
+total limit then stopped the live sync stage, and the journey and both Thread Sanitizer stages never ran. So the short stages
+run before the UI stages, the iPhone and iPad UI stages run side by side, a stage stops in time for the run to end by itself
+inside its total limit, and a stop while the UI stages run records both and leaves nothing of them running. The UI stages now
+run after the journey and must not run with its settings: its PL_SHOTS_DIR would turn on every screenshot harness in them, and
+its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it. A stage a limit stopped ends its log with the
+line that says so: on 19 November 2026 the stopped xcodebuild's "** BUILD INTERRUPTED **" overwrote "stopped after 9000 seconds".
+
 Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
@@ -115,12 +124,15 @@ class StoppedRun(unittest.TestCase):
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks)
         self.env.pop("NO_MISTAKES_GATE", None)
 
-    def run_script(self, args, stop_after=None, env=None):
-        """Runs the script in its own process group; after stop_after seconds sends the group a TERM, as timeout(1) does."""
+    def run_script(self, args, stop_in_build=False, env=None):
+        """Runs the script in its own process group; with stop_in_build, once the build has started (its stand-in marks it)
+        sends the group a TERM, as timeout(1) does. A fixed wait of 3 seconds was not enough on a Mac at a load average of 850:
+        the TERM came before the script had made its run folder."""
         proc = subprocess.Popen(["/bin/sh", SCRIPT, *args], env=env or self.env, start_new_session=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        if stop_after is not None:
-            time.sleep(stop_after)
+        self.addCleanup(end_group, proc.pid)
+        if stop_in_build:
+            wait_for_mark(self, self.marks, "started", proc)
             os.killpg(proc.pid, signal.SIGTERM)
         try:
             out, _ = proc.communicate(timeout=30)
@@ -136,7 +148,7 @@ class StoppedRun(unittest.TestCase):
         return os.path.join(runs, names[0])
 
     def test_a_stop_during_the_build_is_a_failed_stage_and_stops_the_build(self):
-        status, _ = self.run_script(["--here", "--only", "tsan"], stop_after=3)
+        status, _ = self.run_script(["--here", "--only", "tsan"], stop_in_build=True)
         run = self.only_run()
         self.assertNotEqual(status, 0)
         with open(os.path.join(run, "stages.tsv")) as f:
@@ -152,7 +164,7 @@ class StoppedRun(unittest.TestCase):
             self.assertIn("got TERM", f.read(), "the build was not stopped")
 
     def test_a_trial_never_moves_latest(self):
-        self.run_script(["--here", "--only", "tsan"], stop_after=3)
+        self.run_script(["--here", "--only", "tsan"], stop_in_build=True)
         self.assertFalse(os.path.lexists(os.path.join(self.home, "latest")))
 
     def test_under_the_gate_the_script_needs_its_own_folder(self):
@@ -210,8 +222,9 @@ DEVICE_BASE = "    PL-gate iPhone 18 Pro (11111111-2222-3333-4444-555555555555) 
 class ScratchCheckouts(unittest.TestCase):
     """A run of --ref origin/main --only <stage>, as a trial of a pushed commit runs. The app and the backend are scratch clones
     of scratch origins, so the run makes real checkouts of both with git and removes them."""
-    only = "tsan"
+    only = "tsan"    # the stages to run, as --only takes them, separated by spaces
     xcodebuild = BUILD_PASSES
+    xcrun = SIMCTL
     app_files = {}
 
     def setUp(self):
@@ -223,8 +236,8 @@ class ScratchCheckouts(unittest.TestCase):
             f.write("[user]\n\tname = Nightly test\n\temail = nightly@example.invalid\n[commit]\n\tgpgsign = false\n")
         bins = os.path.join(root, "bin")
         os.mkdir(bins)
-        for name, body in (("xcodebuild", self.xcodebuild), ("xcrun", SIMCTL), ("pkill", PKILL), ("osascript", OSASCRIPT),
-                           ("caffeinate", CAFFEINATE)):
+        for name, body in (("xcodebuild", self.xcodebuild), ("xcrun", self.xcrun), ("xcrun-devices", SIMCTL), ("pkill", PKILL),
+                           ("osascript", OSASCRIPT), ("caffeinate", CAFFEINATE)):
             write(os.path.join(bins, name), body)
         self.home = os.path.join(root, "nightly")
         self.marks = os.path.join(root, "marks.txt")
@@ -234,7 +247,8 @@ class ScratchCheckouts(unittest.TestCase):
             f.write(DEVICE_BASE)
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks,
                         PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
-        for name in ("NO_MISTAKES_GATE", "PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_SLOW_PKILL", "PL_SLOW_DELETE"):
+        for name in ("NO_MISTAKES_GATE", "PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
+                     "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_HANGS"):
             self.env.pop(name, None)
         tools = {}
         for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh"):
@@ -265,19 +279,33 @@ class ScratchCheckouts(unittest.TestCase):
         return clone
 
     def start(self, env):
-        proc = subprocess.Popen(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--ref", "origin/main",
-                                 "--only", self.only], env=env, start_new_session=True,
+        only = [a for stage in self.only.split() for a in ("--only", stage)]
+        proc = subprocess.Popen(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--ref", "origin/main", *only],
+                                env=env, start_new_session=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.addCleanup(end_group, proc.pid)
         return proc
 
-    def finish(self, proc):
+    def finish(self, proc, timeout=60):
         try:
-            out, _ = proc.communicate(timeout=60)
+            out, _ = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
             self.fail("the run did not end")
         return proc.returncode, out
+
+    def run_folder(self):
+        runs = os.listdir(os.path.join(self.home, "runs"))
+        self.assertEqual(len(runs), 1)
+        return os.path.join(self.home, "runs", runs[0])
+
+    def stages(self):
+        with open(os.path.join(self.run_folder(), "stages.tsv")) as f:
+            return [line.split("\t") for line in f.read().splitlines()]
+
+    def marks_seen(self):
+        with open(self.marks) as f:
+            return f.read().splitlines()
 
 
 class PassingRunCleansUp(ScratchCheckouts):
@@ -347,7 +375,8 @@ class StoppedJourney(ScratchCheckouts):
                  "ios/PraiseLineupUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE}
 
     def test_a_stop_during_phase_c_ends_phase_d_with_the_run(self):
-        limit = 6
+        # D's watchdog must not run out before the stop: on a Mac at a load average of 800, C started more than 6 seconds after D.
+        limit = 20
         proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT=str(limit)))
         wait_for_mark(self, self.marks, "C started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
@@ -357,7 +386,164 @@ class StoppedJourney(ScratchCheckouts):
         for phase in ("C", "D"):
             with open(os.path.join(journey, phase + ".log")) as f:
                 self.assertNotIn("stopped after", f.read(), f"phase {phase}'s watchdog outlived the run and wrote into its log")
+            # A watchdog leaves its line beside the log until its stage has ended.
+            self.assertFalse(os.path.exists(os.path.join(journey, phase + ".log.stopped")), f"phase {phase}'s watchdog outlived the run")
         self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
+
+
+# --- Issue #596: the UI stages side by side, after the short stages, inside the run's total limit ---
+# xcrun as SIMCTL, but xcresulttool answers only for a result bundle that is there, as the real one does: a stage stopped before
+# its end left none on 19 November 2026 ("no test result (xcodebuild exit 143)").
+XCRUN_BUNDLES = """#!/bin/sh
+if [ "$1" = xcresulttool ]; then
+  p=""; prev=""
+  for a; do [ "$prev" = --path ] && p=$a; prev=$a; done
+  [ -e "$p" ] || exit 1
+fi
+exec "$(dirname "$0")/xcrun-devices" "$@"
+"""
+# xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
+# build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
+# ends before the other starts only when the two run one after the other; with PL_UI_HANGS set it then works on until stopped.
+# Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
+STAGE_XCODEBUILD = """#!/bin/sh
+bundle=""; dd=""; prev=""
+for a; do
+  [ "$prev" = -resultBundlePath ] && bundle=$a
+  [ "$prev" = -derivedDataPath ] && dd=$a
+  prev=$a
+done
+stage=$(basename "$bundle" .xcresult)
+echo "$stage started" >> "$PL_MARKS"
+case $stage in
+  build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
+  ui-*) ;;
+  *) mkdir -p "$bundle"; echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
+esac
+trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
+i=0
+while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
+if [ -n "${PL_UI_HANGS:-}" ]; then
+  j=0; while [ $j -lt 60 ]; do sleep 1; j=$((j+1)); done
+fi
+mkdir -p "$bundle"
+echo "$stage ended" >> "$PL_MARKS"
+echo '** TEST EXECUTE SUCCEEDED **'
+"""
+UI_ROWS = ["UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch"]
+
+
+class UIStagesSideBySide(ScratchCheckouts):
+    """A run of the UI stages with stand-ins that mark when each stage starts and ends."""
+    only = "phones ipad"
+    xcodebuild = STAGE_XCODEBUILD
+    xcrun = XCRUN_BUNDLES
+    app_files = {"ios/Tools/with_local_server.sh": LOCAL_SERVER}
+
+    def assert_nothing_left(self, proc):
+        time.sleep(2)    # a stopped stand-in notes its TERM and ends within a second
+        self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
+        with open(self.devices) as f:
+            self.assertEqual(f.read(), DEVICE_BASE, "a clone of this run is still there")
+
+
+class ShortStagesFirst(UIStagesSideBySide):
+    only = "live tsan phones ipad"
+    app_files = dict(UIStagesSideBySide.app_files,
+                     **{"ios/Tools/tsan_unit_tests.sh": APP_TSAN + 'echo "tsan-app ended" >> "$PL_MARKS"\n'})
+
+    def test_the_short_stages_run_first_and_the_ui_stages_side_by_side(self):
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual([r[:2] for r in self.stages()],
+                         [["Live sync tests, iPhone 18 Pro", "passed"], ["App unit tests, Thread Sanitizer", "passed"],
+                          ["Server tests, Thread Sanitizer", "passed"], [UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertEqual(status, 0, out)
+        marks = self.marks_seen()
+        first_ui = min(marks.index("ui-iphone started"), marks.index("ui-ipad started"))
+        self.assertLess(marks.index("live-sync started"), first_ui, marks)
+        self.assertLess(marks.index("tsan-app ended"), first_ui, marks)
+        both_started = max(marks.index("ui-iphone started"), marks.index("ui-ipad started"))
+        self.assertLess(both_started, min(marks.index("ui-iphone ended"), marks.index("ui-ipad ended")),
+                        f"one UI stage ended before the other started: {marks}")
+
+
+class StoppedUIStages(UIStagesSideBySide):
+    def test_a_stop_while_both_run_records_both_and_ends_them(self):
+        proc = self.start(dict(self.env, PL_UI_HANGS="1"))
+        wait_for_mark(self, self.marks, "ui-iphone started", proc)
+        wait_for_mark(self, self.marks, "ui-ipad started", proc)
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
+        # 60 seconds was not enough for the stopped run's cleanup on a Mac at a load average of 850.
+        status, out = self.finish(proc, timeout=180)
+        self.assertNotEqual(status, 0)
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
+        self.assertEqual([r[5] for r in rows], ["stopped by SIGTERM while it ran; see ui-iphone.log",
+                                                "stopped by SIGTERM while it ran; see ui-ipad.log"])
+        marks = self.marks_seen()
+        self.assertIn("ui-iphone got TERM", marks)
+        self.assertIn("ui-ipad got TERM", marks)
+        self.assert_nothing_left(proc)
+
+    def test_the_stages_stop_in_time_for_the_run_to_end_inside_its_total_limit(self):
+        # The deadline falls 45 seconds after the start: the scratch checkouts and clones before the UI stages took 14 seconds on a
+        # Mac at a load average of 800, and the stand-in UI stages work on for 60 seconds after both have started. The summary and
+        # cleanup after the deadline take about 4 seconds, but once took more than 45 at a load average of 650, so the reserve is 105.
+        total, reserve = 150, 105
+        started = time.monotonic()
+        proc = self.start(dict(self.env, PL_UI_HANGS="1", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
+        status, out = self.finish(proc, timeout=total + 30)
+        self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
+        for r in rows:
+            self.assertIn("the stage hit its time limit and was stopped", r[5])
+            self.assertIn("the time that was left before the run's total limit", r[5])
+        # The stage's log ends with the line that says why it stopped, after what the stopped xcodebuild wrote last.
+        for key in ("iphone", "ipad"):
+            with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
+                lines = f.read().splitlines()
+            self.assertEqual(lines[-2], "** BUILD INTERRUPTED **", lines)
+            self.assertRegex(lines[-1], r"^stopped after \d+ seconds, the time that was left before the run's total limit$")
+        self.assertNotEqual(status, 0)
+        self.assert_nothing_left(proc)
+
+
+# The build and every stage pass at once and leave a result bundle; journey phase D says the member waits, as the real phase does,
+# and a UI stage notes each of the journey's settings it was started with.
+JOURNEY_THEN_UI_XCODEBUILD = """#!/bin/sh
+bundle=""; dd=""; prev=""
+for a; do
+  [ "$prev" = -resultBundlePath ] && bundle=$a
+  [ "$prev" = -derivedDataPath ] && dd=$a
+  prev=$a
+done
+stage=$(basename "$bundle" .xcresult)
+echo "$stage started" >> "$PL_MARKS"
+case $stage in
+  build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
+  D) touch "$TEST_RUNNER_PL_JOURNEY_DIR/member-waiting" ;;
+  ui-*) env | grep -E '^TEST_RUNNER_PL_(JOURNEY_(PHASE|DIR|RUN)|SHOTS_DIR)=' | sed "s/^/$stage saw /" >> "$PL_MARKS" ;;
+esac
+mkdir -p "$bundle"
+echo '** TEST EXECUTE SUCCEEDED **'
+"""
+
+
+class UIStagesAfterTheJourney(UIStagesSideBySide):
+    only = "journey phones ipad"
+    xcodebuild = JOURNEY_THEN_UI_XCODEBUILD
+    app_files = dict(UIStagesSideBySide.app_files, **{"ios/PraiseLineupUITests/TwoDeviceJourney.swift": JOURNEY_SOURCE})
+
+    def test_the_ui_stages_run_without_the_journeys_settings(self):
+        status, out = self.finish(self.start(self.env))
+        rows = [r[:2] for r in self.stages()]
+        self.assertEqual(rows[-2:], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertTrue(all(r[1] == "passed" for r in rows), out)
+        marks = self.marks_seen()
+        self.assertIn("E started", marks)
+        self.assertEqual([m for m in marks if " saw " in m], [], "a UI stage ran with the journey's settings")
+        self.assertEqual(status, 0, out)
 
 
 def write(path, body):
