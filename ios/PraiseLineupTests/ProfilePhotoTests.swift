@@ -247,6 +247,40 @@ final class ProfilePhotoTests: XCTestCase {
         XCTAssertEqual(files, ["\(ruth)-3.jpg"])
     }
 
+    /// Intent (PLS-610): the held picture shows while a newer version downloads.
+    func testTheHeldPictureShowsWhileANewerVersionDownloads() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        let (account, _) = model()
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+        SyncStub.routes["GET churches/\(newLife)/members"] = { _ in (200, "[\(self.member(self.me, "Roj Carranza")),\(self.member(self.ruth, "Ruth Jansen", photo: 3))]") }
+        SyncStub.offline = true
+
+        await account.refreshMembers()
+        await account.photos.downloaded()
+
+        XCTAssertNil(account.photos.image(of: UUID(uuidString: ruth)!, version: 3), "version 3 is not here yet")
+        XCTAssertNotNil(account.photos.image(of: UUID(uuidString: ruth)!), "the version 2 picture stays, not initials")
+    }
+
+    /// Intent (PLS-610): the download pass forgets the file of a member who left.
+    func testAMemberWhoLeftLosesTheirKeptPicture() async throws {
+        stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
+        SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
+        let (account, _) = model()
+        await account.signInForTest(id: "roj", name: nil)
+        await account.photos.downloaded()
+        SyncStub.routes["GET churches/\(newLife)/members"] = { _ in (200, "[\(self.member(self.me, "Roj Carranza")),\(self.member(self.sam, "Sam Mulder"))]") }
+
+        await account.refreshMembers()
+        await account.photos.downloaded()
+
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("photos").path)) ?? []
+        XCTAssertEqual(files, [], "the left member's picture is not kept on the phone")
+        XCTAssertNil(account.photos.image(of: UUID(uuidString: ruth)!))
+    }
+
     func testATeammateWhoRemovesTheirPhotoOrIsBlockedLosesTheKeptPicture() async throws {
         stubServer(members: [member(me, "Roj Carranza"), member(ruth, "Ruth Jansen", photo: 2)])
         SyncStub.pictures["GET churches/\(newLife)/members/\(ruth)/photo"] = jpeg(.red)
