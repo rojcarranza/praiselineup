@@ -3647,7 +3647,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mijn deel"
+            "value": "Mijn partij"
           }
         }
       }
@@ -5698,17 +5698,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sets"
-          }
-        }
-      }
-    },
-    "Sets what song screens and stage mode show you. Drums: tempo first, lyrics only. Vocals: lyrics only, bigger text.": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bepaalt wat nummerschermen en podiummodus tonen. Drums: eerst het tempo, alleen tekst. Zang: alleen tekst, grotere letters."
           }
         }
       }
@@ -14396,7 +14385,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekstgrootte, Mijn deel en Startnummers. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
+            "value": "Tekstgrootte, Mijn partij en Startnummers. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
           }
         }
       }
@@ -16147,6 +16136,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto gebruiken verstuurt hem zoals hij te zien is"
+          }
+        }
+      }
+    },
+    "Song leader": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zangleider"
+          }
+        }
+      }
+    },
+    "Voice": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zang"
+          }
+        }
+      }
+    },
+    "What do you hold when you lead?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat bespeel je als je leidt?"
+          }
+        }
+      }
+    },
+    "Chords over lyrics, with Key, Capo and Click.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akkoorden boven de tekst, met Toonsoort, Capo en Klik."
+          }
+        }
+      }
+    },
+    "Tempo first, lyrics only.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eerst het tempo, alleen tekst."
+          }
+        }
+      }
+    },
+    "Lyrics only, bigger text.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen tekst, grotere letters."
+          }
+        }
+      }
+    },
+    "Sets what song screens and stage mode show you.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bepaalt wat nummerschermen en podiummodus tonen."
+          }
+        }
+      }
+    },
+    "Sets what song screens and stage mode show you. Song leader shows only in church groups.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bepaalt wat nummerschermen en podiummodus tonen. Zangleider staat alleen in kerkgroepen."
           }
         }
       }
