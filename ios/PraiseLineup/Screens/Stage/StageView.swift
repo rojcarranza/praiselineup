@@ -110,7 +110,7 @@ struct StageView: View {
             .allowsHitTesting(false)
         }
         // Stage mode shows its own click only: a click another screen started does not carry in.
-        .onAppear { if metronome.isPlaying, !clicking { metronome.stop() } }
+        .onAppear { if metronome.run != .stopped, !clicking, !metronome.isSuspended(for: clickOwner) { metronome.stop() } }
         .onDisappear { metronome.stop(for: clickOwner); pad.stop(); StageActivity.shared.end(); recording.handle(.shown(songID: nil)) }
         // A recording belongs to the song on screen: opening stage mode on another song, or moving to one, stops it. The session decides.
         .onChange(of: song?.id, initial: true) { _, id in recording.handle(.shown(songID: id)) }
