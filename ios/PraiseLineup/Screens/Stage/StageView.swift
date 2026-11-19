@@ -563,7 +563,7 @@ struct StageView: View {
     private func setTempo(_ bpm: Int, song: Song) {
         let clamped = MetronomeEngine.clamp(bpm: bpm)
         session.tempos[song.id] = clamped == song.bpm ? nil : clamped
-        if clicking { metronome.bpm = clamped } else { metronome.retuneSuspended(for: clickOwner, bpm: clamped, time: song.time) }
+        if clicking || metronome.isSuspended(for: clickOwner) { metronome.bpm = clamped }
     }
 
     private func toggleClick(_ song: Song) {
