@@ -34,7 +34,8 @@ final class ChordEditTests: XCTestCase {
         let song = grace
         var session = ChartEditSession(song: song, marks: [], scope: .all)
         let first = "A[G]mazing [G7]grace, how [C]sweet the [G]sound"
-        func typed(_ line: String) -> String { song.chordPro.replacingOccurrences(of: first, with: line) }
+        // Changing the chords' number or order takes the line's beats with them (change 19), so each typed edit drops that line too.
+        func typed(_ line: String) -> String { song.chordPro.replacingOccurrences(of: first + "\n{x_beats: 3 3 3 3}", with: line) }
 
         // Remove chord: the G7 over "grace," goes and its words join the G before them.
         session.removeChord(ChartChordTarget(anchor: anchor(0, 0, 2), chord: "G7", mark: nil, offset: 8))
@@ -408,5 +409,38 @@ final class ChordEditTests: XCTestCase {
         let spoken = pieces.indices.map { PLChordChart.spokenWord(pieces, at: $0) }
         XCTAssertEqual(spoken, ["The", "hour", "I", "first", "be, start of believed.", "lieved., end of believed.",
                                 "Hal, start of Hallelujah", "le, in Hallelujah", "lujah, end of Hallelujah", ""])
+    }
+
+    // MARK: A line's beats after chord edits (PLS-492 Song fixes: change 19)
+
+    /// Intent (the plan's change 19): "remove a line's beats when its chords change in number or order", so Chord lights never play beats
+    /// written for other chords; a chord renamed in place keeps them.
+    func testALinesBeatsGoWhenItsChordsChangeInNumberOrOrderAndStayOnARename() {
+        let text = "{start_of_verse: Verse}\n[D]Abide with [G]me, fast [A]falls\n{x_beats: 4 2 2}\n{end_of_verse}"
+        let song = Song(id: "b", title: "B", artist: "T", key: "D", time: "4/4", bpm: 72, chordPro: text)
+        func beats(_ s: ChartEditSession) -> [Int]? { ChordPro.parse(s.song.chordPro).sections.first?.lines.first?.beats }
+        let first = InkAnchor(section: 0, line: 0, segment: 0)
+        XCTAssertEqual(beats(ChartEditSession(song: song, marks: [], scope: .all)), [4, 2, 2])
+
+        // Rename: same count, same order, so the beats stay.
+        var renamed = ChartEditSession(song: song, marks: [], scope: .all)
+        renamed.changeChord(ChartChordTarget(anchor: first, chord: "D", mark: nil, offset: 0), to: "Dsus4")
+        XCTAssertTrue(renamed.song.chordPro.contains("{x_beats: 4 2 2}"))
+        XCTAssertEqual(beats(renamed), [4, 2, 2])
+
+        // Remove one chord, then add one elsewhere: the count matches again, but the old beats must not come back onto other chords.
+        var removed = ChartEditSession(song: song, marks: [], scope: .all)
+        removed.removeChord(ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 1), chord: "G", mark: nil, offset: 11))
+        XCTAssertFalse(removed.song.chordPro.contains("x_beats"), "the beats left with the chord")
+        removed.addChord("C", at: ChartWordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), offset: 6, text: "with "))
+        XCTAssertNil(beats(removed), "three chords again, but not the three the beats were written for")
+    }
+
+    func testBeatsNoLongerFitOnlyWhenChordsChangeInNumberOrOrder() {
+        func line(_ chords: [String]) -> ChartLineModel { ChartLineModel(chords.map { "[\($0)]x " }.joined()) }
+        XCTAssertTrue(ChartEditSession.beatsNoLongerFit(old: line(["D", "G"]), new: line(["D"])))
+        XCTAssertTrue(ChartEditSession.beatsNoLongerFit(old: line(["D", "G"]), new: line(["G", "D"])), "a move past another chord")
+        XCTAssertFalse(ChartEditSession.beatsNoLongerFit(old: line(["D", "G"]), new: line(["Dsus4", "G"])), "a rename")
+        XCTAssertFalse(ChartEditSession.beatsNoLongerFit(old: line(["D", "G"]), new: line(["D", "G"])))
     }
 }

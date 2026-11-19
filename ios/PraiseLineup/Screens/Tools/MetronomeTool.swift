@@ -47,13 +47,13 @@ struct MetronomeTool: View {
                                  bpm: Binding(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) }),
                                  teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
                                  playing: clicking, beat: beat,
-                                 onToggle: { toggle() }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
+                                 onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
                                  onPrev: (position ?? 0) > 0 ? { move(.previous) } : nil, onNext: (position ?? lineup.count) + 1 < lineup.count ? { move(.next) } : nil,
                                  onSaveTeam: store.tempoTarget(for: song.id, from: .thisSunday).isOffered ? { store.saveTeamTempo(prefs.practiceBpm ?? song.bpm, for: song.id, from: .thisSunday) } : nil)
                 } else {
                     VStack(spacing: PLSpace.s5) {
                         PLTempoPanel(title: "Free tempo", bpm: freeBpm, time: walk.freeTime, playing: clicking, beat: beat,
-                                     onToggle: { toggle() }, onTap: { metronome.tap(); move(.tempoSet(metronome.bpm)) },
+                                     onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { move(.tempoSet(tapped)) } },
                                      showsPrev: false, showsNext: false)
                         PLSegmentedControl(Self.times, selection: Binding(get: { walk.freeTime }, set: { move(.timeSet($0)) }), compact: true).frame(maxWidth: 240)
                     }

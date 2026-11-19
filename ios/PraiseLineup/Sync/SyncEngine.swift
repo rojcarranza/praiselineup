@@ -47,16 +47,20 @@ final class SyncEngine {
         }
     }
 
-    /// The server's saved versions of a group song, newest first, each the song as it stands now with that version's chart. Nil when the
-    /// song is not on the server (a Just me or typed-here song) or the server cannot be reached, so the sheet keeps the versions on this device.
-    func serverRevisions(of songID: String) async -> [SongRevision]? {
-        guard ChurchState.isServerID(songID), let song = store.song(songID), store.state.account?.church != nil else { return nil }
-        guard let list: [RevisionDTO] = try? await api.value(.get, "\(churchPath)/songs/\(songID)/revisions") else { return nil }
-        return list.sorted { $0.version > $1.version }.map { dto in
+    /// The server's saved versions of a group song, newest first, each the song as it stands now with that version's chart. `notOnServer`
+    /// for a Just me or typed-here song, and for an answer the server sent but refused or that cannot be read, which the sheet answers from
+    /// this device; `unreachable` only when the server was not reached, so the sheet says so and offers Try again instead of saying no versions exist.
+    func serverRevisions(of songID: String) async -> ServerVersions {
+        guard ChurchState.isServerID(songID), let song = store.song(songID), store.state.account?.church != nil else { return .notOnServer }
+        let list: [RevisionDTO]
+        do { list = try await api.value(.get, "\(churchPath)/songs/\(songID)/revisions") } catch {
+            return (error as? APIError)?.isOffline == false ? .notOnServer : .unreachable
+        }
+        return .list(list.sorted { $0.version > $1.version }.map { dto in
             var version = song
             version.chordPro = dto.chordpro
             return SongRevision(date: dto.savedAt, song: version, number: dto.version)
-        }
+        })
     }
 
     /// A short pause so a burst of edits (a slider, typing) goes as one round.
@@ -562,4 +566,11 @@ struct SyncStatus: Equatable {
         case .roundEnded(let ended): outcome = ended; isRunning = false
         }
     }
+}
+
+/// What asking the server for a song's versions answered.
+enum ServerVersions: Equatable {
+    case list([SongRevision])
+    case notOnServer
+    case unreachable
 }

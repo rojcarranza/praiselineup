@@ -8,6 +8,14 @@ extension SongScreen {
     var clickOwner: ClickOwner { .song }
     var clicking: Bool { metronome.isPlaying(for: clickOwner) }
 
+    /// Next or Previous while this page's click plays: the click follows the new song's tempo and time with no count-in, as stage mode does,
+    /// so the panel, the strip and the chord lights all read the song on screen.
+    func restartClickIfPlaying(_ song: Song, _ prefs: SongPrefs) {
+        guard clicking else { return }
+        metronome.stop()
+        metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: 0, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
+    }
+
     // MARK: Chord lights
 
     /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.

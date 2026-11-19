@@ -215,42 +215,84 @@ struct WordEditSheet: View {
 }
 
 /// The versions of everyone's chart, newest first, each with Restore: the version comes into the editor until Save. A song on the server
-/// lists the server's saved versions, the same on every device, with the versions this device kept for a sync conflict; until they load,
-/// or when the server cannot be reached, the versions saved on this device.
+/// lists the server's saved versions, the same on every device, with the versions this device kept for a sync conflict; a song not on the
+/// server lists the versions saved on this device. Nothing is listed until the first answer. When the server cannot be reached, the sheet
+/// says so and offers Try again, and still lists the versions this device kept for a sync conflict.
 struct VersionsSheet: View {
     let deviceVersions: [SongRevision]
-    var loadServer: () async -> [SongRevision]? = { nil }
+    var loadServer: () async -> ServerVersions = { .notOnServer }
     var onRestore: (SongRevision) -> Void
     var onClose: () -> Void
-    @State private var serverVersions: [SongRevision]?
-    @State private var loading = true
-
-    private var versions: [SongRevision] { serverVersions.map { SongRevision.merged(server: $0, device: deviceVersions) } ?? deviceVersions }
+    @State private var load = VersionsLoad.loading
+    @State private var attempt = 0
 
     var body: some View {
         PLSheetContent(title: "Versions of everyone's chart", onClose: onClose) {
-            if versions.isEmpty {
-                Text(loading ? LocalizedStringKey("Looking for saved versions…") : LocalizedStringKey("No saved versions yet. Each Save for everyone keeps one."))
-                    .plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4).padding(.top, 2)
-            } else {
+            switch load {
+            case .loading:
+                note("Looking for saved versions…")
+            case .unreachable(let kept):
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
-                    Text("Restore puts a version in the editor. Nothing changes for the team until you save.").plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
-                    PLListGroup(inset: false) {
-                        ForEach(versions) { version in
-                            PLListRow(title: version.number.map { String(localized: "Version \($0)") } ?? String(localized: "Kept from a sync conflict"),
-                                      subtitle: version.date?.formatted(date: .abbreviated, time: .shortened)) {
-                                PLButton(title: "Restore", variant: .tinted, size: .sm) { onRestore(version) }
-                                    .accessibilityLabel(version.number.map { String(localized: "Restore version \($0)") } ?? String(localized: "Restore the version kept from a sync conflict"))
-                            }
-                        }
-                    }
+                    note("The server could not be reached, so the saved versions could not be loaded.")
+                    PLButton(title: "Try again", variant: .tinted, size: .sm) { load = load.after(.retry); attempt += 1 }.padding(.horizontal, 4)
+                    if !kept.isEmpty { list(kept) }
                 }
-                .padding(.top, 2)
+            case .shown(let versions):
+                if versions.isEmpty {
+                    note("No saved versions yet. Each Save for everyone keeps one.")
+                } else {
+                    list(versions)
+                }
             }
         }
-        .task {
-            serverVersions = await loadServer()
-            loading = false
+        .task(id: attempt) {
+            load = load.after(.answered(await loadServer(), device: deviceVersions))
+        }
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4).padding(.top, 2)
+    }
+
+    private func list(_ versions: [SongRevision]) -> some View {
+        VStack(alignment: .leading, spacing: PLSpace.s4) {
+            Text("Restore puts a version in the editor. Nothing changes for the team until you save.").plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
+            PLListGroup(inset: false) {
+                ForEach(versions) { version in
+                    PLListRow(title: version.number.map { String(localized: "Version \($0)") } ?? String(localized: "Kept from a sync conflict"),
+                              subtitle: version.date?.formatted(date: .abbreviated, time: .shortened)) {
+                        PLButton(title: "Restore", variant: .tinted, size: .sm) { onRestore(version) }
+                            .accessibilityLabel(version.number.map { String(localized: "Restore version \($0)") } ?? String(localized: "Restore the version kept from a sync conflict"))
+                    }
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+}
+
+/// Where the Versions sheet stands. No rows show until the first answer, so a row never changes under the finger. An unreachable server
+/// keeps the versions this device kept for a sync conflict, which the server never held; Try again goes back to loading.
+enum VersionsLoad: Equatable {
+    case loading
+    case shown([SongRevision])
+    case unreachable([SongRevision])
+
+    enum Event {
+        case answered(ServerVersions, device: [SongRevision])
+        case retry
+    }
+
+    func after(_ event: Event) -> VersionsLoad {
+        switch (self, event) {
+        case (.loading, .answered(let answer, let device)):
+            switch answer {
+            case .list(let server): .shown(SongRevision.merged(server: server, device: device))
+            case .notOnServer: .shown(device)
+            case .unreachable: .unreachable(SongRevision.merged(server: [], device: device))
+            }
+        case (.unreachable, .retry): .loading
+        default: self
         }
     }
 }

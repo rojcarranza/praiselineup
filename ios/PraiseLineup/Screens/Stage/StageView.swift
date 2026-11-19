@@ -552,7 +552,7 @@ struct StageView: View {
                 PLTempoPanel(feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
                              playing: clicking, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
                              nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? String(localized: "Last song"),
-                             onToggle: { toggleClick(song) }, onTap: { metronome.tap(); setTempo(metronome.bpm, song: song) },
+                             onToggle: { toggleClick(song) }, onTap: { if let tapped = metronome.tap() { setTempo(tapped, song: song) } },
                              onPrev: session.hasPrevious ? { session.go(to: session.index - 1) } : nil,
                              onNext: session.hasNext ? { session.go(to: session.index + 1) } : nil)
             }
