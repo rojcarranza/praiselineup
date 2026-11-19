@@ -16219,16 +16219,6 @@
           }
         }
       }
-    },
-    "Sets what song screens and stage mode show you.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bepaalt wat nummerschermen en podiummodus tonen."
-          }
-        }
-      }
     }
   },
   "version": "1.0"
