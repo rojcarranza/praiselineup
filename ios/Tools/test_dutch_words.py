@@ -47,6 +47,8 @@ ALLOWED_ENGLISH = {
     "Try it in E for Lotte. Brushes all the way through.",
     # The light theme picker's type sample: two letters that show the theme's ink, not a word.
     "Aa",
+    # The same-name test launch's two sample posts (`repro=same-name`), each written by a teammate in the test group.
+    "See you Sunday", "Thank you all for tonight",
     "typed", "verse", "pdf", "My song \\(\u2022)", "cho", "Terms of Use", "open.spotify.com/track/\u2026",
 }
 # Files whose sentences are shown wherever they are written: the server's error messages, the import and the music services' messages.
