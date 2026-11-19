@@ -6,7 +6,7 @@ import PencilKit
 enum LibraryRoute: Hashable {
     case song(String)
     case combine
-    case importReview(ImportReview)
+    case importReview(ImportReview, AddTarget)
     case songEditor(String?)
     case pasteChords
 }

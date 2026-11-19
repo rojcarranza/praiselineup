@@ -16010,6 +16010,36 @@
           }
         }
       }
+    },
+    "Discard": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weggooien"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk"
+          }
+        }
+      }
+    },
+    "Your import is ready to review.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je import staat klaar om te bekijken."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
