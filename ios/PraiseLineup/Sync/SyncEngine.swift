@@ -48,11 +48,14 @@ final class SyncEngine {
     }
 
     /// The server's saved versions of a group song, newest first, each the song as it stands now with that version's chart. `notOnServer`
-    /// for a Just me or typed-here song, which the sheet answers from this device; `unreachable` when the server did not answer, so the sheet
-    /// says so and offers Try again instead of saying no versions exist.
+    /// for a Just me or typed-here song, and for an answer the server sent but refused or that cannot be read, which the sheet answers from
+    /// this device; `unreachable` only when the server was not reached, so the sheet says so and offers Try again instead of saying no versions exist.
     func serverRevisions(of songID: String) async -> ServerVersions {
         guard ChurchState.isServerID(songID), let song = store.song(songID), store.state.account?.church != nil else { return .notOnServer }
-        guard let list: [RevisionDTO] = try? await api.value(.get, "\(churchPath)/songs/\(songID)/revisions") else { return .unreachable }
+        let list: [RevisionDTO]
+        do { list = try await api.value(.get, "\(churchPath)/songs/\(songID)/revisions") } catch {
+            return (error as? APIError)?.isOffline == false ? .notOnServer : .unreachable
+        }
         return .list(list.sorted { $0.version > $1.version }.map { dto in
             var version = song
             version.chordPro = dto.chordpro

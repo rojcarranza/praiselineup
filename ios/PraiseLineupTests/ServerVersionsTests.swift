@@ -31,6 +31,16 @@ final class ServerVersionsTests: SyncTestCase {
         XCTAssertEqual(VersionsLoad.loading.after(.answered(answer, device: [])), .unreachable([]))
     }
 
+    /// Intent (the captain's decision on the gate's review): only a server that was not reached is unreachable. A server that answered
+    /// and refused, such as a 404 for a song a leader deleted, lists this device's versions quietly, since Try again could never help.
+    func testAServerThatAnsweredWithARefusalIsNotUnreachable() async {
+        let (_, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes[revisionsPath] = { _ in (404, #"{"message":"Not found"}"#) }
+        let answer = await engine.serverRevisions(of: song)
+        XCTAssertEqual(answer, .notOnServer, "the server answered, so it was reached")
+    }
+
     func testASongNotOnTheServerAsksNothing() async {
         let (_, _, engine) = await signedIn()
         await engine.syncNow()
