@@ -110,7 +110,7 @@ struct SongScreen: View {
     private struct FitInputs: Equatable {
         var songID: String, chordPro: String, key: String, capo: Int, lyricsOnly: Bool, showNotes: Bool, diagrams: Bool, nashville: Bool, fit: Bool, size: Int?, columns: Int
         var area: CGSize, headerHeight: CGFloat, smallest: Int, typeSize: DynamicTypeSize, wide: Bool
-        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote]
+        var marks: [ChordMark], added: [AddedChord], editing: Bool, notes: [LineNote], ready: Bool
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -121,8 +121,10 @@ struct SongScreen: View {
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
-                  notes: edit == nil ? store.shownLineNotes(song.id) : [])
+                  notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song))
     }
+
+    private func showsReady(_ song: Song) -> Bool { inLineup && edit == nil && store.isOnThisSunday(song.id) }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
     func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
@@ -151,7 +153,7 @@ struct SongScreen: View {
         let fit = prefs.fit && height >= Self.minimumFitHeight && !editing
         let fixed = prefs.fit && !editing ? (fit ? nil : smallest) : CGFloat(prefs.size ?? (wide ? 20 : 18))
         let area = CGSize(width: width, height: max(height, 100))
-        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: inLineup && !editing ? Self.readyBlock : 0,
+        let new = fitter.layout(in: area, smallest: smallest, columns: editing ? 1 : prefs.columns, fit: fit, fixedSize: fixed, tail: showsReady(song) ? Self.readyBlock : 0,
                                pageInset: Self.pageDots, maxColumns: 3, linesStayWhole: true,
                                largest: UIDevice.current.userInterfaceIdiom == .phone ? ChartFitter.iphoneFitLimit : ChartFitter.largestSize)
         if new != layout { layout = new; page = min(page, max(new.pages.count - 1, 0)) }
@@ -494,7 +496,7 @@ struct SongScreen: View {
         }
         return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
                             size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
-                            footer: credits && inLineup && edit == nil ? AnyView(readyRow(song)) : nil,
+                            footer: credits && showsReady(song) ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
                             lit: edit == nil ? lit : nil)
@@ -614,16 +616,14 @@ struct SongScreen: View {
                              onToggle: { toggleClick(song, prefs) }, onTap: { metronome.tap(); setPractice(metronome.bpm, song: song) },
                              onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
                              onNext: next.map { n in { currentID = n.id } },
-                             onSaveTeam: saveTeam(song, bpm: bpm))
+                             onSaveTeam: saveTeam(song, bpm: bpm, from: inLineup ? .thisSunday : .library))
             }
         }
     }
 
-    /// Save for team: from This Sunday the date's tempo, which anyone on its team may save; from the Library the song's own tempo,
-    /// offered only to someone who may change it (`maySaveTeamTempo`). A member's changed tempo there stays their practice tempo.
-    private func saveTeam(_ song: Song, bpm: Binding<Int>) -> (() -> Void)? {
-        if inLineup { return { store.setLineupBpm(bpm.wrappedValue, for: song.id) } }
-        return store.maySaveTeamTempo(for: song.id) ? { store.setTeamBpm(bpm.wrappedValue, for: song.id) } : nil
+    /// Save for team, offered only where `tempoTarget` says so: This Sunday's date tempo, or the Library song's own tempo.
+    private func saveTeam(_ song: Song, bpm: Binding<Int>, from place: TempoPlace) -> (() -> Void)? {
+        store.tempoTarget(for: song.id, from: place).isOffered ? { store.saveTeamTempo(bpm.wrappedValue, for: song.id, from: place) } : nil
     }
 
     private func drumStrip(_ song: Song, _ prefs: SongPrefs) -> some View {
@@ -766,7 +766,7 @@ struct SongScreen: View {
 
     // MARK: Edit chart (PLS-112)
     /// A leader changes everyone's chart, and anyone their own song's; the starter songs stay as charted, marks aside.
-    private func canEditTeam(_ song: Song) -> Bool { (store.isLeader || song.own == true) && !song.starter && !store.isParkedSong(song.id) }
+    private func canEditTeam(_ song: Song) -> Bool { song.own == true ? !song.starter && !store.isParkedSong(song.id) : store.mayChangeGroupSong(song) }
 
     private func startEditing(_ song: Song, scope: ChartEditSession.Scope? = nil) {
         guard let master = store.song(song.id) else { return }

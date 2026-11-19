@@ -447,7 +447,7 @@ final class SyncTests: SyncTestCase {
         await engine.syncNow()
         store.mutate { $0.customSongs.append(annasGroove) }
         store.update(annasGroove.id) { $0.practiceBpm = 100 }
-        store.setTeamBpm(100, for: annasGroove.id)
+        store.saveTeamTempo(100, for: annasGroove.id, from: .library)
         XCTAssertEqual(store.outbox, [], "nothing is queued for the group")
         let keys = await requests { await engine.syncNow() }
         XCTAssertFalse(keys.contains { $0.hasPrefix("POST churches/\(church)/songs") || $0.hasPrefix("PUT churches/\(church)/songs") }, "\(keys)")
@@ -461,7 +461,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertGreaterThan(row?.updatedAt ?? .distantPast, annasGroove.changedAt!, "her own songs' sync sends it as newer than the server's copy")
         XCTAssertEqual(row.flatMap { try? JSONDecoder().decode(Song.self, from: Data($0.body.utf8)) }?.bpm, 100)
 
-        store.setTeamBpm(96, for: song)
+        store.saveTeamTempo(96, for: song, from: .library)
         XCTAssertTrue(store.outbox.contains(.song(song)), "the group's song still goes to the server as the song's save")
     }
 

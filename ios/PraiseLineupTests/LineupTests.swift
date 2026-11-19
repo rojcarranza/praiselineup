@@ -50,15 +50,19 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(library.stageNote, "Anna on capo 2. Slow and gentle.")
 
         // The drummer's Save for team on a chart opened from This Sunday sets this Sunday's tempo, not the song's.
-        store.setLineupBpm(60, for: "grace")
+        store.saveTeamTempo(60, for: "grace", from: .thisSunday)
         XCTAssertEqual(store.lineup.first { $0.id == "grace" }?.bpm, 60)
         XCTAssertEqual(store.song("grace")?.bpm, 72)
         XCTAssertEqual(store.thisSunday.lineup, .published, "a tempo saved for the team keeps the lineup published")
 
         // The song's own team tempo still changes in the library, and a lineup song without its own tempo follows it.
-        store.setTeamBpm(70, for: "holy")
-        XCTAssertEqual(store.song("holy")?.bpm, 70)
-        XCTAssertEqual(store.lineup.first { $0.id == "holy" }?.bpm, 70)
+        store.mutate { $0.customSongs.append(Song(id: "group-groove", title: "Group groove", artist: "Anna", key: "E", time: "4/4", bpm: 92, chordPro: "{start_of_verse: Verse 1}\n[E]Hold the [A]groove\n{end_of_verse}")) }
+        var current = store.lineup(for: store.thisSunday.id)
+        current.entries.append(LineupEntry(songID: "group-groove"))
+        store.saveLineup(current, for: store.thisSunday.id)
+        store.saveTeamTempo(70, for: "group-groove", from: .library)
+        XCTAssertEqual(store.song("group-groove")?.bpm, 70)
+        XCTAssertEqual(store.lineup.first { $0.id == "group-groove" }?.bpm, 70)
     }
 
     /// Intent (PRD 6.1 C "Who sees a change"): a leader's "For the team" key on a setlist song's chart sets this Sunday's key and leaves the song's own key alone.

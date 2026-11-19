@@ -137,7 +137,7 @@ final class SetlistPhaseTests: SyncTestCase {
             (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
         }
 
-        store.setLineupBpm(90, for: song)
+        store.saveTeamTempo(90, for: song, from: .thisSunday)
         try await assertKeptPublished(store, engine, "a tempo saved for the team")
         store.setLineupKey("E", for: song)
         try await assertKeptPublished(store, engine, "a key saved for the team")
@@ -216,7 +216,7 @@ final class SetlistPhaseTests: SyncTestCase {
             (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
         }
 
-        store.setLineupBpm(90, for: song)
+        store.saveTeamTempo(90, for: song, from: .thisSunday)
         XCTAssertEqual(store.lineupSong(song)?.bpm, 90, "the member's chart and stage view play the tempo at once")
         XCTAssertEqual(store.thisSunday.lineup, .published)
         let sent = await requests { await engine.syncNow() }

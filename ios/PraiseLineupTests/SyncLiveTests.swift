@@ -131,7 +131,7 @@ final class SyncLiveTests: XCTestCase {
 
         // The leader saves a tempo for the first song and a key for the second, each for the team, from the chart.
         let songs = leader.store.lineup.map(\.id)
-        leader.store.setLineupBpm(84, for: songs[0])
+        leader.store.saveTeamTempo(84, for: songs[0], from: .thisSunday)
         leader.store.setLineupKey("A", for: songs[1])
         await leader.engine.syncNow()
         XCTAssertEqual(leader.store.outbox, [])
@@ -182,7 +182,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertNotNil(publishedAt)
 
         // The drummer saves 80 for the team on the first song's chart.
-        member.store.setLineupBpm(80, for: member.store.lineup[0].id)
+        member.store.saveTeamTempo(80, for: member.store.lineup[0].id, from: .thisSunday)
         await member.engine.syncNow()
         XCTAssertNil(member.store.lastRefusal, "the server took everything the member's phone sent")
         XCTAssertEqual(member.store.outbox, [])
