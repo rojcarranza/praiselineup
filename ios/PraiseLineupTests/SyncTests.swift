@@ -477,4 +477,93 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(store.song(annasGroove.id)?.own, true)
         XCTAssertEqual(store.songs.filter { $0.own != true }.map(\.id), [song])
     }
+
+    // MARK: A song of a person's own in a group's setlist (PLS-517)
+
+    private let noDates = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#
+    /// The id the canned server gives the first song a phone sends it (`stubNewSunday`).
+    private let firstServerSong = "BBBBBBBB-0000-4000-8000-000000000001"
+
+    /// The titles of the songs the phone sent the group as new songs, in the order sent.
+    private func songsSentToTheGroup() -> [String] {
+        SyncStub.log.filter { $0.key == "POST churches/\(church)/songs" }
+            .map { (try? JSONSerialization.jsonObject(with: $0.body) as? [String: Any])?["title"] as? String ?? "?" }
+    }
+
+    /// Intent (PLS-517, the captain's choice on the task's card: "Copy it: the group gets its own copy, which goes in the setlist, and the
+    /// leader's song stays theirs"). Before, the setlist's sync sent the leader's own song to the group as a new song of the group's and
+    /// renamed it, so it stopped being theirs. Picked in Add from library, it now goes in as the group's copy, as Add to a group makes, and the
+    /// song stays theirs with a link to that copy, which goes to their other devices with their own songs.
+    func testALeadersOwnSongPickedForASetlistGoesInAsTheGroupsCopyAndStaysTheirs() async throws {
+        let (store, _, engine) = await signedIn(changes: noDates)
+        await engine.syncNow()
+        store.mutate { $0.customSongs.append(annasGroove) }
+        let (sunday, saves) = stubNewSunday()
+
+        let picked = try XCTUnwrap(store.setlistSongID(for: annasGroove.id))
+        XCTAssertNotEqual(picked, annasGroove.id, "the setlist does not hold her own song")
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: picked)]), for: store.thisSunday.id)
+        _ = await requests { await engine.syncNow() }
+
+        XCTAssertEqual(songsSentToTheGroup(), ["Anna's groove"], "the group gets one copy")
+        XCTAssertEqual(saves().last, [firstServerSong], "the date's setlist plays the group's copy")
+        XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [firstServerSong])
+        XCTAssertEqual(store.song(firstServerSong)?.title, "Anna's groove")
+        XCTAssertNotEqual(store.song(firstServerSong)?.own, true, "the copy is the group's")
+        let hers = store.song(annasGroove.id)
+        XCTAssertEqual(hers?.own, true, "her song keeps its id and stays her own")
+        XCTAssertEqual(hers?.chordPro, annasGroove.chordPro)
+        XCTAssertEqual(hers?.groupCopies, [church: firstServerSong], "her song names the group's copy by the id the server gave it")
+        XCTAssertEqual(store.state.customSongs.filter { $0.title == "Anna's groove" }.count, 2, "her song and the group's copy, nothing more")
+        let row = try XCTUnwrap(store.ownSongsForSync().first { $0.id == annasGroove.id })
+        XCTAssertGreaterThan(row.updatedAt, annasGroove.changedAt!, "her own songs' sync sends the link as newer than the server's copy")
+        XCTAssertEqual(try JSONDecoder().decode(Song.self, from: Data(row.body.utf8)).groupCopies, [church: firstServerSong])
+    }
+
+    /// Intent (PLS-517, the plan the captain approved: "picking the same song for a later date uses the group's copy already made, not a new
+    /// one each week"). Add from library then lists the group's copy in place of her song, and her song for another date plays that copy.
+    /// A copy the group has since removed is no copy: the next pick gives the group a new one.
+    func testHerSongPickedAgainForAnotherDatePlaysTheGroupsCopyAlreadyMade() async throws {
+        let (store, _, engine) = await signedIn(changes: noDates)
+        await engine.syncNow()
+        store.mutate { $0.customSongs.append(annasGroove) }
+        _ = stubNewSunday()
+        let first = try XCTUnwrap(store.setlistSongID(for: annasGroove.id))
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: first)]), for: store.thisSunday.id)
+        await engine.syncNow()
+
+        let offered = store.setlistChoices(besides: Lineup()).map(\.id)
+        XCTAssertTrue(offered.contains(firstServerSong), "\(offered)")
+        XCTAssertFalse(offered.contains(annasGroove.id), "the group's copy stands for her song: \(offered)")
+        let songsBefore = store.state.customSongs.count
+        XCTAssertEqual(store.setlistSongID(for: annasGroove.id), firstServerSong)
+        XCTAssertEqual(store.state.customSongs.count, songsBefore, "no second copy")
+
+        store.mutate { state in
+            if let i = state.customSongs.firstIndex(where: { $0.id == self.firstServerSong }) { state.customSongs[i].archived = true }
+        }
+        XCTAssertTrue(store.setlistChoices(besides: Lineup()).contains { $0.id == annasGroove.id }, "with the copy gone her song is offered again")
+        let again = try XCTUnwrap(store.setlistSongID(for: annasGroove.id))
+        XCTAssertNotEqual(again, firstServerSong)
+        XCTAssertNotEqual(store.song(again)?.own, true)
+        XCTAssertEqual(store.song(annasGroove.id)?.groupCopies?[church], again)
+    }
+
+    /// Intent (PLS-517, the plan the captain approved: "a setlist saved before this fix may still hold a leader's own song. It gets the
+    /// group's copy when it syncs, and the song stays theirs"). An earlier version put her song in the setlist itself.
+    func testASetlistAnEarlierVersionSavedWithHerOwnSongSendsTheGroupsCopy() async {
+        let (store, _, engine) = await signedIn(changes: noDates)
+        await engine.syncNow()
+        store.mutate { $0.customSongs.append(annasGroove) }
+        let (sunday, saves) = stubNewSunday()
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: annasGroove.id)]), for: store.thisSunday.id)
+        _ = await requests { await engine.syncNow() }
+
+        XCTAssertEqual(songsSentToTheGroup(), ["Anna's groove"])
+        XCTAssertEqual(saves().last, [firstServerSong])
+        XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [firstServerSong])
+        XCTAssertEqual(store.song(annasGroove.id)?.own, true, "her song keeps its id and stays her own")
+        XCTAssertEqual(store.song(annasGroove.id)?.groupCopies, [church: firstServerSong])
+        XCTAssertEqual(store.outbox, [])
+    }
 }

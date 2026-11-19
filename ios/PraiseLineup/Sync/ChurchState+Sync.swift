@@ -208,6 +208,12 @@ extension ChurchState {
         renamed[old] = new
         sync?.renamedSongs = renamed
         for i in customSongs.indices where customSongs[i].id == old { customSongs[i].id = new }
+        // An own song's link to a group's copy follows the copy to its server id, and goes to the person's other devices as a newer save of the song.
+        for i in customSongs.indices where customSongs[i].own == true {
+            guard let group = customSongs[i].groupCopies?.first(where: { $0.value == old })?.key else { continue }
+            customSongs[i].groupCopies?[group] = new
+            customSongs[i].changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        }
         if let p = prefs.removeValue(forKey: old) { prefs[new] = p }
         if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
         readyEvent(.songRenamed(from: old, to: new))

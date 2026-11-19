@@ -394,7 +394,8 @@ extension ChurchStore {
     /// The groups a new song can go to: the ones this person leads, since only a leader adds to a group's library.
     var groupsToAddTo: [GroupInfo] { groups.filter { $0.church.role.isLeader } }
 
-    /// Gives a group its own copy of a song of this person's (PRD L): the copy is the group's, and the original stays Mine.
+    /// Gives a group its own copy of a song of this person's (PRD L): the copy is the group's, and the original stays Mine. The original
+    /// keeps a link to the copy, so a setlist of that group plays this copy when the song is picked again (PLS-517).
     @discardableResult
     func copyToGroup(_ songID: String, group id: UUID) -> Song? {
         guard let original = state.customSongs.first(where: { $0.id == songID && $0.own == true }) else { return nil }
@@ -404,7 +405,64 @@ extension ChurchStore {
         var copy = original
         copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
         copy.own = nil
-        return add(copy) ? copy : nil
+        copy.groupCopies = nil
+        guard add(copy) else { return nil }
+        mutate { state in
+            guard let i = state.customSongs.firstIndex(where: { $0.id == songID && $0.own == true }) else { return }
+            state.customSongs[i].groupCopies = (state.customSongs[i].groupCopies ?? [:]).merging([id.uuidString: copy.id]) { _, new in new }
+            state.customSongs[i].changedAt = Self.now()
+        }
+        return copy
+    }
+
+    /// The open group's copy of a song of this person's, while the group still lists it; nil for any other song.
+    func groupCopy(of songID: String) -> Song? {
+        guard let group = state.account?.church?.id, let own = state.customSongs.first(where: { $0.id == songID && $0.own == true }),
+              let linked = own.groupCopies?[group.uuidString] else { return nil }
+        let id = state.currentSongID(linked)
+        return state.customSongs.first { $0.id == id && $0.own != true && $0.archived != true }
+    }
+
+    /// The song a date's setlist in the open group plays for `songID`. A song of this person's own never goes into a group's setlist
+    /// itself, or the setlist's sync would make it the group's (PLS-517): it plays as the group's copy, the one made before or a new
+    /// one, as Add to a group makes. Any other song plays as itself. nil only when no copy can be made.
+    func setlistSongID(for songID: String) -> String? {
+        guard state.customSongs.contains(where: { $0.id == songID && $0.own == true }) else { return songID }
+        if let copy = groupCopy(of: songID) { return copy.id }
+        guard let group = state.account?.church?.id else { return nil }
+        return copyToGroup(songID, group: group)?.id
+    }
+
+    /// Add from library in a date's setlist editor: every song not yet in the setlist. A song of this person's own whose group's copy
+    /// is listed, or already in the setlist, is left out: the group's copy stands for it.
+    func setlistChoices(besides lineup: Lineup) -> [Song] {
+        songs.filter { song in !lineup.contains(song.id) && (song.own != true || groupCopy(of: song.id) == nil) }
+    }
+
+    /// A date's setlist the open group's server is about to receive: each song of this person's own in it is swapped for the group's
+    /// copy, so the song is never sent to the group as a song of the group's (PLS-517). A setlist saved by an earlier version can hold one.
+    /// A song the setlist then holds twice keeps its first place. A copy made here goes with the setlist's save, which sends every song
+    /// the server does not know yet, so its own queued save is dropped rather than sent a second time.
+    func swapOwnSongsForGroupCopies(in serviceID: String) {
+        let serviceID = state.currentServiceID(serviceID)
+        let lineup = state.lineup(for: serviceID)
+        guard lineup.entries.contains(where: { entry in state.customSongs.contains { $0.id == entry.songID && $0.own == true } }) else { return }
+        let songsBefore = Set(state.customSongs.map(\.id))
+        var swapped = lineup
+        var seen = Set<String>()
+        swapped.entries = lineup.entries.compactMap { entry in
+            var entry = entry
+            guard let id = setlistSongID(for: entry.songID), seen.insert(id).inserted else { return nil }
+            entry.songID = id
+            return entry
+        }
+        let made = Set(state.customSongs.map(\.id)).subtracting(songsBefore)
+        mutate { state in
+            var lineups = state.lineups ?? [:]
+            lineups[serviceID] = swapped
+            state.lineups = lineups
+            state.sync?.move(.discard { op in made.contains { op == .song($0) } })
+        }
     }
 }
 

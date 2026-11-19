@@ -471,13 +471,15 @@ final class SyncEngine {
         return sid
     }
 
-    /// Saves the lineup as ordered; every song in it is a church song on the server first. Answers the Sunday's server id.
+    /// Saves the lineup as ordered; every song in it is a church song on the server first. A song of the leader's own goes as the group's
+    /// copy of it, never as itself (PLS-517). Answers the Sunday's server id.
     /// While the phone holds the setlist as published, the save says `keepPublished`: every edit that makes it a draft has already done
     /// so on the phone, so what is left is a tweak (a tempo or key saved for the team from a chart, songs moved by a removed set), which
     /// the server then keeps published, with no second publish. Any other save leaves it out, and the server makes the setlist a draft too.
     @discardableResult
     private func sendLineup(_ id: String) async throws -> String {
         let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id)
+        store.swapOwnSongsForGroupCopies(in: sid)
         for entry in store.state.lineup(for: sid).entries where !ChurchState.isServerID(entry.songID) { try await sendSong(entry.songID) }
         let songs = store.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
             guard let song = UUID(uuidString: e.songID) else { return nil }
