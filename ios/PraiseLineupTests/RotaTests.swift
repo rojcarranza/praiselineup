@@ -4,7 +4,7 @@ import XCTest
 /// Intent (PLS-492 change 23, answer badge_count with-a-part): a date's badge and its role rows count the same people. The rota gives
 /// each person one standing, and the badges count only people with a part, a can't make it notice before away.
 final class RotaTests: XCTestCase {
-    private let parts = ["Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Bass": "Sam Drums"]
+    private let parts: [String: PersonKey] = ["Keys": "Daniel Bakker", "Drums": "Ruth Jansen", "Bass": "Sam Drums"]
 
     func testEachPersonStandsInOneWay() {
         let rota = Rota(assignments: parts, cantMake: ["Daniel Bakker", "Ruth Jansen", "Maya Keys"], away: ["Ruth Jansen", "Sam Drums", "Joel Mans"])
