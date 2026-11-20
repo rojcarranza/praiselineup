@@ -1,5 +1,37 @@
 import Foundation
 
+/// A church event's way to the church (PLS-529 change C, the captain's answer event_refused = marked). One value on each event, moved only by
+/// `after(_:)`: `queued` (made here, waiting to be sent), `sending` (on its way, or stopped without an answer: the server may have it), `sent`
+/// (the server has it and gave it its own id) and `refused` (the server turned it down for good: it stays on the leader's Schedule, marked
+/// Not sent, with Edit and Delete). Deleting an event that was refused or never went only drops it.
+enum EventDelivery: Codable, Hashable {
+    case queued, sending, sent, refused(String)
+
+    enum Event: Equatable {
+        /// The first save of the event starts.
+        case sendStarted
+        /// The server has the event.
+        case accepted
+        /// The server refused it for good, with its words.
+        case refused(String)
+        /// The leader edited a refused event: it waits to be sent again.
+        case retried
+    }
+
+    /// The server's words when the event was refused.
+    var refusal: String? { if case .refused(let why) = self { why } else { nil } }
+
+    func after(_ event: Event) -> EventDelivery {
+        switch (self, event) {
+        case (.queued, .sendStarted), (.refused, .sendStarted): return .sending
+        case (.queued, .accepted), (.sending, .accepted), (.refused, .accepted): return .sent
+        case (.queued, .refused(let why)), (.sending, .refused(let why)), (.refused, .refused(let why)): return .refused(why)
+        case (.refused, .retried): return .queued
+        default: return self
+        }
+    }
+}
+
 /// One church event (PLS-309): a title, a time, a place and a note that every member of a church group sees, kept by the server beside
 /// the dates. Not a kind of date: it has no setlist, parts or lineup. Bands have none.
 struct ChurchEvent: Codable, Hashable, Identifiable {
@@ -11,6 +43,12 @@ struct ChurchEvent: Codable, Hashable, Identifiable {
     var endsAt: Date?
     var place: String
     var note: String
+    /// How the event is getting to the church. Missing in an event saved before this existed: `deliveryState` reads a server id as sent and a
+    /// local id as queued. Moved only by `move(_:)`.
+    private(set) var delivery: EventDelivery?
+
+    var deliveryState: EventDelivery { delivery ?? (isOnServer ? .sent : .queued) }
+    mutating func move(_ event: EventDelivery.Event) { delivery = deliveryState.after(event) }
 
     static let titleLimit = 80
     static let placeLimit = 120

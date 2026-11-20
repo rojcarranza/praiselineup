@@ -59,6 +59,8 @@ extension ChurchStore {
             state.sync?.events?[i].endsAt = endsAt
             state.sync?.events?[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
             state.sync?.events?[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            // An edit of a refused event sends it again.
+            state.sync?.events?[i].move(.retried)
         }
         enqueue(.event(id))
         return true
@@ -88,7 +90,7 @@ extension ChurchStore {
         }
     }
 
-    /// The server no longer has the event (or refused it for good): it leaves here too.
+    /// The server no longer has the event: it leaves here too. A refused one stays, marked (`EventDelivery`).
     func dropChurchEvent(_ id: String) { mutate { $0.sync?.events?.removeAll { $0.id == id }; $0.noteRemoved(event: id) } }
 
     func applyEventSaved(_ dto: ChurchEventDTO, replacing localID: String) {
@@ -98,7 +100,8 @@ extension ChurchStore {
     }
 
     /// The server's list of a church that is not open, kept in that church's own sync rows so Lineup, Calendar and its event page read one copy;
-    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left.
+    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does one
+    /// the server never took, such as a refused one.
     func applyParkedEvents(_ dtos: [ChurchEventDTO], to group: UUID) {
         mutate { state in
             guard let parked = state.parked?[group.uuidString] else { return }
@@ -109,7 +112,7 @@ extension ChurchStore {
                 default: nil
                 }
             })
-            let held = (sync.events ?? []).filter { unsent.contains($0.id) }
+            let held = (sync.events ?? []).filter { unsent.contains($0.id) || !$0.isOnServer }
             sync.events = dtos.filter { $0.deletedAt == nil && !unsent.contains($0.id.uuidString) }.map(ChurchEvent.init) + held
             state.parked?[group.uuidString]?.sync = sync
         }

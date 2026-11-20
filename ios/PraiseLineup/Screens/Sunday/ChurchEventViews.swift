@@ -12,6 +12,9 @@ struct ChurchEventRow: View {
                     PLBadge(text: "Church event", tone: .accent, icon: "calendar", compact: true)
                     Text(event.title).plText(.headline)
                     Text(subtitle).plText(.subhead, color: PLColor.textSecondary)
+                    if event.deliveryState.refusal != nil {
+                        Text("Not sent").plText(.footnote, color: PLColor.danger).accessibilityIdentifier("church-event-row-refused-\(event.id)")
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 PLIcon(name: "chevron-right", size: 16, color: PLColor.textTertiary)
@@ -23,6 +26,7 @@ struct ChurchEventRow: View {
         .buttonStyle(PLPressStyle(dims: false))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Church event, \(event.title), \(event.day), \(event.time)\(event.place.isEmpty ? "" : ", \(event.place)")")
+        .accessibilityValue(event.deliveryState.refusal != nil ? Text("Not sent") : Text(""))
         .accessibilityHint("Shows the event")
         .accessibilityIdentifier("church-event-\(event.id)")
     }
@@ -52,6 +56,7 @@ struct ChurchEventScreen: View {
                 VStack(alignment: .leading, spacing: PLSpace.s6) {
                     PLBadge(text: "Church event", tone: .accent, icon: "calendar")
                     Text(event.title).plText(.displayS).accessibilityIdentifier("church-event-title")
+                    if let why = event.deliveryState.refusal { refused(why) }
                     PLCard {
                         VStack(alignment: .leading, spacing: PLSpace.s5) {
                             fact(icon: "calendar", label: "When", text: "\(event.day) · \(event.timeRange)")
@@ -96,6 +101,16 @@ struct ChurchEventScreen: View {
         }
     }
 
+    /// An event the server turned down stays here, marked, so its leader can edit it to send it again or delete it (PLS-529 change C, answer event_refused).
+    private func refused(_ why: String) -> some View {
+        VStack(alignment: .leading, spacing: PLSpace.s3) {
+            Text("Not sent. The church has not seen this event.").plText(.footnote, color: PLColor.danger)
+                .accessibilityIdentifier("church-event-refused")
+            if !why.isEmpty { Text(why).plText(.footnote, color: PLColor.textSecondary) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private func fact(icon: String, label: LocalizedStringKey, text: String) -> some View {
         HStack(alignment: .top, spacing: PLSpace.s4) {
             PLIcon(name: icon, size: 18, color: PLColor.textSecondary).frame(width: 24)
@@ -120,6 +135,8 @@ struct ChurchEventFormSheet: View {
     @State private var end: Date
     @State private var place: String
     @State private var note: String
+    /// Which words the filter held back on the last Save, so each field says so until it is changed.
+    @State private var held: Set<String> = []
 
     init(editing: ChurchEvent?, onClose: @escaping () -> Void) {
         self.editing = editing
@@ -139,12 +156,13 @@ struct ChurchEventFormSheet: View {
     }
 
     private var endsAt: Date? { hasEnd ? end : nil }
+
     private var isValid: Bool { ChurchStore.eventIsValid(title: title, startsAt: start, endsAt: endsAt, place: place, note: note) }
 
     var body: some View {
         PLSheetContent(title: editing == nil ? String(localized: "New church event") : String(localized: "Edit church event"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
-                PLTextField(label: "Title", placeholder: "Christmas Eve service", text: $title, helper: String(localized: "Every member sees it. The notification names only the church."))
+                PLTextField(label: "Title", placeholder: "Christmas Eve service", text: $title, helper: String(localized: "Every member sees it. The notification names only the church."), error: held.contains("title") ? WordFilter.eventMessage : nil)
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     DatePicker("Starts", selection: $start, displayedComponents: [.date, .hourAndMinute]).tint(PLColor.accent)
                         .onChange(of: start) { old, new in end = end.addingTimeInterval(new.timeIntervalSince(old)) }
@@ -152,15 +170,21 @@ struct ChurchEventFormSheet: View {
                     if hasEnd { DatePicker("Ends", selection: $end, in: start..., displayedComponents: [.date, .hourAndMinute]).tint(PLColor.accent) }
                 }
                 .font(PLFont.sans(500, 16, relativeTo: .body))
-                PLTextField(label: "Place", placeholder: "Main hall", text: $place)
-                PLTextField(label: "Note", placeholder: "Doors open at 18:15", text: $note, multiline: true, rows: 3)
+                PLTextField(label: "Place", placeholder: "Main hall", text: $place, error: held.contains("place") ? WordFilter.eventMessage : nil)
+                PLTextField(label: "Note", placeholder: "Doors open at 18:15", text: $note, error: held.contains("note") ? WordFilter.eventMessage : nil, multiline: true, rows: 3)
             }
+            .onChange(of: title) { held = [] }
+            .onChange(of: place) { held = [] }
+            .onChange(of: note) { held = [] }
         } footer: {
             PLButton(title: "Save", full: true, action: save).disabled(!isValid).accessibilityIdentifier("save-church-event")
         }
     }
 
     private func save() {
+        // The server refuses an event whose title, place or note holds a filtered word: it is held back here, as a post is, never queued.
+        let filtered = Set(["title": title, "place": place, "note": note].filter { WordFilter.isFiltered($0.value) }.keys)
+        guard filtered.isEmpty else { held = filtered; return }
         if let editing { store.updateChurchEvent(editing.id, title: title, startsAt: start, endsAt: endsAt, place: place, note: note) }
         else { store.addChurchEvent(title: title, startsAt: start, endsAt: endsAt, place: place, note: note) }
         onClose()
@@ -197,7 +221,7 @@ struct LineupEventRow: View {
                         Text(event.title).plText(.headline)
                         PLGroupTag(look: look, name: tagName.isEmpty ? item.group.church.name : tagName, spoken: item.group.church.name)
                     }
-                    Text("\(String(localized: "Church event")) · \(event.time)").plText(.subhead, color: PLColor.textSecondary)
+                    Text("\(String(localized: "Church event")) · \(event.time)\(event.deliveryState.refusal != nil ? " · " + String(localized: "Not sent") : "")").plText(.subhead, color: PLColor.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)

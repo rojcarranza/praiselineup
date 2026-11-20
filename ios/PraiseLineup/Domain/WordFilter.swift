@@ -7,6 +7,9 @@ enum WordFilter {
     /// What the person sees when a post is held back. It names no word, so the filter is no guide to what slips through.
     static var message: String { String(localized: "This post has a word that is not allowed in a group feed. Change it and try again.") }
 
+    /// What a leader sees when a church event's title, place or note is held back: the church sees all three.
+    static var eventMessage: String { String(localized: "This event has a word that is not allowed. Change it and try again.") }
+
     /// What the person sees when a name is held back (PLS-569): a name shows in every group's lists and feed, as a post does.
     static var nameMessage: String { String(localized: "This name has a word that is not allowed in a group. Change it and try again.") }
 

@@ -79,6 +79,7 @@ extension ChurchStore {
                 var tried = state.sync?.eventsTried ?? []
                 tried.insert(id)
                 state.sync?.eventsTried = tried
+                state.moveEvent(id, .sendStarted)
             }
         }
         return op
@@ -112,8 +113,9 @@ extension ChurchStore {
         case .sunday(let id)?:
             mutate { $0.sync?.sundaysLeaving?[id] = nil; $0.sync?.sundayClientIDs?[id] = nil }
         case .event(let id)?:
-            // An event deleted while its first save was on the way has nothing left to delete.
-            mutate { $0.sync?.eventsLeaving?[id] = nil; $0.sync?.eventsTried?.remove(id) }
+            // An event deleted while its first save was on the way has nothing left to delete. One the server never took stays on its
+            // leader's Schedule, marked, with Edit and Delete; one it has goes back to the server's copy with the pull.
+            mutate { $0.sync?.eventsLeaving?[id] = nil; $0.sync?.eventsTried?.remove(id); if !ChurchEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) } }
         default:
             break
         }
