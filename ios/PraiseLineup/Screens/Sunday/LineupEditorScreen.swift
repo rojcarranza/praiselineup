@@ -86,10 +86,12 @@ struct LineupEditorScreen: View {
         .navigationTitle("Setlist editor")
         .navigationBarTitleDisplayMode(.inline)
         .plSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
-            AddToLineupSheet(songs: store.songs.filter { !lineup.contains($0.id) }, lastUsed: store.lastUsed(before: service), onClose: { showAdd = false }) { song in
+            AddToLineupSheet(songs: store.setlistChoices(besides: lineup), lastUsed: store.lastUsed(before: service), onClose: { showAdd = false }) { song in
                 showAdd = false
+                // A song of the leader's own goes in as the group's copy, and theirs stays theirs (PRD L, PLS-517).
+                guard let id = store.setlistSongID(for: song.id) else { return }
                 let set = min(addToSet, service.setCount - 1)
-                change { $0.entries.append(LineupEntry(songID: song.id, set: set == 0 ? nil : set)) }
+                change { $0.entries.append(LineupEntry(songID: id, set: set == 0 ? nil : set)) }
             }
         }
         .plSheet(item: $editing, detent: .large, takesTyping: true) { opened in
@@ -372,7 +374,7 @@ struct LineupEditorScreen: View {
 }
 
 /// Add from library: every song not yet in the lineup, searchable and shown by tag (PLS-330, such as Communion when planning one); a tap
-/// adds it at the end.
+/// adds it at the end. A song of the leader's own is listed until the group has its copy, which is then listed in its place (PLS-517).
 private struct AddToLineupSheet: View {
     let songs: [Song]
     var lastUsed: [String: LastUsed] = [:]
