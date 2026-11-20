@@ -8,7 +8,8 @@ be read, instead of acting as if the task's simulator did not exist. Under heavy
 booted, so it stayed booted; `up` would have made a second simulator with the same name.
 
 Each test runs the script with stand-ins for xcrun, ps and xcodebuild on PATH and a scratch HOME whose device set holds
-the records, so no real simulator is read, booted, shut down or deleted. The lists below are copied from readings of
+the records, so no real simulator is read, booted, shut down or deleted; one test also reads the Mac's own process list
+for the holder a run really starts. The lists below are copied from readings of
 `xcrun simctl list devices` on Xcode 27.2, cut to a few lines; the records have the keys and form of a real
 device.plist. Run with: python3 ios/Tools/test_task_simulator.py
 """
@@ -19,6 +20,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import uuid
 from datetime import datetime, timezone
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -100,7 +102,10 @@ PS = """#!/bin/sh
 # what task_simulator.sh asks for: every process's id and program (argv[0], as macOS ps prints comm), or one's command line.
 case "$*" in
   "-axww -o pid=,comm=") awk -F '\\t' '{ printf "%5d %s\\n", $1, $2 }' "$PL_PS" ;;
-  "-axww -o args=") awk -F '\\t' '{ print $3 }' "$PL_PS" ;;
+  "-axww -o args=")
+    awk -F '\\t' '{ print $3 }' "$PL_PS"
+    # With $PL_PS_REAL set, the Mac's own processes too: the holder a run really starts, which no reading stands in for.
+    [ -z "$PL_PS_REAL" ] || /bin/ps -axww -o args= ;;
   "-ww -o args= -p "*) awk -F '\\t' -v p="$5" '$1 == p { print $3; found = 1 } END { exit !found }' "$PL_PS" ;;
   *) echo "ps stand-in: unexpected arguments: $*" >&2; exit 2 ;;
 esac
@@ -136,7 +141,8 @@ class ScratchSimulators(unittest.TestCase):
             PL_PS=self.ps_file,
             PL_NEW_UDID=NEW_UDID,
         )
-        for name in ("PL_LIST_STATUS", "NO_MISTAKES_GATE", "NM_HOME", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL"):
+        for name in ("PL_LIST_STATUS", "NO_MISTAKES_GATE", "NM_HOME", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
+                     "PL_PS_REAL"):
             self.env.pop(name, None)
 
     def reads(self, text):
@@ -273,8 +279,9 @@ class TaskSimulatorList(TaskWorkingCopy):
 # is short of processors or memory, infinitary-load-axi run ... -- xcodebuild ... -destination id=<id>. The wrapper's
 # command line names xcodebuild and the simulator while the run only waits, and down and sweep read that as a run
 # using it, so the simulator stayed booted for hours before its run started. Booted simulators then filled the Mac's
-# memory, which kept more runs waiting. Only a program that runs on the simulator counts now, and run boots it when the
-# program starts, so a run placed after the line's -- keeps none booted while it waits.
+# memory, which kept more runs waiting. Only a program that runs on the simulator counts now, or a run's holder from its
+# boot until its shutdown, and run boots it when it starts, so a run placed after the line's -- keeps none booted while
+# it waits.
 # The readings are cut from `ps -axww -o pid=,comm=` and `ps -ww -o args=` on a Mac with Xcode 27.2 while such runs
 # waited and ran, with {home} for the home folder and the task's simulator's id for the one they named.
 
@@ -336,21 +343,28 @@ class RunsOnTheSimulator(TaskWorkingCopy):
                     self.assertIn(f"left running: a build or test run is using {UDID}", result.stderr)
                     self.assertEqual(self.changes(), "")
 
-    def test_down_sweep_and_delete_leave_a_simulator_between_the_programs_of_a_run(self):
-        self.runs([
-            (56022, "sh", f'sh -c while kill -0 "$1" 2>/dev/null; do sleep 1; done task_simulator.sh run holds {UDID} 56016'),
-            SIMULATOR,
-            (56023, "sh", f'sh -c xcodebuild build-for-testing ...; xcrun simctl install "$1" ...; '
-                          f'xcodebuild test-without-building -destination "platform=iOS Simulator,id=$1" sh {UDID}'),
-            (56030, "xcrun", f"xcrun simctl install {UDID} {{home}}/dd/Build/Products/Debug-iphonesimulator/PraiseLineup.app"),
-        ])
-        self.reads(LIST_BOOTED)
+    def test_a_run_holds_its_simulator_from_its_boot_until_its_program_ends(self):
+        # Between a run's programs no build or test names the simulator, so down, sweep and delete in another shell read
+        # the holder the run really starts, in the Mac's own process list. A fresh id keeps the holder of another copy of
+        # these tests, running at the same time, out of this reading.
+        udid = str(uuid.uuid4()).upper()
+        self.env["PL_PS_REAL"] = "1"
+        self.reads(LIST_SHUT_DOWN.replace(UDID, udid))
+        out = os.path.join(self.tmp.name, "out")
+        os.mkdir(out)
+        steps = ('sh "$1" down --task "$3" > "$2/down.txt" 2>&1; echo "exit $?" >> "$2/down.txt"; '
+                 'sh "$1" sweep > "$2/sweep.txt" 2>&1; echo "exit $?" >> "$2/sweep.txt"; '
+                 'sh "$1" delete --task "$3" > "$2/delete.txt" 2>&1; echo "exit $?" >> "$2/delete.txt"')
+        result = self.run_program("sh", "-c", steps, "sh", self.script, out, TASK)
+        self.assertEqual(result.returncode, 0, result.stderr)
         for command, code in (("down", 1), ("sweep", 0), ("delete", 1)):
             with self.subTest(command=command):
-                result = self.run_sweep() if command == "sweep" else self.run_script(command)
-                self.assertEqual(result.returncode, code, result.stderr)
-                self.assertIn(f"left running: a build or test run is using {UDID}", result.stderr)
-                self.assertEqual(self.changes(), "")
+                with open(os.path.join(out, command + ".txt")) as f:
+                    text = f.read()
+                self.assertIn(f"left running: a build or test run is using {udid}", text)
+                self.assertTrue(text.endswith(f"exit {code}\n"), text)
+        self.assertEqual(self.changes().splitlines(),
+                         [f"simctl boot {udid}", f"simctl bootstatus {udid} -b", f"simctl shutdown {udid}"])
 
     def test_run_boots_the_simulator_runs_the_program_on_it_then_shuts_it_down(self):
         # xcodebuild's exit status when a test fails, which the run must keep.
