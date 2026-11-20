@@ -499,6 +499,8 @@ final class AccountTests: XCTestCase {
         let otherID = "5B0C6E0A-6B57-4E43-9B0F-0D2B8C4F2A11"
         stubLeaderServer()
         let other = #"{"name":"Youth Band","id":"\#(otherID)","role":"church_admin","country":"NL"}"#
+        // The refresh asks for the person first and stops when that fails, so without this answer it never reached the held group list.
+        StubServer.routes["GET me"] = (200, #"{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)"}"#)
         StubServer.routes["GET churches"] = (200, #"[{"name":"\#(churchName)","id":"\#(churchID)","role":"church_admin","country":"NL"},"# + other + "]")
         StubServer.routes["GET churches/\(otherID)/members"] = (200, "[]")
         StubServer.routes["GET churches/\(otherID)/teams"] = (200, "[]")
