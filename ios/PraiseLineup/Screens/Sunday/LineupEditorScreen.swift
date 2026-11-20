@@ -208,7 +208,7 @@ struct LineupEditorScreen: View {
     private func editSets(_ edit: (inout [GigSet]) -> Void) {
         var sets = service.sets
         edit(&sets)
-        store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, loadIn: service.loadIn, sets: sets)
+        store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, sets: sets)
     }
 
     private func row(_ i: Int, entry: LineupEntry, song: Song, used: [String: LastUsed]) -> some View {

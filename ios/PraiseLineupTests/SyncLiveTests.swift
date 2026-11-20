@@ -276,7 +276,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(leader.store.people.map(\.name), ["Lea Leader"], "people with no app are not teammates")
         // A date a week ahead is still coming when Tom is removed, at any hour. This Sunday's own date would not do: on a Sunday after
         // ten it is today at ten, already past for the server, and a past date keeps the name.
-        let sunday = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", loadIn: nil, sets: [], assignments: [:]).id
+        let sunday = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", sets: [], assignments: [:]).id
         // Members see a date once its lineup is published.
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: sunday, publish: true)
         leader.store.assign(["Leader": "Lea Leader", "Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": "Tom Bass"], to: sunday)
@@ -348,7 +348,7 @@ final class SyncLiveTests: XCTestCase {
         // Today's service started a minute ago (at midnight when run in a day's first minute), with Tom on Bass and its lineup published.
         let now = Date.now
         let startedAt = max(Calendar.current.startOfDay(for: now), now.addingTimeInterval(-60))
-        let local = leader.store.planDate(kind: .service, date: startedAt, place: "", loadIn: nil, sets: [], assignments: [:]).id
+        let local = leader.store.planDate(kind: .service, date: startedAt, place: "", sets: [], assignments: [:]).id
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: local, publish: true)
         leader.store.assign(["Leader": "Lea Leader", "Bass": "Tom Bass"], to: local)
         await leader.engine.syncNow()

@@ -1,7 +1,7 @@
 import XCTest
 @testable import PraiseLineup
 
-/// Intent (PLS-4 piece 9, PRD M "Gigs, rehearsals and sets"): a date has a kind, a place, a load-in time and sets with a typed length;
+/// Intent (PLS-4 piece 9, PRD M "Gigs, rehearsals and sets"): a date has a kind, a place and sets with a typed length;
 /// a lineup's songs sit in those sets; stage mode says "Set 1 · Song 1 of 5"; older stores and servers without these fields still read.
 @MainActor
 final class GigTests: XCTestCase {
@@ -12,34 +12,34 @@ final class GigTests: XCTestCase {
     func testADateSavedBeforeGigsStillReadsAsAService() throws {
         let old = #"{"id":"s-1","date":0,"assignments":{"Leader":"Anna Visser"},"lineup":"none"}"#
         let service = try JSONDecoder().decode(Service.self, from: Data(old.utf8))
-        XCTAssertEqual(service.kind, .service); XCTAssertEqual(service.place, ""); XCTAssertNil(service.loadIn)
+        XCTAssertEqual(service.kind, .service); XCTAssertEqual(service.place, "")
         XCTAssertEqual(service.setCount, 1, "a date with no sets has one")
         XCTAssertFalse(service.isGig)
     }
 
-    func testPlanningAGigKeepsPlaceLoadInAndSetsAcrossARelaunch() {
+    func testPlanningAGigKeepsPlaceAndSetsAcrossARelaunch() {
         let store = makeStore()
-        let start = Date.now.addingTimeInterval(86400 * 10), loadIn = start.addingTimeInterval(-5400)
-        let gig = store.planDate(kind: .gig, date: start, place: "  The Pavilion ", loadIn: loadIn, sets: twoSets, assignments: [:])
+        let start = Date.now.addingTimeInterval(86400 * 10)
+        let gig = store.planDate(kind: .gig, date: start, place: "  The Pavilion ", sets: twoSets, assignments: [:])
         XCTAssertEqual(gig.place, "The Pavilion")
         let again = ChurchStore(directory: dir)
         let read = again.service(gig.id)
-        XCTAssertEqual(read?.kind, DateKind.gig); XCTAssertEqual(read?.loadIn, loadIn); XCTAssertEqual(read?.sets, twoSets)
+        XCTAssertEqual(read?.kind, DateKind.gig); XCTAssertEqual(read?.sets, twoSets)
         XCTAssertEqual(read?.setName(1), "Set 2"); XCTAssertEqual(read?.setMinutes(0), 45)
     }
 
     func testTwoDatesAtTheSameTimeGetOwnIDs() {
         let store = makeStore()
         let when = Date.now.addingTimeInterval(86400 * 3)
-        let a = store.planDate(kind: .rehearsal, date: when, place: "", loadIn: nil, sets: [], assignments: [:])
-        let b = store.planDate(kind: .gig, date: when, place: "", loadIn: nil, sets: [], assignments: [:])
+        let a = store.planDate(kind: .rehearsal, date: when, place: "", sets: [], assignments: [:])
+        let b = store.planDate(kind: .gig, date: when, place: "", sets: [], assignments: [:])
         XCTAssertNotEqual(a.id, b.id)
     }
 
     func testStagePlacesCountSongsPerSetAndStayEmptyForOneSet() {
         let store = makeStore()
         let when = Date.now.addingTimeInterval(86400 * 4)
-        let gig = store.planDate(kind: .gig, date: when, place: "", loadIn: nil, sets: twoSets, assignments: [:])
+        let gig = store.planDate(kind: .gig, date: when, place: "", sets: twoSets, assignments: [:])
         let ids = Array(SampleChurch.lineup.prefix(3))
         var lineup = Lineup()
         lineup.entries = [LineupEntry(songID: ids[0], set: 0), LineupEntry(songID: ids[1], set: 1), LineupEntry(songID: ids[2], set: 1)]
@@ -48,7 +48,7 @@ final class GigTests: XCTestCase {
         XCTAssertEqual(places.map(\.set), [1, 2, 2]); XCTAssertEqual(places.map(\.number), [1, 1, 2]); XCTAssertEqual(places.map(\.count), [1, 2, 2])
         XCTAssertEqual(places[1].setName, "Set 2"); XCTAssertEqual(places[1].setCount, 2)
 
-        store.updateDate(gig.id, kind: .gig, date: when, place: "", loadIn: nil, sets: [twoSets[0]])
+        store.updateDate(gig.id, kind: .gig, date: when, place: "", sets: [twoSets[0]])
         XCTAssertTrue(store.stagePlaces(for: gig.id).isEmpty, "one set shows plain 'Song 1 of 3'")
         XCTAssertEqual(store.lineup(for: gig.id).entries.compactMap(\.set).filter { $0 > 0 }.count, 0, "songs from a removed set move into the last set left")
     }
@@ -56,10 +56,10 @@ final class GigTests: XCTestCase {
     func testSundayBodyCarriesTheGigFieldsToTheServer() throws {
         let store = makeStore()
         let when = Date.now.addingTimeInterval(86400 * 6)
-        let gig = store.planDate(kind: .gig, date: when, place: "Café Noord", loadIn: when.addingTimeInterval(-3600), sets: twoSets, assignments: [:])
+        let gig = store.planDate(kind: .gig, date: when, place: "Café Noord", sets: twoSets, assignments: [:])
         let body = store.state.sundayBody(gig)
         XCTAssertEqual(body.kind, "gig"); XCTAssertEqual(body.place, "Café Noord")
-        XCTAssertEqual((body.sets ?? []).map(\.minutes), [45, 40]); XCTAssertNotNil(body.loadInAt)
+        XCTAssertEqual((body.sets ?? []).map(\.minutes), [45, 40])
     }
 
     /// Intent (PLS-529 change D): a church leader's date form sends only what the server takes, a service with no sets; a band's form keeps Gig and Rehearsal.

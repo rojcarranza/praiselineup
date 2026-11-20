@@ -107,7 +107,6 @@ struct SundayBody: Encodable {
     var scriptNote: String?
     var kind: String?
     var place: String?
-    var loadInAt: Date?
     var sets: [SetBody]?
     /// A new Sunday's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.sundayClientIDs`).
     var clientID: String?
@@ -115,7 +114,6 @@ struct SundayBody: Encodable {
     /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
     func isSaved(in dto: SundayDTO) -> Bool {
         (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote && (place ?? "") == dto.place
-            && (loadInAt.map { Int($0.timeIntervalSince1970) } == dto.loadInAt.map { Int($0.timeIntervalSince1970) })
             && (sets ?? []) == dto.sets
     }
 }
@@ -192,7 +190,6 @@ struct SundayDTO: Codable, Hashable {
     var scriptNote: String
     var kind: String
     var place: String
-    var loadInAt: Date?
     var sets: [SetBody]
     var publishedAt: Date?
     /// When the date was first published; with `publishedAt` empty it means a leader's edit waits to be published again. A server from before this field sends none.
@@ -209,7 +206,7 @@ struct SundayDTO: Codable, Hashable {
         title = try c.decode(String.self, forKey: .title); notes = try c.decode(String.self, forKey: .notes); scriptNote = try c.decode(String.self, forKey: .scriptNote)
         // A server from before gigs sends none of these: every date it holds is a service.
         kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "service"; place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
-        loadInAt = try c.decodeIfPresent(Date.self, forKey: .loadInAt); sets = try c.decodeIfPresent([SetBody].self, forKey: .sets) ?? []
+        sets = try c.decodeIfPresent([SetBody].self, forKey: .sets) ?? []
         publishedAt = try c.decodeIfPresent(Date.self, forKey: .publishedAt)
         firstPublishedAt = try c.decodeIfPresent(Date.self, forKey: .firstPublishedAt)
         cantMake = try c.decodeIfPresent(Bool.self, forKey: .cantMake)

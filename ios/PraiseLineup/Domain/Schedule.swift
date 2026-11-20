@@ -143,8 +143,6 @@ struct Service: Identifiable, Hashable, Codable {
     var assignments: [String: String] = [:]
     var kind: DateKind = .service
     var place = ""
-    /// When the band arrives; nil for a church, or a gig with no load-in.
-    var loadIn: Date?
     /// A gig's sets in order. Empty means one set with no name: a service, or a rehearsal that plays straight through.
     var sets: [GigSet] = []
 
@@ -192,7 +190,6 @@ struct Service: Identifiable, Hashable, Codable {
     /// How many sets a lineup is divided into: at least one.
     var setCount: Int { max(sets.count, 1) }
     var isGig: Bool { kind == .gig }
-    var loadInTime: String? { loadIn.map { Self.clock.string(from: $0) } }
     /// "Set 1" for the set at that index, or the leader's own name for it.
     func setName(_ index: Int) -> String { sets.indices.contains(index) ? GigSet.displayName(sets[index].name) : String(localized: "Set \(index + 1)") }
     func setMinutes(_ index: Int) -> Int? { sets.indices.contains(index) ? sets[index].minutes : nil }
@@ -268,7 +265,7 @@ extension Service {
                   lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
                   assignments: try c.decodeIfPresent([String: String].self, forKey: .assignments) ?? [:],
                   kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
-                  loadIn: try c.decodeIfPresent(Date.self, forKey: .loadIn), sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
+                  sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
     }
 }
 

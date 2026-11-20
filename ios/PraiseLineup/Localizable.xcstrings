@@ -3374,26 +3374,6 @@
         }
       }
     },
-    "Load-in": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opbouw"
-          }
-        }
-      }
-    },
-    "Load-in time": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opbouwtijd"
-          }
-        }
-      }
-    },
     "Locked": {
       "localizations": {
         "nl": {
@@ -8534,16 +8514,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je bent klaar: alle %lld nummers"
-          }
-        }
-      }
-    },
-    "Load-in %@": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opbouw %@"
           }
         }
       }

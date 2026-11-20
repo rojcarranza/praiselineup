@@ -250,7 +250,6 @@ private struct ServiceCard: View {
                         .buttonStyle(PLPressStyle(dims: false)).accessibilityLabel("Fold \(service.longDate)")
                         PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 6) {
                             PLBadge(text: service.time, icon: "clock")
-                            if let loadIn = service.loadInTime { PLBadge(text: String(localized: "Load-in \(loadIn)"), icon: "truck") }
                             if service.sets.count > 0 { PLBadge(text: String(localized: "\(service.sets.count) sets"), icon: "list-music") }
                             switch service.lineup {
                             case .published: PLBadge(text: "Setlist published", tone: .accent, icon: "list-music")

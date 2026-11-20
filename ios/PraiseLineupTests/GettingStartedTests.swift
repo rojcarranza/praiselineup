@@ -164,7 +164,7 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertTrue(store.showsGroupGuide)
         XCTAssertTrue(store.add(groupSong()))
         XCTAssertTrue(store.isGroupStepDone(.addSongs), "a song of the group's own")
-        let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", loadIn: nil, sets: [], assignments: [:])
+        let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", sets: [], assignments: [:])
         XCTAssertFalse(store.isGroupStepDone(.choosePlayers))
         store.assign(["Keys": "Ruth Jansen"], to: service.id)
         XCTAssertTrue(store.isGroupStepDone(.choosePlayers), "a part is filled")
@@ -180,7 +180,7 @@ final class GettingStartedTests: XCTestCase {
 
     func testAFinishedGroupCardStaysGoneWhenTheSetlistGoesBackToDraftOrReadyMarksClear() {
         let store = group(role: .member)
-        let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", loadIn: nil, sets: [], assignments: [:])
+        let service = store.planDate(kind: .service, date: .now.addingTimeInterval(86_400 * 7), place: "", sets: [], assignments: [:])
         store.noteScheduleOpened(); store.noteSongOpened(inLineup: true); store.noteStageStarted()
         XCTAssertTrue(store.add(groupSong()))
         store.saveLineup(Lineup(entries: [LineupEntry(songID: "g-1")]), for: service.id)
@@ -200,7 +200,7 @@ final class GettingStartedTests: XCTestCase {
     func testABandTicksPlanAGigOnceADateIsPlanned() {
         let band = group(kind: .band)
         XCTAssertFalse(band.isGroupStepDone(.planDate))
-        band.planDate(kind: .gig, date: .now.addingTimeInterval(86_400 * 7), place: "De Kroeg", loadIn: nil, sets: [], assignments: [:])
+        band.planDate(kind: .gig, date: .now.addingTimeInterval(86_400 * 7), place: "De Kroeg", sets: [], assignments: [:])
         XCTAssertTrue(band.isGroupStepDone(.planDate))
     }
 
