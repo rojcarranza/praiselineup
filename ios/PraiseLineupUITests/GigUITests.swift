@@ -69,8 +69,10 @@ final class GigUITests: UITestCase {
         gig.tap()
         let song = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 10), "the date page lists no song")
+        shoot("date-page-setlist")
         song.tap()
         XCTAssertTrue(app.descendants(matching: .any)["song-dock"].waitForExistence(timeout: 10), "the tapped song did not open")
+        Thread.sleep(forTimeInterval: 1); shoot("date-song-opened")
     }
 
     /// Intent (PLS-442): a band's Next gig shows the Getting started card in the band's words: "Plan a gig" for a leader, five steps.
