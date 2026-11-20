@@ -131,11 +131,23 @@ extension ChurchStore {
 
     // MARK: Reporting, blocking and removing
 
+    /// Try again on a refused post: it waits to be sent again.
+    func retry(_ id: String) {
+        let id = state.currentPostID(id)
+        guard post(id)?.deliveryState.refusal != nil else { return }
+        mutate { $0.movePost(id, .retried) }
+        enqueue(.post(id))
+    }
+
     /// Hidden from this person at once and listed for the leader.
-    func report(_ id: String) { updateTeam { $0.reported.insert(id) }; enqueue(.report(id)) }
+    func report(_ id: String) {
+        let id = state.currentPostID(id)
+        updateTeam { $0.reported.insert(id) }; enqueue(.report(id))
+    }
 
     /// The leader read the report and keeps the post: it leaves the list, and every open report on it is resolved on the server.
     func dismissReport(_ id: String) {
+        let id = state.currentPostID(id)
         let resolved = takeReports(on: id)
         updateTeam { $0.reported.remove(id) }
         resolved.forEach { enqueue(.resolveReport($0)) }
@@ -144,6 +156,12 @@ extension ChurchStore {
     /// The leader removes a post, or an author removes their own. The post is deleted on the server, and a leader's open reports on it are
     /// resolved there, since the leader has decided.
     func remove(_ id: String) {
+        let id = state.currentPostID(id)
+        // A post that never went (still waiting, or refused) is withdrawn: it and its queued send go, so teammates never hear of it.
+        if let post = post(id), !ChurchState.isServerID(id), post.deliveryState != .sending, post.deliveryState.refusal != nil || cancel(.post(id)) {
+            mutate { $0.movePost(id, .deleted); $0.team?.reported.remove(id) }
+            return
+        }
         let resolved = takeReports(on: id)
         updateTeam { $0.removed.insert(id); $0.reported.remove(id) }
         enqueue(.removePost(id))
