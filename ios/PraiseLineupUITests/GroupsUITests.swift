@@ -5,6 +5,8 @@ import XCTest
 /// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." Ruth Jansen, a drummer
 /// in New Life Church and The Wanderers, is seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the
 /// journey also photographs each step, for the pictures that go with the change.
+/// Intent (PLS-618, "On an iPad, every sentence outside Settings and the account questions that names the device says this iPad, and an
+/// iPhone keeps its words"): the Leave sheet and Add song's Choose from Photos name the device the test runs on.
 final class GroupsUITests: UITestCase {
     private func launch(_ route: String = "sunday", dark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
@@ -145,6 +147,10 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Your own songs stay yours"].exists)
         XCTAssertTrue(app.staticTexts["Join again any time with a new code."].exists)
         shoot("leave")
+        // PLS-618: the sheet names the device the person holds, "this iPad" on an iPad, and an iPhone keeps "this phone".
+        XCTAssertTrue(app.words("Its songs, dates and feed leave this \(thisDeviceWord)").firstMatch.exists,
+                      "the Leave sheet says the group's songs, dates and feed leave this \(thisDeviceWord)")
+        XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on the Leave sheet name another device")
     }
 
     /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Lineup, Library, Tools and each group by name." Opening a group's row opens
@@ -208,14 +214,20 @@ final class GroupsUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Great Is Thy Faithfulness"].exists, "New Life's song does not")
         shoot("library-band")
         app.buttons["All"].tap()
-        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it.
+        // The list builds a row as it scrolls near the screen (PLS-567), so a song far down is found by scrolling to it. The swipe is on
+        // the Library list itself: on an iPad the middle of the screen is the song pane beside it, which does not scroll the list.
         let faithfulness = app.staticTexts["Great Is Thy Faithfulness"]
-        for _ in 0..<25 where !faithfulness.exists { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(faithfulness.waitForExistence(timeout: 3))
+        let list = app.scrollViews.containing(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
+        for _ in 0..<25 where !faithfulness.exists { list.swipeUp(velocity: .fast) }
+        XCTAssertTrue(faithfulness.waitForExistence(timeout: 3), "the list scrolls to Great Is Thy Faithfulness")
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.staticTexts["Add to"].waitForExistence(timeout: 3), "Add song asks where the song goes")
         XCTAssertTrue(app.buttons["Mine"].exists || app.staticTexts["Mine"].exists)
         shoot("add-song")
+        // PLS-618: Choose from Photos says the picture is read on this iPad on an iPad, and an iPhone keeps "this phone".
+        XCTAssertTrue(app.words("A picture of a chord sheet, read on this \(thisDeviceWord)").firstMatch.exists,
+                      "Choose from Photos says the picture is read on this \(thisDeviceWord)")
+        XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on Add song name another device")
     }
 
     func testAMemberOfBothGroupsLeavingTheBandGoesBackToSundayAndTeam() throws {

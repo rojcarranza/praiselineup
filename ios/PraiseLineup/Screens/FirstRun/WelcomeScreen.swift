@@ -495,7 +495,7 @@ private struct MadeStep: View {
     var body: some View {
         StepPage(back: back) {
             Text("Your group is made").plText(.displayL).accessibilityAddTraits(.isHeader)
-            Text("It could not be opened on this iPhone yet. Check your connection and try again. Nothing is made twice.")
+            Text("It could not be opened on this \(plDeviceName) yet. Check your connection and try again. Nothing is made twice.")
                 .plText(.callout, color: PLColor.textSecondary).fixedSize(horizontal: false, vertical: true)
             FailureLine(text: account.failure)
         } bottom: {

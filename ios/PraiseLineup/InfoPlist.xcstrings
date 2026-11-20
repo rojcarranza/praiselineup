@@ -22,13 +22,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan a chord sheet uses the camera to read a paper chord sheet into a song. The pictures are read on this phone and never kept or sent anywhere."
+            "value": "Scan a chord sheet uses the camera to read a paper chord sheet into a song. The pictures are read on this device and never kept or sent anywhere."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akkoordenblad scannen gebruikt de camera om een papieren akkoordenblad in een nummer om te zetten. De foto's worden op deze telefoon gelezen en nooit bewaard of verstuurd."
+            "value": "Akkoordenblad scannen gebruikt de camera om een papieren akkoordenblad in een nummer om te zetten. De foto's worden op dit apparaat gelezen en nooit bewaard of verstuurd."
           }
         }
       }

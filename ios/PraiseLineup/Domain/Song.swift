@@ -27,6 +27,9 @@ struct Song: Identifiable, Hashable, Codable {
     var own: Bool?
     /// When a Just me player last saved this own song, to the second; Plus sync keeps the newest copy across devices.
     var changedAt: Date?
+    /// On an own song: the copy each group got of it, the copy's song id by the group's id. A group date's setlist plays that copy
+    /// whenever the song is picked again, instead of a new copy each time (PLS-517). It travels with the own song to the person's other devices.
+    var groupCopies: [String: String]?
     /// Taken out of the library but still used by a setlist or lineup, which keeps playing it. Hidden from lists; never counts toward the 30 free songs.
     var archived: Bool?
 
