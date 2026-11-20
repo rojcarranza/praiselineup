@@ -1,3 +1,4 @@
+import os
 import XCTest
 @testable import PraiseLineup
 
@@ -226,7 +227,7 @@ final class AccountTests: XCTestCase {
         StubServer.hold(members)
         let create = Task { await account.createChurch(name: "New Life Church", country: "Netherlands", ccli: "", team: "Sunday band") }
         await StubServer.waitUntilHeld(members)
-        StubServer.held.remove(members)
+        StubServer.stopHolding(members)
         StubServer.routes["GET churches"] = (200, "[\(made)]")
         await account.restore()
         XCTAssertEqual(store.churchName, churchName, "the restore opened the new group")
@@ -498,6 +499,8 @@ final class AccountTests: XCTestCase {
         let otherID = "5B0C6E0A-6B57-4E43-9B0F-0D2B8C4F2A11"
         stubLeaderServer()
         let other = #"{"name":"Youth Band","id":"\#(otherID)","role":"church_admin","country":"NL"}"#
+        // The refresh asks for the person first and stops when that fails, so without this answer it never reached the held group list.
+        StubServer.routes["GET me"] = (200, #"{"ageConfirmed16":true,"displayName":"Anna Visser","id":"\#(userID)"}"#)
         StubServer.routes["GET churches"] = (200, #"[{"name":"\#(churchName)","id":"\#(churchID)","role":"church_admin","country":"NL"},"# + other + "]")
         StubServer.routes["GET churches/\(otherID)/members"] = (200, "[]")
         StubServer.routes["GET churches/\(otherID)/teams"] = (200, "[]")
@@ -623,23 +626,56 @@ final class AccountTests: XCTestCase {
 }
 
 /// Answers every request from a table keyed "METHOD path".
+///
+/// A test sets the table, holds and releases requests and reads what was sent on its own thread, while URL loading threads answer
+/// the requests, so everything here sits behind one lock. Until November 2026 nothing ordered the two: the nightly's Thread Sanitizer
+/// run caught `waitUntilHeld` reading the waiting requests while a loading thread wrote them.
 final class StubServer: URLProtocol, @unchecked Sendable {
-    nonisolated(unsafe) static var routes: [String: (Int, String)] = [:]
-    nonisolated(unsafe) static var log: [String] = []
-    /// The last body sent to each route, by the same key.
-    nonisolated(unsafe) static var bodies: [String: Data] = [:]
-    /// Requests held until `release`: the answer is not given while a test changes things on the phone, to show a late answer.
-    nonisolated(unsafe) static var held: Set<String> = []
-    nonisolated(unsafe) static var waiting: [String: StubServer] = [:]
-    nonisolated(unsafe) static var failsOffline = false
-    static func reset() { routes = [:]; log = []; bodies = [:]; held = []; waiting = [:]; failsOffline = false }
-    static func hold(_ key: String) { held.insert(key) }
-    static func release(_ key: String) {
-        held.remove(key)
-        if let request = waiting.removeValue(forKey: key) { request.answer(key) }
+    private struct State {
+        var routes: [String: (Int, String)] = [:]
+        var log: [String] = []
+        var bodies: [String: Data] = [:]
+        var held: Set<String> = []
+        var waiting: [String: StubServer] = [:]
+        var failsOffline = false
     }
-    static func waitUntilHeld(_ key: String) async {
-        for _ in 0..<500 where waiting[key] == nil { try? await Task.sleep(for: .milliseconds(10)) }
+    private static let state = OSAllocatedUnfairLock(initialState: State())
+
+    static var routes: [String: (Int, String)] {
+        get { state.withLock { $0.routes } }
+        set { state.withLock { $0.routes = newValue } }
+    }
+    static var log: [String] {
+        get { state.withLock { $0.log } }
+        set { state.withLock { $0.log = newValue } }
+    }
+    /// The last body sent to each route, by the same key.
+    static var bodies: [String: Data] { state.withLock { $0.bodies } }
+    static var failsOffline: Bool {
+        get { state.withLock { $0.failsOffline } }
+        set { state.withLock { $0.failsOffline = newValue } }
+    }
+    static func reset() { state.withLock { $0 = State() } }
+
+    /// Requests held until `release`: the answer is not given while a test changes things on the phone, to show a late answer.
+    static func hold(_ key: String) { state.withLock { _ = $0.held.insert(key) } }
+    /// Holds no further request for `key`; one already waiting keeps waiting for `release`.
+    static func stopHolding(_ key: String) { state.withLock { _ = $0.held.remove(key) } }
+    static func release(_ key: String) {
+        let request = state.withLock { state -> StubServer? in
+            state.held.remove(key)
+            return state.waiting.removeValue(forKey: key)
+        }
+        request?.answer(key)
+    }
+    /// Returns once a held request for `key` waits for `release`. A test that went on without it would not show the late answer it is
+    /// about, so after 30 seconds it fails the test instead.
+    static func waitUntilHeld(_ key: String, file: StaticString = #filePath, line: UInt = #line) async {
+        let deadline = ContinuousClock.now + .seconds(30)
+        while state.withLock({ $0.waiting[key] == nil }) {
+            guard ContinuousClock.now < deadline else { return XCTFail("no \(key) request came to hold", file: file, line: line) }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -647,22 +683,32 @@ final class StubServer: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         let path = String(request.url!.path.dropFirst())
         let key = "\(request.httpMethod ?? "GET") \(path)"
-        Self.log.append(key)
-        if let stream = request.httpBodyStream {
+        let body = request.httpBodyStream.map { stream in
             stream.open()
             var data = Data()
             var buffer = [UInt8](repeating: 0, count: 4096)
             while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; data.append(buffer, count: n) }
             stream.close()
-            Self.bodies[key] = data
+            return data
         }
-        if Self.failsOffline { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
-        if Self.held.contains(key) { Self.waiting[key] = self; return }
-        answer(key)
+        // One turn of the lock, so a `release` comes either before this request (it is answered now) or after it (it answers it).
+        let next = Self.state.withLock { state -> Next in
+            state.log.append(key)
+            if let body { state.bodies[key] = body }
+            if state.failsOffline { return .fail }
+            if state.held.contains(key) { state.waiting[key] = self; return .wait }
+            return .answer
+        }
+        switch next {
+        case .fail: client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+        case .wait: break
+        case .answer: answer(key)
+        }
     }
+    private enum Next { case fail, wait, answer }
 
     fileprivate func answer(_ key: String) {
-        let (status, body) = Self.routes[key] ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        let (status, body) = Self.state.withLock { $0.routes[key] } ?? (404, #"{"error":true,"reason":"Not found"}"#)
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))

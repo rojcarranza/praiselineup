@@ -22,7 +22,7 @@ final class SyncTimingTests {
     deinit { try? FileManager.default.removeItem(at: dir) }
 
     /// A signed-in phone whose engine runs on `clock`. `roundEnded` yields each time the server has answered a round's `/changes` call,
-    /// which is the last call of every round.
+    /// which is the last call of a light round; a full round goes on past it to the other groups' dates, the feed and the rest.
     private func signedIn() async throws -> (store: ChurchStore, engine: SyncEngine, roundEnded: AsyncStream<Void>) {
         let (ends, roundEnded) = AsyncStream<Void>.makeStream()
         let armed = Armed()
@@ -119,7 +119,9 @@ final class SyncTimingTests {
         #expect(SyncStub.log.isEmpty == false)
         #expect(count("PUT churches/\(church)/parts") == 1, "both edits went as one change")
         #expect(count(changes) == 1)
-        withExtendedLifetime(engine) {}
+        // A new engine's first round is full, so it is still sending after `/changes`: it ends before this test does, or its last calls
+        // reach the next test's server after that test has reset it.
+        for await running in Observations({ engine.status.isRunning }) where !running { break }
     }
 
     @Test func cancellingTheLoopEndsItWithoutAnyClockTimePassing() async throws {

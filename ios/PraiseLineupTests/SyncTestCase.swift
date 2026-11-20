@@ -1,3 +1,4 @@
+import os
 import XCTest
 import PencilKit
 @testable import PraiseLineup
@@ -160,18 +161,53 @@ func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String 
 }
 
 /// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
+///
+/// A test sets the table and reads the log on the main actor while URL loading threads answer requests, so everything here sits behind
+/// one lock. A request that a test left running can still start after the next test's `reset`; until November 2026 nothing ordered the
+/// two, and the nightly's Thread Sanitizer run caught it reading `offline` while the next test wrote it. A route or `duringPicture` runs
+/// outside the lock, on the main actor, where it may change the stub itself.
 final class SyncStub: URLProtocol {
     struct Call { var key: String; var query: String?; var body: Data; var appVersion: String? = nil }
-    nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
-    nonisolated(unsafe) static var log: [Call] = []
-    nonisolated(unsafe) static var offline = false
+    private struct State {
+        var routes: [String: (Data) -> (Int, String)] = [:]
+        var log: [Call] = []
+        var offline = false
+        var lostAnswers: Set<String> = []
+        var pictures: [String: Data] = [:]
+        var duringPicture: (@MainActor () -> Void)?
+    }
+    // The routes are the tests' main-actor closures, which are not Sendable: the lock only hands them to a loading thread, which runs
+    // each on the main actor.
+    private static let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    static var routes: [String: (Data) -> (Int, String)] {
+        get { state.withLockUnchecked { $0.routes } }
+        set { state.withLockUnchecked { $0.routes = newValue } }
+    }
+    static var log: [Call] {
+        get { state.withLockUnchecked { $0.log } }
+        set { state.withLockUnchecked { $0.log = newValue } }
+    }
+    static var offline: Bool {
+        get { state.withLockUnchecked { $0.offline } }
+        set { state.withLockUnchecked { $0.offline = newValue } }
+    }
     /// Requests the server handles once while the phone never gets the answer, as when the app's timeout ends the request.
-    nonisolated(unsafe) static var lostAnswers: Set<String> = []
+    static var lostAnswers: Set<String> {
+        get { state.withLockUnchecked { $0.lostAnswers } }
+        set { state.withLockUnchecked { $0.lostAnswers = newValue } }
+    }
     /// Routes that answer with picture bytes (a profile photo), which a text answer cannot carry.
-    nonisolated(unsafe) static var pictures: [String: Data] = [:]
+    static var pictures: [String: Data] {
+        get { state.withLockUnchecked { $0.pictures } }
+        set { state.withLockUnchecked { $0.pictures = newValue } }
+    }
     /// Runs on the main actor while a picture is being sent, before the phone gets it.
-    nonisolated(unsafe) static var duringPicture: (@MainActor () -> Void)?
-    static func reset() { routes = [:]; log = []; offline = false; lostAnswers = []; pictures = [:]; duringPicture = nil }
+    static var duringPicture: (@MainActor () -> Void)? {
+        get { state.withLockUnchecked { $0.duringPicture } }
+        set { state.withLockUnchecked { $0.duringPicture = newValue } }
+    }
+    static func reset() { state.withLockUnchecked { $0 = State() } }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -184,13 +220,18 @@ final class SyncStub: URLProtocol {
             stream.close()
         }
         let key = "\(request.httpMethod ?? "GET") \(request.url!.path.dropFirst())"
-        if Self.offline {
+        let call = Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version"))
+        let found = Self.state.withLockUnchecked { state -> (picture: Data?, during: (@MainActor () -> Void)?, route: ((Data) -> (Int, String))?)? in
+            if state.offline { return nil }
+            state.log.append(call)
+            return (state.pictures[key], state.duringPicture, state.routes[key])
+        }
+        guard let found else {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        Self.log.append(Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version")))
-        if let picture = Self.pictures[key] {
-            if let during = Self.duringPicture { DispatchQueue.main.sync { MainActor.assumeIsolated { during() } } }
+        if let picture = found.picture {
+            if let during = found.during { DispatchQueue.main.sync { MainActor.assumeIsolated { during() } } }
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/jpeg"])!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: picture)
@@ -198,9 +239,9 @@ final class SyncStub: URLProtocol {
             return
         }
         // The routes are closures of the tests' main-actor classes, so each runs on the main actor while this loading thread waits for it.
-        let route = Self.routes[key]
+        let route = found.route
         let (status, text) = DispatchQueue.main.sync { MainActor.assumeIsolated { route?(body) } } ?? (404, #"{"error":true,"reason":"Not found"}"#)
-        if Self.lostAnswers.remove(key) != nil {
+        if Self.state.withLockUnchecked({ $0.lostAnswers.remove(key) != nil }) {
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
             return
         }
