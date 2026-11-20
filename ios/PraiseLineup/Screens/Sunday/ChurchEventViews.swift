@@ -25,7 +25,8 @@ struct ChurchEventRow: View {
         }
         .buttonStyle(PLPressStyle(dims: false))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Church event, \(event.title), \(event.day), \(event.time)\(event.place.isEmpty ? "" : ", \(event.place)")\(event.deliveryState.refusal != nil ? ", " + String(localized: "Not sent") : "")")
+        .accessibilityLabel("Church event, \(event.title), \(event.day), \(event.time)\(event.place.isEmpty ? "" : ", \(event.place)")")
+        .accessibilityValue(event.deliveryState.refusal != nil ? Text("Not sent") : Text(""))
         .accessibilityHint("Shows the event")
         .accessibilityIdentifier("church-event-\(event.id)")
     }
