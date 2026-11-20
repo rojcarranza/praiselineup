@@ -12,7 +12,7 @@ final class DateIdentityTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
         SyncStub.offline = true
-        let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", loadIn: nil, sets: [], assignments: [:]).id
+        let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", sets: [], assignments: [:]).id
         XCTAssertFalse(ChurchState.isServerID(local))
         store.renameService(local, to: sunday)
         return (store, local)
@@ -29,7 +29,7 @@ final class DateIdentityTests: SyncTestCase {
 
     func testUpdateDateFromAPageOpenedBeforeTheServerIDSavesTheDate() async {
         let (store, local) = await renamedDate()
-        store.updateDate(local, kind: .rehearsal, date: store.service(sunday)!.date, place: "Studio", loadIn: nil, sets: [])
+        store.updateDate(local, kind: .rehearsal, date: store.service(sunday)!.date, place: "Studio", sets: [])
         XCTAssertEqual(store.service(sunday)?.place, "Studio")
         XCTAssertEqual(store.service(sunday)?.kind, .rehearsal)
         XCTAssertTrue(store.outbox.contains(.sunday(sunday)))
@@ -158,7 +158,7 @@ final class DateIdentityTests: SyncTestCase {
         await engine.syncNow()
         SyncStub.offline = true
         let sets = [GigSet(name: "One", minutes: 20), GigSet(name: "Two", minutes: 20)]
-        let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", loadIn: nil, sets: sets, assignments: [:]).id
+        let local = store.planDate(kind: .gig, date: Date.now.addingTimeInterval(86_400 * 3), place: "Hall", sets: sets, assignments: [:]).id
         let song = "g-1"
         XCTAssertTrue(store.add(Song(id: song, title: "Grace", artist: "Us", key: "G", time: "4/4", bpm: 90, chordPro: "{start_of_verse: Verse 1}\n[G]La [C]la\n{end_of_verse}")))
         store.saveLineup(Lineup(entries: [LineupEntry(songID: song), LineupEntry(songID: song, set: 1)]), for: local)

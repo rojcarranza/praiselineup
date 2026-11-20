@@ -1,6 +1,6 @@
 import XCTest
 
-/// Intent (PLS-4 piece 9, PRD M): "a band leader plans a gig with a place, a load-in and two sets, builds the setlist, and stage mode
+/// Intent (PLS-4 piece 9, PRD M): "a band leader plans a gig with a place and two sets, builds the setlist, and stage mode
 /// shows Set 1 · Song 1 of 3 and then Set 2". The journey runs on `-plState band=1` (a band with a gig and a rehearsal). With
 /// PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR) it also photographs each screen it passes.
 final class GigUITests: UITestCase {
@@ -51,7 +51,7 @@ final class GigUITests: UITestCase {
         shoot("stage-set-2")
     }
 
-    func testTheDatePageShowsPlaceLoadInAndSets() {
+    func testTheDatePageShowsPlaceAndSets() {
         let app = launch(route: "schedule")
         let open = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10))
@@ -59,6 +59,18 @@ final class GigUITests: UITestCase {
         open.tap()
         XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10) || app.staticTexts["Studio 4"].exists)
         Thread.sleep(forTimeInterval: 1); shoot("date-page")
+    }
+
+    /// Intent (PLS-655, the captain's "Tapping a song in a date page's setlist opens it for practice"): a song in a date page's setlist opens its chart.
+    func testATapOnASongOfTheDatePageOpensItsChart() {
+        let app = launch(route: "schedule")
+        let gig = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
+        XCTAssertTrue(gig.waitForExistence(timeout: 10))
+        gig.tap()
+        let song = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 10), "the date page lists no song")
+        song.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["song-dock"].waitForExistence(timeout: 10), "the tapped song did not open")
     }
 
     /// Intent (PLS-442): a band's Next gig shows the Getting started card in the band's words: "Plan a gig" for a leader, five steps.

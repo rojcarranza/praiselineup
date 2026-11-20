@@ -409,7 +409,7 @@ extension ChurchState {
     func sundayBody(_ service: Service) -> SundayBody {
         let lineup = lineup(for: service.id)
         return SundayBody(serviceAt: service.date, notes: lineup.link ?? "", scriptNote: lineup.scriptNote ?? "", kind: service.kind.rawValue, place: service.place,
-                          loadInAt: service.loadIn, sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
+                          sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
@@ -431,7 +431,7 @@ extension ChurchState {
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
         let state = current.after(.pulled(publishedAt: d.publishedAt, firstPublishedAt: d.firstPublishedAt, songCount: d.songs.count))
         return (Service(id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
-                        place: d.place, loadIn: d.loadInAt, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
+                        place: d.place, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup)
     }
 
     mutating func renameService(_ old: String, to new: String) {

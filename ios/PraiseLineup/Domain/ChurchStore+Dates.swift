@@ -37,7 +37,7 @@ struct LastUsed: Equatable {
     static let window = 2
 }
 
-/// A band's gigs and rehearsals (PRD M): the leader plans a date with a place, a load-in time and sets, each with a length.
+/// A band's gigs and rehearsals (PRD M): the leader plans a date with a place and sets, each with a length.
 extension ChurchStore {
     /// An id for a date made here: the time it starts, made unique against the schedule, since a rehearsal and a gig can start together.
     func newServiceID(for date: Date) -> String {
@@ -98,25 +98,24 @@ extension ChurchStore {
 
     /// Plans a new date and queues it for the server. The leader builds its setlist next.
     @discardableResult
-    func planDate(kind: DateKind, date: Date, place: String, loadIn: Date?, sets: [GigSet], assignments: [String: String]) -> Service {
+    func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: String]) -> Service {
         var all = state.services ?? []
         let service = Service(id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
-                              place: place.trimmingCharacters(in: .whitespacesAndNewlines), loadIn: loadIn, sets: sets)
+                              place: place.trimmingCharacters(in: .whitespacesAndNewlines), sets: sets)
         all.append(service)
         persist(all.sorted { $0.date < $1.date })
         if !assignments.isEmpty { enqueue(.roles(service.id)) }
         return service
     }
 
-    /// Saves a date's kind, time, place, load-in and sets. A song in a set that is gone moves into the last set left.
-    func updateDate(_ id: String, kind: DateKind, date: Date, place: String, loadIn: Date?, sets: [GigSet]) {
+    /// Saves a date's kind, time, place and sets. A song in a set that is gone moves into the last set left.
+    func updateDate(_ id: String, kind: DateKind, date: Date, place: String, sets: [GigSet]) {
         let id = state.currentServiceID(id)
         var count = 0
         let changed = changeDate(id) {
             $0.kind = kind
             $0.date = date
             $0.place = place.trimmingCharacters(in: .whitespacesAndNewlines)
-            $0.loadIn = loadIn
             $0.sets = sets
             count = $0.setCount
         }
@@ -174,9 +173,9 @@ extension ChurchStore {
             let day = calendar.date(byAdding: .day, value: days, to: .now) ?? .now
             return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
-        let gig = planDate(kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht", loadIn: at(3, 18, 30),
+        let gig = planDate(kind: .gig, date: at(3, 20, 30), place: "The Pavilion, Utrecht",
                            sets: [GigSet(name: "Set 1", minutes: 45), GigSet(name: "Set 2", minutes: 40)], assignments: [:])
-        _ = planDate(kind: .rehearsal, date: at(8, 19), place: "Studio 4", loadIn: nil, sets: [], assignments: [:])
+        _ = planDate(kind: .rehearsal, date: at(8, 19), place: "Studio 4", sets: [], assignments: [:])
         let ids = SampleChurch.lineup
         var lineup = Lineup()
         lineup.entries = ids.enumerated().map { LineupEntry(songID: $1, set: $0 < 3 ? 0 : 1) }

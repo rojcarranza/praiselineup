@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A gig's or rehearsal's place and load-in time as small facts under its date (PRD 7.3 screens 26 and 28).
+/// A gig's or rehearsal's place as a small fact under its date (PRD 7.3 screens 26 and 28).
 struct DateFacts: View {
     let service: Service
     /// A date before today, as its read-only page shows it.
@@ -11,12 +11,11 @@ struct DateFacts: View {
             PLBadge(text: service.kind.title, tone: .accent)
             if passed { PLBadge(text: "Passed", icon: "check") }
             if !service.place.isEmpty { PLBadge(text: service.place, icon: "map-pin") }
-            if let loadIn = service.loadInTime { PLBadge(text: String(localized: "Load-in \(loadIn)"), icon: "truck") }
         }
     }
 }
 
-/// The leader's New date (screen 29) and the same form to edit a date: kind, start, load-in, place and the sets with their lengths, then
+/// The leader's New date (screen 29) and the same form to edit a date: kind, start, place and the sets with their lengths, then
 /// who plays which part. New date goes on to the setlist editor; an edit saves and closes.
 struct DateFormSheet: View {
     /// nil plans a new date.
@@ -28,8 +27,6 @@ struct DateFormSheet: View {
     @Environment(ChurchStore.self) private var store
     @State private var kind: DateKind
     @State private var start: Date
-    @State private var hasLoadIn: Bool
-    @State private var loadIn: Date
     @State private var place: String
     @State private var minutes: [Int]
     @State private var assignments: [String: String]
@@ -41,8 +38,6 @@ struct DateFormSheet: View {
         let start = editing?.date ?? Self.nextEvening()
         _kind = State(initialValue: editing?.kind ?? .gig)
         _start = State(initialValue: start)
-        _hasLoadIn = State(initialValue: editing?.loadIn != nil)
-        _loadIn = State(initialValue: editing?.loadIn ?? start.addingTimeInterval(-90 * 60))
         _place = State(initialValue: editing?.place ?? "")
         _minutes = State(initialValue: editing.map { $0.sets.map(\.minutes) } ?? [45])
         _assignments = State(initialValue: editing?.assignments ?? [:])
@@ -76,9 +71,6 @@ struct DateFormSheet: View {
                 }
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
                     DatePicker("Starts", selection: $start, displayedComponents: [.date, .hourAndMinute]).tint(PLColor.accent)
-                        .onChange(of: start) { old, new in loadIn = loadIn.addingTimeInterval(new.timeIntervalSince(old)) }
-                    Toggle("Load-in time", isOn: $hasLoadIn).tint(PLColor.accent)
-                    if hasLoadIn { DatePicker("Load-in", selection: $loadIn, displayedComponents: [.hourAndMinute]).tint(PLColor.accent) }
                 }
                 .font(PLFont.sans(500, 16, relativeTo: .body))
                 PLTextField(label: "Place", placeholder: "De Kroeg, Utrecht", text: $place)
@@ -123,13 +115,12 @@ struct DateFormSheet: View {
 
     private func save() {
         let at = start
-        let load = hasLoadIn ? loadIn : nil
         if let editing {
-            store.updateDate(editing.id, kind: shownKind, date: at, place: place, loadIn: load, sets: sets)
+            store.updateDate(editing.id, kind: shownKind, date: at, place: place, sets: sets)
             if assignments != editing.assignments { store.assign(assignments, to: editing.id) }
             onClose()
         } else {
-            let service = store.planDate(kind: shownKind, date: at, place: place, loadIn: load, sets: sets, assignments: assignments)
+            let service = store.planDate(kind: shownKind, date: at, place: place, sets: sets, assignments: assignments)
             onClose()
             onPlanned?(service)
         }
@@ -145,6 +136,8 @@ struct DatePageScreen: View {
     @State private var editing = false
     @State private var editingParts = false
     @State private var assigning = false
+    /// The song a tap on the setlist opened for practice.
+    @State private var openedSong: String?
 
     private var service: Service? { store.service(serviceID) ?? past }
     /// A date before today: its page only shows the setlist, who played what and the notes, with no way to start, edit or assign.
@@ -189,6 +182,8 @@ struct DatePageScreen: View {
                 }
             }
         }
+        // This Sunday's chart opens as its lineup shows it; another date's opens as the library's, which is the one place its song lives.
+        .navigationDestination(item: $openedSong) { SongScreen(songID: $0, inLineup: service?.id == store.thisSunday.id) }
         .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
             if let service { DateFormSheet(editing: service, onClose: { editing = false }) }
         }
@@ -227,7 +222,8 @@ struct DatePageScreen: View {
                                     planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: songs))
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
-                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time)
+                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { openedSong = song.id }
+                                    .accessibilityIdentifier("song-\(song.id)")
                             }
                         }
                     }
