@@ -213,7 +213,9 @@ struct PLChordChart: View {
                     // The chord is spoken with its word ("chord G mazing"), so it is hidden from VoiceOver, and the word's element must
                     // reach up over the chord's row: the accessibility audit's element check reads the chord's glyph as text with no
                     // element when the word's frame starts under it (PLS-616: two columns wrap most lines on an iPad).
-                    .contentShape(.accessibility, ReachUp(by: piece.chord == nil ? 0 : size * 1.2))
+                    // Every word of a line with chords reaches the same height, chord or not, so the elements of a row keep the order
+                    // their left-to-right places give them (the system sorts elements by their top).
+                    .contentShape(.accessibility, ReachUp(by: hasChords ? size * 1.2 : 0))
                     .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
                 }
             }
