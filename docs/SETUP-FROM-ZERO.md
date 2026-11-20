@@ -116,14 +116,12 @@ Plus (the in-app purchase) is **not** set up. Payment work is on hold, see [SERV
 
 ## 10. Run the app on a simulator
 
-Simulators are for checks and tests. The per-task simulator script creates one for each task, see [CLAUDE.md](../CLAUDE.md), "Simulators per task".
+Simulators are for checks and tests. The per-task simulator script creates one for each task and boots it only for the run, see [CLAUDE.md](../CLAUDE.md), "Simulators per task".
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-udid=$(sh ios/Tools/task_simulator.sh up)
-xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
-  -destination "platform=iOS Simulator,id=$udid" -only-testing:PraiseLineupTests test
-sh ios/Tools/task_simulator.sh down
+sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+  -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupTests test
 ```
 
 Debug builds talk to the **test** server. The test sign-in only works in debug builds.
