@@ -785,7 +785,10 @@
         { "from": "queued", "to": "sending", "why": "the first save starts to be sent", "by": "Sync" },
         { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
         { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the leader's Schedule, marked Not sent, with Edit and Delete", "by": "Sync" },
-        { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Domain" }
+        { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Domain" },
+        { "from": "refused", "to": "sending", "why": "an edit queued while the refused save was on its way starts to be sent", "by": "Sync" },
+        { "from": "refused", "to": "sent", "why": "the server took the edit queued behind the refused save", "by": "Sync" },
+        { "from": "refused", "to": "refused", "why": "the server turned down the queued edit too: the mark shows its new words", "by": "Sync" }
       ]
     }
   ]

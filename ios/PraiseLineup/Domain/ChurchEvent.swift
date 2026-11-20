@@ -23,9 +23,9 @@ enum EventDelivery: Codable, Hashable {
 
     func after(_ event: Event) -> EventDelivery {
         switch (self, event) {
-        case (.queued, .sendStarted): return .sending
-        case (.queued, .accepted), (.sending, .accepted): return .sent
-        case (.queued, .refused(let why)), (.sending, .refused(let why)): return .refused(why)
+        case (.queued, .sendStarted), (.refused, .sendStarted): return .sending
+        case (.queued, .accepted), (.sending, .accepted), (.refused, .accepted): return .sent
+        case (.queued, .refused(let why)), (.sending, .refused(let why)), (.refused, .refused(let why)): return .refused(why)
         case (.refused, .retried): return .queued
         default: return self
         }
