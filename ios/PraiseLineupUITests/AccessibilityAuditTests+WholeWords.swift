@@ -48,7 +48,8 @@ extension AccessibilityAuditTests {
     func testPadSegmentsAndDockKeepEveryLabelOnOneLine() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is the iPad's largest text size")
         let pages: [(route: String, tap: String?, controls: [[String]])] = [
-            ("settings", nil, [["Drums", "Chords", "Vocals"], ["Light", "Automatic", "Dark"]]),
+            // My part is a grid of tiles, not a segmented control; Appearance is the segmented control Settings keeps.
+            ("settings", nil, [["Light", "Automatic", "Dark"]]),
             ("team", nil, [["Feed", "Schedule", "Members"]]),
             ("tools", nil, [["Tuner", "Metronome", "Play along"]]),
             // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
