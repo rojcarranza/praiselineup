@@ -10928,12 +10928,32 @@
         }
       }
     },
-    "When you sign in to start or join a team, or to buy Plus, we keep your display name, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.": {
+    "When you sign in to start or join a team, or to buy Plus, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als je inlogt om een team te starten of lid te worden, of om Plus te kopen, bewaren we je weergavenaam, je login met Apple of Google, je teamlidmaatschappen en de nummers, setlists, datums, berichten en notities die jij of je team toevoegt. Als je Plus koopt, synchroniseren je eigen nummers tussen je apparaten."
+            "value": "Als je inlogt om een team te starten of lid te worden, of om Plus te kopen, bewaren we je weergavenaam, een profielfoto als je die toevoegt, je login met Apple of Google, je teamlidmaatschappen en de nummers, setlists, datums, berichten en notities die jij of je team toevoegt. Als je Plus koopt, synchroniseren je eigen nummers tussen je apparaten."
+          }
+        }
+      }
+    },
+    "Your profile photo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je profielfoto"
+          }
+        }
+      }
+    },
+    "A profile photo is optional; without one, your initials show. You pick it from your photo library with the system picker, which gives the app only the picture you choose and asks for no access to your library. The app crops it to a square of 512 by 512 pixels and removes any location and camera details before it is sent. One photo is kept for your account and is shown to the people who share a team with you, and to no one else. It never appears in a notification, on a calendar link or in our logs. You no longer see the photo of a person you block. You can remove yours at any time in Profile; deleting your account deletes it. Photos other people send are kept on your device so they show without a connection, and they are erased when you sign out or delete your account.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een profielfoto is niet verplicht; zonder foto worden je initialen getoond. Je kiest hem uit je fotobibliotheek met de fotokiezer van het systeem, die de app alleen de foto geeft die je kiest en geen toegang tot je bibliotheek vraagt. De app snijdt hem bij tot een vierkant van 512 bij 512 pixels en verwijdert locatie- en cameragegevens voordat hij wordt verstuurd. Er wordt één foto voor je account bewaard; die is te zien voor de mensen met wie je een team deelt, en voor niemand anders. Hij verschijnt nooit in een melding, in een agendalink of in onze logs. De foto van iemand die je blokkeert, zie je niet meer. Je kunt je eigen foto altijd verwijderen in Profiel; als je je account verwijdert, wordt hij ook verwijderd. Foto's die anderen versturen, worden op je apparaat bewaard zodat ze zonder verbinding te zien zijn, en ze worden gewist als je uitlogt of je account verwijdert."
           }
         }
       }

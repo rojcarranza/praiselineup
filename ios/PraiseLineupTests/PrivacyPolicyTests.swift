@@ -1,0 +1,29 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-631, "The privacy policy page in the app says the same as docs/PRIVACY-POLICY.md"): the policy the app shows, which
+/// reads offline, has the document's sections in the document's order with the document's words, so what a person reads in Settings >
+/// Contact and privacy > Privacy policy is what the App Store listing publishes. The Dutch words are checked by `test_dutch_words.py`.
+@MainActor
+final class PrivacyPolicyTests: XCTestCase {
+    /// Each `## ` heading of the document and the words under it, up to the next heading. The lines above the first heading are notes
+    /// for whoever publishes the text, not part of the policy.
+    private func documentSections() throws -> [(title: String, body: String)] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/PRIVACY-POLICY.md")
+        let document = try String(contentsOf: url, encoding: .utf8)
+        return document.components(separatedBy: "\n## ").dropFirst().map { part in
+            let lines = part.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            return (lines[0], lines.dropFirst().joined(separator: "\n\n"))
+        }
+    }
+
+    func testTheAppShowsTheDocumentsSectionsWithItsWords() throws {
+        try XCTSkipUnless(Locale.preferredLanguages.first?.hasPrefix("en") ?? false, "the document is in English")
+        let document = try documentSections()
+        XCTAssertEqual(PrivacyPolicyScreen.sections.map(\.title), document.map(\.title))
+        for (shown, written) in zip(PrivacyPolicyScreen.sections, document) where shown.title == written.title {
+            XCTAssertEqual(shown.body, written.body, "the app's \"\(shown.title)\" section differs from docs/PRIVACY-POLICY.md")
+        }
+    }
+}
