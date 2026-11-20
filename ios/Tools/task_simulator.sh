@@ -15,7 +15,7 @@
 # `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PL_SIM_RUNTIME overrides the runtime (default iOS 27.0).
 # Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
-# In a no-mistakes gate run, whose agents work in a run worktree on no branch, up, down and delete act on the run's own
+# In a no-mistakes gate run, whose agents work in a run worktree on no branch, run, up, down and delete act on the run's own
 # simulator, PL-run <run id> <type>, and in a run worktree up first deletes the PL-run simulators of runs that have finished.
 # There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
 # task's app mid-test.
