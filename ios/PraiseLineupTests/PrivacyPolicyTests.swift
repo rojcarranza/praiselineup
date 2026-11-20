@@ -4,6 +4,7 @@ import XCTest
 /// Intent (PLS-631, "The privacy policy page in the app says the same as docs/PRIVACY-POLICY.md"): the policy the app shows, which
 /// reads offline, has the document's sections in the document's order with the document's words, so what a person reads in Settings >
 /// Contact and privacy > Privacy policy is what the App Store listing publishes. The Dutch words are checked by `test_dutch_words.py`.
+@MainActor
 final class PrivacyPolicyTests: XCTestCase {
     /// Each `## ` heading of the document and the words under it, up to the next heading. The lines above the first heading are notes
     /// for whoever publishes the text, not part of the policy.
