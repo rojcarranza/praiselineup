@@ -50,13 +50,20 @@ extension ChurchStore {
     }
 
     /// A sign-in was answered: this phone holds the person, and their groups are still to be read. Groups parked for another person (a
-    /// session the server ended, then someone else signing in) leave now, so their unsent songs never go to this person's group; groups
-    /// parked for this same person stay and come back as they open.
+    /// session the server ended, then someone else signing in) leave now with their guide, so their unsent songs never go to this person's
+    /// group, and the ended person's private ink and line notes on songs that are not their own leave too; groups parked for this same
+    /// person stay, with their marks, and come back as they open.
     func startSession(_ account: AccountSnapshot) {
         var account = account
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
-            state.parked = state.parked?.filter { $0.value.owner == nil || $0.value.owner == account.user.id }
+            if case .ended(let before) = state.session, before != account.user.id {
+                let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
+                state.ink = state.ink?.filter { ownIDs.contains($0.key) }
+                state.lineNotes = state.lineNotes?.filter { ownIDs.contains($0.key) }
+            }
+            let leaving = state.parked?.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 } ?? []
+            for id in leaving { state.parked?[id] = nil; state.groupGuide?[id] = nil }
             if state.parked?.isEmpty == true { state.parked = nil }
             state.account = account
             state.move(.signedIn(user: account.user.id))

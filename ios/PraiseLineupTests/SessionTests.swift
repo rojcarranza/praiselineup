@@ -191,6 +191,42 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(store.state.parked?.isEmpty ?? true)
     }
 
+    /// After the server ends Anna's session, Daniel signs in on the same phone: her private drawings and line notes on the group's songs
+    /// are not shown to him as his own (VISION.md: personal marks stay private), and her notes on her own songs stay with those songs.
+    func testADifferentPersonSigningInNeverSeesTheOldPersonsMarksOnGroupSongs() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate {
+            $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)]
+            $0.ink = ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false)]]
+            $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "Anna's")]]
+            $0.groupGuide = [self.churchID: GettingStartedState(hidden: true)]
+        }
+        account.signOut()
+        XCTAssertNotNil(store.state.ink?["group-song"], "the same person signing in again would still find them")
+
+        stubServer(as: otherUserID, name: "Daniel Bakker")
+        await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+        XCTAssertNil(store.ink("group-song", key: "D", capo: 0, lyricsOnly: false), "Anna's drawing is not Daniel's")
+        XCTAssertTrue(store.lineNotes("group-song").isEmpty, "nor are her line notes")
+        XCTAssertNotEqual(store.state.groupGuide?[churchID]?.hidden, true, "nor her choice to hide the group's guide")
+    }
+
+    /// The same person signing in again after the server ended their session finds their marks on the group's songs.
+    func testTheSamePersonSigningInAgainKeepsTheirMarksOnGroupSongs() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate {
+            $0.customSongs.append(self.song("group-song", own: false))
+            $0.lineNotes = ["group-song": [LineNote(section: 0, line: 0, text: "Anna's")]]
+        }
+        account.signOut()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.lineNotes("group-song").map(\.text), ["Anna's"])
+    }
+
     /// Fault 4 of PLS-399 and the owner's answer `landing: just-me`.
     func testAJustMePlayerWhoJoinedAGroupLandsOnJustMeWithTheirSongsAfterSignOutAndAfterAnEndedSession() async {
         stubServer()
