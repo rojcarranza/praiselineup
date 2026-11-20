@@ -48,7 +48,7 @@ extension AccessibilityAuditTests {
     func testPadSegmentsAndDockKeepEveryLabelOnOneLine() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is the iPad's largest text size")
         let pages: [(route: String, tap: String?, controls: [[String]])] = [
-            // My part is a grid of tiles, not a segmented control; Appearance is the segmented control Settings keeps.
+            // My part is a grid of tiles, not a segmented control, so Settings is checked by Appearance, the first segmented control on it.
             ("settings", nil, [["Light", "Automatic", "Dark"]]),
             ("team", nil, [["Feed", "Schedule", "Members"]]),
             ("tools", nil, [["Tuner", "Metronome", "Play along"]]),
