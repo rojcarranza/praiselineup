@@ -33,7 +33,9 @@ done
 zero=0000000000000000000000000000000000000000
 zero256=0000000000000000000000000000000000000000000000000000000000000000
 branches=
+refs=0
 while read -r _old_sha new_sha ref; do
+  refs=$((refs + 1))
   case "$ref" in
     refs/heads/*) ;;
     *) continue ;;
@@ -43,6 +45,14 @@ while read -r _old_sha new_sha ref; do
   esac
   branches="$branches ${ref#refs/heads/}"
 done
+
+# git gives a pre-receive hook one line for each ref the push updates, so no line at all means
+# something read them first, such as the gate's own pre-receive hook: fail closed rather than let
+# every push through unchecked.
+if [ "$refs" = 0 ]; then
+  echo "pre-receive: refusing the push: no refs reached the issue check, so it cannot tell what the push updates. Check that the gate's own pre-receive hook leaves its input to pre-receive.no-mistakes-user, then run scripts/install-gate-guard.sh again." >&2
+  exit 1
+fi
 
 if [ -z "$branches" ] || [ "$closes" = 1 ]; then
   exit 0

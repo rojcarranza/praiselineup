@@ -16,7 +16,7 @@ gate guard tests: python3 scripts/test-gate-guard.py
 import os
 import unittest
 
-from gate_guard_scratch import Scratch, git, write, make_repo
+from gate_guard_scratch import GATE_PRE_RECEIVE, Scratch, git, write, make_repo
 
 # A task branch as the crew names them.
 TASK_BRANCH = "inf/gate-plain-issue-links-44e5"
@@ -69,6 +69,17 @@ class IssueLinks(Scratch):
                            "-o", "no-mistakes.closes=614", "no-mistakes", TASK_BRANCH)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.gate_head(), fixed)
+
+    def test_refuses_a_push_whose_refs_never_reach_the_check(self):
+        # The gate's own pre-receive asks its daemon to admit the push before it runs this check. If
+        # that step ever read the refs git hands the hook, the check would read none and, without
+        # this refusal, let every push through unchecked, an issue named or not.
+        write(os.path.join(self.hooks, "pre-receive"),
+              GATE_PRE_RECEIVE.replace('USER_HOOK=', 'cat >/dev/null\nUSER_HOOK=', 1))
+        result = self.push("-o", "no-mistakes.closes=631", "no-mistakes", TASK_BRANCH)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no refs reached the issue check", result.stderr)
+        self.assertIsNone(self.gate_head())
 
     def test_lets_a_branch_be_deleted(self):
         # Deleting a branch from the gate starts no run and opens no pull request.
