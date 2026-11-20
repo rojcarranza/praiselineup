@@ -125,24 +125,39 @@ final class AppStatusModel {
         return flags.first { $0.key == key }?.enabled ?? fallback
     }
 
+    /// Whether the session that started a read still holds: the same person is signed in. When it does not, the answer is dropped
+    /// (a sign-out clears what is kept; another person's own read writes theirs).
+    private func stillSignedIn(as me: UUID) -> Bool {
+        if account.isSignedIn, account.session.user == me { return true }
+        if !account.isSignedIn { clear() }
+        return false
+    }
+
     /// Reads the status. Offline or on a failure the last answer stays; a server that does not know the route (404) or a sign-out clears it.
+    /// An answer that arrives after the session that asked has ended is dropped, so a signed-out phone keeps nothing from it.
     func refresh() async {
         guard account.isSignedIn, let me = account.snapshot?.user.id else { clear(); return }
         let api = account.api
         do {
             let status: AppStatusDTO = try await api.value(.get, "app-status")
+            guard stillSignedIn(as: me) else { return }
             announcements = status.announcements
             maintenanceMessage = status.maintenanceMessage
             flags = status.flags
             groupFlags = status.groupFlags
             keepSwitches()
         } catch let error as APIError where error.isNotFound {
+            guard stillSignedIn(as: me) else { return }
             clearStatus()
-        } catch {}
+        } catch {
+            guard stillSignedIn(as: me) else { return }
+        }
         do {
             let _: AdminConfigDTO = try await api.value(.get, "admin/config")
+            guard stillSignedIn(as: me) else { return }
             setOwner(me)
         } catch let error as APIError where error.isNotFound {
+            guard stillSignedIn(as: me) else { return }
             if ownerID == me { setOwner(nil) }
         } catch {}
     }
