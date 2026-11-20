@@ -6,9 +6,9 @@ To put the latest `main` on your own iPhone or iPad, over Wi-Fi or a cable, run 
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-udid=$(sh ios/Tools/task_simulator.sh up)   # your own simulator (CLAUDE.md, "Simulators per task")
-xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
-  -destination "platform=iOS Simulator,id=$udid" test
+# boots your own simulator for this run only, then shuts it down (CLAUDE.md, "Simulators per task")
+sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
+  -destination 'platform=iOS Simulator,id={udid}' test
 ```
 
 The app, unit-test and UI-test targets build in Swift 6 language mode (`SWIFT_VERSION = 6.0` on each target in the project file), so the compiler refuses data races it can see. The unit tests' `SyncStub` route closures belong to the main actor: the URL loading thread waits on the main actor to run each one, so a route must not block on the main queue itself. `StubServer` and `SyncStub` each keep their routes, their log of requests and the rest of their state behind one lock, since a test and the URL loading threads both read and write them; a `SyncStub` route runs outside the lock. `StubServer.waitUntilHeld` fails the test when the held request has not come within 30 seconds. A test ends only after its own requests have: one still running when the next test resets the stub reaches that test's server. `ios/Tools/tsan_unit_tests.sh` runs the unit tests under the Thread Sanitizer (`-enableThreadSanitizer YES`) for the nightly run; a reported race fails it. It is slower than the gate, so the gate does not run it.

@@ -1,8 +1,12 @@
 #!/bin/sh
 # Boots, shuts down and deletes the simulator a crewmate's task uses, so idle simulators never stay on the Mac.
 #
+#   task_simulator.sh run    [--task <id>] [--device <type>] -- <program> [arguments]
+#                                                              create PL-<id> <type> if missing, boot it, run the program with
+#                                                              every {udid} in its arguments replaced by the simulator's id, shut
+#                                                              the simulator down when the program ends, and exit with its status
 #   task_simulator.sh up     [--task <id>] [--device <type>]   create PL-<id> <type> if missing, boot it, print its id
-#   task_simulator.sh down   [--task <id>] [--device <type>]   shut it down; the next up boots it again
+#   task_simulator.sh down   [--task <id>] [--device <type>]   shut it down; the next up or run boots it again
 #   task_simulator.sh delete [--task <id>] [--device <type>]   shut it down and delete it, once the task is finished
 #   task_simulator.sh sweep                                    shut down every booted PL-<id> simulator no run is using
 #   task_simulator.sh list                                     list the PL-<id> simulators and their state
@@ -11,11 +15,13 @@
 # `xcrun simctl list devicetypes` prints it, default "iPhone 18 Pro". PL_SIM_RUNTIME overrides the runtime (default iOS 27.0).
 # Only PL-<8 hex digits> simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
 #
-# In a no-mistakes gate run, whose agents work in a run worktree on no branch, up, down and delete act on the run's own
+# In a no-mistakes gate run, whose agents work in a run worktree on no branch, run, up, down and delete act on the run's own
 # simulator, PL-run <run id> <type>, and in a run worktree up first deletes the PL-run simulators of runs that have finished.
 # There --task and sweep are refused: a gate run's agent that installs, tests or shuts down on a task's simulator ends that
 # task's app mid-test.
 # A simulator a build or test run is using is never shut down or deleted. See CLAUDE.md, "Simulators per task".
+# run boots the simulator only when it starts, so a run that first waits in a line for the Mac's processors and memory, as
+# infinitary-load-axi run ... -- sh ios/Tools/task_simulator.sh run -- xcodebuild ... does, keeps none booted while it waits.
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
 # simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator".
 set -e
@@ -28,6 +34,8 @@ runtime=${PL_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
 # agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
 gate_run=""
 run_dir=""
+new=""
+holder=""
 case "$root/" in
   */.no-mistakes/worktrees/*/*/ | "${NM_HOME:-$HOME/.no-mistakes}"/worktrees/*/*/) gate_run=$(basename "$root"); run_dir=1 ;;
 esac
@@ -39,7 +47,8 @@ fi
 
 usage() {
   cat >&2 <<'EOF'
-usage: task_simulator.sh up|down|delete [--task <id>] [--device <type>]
+usage: task_simulator.sh run [--task <id>] [--device <type>] -- <program> [arguments]
+       task_simulator.sh up|down|delete [--task <id>] [--device <type>]
        task_simulator.sh sweep | list
 EOF
   exit 2
@@ -111,9 +120,23 @@ find_named() {
   fi
 }
 
-# Succeeds when a build or test run is using the simulator with id $1.
+# Succeeds when a build or test is running on the simulator with id $1: an xcodebuild, xctest or UI test runner program
+# whose command line names it, or the holder of a task_simulator.sh run on it. ps's comm is the program's own name
+# (argv[0]), so only the program itself counts. A command that only names the simulator does not: a run waiting in a
+# line, such as infinitary-load-axi run ... -- xcodebuild ... id=<id>, and the shell that started it hold the same words
+# while nothing runs on the simulator, and a run still waiting in a line has not started its holder.
 in_use() {
-  ps -axo command | grep -E 'xcodebuild|xctest|UITests-Runner' | grep -v grep | grep -q -- "$1"
+  if ps -axww -o args= | grep -q -- "[t]ask_simulator.sh run holds $1"; then
+    return 0
+  fi
+  for pid in $(ps -axww -o pid=,comm= | awk '{
+      program = $0; sub(/^ *[0-9]+ /, "", program); sub(/.*\//, "", program)
+      if (program == "xcodebuild" || program == "xctest" || program ~ /UITests-Runner$/) print $1 }'); do
+    if ps -ww -o args= -p "$pid" | grep -q -- "$1"; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 # Shuts down the simulator with id $1 unless a run is using it.
@@ -152,22 +175,24 @@ prune_finished_runs() {
   done
 }
 
-cmd_up() {
-  find_named
+# Creates the simulator named $name, leaving its id in $udid.
+create_named() {
+  type_id=$(device_type_id)
+  if [ -z "$type_id" ]; then
+    echo "no device type named '$device' (see xcrun simctl list devicetypes)" >&2
+    exit 1
+  fi
+  udid=$(xcrun simctl create "$name" "$type_id" "$runtime")
+  new=1
+  echo "created $name" >&2
+}
+
+# Boots the simulator find_named found, or creates it when $udid is empty, leaving its id in $udid.
+boot_named() {
   if [ -n "$run_dir" ]; then
     prune_finished_runs
   fi
-  new=""
-  if [ -z "$udid" ]; then
-    type_id=$(device_type_id)
-    if [ -z "$type_id" ]; then
-      echo "no device type named '$device' (see xcrun simctl list devicetypes)" >&2
-      exit 1
-    fi
-    udid=$(xcrun simctl create "$name" "$type_id" "$runtime")
-    new=1
-    echo "created $name" >&2
-  fi
+  [ -n "$udid" ] || create_named
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     xcrun simctl boot "$udid"
   fi
@@ -177,7 +202,50 @@ cmd_up() {
     sh "$here/close_pasteboard_link.sh" "$udid" >&2
     sh "$here/keep_keys_on_screen.sh" "$udid" >&2
   fi
+}
+
+cmd_up() {
+  find_named
+  boot_named
   echo "$udid"
+}
+
+# Shuts down the simulator named $name as down does, once run's program has ended or a signal stopped it. A subshell
+# reads the list again, so a list that cannot be read keeps the program's exit status and says what is left to do.
+finish_run() {
+  if [ -n "$holder" ]; then
+    kill "$holder" 2> /dev/null || true
+    wait "$holder" 2> /dev/null || true
+  fi
+  if ! (find_named && { [ -z "$udid" ] || shut_down "$udid"; }); then
+    echo "$name may still be booted: run task_simulator.sh down once nothing runs on it" >&2
+  fi
+}
+
+cmd_run() {
+  find_named
+  trap finish_run EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  [ -n "$udid" ] || create_named
+  # Marks the simulator as in use from its boot until the run shuts it down, steps between programs included, and ends
+  # by itself within a second if the run is killed.
+  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" &
+  holder=$!
+  boot_named
+  echo "running on $name ($udid)" >&2
+  # Replaces every {udid} in the program's arguments with the simulator's id; set -- keeps each argument whole.
+  for arg in "$@"; do
+    shift
+    case $arg in
+      *'{udid}'*) arg=$(printf '%s\n' "$arg" | sed "s/{udid}/$udid/g") ;;
+    esac
+    set -- "$@" "$arg"
+  done
+  status=0
+  "$@" || status=$?
+  exit "$status"
 }
 
 cmd_down() {
@@ -218,20 +286,25 @@ cmd_list() {
 cmd=$1
 shift
 case $cmd in
-  up | down | delete | sweep | list) ;;
+  run | up | down | delete | sweep | list) ;;
   *) usage ;;
 esac
 
 task=""
 task_given=""
 device="iPhone 18 Pro"
+program=""
 while [ $# -gt 0 ]; do
   case $1 in
     --task) task=$2; task_given=1; shift 2 ;;
     --device) device=$2; shift 2 ;;
+    --) [ "$cmd" = run ] || usage; program=1; shift; break ;;
     *) usage ;;
   esac
 done
+if [ "$cmd" = run ] && { [ -z "$program" ] || [ $# -eq 0 ]; }; then
+  usage
+fi
 
 if [ -n "$gate_run" ]; then
   if [ -n "$task_given" ] || [ "$cmd" = sweep ]; then
@@ -240,10 +313,10 @@ if [ -n "$gate_run" ]; then
     echo "Run task_simulator.sh up, down or delete without --task (add --device \"<type>\" for another device)." >&2
     exit 2
   fi
-  if [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
+  if [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
     name="PL-run $gate_run $device"
   fi
-elif [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
+elif [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
   if [ -z "$task" ]; then
     task=$(git -C "$here" rev-parse --abbrev-ref HEAD 2>/dev/null | sed -n 's#^fm/task-\([0-9a-f]\{8\}\)$#\1#p')
   fi
@@ -255,6 +328,7 @@ elif [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete ]; then
 fi
 
 case $cmd in
+  run) cmd_run "$@" ;;
   up) cmd_up ;;
   down) cmd_down ;;
   delete) cmd_delete ;;
