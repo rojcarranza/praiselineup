@@ -90,7 +90,7 @@ extension ChurchStore {
         }
     }
 
-    /// The server no longer has the event (or refused it for good): it leaves here too.
+    /// The server no longer has the event: it leaves here too. A refused one stays, marked (`EventDelivery`).
     func dropChurchEvent(_ id: String) { mutate { $0.sync?.events?.removeAll { $0.id == id }; $0.noteRemoved(event: id) } }
 
     func applyEventSaved(_ dto: ChurchEventDTO, replacing localID: String) {
