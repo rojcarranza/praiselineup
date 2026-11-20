@@ -1,0 +1,350 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-399, from the PLS-374 audit and the PLS-492 plan): one value, `Session`, says who is signed in and which group is open,
+/// and one list, `GroupRows`, says what a group owns. A server that ends a session hides the person's groups and never drops them; the same
+/// person signing in again gets their unsent changes back; a different person never gets them; a failed read of the groups is retried, never
+/// mistaken for "no groups". The server is replaced by canned answers in the shapes `AccountTests` uses.
+@MainActor
+final class SessionTests: XCTestCase {
+    private var dir: URL!
+    private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
+    private let otherUserID = "9DA417F8-4019-42AF-B2B2-5CA463ED2D9A"
+    private let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
+    private let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
+    private let teamID = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-session-\(UUID().uuidString)", isDirectory: true)
+        StubServer.reset()
+    }
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+
+    private func model(token: String? = nil) -> (AccountModel, ChurchStore, MemorySessionStorage) {
+        let store = ChurchStore(directory: dir)
+        let storage = MemorySessionStorage(token: token)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubServer.self]
+        let account = AccountModel(store: store, storage: storage, baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        return (account, store, storage)
+    }
+
+    private func user(_ id: String, _ name: String) -> String { #"{"ageConfirmed16":true,"displayName":"\#(name)","id":"\#(id)"}"# }
+
+    /// The test server with Anna in one church, as `AccountTests.stubLeaderServer` answers.
+    private func stubServer(as id: String? = nil, name: String = "Anna Visser") {
+        let id = id ?? userID
+        StubServer.routes = [
+            "POST auth/test": (200, #"{"user":\#(user(id, name)),"token":"tok"}"#),
+            "GET me": (200, user(id, name)),
+            "GET churches": (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
+            "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"\#(name)","userID":"\#(id)"}]"#),
+            "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(id)"],"id":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)": (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"leader","country":"NL"}"#),
+            "DELETE me/session": (204, ""),
+        ]
+    }
+
+    private func song(_ id: String, own: Bool) -> Song {
+        var song = Song(id: id, title: id, artist: "A", key: "D", time: "4/4", bpm: 70, chordPro: "{title: \(id)}\n[D]La")
+        song.own = own ? true : nil
+        return song
+    }
+
+    /// Every field of `GroupRows` filled, so a field added later that this skips shows as empty in the assertions below.
+    private func filledRows() -> GroupRows {
+        var sync = SyncState(churchID: UUID(uuidString: churchID)!)
+        sync.songVersions["group-song"] = 3
+        sync.move(.enqueue(.song("group-song")))
+        let marks = ReadyMarks().after(.marked(date: "sun-1", song: "group-song"))
+        return GroupRows(songs: [song("group-song", own: false)], services: [Service(id: "sun-1", date: Date(timeIntervalSince1970: 1_800_000_000))],
+                         lineups: ["sun-1": Lineup(entries: [LineupEntry(songID: "group-song")])], readyMarks: marks, teamBpm: ["group-song": 80],
+                         dismissedAnnouncement: "Rehearsal moved", team: TeamState(posts: SampleTeam.posts(now: .now)), sync: sync,
+                         sharedInk: ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false, author: "Daniel")]], sharedLineNotes: ["group-song": [LineNote(section: 0, line: 1, text: "Watch the bridge", author: "Daniel")]])
+    }
+
+    // MARK: The pure session
+
+    func testTheSessionMovesAsTheServerAndThePersonDecide() {
+        let me = UUID(), group = UUID()
+        XCTAssertEqual(Session.signedOut.after(.signedIn(user: me)), .loadingGroups(user: me))
+        XCTAssertEqual(Session.loadingGroups(user: me).after(.groupsRead(hasGroups: false)), .noGroups(user: me))
+        XCTAssertEqual(Session.loadingGroups(user: me).after(.groupsRead(hasGroups: true)), .loadingGroups(user: me), "groups exist but none is open yet")
+        XCTAssertEqual(Session.loadingGroups(user: me).after(.account(user: me, open: group)), .inGroup(user: me, open: group))
+        XCTAssertEqual(Session.inGroup(user: me, open: group).after(.lostOpenGroup), .noGroups(user: me))
+        XCTAssertEqual(Session.inGroup(user: me, open: group).after(.ended), .ended(user: me))
+        XCTAssertEqual(Session.signedOut.after(.ended), .signedOut, "nobody was signed in, so nobody's session ended")
+        XCTAssertEqual(Session.ended(user: me).after(.signedIn(user: me)), .loadingGroups(user: me))
+        XCTAssertEqual(Session.ended(user: me).after(.signedOut), .signedOut)
+        XCTAssertFalse(Session.ended(user: me).isSignedIn)
+        XCTAssertFalse(Session.signedOut.isSignedIn)
+        XCTAssertTrue(Session.loadingGroups(user: me).isSignedIn)
+    }
+
+    func testAnAccountReadsAsASessionBeforeTheSessionWasSaved() {
+        let me = UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true)
+        XCTAssertEqual(Session.derived(from: nil), .signedOut)
+        XCTAssertEqual(Session.derived(from: AccountSnapshot(user: me)), .noGroups(user: me.id))
+    }
+
+    // MARK: One list of a group's rows
+
+    func testEveryRowMovesWithTheGroupAndEveryRowLeavesWithIt() throws {
+        let rows = filledRows()
+        for child in Mirror(reflecting: rows).children {
+            let empty = (child.value as? [Any])?.isEmpty ?? (child.value as? [String: Any])?.isEmpty ?? false
+            XCTAssertFalse(empty || "\(child.value)" == "nil", "the fixture fills \(child.label ?? "?") so this test sees a field that is skipped")
+        }
+        var state = ChurchState()
+        state.customSongs = [song("mine", own: true)]
+        state.putRows(rows)
+        XCTAssertEqual(state.customSongs.map(\.id).sorted(), ["group-song", "mine"])
+        XCTAssertEqual(state.takeRows(), rows, "taking the rows gives back every one that was put in")
+        XCTAssertEqual(state.customSongs.map(\.id), ["mine"], "this person's own song stays")
+        XCTAssertEqual(state.takeRows().songs, [], "and nothing of the group is left in the state")
+        XCTAssertNil(state.services); XCTAssertNil(state.lineups); XCTAssertNil(state.readyByDate); XCTAssertNil(state.sync)
+        XCTAssertNil(state.sharedInk); XCTAssertNil(state.sharedLineNotes); XCTAssertNil(state.dismissedAnnouncement); XCTAssertTrue(state.teamBpm.isEmpty)
+
+        state.putRows(rows)
+        state.clearRows()
+        XCTAssertEqual(state.customSongs.map(\.id), ["mine"])
+        XCTAssertEqual(state.takeRows(), GroupRows(team: TeamState()), "clearing leaves the same as taking")
+    }
+
+    // MARK: Saved files
+
+    /// The parked group as a build before `GroupRows` saved it: each row beside the others, no owner.
+    private func legacyParkedJSON(for group: ParkedGroup) throws -> Data {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(group)) as? [String: Any])
+        let rows = try XCTUnwrap(json.removeValue(forKey: "rows") as? [String: Any])
+        json.merge(rows) { first, _ in first }
+        json["owner"] = nil
+        return try JSONSerialization.data(withJSONObject: json)
+    }
+
+    func testAParkedGroupSavedBeforeGroupRowsStillReadsAndSavesInTheNewShape() throws {
+        var group = ParkedGroup(church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church))
+        group.rows = filledRows()
+        let old = try legacyParkedJSON(for: group)
+        let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: old) as? [String: Any]).keys
+        XCTAssertTrue(keys.contains("songs") && keys.contains("sharedInk") && !keys.contains("rows"), "the fixture is the old shape")
+        let read = try JSONDecoder().decode(ParkedGroup.self, from: old)
+        XCTAssertEqual(read.rows, group.rows, "every row is read from where it was")
+        XCTAssertNil(read.owner, "a group saved before belongs to whoever is signed in")
+        let saved = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(read)) as? [String: Any])
+        XCTAssertNotNil(saved["rows"])
+        XCTAssertNil(saved["songs"], "the old keys are not written again")
+    }
+
+    func testAStoreSavedBeforeTheSessionHeldItReadsAsTheSessionItImplied() throws {
+        let store = ChurchStore(directory: dir)
+        store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Anna", ageConfirmed16: true),
+                                         church: ChurchDTO(id: UUID(uuidString: churchID)!, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .member, kind: .church)))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? [String: Any])
+        XCTAssertNotNil(json["sessionState"])
+        json["sessionState"] = nil
+        try JSONSerialization.data(withJSONObject: json).write(to: dir.appendingPathComponent("church.json"))
+        XCTAssertEqual(ChurchStore(directory: dir).state.session, .inGroup(user: store.account!.user.id, open: UUID(uuidString: churchID)!))
+    }
+
+    // MARK: A session the server ends
+
+    /// Fault 1 of PLS-399: the session expires, the same person signs in, and their unsent changes were gone.
+    func testASessionTheServerEndsKeepsTheUnsentChangesForTheSamePerson() async throws {
+        stubServer()
+        let (account, store, storage) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate { $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)] }
+        store.mutate { $0.sync?.songVersions["group-song"] = 2 }
+        store.enqueue(.song("group-song"))
+        XCTAssertEqual(store.outbox.waiting.count, 1)
+
+        account.signOut()
+        XCTAssertEqual(store.state.session, .ended(user: UUID(uuidString: userID)!))
+        XCTAssertNil(storage.token)
+        XCTAssertTrue(store.groups.isEmpty, "the group is hidden while nobody is signed in")
+        XCTAssertEqual(store.librarySongs.map(\.song.id), ["mine"], "and so are its songs, on the Just me tabs")
+        XCTAssertEqual(store.state.parked?[churchID]?.songs.map(\.id), ["group-song"], "but they stay on the phone, never dropped")
+        XCTAssertEqual(store.state.parked?[churchID]?.sync?.outbox.count, 1, "with the change that was waiting to be sent")
+
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
+        XCTAssertTrue(store.songs.contains { $0.id == "group-song" }, "the unsent song is back")
+        XCTAssertEqual(store.outbox.waiting.count, 1, "and the change still waits to be sent")
+        XCTAssertTrue(store.state.parked?.isEmpty ?? true, "nothing is left parked once the group is open again")
+    }
+
+    /// Fault 5 of PLS-399: after the server ends a session, a different person who signs in got the old group's unsent songs queued to their own group.
+    func testADifferentPersonSigningInNeverGetsTheOldGroupsUnsentChanges() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate { $0.customSongs.append(self.song("group-song", own: false)); $0.sync?.songVersions["group-song"] = 2 }
+        store.enqueue(.song("group-song"))
+        account.signOut()
+
+        stubServer(as: otherUserID, name: "Daniel Bakker")
+        await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+        XCTAssertFalse(store.songs.contains { $0.id == "group-song" }, "Anna's unsent song is not Daniel's")
+        XCTAssertTrue(store.outbox.waiting.isEmpty, "and is not queued to the group he is in")
+        XCTAssertTrue(store.state.parked?.isEmpty ?? true)
+    }
+
+    /// After the server ends Anna's session, Daniel signs in on the same phone: her private drawings and line notes on the group's songs
+    /// are not shown to him as his own (VISION.md: personal marks stay private), and her notes on her own songs stay with those songs.
+    func testADifferentPersonSigningInNeverSeesTheOldPersonsMarksOnGroupSongs() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate {
+            $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)]
+            $0.ink = ["group-song": [InkLayer(key: "D", capo: 0, lyricsOnly: false)]]
+            $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "Anna's")]]
+            $0.groupGuide = [self.churchID: GettingStartedState(hidden: true)]
+        }
+        account.signOut()
+        XCTAssertNotNil(store.state.ink?["group-song"], "the same person signing in again would still find them")
+
+        stubServer(as: otherUserID, name: "Daniel Bakker")
+        await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+        XCTAssertNil(store.ink("group-song", key: "D", capo: 0, lyricsOnly: false), "Anna's drawing is not Daniel's")
+        XCTAssertTrue(store.lineNotes("group-song").isEmpty, "nor are her line notes")
+        XCTAssertNotEqual(store.state.groupGuide?[churchID]?.hidden, true, "nor her choice to hide the group's guide")
+    }
+
+    /// The same person signing in again after the server ended their session finds their marks on the group's songs.
+    func testTheSamePersonSigningInAgainKeepsTheirMarksOnGroupSongs() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate {
+            $0.customSongs.append(self.song("group-song", own: false))
+            $0.lineNotes = ["group-song": [LineNote(section: 0, line: 0, text: "Anna's")]]
+        }
+        account.signOut()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.lineNotes("group-song").map(\.text), ["Anna's"])
+    }
+
+    /// Fault 4 of PLS-399 and the owner's answer `landing: just-me`.
+    func testAJustMePlayerWhoJoinedAGroupLandsOnJustMeWithTheirSongsAfterSignOutAndAfterAnEndedSession() async {
+        stubServer()
+        let (account, store, _) = model()
+        store.startJustMe()
+        store.mutate { $0.customSongs.append(self.song("mine", own: true)) }
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        store.mutate { $0.customSongs.append(self.song("group-song", own: false)) }
+        XCTAssertFalse(store.isJustMe, "in a group")
+
+        account.signOut()
+        XCTAssertTrue(store.isJustMe, "the server ended the session: Just me tabs")
+        XCTAssertEqual(store.librarySongs.filter { !$0.song.starter }.map(\.song.id), ["mine"], "holding their songs and none of the old group's")
+
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        await account.signOut(.keepSongs)
+        XCTAssertNotNil(store.identity, "Sign out, keep my songs lands a person who began as Just me on Just me, not Welcome")
+        XCTAssertTrue(store.isJustMe)
+        XCTAssertEqual(store.librarySongs.filter { !$0.song.starter }.map(\.song.id), ["mine"])
+    }
+
+    /// Fault 7 of PLS-399: Sign out, keep my songs kept teammates' shared note texts and the notes on group songs.
+    func testSigningOutKeepingSongsLeavesNoTeammateNotesOrNotesOnGroupSongs() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        let rows = filledRows()
+        store.mutate {
+            $0.customSongs += [self.song("mine", own: true), self.song("group-song", own: false)]
+            $0.sharedInk = rows.sharedInk; $0.sharedLineNotes = rows.sharedLineNotes
+            $0.lineNotes = ["mine": [LineNote(section: 0, line: 0, text: "mine")], "group-song": [LineNote(section: 0, line: 0, text: "group")]]
+        }
+        await account.signOut(.keepSongs)
+        XCTAssertNil(store.state.sharedLineNotes)
+        XCTAssertNil(store.state.sharedInk)
+        XCTAssertEqual(Set(store.state.lineNotes?.keys ?? [:].keys), ["mine"])
+    }
+
+    // MARK: Groups
+
+    /// Fault 3 of PLS-399: a person removed from their open group but still in another was thrown out to first run.
+    func testRemovedFromTheOpenGroupButInAnotherOpensTheOther() async {
+        stubServer()
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        let band = ChurchDTO(id: UUID(uuidString: bandID)!, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: .member, kind: .band)
+        store.mutate { $0.parked = [self.bandID: ParkedGroup(church: band, owner: UUID(uuidString: self.userID))] }
+        store.reconcileGroups([band])
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: bandID)!))
+        XCTAssertEqual(store.account?.church?.name, "The Wanderers")
+        XCTAssertNotNil(store.identity, "they are not thrown out to first run")
+    }
+
+    // MARK: Signed in
+
+    /// Fault 2 of PLS-399: signing in worked and reading the groups failed, so first run asked "How will you play?" and Create made a second group.
+    func testAFailedReadOfTheGroupsStaysLoadingAndCreateMakesNothing() async {
+        stubServer()
+        StubServer.routes["GET churches"] = (503, #"{"error":true,"reason":"Try again later"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.state.session, .loadingGroups(user: UUID(uuidString: userID)!), "not noGroups: the person may have groups")
+        XCTAssertTrue(account.isSignedIn)
+        XCTAssertTrue(account.isLoadingGroups)
+
+        let made = await account.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band")
+        XCTAssertFalse(made)
+        XCTAssertFalse(StubServer.log.contains("POST churches"), "no second group is made while the list is unread")
+
+        StubServer.routes["GET churches"] = (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#)
+        let loaded = await account.loadGroups()
+        XCTAssertTrue(loaded, account.failure ?? "")
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
+        XCTAssertFalse(account.isLoadingGroups)
+    }
+
+    /// The sign-in from the Create form succeeds but the read of the groups fails, so the person stays on the form and taps Create again,
+    /// now signed in: the groups the server lists this time open, and no second group is made.
+    private func createAgainAfterAFailedRead(on form: FirstRunStep, _ create: (AccountModel) async -> Bool) async {
+        stubServer()
+        StubServer.routes["GET churches"] = (503, #"{"error":true,"reason":"Try again later"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertTrue(account.isLoadingGroups)
+        var flow = FirstRunFlow(route: form, identity: false, signedIn: true)
+
+        StubServer.routes["GET churches"] = (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#)
+        let made = await create(account)
+        FirstRunMade.report(made, account: account) { _ = flow.handle($0) }
+        XCTAssertFalse(StubServer.log.contains("POST churches"), "the person already has a group: nothing new is made")
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
+        XCTAssertEqual(flow.page, .closed, "their group opens, and first run never says it made one or asks to invite a team to it")
+    }
+
+    func testCreatingAChurchAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
+        await createAgainAfterAFailedRead(on: .create) { await $0.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band") }
+    }
+
+    func testStartingABandAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
+        await createAgainAfterAFailedRead(on: .band) { await $0.createBand(name: "Second Band", part: "Drums") }
+    }
+
+    func testAnAnswerOfNoGroupsIsNoGroups() async {
+        stubServer()
+        StubServer.routes["GET churches"] = (200, "[]")
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.state.session, .noGroups(user: UUID(uuidString: userID)!))
+        XCTAssertFalse(account.isLoadingGroups)
+    }
+
+    /// Fault 6 of PLS-399: a token the Keychain kept across a reinstall counted as signed in for diagnostics and analytics.
+    func testAKeptTokenWithNoPersonOnThePhoneIsNotSignedIn() async {
+        stubServer()
+        let (account, store, storage) = model(token: "kept-across-a-reinstall")
+        XCTAssertEqual(store.state.session, .signedOut)
+        XCTAssertFalse(account.isSignedIn, "a token alone is not a session")
+        await account.restore()
+        XCTAssertNil(storage.token, "and the stale token is forgotten")
+    }
+}

@@ -58,6 +58,8 @@ struct ChurchState: Codable {
     var revisions: [String: [SongRevision]]?
     /// The signed-in person and their church as the server last said (piece 5); nil until signing in with Apple or Google.
     var account: AccountSnapshot?
+    /// Who is signed in and which group is open (`Session`). Only `move(_:)` writes it; nil on a store saved before, which reads as `Session.derived`.
+    private(set) var sessionState: Session?
     /// Where this device stands with the server for the signed-in church (piece 6); nil until there is a church.
     var sync: SyncState?
     /// True once this person chose Just me in first run (piece 1): no account, songs on this device only. Optional so a store saved before still reads.
@@ -205,7 +207,7 @@ final class ChurchStore {
     var songs: [Song] { state.listedSongs }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
-    func song(_ id: String) -> Song? { state.song(id) ?? state.parked?.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
+    func song(_ id: String) -> Song? { state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
 
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
     func isParkedSong(_ id: String) -> Bool { state.song(id) == nil && song(id) != nil }
@@ -396,4 +398,14 @@ final class ChurchStore {
                     credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
                     chordPro: ChordPro.write(chart), countInBars: first.countInBars)
     }
+}
+
+// MARK: The session
+
+extension ChurchState {
+    /// Who is signed in and which group is open, as one value.
+    var session: Session { sessionState ?? Session.derived(from: account) }
+
+    /// The one place the session changes.
+    mutating func move(_ event: Session.Event) { sessionState = session.after(event) }
 }

@@ -36,7 +36,7 @@ enum AnalyticsPractice: String, CaseIterable, Sendable { case metronome, playAlo
 /// a random number made on this install and hashed here: it is tied to no account, name or advertising id. Signals
 /// leave the phone only while a person is signed in, as diagnostics do: Just me keeps everything on the device (PRD 10).
 final class Analytics: @unchecked Sendable {
-    static let shared = Analytics(appID: Analytics.configuredAppID, signedIn: { KeychainSessionStorage().token != nil }, send: Analytics.post)
+    static let shared = Analytics(appID: Analytics.configuredAppID, signedIn: { SessionMirror.shared.isSignedIn }, send: Analytics.post)
     static let endpoint = URL(string: "https://nom.telemetrydeck.com/v2/")!
     private static let installKey = "plAnalyticsInstall"
 

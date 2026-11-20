@@ -20,14 +20,7 @@ extension ChurchStore {
     func syncChurch(_ churchID: UUID, isLeader: Bool) {
         guard state.sync?.churchID != churchID else { return }
         mutate { state in
-            let old = state.sync
-            state.customSongs.removeAll { old?.songVersions[$0.id] != nil }
-            state.services = nil
-            state.lineups = nil
-            state.readyEvent(.cleared)
-            state.team = TeamState()
-            state.sharedInk = nil
-            state.sharedLineNotes = nil
+            state.clearRows(keepingTypedSongs: true)
             state.sync = SyncState(churchID: churchID)
         }
         // Songs typed on this device before there was a church go to it, when this person may add songs.
@@ -36,17 +29,8 @@ extension ChurchStore {
 
     /// Leaving a church: its songs, Sundays and feed leave this device with it; settings and local-only songs stay.
     func leaveSync() {
-        guard let old = state.sync else { return }
-        mutate { state in
-            state.customSongs.removeAll { old.songVersions[$0.id] != nil }
-            state.services = nil
-            state.lineups = nil
-            state.readyEvent(.cleared)
-            state.team = TeamState(posts: SampleTeam.posts(now: .now))
-            state.sharedInk = nil
-            state.sharedLineNotes = nil
-            state.sync = nil
-        }
+        guard state.sync != nil else { return }
+        mutate { $0.clearRows(team: TeamState(posts: SampleTeam.posts(now: .now)), keepingTypedSongs: true) }
     }
 
     // MARK: The outbox

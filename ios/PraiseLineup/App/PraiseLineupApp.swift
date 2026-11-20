@@ -69,6 +69,7 @@ struct PraiseLineupApp: App {
         _store = State(initialValue: store)
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
         _account = State(initialValue: account)
+        SessionMirror.shared.set(account.isSignedIn)
         _appStatus = State(initialValue: AppStatusModel(account: account))
         let sync = SyncEngine(store: store, account: account)
         _sync = State(initialValue: sync)
@@ -85,7 +86,7 @@ struct PraiseLineupApp: App {
             diagnostics = nil
             Analytics.shared.disable()
         } else {
-            diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { KeychainSessionStorage().token != nil })
+            diagnostics = DiagnosticsCollector(baseURL: { ServerConfig.baseURL }, signedIn: { SessionMirror.shared.isSignedIn })
             diagnostics?.start()
         }
     }

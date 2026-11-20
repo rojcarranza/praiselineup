@@ -100,8 +100,12 @@ struct RootView: View {
             guard case .reviewing = imports.run.state else { return }
             if !path.contains(where: { if case .importReview = $0 { true } else { false } }) { imports.send(.reviewClosed) }
         }
+        .onChange(of: account.isSignedIn, initial: true) { _, signedIn in SessionMirror.shared.set(signedIn) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .onChange(of: sizeClass, initial: true) { old, new in shellShapeChanged(from: old, to: new) }
+        // On an iPhone, Settings and the Sunday pages push on the phone's stack: first run opened from them leaves it, so closing first run
+        // returns to the stack's root (Practice, or This Sunday), not to Settings. A launch route keeps its page; an iPad keeps its section.
+        .onChange(of: firstRun.isOpen) { _, open in if open, sizeClass == .compact { sundayNav = NavigationPath() } }
         .stageRun(run, launch: { launchStage() }, openPush: openPush)
     }
 
@@ -130,16 +134,13 @@ struct RootView: View {
         // from inside the app, as a Just me player or in a group already. A group that opens ends the trip a Just me player made from Practice
         // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
         // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
-        .onChange(of: store.account?.church?.id) { _, id in
-            dropPagesOfSongsThatAreGone()
-            if let id { send(.joined(id)) }
-            if id != nil, store.isSynced { Task { await sync.syncNow() } }
+        .onChange(of: store.state.session) { old, new in
+            if new.openGroup != old.openGroup { dropPagesOfSongsThatAreGone() }
+            if !new.isSignedIn, old.isSignedIn { resetPlace() }
+            for event in new.firstRunEvents(since: old, identity: store.identity != nil) { send(event) }
+            if new.openGroup != nil, new.openGroup != old.openGroup, store.isSynced { Task { await sync.syncNow() } }
         }
-        .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.account != nil)) } }
-        .onChange(of: store.account == nil) { _, gone in
-            if gone { resetPlace() }
-            if gone, store.identity == nil { send(.signedOut(signedIn: false)) }
-        }
+        .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.state.session.isSignedIn)) } }
         .onOpenURL {
             if StageRequest.matches($0) { StageRequest.shared.request() }
             else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }
