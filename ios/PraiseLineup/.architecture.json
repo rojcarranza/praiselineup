@@ -133,6 +133,7 @@
         { "from": "signed out", "to": "loading groups", "why": "a sign-in was answered", "by": "Account" },
         { "from": "ended", "to": "loading groups", "why": "a person signs in again; groups parked for a different person leave", "by": "Account" },
         { "from": "loading groups", "to": "no groups", "why": "the server's list of groups was read and holds none", "by": "Account" },
+        { "from": "no groups", "to": "loading groups", "why": "the server's list of groups was read and now holds some", "by": "Account" },
         { "from": "loading groups", "to": "in group", "why": "the first group of the list opened", "by": "Account" },
         { "from": "no groups", "to": "in group", "why": "the person joined or made a group", "by": "Account" },
         { "from": "in group", "to": "in group", "why": "another group opens", "by": "Domain" },

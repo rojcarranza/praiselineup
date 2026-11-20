@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything one group owns on this phone besides who is in it: the one list that opening, parking, leaving and signing out all read.
-/// A field added here moves with the group everywhere (`ChurchState.takeRows`, `putRows` and `clearRows`); `GroupRowsTests` fails when one of them skips it.
+/// A field added here moves with the group everywhere (`ChurchState.takeRows`, `putRows` and `clearRows`); `SessionTests.testEveryRowMovesWithTheGroupAndEveryRowLeavesWithIt` fails when one of them skips it.
 /// For the open group these live in `ChurchState`'s own fields (and its songs among `customSongs`); a parked group holds them in `ParkedGroup.rows`.
 struct GroupRows: Codable, Equatable {
     /// The group's songs (this person's own songs are not the group's and never move).

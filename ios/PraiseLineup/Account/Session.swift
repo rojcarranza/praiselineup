@@ -89,7 +89,7 @@ enum Session: Codable, Equatable {
 }
 
 /// A thread-safe copy of whether a person is signed in, for the senders that run off the main thread (analytics and diagnostics).
-/// `RootView` writes it from `AccountModel.isSignedIn`, which reads the session; nothing else decides it, so a token the Keychain kept
+/// The app seeds it at launch and `RootView` follows it from `AccountModel.isSignedIn`, which reads the session; nothing else decides it, so a token the Keychain kept
 /// across a reinstall sends nothing.
 final class SessionMirror: @unchecked Sendable {
     static let shared = SessionMirror()
