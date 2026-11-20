@@ -281,8 +281,8 @@ record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
 
-record_script() { # $1 name, $2 log: for a script that runs the tests itself and leaves no result bundle
-  python3 -I "$here/nightly_summary.py" script "$1" "$2" "$status_of_last" >> "$rows"
+record_script() { # $1 name, $2 log, $3 the result bundle when the script's xcodebuild wrote one: for a script that runs the tests itself
+  python3 -I "$here/nightly_summary.py" script "$1" "$2" "$status_of_last" ${3:+"$3"} >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
 
@@ -469,8 +469,9 @@ fi
 # --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---
 if wanted tsan; then
   log "app unit tests under the Thread Sanitizer"
-  bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh"
-  record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log"
+  # The counts come from the result bundle: the log's own totals leave out every test of a test process a race report ended.
+  bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh" -resultBundlePath "$run/tsan-app.xcresult"
+  record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log" "$run/tsan-app.xcresult"
   if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
     log "server tests under the Thread Sanitizer"
     bounded "$run/tsan-server.log" sh "$backend_src/scripts/test-tsan.sh"

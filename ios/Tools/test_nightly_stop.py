@@ -29,10 +29,16 @@ On 20 November 2026, the first night in that order, every other stage gave a res
 stages, with more than 2 hours 40 minutes of the run's 6 hours unused; nothing waits for the UI stages, so they stop only at the
 run's deadline.
 
+Intent (a stage's Failed count includes every test xcodebuild lists under Failing tests): on 20 November 2026 two race reports
+each ended the app's test process under the Thread Sanitizer, and the stage read 0 failed from its log, whose totals leave out
+every test of an ended process. So the stage writes its result bundle into the run folder and its row reads the bundle;
+test_nightly_summary.py owns how the bundle and the log are read.
+
 Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
 
+import json
 import os
 import signal
 import subprocess
@@ -40,6 +46,8 @@ import sys
 import tempfile
 import time
 import unittest
+
+from test_nightly_summary import CRASHED_NIGHT, CRASHED_NIGHT_BUNDLE
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(TOOLS, "nightly_ui_tests.sh")
@@ -561,6 +569,53 @@ class UIStagesAfterTheJourney(UIStagesSideBySide):
         self.assertIn("E started", marks)
         self.assertEqual([m for m in marks if " saw " in m], [], "a UI stage ran with the journey's settings")
         self.assertEqual(status, 0, out)
+
+
+# --- The app's Thread Sanitizer stage reads its counts from its result bundle ---
+# xcodebuild: the build passes; under the real tsan_unit_tests.sh and gate_unit_tests.sh (-enableThreadSanitizer) it prints the
+# log of 20 November 2026 and exits 65, and, when given -resultBundlePath, writes the bundle there with that night's results in it.
+# xcresulttool answers from the bundle it is given and fails for one that is not there; the server's script and the simulators keep
+# their stand-ins.
+SANITIZER_XCODEBUILD = """#!/bin/sh
+bundle=""; prev=""; sanitizer=""
+for a; do [ "$prev" = -resultBundlePath ] && bundle=$a; [ "$a" = -enableThreadSanitizer ] && sanitizer=1; prev=$a; done
+[ -n "$sanitizer" ] || { echo '** TEST BUILD SUCCEEDED **'; exit 0; }
+[ -n "$bundle" ] && { mkdir -p "$bundle"; cp "$PL_BUNDLE_SUMMARY" "$bundle/summary.json"; }
+cat "$PL_SANITIZER_LOG"
+exit 65
+"""
+SANITIZER_XCRUN = """#!/bin/sh
+if [ "$1" = xcresulttool ]; then
+  p=""; prev=""
+  for a; do [ "$prev" = --path ] && p=$a; prev=$a; done
+  [ -e "$p/summary.json" ] || exit 1
+  exec cat "$p/summary.json"
+fi
+exec "$(dirname "$0")/xcrun-devices" "$@"
+"""
+
+
+def tool(name):
+    with open(os.path.join(TOOLS, name)) as f:
+        return f.read()
+
+
+class SanitizerStageReadsItsBundle(ScratchCheckouts):
+    """A run of --only tsan through the real tsan_unit_tests.sh and gate_unit_tests.sh."""
+    xcodebuild = SANITIZER_XCODEBUILD
+    xcrun = SANITIZER_XCRUN
+    app_files = {"ios/Tools/tsan_unit_tests.sh": tool("tsan_unit_tests.sh"), "ios/Tools/gate_unit_tests.sh": tool("gate_unit_tests.sh")}
+
+    def test_a_test_whose_process_a_race_report_ended_counts_as_failed(self):
+        log, summary = os.path.join(self.tmp.name, "sanitizer.log"), os.path.join(self.tmp.name, "summary.json")
+        write(log, CRASHED_NIGHT)
+        write(summary, json.dumps(CRASHED_NIGHT_BUNDLE))
+        _, out = self.finish(self.start(dict(self.env, PL_SANITIZER_LOG=log, PL_BUNDLE_SUMMARY=summary)))
+        app = self.stages()[0]
+        self.assertEqual(app[:5], ["App unit tests, Thread Sanitizer", "failed", "1103", "2", "1"], out)
+        self.assertTrue(os.path.isdir(os.path.join(self.run_folder(), "tsan-app.xcresult")), "the bundle is not in the run's folder")
+        with open(self.devices) as f:
+            self.assertEqual(f.read(), DEVICE_BASE, "the gate script's simulator copy is still there")
 
 
 def write(path, body):
