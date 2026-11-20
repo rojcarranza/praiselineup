@@ -28,8 +28,9 @@
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
 # A stage stops sooner when less time is left before the total limit, keeping PL_NIGHTLY_END_RESERVE seconds (default 600) for the
-# summary and the cleanup, so a slow night still ends by itself with a row for every stage. PL_NIGHTLY_UI_SELECTION narrows the UI
-# suites, as in -only-testing, to try the script. The tests' own accounts are named with this run's tag and phase E deletes them.
+# summary and the cleanup, so a slow night still ends by itself with a row for every stage. The UI stages, which run last, stop only
+# at that deadline. PL_NIGHTLY_UI_SELECTION narrows the UI suites, as in -only-testing, to try the script. The tests' own accounts
+# are named with this run's tag and phase E deletes them.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -232,14 +233,15 @@ killtree() {
   kill "$1" 2> /dev/null
 }
 # bounded <log> <command...>: runs it with its output in the log, stopped after $limit seconds or at the run's deadline, whichever
-# comes first; its status is in status_of_last. A stage the deadline leaves no time for does not start, and its log says why.
+# comes first, or at the deadline alone when $limit is empty; its status is in status_of_last. A stage the deadline leaves no time
+# for does not start, and its log says why.
 # killtree stops the watchdog's sleep before its shell, so the watchdog acts only when its sleep ran out, as the total limit's timer.
 bounded() {
   logfile=$1
   shift
   stage_limit=$((deadline - $(date +%s)))
   why=", the time that was left before the run's total limit"
-  [ $stage_limit -ge "$limit" ] && stage_limit=$limit why=""
+  [ -n "$limit" ] && [ $stage_limit -ge "$limit" ] && stage_limit=$limit why=""
   if [ $stage_limit -le 0 ]; then
     echo "stopped after 0 seconds: no time was left before the run's total limit" > "$logfile"
     status_of_last=1
@@ -293,7 +295,10 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
   (
     # lane_rows stops a lane with a TERM when the run is stopped: its xcodebuild and its watchdog end with it.
     trap '[ -n "$xpid" ] && killtree "$xpid"; [ -n "$wd" ] && killtree "$wd"; exit 1' HUP TERM
-    rows="$run/lane-$1.tsv" dd=$3
+    # The UI stages run last and nothing waits for them, so they have no stage limit of their own and stop only at the run's
+    # deadline. On 20 November 2026 both were stopped at 9000 seconds, the iPhone's after 184 and the iPad's after 171 of 227
+    # tests, and the run ended 3 hours 17 minutes after it started, with more than 2 hours 40 minutes of its 6 hours unused.
+    rows="$run/lane-$1.tsv" dd=$3 limit=""
     xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests"
     record "$(lane_name "$1")" "$run/ui-$1.xcresult" "$run/ui-$1.log" 0
   ) &

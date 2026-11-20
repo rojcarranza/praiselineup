@@ -25,6 +25,9 @@ inside its total limit, and a stop while the UI stages run records both and leav
 run after the journey and must not run with its settings: its PL_SHOTS_DIR would turn on every screenshot harness in them, and
 its PL_JOURNEY_PHASE would run a journey phase in them instead of skipping it. A stage a limit stopped ends its log with the
 line that says so: on 19 November 2026 the stopped xcodebuild's "** BUILD INTERRUPTED **" overwrote "stopped after 9000 seconds".
+On 20 November 2026, the first night in that order, every other stage gave a result but the stage limit still stopped both UI
+stages, with more than 2 hours 40 minutes of the run's 6 hours unused; nothing waits for the UI stages, so they stop only at the
+run's deadline.
 
 Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
@@ -248,7 +251,7 @@ class ScratchCheckouts(unittest.TestCase):
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks,
                         PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
         for name in ("NO_MISTAKES_GATE", "PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
-                     "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_HANGS"):
+                     "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR"):
             self.env.pop(name, None)
         tools = {}
         for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh"):
@@ -404,7 +407,7 @@ exec "$(dirname "$0")/xcrun-devices" "$@"
 """
 # xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
 # build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
-# ends before the other starts only when the two run one after the other; with PL_UI_HANGS set it then works on until stopped.
+# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set.
 # Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
 STAGE_XCODEBUILD = """#!/bin/sh
 bundle=""; dd=""; prev=""
@@ -423,9 +426,7 @@ esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
 i=0
 while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
-if [ -n "${PL_UI_HANGS:-}" ]; then
-  j=0; while [ $j -lt 60 ]; do sleep 1; j=$((j+1)); done
-fi
+j=0; while [ $j -lt "${PL_UI_WORKS_FOR:-0}" ]; do sleep 1; j=$((j+1)); done
 mkdir -p "$bundle"
 echo "$stage ended" >> "$PL_MARKS"
 echo '** TEST EXECUTE SUCCEEDED **'
@@ -469,7 +470,7 @@ class ShortStagesFirst(UIStagesSideBySide):
 
 class StoppedUIStages(UIStagesSideBySide):
     def test_a_stop_while_both_run_records_both_and_ends_them(self):
-        proc = self.start(dict(self.env, PL_UI_HANGS="1"))
+        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60"))
         wait_for_mark(self, self.marks, "ui-iphone started", proc)
         wait_for_mark(self, self.marks, "ui-ipad started", proc)
         os.kill(proc.pid, signal.SIGTERM)    # the script alone, as the total-limit timer's kill $$ does
@@ -491,7 +492,8 @@ class StoppedUIStages(UIStagesSideBySide):
         # cleanup after the deadline take about 4 seconds, but once took more than 45 at a load average of 650, so the reserve is 105.
         total, reserve = 150, 105
         started = time.monotonic()
-        proc = self.start(dict(self.env, PL_UI_HANGS="1", PL_NIGHTLY_TOTAL_LIMIT=str(total), PL_NIGHTLY_END_RESERVE=str(reserve)))
+        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60", PL_NIGHTLY_TOTAL_LIMIT=str(total),
+                               PL_NIGHTLY_END_RESERVE=str(reserve)))
         status, out = self.finish(proc, timeout=total + 30)
         self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
         rows = self.stages()
@@ -507,6 +509,21 @@ class StoppedUIStages(UIStagesSideBySide):
             self.assertRegex(lines[-1], r"^stopped after \d+ seconds, the time that was left before the run's total limit$")
         self.assertNotEqual(status, 0)
         self.assert_nothing_left(proc)
+
+
+class UIStagesUntilTheDeadline(UIStagesSideBySide):
+    def test_the_ui_stages_run_past_the_stage_limit_and_pass(self):
+        # On 20 November 2026 the 9000-second stage limit stopped both UI stages with 184 and 171 of their 227 tests done, and the
+        # run ended with more than 2 hours 40 minutes of its 6 hours unused. The stand-in UI stages work on for 20 seconds after both
+        # have started, twice the stage limit here.
+        proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT="10", PL_UI_WORKS_FOR="20"))
+        status, out = self.finish(proc, timeout=120)
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        for key in ("iphone", "ipad"):
+            with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
+                self.assertNotIn("stopped after", f.read(), f"the {key} UI stage was stopped")
+        self.assertEqual(status, 0, out)
 
 
 # The build and every stage pass at once and leave a result bundle; journey phase D says the member waits, as the real phase does,
