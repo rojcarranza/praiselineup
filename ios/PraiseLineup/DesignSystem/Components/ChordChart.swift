@@ -207,16 +207,16 @@ struct PLChordChart: View {
                     editWord(piece, at: at, hasChords: hasChords, spoken: Self.spokenWord(pieces, at: index), editing)
                         .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
                 } else {
+                    // The chord is spoken with its word ("chord G mazing"), so it is hidden from VoiceOver and the word's element must
+                    // cover the chord's row too: the accessibility audit's element check reads a chord's glyph as text with no element
+                    // otherwise (PLS-616: two columns wrap most lines on an iPad). The layout proposes each word its row's full height,
+                    // chord row included, and the word stays at the bottom of it; a row with no chord has no chord row to cover. The
+                    // ink frame stays on the text itself.
                     readAsText(chord: piece.chord, mark: piece.mark, text: piece.text, hasChords: hasChords, lit: lit == at) {
                         lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
+                            .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
                     }
-                    // The chord is spoken with its word ("chord G mazing"), so it is hidden from VoiceOver, and the word's element must
-                    // reach up over the chord's row: the accessibility audit's element check reads the chord's glyph as text with no
-                    // element when the word's frame starts under it (PLS-616: two columns wrap most lines on an iPad).
-                    // Every word of a line with chords reaches the same height, chord or not, so the elements of a row keep the order
-                    // their left-to-right places give them (the system sorts elements by their top).
-                    .contentShape(.accessibility, ReachUp(by: hasChords ? size * 1.2 : 0))
-                    .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
                 }
             }
             if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
@@ -622,12 +622,15 @@ struct PLChartLineLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (i, frame) in arrange(width: bounds.width, subviews: subviews).frames.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        let arranged = arrange(width: bounds.width, subviews: subviews)
+        for (i, frame) in arranged.frames.enumerated() {
+            // A word may grow upward by its reach, to its row's top, which a view of a natural size ignores.
+            subviews[i].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.maxY), anchor: .bottomLeading,
+                              proposal: ProposedViewSize(width: frame.width, height: frame.height + arranged.reach[i]))
         }
     }
 
-    private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+    private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect], reach: [CGFloat]) {
         // A piece wider than the row takes the row's width and wraps, so it cannot push the page past the screen (PREB-55).
         let sizes = subviews.map { subview in
             let size = subview.sizeThatFits(.unspecified)
@@ -649,6 +652,7 @@ struct PLChartLineLayout: Layout {
         }
         let placed = ChartLineWrap.place(items, in: width)
         var frames = [CGRect](repeating: .zero, count: sizes.count)
+        var reach = [CGFloat](repeating: 0, count: sizes.count)
         var y: CGFloat = 0, maxWidth: CGFloat = 0
         var start = 0
         while start < placed.count {
@@ -658,6 +662,7 @@ struct PLChartLineLayout: Layout {
             for i in row {
                 let x = placed[i].x, lyric = parts[i].lyric
                 frames[lyric] = CGRect(origin: CGPoint(x: x, y: y + chordHeight + lyricHeight - sizes[lyric].height), size: sizes[lyric])
+                reach[lyric] = chordHeight + lyricHeight - sizes[lyric].height
                 maxWidth = max(maxWidth, x + sizes[lyric].width)
                 if let chord = parts[i].chord {
                     frames[chord] = CGRect(origin: CGPoint(x: x, y: y + chordHeight - sizes[chord].height), size: sizes[chord])
@@ -667,7 +672,7 @@ struct PLChartLineLayout: Layout {
             y += chordHeight + lyricHeight
             start = row.upperBound
         }
-        return (CGSize(width: maxWidth, height: y), frames)
+        return (CGSize(width: maxWidth, height: y), frames, reach)
     }
 }
 
