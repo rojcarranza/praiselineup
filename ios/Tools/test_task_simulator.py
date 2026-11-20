@@ -100,6 +100,7 @@ PS = """#!/bin/sh
 # what task_simulator.sh asks for: every process's id and program (argv[0], as macOS ps prints comm), or one's command line.
 case "$*" in
   "-axww -o pid=,comm=") awk -F '\\t' '{ printf "%5d %s\\n", $1, $2 }' "$PL_PS" ;;
+  "-axww -o args=") awk -F '\\t' '{ print $3 }' "$PL_PS" ;;
   "-ww -o args= -p "*) awk -F '\\t' -v p="$5" '$1 == p { print $3; found = 1 } END { exit !found }' "$PL_PS" ;;
   *) echo "ps stand-in: unexpected arguments: $*" >&2; exit 2 ;;
 esac
@@ -334,6 +335,22 @@ class RunsOnTheSimulator(TaskWorkingCopy):
                     self.assertEqual(result.returncode, code, result.stderr)
                     self.assertIn(f"left running: a build or test run is using {UDID}", result.stderr)
                     self.assertEqual(self.changes(), "")
+
+    def test_down_sweep_and_delete_leave_a_simulator_between_the_programs_of_a_run(self):
+        self.runs([
+            (56022, "sh", f'sh -c while kill -0 "$1" 2>/dev/null; do sleep 1; done task_simulator.sh run holds {UDID} 56016'),
+            SIMULATOR,
+            (56023, "sh", f'sh -c xcodebuild build-for-testing ...; xcrun simctl install "$1" ...; '
+                          f'xcodebuild test-without-building -destination "platform=iOS Simulator,id=$1" sh {UDID}'),
+            (56030, "xcrun", f"xcrun simctl install {UDID} {{home}}/dd/Build/Products/Debug-iphonesimulator/PraiseLineup.app"),
+        ])
+        self.reads(LIST_BOOTED)
+        for command, code in (("down", 1), ("sweep", 0), ("delete", 1)):
+            with self.subTest(command=command):
+                result = self.run_sweep() if command == "sweep" else self.run_script(command)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertIn(f"left running: a build or test run is using {UDID}", result.stderr)
+                self.assertEqual(self.changes(), "")
 
     def test_run_boots_the_simulator_runs_the_program_on_it_then_shuts_it_down(self):
         # xcodebuild's exit status when a test fails, which the run must keep.

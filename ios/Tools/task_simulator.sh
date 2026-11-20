@@ -34,6 +34,8 @@ runtime=${PL_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}
 # agent marker is set; empty otherwise. .claude/hooks/gate_simulators.py reads the run id the same way.
 gate_run=""
 run_dir=""
+new=""
+holder=""
 case "$root/" in
   */.no-mistakes/worktrees/*/*/ | "${NM_HOME:-$HOME/.no-mistakes}"/worktrees/*/*/) gate_run=$(basename "$root"); run_dir=1 ;;
 esac
@@ -119,10 +121,14 @@ find_named() {
 }
 
 # Succeeds when a build or test is running on the simulator with id $1: an xcodebuild, xctest or UI test runner program
-# whose command line names it. ps's comm is the program's own name (argv[0]), so only the program itself counts. A
-# command that only names the simulator does not: a run waiting in a line, such as infinitary-load-axi run ... --
-# xcodebuild ... id=<id>, and the shell that started it hold the same words while nothing runs on the simulator.
+# whose command line names it, or the holder of a task_simulator.sh run on it. ps's comm is the program's own name
+# (argv[0]), so only the program itself counts. A command that only names the simulator does not: a run waiting in a
+# line, such as infinitary-load-axi run ... -- xcodebuild ... id=<id>, and the shell that started it hold the same words
+# while nothing runs on the simulator, and a run still waiting in a line has not started its holder.
 in_use() {
+  if ps -axww -o args= | grep -q -- "[t]ask_simulator.sh run holds $1"; then
+    return 0
+  fi
   for pid in $(ps -axww -o pid=,comm= | awk '{
       program = $0; sub(/^ *[0-9]+ /, "", program); sub(/.*\//, "", program)
       if (program == "xcodebuild" || program == "xctest" || program ~ /UITests-Runner$/) print $1 }'); do
@@ -169,22 +175,24 @@ prune_finished_runs() {
   done
 }
 
+# Creates the simulator named $name, leaving its id in $udid.
+create_named() {
+  type_id=$(device_type_id)
+  if [ -z "$type_id" ]; then
+    echo "no device type named '$device' (see xcrun simctl list devicetypes)" >&2
+    exit 1
+  fi
+  udid=$(xcrun simctl create "$name" "$type_id" "$runtime")
+  new=1
+  echo "created $name" >&2
+}
+
 # Boots the simulator find_named found, or creates it when $udid is empty, leaving its id in $udid.
 boot_named() {
   if [ -n "$run_dir" ]; then
     prune_finished_runs
   fi
-  new=""
-  if [ -z "$udid" ]; then
-    type_id=$(device_type_id)
-    if [ -z "$type_id" ]; then
-      echo "no device type named '$device' (see xcrun simctl list devicetypes)" >&2
-      exit 1
-    fi
-    udid=$(xcrun simctl create "$name" "$type_id" "$runtime")
-    new=1
-    echo "created $name" >&2
-  fi
+  [ -n "$udid" ] || create_named
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     xcrun simctl boot "$udid"
   fi
@@ -205,6 +213,10 @@ cmd_up() {
 # Shuts down the simulator named $name as down does, once run's program has ended or a signal stopped it. A subshell
 # reads the list again, so a list that cannot be read keeps the program's exit status and says what is left to do.
 finish_run() {
+  if [ -n "$holder" ]; then
+    kill "$holder" 2> /dev/null || true
+    wait "$holder" 2> /dev/null || true
+  fi
   if ! (find_named && { [ -z "$udid" ] || shut_down "$udid"; }); then
     echo "$name may still be booted: run task_simulator.sh down once nothing runs on it" >&2
   fi
@@ -216,6 +228,11 @@ cmd_run() {
   trap 'exit 129' HUP
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  [ -n "$udid" ] || create_named
+  # Marks the simulator as in use from its boot until the run shuts it down, steps between programs included, and ends
+  # by itself within a second if the run is killed.
+  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" &
+  holder=$!
   boot_named
   echo "running on $name ($udid)" >&2
   # Replaces every {udid} in the program's arguments with the simulator's id; set -- keeps each argument whole.
