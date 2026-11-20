@@ -305,25 +305,28 @@ final class SessionTests: XCTestCase {
 
     /// The sign-in from the Create form succeeds but the read of the groups fails, so the person stays on the form and taps Create again,
     /// now signed in: the groups the server lists this time open, and no second group is made.
-    private func createAgainAfterAFailedRead(_ create: (AccountModel) async -> Void) async {
+    private func createAgainAfterAFailedRead(on form: FirstRunStep, _ create: (AccountModel) async -> Bool) async {
         stubServer()
         StubServer.routes["GET churches"] = (503, #"{"error":true,"reason":"Try again later"}"#)
         let (account, store, _) = model()
         await account.signInForTest(id: "anna", name: "Anna Visser")
         XCTAssertTrue(account.isLoadingGroups)
+        var flow = FirstRunFlow(route: form, identity: false, signedIn: true)
 
         StubServer.routes["GET churches"] = (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#)
-        await create(account)
+        let made = await create(account)
+        FirstRunMade.report(made, account: account) { _ = flow.handle($0) }
         XCTAssertFalse(StubServer.log.contains("POST churches"), "the person already has a group: nothing new is made")
         XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
+        XCTAssertEqual(flow.page, .closed, "their group opens, and first run never says it made one or asks to invite a team to it")
     }
 
     func testCreatingAChurchAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
-        await createAgainAfterAFailedRead { await $0.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band") }
+        await createAgainAfterAFailedRead(on: .create) { await $0.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band") }
     }
 
     func testStartingABandAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
-        await createAgainAfterAFailedRead { await $0.createBand(name: "Second Band", part: "Drums") }
+        await createAgainAfterAFailedRead(on: .band) { await $0.createBand(name: "Second Band", part: "Drums") }
     }
 
     func testAnAnswerOfNoGroupsIsNoGroups() async {

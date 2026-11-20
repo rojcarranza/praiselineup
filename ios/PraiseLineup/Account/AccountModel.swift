@@ -365,15 +365,19 @@ final class AccountModel {
         if var s = snapshot { s.user = updated; store.setAccount(s) }
     }
 
+    /// Whether Create may make a group. A group list that was not read yet may hold groups this person already has: it is read first, and
+    /// any it holds open. Groups found that way, or by signing in just now, are theirs to use, so nothing new is made and Create answers
+    /// false with no failure, which first run reads as "found your groups".
+    private func mayCreate(freshSignIn: Bool) async -> Bool {
+        let unread = isLoadingGroups
+        if unread, !(await perform({ try await self.readGroups() })) { return false }
+        return !((freshSignIn || unread) && hasChurch)
+    }
+
     @discardableResult
     func createChurch(name: String, country: String, ccli: String, team: String, freshSignIn: Bool = false) async -> Bool {
-        // Signing in just now found groups this person already has: they are theirs to use, so nothing new is made.
-        if freshSignIn, hasChurch { return false }
+        guard await mayCreate(freshSignIn: freshSignIn) else { return false }
         return await perform {
-            // A group list that was not read yet may hold groups this person already has: read it first, and open them, so Create never makes a second one.
-            let unread = self.isLoadingGroups
-            if unread { try await self.readGroups() }
-            if freshSignIn || unread, self.hasChurch { return }
             try await self.confirmAge()
             try await self.make(.church, name: name) { clientID in
                 let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team, clientID: clientID)
@@ -385,11 +389,8 @@ final class AccountModel {
     /// Starts a band (PRD K, screen 24): a name and the part its starter plays. No country, no CCLI licence; the invite follows.
     @discardableResult
     func createBand(name: String, part: String, freshSignIn: Bool = false) async -> Bool {
-        if freshSignIn, hasChurch { return false }
+        guard await mayCreate(freshSignIn: freshSignIn) else { return false }
         return await perform {
-            let unread = self.isLoadingGroups
-            if unread { try await self.readGroups() }
-            if freshSignIn || unread, self.hasChurch { return }
             try await self.confirmAge()
             try await self.make(.band, name: name) { clientID in
                 let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part, clientID: clientID)

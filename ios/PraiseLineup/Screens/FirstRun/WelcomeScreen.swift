@@ -444,7 +444,7 @@ private struct CreateChurchStep: View {
                     let wasSignedIn = account.isSignedIn
                     guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
                     let ok = await account.createChurch(name: name, country: country, ccli: ccli, team: team, freshSignIn: !wasSignedIn)
-                    FirstRunMade.report(ok, account: account, wasSignedIn: wasSignedIn, send: send)
+                    FirstRunMade.report(ok, account: account, send: send)
                 }
             }
             .disabled(!ready || account.busy)
@@ -481,7 +481,7 @@ private struct StartBandStep: View {
                     let wasSignedIn = account.isSignedIn
                     guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
                     let ok = await account.createBand(name: name, part: part, freshSignIn: !wasSignedIn)
-                    FirstRunMade.report(ok, account: account, wasSignedIn: wasSignedIn, send: send)
+                    FirstRunMade.report(ok, account: account, send: send)
                 }
             }
             .disabled(!ready || account.busy)
@@ -493,14 +493,14 @@ private struct StartBandStep: View {
 }
 
 /// What a create attempt tells first run: the group is made and loaded, made but not loaded (Try again), or nothing was made.
-private enum FirstRunMade {
-    @MainActor static func report(_ ok: Bool, account: AccountModel, wasSignedIn: Bool, send: (FirstRunFlow.Event) -> Void) {
+enum FirstRunMade {
+    @MainActor static func report(_ ok: Bool, account: AccountModel, send: (FirstRunFlow.Event) -> Void) {
         if ok, let id = account.snapshot?.church?.id {
             send(.groupMade(id)); send(.groupLoaded)
         } else if let made = account.madeGroup {
             send(.groupMade(made.id)); send(.loadFailed)
-        } else if !ok, !wasSignedIn, account.hasChurch, account.failure == nil {
-            // Signing in just now found groups this person already has: they open, nothing was created.
+        } else if !ok, account.hasChurch, account.failure == nil {
+            // Signing in, or reading the groups a failed read left unread, found groups this person already has: they open, nothing was created.
             send(.signedIn(hasGroups: true))
         }
     }
