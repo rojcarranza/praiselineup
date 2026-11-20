@@ -243,7 +243,7 @@ struct AddSongSheet: View {
                 PLListRow(icon: "file-down", tile: .sky, title: "Import song files",
                           subtitle: "Chord sheets from Files: PDF, Word, RTF, text, ChordPro or OnSong", accessory: .chevron) { showImporter = true }
                 PLListRow(icon: "photo-on-rectangle", tile: .shout, title: "Choose from Photos",
-                          subtitle: "A picture of a chord sheet, read on this phone", accessory: .chevron) { showPhotos = true }
+                          subtitle: String(localized: "A picture of a chord sheet, read on this \(plDeviceWord)"), accessory: .chevron) { showPhotos = true }
                     .accessibilityIdentifier("add-song-photos")
                 if DocumentScanner.isAvailable {
                     PLListRow(icon: "scan-line", tile: .night, title: "Scan a chord sheet",
