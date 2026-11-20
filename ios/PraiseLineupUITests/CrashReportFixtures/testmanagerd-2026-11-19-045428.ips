@@ -1,0 +1,28 @@
+{"app_name":"testmanagerd","timestamp":"2026-11-19 04:54:28.00 +0100","app_version":"27.2","slice_uuid":"b67f848e-25ec-3f62-8e58-aaf7ec44d758","build_version":"25427","platform":7,"share_with_app_devs":0,"is_first_party":1,"bug_type":"309","os_version":"macOS 27.2.1 (26B131)","roots_installed":0,"incident_id":"F4E7050A-2CA9-4DAA-A6E7-C0D21FF09273","name":"testmanagerd"}
+{
+  "captureTime": "2026-11-19 04:54:24.6944 +0100",
+  "pid": 16683,
+  "procName": "testmanagerd",
+  "procPath": "/Volumes/VOLUME/*/testmanagerd",
+  "procLaunch": "2026-11-19 02:48:33.7863 +0100",
+  "parentProc": "launchd_sim",
+  "coalitionName": "com.apple.CoreSimulator.SimDevice.D3750221-0399-4F44-BB7A-510B9345F78E",
+  "exception": {
+    "codes": "0x0000000000000001, 0x001e81c7db0432f8",
+    "rawCodes": [
+      1,
+      8586944674280184
+    ],
+    "type": "EXC_BAD_ACCESS",
+    "signal": "SIGSEGV",
+    "subtype": "KERN_INVALID_ADDRESS at 0x001e81c7db0432f8 -> 0x000001c7db0432f8 (possible pointer authentication failure)"
+  },
+  "termination": {
+    "flags": 0,
+    "code": 11,
+    "namespace": "SIGNAL",
+    "indicator": "Segmentation fault: 11",
+    "byProc": "exc handler",
+    "byPid": 16683
+  }
+}
