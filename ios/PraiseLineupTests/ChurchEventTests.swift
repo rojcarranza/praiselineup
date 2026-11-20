@@ -116,6 +116,52 @@ final class ChurchEventTests: SyncTestCase {
         XCTAssertEqual(store.churchEvents.map(\.id), [christmas])
     }
 
+    // MARK: Refused (PLS-529 change C, the captain's answer event_refused = marked)
+
+    func testEventDeliveryMovesOnlyThroughItsOneFunction() {
+        XCTAssertEqual(EventDelivery.queued.after(.sendStarted), .sending)
+        XCTAssertEqual(EventDelivery.sending.after(.accepted), .sent)
+        XCTAssertEqual(EventDelivery.sending.after(.refused("No")), .refused("No"))
+        XCTAssertEqual(EventDelivery.refused("No").after(.retried), .queued)
+        XCTAssertEqual(EventDelivery.sent.after(.refused("No")), .sent, "an event the church has is never marked not sent")
+        XCTAssertEqual(ChurchEvent(id: ChurchEvent.newLocalID(), title: "A", startsAt: .now).deliveryState, .queued, "an event saved before this existed")
+        XCTAssertEqual(ChurchEvent(id: christmas, title: "A", startsAt: .now).deliveryState, .sent)
+    }
+
+    func testARefusedNewEventStaysMarkedAndAnEditSendsItAgain() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: []))
+        await engine.syncNow()
+        SyncStub.routes["POST \(eventsPath)"] = { _ in (422, #"{"error":true,"reason":"Not allowed"}"#) }
+        let event = try XCTUnwrap(store.addChurchEvent(title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        XCTAssertEqual(store.churchEvent(event.id)?.deliveryState, .refused("Not allowed"), "it stays on the Schedule, marked")
+        XCTAssertEqual(store.comingChurchEvents().map(\.id), [event.id])
+        XCTAssertEqual(ChurchStore(directory: dir).churchEvent(event.id)?.deliveryState, .refused("Not allowed"), "and after a relaunch")
+        XCTAssertTrue(store.outbox.isEmpty)
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "POST \(eventsPath)" }.count, 1, "a refused event is not sent again by itself")
+
+        SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas, title: "Tea")) }
+        XCTAssertTrue(store.updateChurchEvent(event.id, title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "Hall", note: ""))
+        XCTAssertEqual(store.churchEvent(event.id)?.deliveryState, .queued)
+        await engine.syncNow()
+        XCTAssertEqual(store.churchEvents.map(\.id), [christmas])
+        XCTAssertEqual(store.churchEvent(christmas)?.deliveryState, .sent)
+    }
+
+    func testDeletingARefusedEventOnlyDropsIt() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: []))
+        await engine.syncNow()
+        SyncStub.routes["POST \(eventsPath)"] = { _ in (422, #"{"error":true,"reason":"Not allowed"}"#) }
+        let event = try XCTUnwrap(store.addChurchEvent(title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        store.deleteChurchEvent(event.id)
+        XCTAssertTrue(store.churchEvents.isEmpty)
+        XCTAssertTrue(store.outbox.isEmpty, "the server never had it, so no delete is sent")
+        await engine.syncNow()
+        XCTAssertTrue(SyncStub.log.filter { $0.key.hasPrefix("DELETE") }.isEmpty)
+    }
+
     func testAnEditGoesAsAPatchAndAnEndTakenAwayGoesAsNull() async throws {
         let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: [eventJSON(christmas)]))
         await engine.syncNow()

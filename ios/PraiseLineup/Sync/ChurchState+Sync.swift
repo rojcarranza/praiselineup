@@ -86,8 +86,15 @@ extension ChurchState {
         sync?.eventsRead = true
     }
 
+    /// The one place an event's delivery moves.
+    mutating func moveEvent(_ id: String, _ event: EventDelivery.Event) {
+        guard let i = sync?.events?.firstIndex(where: { $0.id == id }) else { return }
+        sync?.events?[i].move(event)
+    }
+
     /// The server took a new event: its local id becomes the server's, in the list and in the queue.
     mutating func renameEvent(_ old: String, to new: String) {
+        moveEvent(old, .accepted)
         guard old != new else { return }
         var renamed = sync?.renamedEvents ?? [:]
         renamed[old] = new

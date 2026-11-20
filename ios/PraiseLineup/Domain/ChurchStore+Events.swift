@@ -59,6 +59,8 @@ extension ChurchStore {
             state.sync?.events?[i].endsAt = endsAt
             state.sync?.events?[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
             state.sync?.events?[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            // An edit of a refused event sends it again.
+            state.sync?.events?[i].move(.retried)
         }
         enqueue(.event(id))
         return true

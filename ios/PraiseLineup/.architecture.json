@@ -775,6 +775,18 @@
         { "from": "queued", "to": "withdrawn", "why": "the author deletes it before it goes: the post and its queued send are dropped", "by": "Domain" },
         { "from": "refused", "to": "withdrawn", "why": "the author deletes a refused post", "by": "Domain" }
       ]
+    },
+    {
+      "name": "event delivery",
+      "in": "Domain",
+      "about": "A church event's way to the church. EventDelivery.after is the one function every move goes through; an event holds the value privately and ChurchEvent.move is the only writer. An event saved before this existed reads a server id as sent and a local id as queued. A refusal only marks an event the server never took; one it has goes back to the server's copy with the pull.",
+      "states": ["queued", "sending", "sent", "refused"],
+      "moves": [
+        { "from": "queued", "to": "sending", "why": "the first save starts to be sent", "by": "Sync" },
+        { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
+        { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the leader's Schedule, marked Not sent, with Edit and Delete", "by": "Sync" },
+        { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Domain" }
+      ]
     }
   ]
 }

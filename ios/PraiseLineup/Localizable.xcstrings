@@ -7868,6 +7868,36 @@
         }
       }
     },
+    "Not sent": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verzonden"
+          }
+        }
+      }
+    },
+    "Not sent. The church has not seen this event.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verzonden. De kerk heeft dit evenement niet gezien."
+          }
+        }
+      }
+    },
+    "This event has a word that is not allowed. Change it and try again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit evenement bevat een woord dat niet is toegestaan. Pas het aan en probeer het opnieuw."
+          }
+        }
+      }
+    },
     "Not sent. The team has not seen this post.": {
       "localizations": {
         "nl": {
