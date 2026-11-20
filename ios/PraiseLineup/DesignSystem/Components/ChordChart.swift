@@ -210,6 +210,10 @@ struct PLChordChart: View {
                     readAsText(chord: piece.chord, mark: piece.mark, text: piece.text, hasChords: hasChords, lit: lit == at) {
                         lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
                     }
+                    // The chord is spoken with its word ("chord G mazing"), so it is hidden from VoiceOver, and the word's element must
+                    // reach up over the chord's row: the accessibility audit's element check reads the chord's glyph as text with no
+                    // element when the word's frame starts under it (PLS-616: two columns wrap most lines on an iPad).
+                    .contentShape(.accessibility, ReachUp(by: piece.chord == nil ? 0 : size * 1.2))
                     .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
                 }
             }
