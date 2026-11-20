@@ -62,17 +62,19 @@ final class LightThemePickerUITests: UITestCase {
 
     /// The colour of the Smallest text size row's icon tile, drawn in `accent-fill`: a point inside its left edge, clear of the glyph.
     private func rowTileColour(in app: XCUIApplication) -> (Int, Int, Int) {
-        let label = app.staticTexts["Smallest text size"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5), "Settings shows no Smallest text size row")
+        // PLListRow reads its icon tile and its words as one element, labelled with its title and subtitle, so that element starts at the
+        // tile's left edge and the tile sits centred on its height. The element tree also lists the title and the subtitle under it, each
+        // starting right of the tile: a query for the title alone finds the title and samples its words, not the tile.
+        let row = app.staticTexts["Smallest text size, Charts never shrink below this"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Settings shows no Smallest text size row")
         // The row sits below the theme tiles; scroll until it is clear of the navigation bar and the tab bar.
-        for _ in 0..<8 where !(label.isHittable && label.frame.minY > 150 && label.frame.maxY < 680) {
-            if label.exists, label.frame.minY <= 150 { app.swipeDown() } else { app.swipeUp() }
+        for _ in 0..<8 where !(row.isHittable && row.frame.minY > 150 && row.frame.maxY < 680) {
+            if row.exists, row.frame.minY <= 150 { app.swipeDown() } else { app.swipeUp() }
         }
         let shot = XCUIScreen.main.screenshot().image
         let scale = shot.scale
-        // PLListRow reads its icon tile and its words as one element, so the element starts at the tile's left edge and the tile sits
-        // centred on its height; sample 4 pt inside that edge.
-        let point = CGPoint(x: (label.frame.minX + 4) * scale, y: label.frame.midY * scale)
+        // Sample 4 pt inside the tile's left edge, clear of the glyph.
+        let point = CGPoint(x: (row.frame.minX + 4) * scale, y: row.frame.midY * scale)
         guard let cg = shot.cgImage, let data = cg.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return (-1, -1, -1) }
         let offset = Int(point.y) * cg.bytesPerRow + Int(point.x) * (cg.bitsPerPixel / 8)
         let bgra = cg.bitmapInfo.contains(.byteOrder32Little)
