@@ -7,8 +7,9 @@ allow_repo_commands: false
 commands:
   # The test step first runs the guard tests (scripts/test-gate-guard.py), which
   # take about a minute and check that gate agents cannot commit, push or stop
-  # processes another run started, and that the gate's commits leave out the
-  # build and test output an agent leaves in the run worktree. Then
+  # processes another run started, that the gate's commits leave out the
+  # build and test output an agent leaves in the run worktree, and that the
+  # gate refuses a push that names no issue for its pull request to close. Then
   # scripts/test-gate-simulator-guard.py and ios/Tools/test_task_simulator.py,
   # a few seconds each, check that a gate agent builds, installs and tests only
   # on its own run's simulator, never on a task's or another run's.

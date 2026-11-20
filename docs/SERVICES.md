@@ -156,7 +156,7 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### no-mistakes gate and review
 
 - **Where it lives:** a local tool on the owner's Mac. The project's `.no-mistakes.yaml` names the commands it runs (the guard tests, the file-length lint, the secret scan, the unit tests) and a PR-Agent review gate in the owner's `~/.no-mistakes/review-gate`, from the owner's dotfiles.
-- **Used for:** every change reaches `main` through it. It checks the change, pushes the branch to GitHub, and the review runs before a pull request is merged.
+- **Used for:** every change reaches `main` through it. It checks the change, pushes the branch to GitHub and opens its pull request, which links the issue each push names (`-o no-mistakes.closes=<n>`); it refuses a push that names none. The review runs before a pull request is merged.
 - **Set up from scratch:** install no-mistakes and its review gate from the owner's dotfiles (**unverified** exact steps here), then run `sh scripts/install-gate-guard.sh` once in the repository, and again after `no-mistakes init` or a change to `.githooks`.
 
 ### Claude Design

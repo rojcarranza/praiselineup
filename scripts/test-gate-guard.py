@@ -25,7 +25,10 @@ The guards under test:
                                      and HEAD or a branch on a commit stacked on the change under review,
                                      and moving the run worktree's HEAD from another worktree, and lets
                                      HEAD go back to a commit it has held, which it keeps its own list of
-  scripts/install-gate-guard.sh      puts the three git hooks in the gate's hooks folder
+  .githooks/pre-receive              refuses a push to the gate that names no issue for its pull request
+                                     to close (scripts/test_gate_guard_issues.py)
+  scripts/install-gate-guard.sh      puts the three git hooks, and pre-receive as pre-receive.no-mistakes-user,
+                                     in the gate's hooks folder
   .gitignore                         keeps the output of builds and test runs that an agent leaves
                                      in the run worktree out of the gate's commits
 
@@ -50,6 +53,7 @@ from gate_guard_scratch import (
 )
 from test_gate_guard_files import GateFileWrites  # noqa: F401 for test discovery
 from test_gate_guard_head import RebasedRunWorktree, StackedOnTheChange  # noqa: F401 for test discovery
+from test_gate_guard_issues import IssueLinks  # noqa: F401 for test discovery
 
 
 class ClaudeHook(HookCalls):
