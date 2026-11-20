@@ -303,6 +303,29 @@ final class SessionTests: XCTestCase {
         XCTAssertFalse(account.isLoadingGroups)
     }
 
+    /// The sign-in from the Create form succeeds but the read of the groups fails, so the person stays on the form and taps Create again,
+    /// now signed in: the groups the server lists this time open, and no second group is made.
+    private func createAgainAfterAFailedRead(_ create: (AccountModel) async -> Void) async {
+        stubServer()
+        StubServer.routes["GET churches"] = (503, #"{"error":true,"reason":"Try again later"}"#)
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertTrue(account.isLoadingGroups)
+
+        StubServer.routes["GET churches"] = (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#)
+        await create(account)
+        XCTAssertFalse(StubServer.log.contains("POST churches"), "the person already has a group: nothing new is made")
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!))
+    }
+
+    func testCreatingAChurchAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
+        await createAgainAfterAFailedRead { await $0.createChurch(name: "Second Church", country: "NL", ccli: "", team: "Band") }
+    }
+
+    func testStartingABandAgainAfterAFailedReadOpensTheGroupThePersonHas() async {
+        await createAgainAfterAFailedRead { await $0.createBand(name: "Second Band", part: "Drums") }
+    }
+
     func testAnAnswerOfNoGroupsIsNoGroups() async {
         stubServer()
         StubServer.routes["GET churches"] = (200, "[]")

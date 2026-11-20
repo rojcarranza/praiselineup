@@ -370,9 +370,10 @@ final class AccountModel {
         // Signing in just now found groups this person already has: they are theirs to use, so nothing new is made.
         if freshSignIn, hasChurch { return false }
         return await perform {
-            // A group list that was not read yet may hold groups this person already has: read it first, so Create never makes a second one.
-            if self.isLoadingGroups { try await self.readGroups() }
-            if freshSignIn, self.hasChurch { return }
+            // A group list that was not read yet may hold groups this person already has: read it first, and open them, so Create never makes a second one.
+            let unread = self.isLoadingGroups
+            if unread { try await self.readGroups() }
+            if freshSignIn || unread, self.hasChurch { return }
             try await self.confirmAge()
             try await self.make(.church, name: name) { clientID in
                 let body = CreateChurchBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team, clientID: clientID)
@@ -386,8 +387,9 @@ final class AccountModel {
     func createBand(name: String, part: String, freshSignIn: Bool = false) async -> Bool {
         if freshSignIn, hasChurch { return false }
         return await perform {
-            if self.isLoadingGroups { try await self.readGroups() }
-            if freshSignIn, self.hasChurch { return }
+            let unread = self.isLoadingGroups
+            if unread { try await self.readGroups() }
+            if freshSignIn || unread, self.hasChurch { return }
             try await self.confirmAge()
             try await self.make(.band, name: name) { clientID in
                 let body = CreateChurchBody(name: name, kind: .band, part: part.isEmpty ? nil : part, clientID: clientID)
