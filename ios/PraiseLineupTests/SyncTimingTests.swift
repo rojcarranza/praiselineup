@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import PraiseLineup
 
@@ -21,8 +22,8 @@ final class SyncTimingTests {
     init() { SyncStub.reset() }
     deinit { try? FileManager.default.removeItem(at: dir) }
 
-    /// A signed-in phone whose engine runs on `clock`. `roundEnded` yields each time the server has answered a round's `/changes` call,
-    /// which is the last call of every round.
+    /// A signed-in phone whose engine runs on `clock`. `roundEnded` yields each time the server answers a round's `/changes` call: the
+    /// last call of a light round, while a full round goes on to ask for the dates, the feed and the away dates.
     private func signedIn() async throws -> (store: ChurchStore, engine: SyncEngine, roundEnded: AsyncStream<Void>) {
         let (ends, roundEnded) = AsyncStream<Void>.makeStream()
         let armed = Armed()
@@ -62,6 +63,12 @@ final class SyncTimingTests {
     private func nextRound(_ ends: inout AsyncStream<Void>.Iterator) async {
         _ = await ends.next(isolation: #isolation)
         await clock.untilSleeping()
+    }
+
+    /// Waits until the engine says its round has ended. A test that stopped at a full round's `/changes` would leave the rest of the
+    /// round's requests out when the next test resets `SyncStub`, and one could land in that test's log.
+    private func untilRoundEnded(_ engine: SyncEngine) async {
+        for await running in Observations({ @MainActor in engine.status.isRunning }) where !running { return }
     }
 
     @Test func theLoopStartsInFullThenWaitsThirtySecondsOfClockTimeBeforeEachLightRound() async throws {
@@ -116,10 +123,10 @@ final class SyncTimingTests {
 
         clock.advance(by: SyncEngine.editPause)
         _ = await rounds.next()
+        await untilRoundEnded(engine)
         #expect(SyncStub.log.isEmpty == false)
         #expect(count("PUT churches/\(church)/parts") == 1, "both edits went as one change")
         #expect(count(changes) == 1)
-        withExtendedLifetime(engine) {}
     }
 
     @Test func cancellingTheLoopEndsItWithoutAnyClockTimePassing() async throws {

@@ -160,18 +160,33 @@ func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String 
 }
 
 /// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
+/// Each request reads and writes its tables on its own loading thread while the tests read and set them on the main actor, so every
+/// read and write takes one lock: a request still out after its test had ended wrote the log while the next test reset it, and the
+/// test host crashed.
 final class SyncStub: URLProtocol {
     struct Call { var key: String; var query: String?; var body: Data; var appVersion: String? = nil }
-    nonisolated(unsafe) static var routes: [String: (Data) -> (Int, String)] = [:]
-    nonisolated(unsafe) static var log: [Call] = []
-    nonisolated(unsafe) static var offline = false
+    private struct Tables {
+        var routes: [String: (Data) -> (Int, String)] = [:]
+        var log: [Call] = []
+        var offline = false
+        var lostAnswers: Set<String> = []
+        var pictures: [String: Data] = [:]
+        var duringPicture: (@MainActor () -> Void)?
+    }
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var tables = Tables()
+    private static func locked<T>(_ body: (inout Tables) -> T) -> T { lock.withLock { body(&tables) } }
+
+    static var routes: [String: (Data) -> (Int, String)] { get { locked { $0.routes } } set { locked { $0.routes = newValue } } }
+    static var log: [Call] { get { locked { $0.log } } set { locked { $0.log = newValue } } }
+    static var offline: Bool { get { locked { $0.offline } } set { locked { $0.offline = newValue } } }
     /// Requests the server handles once while the phone never gets the answer, as when the app's timeout ends the request.
-    nonisolated(unsafe) static var lostAnswers: Set<String> = []
+    static var lostAnswers: Set<String> { get { locked { $0.lostAnswers } } set { locked { $0.lostAnswers = newValue } } }
     /// Routes that answer with picture bytes (a profile photo), which a text answer cannot carry.
-    nonisolated(unsafe) static var pictures: [String: Data] = [:]
+    static var pictures: [String: Data] { get { locked { $0.pictures } } set { locked { $0.pictures = newValue } } }
     /// Runs on the main actor while a picture is being sent, before the phone gets it.
-    nonisolated(unsafe) static var duringPicture: (@MainActor () -> Void)?
-    static func reset() { routes = [:]; log = []; offline = false; lostAnswers = []; pictures = [:]; duringPicture = nil }
+    static var duringPicture: (@MainActor () -> Void)? { get { locked { $0.duringPicture } } set { locked { $0.duringPicture = newValue } } }
+    static func reset() { locked { $0 = Tables() } }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -188,7 +203,8 @@ final class SyncStub: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        Self.log.append(Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version")))
+        let call = Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version"))
+        Self.locked { $0.log.append(call) }
         if let picture = Self.pictures[key] {
             if let during = Self.duringPicture { DispatchQueue.main.sync { MainActor.assumeIsolated { during() } } }
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/jpeg"])!
@@ -200,7 +216,7 @@ final class SyncStub: URLProtocol {
         // The routes are closures of the tests' main-actor classes, so each runs on the main actor while this loading thread waits for it.
         let route = Self.routes[key]
         let (status, text) = DispatchQueue.main.sync { MainActor.assumeIsolated { route?(body) } } ?? (404, #"{"error":true,"reason":"Not found"}"#)
-        if Self.lostAnswers.remove(key) != nil {
+        if Self.locked({ $0.lostAnswers.remove(key) }) != nil {
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
             return
         }
