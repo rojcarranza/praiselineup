@@ -40,7 +40,7 @@ final class SessionTests: XCTestCase {
             "GET churches": (200, #"[{"name":"New Life Church","id":"\#(churchID)","role":"church_admin","country":"NL"}]"#),
             "GET churches/\(churchID)/members": (200, #"[{"teamIDs":["\#(teamID)"],"role":"church_admin","displayName":"\#(name)","userID":"\#(id)"}]"#),
             "GET churches/\(churchID)/teams": (200, #"[{"name":"Sunday band","archived":false,"memberIDs":["\#(id)"],"id":"\#(teamID)"}]"#),
-            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
+            "GET churches/\(churchID)/invites": (200, #"[{"expiresAt":"2099-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(teamID)"}]"#),
             "GET churches/\(churchID)": (200, #"{"name":"New Life Church","id":"\#(churchID)","role":"leader","country":"NL"}"#),
             "DELETE me/session": (204, ""),
         ]
