@@ -242,6 +242,8 @@ extension SampleChurch {
 
     /// This Sunday's lineup, in order.
     static let lineup = ["holy", "fount", "vision", "well", "grace"]
+    /// The sample announcement has no post, so it has this id for the closed set.
+    static let announcementID = "sample-announcement"
     static let announcement = (from: "Anna Visser", text: String(localized: "Run-through at 9:15. Ruth, the click is on in-ears this week."))
     static let scriptNote = (from: "Anna Visser", text: String(localized: "Pray after Be Thou My Vision, then keys pad into It Is Well. Last chorus a cappella."))
 

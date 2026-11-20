@@ -680,12 +680,36 @@ extension ChurchState {
         if team?.posts[i].deliveryState == .withdrawn { team?.posts.remove(at: i) }
     }
 
+    /// A store saved before announcements were closed by id kept the closed announcement's words. Read once at launch: the newest
+    /// announcement with those words counts as closed, then the words go. A parked group's words are read the same way.
+    mutating func migrateLegacyAnnouncement() {
+        func closedID(_ text: String, in team: TeamState?) -> String? {
+            if text == SampleChurch.announcement.text { return SampleChurch.announcementID }
+            return team?.posts.filter { $0.kind == .announcement && $0.body == text }.max { $0.createdAt < $1.createdAt }?.id
+        }
+        if let text = dismissedAnnouncement {
+            dismissedAnnouncement = nil
+            if let id = closedID(text, in: team) { team?.closedAnnouncements.insert(id) }
+        }
+        for (key, var group) in parked ?? [:] {
+            guard let text = group.dismissedAnnouncement else { continue }
+            group.dismissedAnnouncement = nil
+            if let id = closedID(text, in: group.team) {
+                var t = group.team ?? TeamState()
+                t.closedAnnouncements.insert(id)
+                group.team = t
+            }
+            parked?[key] = group
+        }
+    }
+
     mutating func renamePost(_ old: String, to new: String) {
         movePost(old, .accepted)
         if sync != nil { var renamed = sync?.renamedPosts ?? [:]; renamed[old] = new; sync?.renamedPosts = renamed }
         for i in (team?.posts ?? []).indices where team?.posts[i].id == old { team?.posts[i].id = new }
         if team?.reported.remove(old) != nil { team?.reported.insert(new) }
         if team?.removed.remove(old) != nil { team?.removed.insert(new) }
+        if team?.closedAnnouncements.remove(old) != nil { team?.closedAnnouncements.insert(new) }
         sync?.move(.rename { (op: OutboxOp) -> OutboxOp in
             switch op {
             case .post(old): .post(new)

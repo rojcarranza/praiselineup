@@ -48,7 +48,8 @@ struct ChurchState: Codable {
     /// Who this person is; nil until first run (Welcome and Join) says, when the sample leader stands in. Optional so a
     /// store saved before piece 4 still reads.
     var memberName: String?
-    /// The announcement text this person dismissed from This Sunday.
+    /// The words of the announcement this person closed, from before closing was kept by post id: read once at launch by
+    /// `migrateLegacyAnnouncement`, then nil. Nothing writes it.
     var dismissedAnnouncement: String?
     /// The team feed, seeded with the sample posts when the store is first made.
     var team: TeamState?
@@ -161,6 +162,7 @@ final class ChurchStore {
         }
         state.migrateLegacyReady()
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+        state.migrateLegacyAnnouncement()
         settleGuides()
     }
 

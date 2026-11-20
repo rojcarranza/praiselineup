@@ -168,4 +168,79 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertEqual(fresh.me.name, "Anna Visser"); XCTAssertEqual(fresh.services.count, SampleChurch.schedule.count)
         XCTAssertTrue(fresh.showsAnnouncement); XCTAssertEqual(fresh.lineup.filter { fresh.isReady($0.id) }.count, 0)
     }
+
+    // MARK: Closed announcements (kept by post id)
+
+    private func syncedStore() -> (ChurchStore, URL) {
+        let (store, dir) = makeStore()
+        let church = ChurchDTO(id: UUID(), name: "Riverside Church", country: "NL", ccliLicenceNumber: nil, role: .leader, kind: .church)
+        store.mutate { $0.account = AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: church); $0.sync = SyncState(churchID: church.id); $0.team = TeamState() }
+        return (store, dir)
+    }
+
+    /// Intent (PLS-529 change I): closing an announcement remembers that post, not its words, so a weekly reminder posted again shows.
+    func testTheSameWordsPostedAgainShowOnThisSunday() {
+        let (store, dir) = syncedStore()
+        store.post(.announcement, body: "Rehearsal at 19:30.", at: Date(timeIntervalSince1970: 1_000), id: "a1")
+        XCTAssertTrue(store.showsAnnouncement)
+        store.dismissAnnouncement()
+        XCTAssertFalse(store.showsAnnouncement)
+        store.post(.announcement, body: "Rehearsal at 19:30.", at: Date(timeIntervalSince1970: 2_000), id: "a2")
+        XCTAssertTrue(store.showsAnnouncement, "a new announcement with the same words is a new announcement")
+    }
+
+    /// Intent (PLS-529 change I): an announcement a person closed stays closed after a newer one is removed.
+    func testARemovedNewerAnnouncementDoesNotBringBackAClosedOne() {
+        let (store, dir) = syncedStore()
+        store.post(.announcement, body: "Old news.", at: Date(timeIntervalSince1970: 1_000), id: "a1")
+        store.dismissAnnouncement()
+        store.post(.announcement, body: "Newer news.", at: Date(timeIntervalSince1970: 2_000), id: "a2")
+        store.dismissAnnouncement()
+        store.remove("a2")
+        XCTAssertFalse(store.showsAnnouncement, "the older one was closed before")
+        XCTAssertEqual(ChurchStore(directory: dir).team.closedAnnouncements, ["a1", "a2"], "and it is kept across a launch")
+    }
+
+    /// Intent (PLS-529 change I): the send renames a post, and its closed mark goes with the new id.
+    func testARenamedPostStaysClosed() {
+        let (store, dir) = syncedStore()
+        store.post(.announcement, body: "Soundcheck at 9.", id: "local-1")
+        store.dismissAnnouncement()
+        let server = UUID().uuidString
+        store.renamePost("local-1", to: server)
+        XCTAssertFalse(store.showsAnnouncement)
+        XCTAssertEqual(store.team.closedAnnouncements, [server])
+    }
+
+    /// Intent (PLS-529 change I): a banner closed before this change, saved as words, stays closed once, then the words go.
+    func testWordsClosedBeforeBecomeAnIdOnce() throws {
+        let (store, dir) = syncedStore()
+        store.post(.announcement, body: "Rehearsal at 19:30.", at: Date(timeIntervalSince1970: 1_000), id: "a1")
+        store.mutate { $0.dismissedAnnouncement = "Rehearsal at 19:30." }
+        let again = ChurchStore(directory: dir)
+        XCTAssertFalse(again.showsAnnouncement)
+        XCTAssertNil(again.state.dismissedAnnouncement)
+        again.post(.announcement, body: "Rehearsal at 19:30.", at: Date(timeIntervalSince1970: 2_000), id: "a2")
+        XCTAssertTrue(again.showsAnnouncement)
+    }
+
+    /// Intent (PLS-529 change I): a feed saved before this change has no closed set and still reads.
+    func testAFeedSavedBeforeReadsWithNoClosedAnnouncements() throws {
+        let old = #"{"posts":[],"reported":["r"],"removed":[],"blocked":[]}"#
+        let team = try JSONDecoder().decode(TeamState.self, from: Data(old.utf8))
+        XCTAssertEqual(team.reported, ["r"]); XCTAssertTrue(team.closedAnnouncements.isEmpty)
+    }
+
+    /// Intent (PLS-529 change I): a session that ends and a sign-in again to a church rebuild the feed, and a closed announcement stays closed.
+    func testAClosedAnnouncementSurvivesLeavingAndSigningInAgain() {
+        let (store, _) = syncedStore()
+        let church = store.state.sync!.churchID
+        store.post(.announcement, body: "Soundcheck at 9.", id: UUID().uuidString)
+        store.dismissAnnouncement()
+        let closed = store.team.closedAnnouncements
+        store.leaveSync()
+        XCTAssertEqual(store.team.closedAnnouncements, closed)
+        store.syncChurch(church, isLeader: false)
+        XCTAssertEqual(store.team.closedAnnouncements, closed, "the feed is rebuilt, the closed mark stays")
+    }
 }

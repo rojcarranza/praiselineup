@@ -20,7 +20,8 @@ extension ChurchStore {
     func syncChurch(_ churchID: UUID, isLeader: Bool) {
         guard state.sync?.churchID != churchID else { return }
         mutate { state in
-            state.clearRows(keepingTypedSongs: true)
+            // A closed announcement stays closed when the feed is rebuilt: post ids are the server's, so another church's never match.
+            state.clearRows(team: TeamState(closedAnnouncements: state.team?.closedAnnouncements ?? []), keepingTypedSongs: true)
             state.sync = SyncState(churchID: churchID)
         }
         // Songs typed on this device before there was a church go to it, when this person may add songs.
@@ -30,7 +31,7 @@ extension ChurchStore {
     /// Leaving a church: its songs, Sundays and feed leave this device with it; settings and local-only songs stay.
     func leaveSync() {
         guard state.sync != nil else { return }
-        mutate { $0.clearRows(team: TeamState(posts: SampleTeam.posts(now: .now)), keepingTypedSongs: true) }
+        mutate { $0.clearRows(team: TeamState(posts: SampleTeam.posts(now: .now), closedAnnouncements: $0.team?.closedAnnouncements ?? []), keepingTypedSongs: true) }
     }
 
     // MARK: The outbox
@@ -189,13 +190,14 @@ extension ChurchStore {
     }
 
     /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.
-    var announcement: (from: String, text: String)? {
-        guard isSynced else { return SampleChurch.announcement }
-        return feed().first { $0.kind == .announcement }.map { ($0.author, $0.body) }
+    var announcement: (id: String, from: String, text: String)? {
+        guard isSynced else { return (SampleChurch.announcementID, SampleChurch.announcement.from, SampleChurch.announcement.text) }
+        return feed().first { $0.kind == .announcement }.map { ($0.id, $0.author, $0.body) }
     }
 
-    var showsAnnouncement: Bool { announcement.map { state.dismissedAnnouncement != $0.text } ?? false }
-    func dismissAnnouncement() { if let text = announcement?.text { mutate { $0.dismissedAnnouncement = text } } }
+    /// Closed means this post id: the same words posted again are a new announcement and show.
+    var showsAnnouncement: Bool { announcement.map { !team.closedAnnouncements.contains($0.id) } ?? false }
+    func dismissAnnouncement() { if let id = announcement?.id { mutate { var t = $0.team ?? TeamState(); t.closedAnnouncements.insert(id); $0.team = t } } }
 
     // MARK: Merging what the server said
 
