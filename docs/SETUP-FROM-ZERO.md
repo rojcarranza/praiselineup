@@ -99,7 +99,7 @@ Plus (the in-app purchase) is **not** set up. Payment work is on hold, see [SERV
    ```
 
 3. Write the TelemetryDeck id by hand, if you use it, into `ios/Config/TelemetryDeck.local.xcconfig`, with one line: `PL_TELEMETRYDECK_APP_ID = <the id>`. The file is git-ignored.
-4. Install the gate's guard hooks once, so the gate's own copies of the hooks are the ones that run:
+4. Install the gate's guard hooks once, so the gate's own copies of the hooks are the ones that run, including the one that refuses a push naming no issue for its pull request to close:
 
    ```sh
    sh scripts/install-gate-guard.sh
@@ -167,7 +167,7 @@ python3 ios/Tools/secret_scan.py
 python3 ios/Tools/test_release.py
 ```
 
-Then push a branch through the gate: `git push no-mistakes <branch>`, never straight to `origin`.
+Then push a branch through the gate, naming the issue its pull request closes: `git push -o no-mistakes.closes=<issue number> no-mistakes <branch>`, never straight to `origin`. The gate refuses a push that names no issue.
 
 ## When a step fails
 

@@ -8,7 +8,9 @@ core.hooksPath in each run worktree's config.worktree. gate-agent-guard.py refus
 commands that would turn those hooks off or move HEAD past the change. But the hook files and
 config.worktree are ordinary files: an agent that overwrites, empties or deletes a gate hook, or
 points core.hooksPath away in config.worktree, turns the guards off for this run and -- because
-the hooks folder is shared -- for every later run, until install-gate-guard.sh runs again.
+the hooks folder is shared -- for every later run, until install-gate-guard.sh runs again. The
+installer also puts .githooks/pre-receive there as pre-receive.no-mistakes-user, which the gate's
+own pre-receive runs to refuse a push that names no issue; overwriting either turns that check off.
 
 So in a gate run, in the gate's own repository, this module refuses any command or file-tool call
 that would write, replace, empty, delete or chmod one of the gate's hook files (any file in the
@@ -109,7 +111,7 @@ INLINE_WRITE = re.compile(
 GIT_PATH_QUERY = re.compile(r"""--git-path[=\s'",]+(?:hooks|config\.worktree)|--git-common-dir""")
 # A protected file named literally, or git asked for its path, inside an unresolved target or inline code.
 PROTECTED_NAMES = re.compile(
-    r"""(?:^|[/\s'"=([])(?:reference-transaction|pre-commit|pre-push|config\.worktree)(?:['")\s\]]|$)|"""
+    r"""(?:^|[/\s'"=([])(?:reference-transaction|pre-commit|pre-push|pre-receive(?:\.no-mistakes-user)?|config\.worktree)(?:['")\s\]]|$)|"""
     + GIT_PATH_QUERY.pattern)
 # The mode perl and ruby put before the file in open(F, ">file"): >, >>, +<, +>, < or a pipe.
 OPEN_MODE = re.compile(r"""^\s*(?:\+?(?:>>|>|<)|\|)\s*""")

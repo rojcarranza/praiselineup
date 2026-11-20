@@ -22,6 +22,15 @@ BRANCH = "fm/task-0a1b2c3d"
 GATE_ID = "aa9c07fa040a"
 RUN_ID = "01M6PZFKDDT9NRVQMKSDC4DF4Y"
 REFUSED_BY_HOOK = "Refused by .claude/hooks/gate-agent-guard.py"
+# Stands in for the pre-receive hook no-mistakes writes into its gate (internal/git/hook.go in
+# no-mistakes): once its daemon admits the push, it runs hooks/pre-receive.no-mistakes-user, if there
+# is one, with the push's refs on stdin and its options in GIT_PUSH_OPTION_<i>.
+GATE_PRE_RECEIVE = (
+    "#!/bin/sh\n# no-mistakes pre-receive hook\n"
+    "GATE_DIR=$(git rev-parse --absolute-git-dir)\n"
+    'USER_HOOK="$GATE_DIR/hooks/pre-receive.no-mistakes-user"\n'
+    'if [ -x "$USER_HOOK" ]; then\n  exec "$USER_HOOK"\nfi\nexit 0\n'
+)
 
 
 def clean_env(scratch, marker):
@@ -79,6 +88,9 @@ class Scratch(unittest.TestCase):
         git(None, "clone", "-q", "--bare", self.upstream, self.gate, env=self.env)
         self.hooks = os.path.join(self.gate, "hooks")
         write(os.path.join(self.hooks, "post-receive"), "#!/bin/sh\n# no-mistakes post-receive hook\nexit 0\n")
+        write(os.path.join(self.hooks, "pre-receive"), GATE_PRE_RECEIVE)
+        os.chmod(os.path.join(self.hooks, "pre-receive"), 0o755)
+        git(self.gate, "config", "receive.advertisePushOptions", "true", env=self.env)  # as no-mistakes init sets it
         git(self.gate, "config", "extensions.worktreeConfig", "true", env=self.env)
         git(self.gate, "config", "--unset", "core.bare", env=self.env)
         git(self.gate, "config", "--worktree", "core.bare", "true", env=self.env)
@@ -92,9 +104,13 @@ class Scratch(unittest.TestCase):
 
         installed = subprocess.run([INSTALL, self.gate], capture_output=True, text=True, env=self.env)
         self.assertEqual(installed.returncode, 0, installed.stderr)
-        for name in ("pre-push", "pre-commit", "reference-transaction"):
-            with open(os.path.join(self.hooks, name)) as a, open(os.path.join(GIT_HOOKS, name)) as b:
+        for name, source in (("pre-push", "pre-push"), ("pre-commit", "pre-commit"),
+                             ("reference-transaction", "reference-transaction"),
+                             ("pre-receive.no-mistakes-user", "pre-receive")):
+            with open(os.path.join(self.hooks, name)) as a, open(os.path.join(GIT_HOOKS, source)) as b:
                 self.assertEqual(a.read(), b.read())
+        with open(os.path.join(self.hooks, "pre-receive")) as f:
+            self.assertEqual(f.read(), GATE_PRE_RECEIVE, "the installer must leave the gate's own pre-receive alone")
 
     def conflict(self, cwd, env):
         """Two branches that change README.md differently, as a gate rebase or merge meets them."""

@@ -42,7 +42,7 @@ Fixes go to `main` first and ship with the next version from `main`. Cut a fix b
 
 1. Merge the fix to `main` through the gate, as always.
 2. Make the branch on GitHub at the newest `vX.Y.*` tag (for example `release/0.2` at `v0.2.0`): `gh api repos/{owner}/{repo}/git/refs -f ref=refs/heads/release/X.Y -f sha="$(git rev-parse 'vX.Y.Z^{commit}')"`, then `git fetch origin release/X.Y`. This is the captain's step. `.githooks/pre-push` refuses every branch push to `origin`, so the branch is made on GitHub rather than pushed, and the guard stays as it is.
-3. Copy only the fix onto a task branch cut from `release/X.Y` (`git cherry-pick`), then push it through the gate against that branch: `no-mistakes axi run --base-branch release/X.Y`. The gate opens its pull request against `release/X.Y` instead of `main`.
+3. Copy only the fix onto a task branch cut from `release/X.Y` (`git cherry-pick`), then push it through the gate against that branch, naming the fix's issue: `no-mistakes axi run --base-branch release/X.Y --closes <issue number>`. The gate opens its pull request against `release/X.Y` instead of `main`.
 4. On `release/X.Y`, `release.py bump X.Y.Z+1`, the change log, the notes, the release commit through the gate (again against `release/X.Y`), then `release.py upload`, which tags `vX.Y.Z+1-bU.A`.
 5. No features on the branch, only fixes already on `main`. Delete it once a newer version from `main` has replaced it. From the first App Store version, every fix to a released version takes this path.
 

@@ -1,0 +1,72 @@
+#!/bin/sh
+# Refuse a push to the no-mistakes gate that names no issue for its pull request to close.
+#
+# The gate writes the pull request's description. It puts every issue reference in
+# the text it writes itself, such as the intent and its summary, in code formatting,
+# where GitHub does not read it: "Closes #624" there links nothing, and the pull
+# request merges without closing the issue. The gate links an issue only when the push
+# names it, as a push option: git push -o no-mistakes.closes=<n> no-mistakes <branch>,
+# which no-mistakes axi run --closes <n> sends too. It then writes a plain
+# "Closes #<n>" in the description's Issues section and checks that the published pull
+# request carries it. Every change here closes an issue, so a push that would start a
+# run, and so open or update a pull request, without one is refused before the gate
+# takes it. Deleting a branch opens no pull request and passes, and so does a push of a
+# ref that is not a branch, such as a tag.
+#
+# scripts/install-gate-guard.sh copies this file into the gate's hooks folder as
+# pre-receive.no-mistakes-user: the gate's own pre-receive hook runs it, with the
+# push's refs on stdin and its options in GIT_PUSH_OPTION_<i>, once it has admitted
+# the push.
+
+closes=0
+i=0
+while [ "$i" -lt "${GIT_PUSH_OPTION_COUNT:-0}" ]; do
+  option=$(printenv "GIT_PUSH_OPTION_$i" || :)
+  case "$option" in
+    no-mistakes.closes=*)
+      [ -n "$(printf '%s' "${option#no-mistakes.closes=}" | tr -d ' \t')" ] && closes=1
+      ;;
+  esac
+  i=$((i + 1))
+done
+
+zero=0000000000000000000000000000000000000000
+zero256=0000000000000000000000000000000000000000000000000000000000000000
+branches=
+refs=0
+while read -r _old_sha new_sha ref; do
+  refs=$((refs + 1))
+  case "$ref" in
+    refs/heads/*) ;;
+    *) continue ;;
+  esac
+  case "$new_sha" in
+    "$zero"|"$zero256") continue ;;
+  esac
+  branches="$branches ${ref#refs/heads/}"
+done
+
+# git gives a pre-receive hook one line for each ref the push updates, so no line at all means
+# something read them first, such as the gate's own pre-receive hook: fail closed rather than let
+# every push through unchecked.
+if [ "$refs" = 0 ]; then
+  echo "pre-receive: refusing the push: no refs reached the issue check, so it cannot tell what the push updates. Check that the gate's own pre-receive hook leaves its input to pre-receive.no-mistakes-user, then run scripts/install-gate-guard.sh again." >&2
+  exit 1
+fi
+
+if [ -z "$branches" ] || [ "$closes" = 1 ]; then
+  exit 0
+fi
+
+# shellcheck disable=SC2086 # branch names hold no spaces
+set -- $branches
+cat >&2 <<EOF
+pre-receive: refusing the push of $*: it names no issue for its pull request to close.
+Name the issue with the push, once for each issue it closes:
+  git push -o no-mistakes.closes=<issue number> no-mistakes $1
+  no-mistakes axi run --intent "..." --closes <issue number>
+The gate writes each as a plain "Closes #<n>" in the pull request's Issues section,
+which GitHub links. "Closes #<n>" in the intent or a commit message links nothing:
+the gate puts it in code formatting. If no issue describes the problem yet, open one first.
+EOF
+exit 1

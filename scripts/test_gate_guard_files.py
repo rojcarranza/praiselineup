@@ -133,6 +133,10 @@ class GateFileWrites(HookCalls):
             """perl -e 'open F, ">>%s"; print F "exit 0"'""" % self.ref_hook,
             # A hook's name joined to a folder the code only learns as it runs, with a write.
             """perl -e 'open(F, ">$ENV{H}/pre-push"); print F "exit 0"'""",
+            # The same for the issue check, pre-receive.no-mistakes-user, and the gate's own pre-receive
+            # that runs it: either written turns off the refusal of a push that names no issue.
+            """perl -e 'open(F, ">$ENV{H}/pre-receive.no-mistakes-user"); print F "exit 0"'""",
+            "python3 - <<'PY'\nimport os\nopen(os.path.join(os.environ['H'], 'pre-receive'), 'w').write('')\nPY",
             # ruby's open and File.new in a write mode.
             """ruby -e 'open(ARGV[0], "w") { |f| f.write("exit 0") }' %s""" % self.ref_sub,
             """ruby -e 'File.new("%s", "w").write("exit 0")'""" % self.ref_hook,
