@@ -16329,6 +16329,26 @@
           }
         }
       }
+    },
+    "Could not read your groups": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je groepen konden niet worden gelezen"
+          }
+        }
+      }
+    },
+    "PraiseLineup could not reach the server to see which groups you are in. Try again before you choose how to play, so nothing is made twice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PraiseLineup kon de server niet bereiken om te zien in welke groepen je zit. Probeer het opnieuw voordat je kiest hoe je speelt, zodat er niets dubbel wordt gemaakt."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

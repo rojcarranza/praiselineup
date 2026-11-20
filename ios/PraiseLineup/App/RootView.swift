@@ -103,6 +103,9 @@ struct RootView: View {
         .onChange(of: account.isSignedIn, initial: true) { _, signedIn in SessionMirror.shared.set(signedIn) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .onChange(of: sizeClass, initial: true) { old, new in shellShapeChanged(from: old, to: new) }
+        // On an iPhone, Settings and the Sunday pages push on the phone's stack: first run opened from them leaves it, so closing first run
+        // returns to the stack's root (Practice, or This Sunday), not to Settings. A launch route keeps its page; an iPad keeps its section.
+        .onChange(of: firstRun.isOpen) { _, open in if open, sizeClass == .compact { sundayNav = NavigationPath() } }
         .stageRun(run, launch: { launchStage() }, openPush: openPush)
     }
 
