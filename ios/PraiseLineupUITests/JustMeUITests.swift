@@ -281,8 +281,7 @@ final class JustMeUITests: UITestCase {
         let show = app.buttons["show-getting-started"]
         XCTAssertTrue(show.waitForExistence(timeout: 5))
         show.tap()
-        // Back to Practice: the iPhone's Settings sheet closes from its bar; an iPad leaves Settings by its sidebar.
-        if isPad { app.section("Practice").tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+        leaveSettingsForPractice(app)
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done", "Show Getting started brings the card back with its ticks")
     }
