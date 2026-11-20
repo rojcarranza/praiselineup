@@ -195,7 +195,7 @@ final class FirstRunUITests: UITestCase {
         app.chooseSignIn()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
         let signOut = app.buttons["sign-out"]
-        for _ in 0..<6 where !signOut.isHittable { app.swipeUp() }
+        app.reveal(signOut)
         signOut.tap()
         let signOutErase = app.buttons.matching(identifier: "sign-out-erase").firstMatch
         XCTAssertTrue(signOutErase.waitForExistence(timeout: 5), "Sign out asks what stays")
@@ -210,7 +210,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(signOutErase.waitForNonExistence(timeout: 5), "the Sign out question closed")
 
         let delete = app.buttons["delete-account"]
-        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        app.reveal(delete)
         delete.tap()
         let deleteErase = app.buttons.matching(identifier: "delete-erase").firstMatch
         XCTAssertTrue(deleteErase.waitForExistence(timeout: 5), "Delete asks what stays")
