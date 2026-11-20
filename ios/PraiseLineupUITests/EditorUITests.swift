@@ -142,8 +142,8 @@ final class EditorUITests: UITestCase {
     /// renamed in the song editor and saved. Skipped where the folder is absent; no song text is printed.
     func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
         let app = launch(route: "library", extra: ["-plImport", try Self.hosanna(), "-plImportSave"])
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
+        let row = showChurchSongs(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
         row.tap()
         XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
         app.openTextEditor()
@@ -188,10 +188,8 @@ final class EditorUITests: UITestCase {
     /// leading dot. The Hosanna sheet came without writers, as pictures often do.
     func testASheetWithoutWritersShowsTimeAndTempoUnderItsTitle() throws {
         let app = launch(route: "library", extra: ["-plImport", try Self.hosanna(), "-plImportSave"])
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 120), "the imported sheet is not in the Library")
-        // Under All the sheet comes after the bundled starter songs, more than a few swipes down; the Church chip lists the church's own.
-        app.buttons["Church"].tap()
+        let row = showChurchSongs(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
         reveal(row, in: app)
         shoot("library-no-writers", app)
         let rowLabel = row.label
@@ -236,6 +234,15 @@ final class EditorUITests: UITestCase {
         let sheet = "/Users/roj/Library/Mobile Documents/com~apple~CloudDocs/Files/Not SongSelect/hosanna acoustic chords.pdf"
         guard FileManager.default.fileExists(atPath: sheet) else { throw XCTSkip("The Not SongSelect folder is not on this computer") }
         return sheet
+    }
+
+    /// The imported sheet's Library row, under the Church chip. The app reads the sheet at launch, before the Library shows, so the chip
+    /// waits as long as the reading takes. The Library draws only the rows on screen, and under All the sheet comes after the bundled
+    /// starter songs, below the screen; the Church chip lists the church's own songs, where the sheet is the first.
+    private func showChurchSongs(_ app: XCUIApplication) -> XCUIElement {
+        XCTAssertTrue(app.buttons["Church"].waitForExistence(timeout: 120), "the Library did not show after reading the sheet")
+        app.buttons["Church"].tap()
+        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-cho-hosanna'")).firstMatch
     }
 
     /// With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
