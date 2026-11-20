@@ -335,4 +335,46 @@ extension AccessibilityAuditTests {
         try assertShowsWhole(["Sign", "with", "Apple"], in: apple, of: app)
         try assertShowsWhole(["Sign", "with", "Google"], in: google, of: app)
     }
+
+    /// PLS-617: "At every text size, each light theme tile's name in Settings wraps only between words, and the three tiles line up at the top."
+    /// Before, the largest text size on an iPad Pro 11-inch showed the middle tile's name as "Fresh evergree / n", and the tiles stood at different
+    /// heights as their names took different numbers of lines. A tile's label holds its name whatever the screen shows, so the test reads a picture
+    /// of each tile, at every text size and in Dutch at the largest, whose "immergroen" is the longest word a tile names. Tiles that share a row
+    /// start at the same height. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is kept at each size with the tiles in view.
+    func testLightThemeTilesKeepTheirNamesWholeAndLineUp() throws {
+        continueAfterFailure = true
+        let sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"]
+        let looks = sizes.map { (size: $0, language: [String](), name: $0) }
+            + [(size: "AccessibilityXXXL", language: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"], name: "AccessibilityXXXL-nl")]
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        for look in looks {
+            let app = launch(route: "settings", extra: look.language + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(look.size)"])
+            let tiles = ["volt", "evergreen", "sunrise"].map { app.buttons["light-theme-\($0)"] }
+            XCTAssertTrue(tiles[0].waitForExistence(timeout: 10), "\(look.name): Settings shows no light theme tiles")
+            let top = app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max() ?? app.frame.minY
+            let tabBar = app.tabBars.firstMatch
+            let bottom = tabBar.exists && tabBar.isHittable ? tabBar.frame.minY : app.frame.maxY
+            // A slow drag from the page's edge brings a tile just under the top bar: a drag that starts on a tile could pick its theme.
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.985, dy: 0.5)), reach = app.frame.height * 0.4
+            func show(_ tile: XCUIElement) {
+                for _ in 0..<8 where tile.frame.minY < top || tile.frame.maxY > bottom {
+                    drag(from: edge, by: max(-reach, min(reach, top + 16 - tile.frame.minY)))
+                }
+            }
+            show(tiles[0])
+            if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("light-theme-tiles-\(look.name).png")) }
+            for (i, a) in tiles.enumerated() {
+                for b in tiles[(i + 1)...] where a.frame.minY < b.frame.maxY && b.frame.minY < a.frame.maxY {
+                    XCTAssertEqual(a.frame.minY, b.frame.minY, accuracy: 1, "\(look.name): \(a.label) and \(b.label) sit side by side but start at different heights")
+                }
+            }
+            for tile in tiles {
+                let words = Self.words(in: tile.label)
+                XCTAssertFalse(words.isEmpty, "\(look.name): a tile is labelled \(tile.label)")
+                show(tile)
+                try assertShowsWhole(words.sorted(), in: tile, of: app)
+            }
+            app.terminate()
+        }
+    }
 }

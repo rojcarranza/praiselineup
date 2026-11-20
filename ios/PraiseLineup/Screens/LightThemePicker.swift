@@ -9,13 +9,21 @@ struct LightThemePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
             Text("Light theme").plText(.body)
-            HStack(spacing: PLSpace.s5) {
+            ThemeTiles(spacing: PLSpace.s5) {
                 ForEach(PLLightTheme.all, id: \.id) { tile($0) }
+                // Every word of the names, as the tiles draw them, for ThemeTiles to measure; never shown.
+                VStack(spacing: 0) {
+                    ForEach(Set(PLLightTheme.all.flatMap { plLocalizedString($0.name).split(whereSeparator: \.isWhitespace).map(String.init) }).sorted(), id: \.self) { Self.name($0) }
+                }
+                .hidden().accessibilityHidden(true)
             }
             Text("Dark mode keeps its own colors.").plText(.caption, color: PLColor.textSecondary)
         }
         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
     }
+
+    /// A theme's name, or one of its words, as its tile draws it.
+    private static func name(_ text: String) -> some View { Text(verbatim: text).plText(.caption) }
 
     private func tile(_ theme: PLLightThemeToken) -> some View {
         let selected = theme.id == selection
@@ -45,7 +53,7 @@ struct LightThemePicker: View {
                 .frame(maxWidth: .infinity).frame(height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? PLColor.accent : PLColor.borderStrong, lineWidth: selected ? 3 : 1))
-                plLocalized(theme.name).plText(.caption).multilineTextAlignment(.center)
+                Self.name(plLocalizedString(theme.name)).multilineTextAlignment(.center)
             }
         }
         .buttonStyle(.plain)
@@ -60,5 +68,46 @@ struct LightThemePicker: View {
         selection = theme.id
         guard UIApplication.shared.supportsAlternateIcons, UIApplication.shared.alternateIconName != theme.alternateIconName else { return }
         UIApplication.shared.setAlternateIconName(theme.alternateIconName) { _ in }
+    }
+}
+
+/// The theme tiles side by side in equal shares of the row, their tops lined up, while a share holds the longest word of every name;
+/// otherwise one under another at the row's full width. A name then wraps only between words at every text size, where three shares
+/// broke "Fresh evergreen" into "Fresh evergree / n" at the largest sizes and the tiles stood at the heights of their names (PLS-617).
+/// The last subview holds every word of the names, one under another, so its width is the longest word as the tiles draw it. The
+/// tiles stay the same views in both arrangements: as `ViewThatFits` candidates, moved text failed the audit's Dynamic Type check (PREB-54).
+private struct ThemeTiles: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (tile, frame) in zip(subviews.dropLast(), arrange(width: bounds.width, subviews: subviews).frames) {
+            tile.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+        subviews.last?.place(at: bounds.origin, proposal: .zero)
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        guard let words = subviews.last, subviews.count > 1 else { return (.zero, []) }
+        let tiles = subviews.dropLast(), count = CGFloat(subviews.count - 1)
+        let longestWord = words.sizeThatFits(.unspecified).width
+        let width = width.flatMap { $0.isFinite ? $0 : nil } ?? longestWord * count + spacing * (count - 1)
+        let share = (width - spacing * (count - 1)) / count
+        if share >= longestWord {
+            let frames = tiles.enumerated().map { i, tile in
+                CGRect(x: CGFloat(i) * (share + spacing), y: 0, width: share, height: tile.sizeThatFits(ProposedViewSize(width: share, height: nil)).height)
+            }
+            return (CGSize(width: width, height: frames.map(\.maxY).max() ?? 0), frames)
+        }
+        var y: CGFloat = 0
+        let frames = tiles.map { tile in
+            let height = tile.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            defer { y += height + spacing }
+            return CGRect(x: 0, y: y, width: width, height: height)
+        }
+        return (CGSize(width: width, height: frames.last?.maxY ?? 0), frames)
     }
 }

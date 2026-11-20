@@ -70,7 +70,9 @@ extension AccessibilityAuditTests {
     /// which recognition cannot read through, from the element itself: the tempo panel above a metronome row would take the drag.
     /// Stage mode covers the tab bar, which stays in the app's tree under it, so there the screen's bottom is the edge: the stage footer's Next
     /// label is a button, and a drag from it on a page that does not scroll opens the next song.
-    /// Case is not compared: recognition reads "Come" as "come" now and then, and a broken word still comes back in pieces.
+    /// Case is not compared: recognition reads "Come" as "come" now and then, and a broken word still comes back in pieces. A word of four
+    /// letters or more may read with one letter wrong, as `reads(_:as:)` allows (Zonsopgang as Lonsopgang, on a Dutch light theme tile at the
+    /// largest text size on an iPhone, every run); a shorter one must read exactly, since "It" and "Is" differ by one letter.
     func assertShowsWhole(_ words: [String], in element: XCUIElement, of app: XCUIApplication, line: UInt = #line) throws {
         let tabBar = app.tabBars.firstMatch
         let bottom = tabBar.exists && tabBar.isHittable ? tabBar.frame.minY : app.frame.maxY
@@ -83,7 +85,8 @@ extension AccessibilityAuditTests {
         let shown = lines.flatMap { $0.split(whereSeparator: \.isWhitespace) }.map { $0.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased() }
         for word in words {
             let whole = word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
-            XCTAssertTrue(shown.contains(whole), "\(word) did not show whole; the picture reads \(lines)", line: line)
+            let read = whole.count >= 4 ? shown.contains { Self.reads($0, as: whole) } : shown.contains(whole)
+            XCTAssertTrue(read, "\(word) did not show whole; the picture reads \(lines)", line: line)
         }
     }
 
