@@ -139,7 +139,7 @@ final class SetlistPhaseTests: SyncTestCase {
 
         store.saveTeamTempo(90, for: song, from: .thisSunday)
         try await assertKeptPublished(store, engine, "a tempo saved for the team")
-        store.setLineupKey("E", for: song)
+        store.setLineupKey("E", for: song, on: store.thisSunday.id)
         try await assertKeptPublished(store, engine, "a key saved for the team")
     }
 

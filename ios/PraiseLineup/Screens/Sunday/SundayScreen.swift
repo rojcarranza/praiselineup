@@ -3,7 +3,8 @@ import UIKit
 
 /// Where the Sunday stack goes: a lineup song's chart, the schedule or the leader's lineup editor.
 enum SundayRoute: Hashable, Codable {
-    case song(String)
+    /// A song's chart as a setlist plays it: This Sunday's, or on iPad another date's, which its page opens in the chart's column.
+    case song(String, from: SongScreen.Setlist = .thisSunday)
     case schedule
     case lineupEditor
     /// A date's own page, which a tapped "Schedule changed" push opens.

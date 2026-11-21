@@ -27,9 +27,12 @@ extension ChurchStore {
         return song
     }
 
-    /// This Sunday's version of a song, for a chart opened from This Sunday or stage mode.
-    func lineupSong(_ songID: String) -> Song? {
-        lineup(for: thisSunday.id).entries.first { $0.songID == songID }.flatMap(lineupSong)
+    /// This Sunday's version of a song.
+    func lineupSong(_ songID: String) -> Song? { lineupSong(songID, on: thisSunday.id) }
+
+    /// A date's version of a song, for a chart opened from that date's setlist; nil when the song is not on it.
+    func lineupSong(_ songID: String, on dateID: String) -> Song? {
+        lineup(for: dateID).entries.first { $0.songID == songID }.flatMap(lineupSong)
     }
 
     /// Saves a service's lineup. An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
@@ -64,15 +67,16 @@ extension ChurchStore {
         }
     }
 
-    /// A leader's "For the team" on a chart opened from This Sunday: the key for this Sunday's lineup, as the setlist editor sets it.
+    /// A leader's "For the team" on a chart opened from a date's setlist: the key for that date's lineup, as the setlist editor sets it.
     /// The song in the library keeps its own key, and the leader's own key for the song is cleared so the chart shows the team's.
-    func setLineupKey(_ key: String, for songID: String) {
-        var current = lineup(for: thisSunday.id)
+    func setLineupKey(_ key: String, for songID: String, on dateID: String) {
+        let serviceID = state.currentServiceID(dateID)
+        var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }), let library = song(songID) else { return }
         let normalized = KeyNames.normalized(key)
         current.entries[i].key = normalized == library.key ? nil : normalized
         update(songID) { $0.key = nil }
-        saveLineup(current, for: thisSunday.id, tweak: true)
+        saveLineup(current, for: serviceID, tweak: true)
     }
 
     // MARK: Song editor

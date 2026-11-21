@@ -41,7 +41,7 @@ struct PhoneShell: View {
                                     }
                                 }
                                 .navigationDestination(for: SundayRoute.self) { route in
-                                    if case .song(let id) = route { SongScreen(songID: id) }
+                                    if case .song(let id, _) = route { SongScreen(songID: id) }
                                 }
                                 .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
                         }
@@ -56,7 +56,7 @@ struct PhoneShell: View {
                                 }
                                 .navigationDestination(for: SundayRoute.self) { route in
                                     switch route {
-                                    case .song(let id): SongScreen(songID: id, inLineup: true)
+                                    case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
                                     case .schedule: ScheduleScreen()
                                     case .lineupEditor: LineupEditorScreen()
                                     case .date(let id): DatePageScreen(serviceID: id)
@@ -97,7 +97,7 @@ struct PadShell: View {
     @Binding var section: AppSection
     @Binding var settingsPath: [SettingsRoute]
     @Binding var libraryPath: [LibraryRoute]
-    /// `.song` is the chart open beside This Sunday; `.schedule` is pushed over This Sunday in its column.
+    /// `.song` is the chart open beside This Sunday, or beside a date page it was opened from; `.schedule` is pushed over This Sunday in its column.
     @Binding var sundayPath: [SundayRoute]
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
@@ -115,8 +115,34 @@ struct PadShell: View {
         Binding(get: { columns.wrappedValue == .detailOnly }, set: { columns.wrappedValue = $0 ? .detailOnly : .all })
     }
 
-    private var sundaySong: String? { sundayPath.compactMap { if case .song(let id) = $0 { id } else { nil } }.first }
+    /// The chart open in the detail column and the setlist it plays as.
+    private var sundaySong: (songID: String, setlist: SongScreen.Setlist)? {
+        sundayPath.lazy.compactMap { if case .song(let id, let setlist) = $0 { (id, setlist) } else { nil } }.first
+    }
+    /// The open chart when it plays as This Sunday's setlist, so This Sunday lights its row; one opened from another date lights that date's.
+    private var thisSundaySong: String? {
+        guard let shown = sundaySong else { return nil }
+        switch shown.setlist {
+        case .thisSunday: return store.currentSongID(shown.songID)
+        case .date(let id): return store.state.currentServiceID(id) == store.thisSunday.id ? store.currentSongID(shown.songID) : nil
+        }
+    }
     private static func isSong(_ route: SundayRoute) -> Bool { if case .song = route { true } else { false } }
+
+    /// One song, at the front: the detail shows the first song in the path, and the page it was opened from stays in its column. Asks
+    /// first when the chart there holds unsaved work.
+    private static func openSong(_ route: SundayRoute, in path: Binding<[SundayRoute]>, gate: LeaveGate) {
+        let next = [route] + path.wrappedValue.filter { !isSong($0) }
+        guard path.wrappedValue != next else { return }
+        gate.request { path.wrappedValue = next }
+    }
+
+    /// A date page in the content column opens its songs in the detail column, as This Sunday does.
+    private var dateSongOpener: DateSongOpener {
+        DateSongOpener(shown: sundaySong) { [path = $sundayPath, gate] songID, dateID in
+            Self.openSong(.song(songID, from: .date(dateID)), in: path, gate: gate)
+        }
+    }
     /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
     private var columnPath: Binding<[SundayRoute]> {
         Binding(get: { sundayPath.filter { !Self.isSong($0) } },
@@ -190,13 +216,9 @@ struct PadShell: View {
                 PadSidebar(section: $section, group: $openGroup)
             } content: {
                 NavigationStack(path: columnPath) {
-                    SundayScreen(selection: sundaySong.map(store.currentSongID), onOpen: { route in
+                    SundayScreen(selection: thisSundaySong, onOpen: { route in
                         switch route {
-                        // One song, at the front: the detail shows the first song in the path.
-                        case .song:
-                            let next = [route] + sundayPath.filter { !Self.isSong($0) }
-                            guard sundayPath != next else { return }
-                            gate.request { sundayPath = next }
+                        case .song: Self.openSong(route, in: $sundayPath, gate: gate)
                         case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
                         }
                     }, onStage: onStage)
@@ -224,8 +246,8 @@ struct PadShell: View {
             } detail: {
                 NavigationStack {
                     Group {
-                        if let id = sundaySong {
-                            SongScreen(songID: id, focus: focus($sundayColumns), inLineup: true).id(id)
+                        if let shown = sundaySong {
+                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist).id(SundayRoute.song(shown.songID, from: shown.setlist))
                         } else {
                             ContentUnavailableView { Label("Choose a song", systemImage: "music.note.list") } description: { Text("Pick a song from the setlist to see its chart.") }
                                 .plScreenBackground(PLColor.surfaceCard)
@@ -234,6 +256,9 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            // On the split view, not the column's stack: a page the stack pushes does not see what is set on the stack, and every date page
+            // here, from a route, the Schedule's Earlier list or All earlier dates, opens its songs in the chart's column.
+            .environment(\.openDateSong, dateSongOpener)
             .onGeometryChange(for: Bool.self) { $0.size.width < $0.size.height } action: { portrait = $0 }
             .onAppear {
                 // This Sunday opens on the first song still to practise, as the design's iPad view does.

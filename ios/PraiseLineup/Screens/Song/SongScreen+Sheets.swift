@@ -3,13 +3,13 @@ import SwiftUI
 extension SongScreen {
     // MARK: Sheets
 
-    /// The typed note at a place: the person's own, and what the leader shared there. A leader opening the song from a date can share it.
+    /// The typed note at a place: the person's own, and what the leader shared there. A leader opening the song from This Sunday can share it.
     func lineNoteSheet(_ song: Song, section: Int, line: Int, close: @escaping () -> Void) -> some View {
         let sections = song.chart.sections
         let place = line == LineNote.heading ? (sections.indices.contains(section) ? sections[section].label : nil) ?? String(localized: "this section") : String(localized: "this line")
         let notes = store.lineNotes(song.id, section: section, line: line)
         let mine = notes.first
-        let shareID = inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil
+        let shareID = fromThisSunday && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil
         let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
         return LineNoteSheet(place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, wasShared: mine?.shared == true,
                              shareTitle: shareID == nil ? nil : (store.words.isBand ? String(localized: "Share with the band") : String(localized: "Share with the team")),
@@ -26,7 +26,7 @@ extension SongScreen {
         switch item {
         case .key:
             KeySheet(song: song, key: Binding(get: { store.prefs(song.id).key ?? song.key }, set: { k in store.update(song.id) { $0.key = k == song.key ? nil : k } }),
-                     onTeamKey: inLineup && store.isLeader ? { k in store.setLineupKey(k, for: song.id) } : nil,
+                     onTeamKey: store.isLeader ? teamKeyDate.map { date in { k in store.setLineupKey(k, for: song.id, on: date) } } : nil,
                      libraryKey: store.song(song.id)?.key,
                      onClose: close)
         case .capo:
@@ -34,7 +34,7 @@ extension SongScreen {
         case .display:
             // A leader opening a song from This Sunday can share this view's drawing on its lineup song, once the lineup is on the server.
             DisplaySheet(songID: song.id, key: prefs.key ?? song.key, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs),
-                         shareLineupSongID: inLineup && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil, onClose: close)
+                         shareLineupSongID: fromThisSunday && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil, onClose: close)
         case .listen:
             ListenSheet(song: song, chartKey: prefs.key ?? song.key, singerKeys: song.singerKeys.map(\.key), initialMode: listenOpening.mode, startsChanging: listenOpening.changing, onClose: close)
         case .sound:
