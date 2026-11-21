@@ -281,7 +281,8 @@ private struct ServiceCard: View {
                     }
                 }
                 if store.words.isBand {
-                    NavigationLink { DatePageScreen(serviceID: service.id) } label: {
+                    // A route, not a view: on iPad the page opens over the Schedule in its column, and its songs open in the chart's column beside it.
+                    NavigationLink(value: SundayRoute.date(service.id)) {
                         HStack {
                             Text("Open \(service.kind.title.lowercased())").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
                             PLIcon(name: "chevron-right", size: 16, color: PLColor.accent)

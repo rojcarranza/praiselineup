@@ -137,6 +137,8 @@ struct DatePageScreen: View {
     @State private var editing = false
     @State private var editingParts = false
     @State private var assigning = false
+    /// The setlist editor, pushed over the page in its own column: on iPad it keeps the chart's column beside the page.
+    @State private var editingSetlist = false
     /// The song a tap on the setlist opened for practice, pushed over the page where no chart's column beside it takes it.
     @State private var openedSong: String?
 
@@ -185,6 +187,7 @@ struct DatePageScreen: View {
         }
         // Each date's song opens as that date's lineup plays it.
         .navigationDestination(item: $openedSong) { SongScreen(songID: $0, setlist: .date(serviceID)) }
+        .navigationDestination(isPresented: $editingSetlist) { LineupEditorScreen(serviceID: serviceID) }
         .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
             if let service { DateFormSheet(editing: service, onClose: { editing = false }) }
         }
@@ -202,7 +205,7 @@ struct DatePageScreen: View {
             PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                 Text("Setlist").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isLeader, !isPast {
-                    NavigationLink { LineupEditorScreen(serviceID: service.id) } label: {
+                    Button { editingSetlist = true } label: {
                         HStack(spacing: 4) {
                             PLIcon(name: "pencil", size: 14, color: PLColor.accent)
                             Text(lineup.entries.isEmpty ? "Build setlist" : "Edit setlist").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
