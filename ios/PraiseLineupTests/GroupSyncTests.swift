@@ -199,9 +199,10 @@ final class GroupSyncTests: XCTestCase {
         json["sundayClientIDs"] = ["sun-1": "key-2"]
         json["eventsTried"] = ["ev-1"]
         let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Service(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
-        json["sundaysLeaving"] = ["sun-2": service]
         json["sundayClientIDs"] = ["sun-1": "key-2", "sun-3": "key-3"]
-        json["sundaysLeaving"] = ["sun-3": service]
+        json["sundaysLeaving"] = ["sun-2": service, "sun-3": service]
+        let event = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ChurchEvent(id: "ev-2", title: "Picnic", startsAt: Date(timeIntervalSince1970: 0), endsAt: nil, place: "", note: "")))
+        json["eventsLeaving"] = ["ev-2": event]
         var old = try JSONDecoder().decode(SyncState.self, from: JSONSerialization.data(withJSONObject: json))
         old.migrateLegacyFirstSaves()
         XCTAssertEqual(old.firstSaves?["song-1"]?.key, "key-1")
@@ -209,6 +210,10 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(old.firstSaves?["ev-1"]?.kind, .event)
         XCTAssertEqual(old.firstSaves?["sun-3"]?.key, "key-3", "a date deleted after its first save keeps the key it was saved with")
         XCTAssertEqual(old.firstSaves?["sun-3"]?.phase, .deletedHere)
+        XCTAssertEqual(old.firstSaves?["sun-2"]?.phase, .deletedHere, "a deleted date with no saved key still follows its save")
+        XCTAssertNotNil(old.firstSaves?["sun-2"]?.key)
+        XCTAssertEqual(old.firstSaves?["ev-2"]?.phase, .deletedHere)
+        XCTAssertEqual(old.firstSaves?["ev-2"]?.key, "ev-2", "an event's key is its local id")
         let again = try JSONDecoder().decode(SyncState.self, from: JSONEncoder().encode(old))
         XCTAssertEqual(again, old, "the new value round-trips")
     }

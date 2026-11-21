@@ -227,7 +227,9 @@ final class ChurchStore {
     }
 
     func save() {
-        guard let fileURL, !rowsSwapped else { return }
+        // A write while another group's rows stand here is saved once, by `inGroup`, when they are back.
+        if rowsSwapped { wrote = true; return }
+        guard let fileURL else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }

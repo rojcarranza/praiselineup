@@ -104,9 +104,9 @@ final class SyncEngine {
         let own = GroupScope(store: store, id: round.group)
         do {
             // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
-            if round.group == store.state.account?.church?.id, store.openGroupBlocked {
+            if own.on({ $0.openGroupBlocked }) == true {
                 try await account.refreshGroupList()
-                if store.openGroupBlocked { status.after(.roundEnded(.idle)); return }
+                if own.on({ $0.openGroupBlocked }) == true { status.after(.roundEnded(.idle)); return }
             }
             try await flush(own)
             try await sendAway(full: round.full)
