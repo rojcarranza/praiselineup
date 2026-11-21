@@ -840,6 +840,17 @@
         { "from": "removing", "to": "unsent", "why": "the server took the unregister or refused it for good, or a new sign-in replaces it", "by": "Notifications" },
         { "from": "sent", "to": "unsent", "why": "the server ended the session or the account was deleted: nothing can be unregistered", "by": "Account" }
       ]
+    },
+    {
+      "name": "group block",
+      "in": "Account",
+      "about": "Whether the owner blocked a group, as the phone knows it. A blocked group keeps its rows and unsent changes, shows a notice, sends nothing and may be left. ChurchDTO.blocked is private(set); GroupBlock.after is the one function that moves it. Only the server's list lifts the block.",
+      "states": ["open", "blocked"],
+      "moves": [
+        { "from": "open", "to": "blocked", "why": "the server's list says the group is blocked", "by": "Account" },
+        { "from": "open", "to": "blocked", "why": "a route under the group answers with the groupBlocked refusal code", "by": "Sync" },
+        { "from": "blocked", "to": "open", "why": "the server's list, read once a round while blocked, says the owner unblocked it", "by": "Sync" }
+      ]
     }
   ]
 }

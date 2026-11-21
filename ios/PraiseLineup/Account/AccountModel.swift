@@ -291,6 +291,26 @@ final class AccountModel {
     /// A church's members, team and, for a leader, the invite code of this person's team.
     /// `onlyIfOpen`: a background refresh of the open group, which must not bring a group back that the person has since switched away from.
     private func load(_ church: ChurchDTO, onlyIfOpen: Bool = false) async throws {
+        // A blocked group answers nothing but leave: its rows stay as the phone has them and the notice says why.
+        if church.blocked { holdBlocked(church, onlyIfOpen: onlyIfOpen); return }
+        do { try await read(church, onlyIfOpen: onlyIfOpen) }
+        catch let error as APIError where error.isGroupBlocked {
+            var blocked = church
+            blocked.handle(.refused)
+            holdBlocked(blocked, onlyIfOpen: onlyIfOpen)
+        }
+    }
+
+    /// Opens a blocked group on what this phone already holds of it (its members and team, when it has them).
+    private func holdBlocked(_ church: ChurchDTO, onlyIfOpen: Bool) {
+        guard let user = snapshot?.user else { return }
+        if snapshot?.church?.id == church.id { store.openGroupRefused(); return }
+        if onlyIfOpen { return }
+        let held = store.state.visibleParked[church.id.uuidString]
+        store.setAccount(AccountSnapshot(user: user, church: church, teamID: held?.teamID, teamName: held?.teamName, members: held?.members ?? [], inviteCode: held?.inviteCode))
+    }
+
+    private func read(_ church: ChurchDTO, onlyIfOpen: Bool) async throws {
         guard let me = snapshot?.user.id, let token = storage.token else { return }
         let id = church.id.uuidString
         let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
@@ -331,12 +351,18 @@ final class AccountModel {
         }
     }
 
+    /// Just the server's list of groups, read again: a blocked group is listed as blocked, and one the owner unblocked as open.
+    func refreshGroupList() async {
+        guard snapshot != nil, let churches: [ChurchDTO] = try? await client.value(.get, "churches") else { return }
+        store.reconcileGroups(churches)
+    }
+
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
         guard let me = snapshot?.user.id, store.state.parked?.isEmpty == false,
               let churches: [ChurchDTO] = try? await client.value(.get, "churches") else { return }
         store.reconcileGroups(churches)
-        for group in store.groups where !group.isOpen {
+        for group in store.groups where !group.isOpen && !group.church.blocked {
             // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
             if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
             if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") { store.applyParkedSongs(changes.songs, to: group.id) }

@@ -58,13 +58,15 @@ struct SettingsScreen: View {
         let waiting = store.waitingChangeCount
         let title: String = switch sync.status.outcome {
         case .idle where sync.status.isRunning: "Syncing"
+        case .idle where store.openGroupBlocked: "Group blocked"
         case .offline: "Offline"
         case .updateRequired: "Update the app"
         case .failed: "Could not sync"
         case .idle: waiting == 0 ? "Up to date" : "Waiting to send"
         }
         var lines: [String] = []
-        if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
+        if store.openGroupBlocked { lines.append(String(localized: "The owner blocked this group. Your changes stay on this \(plDeviceName) and are not sent while it is blocked.")) }
+        else if waiting > 0 { lines.append(String(localized: "\(waiting) changes on this device, sent when you are online")) }
         if let at = store.lastSyncedAt { lines.append(String(localized: "Last synced \(at.formatted(date: .omitted, time: .shortened))")) }
         if case .failed(let message) = sync.status.outcome { lines.append(message) }
         if case .updateRequired(let minimum) = sync.status.outcome {

@@ -428,7 +428,7 @@ extension ChurchStore {
                 state.groupGuide?[id] = nil
             }
             for church in churches.map { state.keepingLook($0) } {
-                if state.account?.church?.id == church.id { continue }
+                if state.account?.church?.id == church.id { state.account?.church?.handle(.listed(blocked: church.blocked)); continue }
                 if state.parked?[church.id.uuidString] != nil { state.parked?[church.id.uuidString]?.church = church; continue }
                 var all = state.parked ?? [:]
                 all[church.id.uuidString] = ParkedGroup(church: church, owner: state.account?.user.id)
@@ -438,6 +438,15 @@ extension ChurchStore {
         }
         // The person was taken out of the open group but is in others: the next one opens, as when they leave it themselves.
         if lostOpen, let next = groups.first { open(group: next.id) }
+    }
+
+    /// The owner blocked the open group: its rows and unsent changes stay here, and nothing is sent until the server's list says it is open again.
+    var openGroupBlocked: Bool { state.account?.church?.blocked == true }
+
+    /// A route under the open group answered that it is blocked, before the list said so.
+    func openGroupRefused() {
+        guard state.account?.church != nil, !openGroupBlocked else { return }
+        mutate { $0.account?.church?.handle(.refused) }
     }
 
     /// This person left a group, or the server no longer lists it: its rows leave this device. Their own songs and settings stay.

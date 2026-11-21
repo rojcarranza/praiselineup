@@ -48,6 +48,12 @@ struct APIError: Error, Equatable, LocalizedError {
     var body: Data?
     /// The server answered, but in a way this version cannot read (a contract mismatch). It has no status, and it is not offline.
     var unreadable = false
+    /// The kind of refusal the server names beside its words (`signedOut`, `notAllowed`, `groupBlocked`, ...); nil from an older server or an answer without one.
+    /// Read this, never the status number or the words, to tell one refusal from another.
+    var code: String?
+
+    /// The `code` of a refusal because the owner blocked the group.
+    static let groupBlockedCode = "groupBlocked"
 
     /// The HTTP status of a server that no longer serves this version of the app.
     static let updateRequiredStatus = 426
@@ -59,6 +65,8 @@ struct APIError: Error, Equatable, LocalizedError {
     var isConflict: Bool { status == 409 }
     /// The server's minimum app version is newer than this app (`426 Upgrade Required`).
     var isUpdateRequired: Bool { status == Self.updateRequiredStatus }
+    /// The owner blocked the group this request was about.
+    var isGroupBlocked: Bool { code == Self.groupBlockedCode }
     /// The oldest version the server still serves, when it named one with the 426.
     var minimumAppVersion: String? {
         guard isUpdateRequired, let body else { return nil }
@@ -101,7 +109,7 @@ struct APIClient: Sendable {
     /// A value as a request body sends it, to measure what a request will carry.
     static func encode(_ value: some Encodable) throws -> Data { try encoder.encode(value) }
 
-    private struct Failure: Decodable { var reason: String? }
+    private struct Failure: Decodable { var reason: String?; var code: String? }
 
     enum Method: String, Sendable { case get = "GET", post = "POST", put = "PUT", patch = "PATCH", delete = "DELETE" }
 
@@ -148,8 +156,8 @@ struct APIClient: Sendable {
         catch { throw APIError(status: nil, message: "You are offline, or the server cannot be reached.") }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let reason = (try? Self.decoder.decode(Failure.self, from: data))?.reason
-            throw APIError(status: status, message: Self.words(status: status, reason: reason), body: data)
+            let failure = try? Self.decoder.decode(Failure.self, from: data)
+            throw APIError(status: status, message: Self.words(status: status, reason: failure?.reason), body: data, code: failure?.code)
         }
         return data
     }

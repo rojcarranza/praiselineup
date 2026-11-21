@@ -1,0 +1,83 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-492 change 11, the captain's answer `blocked` = `kept-may-leave`): a group the owner blocked stays on the phone with its rows and
+/// its unsent changes, says it is blocked, sends nothing, and may be left. The app tells a block from another 403 by the refusal's `code`
+/// (backend PR 152), and reads the group's `blocked` flag from the list (backend PR 156), never the status number or the words.
+@MainActor
+final class BlockedGroupTests: SyncTestCase {
+    private let readyRoute = { (t: BlockedGroupTests) in "PUT churches/\(t.church)/sundays/\(t.sunday)/songs/\(t.lineupSong)/ready" }
+    private let blockedAnswer: (Data) -> (Int, String) = { _ in (403, #"{"error":true,"reason":"church blocked","code":"groupBlocked"}"#) }
+
+    private func listed(blocked: Bool, role: String = "member") -> (Data) -> (Int, String) {
+        { [church] _ in (200, #"[{"name":"Probe Church","id":"\#(church)","role":"\#(role)","country":"NL","blocked":\#(blocked)}]"#) }
+    }
+
+    func testTheBlockedMarkMovesOnlyOnTheListOrARefusal() {
+        XCTAssertTrue(GroupBlock.after(false, .refused))
+        XCTAssertTrue(GroupBlock.after(true, .refused))
+        XCTAssertTrue(GroupBlock.after(false, .listed(blocked: true)))
+        XCTAssertFalse(GroupBlock.after(true, .listed(blocked: false)), "only the server's list lifts a block")
+    }
+
+    func testAGroupFromAnOlderServerIsNotBlocked() throws {
+        let old = #"{"name":"A","id":"\#(church)","role":"member","country":"NL"}"#
+        XCTAssertFalse(try JSONDecoder().decode(ChurchDTO.self, from: Data(old.utf8)).blocked)
+        let new = #"{"name":"A","id":"\#(church)","role":"member","country":"NL","blocked":true}"#
+        XCTAssertTrue(try JSONDecoder().decode(ChurchDTO.self, from: Data(new.utf8)).blocked)
+    }
+
+    func testARefusalIsToldByItsCodeNotItsWords() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        SyncStub.routes[readyRoute(self)] = { _ in (403, #"{"error":true,"reason":"church blocked","code":"notAllowed"}"#) }
+        store.setReady(true, for: song)
+        await engine.syncNow()
+        XCTAssertFalse(store.openGroupBlocked, "blocked words under another code are an ordinary refusal")
+        XCTAssertEqual(store.outbox, [], "an ordinary refusal drops the change, as before")
+        XCTAssertNotNil(store.lastRefusal)
+    }
+
+    func testABlockedGroupHoldsItsUnsentChangesAndSendsNothingUntilTheListSaysItIsOpen() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        SyncStub.routes[readyRoute(self)] = blockedAnswer
+        store.setReady(true, for: song)
+        await engine.syncNow()
+        XCTAssertTrue(store.openGroupBlocked)
+        XCTAssertEqual(store.outbox, [.ready(sunday, song)], "the unsent change is held, not dropped")
+        XCTAssertNil(store.lastRefusal)
+        XCTAssertEqual(engine.status.outcome, .idle)
+
+        SyncStub.routes["GET churches"] = listed(blocked: true)
+        let held = await requests { await engine.syncNow() }
+        XCTAssertEqual(held, ["GET churches"], "while the list still says blocked, a round asks only the list")
+        XCTAssertEqual(store.outbox, [.ready(sunday, song)])
+
+        SyncStub.routes["GET churches"] = listed(blocked: false)
+        SyncStub.routes[readyRoute(self)] = { _ in (204, "") }
+        await engine.syncNow()
+        XCTAssertFalse(store.openGroupBlocked)
+        XCTAssertEqual(store.outbox, [], "once the owner unblocks it, the held change goes up")
+    }
+
+    func testAGroupTheListSaysIsBlockedKeepsItsRowsAtLaunch() async {
+        stubChurch(role: "member")
+        SyncStub.routes["GET churches"] = listed(blocked: true)
+        for path in ["members", "teams", "changes", "invites"] { SyncStub.routes["GET churches/\(church)/\(path)"] = blockedAnswer }
+        let (store, _, _) = await device(at: dir)
+        XCTAssertTrue(store.openGroupBlocked)
+        XCTAssertEqual(store.account?.church?.id.uuidString, church, "the group is kept, not dropped")
+    }
+
+    func testAMemberMayLeaveABlockedGroup() async {
+        stubChurch(role: "member")
+        SyncStub.routes["GET churches"] = listed(blocked: true)
+        for path in ["members", "teams", "changes", "invites"] { SyncStub.routes["GET churches/\(church)/\(path)"] = blockedAnswer }
+        SyncStub.routes["POST churches/\(church)/leave"] = { _ in (204, "") }
+        let (store, account, _) = await device(at: dir)
+        let left = await account.leaveChurch()
+        XCTAssertTrue(left)
+        XCTAssertNil(store.account?.church)
+    }
+}
