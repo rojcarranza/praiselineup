@@ -183,7 +183,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Your own songs stay on this \(thisDevice).")).firstMatch.exists,
                       "the Groups footer says the songs stay on this \(thisDevice)")
         let startOver = app.buttons["start-over"]
-        for _ in 0..<8 where !startOver.isHittable { app.swipeUp() }
+        app.reveal(startOver)
         XCTAssertTrue(startOver.exists, "nobody is signed in: Start over is offered")
         XCTAssertFalse(app.buttons["delete-account"].exists, "and there is no account to delete")
         shoot(app, "start-over-settings")
@@ -197,6 +197,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(confirm.label, "Erase this \(thisDevice) and start over")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your settings from this \(thisDevice) and shows Welcome.")).firstMatch.exists,
                       "the question says what leaves this \(thisDevice)")
+        app.assertQuestion(pointsAt: startOver, "Start over")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in the question name the \(otherDevice)")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "erasing shows Welcome")
