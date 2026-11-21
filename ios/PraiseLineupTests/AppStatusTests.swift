@@ -156,6 +156,28 @@ final class AppStatusTests: XCTestCase {
         XCTAssertFalse(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }).isEnabled("new-feed", in: group))
     }
 
+    /// Intent (PLS-610): a read that answers after the person signed out keeps nothing, whichever of its two reads was waiting.
+    private func assertReadAnsweringAfterSignOutKeepsNothing(held: String) async {
+        let (account, model) = await signedIn(owner: true)
+        let group = UUID(uuidString: groupID)!
+        StubServer.hold(held)
+        let read = Task { await model.refresh() }
+        await StubServer.waitUntilHeld(held)
+        account.signOut()
+        StubServer.release(held)
+        await read.value
+        XCTAssertTrue(model.visibleAnnouncements.isEmpty, "\(held): no banner for a signed-out person")
+        XCTAssertNil(model.maintenanceMessage)
+        XCTAssertFalse(model.isEnabled("backing-band"))
+        XCTAssertFalse(model.isEnabled("new-feed", in: group))
+        XCTAssertFalse(model.isOwner)
+        XCTAssertNil(defaults.data(forKey: "plLastKnownSwitches"), "\(held): nothing kept on the phone")
+        XCTAssertNil(defaults.string(forKey: "plAppOwnerAccount"))
+    }
+
+    func testStatusAnsweringAfterSignOutKeepsNothing() async { await assertReadAnsweringAfterSignOutKeepsNothing(held: "GET app-status") }
+    func testOwnerCheckAnsweringAfterSignOutKeepsNothing() async { await assertReadAnsweringAfterSignOutKeepsNothing(held: "GET admin/config") }
+
     // MARK: Owner admin
 
     private func admin() async -> OwnerAdminModel {
