@@ -155,7 +155,7 @@ struct StageView: View {
     // MARK: Layout
 
     private struct FitInputs: Equatable {
-        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize, nashville: Bool
+        var songID: String, key: String, capo: Int, size: CGFloat, area: CGSize, columns: Int, chosenColumns: Int, lyricsOnly: Bool, typeSize: DynamicTypeSize, nashville: Bool
         var marks: [ChordMark]
         var added: [AddedChord]
     }
@@ -168,7 +168,7 @@ struct StageView: View {
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
         return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: fitArea,
-                         columns: maxColumns, lyricsOnly: part != .chords, typeSize: typeSize, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
+                         columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
     }
 
     /// Fits upward from the stage size (PRD 6.1 C: the largest text that fits a music stand), in up to three columns on a wide screen
@@ -177,7 +177,8 @@ struct StageView: View {
         guard fitArea.width > 0, fitArea.height > 0 else { return }
         let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiCategory)
         let fitter = ChartFitter(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true, credits: [], traits: traits, beatsPerBar: song.beatsPerBar)
-        var new = fitter.layout(in: fitArea, smallest: stageSize, columns: 0, fit: true, maxColumns: maxColumns)
+        // A song set to 1 or 2 columns keeps them here too; Auto is the song page's rule (PLS-585).
+        var new = fitter.layout(in: fitArea, smallest: stageSize, columns: store.prefs(song.id).columns, fit: true, maxColumns: maxColumns)
         if new.pages.isEmpty { new = ChartLayout(size: stageSize, pages: [[[]]]) }
         if new != layout { layout = new; session.pageCount = new.pages.count }
         if fittedSongID != song.id {

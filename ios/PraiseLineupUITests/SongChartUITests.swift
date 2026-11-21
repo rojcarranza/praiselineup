@@ -94,6 +94,24 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (PLS-585 part 2): with Columns on Auto and Fit to screen on, a song page takes two columns on a phone; a song set to 1 keeps one,
+    /// one set to 2 keeps two, and with Fit to screen off the chart is one scrolling column. Holy, Holy, Holy's section names stand at the head
+    /// of their columns, so the places they start at count the columns the page draws.
+    func testSongPageDrawsTwoColumnsOnAutoAndOneWithFitOff() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad's Auto takes up to three columns")
+        for (state, columns) in [("", 2), ("columns=2", 2), ("columns=1", 1), ("fit=0,size=24", 1)] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-plRoute", "song-holy", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
+            if !state.isEmpty { app.launchArguments += ["-plState", state] }
+            app.launch()
+            XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 10), "the song did not open for \(state)")
+            XCTAssertTrue(app.staticTexts.matching(identifier: "chart-section-name").firstMatch.waitForExistence(timeout: 5))
+            let starts = Set(app.staticTexts.matching(identifier: "chart-section-name").allElementsBoundByIndex.map { Int($0.frame.minX.rounded()) })
+            XCTAssertEqual(starts.count, columns, "the song page drew \(starts.count) columns for \"\(state)\", at \(starts.sorted())")
+            app.terminate()
+        }
+    }
+
     /// PREB-43: "On an iPad, a chart line that needs a second row breaks between words at any text size and in lyrics-only mode, so
     /// "Lord God Almighty!" never shows as "Lord God Al / mighty!" and "adore Thee" never as "a / dore Thee"". Holy, Holy, Holy has four
     /// words with a chord inside them, and each side of such a word reports its own frame, so the two must end on the same row. A line
