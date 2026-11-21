@@ -6,7 +6,7 @@ struct ScheduleScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLGroupTitleLine()
-                ScheduleList()
+                ScheduleList(opensDatesByRoute: true)
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
         }
@@ -19,6 +19,8 @@ struct ScheduleScreen: View {
 /// Each Sunday with its time, lineup state and open seats, who plays what, and for the leader an Edit button into the
 /// assign sheet and Add service. A member sees "You're on" and a way to tell the leader.
 struct ScheduleList: View {
+    /// Whether a date's card opens its page through `SundayRoute.date`, as the stacks that show `ScheduleScreen` take it.
+    var opensDatesByRoute = false
     @Environment(ChurchStore.self) private var store
     @State private var editing: Service?
     @State private var removing: Service?
@@ -29,8 +31,8 @@ struct ScheduleList: View {
     @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
     @State private var planned: Service?
-    /// The past date opened from the Earlier list, and whether "All earlier dates" is open.
-    @State private var pastDate: String?
+    /// The date page opened from a date's card or from the Earlier list, and whether "All earlier dates" is open.
+    @State private var openedDate: String?
     @State private var showingEarlier = false
     /// The church event whose page is open, and whether the New church event sheet is.
     @State private var openEvent: String?
@@ -86,7 +88,7 @@ struct ScheduleList: View {
                             case .service(let service):
                             let toggle = { withAnimation(PLMotion.easeOutFast) { var ids = openIDs; if !ids.insert(service.id).inserted { ids.remove(service.id) }; opened = ids } }
                             if openIDs.contains(service.id) {
-                                ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service }, onFold: toggle)
+                                ServiceCard(service: service, onEdit: { editing = service }, onRemove: { removing = service }, onCantMakeIt: { cantMakeIt = service }, onFold: toggle, onOpen: opensDatesByRoute ? nil : { openedDate = service.id })
                             } else {
                                 ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
                             }
@@ -97,10 +99,10 @@ struct ScheduleList: View {
             }
             // A person in one group has no Lineup page, so the Earlier list ends their Schedule.
             if store.isSynced, !store.hasSeveralGroups, store.state.account?.church != nil {
-                EarlierDatesBlock(onOpen: { pastDate = $0.date.id }, onAll: { showingEarlier = true })
+                EarlierDatesBlock(onOpen: { openedDate = $0.date.id }, onAll: { showingEarlier = true })
             }
         }
-        .navigationDestination(item: $pastDate) { DatePageScreen(serviceID: $0) }
+        .navigationDestination(item: $openedDate) { DatePageScreen(serviceID: $0) }
         .navigationDestination(item: $openEvent) { ChurchEventScreen(eventID: $0) }
         .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { ChurchEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
         .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen() }
@@ -227,7 +229,18 @@ private struct ServiceCard: View {
     var onCantMakeIt: () -> Void
     /// Folds the date back to its one line.
     var onFold: () -> Void
+    /// Opens the date's page; nil opens it through `SundayRoute.date`.
+    var onOpen: (() -> Void)?
     @Environment(ChurchStore.self) private var store
+
+    private var openLabel: some View {
+        HStack {
+            Text("Open \(service.kind.title.lowercased())").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
+            PLIcon(name: "chevron-right", size: 16, color: PLColor.accent)
+        }
+        .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
+        .contentShape(Rectangle())
+    }
 
     var body: some View {
         let mine = !store.myRoles(in: service).isEmpty
@@ -281,14 +294,15 @@ private struct ServiceCard: View {
                     }
                 }
                 if store.words.isBand {
-                    // A route, not a view: on iPad the page opens over the Schedule in its column, and its songs open in the chart's column beside it.
-                    NavigationLink(value: SundayRoute.date(service.id)) {
-                        HStack {
-                            Text("Open \(service.kind.title.lowercased())").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
-                            PLIcon(name: "chevron-right", size: 16, color: PLColor.accent)
+                    // In the Schedule's own screen a route, which every stack that shows it takes: on iPad the page opens over the Schedule in its
+                    // column, and its songs open in the chart's column beside it. The Team tab's Schedule, whose stacks take no Sunday route,
+                    // opens the page as a destination of the list. A view link on iPad replaced the open chart without asking.
+                    Group {
+                        if let onOpen {
+                            Button(action: onOpen) { openLabel }
+                        } else {
+                            NavigationLink(value: SundayRoute.date(service.id)) { openLabel }
                         }
-                        .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
-                        .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("open-\(service.id)")
                 }

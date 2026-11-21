@@ -89,6 +89,15 @@ final class GigUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1); shoot("date-page")
     }
 
+    /// Intent (found in the review of the later-date song fix): the Team tab's Schedule still opens a band date's page from its card.
+    func testTheTeamSchedulesOpenGigOpensTheDatePage() {
+        let app = launch(route: "team-schedule")
+        let open = app.buttons["Open gig"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the Team tab's Schedule shows no Open gig")
+        open.tap()
+        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10), "Open gig did not open the gig's date page")
+    }
+
     /// Intent (PLS-655, the captain's "Tapping a song in a date page's setlist opens it for practice"): a song in a date page's setlist opens its chart.
     func testATapOnASongOfTheDatePageOpensItsChart() {
         let app = launch(route: "schedule")
