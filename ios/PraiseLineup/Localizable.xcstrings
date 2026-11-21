@@ -11298,12 +11298,12 @@
         }
       }
     },
-    "A leader posts to the team": {
+    "A leader posts to the team or adds an event": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Een leider plaatst iets voor het team"
+            "value": "Een leider plaatst iets voor het team of voegt een evenement toe"
           }
         }
       }

@@ -1,0 +1,15 @@
+{
+  "mute" : "lineup",
+  "payload" : {
+    "aps" : {
+      "alert" : {
+        "body" : "Setlist published for Sunday band"
+      },
+      "sound" : "default",
+      "thread-id" : "00000000-0000-4000-8000-000000000001"
+    },
+    "kind" : "lineup",
+    "sundayID" : "00000000-0000-4000-8000-000000000002",
+    "teamID" : "00000000-0000-4000-8000-000000000001"
+  }
+}

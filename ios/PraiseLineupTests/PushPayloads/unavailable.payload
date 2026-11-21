@@ -1,0 +1,15 @@
+{
+  "mute" : "rota",
+  "payload" : {
+    "aps" : {
+      "alert" : {
+        "body" : "Someone can't make the service in Sunday band"
+      },
+      "sound" : "default",
+      "thread-id" : "00000000-0000-4000-8000-000000000001"
+    },
+    "kind" : "unavailable",
+    "sundayID" : "00000000-0000-4000-8000-000000000002",
+    "teamID" : "00000000-0000-4000-8000-000000000001"
+  }
+}

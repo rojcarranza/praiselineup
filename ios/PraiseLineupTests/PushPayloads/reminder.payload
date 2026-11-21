@@ -1,0 +1,21 @@
+{
+  "mute" : "reminder",
+  "payload" : {
+    "aps" : {
+      "alert" : {
+        "body" : "2 songs not marked Ready yet",
+        "title" : "Tomorrow's service in Sunday band"
+      },
+      "mutable-content" : 1,
+      "sound" : "default",
+      "thread-id" : "00000000-0000-4000-8000-000000000001"
+    },
+    "kind" : "reminder",
+    "songIDs" : [
+      "00000000-0000-4000-8000-000000000006",
+      "00000000-0000-4000-8000-000000000007"
+    ],
+    "sundayID" : "00000000-0000-4000-8000-000000000002",
+    "teamID" : "00000000-0000-4000-8000-000000000001"
+  }
+}

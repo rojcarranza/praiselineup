@@ -1,0 +1,15 @@
+{
+  "mute" : null,
+  "payload" : {
+    "aps" : {
+      "alert" : {
+        "body" : "A post was reported in Sunday band"
+      },
+      "sound" : "default",
+      "thread-id" : "00000000-0000-4000-8000-000000000001"
+    },
+    "kind" : "report",
+    "postID" : "00000000-0000-4000-8000-000000000003",
+    "teamID" : "00000000-0000-4000-8000-000000000001"
+  }
+}
