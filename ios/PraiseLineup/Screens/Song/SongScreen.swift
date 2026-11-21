@@ -56,6 +56,12 @@ struct SongScreen: View {
     @State var listenOpening: (mode: RecordingMode, changing: Bool) = (.recording, false) // Which pick Listen opens on (the strip's switch asks for the sing-along choice when the song has none yet), and whether it opens on the results with the saved pick kept aside (the strip's Change recording).
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
     @State var drawing = false
+    /// Apple's tool picker floats over the page (an iPad's palette, an iPhone's pen button), as the drawing canvas last heard when it showed;
+    /// docked along an edge it does not.
+    @State var paletteFloats = false
+    /// While Draw is on where the tool picker floats, it sits at the bottom over the dock, so the dock and the strips that go with it move
+    /// under the top bar, clear of it. Done puts them back.
+    var controlsOnTop: Bool { drawing && paletteFloats }
     /// The Clear drawing alert is up (PLS-461).
     @State private var clearingInk = false
     /// Edit chart (PLS-112): the draft while the chart is edited by tapping, nil while it is read.
@@ -197,6 +203,42 @@ struct SongScreen: View {
 
     // MARK: Body
 
+    /// Under the chart: Edit chart's bar while editing; otherwise the Listen strip and the dock, or a drummer's tempo panel. Over it while
+    /// Draw is on where the tool picker floats (`controlsOnTop`).
+    @ViewBuilder private func controls(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>, floats: Bool) -> some View {
+        let part = settings.myPart
+        VStack(spacing: 8) {
+            if let edit {
+                editBar(song, edit)
+            } else {
+            ListenStrip(song: song, chartKey: prefs.key ?? song.key, onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
+                if let original = song.originalKey { store.update(song.id) { $0.key = original == song.key ? nil : original } }
+            })
+            if part == .drums && floats {
+                // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
+                drumStrip(song, prefs)
+                    .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
+                    .overlay(alignment: controlsOnTop ? .top : .bottom) {
+                        if barShown {
+                            drumPanel(song, prefs, bpm: bpm)
+                                .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
+                                .fixedSize(horizontal: false, vertical: true)
+                                .transition(barTransition)
+                        }
+                    }
+            } else if part == .drums {
+                drumPanel(song, prefs, bpm: bpm)
+            } else {
+                if clicking && !floats { metronomeBar(song, prefs, bpm: bpm) }
+                dock(song, prefs)
+            }
+            }
+        }
+        .frame(maxWidth: wide ? 500 : .infinity)
+        .padding(.horizontal, wide ? 0 : 12)
+        .frame(maxWidth: .infinity)
+    }
+
     @ViewBuilder private func content(_ song: Song) -> some View {
         let prefs = store.prefs(song.id)
         let part = settings.myPart
@@ -214,50 +256,20 @@ struct SongScreen: View {
             // A tap on the chart holds the auto-scroll until the pill is pressed (PRD 6.3).
             .simultaneousGesture(TapGesture().onEnded { follow.send(.tapped) })
         }
-        // The click's bar floats over the chart, so the chart keeps its fit and its text size while the bar comes and goes.
-        .overlay(alignment: .bottom) {
+        // The click's bar floats over the chart, so the chart keeps its fit and its text size while the bar comes and goes. It sits on the dock's side.
+        .overlay(alignment: controlsOnTop ? .top : .bottom) {
             if part != .drums && floats && barShown {
                 metronomeBar(song, prefs, bpm: bpm)
                     .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
                     .frame(maxWidth: wide ? 500 : .infinity)
                     .padding(.horizontal, wide ? 0 : 12)
-                    .padding(.bottom, 8)
+                    .padding(controlsOnTop ? .top : .bottom, 8)
                     .transition(barTransition)
             }
         }
         .background(PLColor.surfaceCard)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) {
-                if let edit {
-                    editBar(song, edit)
-                } else {
-                ListenStrip(song: song, chartKey: prefs.key ?? song.key, onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
-                    if let original = song.originalKey { store.update(song.id) { $0.key = original == song.key ? nil : original } }
-                })
-                if part == .drums && floats {
-                    // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
-                    drumStrip(song, prefs)
-                        .opacity(barShown ? 0 : 1).accessibilityHidden(barShown)
-                        .overlay(alignment: .bottom) {
-                            if barShown {
-                                drumPanel(song, prefs, bpm: bpm)
-                                    .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .transition(barTransition)
-                            }
-                        }
-                } else if part == .drums {
-                    drumPanel(song, prefs, bpm: bpm)
-                } else {
-                    if playing && !floats { metronomeBar(song, prefs, bpm: bpm) }
-                    dock(song, prefs)
-                }
-                }
-            }
-            .frame(maxWidth: wide ? 500 : .infinity)
-            .padding(.horizontal, wide ? 0 : 12)
-            .padding(.bottom, 8)
-            .frame(maxWidth: .infinity)
+        .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
+            controls(song, prefs, bpm: bpm, floats: floats).padding(controlsOnTop ? .vertical : .bottom, 8)
         }
         // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
         .ignoresSafeArea(.keyboard)

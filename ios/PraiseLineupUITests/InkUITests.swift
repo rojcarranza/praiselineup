@@ -101,6 +101,34 @@ final class InkUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #647): while Draw is on, the song page's Key, Capo, Click, Lyrics and Display stay in reach above Apple's drawing tools,
+    /// and Done puts the dock back under the chart. The tools float at the bottom of the window, where the dock sits: on an iPad the palette,
+    /// on an iPhone a pen button that opens it. Fails before the fix: on an iPad Key, Capo, Click and Lyrics were under the palette, and on an
+    /// iPhone the pen button covered Key's lower edge.
+    func testTheDockStaysInReachAboveTheDrawingTools() {
+        let app = launch(route: "song-grace", reset: true)
+        let draw = app.buttons["song-draw"]
+        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        let key = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH 'Key'")).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(key.frame.minY, window.midY, "the dock is not under the chart before Draw")
+        draw.tap()
+        let tools = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
+        XCTAssertTrue(tools.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        shot(app, "ink-dock-while-drawing")
+        for label in ["Key", "Capo", "Click", "Lyrics", "Display"] {
+            let button = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", label)).firstMatch
+            XCTAssertTrue(button.exists, "no \(label) in the dock")
+            XCTAssertLessThanOrEqual(button.frame.maxY, tools.frame.minY, "\(label) is under the drawing tools")
+            XCTAssertTrue(button.isHittable, "\(label) cannot be tapped while Draw is on")
+        }
+        draw.tap()
+        XCTAssertTrue(tools.waitForNonExistence(timeout: 5), "Done left the drawing tools up")
+        XCTAssertGreaterThan(key.frame.minY, window.midY, "Done did not put the dock back under the chart")
+        app.terminate()
+    }
+
     /// Intent (PLS-107 piece 2): a leader shares this view's drawing from the Display sheet on a song opened from This Sunday and the page says so;
     /// a teammate sees the drawing under their own ink with the leader's name, draws their own over it, and has no share switch. `sharedInk=1`
     /// stands in for the server (a lineup song id, and Anna's drawing for the member).
