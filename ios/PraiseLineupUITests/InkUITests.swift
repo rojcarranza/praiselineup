@@ -101,9 +101,10 @@ final class InkUITests: UITestCase {
         app.terminate()
     }
 
-    /// Whether `test` holds within five seconds: a layout after a tap or a turn of the device settles over a few frames.
+    /// Whether `test` holds within twenty seconds: a layout after a tap or a turn of the device settles over a few frames, and on a busy Mac
+    /// one read of the page's elements has taken over ten seconds, which a shorter wait spent before it could look again.
     private func settles(_ test: @escaping () -> Bool) -> Bool {
-        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in test() }, object: nil)], timeout: 5) == .completed
+        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in test() }, object: nil)], timeout: 20) == .completed
     }
 
     /// Turns the device on its side, checks, turns it back upright and checks again; upright again if the test stops on the way.
@@ -132,8 +133,11 @@ final class InkUITests: UITestCase {
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(key.frame.minY, window.midY, "the dock is not under the chart before Draw")
         draw.tap()
-        let tools = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
-        XCTAssertTrue(tools.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        let anyTools = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
+        XCTAssertTrue(anyTools.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        // Looked for by its own type from here on: each look for an element of any type reads the whole page, which on a busy Mac has taken
+        // over ten seconds, and the checks below look many times.
+        let tools = app.descendants(matching: anyTools.elementType).matching(identifier: "Drawing-Palette").firstMatch
         shot(app, "ink-dock-while-drawing")
         func inReach(_ when: String) {
             for label in ["Key", "Capo", "Click", "Lyrics", "Display"] {
