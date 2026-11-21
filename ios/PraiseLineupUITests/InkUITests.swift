@@ -101,10 +101,28 @@ final class InkUITests: UITestCase {
         app.terminate()
     }
 
+    /// Whether `test` holds within five seconds: a layout after a tap or a turn of the device settles over a few frames.
+    private func settles(_ test: @escaping () -> Bool) -> Bool {
+        XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in test() }, object: nil)], timeout: 5) == .completed
+    }
+
+    /// Turns the device on its side, checks, turns it back upright and checks again; upright again if the test stops on the way.
+    private func turnOnItsSideAndBack(_ app: XCUIApplication, check: (String) -> Void) {
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let window = app.windows.firstMatch
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(settles { window.frame.width > window.frame.height }, "the device did not turn on its side")
+        check("on its side")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(settles { window.frame.width < window.frame.height }, "the device did not turn back upright")
+        check("turned back upright")
+    }
+
     /// Intent (issue #647): while Draw is on, the song page's Key, Capo, Click, Lyrics and Display stay in reach above Apple's drawing tools,
     /// and Done puts the dock back under the chart. The tools float at the bottom of the window, where the dock sits: on an iPad the palette,
     /// on an iPhone a pen button that opens it. Fails before the fix: on an iPad Key, Capo, Click and Lyrics were under the palette, and on an
-    /// iPhone the pen button covered Key's lower edge.
+    /// iPhone the pen button covered Key's lower edge. The device turned on its side and back keeps the dock in reach (issue #658): it fell
+    /// back under the pen button, as the tools shown again on the chart's new page named their own frame.
     func testTheDockStaysInReachAboveTheDrawingTools() {
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
@@ -117,12 +135,15 @@ final class InkUITests: UITestCase {
         let tools = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
         XCTAssertTrue(tools.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
         shot(app, "ink-dock-while-drawing")
-        for label in ["Key", "Capo", "Click", "Lyrics", "Display"] {
-            let button = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", label)).firstMatch
-            XCTAssertTrue(button.exists, "no \(label) in the dock")
-            XCTAssertLessThanOrEqual(button.frame.maxY, tools.frame.minY, "\(label) is under the drawing tools")
-            XCTAssertTrue(button.isHittable, "\(label) cannot be tapped while Draw is on")
+        func inReach(_ when: String) {
+            for label in ["Key", "Capo", "Click", "Lyrics", "Display"] {
+                let button = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", label)).firstMatch
+                XCTAssertTrue(settles { button.exists && tools.exists && button.frame.maxY <= tools.frame.minY && button.isHittable },
+                              "\(when) \(label) is under the drawing tools or cannot be tapped while Draw is on")
+            }
         }
+        inReach("with Draw on")
+        turnOnItsSideAndBack(app) { inReach($0) }
         draw.tap()
         XCTAssertTrue(tools.waitForNonExistence(timeout: 5), "Done left the drawing tools up")
         XCTAssertGreaterThan(key.frame.minY, window.midY, "Done did not put the dock back under the chart")
@@ -180,6 +201,66 @@ final class InkUITests: UITestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 10), .completed, "the iPad did not turn on its side")
             checkDock("on its side")
         }
+        app.terminate()
+    }
+
+    /// Intent (issue #658): on an iPhone, while Draw is on, the tab bar's Sunday tab stays in sight and can be tapped beside Apple's pen
+    /// button, which the drawing tools fold into at the bottom left; dragged to the bottom right, or with the phone turned on its side and
+    /// back, the button leaves every tab in sight too. Done gives the bar its whole width back, and so does leaving the song by a tab.
+    /// Fails before the fix: the pen button covered Sunday, so only Library, Tools and Team showed. An iPad has no tab bar.
+    func testTheSundayTabStaysBesideThePenButtonWhileDrawing() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad shows a sidebar, not a tab bar")
+        let app = launch(route: "song-grace", reset: true)
+        let draw = app.buttons["song-draw"]
+        XCTAssertTrue(draw.waitForExistence(timeout: 10))
+        let tabs = ["Sunday", "Library", "Tools", "Team"].map { app.tabBars.buttons[$0] }
+        let sunday = tabs[0]
+        XCTAssertTrue(sunday.waitForExistence(timeout: 5), "no Sunday tab")
+        let whole = sunday.frame
+        draw.tap()
+        let pen = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
+        XCTAssertTrue(pen.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        // The bar steps aside once the pen button is up, and back once it goes; a person sees it settled.
+        func clear(_ tab: XCUIElement) -> Bool { settles { tab.exists && pen.exists && !tab.frame.intersects(pen.frame) && tab.isHittable } }
+        // A person can drag the button to the other bottom corner, and PencilKit keeps it there across launches: start from the left.
+        let middle = app.windows.firstMatch.frame.midX
+        func drag(to x: CGFloat) {
+            pen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.6, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.93)))
+        }
+        if pen.frame.midX > middle { drag(to: 0.12) }
+        XCTAssertTrue(settles { pen.frame.midX < middle }, "the pen button did not start on the left")
+        let resting = pen.frame.size
+        for tab in tabs { XCTAssertTrue(clear(tab), "\(tab.label) is under the pen button or cannot be tapped while Draw is on") }
+        shot(app, "ink-tabs-while-drawing")
+        drag(to: 0.88)
+        XCTAssertTrue(settles { pen.frame.midX > middle && pen.frame.size == resting }, "the pen button did not come to rest on the right")
+        for tab in tabs { XCTAssertTrue(clear(tab), "with the pen button on the right \(tab.label) is under it or cannot be tapped") }
+        shot(app, "ink-tabs-pen-on-the-right")
+        drag(to: 0.12)
+        XCTAssertTrue(settles { pen.frame.midX < middle && pen.frame.size == resting }, "the pen button did not come back to rest on the left")
+        for tab in tabs { XCTAssertTrue(clear(tab), "with the pen button back on the left \(tab.label) is under it or cannot be tapped") }
+        // The phone turned on its side and back lays the bar out afresh; the tabs stay clear of the button both ways.
+        turnOnItsSideAndBack(app) { when in
+            for tab in tabs { XCTAssertTrue(clear(tab), "\(when) \(tab.label) is under the pen button or cannot be tapped") }
+        }
+        // A sheet over the page and back keeps the room.
+        app.buttons["Display"].firstMatch.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(clear(sunday), "after the Display sheet Sunday is under the pen button")
+        draw.tap()
+        XCTAssertTrue(pen.waitForNonExistence(timeout: 5), "Done left the drawing tools up")
+        XCTAssertTrue(settles { sunday.frame == whole }, "Done did not give the tab bar its whole width back")
+
+        // Sunday, tapped while drawing, opens This Sunday, and the bar there is whole.
+        draw.tap()
+        XCTAssertTrue(pen.waitForExistence(timeout: 5))
+        XCTAssertTrue(clear(sunday), "on Draw again Sunday is under the pen button")
+        sunday.tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 5), "Sunday did not open This Sunday")
+        XCTAssertTrue(pen.waitForNonExistence(timeout: 5), "the drawing tools stayed up after leaving the song")
+        shot(app, "ink-tabs-after-sunday")
+        XCTAssertTrue(settles { sunday.frame == whole }, "the tab bar stayed narrow after leaving the song")
         app.terminate()
     }
 

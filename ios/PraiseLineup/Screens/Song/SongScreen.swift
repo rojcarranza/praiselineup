@@ -59,6 +59,10 @@ struct SongScreen: View {
     /// Apple's tool picker floats over the page (an iPad's palette, an iPhone's pen button), as the drawing canvas last heard when it showed;
     /// docked along an edge it does not.
     @State var paletteFloats = false
+    /// Counts the times the tool picker has shown, or changed what it covers: each is when its pen button is up for the tab bar to step
+    /// aside from (`tabBarBesidePenButton`).
+    @State var paletteShown = 0
+    func toolsShown(floats: Bool) { paletteFloats = floats; paletteShown += 1 }
     /// While Draw is on where the tool picker floats, it sits at the bottom over the dock, so the dock and the strips that go with it move
     /// under the top bar, clear of it. Done puts them back.
     var controlsOnTop: Bool { drawing && paletteFloats }
@@ -266,6 +270,8 @@ struct SongScreen: View {
             }
         }
         .background(PLColor.surfaceCard)
+        // On an iPhone the pen button the tools fold into floats over the tab bar's first tab, Sunday, so the bar starts beside it while Draw is on.
+        .tabBarBesidePenButton(controlsOnTop, toolsShown: paletteShown)
         // The inset keeps one height on either edge, so the chart's measured area (`chartArea`, which feeds the fit) does not change when Draw moves the controls.
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
             controls(song, prefs, bpm: bpm, floats: floats).padding(.bottom, 8)
