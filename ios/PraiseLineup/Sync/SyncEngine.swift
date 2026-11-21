@@ -284,7 +284,7 @@ final class SyncEngine {
                     bound = mine.lineupSongID?.uuidString
                 }
             }
-            if NoteCopyPhase.of(row) == .erasing {
+            if row.isErased {
                 if let noteID {
                     do { try await api.run(.delete, "\(churchPath)/notes/\(noteID)") } catch where gone(error) {}
                 }

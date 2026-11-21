@@ -18,24 +18,6 @@ protocol NoteCopyRow {
     var isErased: Bool { get }
 }
 
-/// Where a row stands with the server for a song the server has. A song only this device knows has no copy and sends nothing.
-enum NoteCopyPhase: Equatable {
-    /// Wanted, and no note id is known: its first post may be unmade, in flight or made with an answer the phone lost.
-    case unsent
-    /// Wanted, and the server's note is known: a change is patched.
-    case sent
-    /// Wanted, but the note it has names the wrong lineup song: that note is deleted, then a new one is made.
-    case remaking
-    /// Not wanted: the server's copy, known or looked up by its author and place, is deleted, and only then does the row leave.
-    case erasing
-
-    static func of(_ row: some NoteCopyRow) -> NoteCopyPhase {
-        if row.isErased { return .erasing }
-        if row.replacesNoteID != nil { return .remaking }
-        return row.noteID == nil ? .unsent : .sent
-    }
-}
-
 /// How the one send loop reads and writes one kind of row.
 struct NoteCopyKind<Row: NoteCopyRow> {
     var rows: [Row]
