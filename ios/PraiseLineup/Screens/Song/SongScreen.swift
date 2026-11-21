@@ -263,13 +263,14 @@ struct SongScreen: View {
                     .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
                     .frame(maxWidth: wide ? 500 : .infinity)
                     .padding(.horizontal, wide ? 0 : 12)
-                    .padding(controlsOnTop ? .top : .bottom, 8)
+                    .padding(.bottom, controlsOnTop ? 0 : 8)
                     .transition(barTransition)
             }
         }
         .background(PLColor.surfaceCard)
+        // The inset keeps one height on either edge, so the chart's measured area (`chartArea`, which feeds the fit) does not change when Draw moves the controls.
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
-            controls(song, prefs, bpm: bpm, floats: floats).padding(controlsOnTop ? .vertical : .bottom, 8)
+            controls(song, prefs, bpm: bpm, floats: floats).padding(.bottom, 8)
         }
         // Nothing here takes typing. On an iPad rotated after launch, UIKit can report a keyboard that is not there, which would lift the dock and shrink the chart.
         .ignoresSafeArea(.keyboard)
