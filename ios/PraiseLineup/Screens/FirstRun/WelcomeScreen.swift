@@ -130,6 +130,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
     @Environment(\.authorizationController) private var authorization
     @Environment(\.sendFirstRun) private var send
     @State private var deleting = false
+    @State private var deleteFailure: String?
 
     /// Who is signed in, when a sign-in found no group (PLS-265): the way out of an account made by mistake.
     private var signedInStrip: some View {
@@ -141,7 +142,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
                     .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-sign-out")
                 Button { deleting = true } label: { Text("Delete this account").plText(.subhead, color: PLColor.danger).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle()) }
                     .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-delete")
-                    .accountExitQuestion(.delete, isPresented: $deleting)
+                    .accountExitQuestion(.delete(failure: $deleteFailure), isPresented: $deleting)
             }
         }
     }
@@ -180,6 +181,7 @@ private struct StepPage<Content: View, Bottom: View>: View {
                 .background(PLColor.bgApp)
         }
         .background(PLColor.bgApp)
+        .accountDeleteFailure($deleteFailure)
         .asksForName(account)
     }
 }
