@@ -136,6 +136,25 @@ final class SameNameTests: SyncTestCase {
                        "the person without the app who shares Daniel's name keeps the part")
     }
 
+    /// A post not yet sent in a group parked when the server ended the session stays its writer's own, though no one is signed in.
+    func testAnUnsentPostInAGroupParkedWhenTheSessionEndedIsMine() async throws {
+        let (store, _, engine) = await signedIn(changes: changesWithPeople())
+        await engine.syncNow()
+        let name = try XCTUnwrap(store.account?.user.displayName)
+        store.endSession()
+        store.mutate { state in
+            state.membersByAccount = nil
+            let id = state.parked!.keys.first!
+            state.parked![id]!.team?.posts = [Post(id: "post-unsent", kind: .post, author: name, body: "Thank you all", createdAt: .now)]
+        }
+
+        let updated = ChurchStore(directory: dir)
+
+        var posts: [Post] = []
+        updated.mutate { posts = $0.parked?.values.first?.team?.posts ?? [] }
+        XCTAssertEqual(posts.map(\.authorKey), [key(me)], "the group's owner wrote it")
+    }
+
     func testAStoreAnEarlierBuildSavedWithTwoMembersNamedMemberReadsItsDatesAgain() async throws {
         let (store, _, _) = await twoMembers()
         saveAsAnEarlierBuild(store, parts: ["Keys": "Member", "Drums": "Member"], blocked: ["Member"])

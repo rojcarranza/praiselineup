@@ -355,7 +355,7 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(other.key, dan.store.me.key)
 
         // A date a week ahead, published so members see it: Dan on keys, the leader on drums.
-        let date = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", loadIn: nil, sets: [], assignments: [:]).id
+        let date = leader.store.planDate(kind: .service, date: .now.addingTimeInterval(7 * 86400), place: "", sets: [], assignments: [:]).id
         leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: date, publish: true)
         leader.store.assign(["Keys": other.key, "Drums": leader.store.me.key], to: date)
         await leader.engine.syncNow()
