@@ -272,9 +272,9 @@ final class SyncEngine {
             isCopy: { layer, note in InkLayer.note(in: note.body).map { layer.matches(key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } == true },
             body: { $0.noteBody },
             place: { _ in (nil, nil) },
-            clearReplacement: { [g] in g.on { $0.clearInkReplacement(for: songID, key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } },
-            record: { [g] in g.on { $0.recordInkNote($1, for: songID, key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } },
-            forget: { [g] in g.on { $0.forgetInkNote(for: songID, key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } })
+            clearReplacement: { [g] layer in g.on { $0.clearInkReplacement(for: songID, key: layer.key, capo: layer.capo, lyricsOnly: layer.lyricsOnly) } },
+            record: { [g] layer, dto in g.on { $0.recordInkNote(dto, for: songID, key: layer.key, capo: layer.capo, lyricsOnly: layer.lyricsOnly) } },
+            forget: { [g] layer in g.on { $0.forgetInkNote(for: songID, key: layer.key, capo: layer.capo, lyricsOnly: layer.lyricsOnly) } })
         try await sendNoteCopies(kind, songID: songID, in: g)
     }
 
@@ -286,9 +286,9 @@ final class SyncEngine {
             isCopy: { note, server in InkLayer.note(in: server.body) == nil && server.sectionIndex == note.section && server.lineIndex == note.line },
             body: { $0.text },
             place: { ($0.section, $0.line) },
-            clearReplacement: { [g] in g.on { $0.clearLineNoteReplacement(for: songID, section: $0.section, line: $0.line) } },
-            record: { [g] in g.on { $0.recordLineNote($1, for: songID, section: $0.section, line: $0.line) } },
-            forget: { [g] in g.on { $0.forgetLineNoteCopy(for: songID, section: $0.section, line: $0.line) } })
+            clearReplacement: { [g] note in g.on { $0.clearLineNoteReplacement(for: songID, section: note.section, line: note.line) } },
+            record: { [g] note, dto in g.on { $0.recordLineNote(dto, for: songID, section: note.section, line: note.line) } },
+            forget: { [g] note in g.on { $0.forgetLineNoteCopy(for: songID, section: note.section, line: note.line) } })
         try await sendNoteCopies(kind, songID: songID, in: g)
     }
 
