@@ -154,11 +154,22 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     /// The muted kinds as the server takes them.
     func mutesChanged() async { await handle(.mutesChanged(settings.muted.map(\.rawValue).sorted())) }
 
-    /// Moves the registration one step and makes the calls that step asks for, one after another.
+    /// The calls on their way, with every call their answers lead to.
+    private var running: Task<Void, Never>?
+
+    /// Moves the registration one step and makes the calls that step asks for, one after another. A sign-out returns only once
+    /// the calls on their way, and the unregister they lead to, have been tried, so the session it ends is still live for them.
     func handle(_ event: PushDevice.Event) async {
         let (next, calls) = device.after(event)
         device = next
-        for call in calls { await handle(await run(call)) }
+        guard !calls.isEmpty else {
+            if case .signedOut = event, let running { await running.value }
+            return
+        }
+        let task = Task { for call in calls { await handle(await run(call)) } }
+        running = task
+        await task.value
+        if running == task { running = nil }
     }
 
     private func run(_ call: PushDevice.Call) async -> PushDevice.Event {

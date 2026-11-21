@@ -212,6 +212,33 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(push.device.phase, .unsent)
     }
 
+    /// A sign-out while the register is on its way unregisters once it lands, still before the server is told to end the session.
+    func testSigningOutWhileARegisterIsOnItsWayUnregistersBeforeTheSessionEnds() async throws {
+        let device = String(repeating: "ab", count: 32)
+        let account = signedInAccount()
+        let push = PushModel(settings: NotificationSettings(defaults: suite))
+        push.client = { account.api }
+        StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (204, ""), "DELETE me/session": (204, "")]
+        account.onSessionEnd = { end in
+            Task {
+                if case .signedOut(let session) = end { await push.handle(.signedOut(session: session)) }
+            }
+        }
+        StubServer.hold("PUT devices/\(device)")
+        await push.handle(.token(device))
+        let registering = Task { await push.handle(.signedIn) }
+        await StubServer.waitUntilHeld("PUT devices/\(device)")
+        let signingOut = Task { await account.signOut(.keepSongs) }
+        while push.device.removal == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(device)"], "the session stays live while the register is on its way")
+        StubServer.release("PUT devices/\(device)")
+        await signingOut.value
+        await registering.value
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(device)", "DELETE devices/\(device)", "DELETE me/session"])
+        XCTAssertEqual(push.device.phase, .unsent)
+    }
+
     /// A 401 sign-out has no live session: nothing is sent, and a new sign-in registers the phone again.
     func testAnEndedSessionSendsNoDeleteAndTheNextSignInRegistersThePhone() async throws {
         let device = String(repeating: "ef", count: 32)
