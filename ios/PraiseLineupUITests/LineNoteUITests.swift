@@ -67,7 +67,7 @@ final class LineNoteUITests: UITestCase {
 
     /// Intent (PLS-372): a section's heading, whose words stand 13 to 18 points tall, takes the tap that adds its note across its column and
     /// in the space above it, not only on its words. Holy, Holy, Holy's Verse 2 heading reads "VERSE 2" with the chart's "full band" note
-    /// beside it; one tap lands right of that note and one between Verse 1's last line and the heading, and each opens Verse 2's note.
+    /// beside it (in a two-column chart the heading heads its column, so the tap lands halfway to the screen's edge when 40 points would pass the column); one tap lands right of that note and one between Verse 1's last line and the heading, and each opens Verse 2's note.
     func testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords() {
         let app = launch(route: "song-holy")
         let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 2'")).firstMatch
@@ -77,8 +77,8 @@ final class LineNoteUITests: UITestCase {
         let row = heading.frame.union(note.frame)
         let sheetTitle = app.staticTexts["Note on Verse 2"]
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        for (place, point) in [("right of its note", CGVector(dx: row.maxX + 40, dy: row.midY)), ("above its words", CGVector(dx: row.minX + 8, dy: row.minY - 5))] {
-            XCTAssertLessThan(point.dx, app.frame.maxX - 30, "the tap \(place) would land off the chart")
+        for (place, point) in [("right of its note", CGVector(dx: row.maxX + min(40, (app.frame.maxX - 20 - row.maxX) / 2), dy: row.midY)), ("above its words", CGVector(dx: row.minX + 8, dy: row.minY - 5))] {
+            XCTAssertLessThan(point.dx, app.frame.maxX - 20, "the tap \(place) would land off the chart")
             shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))")
             origin.withOffset(point).tap()
             XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5), "a tap \(place) did not open Verse 2's note")
