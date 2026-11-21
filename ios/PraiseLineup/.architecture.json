@@ -500,6 +500,23 @@
       ]
     },
     {
+      "name": "note copy",
+      "in": "Sync",
+      "about": "Where the server's copy of one drawing layer or typed note stands. NoteCopyPhase.of reads it from the row and SyncEngine.sendNoteCopies is the one loop that moves it, for drawings and typed notes alike.",
+      "states": ["unsent", "sent", "remaking", "erasing", "gone"],
+      "moves": [
+        { "from": "unsent", "to": "sent", "why": "a send made the note, or found this person's note at that place and took it over", "by": "Sync" },
+        { "from": "unsent", "to": "erasing", "why": "the drawing is erased or the note deleted before its first post is known to have gone out", "by": "Song page" },
+        { "from": "sent", "to": "sent", "why": "a change is patched", "by": "Sync" },
+        { "from": "sent", "to": "remaking", "why": "a leader shares it and the note names no lineup song, or another one", "by": "Song page" },
+        { "from": "sent", "to": "erasing", "why": "the drawing is erased or the note deleted", "by": "Song page" },
+        { "from": "remaking", "to": "sent", "why": "the old note is deleted and a new one made naming the lineup song", "by": "Sync" },
+        { "from": "remaking", "to": "erasing", "why": "it is erased before the new note is made", "by": "Song page" },
+        { "from": "erasing", "to": "gone", "why": "the server deleted the note, or none was found to delete", "by": "Sync" },
+        { "from": "erasing", "to": "sent", "why": "an undo or a new line brings it back before the delete went out", "by": "Song page" }
+      ]
+    },
+    {
       "name": "song editor sitting",
       "in": "Domain",
       "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, and an arriving import review.",
