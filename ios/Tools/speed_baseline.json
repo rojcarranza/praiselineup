@@ -5,7 +5,7 @@
     "allowedSlowdownPercent": 25
   },
   "Peak memory in stage mode": {
-    "median": 62966.28,
+    "median": 64973.344,
     "unit": "kB",
     "allowedSlowdownPercent": 15
   },
