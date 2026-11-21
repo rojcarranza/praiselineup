@@ -223,7 +223,8 @@ final class SyncEngine {
             do { try await api.run(.patch, "\(path)/reports/\(id)", body: ResolveReportBody()) } catch let error as APIError where error.status == 404 { return }
         case .block(let person):
             guard let uid = person.account else { return }
-            try await api.run(store.isBlocked(person) ? .put : .delete, "blocks/\(uid.uuidString)")
+            let blocked = g.on { $0.isBlocked(person) } ?? false
+            try await api.run(blocked ? .put : .delete, "blocks/\(uid.uuidString)")
         case .ink(let id): try await sendInk(id, in: g)
         case .lineNote(let id): try await sendLineNotes(id, in: g)
         case .removeSong(let id): try await sendRemoveSong(id, in: g)

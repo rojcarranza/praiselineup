@@ -127,6 +127,19 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)])
     }
 
+    func testAParkedGroupsBlockIsSentFromThatGroupsOwnBlockList() async {
+        let (_, store, engine) = await praiseOpen()
+        let uid = UUID()
+        SyncStub.routes["PUT blocks/\(uid.uuidString)"] = { _ in (204, "") }
+        SyncStub.routes["DELETE blocks/\(uid.uuidString)"] = { _ in (204, "") }
+        // New Life's list holds the person as blocked while Praise Church's, the open one, does not.
+        store.inGroup(UUID(uuidString: newLife)!) { $0.setBlocked(true, .account(uid)) }
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.block(.account(uid))])
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key.hasSuffix("blocks/\(uid.uuidString)") }.map(\.key), ["PUT blocks/\(uid.uuidString)"])
+    }
+
     // MARK: The round keeps its group
 
     func testAChangeOnItsWayWhenAnotherGroupIsOpenedIsSentOnceAndFinishedInItsOwnGroup() async {
