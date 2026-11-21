@@ -236,14 +236,12 @@ struct PadShell: View {
                         switch route {
                         case .schedule: ScheduleScreen()
                         case .lineupEditor: LineupEditorScreen()
-                        // Set on the page itself: a view the column's stack pushes does not see the opener set on the stack.
-                        case .date(let id): DatePageScreen(serviceID: id).environment(\.openDateSong, dateSongOpener)
+                        case .date(let id): DatePageScreen(serviceID: id)
                         case .event(let id): ChurchEventScreen(eventID: id)
                         case .song: EmptyView()
                         }
                     }
                 }
-                .environment(\.openDateSong, dateSongOpener)
                 .navigationSplitViewColumnWidth(min: 320, ideal: 372)
             } detail: {
                 NavigationStack {
@@ -258,6 +256,9 @@ struct PadShell: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            // On the split view, not the column's stack: a page the stack pushes does not see what is set on the stack, and every date page
+            // here, from a route, the Schedule's Earlier list or All earlier dates, opens its songs in the chart's column.
+            .environment(\.openDateSong, dateSongOpener)
             .onGeometryChange(for: Bool.self) { $0.size.width < $0.size.height } action: { portrait = $0 }
             .onAppear {
                 // This Sunday opens on the first song still to practise, as the design's iPad view does.
