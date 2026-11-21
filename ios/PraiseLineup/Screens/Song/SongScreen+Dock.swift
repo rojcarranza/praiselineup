@@ -109,8 +109,8 @@ extension SongScreen {
         withAnimation(PLMotion.easeOut) { barShown = false }
     }
 
-    /// The bar slides down out of the way, or fades where the person asked for less motion.
-    var barTransition: AnyTransition { reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity) }
+    /// The bar slides out of the way toward the dock's edge (down, or up while the dock is under the top bar), or fades where the person asked for less motion.
+    var barTransition: AnyTransition { reduceMotion ? .opacity : .move(edge: controlsOnTop ? .top : .bottom).combined(with: .opacity) }
 
     /// A practice tempo is personal: the team tempo stays as the leader saved it (PRD 6.1 C).
     func setPractice(_ bpm: Int, song: Song) {

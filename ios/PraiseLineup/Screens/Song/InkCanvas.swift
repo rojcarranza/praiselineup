@@ -6,11 +6,17 @@ extension View {
     /// drawn beside the words it was drawn by, over any drawing a leader shared with the team in the same view, which only shows.
     /// `draws` is the Draw button: with it off only Apple Pencil draws, with it on a finger does too.
     /// `editable` false only shows the ink (stage mode, where touches turn the page). `shown` false hides it (the Show notes switch is off).
-    func inkLayer(songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true) -> some View {
+    /// `fingerPassesAbove`: while Draw is on, a finger touch that starts this far from the layer's top goes to the view beneath, such as the
+    /// song header's badges, instead of drawing; Apple Pencil still draws there and ink already drawn there still shows.
+    /// `paletteFloats` hears, each time Apple's tool picker shows, whether it floats over the page where a person can move it (an iPad's
+    /// palette, an iPhone's pen button) rather than docking along an edge.
+    func inkLayer(songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true,
+                  fingerPassesAbove: CGFloat = 0, paletteFloats: ((Bool) -> Void)? = nil) -> some View {
         overlayPreferenceValue(InkFramesKey.self) { anchors in
             if shown {
                 GeometryReader { geo in
-                    InkOverlay(songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: anchors.mapValues { geo[$0] }, draws: draws, editable: editable)
+                    InkOverlay(songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: anchors.mapValues { geo[$0] }, draws: draws, editable: editable,
+                               fingerPassesAbove: fingerPassesAbove, paletteFloats: paletteFloats)
                 }
             }
         }
@@ -23,6 +29,8 @@ private struct InkOverlay: View {
     let frames: InkFrames
     let draws: Bool
     let editable: Bool
+    let fingerPassesAbove: CGFloat
+    let paletteFloats: ((Bool) -> Void)?
     @Environment(ChurchStore.self) private var store
 
     var body: some View {
@@ -36,7 +44,7 @@ private struct InkOverlay: View {
                 InkCanvas(groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
                           identifier: "song-ink-shared", label: String(localized: "\(names)'s drawing")) { _ in theirs }
             }
-            InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws) { drawn in
+            InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws, fingerPassesAbove: fingerPassesAbove) { drawn in
                 let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
                 store.drawInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
                 return merged
@@ -45,6 +53,7 @@ private struct InkOverlay: View {
                                   canRedo: { store.canRedoInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
                                   undo: { store.undoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) },
                                   redo: { store.redoInk(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }))
+            .palette(paletteFloats)
         }
     }
 }
@@ -72,6 +81,8 @@ struct InkStepping {
 final class InkCanvasUIView: PKCanvasView {
     var fingerDraws = false
     var editable = true
+    /// While a finger draws, a finger touch that starts above this line goes to the view beneath (the song header's badges).
+    var fingerPassesAbove: CGFloat = 0
     /// How VoiceOver and tests name this canvas: `song-ink`, "Your drawing" for this person's own; `song-ink-shared` and the author for a teammate's.
     var identifier = "song-ink"
     var label = String(localized: "Your drawing")
@@ -92,8 +103,9 @@ final class InkCanvasUIView: PKCanvasView {
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard editable else { return nil }
-        if fingerDraws { return super.hitTest(point, with: event) }
-        guard event?.allTouches?.contains(where: { $0.type == .pencil }) == true else { return nil }
+        let pencil = event?.allTouches?.contains(where: { $0.type == .pencil }) == true
+        if fingerDraws { return point.y < fingerPassesAbove && !pencil ? nil : super.hitTest(point, with: event) }
+        guard pencil else { return nil }
         return super.hitTest(point, with: event)
     }
 }
@@ -104,13 +116,17 @@ struct InkCanvas: UIViewRepresentable {
     var unit: CGFloat
     var editable: Bool
     var fingerDraws: Bool
+    var fingerPassesAbove: CGFloat = 0
     var identifier = "song-ink"
     var label = String(localized: "Your drawing")
     /// Called with the groups the canvas drew; returns the groups the store now keeps.
     var onChange: ([InkGroup]) -> [InkGroup]
     var stepping: InkStepping?
+    /// Told whether Apple's tool picker floats each time it shows on this canvas (see `Coordinator.tellPalette`).
+    var paletteFloats: ((Bool) -> Void)?
 
     func stepping(_ stepping: InkStepping) -> InkCanvas { var c = self; c.stepping = stepping; return c }
+    func palette(_ floats: ((Bool) -> Void)?) -> InkCanvas { var c = self; c.paletteFloats = floats; return c }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -131,6 +147,7 @@ struct InkCanvas: UIViewRepresentable {
         canvas.editable = editable
         canvas.useSteps(stepping)
         canvas.fingerDraws = fingerDraws
+        canvas.fingerPassesAbove = fingerPassesAbove
         canvas.identifier = identifier
         canvas.label = label
         canvas.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
@@ -145,15 +162,23 @@ struct InkCanvas: UIViewRepresentable {
         c.setPicker(visible: fingerDraws && editable)
     }
 
-    @MainActor final class Coordinator: NSObject, PKCanvasViewDelegate {
+    @MainActor final class Coordinator: NSObject, PKCanvasViewDelegate, PKToolPickerObserver {
         var parent: InkCanvas?
         weak var canvas: InkCanvasUIView?
         var shownFrames: InkFrames = [:]
         var shownUnit: CGFloat = 0
         var emitted: [InkGroup] = []
         var assigned = Data()
-        private let picker = PKToolPicker()
+        private let picker: PKToolPicker = {
+            let picker = PKToolPicker()
+            // Apple's picker keeps the tool last picked in the app's settings, which a launch from an empty store (`-plResetStore`, the UI
+            // tests) does not clear; such a launch starts on the pen, so a lasso left from an earlier run does not select where a test draws.
+            if LaunchState.resetsStore { picker.selectedToolItem = PKToolPickerInkingItem(type: .pen) }
+            return picker
+        }()
         private var pickerVisible = false
+        private var observesPicker = false
+        private var toldFloats: Bool?
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             guard let parent else { return }
@@ -170,6 +195,7 @@ struct InkCanvas: UIViewRepresentable {
             guard let canvas, visible != pickerVisible else { return }
             pickerVisible = visible
             if visible {
+                if !observesPicker { picker.addObserver(self); observesPicker = true }
                 picker.addObserver(canvas)
                 picker.setVisible(true, forFirstResponder: canvas)
                 DispatchQueue.main.async { canvas.becomeFirstResponder() }
@@ -178,6 +204,20 @@ struct InkCanvas: UIViewRepresentable {
                 picker.removeObserver(canvas)
                 canvas.resignFirstResponder()
             }
+        }
+
+        func toolPickerVisibilityDidChange(_ toolPicker: PKToolPicker) { tellPalette(toolPicker) }
+        func toolPickerFramesObscuredDidChange(_ toolPicker: PKToolPicker) { tellPalette(toolPicker) }
+
+        /// A tool picker a person can move (an iPad's floating palette, an iPhone's pen button, at the bottom unless they drag it) says it
+        /// obscures no frame, as Apple's header for `frameObscured(in:)` puts it; one docked along an edge names the frame it covers. Told
+        /// only while it shows, and after the update that showed it, so the page's own state does not change during a view update.
+        private func tellPalette(_ toolPicker: PKToolPicker) {
+            guard toolPicker.isVisible, let window = canvas?.window, let tell = parent?.paletteFloats else { return }
+            let floats = toolPicker.frameObscured(in: window).isNull
+            guard floats != toldFloats else { return }
+            toldFloats = floats
+            Task { tell(floats) }
         }
     }
 }
