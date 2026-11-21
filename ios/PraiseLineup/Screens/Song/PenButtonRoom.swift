@@ -6,18 +6,17 @@ extension View {
     /// bar's leading end on an iPhone and would hide its first tab, Sunday: the bar narrows to start beside the button, or to end beside it
     /// when a person drags the button to the bottom right corner, keeping its own margin as the gap. Off, or when the page goes, the bar
     /// takes its whole width again. Where no tab bar holds the page, as in the iPad's split view, or where the button sits clear of the
-    /// tabs, as on an iPhone on its side, nothing moves. `toolsShown` counts the times the picker has shown: the button is up only once it
-    /// has, which can be after Draw turns on, so each new count looks for it again.
-    func tabBarBesidePenButton(_ on: Bool, toolsShown: Int) -> some View {
-        background(PenButtonRoom(on: on, toolsShown: toolsShown).accessibilityHidden(true))
+    /// tabs, as on an iPhone on its side, nothing moves. The button is up only once the picker has shown, which can be after Draw turns on,
+    /// so each time the canvas says the picker has shown (`PenButtonRoomView.toolsShown`) it looks for the button again.
+    func tabBarBesidePenButton(_ on: Bool) -> some View {
+        background(PenButtonRoom(on: on).accessibilityHidden(true))
     }
 }
 
 private struct PenButtonRoom: UIViewRepresentable {
     var on: Bool
-    var toolsShown: Int
     func makeUIView(context: Context) -> PenButtonRoomView { PenButtonRoomView() }
-    func updateUIView(_ view: PenButtonRoomView, context: Context) { view.on = on; view.toolsShown = toolsShown }
+    func updateUIView(_ view: PenButtonRoomView, context: Context) { view.on = on }
     static func dismantleUIView(_ view: PenButtonRoomView, coordinator: ()) { view.on = false; view.stopWatching(); view.restore() }
 }
 
@@ -26,9 +25,10 @@ final class PenButtonRoomView: UIView {
     /// Apple gives the pen button this accessibility identifier; the UI tests find the drawing tools by it too. PencilKit has no frame for
     /// a picker a person can move: `frameObscured(in:)` answers none.
     static let penButton = "Drawing-Palette"
+    /// Posted by the ink canvas, with its window as the object, each time Apple's tool picker shows there or changes what it covers.
+    static let toolsShown = Notification.Name("PraiseLineup.toolsShown")
 
     var on = false { didSet { if on != oldValue { later() } } }
-    var toolsShown = 0 { didSet { if on, toolsShown != oldValue { later() } } }
     /// The bar, watched while Draw is on: UIKit lays it out afresh when the phone turns, which gives it back its whole width.
     private weak var bar: UITabBar?
     private var barMoves: [NSKeyValueObservation] = []
@@ -47,12 +47,17 @@ final class PenButtonRoomView: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
+        NotificationCenter.default.addObserver(self, selector: #selector(pickerShown(_:)), name: Self.toolsShown, object: nil)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         if on { later() }
+    }
+
+    @objc private func pickerShown(_ note: Notification) {
+        if on, let window, note.object as? UIWindow === window { later() }
     }
 
     override func didMoveToWindow() {

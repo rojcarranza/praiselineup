@@ -139,7 +139,7 @@ extension SongScreen {
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
-                      shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { toolsShown(floats: $0) })
+                      shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { paletteFloats = $0 })
             .overlayPreferenceValue(InkFramesKey.self) { frames in
                 ChordFollower(frames: frames, target: lit) { followChord(at: $0) }
             }
@@ -163,7 +163,7 @@ extension SongScreen {
                     .padding(.horizontal, margin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing && i == page, shown: inkShown(prefs),
-                              paletteFloats: { toolsShown(floats: $0) })
+                              paletteFloats: { paletteFloats = $0 })
                     .tag(i)
                 }
             }
