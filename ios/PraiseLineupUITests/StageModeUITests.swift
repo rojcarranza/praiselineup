@@ -80,6 +80,20 @@ final class StageModeUITests: UITestCase {
     }
 
     /// PLS-400, Stage run: a request for stage mode with no songs to play (a widget, Siri, Stage Focus) never opens a page with no way out.
+    /// Intent (PLS-585 part 2): Auto takes two columns on stage too, and stage keeps a song set to 1 or 2 columns. Holy, Holy, Holy's section
+    /// names stand at the head of their columns, so the places they start at count the columns the page draws.
+    func testStageDrawsTwoColumnsOnAutoAndFollowsASongSetToOneOrTwo() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad's Auto takes three columns on stage")
+        for (state, columns) in [("offline=1", 2), ("offline=1,columns=2", 2), ("offline=1,columns=1", 1)] {
+            let app = launch(route: "stage", state: state)
+            XCTAssertTrue(position(app, 1).waitForExistence(timeout: 10), "stage mode did not open for \(state)")
+            XCTAssertTrue(app.staticTexts.matching(identifier: "chart-section-name").firstMatch.waitForExistence(timeout: 5))
+            let starts = Set(app.staticTexts.matching(identifier: "chart-section-name").allElementsBoundByIndex.map { Int($0.frame.minX.rounded()) })
+            XCTAssertEqual(starts.count, columns, "stage drew \(starts.count) columns for \(state), at \(starts.sorted())")
+            app.terminate()
+        }
+    }
+
     func testARequestWithNoSongsDoesNotOpenStageMode() {
         let app = launch(route: "stage", state: "justMe=1")
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Start stage mode"].waitForExistence(timeout: 10) || app.staticTexts["Practice"].waitForExistence(timeout: 10),

@@ -292,7 +292,13 @@ struct RootView: View {
     private func launchStage() {
         guard !launchedStage, LaunchRoute.current.stage else { return }
         launchedStage = true
-        startStage(on: nil, index: LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0)
+        let index = LaunchState.current.int("stageSong").map { $0 - 1 } ?? 0
+        // `columns=` sets the staged song's column choice, as it does the routed song of a song page (pictures and tests of stage following 1 or 2).
+        if let columns = LaunchState.current.int("columns"), store.identity != nil {
+            let ids = store.stageSongs(on: store.thisSunday.id).map(\.id)
+            if ids.indices.contains(index) { store.update(ids[index]) { $0.columns = columns } }
+        }
+        startStage(on: nil, index: index)
     }
 
     private func reportScreen(_ section: AppSection) {
