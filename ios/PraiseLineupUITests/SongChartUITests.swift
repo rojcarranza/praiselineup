@@ -73,6 +73,27 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// A launch from an empty store (`-plResetStore`, as every UI test launches) forgets a pasted Spotify link, so a run that ended
+    /// before its Forget leaves the next run's Listen sheet with its empty field (a leftover link failed the test above).
+    func testALaunchFromAnEmptyStoreForgetsAPastedLink() {
+        var app = launchGrace()
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet")
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.buttons["listen-save"].tap()
+        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link was not kept")
+        app.terminate()
+        app = launchGrace()
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet after the second launch")
+        XCTAssertTrue(app.textFields.firstMatch.exists, "the pasted link outlived a launch from an empty store")
+        XCTAssertFalse(app.buttons["listen-forget"].exists, "the sheet still offers to forget a link")
+        app.terminate()
+    }
+
     /// PREB-43: "On an iPad, a chart line that needs a second row breaks between words at any text size and in lyrics-only mode, so
     /// "Lord God Almighty!" never shows as "Lord God Al / mighty!" and "adore Thee" never as "a / dore Thee"". Holy, Holy, Holy has four
     /// words with a chord inside them, and each side of such a word reports its own frame, so the two must end on the same row. A line

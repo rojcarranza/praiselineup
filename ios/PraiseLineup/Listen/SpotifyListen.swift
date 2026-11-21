@@ -53,6 +53,13 @@ enum DeviceKeys {
     /// Moves every key named by a date id.
     static func renameDate(from old: String, to new: String, in defaults: UserDefaults) { move(datePrefixes, from: old, to: new, in: defaults) }
 
+    /// Forgets every key named by a song or a date id. A launch that starts from an empty store (`-plResetStore`, as the UI tests launch)
+    /// does, so a test starts with no pasted link, pick or playlist, however an earlier run on the same simulator ended.
+    static func forgetAll(in defaults: UserDefaults) {
+        let prefixes = songPrefixes + datePrefixes
+        for key in defaults.dictionaryRepresentation().keys where prefixes.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
+    }
+
     private static func move(_ prefixes: [String], from old: String, to new: String, in defaults: UserDefaults, keepOld: Bool = false) {
         guard old != new else { return }
         for prefix in prefixes {
@@ -134,13 +141,6 @@ struct RememberedRecordings {
 
     func setMode(_ mode: RecordingMode, for songID: String) {
         if mode == .recording { defaults.removeObject(forKey: modeKey(songID)) } else { defaults.set(mode.rawValue, forKey: modeKey(songID)) }
-    }
-
-    /// Forgets every song's sing-along pick and last-chosen version (a test launch with a fresh store).
-    func forgetAllSingAlong() {
-        for key in defaults.dictionaryRepresentation().keys where ["spotifySingAlong.", "appleMusicSingAlong.", "listenMode."].contains(where: key.hasPrefix) {
-            defaults.removeObject(forKey: key)
-        }
     }
 
     /// The Spotify track a pick of this mode plays: the recording's, which also takes a pasted link, or the sing-along version's.

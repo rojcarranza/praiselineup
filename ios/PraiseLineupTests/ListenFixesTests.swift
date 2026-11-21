@@ -90,6 +90,26 @@ final class ListenFixesTests: XCTestCase {
         XCTAssertNil(RememberedPlaylists(defaults: d).id(for: "local-date"))
     }
 
+    // Intent (a leftover pasted link failed SongChartUITests.testListenSheetKeepsAPastedLink): a launch from an empty store forgets every
+    // song's and date's Listen keys, a pasted link included, and leaves the device's other settings as they are.
+    func testAFreshStoreForgetsEveryListenKey() {
+        let d = defaults()
+        let remembered = RememberedRecordings(defaults: d)
+        fill(remembered, "grace")
+        remembered.set(SpotifyListen.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"), for: "grace")
+        RememberedPlaylists(defaults: d).set("p1", for: "sunday")
+        d.set("Chords", forKey: "myPart")
+        DeviceKeys.forgetAll(in: d)
+        XCTAssertNil(remembered.link(for: "grace"), "the pasted link outlived a fresh store")
+        XCTAssertNil(remembered.track(for: "grace"))
+        XCTAssertNil(remembered.appleTrack(for: "grace"))
+        XCTAssertNil(remembered.singAlongTrack(for: "grace"))
+        XCTAssertNil(remembered.appleSingAlongTrack(for: "grace"))
+        XCTAssertEqual(remembered.mode(for: "grace"), .recording)
+        XCTAssertNil(RememberedPlaylists(defaults: d).id(for: "sunday"))
+        XCTAssertEqual(d.string(forKey: "myPart"), "Chords")
+    }
+
     // Intent: a recording playing when its song's first save answers keeps its strip, because the session follows the new id.
     func testAPlayingRecordingFollowsItsSongsNewID() {
         let session = RecordingSession()
