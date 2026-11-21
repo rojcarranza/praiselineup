@@ -216,6 +216,8 @@ struct PLChordChart: View {
                         lyricText(piece.text, hasChords: hasChords).fixedSize(horizontal: false, vertical: true)
                             .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
                             .frame(maxHeight: .infinity, alignment: .bottom)
+                            // The accessibility frame follows a view's content, not the empty room of its frame, so the whole frame is named.
+                            .contentShape(.accessibility, Rectangle())
                     }
                 }
             }
