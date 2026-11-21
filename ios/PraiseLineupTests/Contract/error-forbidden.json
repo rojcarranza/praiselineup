@@ -1,4 +1,5 @@
 {
+  "code" : "notAllowed",
   "error" : true,
   "reason" : "Your role cannot do this"
 }

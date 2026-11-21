@@ -131,6 +131,8 @@ enum LeaveRule: Equatable {
         // Only a list that holds this person alone says they are the last; a list not read yet says nothing.
         if account.members.count == 1, account.members[0].userID == account.user.id { return .deletesGroup }
         guard account.church?.role == .churchAdmin else { return .leave }
+        // A blocked group answers no members read, so a phone that never held its list lets the server's leave answer decide.
+        if account.church?.blocked == true, account.members.isEmpty { return .leave }
         return account.members.contains { $0.role == .churchAdmin && $0.userID != account.user.id } ? .leave : .handOverFirst
     }
 }

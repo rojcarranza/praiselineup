@@ -16329,6 +16329,56 @@
           }
         }
       }
+    },
+    "Group blocked": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groep geblokkeerd"
+          }
+        }
+      }
+    },
+    "The owner blocked this group. Your changes stay on this %@ and are not sent while it is blocked.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De eigenaar heeft deze groep geblokkeerd. Je wijzigingen blijven op deze %@ en worden niet verstuurd zolang hij geblokkeerd is."
+          }
+        }
+      }
+    },
+    "This group is blocked": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze groep is geblokkeerd"
+          }
+        }
+      }
+    },
+    "%@ cannot sync. Its songs and any changes you have not sent stay on this %@, and nothing sends until the block ends. You can leave the group from Team.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kan niet synchroniseren. De nummers en de wijzigingen die je nog niet hebt verstuurd blijven op deze %@, en er wordt niets verstuurd tot de blokkade voorbij is. Je kunt de groep verlaten via Team."
+          }
+        }
+      }
+    },
+    "Maintenance": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onderhoud"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

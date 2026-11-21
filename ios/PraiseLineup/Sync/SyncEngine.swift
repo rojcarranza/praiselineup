@@ -95,6 +95,11 @@ final class SyncEngine {
         status.after(.roundStarted)
         refusedInRound = false
         do {
+            // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
+            if store.openGroupBlocked {
+                try await account.refreshGroupList()
+                if store.openGroupBlocked { status.after(.roundEnded(.idle)); return }
+            }
             try await flush()
             try await sendAway(full: full)
             if full {
@@ -107,6 +112,7 @@ final class SyncEngine {
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
+            else if error.isGroupBlocked { store.openGroupRefused(); status.after(.roundEnded(.idle)) }
             else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
             else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {
@@ -116,7 +122,7 @@ final class SyncEngine {
 
     // MARK: Sending
 
-    /// Sends the queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change.
+    /// Sends the queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change. A blocked group's answer is no refusal of the change: the queue is held.
     private func flush() async throws {
         var attempts = 0
         while attempts < 500, let op = store.beginSending() {
@@ -124,7 +130,7 @@ final class SyncEngine {
             do {
                 try await send(op)
                 store.finishSending()
-            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && !error.isGroupBlocked && (400..<500).contains(error.status ?? 0) {
                 refusedInRound = true
                 store.refuseSending(because: error.message)
             } catch {

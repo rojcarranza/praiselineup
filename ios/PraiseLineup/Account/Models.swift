@@ -59,12 +59,15 @@ struct ChurchDTO: Codable, Hashable {
     /// This person's own icon and colour for the group (PLS-89), by key (`GroupIcon`, `GroupColor`). nil from a server that does not send them yet.
     var icon: String?
     var color: String?
+    /// The owner blocked this group: the server still lists it, but every route under it but leave and transfer is refused. false from a server that
+    /// does not send it. Moves only through `handle(_:)`, so the compiler refuses a write from anywhere else.
+    private(set) var blocked: Bool
 
     init(id: UUID, name: String, country: String, ccliLicenceNumber: String?, role: ServerRole, kind: GroupKind = .church, parts: [String]? = nil,
-         icon: String? = nil, color: String? = nil) {
+         icon: String? = nil, color: String? = nil, blocked: Bool = false) {
         self.id = id; self.name = name; self.country = country; self.ccliLicenceNumber = ccliLicenceNumber; self.role = role; self.kind = kind
         self.parts = parts ?? kind.defaultParts
-        self.icon = icon; self.color = color
+        self.icon = icon; self.color = color; self.blocked = blocked
     }
 
     init(from decoder: Decoder) throws {
@@ -72,7 +75,30 @@ struct ChurchDTO: Codable, Hashable {
         self.init(id: try c.decode(UUID.self, forKey: .id), name: try c.decode(String.self, forKey: .name), country: try c.decode(String.self, forKey: .country),
                   ccliLicenceNumber: try c.decodeIfPresent(String.self, forKey: .ccliLicenceNumber), role: try c.decode(ServerRole.self, forKey: .role),
                   kind: try c.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .church, parts: try c.decodeIfPresent([String].self, forKey: .parts),
-                  icon: try c.decodeIfPresent(String.self, forKey: .icon), color: try c.decodeIfPresent(String.self, forKey: .color))
+                  icon: try c.decodeIfPresent(String.self, forKey: .icon), color: try c.decodeIfPresent(String.self, forKey: .color),
+                  blocked: try c.decodeIfPresent(Bool.self, forKey: .blocked) ?? false)
+    }
+
+    /// The one place the blocked mark moves (`GroupBlock.after`).
+    mutating func handle(_ event: GroupBlock.Event) { blocked = GroupBlock.after(blocked, event) }
+}
+
+/// Whether the owner blocked a group, as this phone knows it. A blocked group keeps its rows and its unsent changes here, shows a notice,
+/// sends nothing, and may be left (PLS-492, the answer `kept-may-leave`). The server's list is the only thing that lifts the block;
+/// a refusal that names the block (`APIError.isGroupBlocked`) sets it before the next list is read.
+enum GroupBlock {
+    enum Event: Equatable {
+        /// The server's list says whether the group is blocked now.
+        case listed(blocked: Bool)
+        /// A route under the group answered that it is blocked.
+        case refused
+    }
+
+    static func after(_ blocked: Bool, _ event: Event) -> Bool {
+        switch event {
+        case .listed(let now): now
+        case .refused: true
+        }
     }
 }
 struct PartsBody: Encodable { var parts: [String] }

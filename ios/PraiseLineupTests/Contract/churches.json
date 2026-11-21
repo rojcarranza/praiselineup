@@ -1,5 +1,6 @@
 [
   {
+    "blocked" : false,
     "color" : "green",
     "country" : "NL",
     "icon" : "church",
