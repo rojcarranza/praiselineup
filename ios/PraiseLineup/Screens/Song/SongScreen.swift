@@ -234,8 +234,7 @@ struct SongScreen: View {
             }
             }
         }
-        .frame(maxWidth: wide ? 500 : .infinity)
-        .padding(.horizontal, wide ? 0 : 12)
+        .controlsWidth(wide: wide)
         .frame(maxWidth: .infinity)
     }
 
@@ -261,8 +260,7 @@ struct SongScreen: View {
             if part != .drums && floats && barShown {
                 metronomeBar(song, prefs, bpm: bpm)
                     .simultaneousGesture(TapGesture().onEnded { barTouch += 1 })
-                    .frame(maxWidth: wide ? 500 : .infinity)
-                    .padding(.horizontal, wide ? 0 : 12)
+                    .controlsWidth(wide: wide)
                     .padding(.bottom, controlsOnTop ? 0 : 8)
                     .transition(barTransition)
             }
@@ -454,5 +452,14 @@ struct SongScreen: View {
             }
             if let item { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheet = item } }
         }
+    }
+}
+
+private extension View {
+    /// The width of the dock and what goes with it (the Listen strip, the click's bar, a drummer's panel, Edit chart's bar): the song's
+    /// column less 12 points each side, and on an iPad at most 500 points. An iPad's column can be narrower than 524 points, as upright
+    /// with the Library beside the song (461 on an iPad Pro 11), where without the margin the dock touched both of its edges.
+    func controlsWidth(wide: Bool) -> some View {
+        frame(maxWidth: wide ? 500 : .infinity).padding(.horizontal, 12)
     }
 }
