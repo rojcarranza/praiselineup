@@ -161,13 +161,13 @@ final class NotificationTests: XCTestCase {
         StubServer.routes = ["PUT devices/\(token)": (204, ""), "DELETE devices/\(token)": (204, "")]
         let settings = NotificationSettings(defaults: suite)
         let push = PushModel(settings: settings)
-        await push.register(using: api())
+        push.client = { self.api() }
+        await push.handle(.signedIn)
         XCTAssertEqual(StubServer.log, [], "no token yet, nothing to send")
 
-        push.didRegister(deviceToken: Data(repeating: 0xab, count: 32))
-        XCTAssertEqual(push.deviceToken, token)
-        await push.register(using: api())
-        await push.register(using: api())
+        await push.handle(.token(token))
+        await push.handle(.token(token))
+        await push.handle(.signedIn)
         XCTAssertEqual(StubServer.log, ["PUT devices/\(token)"], "the same token and mutes go once")
         let first = try JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT devices/\(token)"])) as? [String: Any]
         XCTAssertEqual(first?["environment"] as? String, "sandbox")
@@ -175,31 +175,54 @@ final class NotificationTests: XCTestCase {
 
         settings.setMuted(.rota, true)
         settings.setMuted(.announcement, true)
-        await push.register(using: api())
+        await push.mutesChanged()
         XCTAssertEqual(StubServer.log.count, 2)
         let second = try JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT devices/\(token)"])) as? [String: Any]
         XCTAssertEqual(second?["muted"] as? [String], ["announcement", "rota"])
 
-        push.unregister(using: api())
-        try await Task.sleep(for: .milliseconds(300))
+        await push.handle(.signedOut(session: "tok"))
         XCTAssertEqual(StubServer.log.last, "DELETE devices/\(token)")
+        XCTAssertEqual(push.device.phase, .unsent)
     }
 
-    func testSigningOutStopsPushForThePersonWhoWasSignedIn() async throws {
+    private func signedInAccount(token: String = "old-session") -> AccountModel {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-push-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: "old-session"), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        return AccountModel(store: ChurchStore(directory: dir), storage: MemorySessionStorage(token: token), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+    }
+
+    /// The device is removed with the session that is ending, before the server is told to end that session.
+    func testSigningOutStopsPushForThePersonWhoWasSignedInBeforeTheSessionEnds() async throws {
+        let device = String(repeating: "cd", count: 32)
+        let account = signedInAccount()
         let push = PushModel(settings: NotificationSettings(defaults: suite))
-        push.didRegister(deviceToken: Data(repeating: 0xcd, count: 32))
-        StubServer.routes = ["DELETE devices/\(String(repeating: "cd", count: 32))": (204, "")]
-        var ended: String?
-        account.onSignOut = { api in ended = api.token(); push.unregister(using: api) }
-        account.signOut()
-        try await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(ended, "old-session", "the request still carries the session that is ending")
-        XCTAssertEqual(StubServer.log, ["DELETE devices/\(String(repeating: "cd", count: 32))"])
+        push.client = { account.api }
+        StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (204, ""), "DELETE me/session": (204, "")]
+        await push.handle(.token(device))
+        await push.handle(.signedIn)
+        account.onSessionEnd = { end in
+            Task {
+                if case .signedOut(let session) = end { await push.handle(.signedOut(session: session)) }
+            }
+        }
+        await account.signOut(.keepSongs)
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(device)", "DELETE devices/\(device)", "DELETE me/session"])
+        XCTAssertEqual(push.device.phase, .unsent)
+    }
+
+    /// A 401 sign-out has no live session: nothing is sent, and a new sign-in registers the phone again.
+    func testAnEndedSessionSendsNoDeleteAndTheNextSignInRegistersThePhone() async throws {
+        let device = String(repeating: "ef", count: 32)
+        StubServer.routes = ["PUT devices/\(device)": (204, "")]
+        let push = PushModel(settings: NotificationSettings(defaults: suite))
+        push.client = { self.api() }
+        await push.handle(.token(device))
+        await push.handle(.signedIn)
+        await push.handle(.sessionGone)
+        await push.handle(.signedIn)
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(device)", "PUT devices/\(device)"], "no DELETE, and the second sign-in sends its own PUT")
     }
 
     // MARK: Calendar
