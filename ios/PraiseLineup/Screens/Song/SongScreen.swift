@@ -23,10 +23,20 @@ enum SongSheet: Identifiable, Hashable {
 /// The song chart (PRD 7.3): title, badges, the fitted chart, Mark ready (opened from This Sunday only), and the five-button dock with its sheets.
 /// Drummers get the tempo panel instead of the dock; vocals start with lyrics only.
 struct SongScreen: View {
+    /// The setlist a chart is opened from, which decides whose version of the song it shows.
+    enum Setlist: Hashable, Codable {
+        /// This Sunday's, whichever date that is now.
+        case thisSunday
+        /// A date's, opened from its page: This Sunday's own page, or a later or earlier date's.
+        case date(String)
+    }
+
     var focus: Binding<Bool>?
-    /// Opened from This Sunday: the chart as the lineup says it is played, the drummer's Save for team sets this Sunday's tempo, and Mark ready
-    /// shows under the chart. From the Library a song is not being practised for a Sunday, so it has no Mark ready.
-    var inLineup = false
+    /// Opened from a date's setlist: the chart as that date's lineup plays it (its key, tempo, time and note), Prev and Next go through that
+    /// setlist, and the drummer's Save for team and a leader's key for the team set that date's, while the date is still to come. From This
+    /// Sunday, Mark ready shows under the chart and a leader can share a drawing or note on its lineup song. nil is the Library: a song is not
+    /// being practised for a date there, so it has none of these.
+    var setlist: Setlist?
 
     @Environment(ChurchStore.self) var store
     @Environment(SyncEngine.self) var sync
@@ -85,17 +95,42 @@ struct SongScreen: View {
     private static let minimumFitHeight: CGFloat = 240
     static let barShowsFor: Duration = .seconds(3)
 
-    init(songID: String, focus: Binding<Bool>? = nil, inLineup: Bool = false) {
+    init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil) {
         self.focus = focus
-        self.inLineup = inLineup
+        self.setlist = setlist
         _currentID = State(initialValue: songID)
     }
 
     /// Read by the id the song goes by now: the chart can open just before the song's first save is answered, and the answer renames it.
+    /// A song that left the date's setlist while its chart is open shows as the library has it.
     private var current: Song? {
         let id = store.currentSongID(currentID)
-        return inLineup ? store.lineupSong(id) ?? store.song(id) : store.song(id)
+        return lineupDate.flatMap { store.lineupSong(id, on: $0) } ?? store.song(id)
     }
+
+    /// The date whose lineup the chart plays, by the id it goes by now; nil from the Library.
+    var lineupDate: String? {
+        switch setlist {
+        case nil: nil
+        case .thisSunday: store.thisSunday.id
+        case .date(let id): store.state.currentServiceID(id)
+        }
+    }
+
+    /// Opened from This Sunday's setlist, on This Sunday or on its date's own page.
+    var fromThisSunday: Bool { lineupDate != nil && lineupDate == store.thisSunday.id }
+
+    /// Where Save for team writes from this chart.
+    var tempoPlace: TempoPlace {
+        switch setlist {
+        case nil: .library
+        case .thisSunday: .thisSunday
+        case .date(let id): .date(id)
+        }
+    }
+
+    /// The date the leader's key for the team sets: one still to come, as a passed date's page sets nothing.
+    var teamKeyDate: String? { lineupDate.flatMap { store.service($0) == nil ? nil : $0 } }
 
     var body: some View {
         if let song = current {
@@ -124,7 +159,7 @@ struct SongScreen: View {
                   notes: edit == nil ? store.shownLineNotes(song.id) : [], ready: showsReady(song))
     }
 
-    func showsReady(_ song: Song) -> Bool { inLineup && edit == nil && store.isOnThisSunday(song.id) }
+    func showsReady(_ song: Song) -> Bool { fromThisSunday && edit == nil && store.isOnThisSunday(song.id) }
 
     /// Editing, the chords are what is edited, so they show whatever the person reads otherwise.
     func lyricsOnly(_ prefs: SongPrefs) -> Bool { edit == nil && (prefs.lyricsOnly ?? (settings.myPart != .chords)) }
@@ -353,7 +388,7 @@ struct SongScreen: View {
         .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))); restartClickIfPlaying(song, prefs) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
-        .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: inLineup) }
+        .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: fromThisSunday) }
         .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) }; drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in

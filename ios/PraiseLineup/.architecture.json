@@ -780,11 +780,11 @@
     {
       "name": "team tempo",
       "in": "Domain",
-      "about": "Where Save for team writes a tempo, and whether it is offered, for a song and the place the chart opened from. ChurchStore.tempoTarget answers and ChurchStore.saveTeamTempo is the only writer; the date's and the song's writers are private to TempoTarget.swift.",
+      "about": "Where Save for team writes a tempo, and whether it is offered, for a song and the place the chart opened from: the Library, This Sunday or another date, whose tempo it writes; a date that has passed offers none. ChurchStore.tempoTarget answers and ChurchStore.saveTeamTempo is the only writer; the date's and the song's writers are private to TempoTarget.swift.",
       "states": ["date", "group song", "own song", "this phone", "not offered"],
       "moves": [
-        { "from": "not offered", "to": "date", "why": "the chart opens from This Sunday and the song is on the date", "by": "Song page" },
-        { "from": "date", "to": "not offered", "why": "the song leaves This Sunday's lineup while its chart is open", "by": "Sync" },
+        { "from": "not offered", "to": "date", "why": "the chart opens from a date's setlist, This Sunday's or a later one, and the song is on that date", "by": "Song page" },
+        { "from": "date", "to": "not offered", "why": "the song leaves that date's setlist while its chart is open", "by": "Sync" },
         { "from": "not offered", "to": "group song", "why": "the chart opens from the Library for a leader on a group song", "by": "Song page" },
         { "from": "not offered", "to": "own song", "why": "the chart opens from the Library on a song of the person's own", "by": "Song page" },
         { "from": "not offered", "to": "this phone", "why": "a Just me player opens a starter song from the Library", "by": "Song page" },

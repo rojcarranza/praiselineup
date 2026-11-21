@@ -65,16 +65,45 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(store.lineup.first { $0.id == "group-groove" }?.bpm, 70)
     }
 
+    /// Intent (PLS-661): a song opened from a later date's setlist plays as that date has it - its key, tempo, time and note - and a key or tempo
+    /// a leader saves for the team on that chart changes that date's setlist, never This Sunday's or the song's own.
+    func testALaterDatesChartPlaysAndSavesThatDatesVersion() {
+        let (store, _) = makeStore()
+        let later = store.services[2]
+        XCTAssertNotEqual(later.id, store.thisSunday.id)
+        let library = store.song("grace")
+        let sundayGrace = store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }
+        XCTAssertNotNil(sundayGrace, "grace is on This Sunday's setlist too")
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace", key: "A", bpm: 66, time: "3/4", note: "Slow, keys only.")]), for: later.id)
+
+        let played = store.lineupSong("grace", on: later.id)
+        XCTAssertEqual(played?.key, "A")
+        XCTAssertEqual(played?.bpm, 66)
+        XCTAssertEqual(played?.time, "3/4")
+        XCTAssertEqual(played?.stageNote, "Slow, keys only.")
+        XCTAssertNil(store.lineupSong("holy", on: later.id), "a song that is not on the date has no version of that date")
+
+        XCTAssertEqual(store.tempoTarget(for: "grace", from: .date(later.id)), .date)
+        XCTAssertEqual(store.tempoTarget(for: "holy", from: .date(later.id)), .notOffered, "a song that is not on the date offers no date tempo")
+        store.saveTeamTempo(70, for: "grace", from: .date(later.id))
+        store.setLineupKey("B", for: "grace", on: later.id)
+        let saved = store.lineup(for: later.id).entries.first { $0.songID == "grace" }
+        XCTAssertEqual(saved?.bpm, 70)
+        XCTAssertEqual(saved?.key, "B")
+        XCTAssertEqual(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }, sundayGrace, "This Sunday's setlist is left alone")
+        XCTAssertEqual(store.song("grace"), library, "the song in the library keeps its own key and tempo")
+    }
+
     /// Intent (PRD 6.1 C "Who sees a change"): a leader's "For the team" key on a setlist song's chart sets this Sunday's key and leaves the song's own key alone.
     func testALeadersTeamKeyFromTheChartSetsTheLineupKey() {
         let (store, _) = makeStore()
         store.update("grace") { $0.key = "D" }
-        store.setLineupKey("A", for: "grace")
+        store.setLineupKey("A", for: "grace", on: store.thisSunday.id)
         XCTAssertEqual(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }?.key, "A")
         XCTAssertEqual(store.lineup.first { $0.id == "grace" }?.key, "A")
         XCTAssertNil(store.prefs("grace").key, "the leader's own key gives way to the team's")
         XCTAssertEqual(store.song("grace")?.key, "G", "the song in the library keeps its own key")
-        store.setLineupKey("G", for: "grace")
+        store.setLineupKey("G", for: "grace", on: store.thisSunday.id)
         XCTAssertNil(store.lineup(for: store.thisSunday.id).entries.first { $0.songID == "grace" }?.key, "the song's own key needs no override")
     }
 

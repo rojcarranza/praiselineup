@@ -43,7 +43,7 @@ struct LineupTab: View {
             }
             .navigationDestination(for: SundayRoute.self) { route in
                 switch route {
-                case .song(let id): SongScreen(songID: id, inLineup: true)
+                case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
                 case .schedule: ScheduleScreen()
                 case .lineupEditor: LineupEditorScreen()
                 case .date(let id): DatePageScreen(serviceID: id)

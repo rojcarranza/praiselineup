@@ -45,7 +45,7 @@ extension SongScreen {
     }
 
     func drumPanel(_ song: Song, _ prefs: SongPrefs, bpm: Binding<Int>) -> some View {
-        let songs = inLineup ? store.lineup : store.songs
+        let songs = lineupDate.map(store.lineupSongs(for:)) ?? store.songs
         let index = songs.firstIndex { $0.id == song.id } ?? 0
         let next = index + 1 < songs.count ? songs[index + 1] : nil
         let lyricsOnly = lyricsOnly(prefs)
@@ -64,12 +64,12 @@ extension SongScreen {
                              onToggle: { toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
                              onPrev: index > 0 ? { currentID = songs[index - 1].id } : nil,
                              onNext: next.map { n in { currentID = n.id } },
-                             onSaveTeam: saveTeam(song, bpm: bpm, from: inLineup ? .thisSunday : .library))
+                             onSaveTeam: saveTeam(song, bpm: bpm, from: tempoPlace))
             }
         }
     }
 
-    /// Save for team, offered only where `tempoTarget` says so: This Sunday's date tempo, or the Library song's own tempo.
+    /// Save for team, offered only where `tempoTarget` says so: the tempo of the date the chart was opened from, or the Library song's own tempo.
     private func saveTeam(_ song: Song, bpm: Binding<Int>, from place: TempoPlace) -> (() -> Void)? {
         store.tempoTarget(for: song.id, from: place).isOffered ? { store.saveTeamTempo(bpm.wrappedValue, for: song.id, from: place) } : nil
     }

@@ -345,7 +345,7 @@ struct LaunchRoute {
 
     var songID: String? {
         if case .song(let id)? = libraryPath.first { return id }
-        if case .song(let id)? = sundayPath.first { return id }
+        if case .song(let id, _)? = sundayPath.first { return id }
         return nil
     }
     static var isRouted: Bool { UserDefaults.standard.string(forKey: "plRoute") != nil }

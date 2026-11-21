@@ -77,7 +77,7 @@ enum ShellCarry {
 
     /// Routes to a song the open group no longer has are dropped; the page would say Song not found.
     static func pruned(_ routes: [SundayRoute], songExists: (String) -> Bool) -> [SundayRoute] {
-        routes.filter { if case .song(let id) = $0 { songExists(id) } else { true } }
+        routes.filter { if case .song(let id, _) = $0 { songExists(id) } else { true } }
     }
 
     static func pruned(_ routes: [LibraryRoute], songExists: (String) -> Bool) -> [LibraryRoute] {

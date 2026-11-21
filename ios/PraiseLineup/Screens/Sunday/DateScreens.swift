@@ -133,10 +133,11 @@ struct DatePageScreen: View {
     let serviceID: String
     @Environment(ChurchStore.self) private var store
     @Environment(\.startStage) private var startStage
+    @Environment(\.openDateSong) private var openDateSong
     @State private var editing = false
     @State private var editingParts = false
     @State private var assigning = false
-    /// The song a tap on the setlist opened for practice.
+    /// The song a tap on the setlist opened for practice, pushed over the page where no chart's column beside it takes it.
     @State private var openedSong: String?
 
     private var service: Service? { store.service(serviceID) ?? past }
@@ -182,8 +183,8 @@ struct DatePageScreen: View {
                 }
             }
         }
-        // This Sunday's chart opens as its lineup shows it; another date's opens as the library's, which is the one place its song lives.
-        .navigationDestination(item: $openedSong) { SongScreen(songID: $0, inLineup: service?.id == store.thisSunday.id) }
+        // Each date's song opens as that date's lineup plays it.
+        .navigationDestination(item: $openedSong) { SongScreen(songID: $0, setlist: .date(serviceID)) }
         .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
             if let service { DateFormSheet(editing: service, onClose: { editing = false }) }
         }
@@ -222,13 +223,30 @@ struct DatePageScreen: View {
                                     planned: service.setMinutes(set), estimate: SundayScreen.minutes(of: songs))
                         PLListGroup(inset: false) {
                             ForEach(Array(songs.enumerated()), id: \.element.id) { i, song in
-                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { openedSong = song.id }
+                                PLSongRow(index: i + 1, title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time) { open(song.id, on: service) }
+                                    // The tint keeps the grey artist line at AA, as This Sunday's open song does.
+                                    .background(isOpenBeside(song.id, on: service) ? PLColor.surfaceTint : .clear)
                                     .accessibilityIdentifier("song-\(song.id)")
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    /// iPad's Sunday columns open the song in the chart's column beside the page, asking first when the chart there holds unsaved work;
+    /// elsewhere the chart is pushed over the page.
+    private func open(_ songID: String, on service: Service) {
+        if let openDateSong { openDateSong.open(songID, service.id) } else { openedSong = songID }
+    }
+
+    /// The song is the one open in the chart's column beside the page, from this date's setlist.
+    private func isOpenBeside(_ songID: String, on service: Service) -> Bool {
+        guard let shown = openDateSong?.shown, store.currentSongID(shown.songID) == songID else { return false }
+        switch shown.setlist {
+        case .thisSunday: return service.id == store.thisSunday.id
+        case .date(let id): return store.state.currentServiceID(id) == service.id
         }
     }
 
@@ -320,11 +338,25 @@ struct StartStageAction: Sendable {
     @MainActor func callAsFunction(_ serviceID: String?) { run(serviceID) }
 }
 
+/// Where a date page's songs open on iPad's Sunday columns: in the chart's column beside the page, as This Sunday's songs do. Elsewhere there
+/// is none, and the page pushes the chart over itself.
+struct DateSongOpener: Sendable {
+    /// The song the chart's column shows and the setlist it was opened from, so the page lights its row.
+    var shown: (songID: String, setlist: SongScreen.Setlist)?
+    var open: @MainActor @Sendable (_ songID: String, _ dateID: String) -> Void
+}
+
 private struct StartStageKey: EnvironmentKey { static let defaultValue = StartStageAction { _ in } }
+private struct OpenDateSongKey: EnvironmentKey { static let defaultValue: DateSongOpener? = nil }
 
 extension EnvironmentValues {
     var startStage: StartStageAction {
         get { self[StartStageKey.self] }
         set { self[StartStageKey.self] = newValue }
+    }
+
+    var openDateSong: DateSongOpener? {
+        get { self[OpenDateSongKey.self] }
+        set { self[OpenDateSongKey.self] = newValue }
     }
 }

@@ -15,13 +15,41 @@ final class GigUITests: UITestCase {
     }
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
-    private func launch(route: String, dark: Bool = false, state: String = "band=1,announce=0") -> XCUIApplication {
+    private func launch(route: String, dark: Bool = false, state: String = "band=1,announce=0", part: String = "Chords", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", "Chords",
-                               "-appearance", dark ? "Dark" : "Light", "-plState", state]
+        app.launchArguments = ["-plRoute", route, "-plResetStore", "-smallestTextSize", "14", "-myPart", part,
+                               "-appearance", dark ? "Dark" : "Light", "-plState", state] + extra
         app.launch()
         return app
     }
+
+    /// The chart as read: each piece reads "chord <name> <words>".
+    private func pieces(_ app: XCUIApplication, startingWith text: String) -> XCUIElementQuery {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text))
+    }
+
+    /// Opens a date's page from the Schedule by its "Open gig" or "Open rehearsal" button. The Schedule unfolds only the first date's card, so a
+    /// later date's card is unfolded first.
+    private func openDate(_ label: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
+        let open = app.buttons[label].firstMatch
+        let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
+        if !open.exists, folded.exists { folded.tap() }
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Schedule has no \(label) button")
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        open.tap()
+    }
+
+    /// Opens Be Thou My Vision from the page of the date `label` opens on the Schedule.
+    private func openVision(from label: String, in app: XCUIApplication) -> XCUIElement {
+        openDate(label, in: app)
+        let row = element(app, "song-vision")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the date's setlist does not list Be Thou My Vision")
+        row.tap()
+        return row
+    }
+
+    private static let rehearsal = "band=1,announce=0,rehearsalSetlist=1"
 
     func testPlanAGigBuildTheSetlistAndStageAcrossTwoSets() {
         let app = launch(route: "schedule")
@@ -73,6 +101,69 @@ final class GigUITests: UITestCase {
         song.tap()
         XCTAssertTrue(app.descendants(matching: .any)["song-dock"].waitForExistence(timeout: 10), "the tapped song did not open")
         Thread.sleep(forTimeInterval: 1); shoot("date-song-opened")
+    }
+
+    /// Intent (PLS-661, found in the review of the date-page song fix): a song on a date page other than This Sunday's opens as that date plays it,
+    /// in its key, time, tempo and with its note. The band's gig plays Be Thou My Vision as the library has it (D, 3/4, 84); the rehearsal after it
+    /// plays it in E, 6/8, 92 with a note of its own (`rehearsalSetlist=1`).
+    func testASongOfALaterDateOpensAsThatDatePlaysIt() {
+        var app = launch(route: "schedule", state: Self.rehearsal)
+        _ = openVision(from: "Open gig", in: app)
+        XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 10), "the gig's chart is not in the library's key")
+        XCTAssertTrue(app.staticTexts["Traditional Irish · 3/4 · 84 BPM"].exists, "the gig's chart is not at the library's time and tempo")
+        app.terminate()
+
+        app = launch(route: "schedule", state: Self.rehearsal)
+        _ = openVision(from: "Open rehearsal", in: app)
+        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 10), "the rehearsal's chart did not open in the rehearsal's key")
+        XCTAssertTrue(app.staticTexts["Traditional Irish · 6/8 · 92 BPM"].exists, "the rehearsal's chart is not at the rehearsal's time and tempo")
+        XCTAssertTrue(pieces(app, startingWith: "chord E").firstMatch.exists, "the chords were not moved to E")
+        XCTAssertEqual(pieces(app, startingWith: "chord D").count, 0, "a chord of the library's key is left on the chart")
+        Thread.sleep(forTimeInterval: 1); shoot("later-date-song")
+        app.terminate()
+
+        // A drummer's chart shows the rehearsal's note to the band, not the one the song carries.
+        app = launch(route: "schedule", state: Self.rehearsal, part: "Drums")
+        _ = openVision(from: "Open rehearsal", in: app)
+        XCTAssertTrue(app.staticTexts["Try it in E for Lotte. Brushes all the way through."].waitForExistence(timeout: 10), "the drummer does not read the rehearsal's note")
+        XCTAssertFalse(app.staticTexts["Pray after this song. Keys hold a pad into It Is Well."].exists, "the drummer reads the song's own note")
+        Thread.sleep(forTimeInterval: 1); shoot("later-date-song-drums")
+    }
+
+    /// Intent (PLS-661): on iPad a date page's song opens in the chart's column beside the page, as This Sunday's songs do, and asks first when
+    /// the chart there holds an unsaved Edit chart change.
+    func testOnIPadADateSongOpensBesideItsPageAndAsksBeforeDroppingAnEdit() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("the chart's own column is an iPad layout") }
+        let app = launch(route: "schedule", state: Self.rehearsal, extra: ["-lastEditScope", "Just for me"])
+        // This Sunday's first song, Holy, Holy, Holy, is open beside the Schedule. One chord hidden in Edit chart is a change not saved.
+        let edit = app.buttons["song-edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "no chart is open beside the Schedule")
+        edit.tap()
+        let chord = pieces(app, startingWith: "chord D").firstMatch
+        XCTAssertTrue(chord.waitForExistence(timeout: 5), "Edit chart did not open on Holy, Holy, Holy")
+        chord.tap()
+        XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+        app.buttons["Hide for me"].tap()
+        XCTAssertTrue(pieces(app, startingWith: "chord D, hidden for you").firstMatch.waitForExistence(timeout: 5), "the chord was not hidden")
+
+        let row = openVision(from: "Open rehearsal", in: app)
+        let asks = app.alerts["Discard your changes?"]
+        XCTAssertTrue(asks.waitForExistence(timeout: 5), "the date's song took the chart's place without asking about the unsaved change")
+        Thread.sleep(forTimeInterval: 0.5); shoot("later-date-song-asks")
+        asks.buttons["Keep editing"].tap()
+        XCTAssertTrue(app.buttons["edit-done"].waitForExistence(timeout: 5), "Keep editing left Edit chart")
+        XCTAssertTrue(pieces(app, startingWith: "chord D, hidden for you").firstMatch.exists, "Keep editing lost the change")
+
+        row.tap()
+        XCTAssertTrue(asks.waitForExistence(timeout: 5), "the second tap did not ask")
+        asks.buttons["Discard changes"].tap()
+        let key = app.buttons["Key, E"]
+        XCTAssertTrue(key.waitForExistence(timeout: 10), "the rehearsal's chart did not open in the rehearsal's key")
+        XCTAssertTrue(app.staticTexts["Traditional Irish · 6/8 · 92 BPM"].exists, "the rehearsal's chart is not at the rehearsal's time and tempo")
+        // The date page stays in its column, and the chart is in the column beside it.
+        XCTAssertTrue(row.isHittable, "the chart covered the date page")
+        XCTAssertGreaterThan(key.frame.minX, row.frame.maxX, "the chart did not open in the column beside the date page")
+        Thread.sleep(forTimeInterval: 1); shoot("later-date-song-beside")
     }
 
     /// Intent (PLS-442): a band's Next gig shows the Getting started card in the band's words: "Plan a gig" for a leader, five steps.
