@@ -133,6 +133,32 @@ final class RotatedPadUITests: UITestCase {
         typeInTheScriptNote(app)
     }
 
+    /// Intent (task PLS-659's goal): "Stage mode on the iPad fills the screen at a readable size." An iPad launched upright and turned, with the Script
+    /// note's keyboard up and down once, reported a keyboard that was not there, and stage mode's footer ended 372 pt above the bottom of the screen.
+    func testStageModeFillsTheScreenOnAnIPadTurnedAfterLaunchWithTheKeyboardUpAndDownOnce() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "announce=0"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 15), "This Sunday did not open")
+        app.buttons["Edit setlist"].tap()
+        let note = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Pray after'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 15), "the lineup editor did not show the Script note")
+        note.tap()
+        let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
+        let up = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in keyboard.exists && keyboard.frame.minY < app.frame.maxY }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [up], timeout: 10), .completed, "no on-screen keyboard came up for the Script note")
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "did not return to This Sunday")
+        app.buttons["Start stage mode"].tap()
+        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
+        let next = app.buttons["stage-next-song"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "stage mode showed no next song")
+        let gapBelowTheFooter = app.frame.maxY - next.frame.maxY
+        shoot("stage-mode-after-keyboard")
+        XCTAssertLessThan(gapBelowTheFooter, 60, "stage mode's footer ends \(gapBelowTheFooter) pt above the bottom of the screen")
+    }
+
     /// The field reads as only its caret's line once it holds the keyboard, so the words under its box stand for its bottom edge. The keyboard's
     /// own element leaves out the bar above its keys; `inputView` holds the bar too.
     private func typeInTheScriptNote(_ app: XCUIApplication) {
