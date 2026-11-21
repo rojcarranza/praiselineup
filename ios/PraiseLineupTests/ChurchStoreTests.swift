@@ -231,16 +231,15 @@ final class ChurchStoreTests: XCTestCase {
         XCTAssertEqual(team.reported, ["r"]); XCTAssertTrue(team.closedAnnouncements.isEmpty)
     }
 
-    /// Intent (PLS-529 change I): a session that ends and a sign-in again to a church rebuild the feed, and a closed announcement stays closed.
-    func testAClosedAnnouncementSurvivesLeavingAndSigningInAgain() {
+    /// Intent (PLS-529 change I): a session ends and the same person signs in again to the church: the closed announcement stays closed.
+    func testAClosedAnnouncementSurvivesASessionEndingAndASignInAgain() {
         let (store, _) = syncedStore()
-        let church = store.state.sync!.churchID
+        let account = store.state.account!
         store.post(.announcement, body: "Soundcheck at 9.", id: UUID().uuidString)
         store.dismissAnnouncement()
-        let closed = store.team.closedAnnouncements
-        store.leaveSync()
-        XCTAssertEqual(store.team.closedAnnouncements, closed)
-        store.syncChurch(church, isLeader: false)
-        XCTAssertEqual(store.team.closedAnnouncements, closed, "the feed is rebuilt, the closed mark stays")
+        XCTAssertFalse(store.showsAnnouncement)
+        store.endSession()
+        store.setAccount(account)
+        XCTAssertFalse(store.showsAnnouncement, "the feed came back with the group, and the closed mark with it")
     }
 }
