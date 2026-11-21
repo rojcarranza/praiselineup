@@ -20,6 +20,8 @@ final class LightThemeReadabilityTests: XCTestCase {
         ("text-secondary", "bg-app"), ("text-secondary", "surface-card"), ("text-secondary", "surface-sunken"), ("text-secondary", "surface-tint"),
         ("accent", "bg-app"), ("accent", "surface-card"), ("accent", "surface-sunken"), ("accent", "surface-tint"),
         ("text-link", "bg-app"), ("chord", "surface-card"),
+        // Stage mode draws on bg-app (PLS-666): chords, lyrics and the page number, Next label and arrow.
+        ("chord", "bg-app"), ("lyric", "bg-app"), ("text-secondary", "surface-raised"),
         ("text-on-accent", "accent-fill"),
         ("accent-soft-text", "accent-soft"),
         ("note", "note-bg"), ("warning-soft-text", "warning-soft"),

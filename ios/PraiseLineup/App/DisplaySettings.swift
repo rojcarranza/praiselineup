@@ -7,10 +7,20 @@ enum PLAppearance: String, CaseIterable, Identifiable {
     var colorScheme: ColorScheme? { switch self { case .automatic: nil; case .light: .light; case .dark: .dark } }
 }
 
+/// Stage mode's look (PLS-666): the app's own Appearance unless this person chose dark or light for the stage.
 enum PLStageAppearance: String, CaseIterable, Identifiable {
-    case dark = "Dark", light = "Light"
+    case sameAsApp = "Same as app", dark = "Dark", light = "Light"
     var id: String { rawValue }
-    var colorScheme: ColorScheme { self == .dark ? .dark : .light }
+
+    /// The scheme stage mode forces, or nil to leave the app's own alone: Same as app on Automatic follows iOS live, so the stage
+    /// sets no scheme of its own.
+    func colorScheme(appearance: PLAppearance) -> ColorScheme? {
+        switch self {
+        case .sameAsApp: appearance.colorScheme
+        case .dark: .dark
+        case .light: .light
+        }
+    }
 }
 
 /// My part (PRD 7.3, design decision 2): what song screens and stage mode show this person.
@@ -84,7 +94,9 @@ final class DisplaySettings {
     private let defaults: UserDefaults
 
     var appearance: PLAppearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
-    var stageAppearance: PLStageAppearance { didSet { defaults.set(stageAppearance.rawValue, forKey: "stageAppearance") } }
+    /// A new key: the old "stageAppearance" saved Dark on any tap, so a saved Dark cannot be told from the old default and is not carried over.
+    static let stageKey = "stageLook"
+    var stageAppearance: PLStageAppearance { didSet { defaults.set(stageAppearance.rawValue, forKey: Self.stageKey) } }
     /// The light mode theme (`PLLightTheme.all`); dark mode ignores it. Changing it recolors every screen at once.
     var lightTheme: String {
         didSet { defaults.set(lightTheme, forKey: "lightTheme"); PLLightThemeState.shared.id = lightTheme }
@@ -116,7 +128,7 @@ final class DisplaySettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         appearance = defaults.string(forKey: "appearance").flatMap(PLAppearance.init) ?? .automatic
-        stageAppearance = defaults.string(forKey: "stageAppearance").flatMap(PLStageAppearance.init) ?? .dark
+        stageAppearance = defaults.string(forKey: Self.stageKey).flatMap(PLStageAppearance.init) ?? .sameAsApp
         let theme = PLLightTheme.resolved(defaults.string(forKey: "lightTheme")).id
         lightTheme = theme
         PLLightThemeState.shared.id = theme

@@ -46,7 +46,7 @@ final class SundayStageScreenshots: UITestCase {
         Shot(name: "stage-page-2", route: "stage", state: "offline=1", tap: "stage-next"),
         Shot(name: "stage-drums", route: "stage", part: "Drums"),
         Shot(name: "stage-vocals", route: "stage", state: "stageSong=4", part: "Vocals"),
-        Shot(name: "stage-light", route: "stage", extra: ["-stageAppearance", "Light"]),
+        Shot(name: "stage-light", route: "stage", extra: ["-stageLook", "Light"]),
         // PLS-329: the Pad button on, naming the key it plays; the pad plays into memory.
         Shot(name: "stage-pad", route: "stage", state: "offline=1", extra: ["-plSilentAudio"], tap: "stage-pad"),
         Shot(name: "stage-landscape", route: "stage", landscape: true, padOnly: true),

@@ -167,7 +167,8 @@ extension AccessibilityAuditTests {
     func testStageTopBarKeepsHoldToExitWhole() throws {
         continueAfterFailure = true
         for part in ["Chords", "Vocals", "Drums"] {
-            let app = launch(route: "stage", extra: ["-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            // Text recognition reads nothing from the Pad pill on the light iPad stage, though it is legible: this checks layout, so it keeps the dark stage it was written on.
+            let app = launch(route: "stage", extra: ["-stageLook", "Dark", "-myPart", part, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             let hold = app.buttons["Hold to exit"]
             XCTAssertTrue(hold.waitForExistence(timeout: 10), "\(part): stage mode did not open")
             XCTAssertTrue(hold.isHittable, "\(part): Hold to exit started off the screen")

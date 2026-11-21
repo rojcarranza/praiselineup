@@ -2218,6 +2218,16 @@
         }
       }
     },
+    "Same as app": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoals de app"
+          }
+        }
+      }
+    },
     "Dark": {
       "localizations": {
         "nl": {
@@ -6231,13 +6241,13 @@
         }
       }
     },
-    "Stage mode stays dark unless you choose light.": {
+    "Stage mode looks the same as the app unless you choose dark or light for it.": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podiummodus blijft donker, tenzij je licht kiest."
+            "value": "Podiummodus ziet er hetzelfde uit als de app, tenzij je donker of licht kiest."
           }
         }
       }
