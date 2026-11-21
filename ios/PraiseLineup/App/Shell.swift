@@ -236,7 +236,8 @@ struct PadShell: View {
                         switch route {
                         case .schedule: ScheduleScreen()
                         case .lineupEditor: LineupEditorScreen()
-                        case .date(let id): DatePageScreen(serviceID: id)
+                        // Set on the page itself: a view the column's stack pushes does not see the opener set on the stack.
+                        case .date(let id): DatePageScreen(serviceID: id).environment(\.openDateSong, dateSongOpener)
                         case .event(let id): ChurchEventScreen(eventID: id)
                         case .song: EmptyView()
                         }
