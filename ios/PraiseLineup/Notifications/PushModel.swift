@@ -18,6 +18,19 @@ struct DeviceBody: Encodable {
     }
 }
 
+/// The kinds of push the server sends, read once from a payload's `kind` (backend `PushKind`, the same raw values). A kind this build
+/// does not know reads as nil: it is never muted and a tap opens Team. Both questions a kind answers, which switch mutes it
+/// (`NotificationKind.of`) and where a tap goes (`PushDestination.init`), switch over this enum with no default, so a kind added here
+/// does not compile until both say what it means. The server's saved payloads (`PushPayloads/`) are checked against both in `PushKindTests`.
+enum PushKind: String, CaseIterable {
+    case post, lineup, rota, unavailable, moved, reminder, report, event
+
+    init?(userInfo: [AnyHashable: Any]) {
+        guard let raw = userInfo["kind"] as? String, let kind = PushKind(rawValue: raw) else { return nil }
+        self = kind
+    }
+}
+
 /// Where a tapped push goes. The server's payload names the kind, the team and, for a date, the date's id (backend `PushPayload`).
 enum PushDestination: Equatable {
     /// Sunday or Team, for a new post, a published setlist or rota change that names no date, or a kind this build does not know.
@@ -31,14 +44,14 @@ enum PushDestination: Equatable {
 
     init(userInfo: [AnyHashable: Any]) {
         let team = (userInfo["teamID"] as? String).flatMap(UUID.init(uuidString:))
-        switch userInfo["kind"] as? String {
-        case "report":
+        switch PushKind(userInfo: userInfo) {
+        case .report:
             self = .reports(team: team)
-        case "event":
+        case .event:
             // The app keeps a server event under `UUID.uuidString`, whatever case the payload spells it in.
             let church = (userInfo["churchID"] as? String).flatMap(UUID.init(uuidString:))
             if let raw = userInfo["eventID"] as? String, let id = UUID(uuidString: raw) { self = .event(id.uuidString, church: church) } else { self = .section(.sunday) }
-        case "moved", "reminder", "lineup", "rota", "unavailable":
+        case .moved, .reminder, .lineup, .rota, .unavailable:
             // A date's push opens that date's page: a published setlist, a rota change, someone who can't make it, a moved date and the day-before
             // reminder all name it. The app keeps a server date under `UUID.uuidString`, whatever case the payload spells it in; any other id as it is.
             if let raw = userInfo["sundayID"] as? String, !raw.isEmpty {
@@ -46,11 +59,8 @@ enum PushDestination: Equatable {
             } else {
                 self = .section(.sunday)
             }
-        default:
-            switch NotificationKind.of(userInfo: userInfo) {
-            case .lineup, .rota: self = .section(.sunday)
-            default: self = .section(.team)
-            }
+        case .post, nil:
+            self = .section(.team)
         }
     }
 

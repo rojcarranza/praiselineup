@@ -1,0 +1,15 @@
+{
+  "mute" : "rota",
+  "payload" : {
+    "aps" : {
+      "alert" : {
+        "body" : "Rota changed for Sunday band"
+      },
+      "sound" : "default",
+      "thread-id" : "00000000-0000-4000-8000-000000000001"
+    },
+    "kind" : "rota",
+    "sundayID" : "00000000-0000-4000-8000-000000000002",
+    "teamID" : "00000000-0000-4000-8000-000000000001"
+  }
+}
