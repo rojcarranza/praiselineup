@@ -417,7 +417,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(field.value as? String, "Praise Church", "the sheet starts from the name the church has")
         XCTAssertFalse(app.buttons["save-group-name"].isEnabled, "an unchanged name has nothing to save")
         field.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " Church".count))
+        app.type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " Church".count), into: field)
         XCTAssertEqual(field.value as? String, "Praise")
         shoot(app, "rename")
         app.buttons["save-group-name"].tap()
