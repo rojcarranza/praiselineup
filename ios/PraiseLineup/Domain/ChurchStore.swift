@@ -165,6 +165,7 @@ final class ChurchStore {
         }
         state.migrateLegacyReady()
         state.keyMembersByAccount()
+        state.migrateLegacyFirstSaves()
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
         state.migrateLegacyAnnouncement()
         settleGuides()
@@ -200,8 +201,26 @@ final class ChurchStore {
         save()
     }
 
+    /// True while another group's rows stand where the open group's are (`inGroup`): nothing is written to disk until they are back.
+    @ObservationIgnored private var rowsSwapped = false
+
+    /// Runs `body` against the group `id`, wherever it is: the store itself while the group is open, and for a parked group its own rows
+    /// and account fields standing in the open group's place for the length of this one call, never across an await, so nothing else
+    /// sees them and a write lands in that group's rows. Answers nil when the group is not on this phone.
+    @discardableResult
+    func inGroup<T>(_ id: UUID, _ body: (ChurchStore) -> T) -> T? {
+        if state.account?.church?.id == id { return body(self) }
+        guard state.visibleParked[id.uuidString] != nil, !rowsSwapped, state.exchangeOpenGroup(with: id) else { return nil }
+        rowsSwapped = true
+        let answer = body(self)
+        state.exchangeOpenGroup(with: id)
+        rowsSwapped = false
+        save()
+        return answer
+    }
+
     func save() {
-        guard let fileURL else { return }
+        guard let fileURL, !rowsSwapped else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         if let data = try? encoder.encode(state) { try? data.write(to: fileURL, options: .atomic) }
@@ -264,6 +283,12 @@ final class ChurchStore {
     @discardableResult
     func add(_ song: Song) -> Bool {
         var song = song
+        // A song of a group that is not open is saved in that group, and goes to it: never as a new song of the open group or of another.
+        if let group = parkedGroup(holdingSong: song.id) {
+            let saved = inGroup(group) { $0.add(song) } ?? false
+            if saved { onOutboxChange?() }
+            return saved
+        }
         let isNew = !state.customSongs.contains { $0.id == song.id }
         // The chosen group opens first, so the limit check reads the group the song goes to.
         if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
@@ -287,7 +312,7 @@ final class ChurchStore {
         change(&p)
         state.prefs[id] = p
         save()
-        if ChurchState.isServerID(id) { enqueue(.prefs(id)) }
+        if ChurchState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
     }
 
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.

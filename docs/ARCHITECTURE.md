@@ -58,7 +58,7 @@ Folders inside the app target, as built:
 |---|---|
 | `App/` | Launch, root view, the tab bar and iPad sidebar, Stage opening (App Intents, the `praiselineup://stage` link), Focus filter, Live Activity start and end, screen-awake control. |
 | `Domain/` | `ChurchStore` (the one state object, saved to `church.json`), the models, and the rules as plain functions: roles, schedule, chord marks, ink, song tags, word filter. |
-| `Sync/` | The outbox (`Outbox.swift`, one value: queued changes that name a thing, not a request body, and the one on its way), light and full sync rounds, conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
+| `Sync/` | The outbox (`Outbox.swift`, one value: queued changes that name a thing, not a request body, and the one on its way), light and full sync rounds (a round keeps the group it started with and also sends every group's waiting changes), one first-save value per new item (`FirstSave.swift`), conflict handling. See [TECH-SPEC.md](TECH-SPEC.md) section 6. |
 | `Account/` | `APIClient` (hand-written, no generated client), account and session state (`Session`: signed out, loading groups, no groups, in group, ended), profile photos (`ProfilePhotos.swift`), Sign in with Apple, Google sign-in, the Keychain session store, server choice, app status and banners. |
 | `Screens/` | Every screen, including the song page, chart editor, stage mode, Settings, Members, Owner admin. |
 | `ChordKit/` | ChordPro parsing, transposing with sharps and flats, capo, Nashville numbers, arrangement, the SongSelect and paste readers' output. |

@@ -851,6 +851,35 @@
         { "from": "open", "to": "blocked", "why": "a route under the group answers with the groupBlocked refusal code", "by": "Sync" },
         { "from": "blocked", "to": "open", "why": "the server's list, read once a round while blocked, says the owner unblocked it", "by": "Sync" }
       ]
+    },
+    {
+      "name": "group sync",
+      "in": "Sync",
+      "about": "Where one group stands with the server as a sync round sees it. GroupSync.after is the one function every move goes through; a round keeps the group it started with, so it never moves another group's value.",
+      "states": ["in step", "waiting", "sending", "reading"],
+      "moves": [
+        { "from": "in step", "to": "waiting", "why": "a change is queued for the group", "by": "Domain" },
+        { "from": "in step", "to": "sending", "why": "a round starts and changes wait", "by": "Sync" },
+        { "from": "in step", "to": "reading", "why": "a round starts with nothing to send", "by": "Sync" },
+        { "from": "waiting", "to": "sending", "why": "a round starts sending the group's changes, the open group's or a parked group's", "by": "Sync" },
+        { "from": "sending", "to": "sending", "why": "the server took or refused one change and more wait", "by": "Sync" },
+        { "from": "sending", "to": "reading", "why": "the queue is empty: the group's changes are asked for", "by": "Sync" },
+        { "from": "sending", "to": "waiting", "why": "the send stopped (offline or a server fault) with changes left", "by": "Sync" },
+        { "from": "reading", "to": "in step", "why": "the group's changes were read and nothing waits", "by": "Sync" },
+        { "from": "reading", "to": "waiting", "why": "the group's changes were read and a change was queued meanwhile", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "first save",
+      "in": "Sync",
+      "about": "Where the first save of one new song, date or event stands, by its local id. FirstSave.after is the one function every move goes through; SyncState.firstSaves is written only by SyncState.firstSave(_:for:).",
+      "states": ["waiting", "started", "deleted here"],
+      "moves": [
+        { "from": "waiting", "to": "started", "why": "the first save is about to go: its key is kept so a repeat is the same save", "by": "Sync" },
+        { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Domain" },
+        { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
+        { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
+      ]
     }
   ]
 }
