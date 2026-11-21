@@ -202,6 +202,15 @@ final class JustMeUITests: UITestCase {
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 10), "erasing shows Welcome")
         XCTAssertTrue(app.buttons["Get started"].exists && app.buttons["I have an invite code"].exists && app.buttons["I already have an account"].exists)
+        // Start over is a new start: Just me opens Practice, as on a new install, not the Settings page Start over was tapped on.
+        app.buttons["Get started"].tap()
+        app.buttons["choice-just-me"].tap()
+        let skip = app.buttons["instrument-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "Just me asks what they play, as on a new install")
+        skip.tap()
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me after Start over opens Practice")
+        XCTAssertFalse(app.navigationBars["Settings"].exists, "Settings, where Start over was tapped, is not open")
+        shoot(app, "start-over-just-me")
     }
 
     /// Intent (PLS-265, "I meant to start a band"): a Just me player starts or joins a group from Settings; Back returns with nothing changed.

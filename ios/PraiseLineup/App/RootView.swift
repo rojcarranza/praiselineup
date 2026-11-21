@@ -39,6 +39,8 @@ struct RootView: View {
     @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
     @State private var sundayPath: [SundayRoute] = LaunchRoute.current.sundayPath
     /// The iPhone's Sunday stack, held here beside the iPad's `sundayPath` so a change of shell carries the pages across (`ShellCarry`).
+    /// First run opened from inside the app leaves it as it is, so closing first run returns to the page it was opened from, such as
+    /// Settings, as an iPad does (`JustMeUITests`).
     @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
     @State private var shellSized = false
     /// Stage mode's one run: what it plays, where it is, and whether it is open (`StageRun`).
@@ -103,9 +105,6 @@ struct RootView: View {
         .onChange(of: account.isSignedIn, initial: true) { _, signedIn in SessionMirror.shared.set(signedIn) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .onChange(of: sizeClass, initial: true) { old, new in shellShapeChanged(from: old, to: new) }
-        // On an iPhone, Settings and the Sunday pages push on the phone's stack: first run opened from them leaves it, so closing first run
-        // returns to the stack's root (Practice, or This Sunday), not to Settings. A launch route keeps its page; an iPad keeps its section.
-        .onChange(of: firstRun.isOpen) { _, open in if open, sizeClass == .compact { sundayNav = NavigationPath() } }
         .stageRun(run, launch: { launchStage() }, openPush: openPush)
     }
 
@@ -140,7 +139,13 @@ struct RootView: View {
             for event in new.firstRunEvents(since: old, identity: store.identity != nil) { send(event) }
             if new.openGroup != nil, new.openGroup != old.openGroup, store.isSynced { Task { await sync.syncNow() } }
         }
-        .onChange(of: store.identity == nil) { _, gone in if gone { send(.signedOut(signedIn: store.state.session.isSignedIn)) } }
+        // A phone that no longer knows who the person is (Start over, or their last group gone) starts again on Sunday with no page open,
+        // as sign-out does, so Just me or a new group does not open on the page that was left, such as Settings.
+        .onChange(of: store.identity == nil) { _, gone in
+            guard gone else { return }
+            resetPlace()
+            send(.signedOut(signedIn: store.state.session.isSignedIn))
+        }
         .onOpenURL {
             if StageRequest.matches($0) { StageRequest.shared.request() }
             else if let code = ServerConfig.inviteCode(in: $0) { send(.inviteLink(code)) }
@@ -212,7 +217,8 @@ struct RootView: View {
         }
     }
 
-    /// Signing out leaves the app on Sunday with no page open: the next sign-in does not open on Settings, or on a song of a group that is gone.
+    /// Signing out, or Start over, leaves the app on Sunday with no page open: the next sign-in or start does not open on Settings, or on a
+    /// song of a group that is gone.
     private func resetPlace() {
         let now = ShellCarry.Place(section: section, settingsPath: settingsPath, sundayPath: sundayPath, libraryPath: libraryPath,
                                    phoneStack: ShellCarry.stack(of: sundayNav) ?? ShellCarry.Stack())
