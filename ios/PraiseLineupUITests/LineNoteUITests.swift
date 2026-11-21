@@ -67,9 +67,9 @@ final class LineNoteUITests: UITestCase {
 
     /// Intent (PLS-372): a section's heading, whose words stand 13 to 18 points tall, takes the tap that adds its note across its column and
     /// in the space above it, not only on its words. Holy, Holy, Holy's Verse 2 heading reads "VERSE 2" with the chart's "full band" note
-    /// beside it; one tap lands right of that note and one between Verse 1's last line and the heading, and each opens Verse 2's note.
+    /// beside it (the chart is pinned to one column: in two columns Verse 2 heads the right column, which gives no tap room above it); one tap lands right of that note and one between Verse 1's last line and the heading, and each opens Verse 2's note.
     func testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords() {
-        let app = launch(route: "song-holy")
+        let app = launch(route: "song-holy", state: "me=member,columns=1")
         let heading = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Verse 2'")).firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "no Verse 2 heading on the chart")
         let note = app.staticTexts["full band"]

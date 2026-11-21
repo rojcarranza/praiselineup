@@ -264,109 +264,81 @@ final class SyncEngine {
         g.on { $0.applyEventSaved(dto, replacing: id) }
     }
 
-    /// Sends a song's drawings as song notes, one note a layer: a new layer is created, a changed one patched, one erased to nothing deleted.
-    /// A layer whose note the server no longer has is created again; a layer a leader shared first deletes the note that named no lineup song.
-    /// Before creating a note, the song's notes are read once: a first send the phone gave up on may have made it, and then it is taken over
-    /// rather than made twice.
+    /// Sends a song's drawings as song notes, one note a layer (see `sendNoteCopies`). A layer's note is the one this person wrote in that key,
+    /// capo and view, whose body is a drawing.
     private func sendInk(_ songID: String, in g: GroupScope) async throws {
-        guard ChurchState.isServerID(songID), let layers = g.on({ $0.inkLayers(songID) }) else { return }
+        let kind = NoteCopyKind<InkLayer>(
+            rows: g.on({ $0.inkLayers(songID) }) ?? [],
+            isCopy: { layer, note in InkLayer.note(in: note.body).map { layer.matches(key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } == true },
+            body: { $0.noteBody },
+            place: { _ in (nil, nil) },
+            clearReplacement: { [g] in g.on { $0.clearInkReplacement(for: songID, key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } },
+            record: { [g] in g.on { $0.recordInkNote($1, for: songID, key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } },
+            forget: { [g] in g.on { $0.forgetInkNote(for: songID, key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } })
+        try await sendNoteCopies(kind, songID: songID, in: g)
+    }
+
+    /// Sends a song's typed notes as song notes, one note each (see `sendNoteCopies`). A note's copy is the one this person wrote at its place
+    /// whose body is not a drawing.
+    private func sendLineNotes(_ songID: String, in g: GroupScope) async throws {
+        let kind = NoteCopyKind<LineNote>(
+            rows: g.on({ $0.rawLineNotes(songID) }) ?? [],
+            isCopy: { note, server in InkLayer.note(in: server.body) == nil && server.sectionIndex == note.section && server.lineIndex == note.line },
+            body: { $0.text },
+            place: { ($0.section, $0.line) },
+            clearReplacement: { [g] in g.on { $0.clearLineNoteReplacement(for: songID, section: $0.section, line: $0.line) } },
+            record: { [g] in g.on { $0.recordLineNote($1, for: songID, section: $0.section, line: $0.line) } },
+            forget: { [g] in g.on { $0.forgetLineNoteCopy(for: songID, section: $0.section, line: $0.line) } })
+        try await sendNoteCopies(kind, songID: songID, in: g)
+    }
+
+    /// The one loop for a song's drawings and typed notes: a new row is created, a changed one patched, an erased one deleted. A row whose
+    /// server copy is gone is created again; one a leader shared first deletes the copy that named no lineup song, since only a new note can
+    /// name one. Before creating or deleting a note the phone has no id for, the song's notes are read once: a first send the phone gave up on
+    /// may have made it, and then it is taken over rather than made twice, or deleted rather than left for the next pull to bring back.
+    private func sendNoteCopies<Row: NoteCopyRow>(_ kind: NoteCopyKind<Row>, songID: String, in g: GroupScope) async throws {
+        guard ChurchState.isServerID(songID) else { return }
         let notesPath = "\(g.path)/songs/\(songID)/notes"
         func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
         var existing: [NoteDTO]?
-        for layer in layers {
-            let (key, capo, lyricsOnly) = (layer.key, layer.capo, layer.lyricsOnly)
-            if let old = layer.replacesNoteID {
+        for row in kind.rows {
+            if let old = row.replacesNoteID {
                 do { try await api.run(.delete, "\(g.path)/notes/\(old)") } catch where gone(error) {}
-                g.on { $0.clearInkReplacement(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }
+                kind.clearReplacement(row)
             }
-            if layer.groups.isEmpty {
-                var noteID = layer.noteID
-                if noteID == nil {
-                    // An erased layer with no note id may have a first post that went out before the erase, or that the phone gave up on.
-                    if existing == nil { existing = try await api.value(.get, notesPath) }
-                    let me = store.myUserID
-                    noteID = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body).map { $0.key == key && $0.capo == capo && $0.lyricsOnly == lyricsOnly } == true })?.id.uuidString
-                }
-                if let noteID {
-                    do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch where gone(error) {}
-                }
-                g.on { $0.forgetInkNote(for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }
-                continue
-            }
-            guard let body = layer.noteBody else { continue }
-            var noteID = layer.noteID
-            var bound = layer.lineupSongID
+            var noteID = row.noteID
+            var bound = row.lineupSongID
             if noteID == nil {
                 if existing == nil { existing = try await api.value(.get, notesPath) }
                 let me = store.myUserID
-                if let mine = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body).map { $0.key == key && $0.capo == capo && $0.lyricsOnly == lyricsOnly } == true }) {
+                if let mine = existing?.first(where: { $0.authorID == me && kind.isCopy(row, $0) }) {
                     noteID = mine.id.uuidString
                     bound = mine.lineupSongID?.uuidString
                 }
             }
-            let lineupSongID = bound ?? g.on({ $0.thisSundayLineupSongID(songID) }) ?? nil
-            let shared = layer.shared == true && lineupSongID != nil
+            if row.isErased {
+                if let noteID {
+                    do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch where gone(error) {}
+                }
+                kind.forget(row)
+                continue
+            }
+            guard let body = kind.body(row) else { continue }
+            let lineupSongID = bound ?? (g.on({ $0.thisSundayLineupSongID(songID) }) ?? nil)
+            let shared = row.isShared && lineupSongID != nil
             if let id = noteID, !(shared && bound != lineupSongID) {
                 do {
                     let dto: NoteDTO = try await api.value(.patch, "\(g.path)/notes/\(id)", body: NoteBody(body: body, shared: shared))
-                    g.on { $0.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }
-                    continue
-                } catch where gone(error) {}
-            } else if let id = noteID {
-                // Found a note of this view that names no lineup song while the layer is shared: only a new note can name one.
-                do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch where gone(error) {}
-            }
-            let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) }, body: body, shared: shared))
-            g.on { $0.recordInkNote(dto, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly) }
-        }
-    }
-
-    /// Sends a song's typed notes as song notes, one note each: a new one is created, a changed one patched, a deleted one deleted. A note
-    /// whose server copy is gone is created again. A note a leader shared first deletes the copy that named no lineup song, since only a new
-    /// note can name one. Before creating or deleting a note the server has no id for here, the song's notes are read once: a first send the
-    /// phone gave up on may have made it, and then it is taken over rather than made twice, or deleted rather than left behind.
-    private func sendLineNotes(_ songID: String, in g: GroupScope) async throws {
-        guard ChurchState.isServerID(songID), let notes = g.on({ $0.rawLineNotes(songID) }) else { return }
-        let notesPath = "\(g.path)/songs/\(songID)/notes"
-        func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
-        var existing: [NoteDTO]?
-        for note in notes {
-            let (section, line) = (note.section, note.line)
-            if let old = note.replacesNoteID {
-                do { try await api.run(.delete, "\(g.path)/notes/\(old)") } catch where gone(error) {}
-                g.on { $0.clearLineNoteReplacement(for: songID, section: section, line: line) }
-            }
-            var noteID = note.noteID
-            var bound = note.lineupSongID
-            if noteID == nil {
-                if existing == nil { existing = try await api.value(.get, notesPath) }
-                let me = store.myUserID
-                if let mine = existing?.first(where: { $0.authorID == me && InkLayer.note(in: $0.body) == nil && $0.sectionIndex == section && $0.lineIndex == line }) {
-                    noteID = mine.id.uuidString
-                    bound = mine.lineupSongID?.uuidString
-                }
-            }
-            if note.deleted == true {
-                if let noteID {
-                    do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch where gone(error) {}
-                }
-                g.on { $0.forgetLineNoteCopy(for: songID, section: section, line: line) }
-                continue
-            }
-            let lineupSongID = bound ?? g.on({ $0.thisSundayLineupSongID(songID) }) ?? nil
-            let shared = note.shared == true && lineupSongID != nil
-            if let id = noteID, !(shared && bound != lineupSongID) {
-                do {
-                    let dto: NoteDTO = try await api.value(.patch, "\(g.path)/notes/\(id)", body: NoteBody(body: note.text, shared: shared))
-                    g.on { $0.recordLineNote(dto, for: songID, section: section, line: line) }
+                    kind.record(row, dto)
                     continue
                 } catch where gone(error) {}
             } else if let id = noteID {
                 do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch where gone(error) {}
             }
+            let place = kind.place(row)
             let dto: NoteDTO = try await api.value(.post, notesPath, body: NoteBody(lineupSongID: lineupSongID.flatMap { UUID(uuidString: $0) },
-                                                                                     sectionIndex: section, lineIndex: line, body: note.text, shared: shared))
-            g.on { $0.recordLineNote(dto, for: songID, section: section, line: line) }
+                                                                                     sectionIndex: place.section, lineIndex: place.line, body: body, shared: shared))
+            kind.record(row, dto)
         }
     }
 
