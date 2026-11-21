@@ -129,6 +129,60 @@ final class InkUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #657): on an iPad with the sidebar open, the song page's dock sits inside the song column with even margins and both
+    /// rounded ends whole, at the bottom and while Draw is on, upright and on its side. The column is the width of the song page's bar,
+    /// which holds Draw; the dock's capsule reaches 5 points past its first and last buttons (`SongScreen.dock`). Each margin is at least
+    /// the design system's 12 points (`design-system/README.md`, the song dock's width), within a point of rounding, and wider where the
+    /// column is wider than the dock's widest. Each place is checked even when one before it failed, so a failure names every place.
+    /// Fails before the fix: on an iPad Pro 11 upright, the Library beside the song leaves it a column of 461 points, and the dock filled
+    /// it from the Library's edge to the screen's.
+    func testTheDockSitsInsideTheSongColumnWithEvenMargins() {
+        continueAfterFailure = true
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        if pad {
+            XCUIDevice.shared.orientation = .portrait
+            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        }
+        let app = launch(route: "song-grace", reset: true)
+        let draw = app.buttons["song-draw"]
+        guard draw.waitForExistence(timeout: 10) else { return XCTFail("the song page has no Draw button") }
+        func dockButton(_ label: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH %@", label)).firstMatch
+        }
+        func checkDock(_ place: String) {
+            let column = app.navigationBars.containing(.button, identifier: "song-draw").firstMatch.frame
+            let window = app.windows.firstMatch.frame
+            let first = dockButton("Key"), last = dockButton("Display")
+            guard first.waitForExistence(timeout: 5), last.exists else { return XCTFail("no dock \(place)") }
+            let dock = first.frame.union(last.frame).insetBy(dx: -5, dy: -5)
+            let left = dock.minX - column.minX, right = column.maxX - dock.maxX
+            let seen = "dock \(dock), song column \(column), window \(window)"
+            XCTAssertGreaterThanOrEqual(left, 11, "the dock's left end is not 12 points inside the song column \(place): \(seen)")
+            XCTAssertGreaterThanOrEqual(right, 11, "the dock's right end is not 12 points inside the song column \(place): \(seen)")
+            XCTAssertLessThanOrEqual(dock.maxX, window.maxX, "the screen's edge cuts off the dock's right end \(place): \(seen)")
+            XCTAssertEqual(left, right, accuracy: 1, "the dock's margins are not even \(place): \(seen)")
+        }
+        shot(app, "dock-margins-bottom")
+        checkDock("under the chart")
+        draw.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch.waitForExistence(timeout: 5), "Draw did not show Apple's drawing tools")
+        XCTAssertLessThan(dockButton("Key").frame.maxY, app.windows.firstMatch.frame.midY, "Draw did not move the dock under the top bar")
+        shot(app, "dock-margins-drawing")
+        checkDock("while Draw is on")
+        draw.tap()
+        if pad {
+            // On its side the column is wider than the dock's widest, which then sits in its middle.
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let turned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                let window = app.windows.firstMatch.frame
+                return window.width > window.height
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 10), .completed, "the iPad did not turn on its side")
+            checkDock("on its side")
+        }
+        app.terminate()
+    }
+
     /// Intent (PLS-107 piece 2): a leader shares this view's drawing from the Display sheet on a song opened from This Sunday and the page says so;
     /// a teammate sees the drawing under their own ink with the leader's name, draws their own over it, and has no share switch. `sharedInk=1`
     /// stands in for the server (a lineup song id, and Anna's drawing for the member).
