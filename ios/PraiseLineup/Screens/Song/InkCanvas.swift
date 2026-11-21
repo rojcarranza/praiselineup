@@ -209,12 +209,19 @@ struct InkCanvas: UIViewRepresentable {
         func toolPickerVisibilityDidChange(_ toolPicker: PKToolPicker) { tellPalette(toolPicker) }
         func toolPickerFramesObscuredDidChange(_ toolPicker: PKToolPicker) { tellPalette(toolPicker) }
 
-        /// A tool picker a person can move (an iPad's floating palette, an iPhone's pen button, at the bottom unless they drag it) says it
-        /// obscures no frame, as Apple's header for `frameObscured(in:)` puts it; one docked along an edge names the frame it covers. Told
-        /// only while it shows, and after the update that showed it, so the page's own state does not change during a view update.
+        /// A tool picker a person can move (an iPad's floating palette, an iPhone's pen button, at the bottom unless they drag it) floats. It
+        /// obscures no frame when it first shows, as Apple's header for `frameObscured(in:)` puts it, but shown again for another canvas (a
+        /// paged chart makes its pages again when the device turns) it names its own frame. One docked along an edge names the frame it
+        /// covers, which reaches across the window or down it. Told only while it shows, only when the answer changes, and after the update
+        /// that showed it, so the page's own state does not change during a view update. The tab bar is told each time it shows, or what it
+        /// covers changes, through `PenButtonRoomView.toolsShown`, so it looks for the pen button again without a change to the page's state.
         private func tellPalette(_ toolPicker: PKToolPicker) {
-            guard toolPicker.isVisible, let window = canvas?.window, let tell = parent?.paletteFloats else { return }
-            let floats = toolPicker.frameObscured(in: window).isNull
+            guard toolPicker.isVisible, let window = canvas?.window else { return }
+            DispatchQueue.main.async { NotificationCenter.default.post(name: PenButtonRoomView.toolsShown, object: window) }
+            guard let tell = parent?.paletteFloats else { return }
+            let covered = toolPicker.frameObscured(in: window)
+            let docked = !covered.isNull && (covered.width >= window.bounds.width - 1 || covered.height >= window.bounds.height - 1)
+            let floats = !docked
             guard floats != toldFloats else { return }
             toldFloats = floats
             Task { tell(floats) }

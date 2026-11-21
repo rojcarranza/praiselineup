@@ -266,6 +266,8 @@ struct SongScreen: View {
             }
         }
         .background(PLColor.surfaceCard)
+        // On an iPhone the pen button the tools fold into floats over the tab bar's first tab, Sunday, so the bar starts beside it while Draw is on.
+        .tabBarBesidePenButton(controlsOnTop)
         // The inset keeps one height on either edge, so the chart's measured area (`chartArea`, which feeds the fit) does not change when Draw moves the controls.
         .safeAreaInset(edge: controlsOnTop ? .top : .bottom, spacing: 0) {
             controls(song, prefs, bpm: bpm, floats: floats).padding(.bottom, 8)
