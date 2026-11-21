@@ -164,8 +164,9 @@ final class ChurchStore {
             state = ChurchState()
         }
         state.migrateLegacyReady()
-        state.keyMembersByAccount()
+        // The first-save values come first, so the person-key migration finds a deleted date's copy in one place.
         state.migrateLegacyFirstSaves()
+        state.keyMembersByAccount()
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
         state.migrateLegacyAnnouncement()
         settleGuides()

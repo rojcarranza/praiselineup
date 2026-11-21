@@ -106,7 +106,7 @@ final class SyncEngine {
             // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
             if own.on({ $0.openGroupBlocked }) == true {
                 try await account.refreshGroupList()
-                if own.on({ $0.openGroupBlocked }) == true { status.after(.roundEnded(.idle)); return }
+                if own.on({ $0.openGroupBlocked }) == true { try await flushOthers(besides: round.group); status.after(.roundEnded(.idle)); return }
             }
             try await flush(own)
             try await sendAway(full: round.full)
@@ -121,7 +121,12 @@ final class SyncEngine {
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
-            else if error.isGroupBlocked { own.on { $0.openGroupRefused() }; status.after(.roundEnded(.idle)) }
+            else if error.isGroupBlocked {
+                own.on { $0.openGroupRefused() }
+                // A block on this group holds only this group's changes: the others still go.
+                try? await flushOthers(besides: round.group)
+                status.after(.roundEnded(.idle))
+            }
             else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
             else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {

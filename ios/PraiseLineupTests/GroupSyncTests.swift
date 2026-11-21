@@ -140,6 +140,19 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(SyncStub.log.filter { $0.key.hasSuffix("blocks/\(uid.uuidString)") }.map(\.key), ["PUT blocks/\(uid.uuidString)"])
     }
 
+    func testABlockedOpenGroupStillLetsAnotherGroupsChangesGo() async {
+        let (_, store, engine) = await praiseOpen()
+        let blocked = #"{"name":"Praise Church","id":"\#(praise)","role":"church_admin","country":"NL","kind":"church","blocked":true}"#
+        SyncStub.routes["GET churches"] = { _ in (200, "[\(self.churchJSON(self.newLife, "New Life")),\(blocked)]") }
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (204, "") }
+        await engine.syncNow()
+        XCTAssertTrue(store.openGroupBlocked)
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertTrue(SyncStub.log.contains { $0.key == "DELETE churches/\(newLife)/songs/\(newLifeSong)" }, "the open group's block holds only its own changes")
+    }
+
     // MARK: The round keeps its group
 
     func testAChangeOnItsWayWhenAnotherGroupIsOpenedIsSentOnceAndFinishedInItsOwnGroup() async {
