@@ -101,11 +101,6 @@ struct RememberedPlaylists {
     func set(_ id: String?, for serviceID: String) {
         if let id { defaults.set(id, forKey: Self.prefix + serviceID) } else { defaults.removeObject(forKey: Self.prefix + serviceID) }
     }
-
-    /// Forgets every date's playlist; a launch that starts from an empty store (`-plResetStore`) does, so a test starts with none made.
-    func forgetAll() {
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.prefix) { defaults.removeObject(forKey: key) }
-    }
 }
 
 /// Makes or updates a date's playlist with one tap: for each song, the leader's Apple Music link, else this person's pick in Listen, else

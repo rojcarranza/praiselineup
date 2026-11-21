@@ -36,7 +36,8 @@ final class SingAlongTests: XCTestCase {
         XCTAssertEqual(again.track(for: "way"), recording)
     }
 
-    // Intent: the version the person chose last is remembered, starts as the recording, and is forgotten with a fresh store.
+    // Intent: the version the person chose last is remembered and starts as the recording. A fresh store forgets it with every other
+    // Listen key (ListenFixesTests.testAFreshStoreForgetsEveryListenKey).
     func testLastChosenVersionIsRemembered() {
         let recordings = store()
         XCTAssertEqual(recordings.mode(for: "way"), .recording)
@@ -45,11 +46,6 @@ final class SingAlongTests: XCTestCase {
         XCTAssertEqual(recordings.mode(for: "other"), .recording)
         recordings.setMode(.recording, for: "way")
         XCTAssertEqual(recordings.mode(for: "way"), .recording)
-        recordings.setMode(.singAlong, for: "way")
-        recordings.setSingAlongTrack(SpotifyTrack(uri: "spotify:track:x", title: "x", artist: "y"), for: "way")
-        recordings.forgetAllSingAlong()
-        XCTAssertEqual(recordings.mode(for: "way"), .recording)
-        XCTAssertNil(recordings.singAlongTrack(for: "way"))
     }
 
     // Intent: stage mode's one play control plays the version chosen last, and the recording when the sing-along pick is gone.
