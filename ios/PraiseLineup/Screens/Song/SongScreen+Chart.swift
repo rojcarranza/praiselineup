@@ -133,16 +133,13 @@ extension SongScreen {
     func scrollingChart(_ song: Song, _ prefs: SongPrefs) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header(song, prefs).padding(.horizontal, margin).padding(.top, 4)
-                // The ink covers the chart and its margins but not the header, as on a paged chart, so while Draw is on a finger still
-                // presses the header's badges (back to the team key, back to the key a drawing was made in) instead of drawing a dot.
+                header(song, prefs)
                 chart(song, prefs, columns: layout.pages.first ?? [[]], credits: true)
-                    .padding(.horizontal, margin).padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
-                              shown: inkShown(prefs), paletteFloats: { paletteFloats = $0 })
             }
+            .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
+                      shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { paletteFloats = $0 })
             .overlayPreferenceValue(InkFramesKey.self) { frames in
                 ChordFollower(frames: frames, target: lit) { followChord(at: $0) }
             }

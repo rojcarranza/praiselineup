@@ -6,15 +6,17 @@ extension View {
     /// drawn beside the words it was drawn by, over any drawing a leader shared with the team in the same view, which only shows.
     /// `draws` is the Draw button: with it off only Apple Pencil draws, with it on a finger does too.
     /// `editable` false only shows the ink (stage mode, where touches turn the page). `shown` false hides it (the Show notes switch is off).
+    /// `fingerPassesAbove`: while Draw is on, a finger touch that starts this far from the layer's top goes to the view beneath, such as the
+    /// song header's badges, instead of drawing; Apple Pencil still draws there and ink already drawn there still shows.
     /// `paletteFloats` hears, each time Apple's tool picker shows, whether it floats over the page where a person can move it (an iPad's
     /// palette, an iPhone's pen button) rather than docking along an edge.
     func inkLayer(songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true,
-                  paletteFloats: ((Bool) -> Void)? = nil) -> some View {
+                  fingerPassesAbove: CGFloat = 0, paletteFloats: ((Bool) -> Void)? = nil) -> some View {
         overlayPreferenceValue(InkFramesKey.self) { anchors in
             if shown {
                 GeometryReader { geo in
                     InkOverlay(songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: anchors.mapValues { geo[$0] }, draws: draws, editable: editable,
-                               paletteFloats: paletteFloats)
+                               fingerPassesAbove: fingerPassesAbove, paletteFloats: paletteFloats)
                 }
             }
         }
@@ -27,6 +29,7 @@ private struct InkOverlay: View {
     let frames: InkFrames
     let draws: Bool
     let editable: Bool
+    let fingerPassesAbove: CGFloat
     let paletteFloats: ((Bool) -> Void)?
     @Environment(ChurchStore.self) private var store
 
@@ -41,7 +44,7 @@ private struct InkOverlay: View {
                 InkCanvas(groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
                           identifier: "song-ink-shared", label: String(localized: "\(names)'s drawing")) { _ in theirs }
             }
-            InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws) { drawn in
+            InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws, fingerPassesAbove: fingerPassesAbove) { drawn in
                 let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
                 store.drawInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
                 return merged
@@ -78,6 +81,8 @@ struct InkStepping {
 final class InkCanvasUIView: PKCanvasView {
     var fingerDraws = false
     var editable = true
+    /// While a finger draws, a finger touch that starts above this line goes to the view beneath (the song header's badges).
+    var fingerPassesAbove: CGFloat = 0
     /// How VoiceOver and tests name this canvas: `song-ink`, "Your drawing" for this person's own; `song-ink-shared` and the author for a teammate's.
     var identifier = "song-ink"
     var label = String(localized: "Your drawing")
@@ -98,8 +103,9 @@ final class InkCanvasUIView: PKCanvasView {
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard editable else { return nil }
-        if fingerDraws { return super.hitTest(point, with: event) }
-        guard event?.allTouches?.contains(where: { $0.type == .pencil }) == true else { return nil }
+        let pencil = event?.allTouches?.contains(where: { $0.type == .pencil }) == true
+        if fingerDraws { return point.y < fingerPassesAbove && !pencil ? nil : super.hitTest(point, with: event) }
+        guard pencil else { return nil }
         return super.hitTest(point, with: event)
     }
 }
@@ -110,6 +116,7 @@ struct InkCanvas: UIViewRepresentable {
     var unit: CGFloat
     var editable: Bool
     var fingerDraws: Bool
+    var fingerPassesAbove: CGFloat = 0
     var identifier = "song-ink"
     var label = String(localized: "Your drawing")
     /// Called with the groups the canvas drew; returns the groups the store now keeps.
@@ -140,6 +147,7 @@ struct InkCanvas: UIViewRepresentable {
         canvas.editable = editable
         canvas.useSteps(stepping)
         canvas.fingerDraws = fingerDraws
+        canvas.fingerPassesAbove = fingerPassesAbove
         canvas.identifier = identifier
         canvas.label = label
         canvas.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
