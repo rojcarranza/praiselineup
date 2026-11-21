@@ -80,4 +80,30 @@ final class BlockedGroupTests: SyncTestCase {
         XCTAssertTrue(left)
         XCTAssertNil(store.account?.church)
     }
+
+    func testWhileBlockedTheListStillTellsASignedOutSessionAndAnUpdateRequired() async {
+        let (store, account, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        SyncStub.routes[readyRoute(self)] = blockedAnswer
+        store.setReady(true, for: song)
+        await engine.syncNow()
+        XCTAssertTrue(store.openGroupBlocked)
+
+        SyncStub.routes["GET churches"] = { _ in (426, #"{"reason":"Update the app.","minimumAppVersion":"9.0"}"#) }
+        await engine.syncNow()
+        XCTAssertEqual(engine.status.outcome, .updateRequired("9.0"), "a blocked phone still asks for an update")
+
+        SyncStub.routes["GET churches"] = { _ in (401, #"{"error":true,"reason":"Unauthorized"}"#) }
+        await engine.syncNow()
+        XCTAssertFalse(account.isSignedIn, "a session ended elsewhere still signs a blocked phone out")
+    }
+
+    func testAnAdminOnAPhoneThatNeverHeldTheBlockedGroupsMembersMayLeave() async {
+        stubChurch(role: "church_admin")
+        SyncStub.routes["GET churches"] = listed(blocked: true, role: "church_admin")
+        for path in ["members", "teams", "changes", "invites"] { SyncStub.routes["GET churches/\(church)/\(path)"] = blockedAnswer }
+        let (store, _, _) = await device(at: dir)
+        XCTAssertEqual(store.account?.members, [])
+        XCTAssertEqual(LeaveRule.of(store.account), .leave, "with no member list to read, the server's leave answer decides")
+    }
 }

@@ -94,12 +94,12 @@ final class SyncEngine {
     private func round(full: Bool) async {
         status.after(.roundStarted)
         refusedInRound = false
-        // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
-        if store.openGroupBlocked {
-            await account.refreshGroupList()
-            if store.openGroupBlocked { status.after(.roundEnded(.idle)); return }
-        }
         do {
+            // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
+            if store.openGroupBlocked {
+                try await account.refreshGroupList()
+                if store.openGroupBlocked { status.after(.roundEnded(.idle)); return }
+            }
             try await flush()
             try await sendAway(full: full)
             if full {

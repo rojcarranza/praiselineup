@@ -352,8 +352,9 @@ final class AccountModel {
     }
 
     /// Just the server's list of groups, read again: a blocked group is listed as blocked, and one the owner unblocked as open.
-    func refreshGroupList() async {
-        guard snapshot != nil, let churches: [ChurchDTO] = try? await client.value(.get, "churches") else { return }
+    func refreshGroupList() async throws {
+        guard snapshot != nil else { return }
+        let churches: [ChurchDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
     }
 
