@@ -27,8 +27,6 @@ final class SyncEngine {
     private var awayMissing = false
     /// Whether this round dropped a change the server refused, so its refusal line stays.
     private var refusedInRound = false
-    /// Where each group stands with the server (`GroupSync`); moved only by `note(_:_:)`.
-    private(set) var groups: [UUID: GroupSync] = [:]
 
     init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
         self.store = store
@@ -119,11 +117,11 @@ final class SyncEngine {
             try await pull(own, full: round.full)
             if round.full { lastFull = clock.now }
             try await flushOthers(besides: round.group)
-            if !refusedInRound { store.clearRefusal() }
+            if !refusedInRound { own.on { $0.clearRefusal() } }
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
-            else if error.isGroupBlocked { if round.group == store.state.account?.church?.id { store.openGroupRefused() }; status.after(.roundEnded(.idle)) }
+            else if error.isGroupBlocked { own.on { $0.openGroupRefused() }; status.after(.roundEnded(.idle)) }
             else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
             else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {
@@ -140,8 +138,8 @@ final class SyncEngine {
         for id in store.groupsWithWaitingChanges where id != group {
             do { try await flush(GroupScope(store: store, id: id), countsForRound: false) }
             catch let error as APIError where error.isUnauthorized || error.isUpdateRequired { throw error }
+            catch let error as APIError where error.isGroupBlocked { GroupScope(store: store, id: id).on { $0.openGroupRefused() } }
             catch { continue }
-            note(id, .flushed(waiting: GroupScope(store: store, id: id).on { !$0.outbox.isEmpty } ?? false))
         }
     }
 
@@ -149,29 +147,19 @@ final class SyncEngine {
     /// Every step acts on this group's rows, wherever the group is by then.
     private func flush(_ g: GroupScope, countsForRound: Bool = true) async throws {
         var attempts = 0
-        func waiting() -> Bool { g.on { !$0.outbox.waiting.isEmpty } ?? false }
         while attempts < 500, let op = g.on({ $0.beginSending() }) ?? nil {
             attempts += 1
-            note(g.id, .roundStarted)
             do {
                 try await send(op, in: g)
                 g.on { $0.finishSending() }
-                note(g.id, .sent(more: waiting()))
             } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && !error.isGroupBlocked && (400..<500).contains(error.status ?? 0) {
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
-                note(g.id, .refused(more: waiting()))
             } catch {
                 g.on { $0.sendStopped() }
-                note(g.id, .offline(waiting: true))
                 throw error
             }
         }
-    }
-
-    /// Moves a group's value (`GroupSync`): the one place the engine writes it.
-    private func note(_ group: UUID, _ event: GroupSync.Event) {
-        groups[group] = (groups[group] ?? GroupSync()).after(event)
     }
 
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
@@ -599,7 +587,6 @@ final class SyncEngine {
             await pullAway(g)
         }
         g.on { $0.recordSync(at: .now, since: changes.serverTime) }
-        note(g.id, .pulled(waiting: g.on { !$0.outbox.isEmpty } ?? false))
     }
 }
 

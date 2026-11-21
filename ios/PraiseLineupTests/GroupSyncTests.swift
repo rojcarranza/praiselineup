@@ -115,6 +115,18 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)], "the parked group keeps its change for the next round")
     }
 
+    func testABlockedParkedGroupsChangesAreNotRetriedEveryRound() async {
+        let (_, store, engine) = await praiseOpen()
+        let blocked = #"{"name":"New Life","id":"\#(newLife)","role":"church_admin","country":"NL","kind":"church","blocked":true}"#
+        SyncStub.routes["GET churches"] = { _ in (200, "[\(blocked),\(self.churchJSON(self.praise, "Praise Church"))]") }
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (204, "") }
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE churches/\(newLife)") }, "held until the server's list says it is open")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)])
+    }
+
     // MARK: The round keeps its group
 
     func testAChangeOnItsWayWhenAnotherGroupIsOpenedIsSentOnceAndFinishedInItsOwnGroup() async {
@@ -199,18 +211,5 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(old.firstSaves?["sun-3"]?.phase, .deletedHere)
         let again = try JSONDecoder().decode(SyncState.self, from: JSONEncoder().encode(old))
         XCTAssertEqual(again, old, "the new value round-trips")
-    }
-
-    // MARK: A group's sync state
-
-    func testAGroupSyncMovesFollowTheRoundAndNeverSkipsTheReadAfterASend() {
-        var g = GroupSync.resting(waiting: false)
-        XCTAssertEqual(g.phase, .inStep)
-        g = g.after(.roundStarted); XCTAssertEqual(g.phase, .sending)
-        g = g.after(.sent(more: true)); XCTAssertEqual(g.phase, .sending, "a change that waits is the next one sent")
-        g = g.after(.sent(more: false)); XCTAssertEqual(g.phase, .reading)
-        g = g.after(.pulled(waiting: true)); XCTAssertEqual(g.phase, .waiting, "a change queued during the read waits for the next round")
-        g = g.after(.roundStarted); g = g.after(.sent(more: false)); g = g.after(.flushed(waiting: false)); XCTAssertEqual(g.phase, .inStep)
-        XCTAssertEqual(GroupSync.resting(waiting: true).phase, .waiting)
     }
 }
