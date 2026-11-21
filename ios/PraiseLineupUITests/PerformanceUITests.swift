@@ -35,16 +35,22 @@ final class PerformanceUITests: UITestCase {
         XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "This Sunday did not show")
     }
 
-    /// Peak memory of the app while stage mode pages through the five sample songs.
+    /// Peak memory of the app while stage mode pages through the five sample songs, in a newly launched app for each run, from the moment
+    /// stage mode shows until the last page turn. A peak counts everything the app holds, so in one launch a block of memory kept from one
+    /// run on would raise every later run's peak and with it the median: on 20 November 2026 one run kept 10 MB from the first measured run
+    /// on and failed the nightly speed stage at +17%, with no change to the app. Launched afresh, each run stands on its own and the median
+    /// of five ignores one such run.
     func testStageModeMemory() {
         let app = app(route: "stage")
-        app.launch()
-        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
-        measure(metrics: [XCTMemoryMetric(application: app)], options: options) {
+        measure(metrics: [XCTMemoryMetric(application: app)], options: manualOptions) {
+            app.launch()
+            XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 30), "stage mode did not open")
+            startMeasuring()
             for _ in 0..<5 { app.buttons["stage-next"].tap() }
             for _ in 0..<5 { app.buttons["stage-previous"].tap() }
+            stopMeasuring()
+            app.terminate()
         }
-        app.terminate()
     }
 
     /// From the tap on Start stage mode until the first song shows.
