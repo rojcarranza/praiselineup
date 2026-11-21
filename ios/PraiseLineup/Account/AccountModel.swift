@@ -238,38 +238,47 @@ final class AccountModel {
         if isSignedIn { await sendStarterSongs() }
     }
 
-    /// Runs as someone signs out, with a client that still holds their session: push to this phone stops for them.
-    var onSignOut: ((APIClient) -> Void)?
+    /// How a sign-in ends, told to the push registration so this phone stops getting that person's notifications.
+    enum SessionEnd: Equatable {
+        /// The person signed out and the session is still alive: the server can be told, with that session.
+        case signedOut(session: String)
+        /// The server ended the session, or the account is deleted: nothing can be told.
+        case gone
+    }
 
+    /// Runs as a sign-in ends; the task it returns is awaited before the server is told to end the session, because the push
+    /// unregister needs that session.
+    var onSessionEnd: ((SessionEnd) -> Task<Void, Never>)?
+
+    /// The server ended the session (a 401): there is no live session to tell anything with.
     func signOut() {
-        forgetToken()
+        forgetToken(live: false)
         photos.eraseAll()
         store.endSession()
     }
 
-    /// Stops push for this person and drops the saved sign-in; returns the old session so the server can be told.
+    /// Tells push and drops the saved sign-in; returns the old session so the server can be told, and the push unregister to wait for.
     @discardableResult
-    private func forgetToken() -> String? {
+    private func forgetToken(live: Bool) -> (session: String?, pushEnded: Task<Void, Never>?) {
         let old = storage.token
-        if let old {
-            var ending = client
-            ending.token = { old }
-            onSignOut?(ending)
-        }
+        var pushEnded: Task<Void, Never>?
+        if let old { pushEnded = onSessionEnd?(live ? .signedOut(session: old) : .gone) }
         storage.token = nil
         forgetMade()
-        return old
+        return (old, pushEnded)
     }
 
     /// Sign out from a person's own tap: the device forgets the sign-in at once, and the server is told to end that session (offline, it runs out on its own).
     /// Keeping songs, their own songs, setlist and settings stay and every group's rows leave; erasing, the iPhone goes back to a new install.
     func signOut(_ leaving: LeaveChoice) async {
-        let old = forgetToken()
+        let (old, pushEnded) = forgetToken(live: true)
         photos.eraseAll()
         switch leaving {
         case .keepSongs: store.dropGroups()
         case .erase: store.wipe()
         }
+        // The phone's push unregister uses this session, so it goes first.
+        await pushEnded?.value
         if let old {
             var ending = client
             ending.token = { old }
@@ -634,6 +643,7 @@ final class AccountModel {
     func deleteAccount(_ leaving: LeaveChoice = .erase) async -> Bool {
         let done = await perform { try await self.client.run(.delete, "me") }
         if done {
+            if storage.token != nil { _ = onSessionEnd?(.gone) }
             storage.token = nil
             photos.eraseAll()
             switch leaving {

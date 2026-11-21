@@ -77,7 +77,15 @@ struct PraiseLineupApp: App {
         _plus = State(initialValue: PlusModel(store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil))
         let push = PushModel()
         push.onPush = { [weak sync] in await sync?.syncNow() }
-        account.onSignOut = { [weak push] api in push?.unregister(using: api) }
+        push.client = { account.api }
+        account.onSessionEnd = { [weak push] end in
+            Task {
+                switch end {
+                case .signedOut(let session): await push?.handle(.signedOut(session: session))
+                case .gone: await push?.handle(.sessionGone)
+                }
+            }
+        }
         PushAppDelegate.push = push
         if let payload = LaunchState.openPush { push.open(userInfo: payload) }
         _push = State(initialValue: push)

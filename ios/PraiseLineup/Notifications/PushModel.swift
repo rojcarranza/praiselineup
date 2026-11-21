@@ -103,8 +103,12 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
 
     let settings: NotificationSettings
     private(set) var access: Access = .unknown
+    /// What the server knows of this phone's registration; `handle(_:)` is the only writer.
+    private(set) var device: PushDevice
     /// Apple's token for this phone, as the server reads it: lowercase hex.
-    private(set) var deviceToken: String?
+    var deviceToken: String? { device.token }
+    /// The signed-in person's client, read when a register goes out.
+    var client: (() -> APIClient)?
     /// Where a tapped push goes; the root view takes it, opens its group and section, and hands its page on.
     var opened: PushDestination?
     /// Stage mode is playing: nothing of ours shows over the chart, no banner and no sound; the app still fetches.
@@ -113,10 +117,10 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     var page: PushPage?
     /// Runs when a push arrives or is tapped: fetches what changed.
     var onPush: (() async -> Void)?
-    private var registered: String?
 
     init(settings: NotificationSettings = NotificationSettings()) {
         self.settings = settings
+        device = PushDevice(muted: settings.muted.map(\.rawValue).sorted())
         super.init()
         UNUserNotificationCenter.current().delegate = self
     }
@@ -143,26 +147,56 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     // MARK: The server
 
     func didRegister(deviceToken data: Data) {
-        deviceToken = data.map { String(format: "%02x", $0) }.joined()
+        let token = data.map { String(format: "%02x", $0) }.joined()
+        Task { await handle(.token(token)) }
     }
 
-    /// Gives the server this phone's token and muted kinds, again whenever either changes. Does nothing without a token.
-    func register(using api: APIClient) async {
-        guard let token = deviceToken else { return }
-        let body = DeviceBody(environment: DeviceBody.environment, muted: settings.muted.map(\.rawValue).sorted())
-        let signature = "\(token) \(body.muted)"
-        guard registered != signature else { return }
-        do {
-            try await api.run(.put, "devices/\(token)", body: body)
-            registered = signature
-        } catch {}
+    /// The muted kinds as the server takes them.
+    func mutesChanged() async { await handle(.mutesChanged(settings.muted.map(\.rawValue).sorted())) }
+
+    /// The calls on their way, with every call their answers lead to.
+    private var running: Task<Void, Never>?
+
+    /// Moves the registration one step and makes the calls that step asks for, one after another. A sign-out returns only once
+    /// the calls on their way, and the unregister they lead to, have been tried, so the session it ends is still live for them.
+    func handle(_ event: PushDevice.Event) async {
+        let (next, calls) = device.after(event)
+        device = next
+        guard !calls.isEmpty else {
+            if case .signedOut = event, let running { await running.value }
+            return
+        }
+        let task = Task { for call in calls { await handle(await run(call)) } }
+        running = task
+        await task.value
+        if running == task { running = nil }
     }
 
-    /// Stops push to this phone for the person who was signed in; `api` still holds their session.
-    func unregister(using api: APIClient) {
-        guard let token = deviceToken else { return }
-        registered = nil
-        Task { try? await api.run(.delete, "devices/\(token)") }
+    private func run(_ call: PushDevice.Call) async -> PushDevice.Event {
+        guard let client = client?() else {
+            switch call {
+            case .put(let token, let muted): return .putFailed(token: token, muted: muted)
+            case .delete: return .deleteFailed(retry: true)
+            }
+        }
+        switch call {
+        case .put(let token, let muted):
+            do {
+                try await client.run(.put, "devices/\(token)", body: DeviceBody(environment: DeviceBody.environment, muted: muted))
+                return .putDone(token: token, muted: muted)
+            } catch { return .putFailed(token: token, muted: muted) }
+        case .delete(let token, let session):
+            // The old person's session, kept in memory only for this one request.
+            var ending = client
+            ending.token = { session }
+            do {
+                try await ending.run(.delete, "devices/\(token)")
+                return .deleteDone
+            } catch let error as APIError {
+                // A refusal means the session is gone or the row is: sending it again cannot help.
+                return .deleteFailed(retry: error.isOffline || (error.status ?? 500) >= 500)
+            } catch { return .deleteFailed(retry: true) }
+        }
     }
 
     // MARK: Arrival

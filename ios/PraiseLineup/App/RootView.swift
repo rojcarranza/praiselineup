@@ -181,10 +181,9 @@ struct RootView: View {
         // No auto-lock while the app is on screen; it comes back in the background.
         .onChange(of: scenePhase, initial: true) { _, phase in ScreenAwake.follow(phase) }
         // Push: ask the system where it stands each time the app comes back, and give the server this phone's token and muted kinds.
-        .task(id: scenePhase) { if scenePhase == .active { await push.refreshAccess() } }
-        .task(id: PushKey(token: push.deviceToken, muted: push.settings.muted, signedIn: account.isSignedIn)) {
-            if account.isSignedIn { await push.register(using: account.api) }
-        }
+        .task(id: scenePhase) { if scenePhase == .active { await push.refreshAccess(); await push.handle(.appActive) } }
+        .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { Task { await push.handle(.signedIn) } } }
+        .onChange(of: push.settings.muted, initial: true) { _, _ in Task { await push.mutesChanged() } }
         // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
         // Lineup or Groups does, then its page: the screen showing the section takes the page. Initial, for a tap that launched the app.
         .onChange(of: push.opened, initial: true) { _, _ in openPush() }
@@ -323,7 +322,6 @@ struct RootView: View {
 }
 
 private struct PlusKey: Equatable { var phase: ScenePhase; var signedIn: Bool }
-private struct PushKey: Equatable { var token: String?; var muted: Set<NotificationKind>; var signedIn: Bool }
 private struct CalendarKey: Equatable { var groups: [CalendarGroup]; var synced: Bool; var me: String; var team: String; var link: CalendarLink; var phase: ScenePhase }
 
 /// Launch argument `-plRoute sunday|schedule|lineup-editor|stage|library|tools|tools-<metronome|tuner|player>|team|team-<feed|schedule|members>|
