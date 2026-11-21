@@ -79,7 +79,6 @@ final class StageModeUITests: UITestCase {
         app.terminate()
     }
 
-    /// PLS-400, Stage run: a request for stage mode with no songs to play (a widget, Siri, Stage Focus) never opens a page with no way out.
     /// Intent (PLS-585 part 2): Auto takes two columns on stage too, and stage keeps a song set to 1 or 2 columns. Holy, Holy, Holy's section
     /// names stand at the head of their columns, so the places they start at count the columns the page draws.
     func testStageDrawsTwoColumnsOnAutoAndFollowsASongSetToOneOrTwo() throws {
@@ -94,6 +93,7 @@ final class StageModeUITests: UITestCase {
         }
     }
 
+    /// PLS-400, Stage run: a request for stage mode with no songs to play (a widget, Siri, Stage Focus) never opens a page with no way out.
     func testARequestWithNoSongsDoesNotOpenStageMode() {
         let app = launch(route: "stage", state: "justMe=1")
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Start stage mode"].waitForExistence(timeout: 10) || app.staticTexts["Practice"].waitForExistence(timeout: 10),
