@@ -96,6 +96,9 @@ struct StageView: View {
                 }
             }
         }
+        // Stage mode has no text field. An iPad turned after launch goes on reporting a keyboard that is not there once one has been up, which
+        // squeezed the chart into the top of the screen.
+        .ignoresSafeArea(.keyboard)
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing - $0.safeAreaInsets.leading }) { sideInsetGap = $0 }
         .environment(\.colorScheme, scheme)
         .preferredColorScheme(scheme)
