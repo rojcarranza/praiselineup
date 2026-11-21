@@ -519,3 +519,16 @@ extension SyncState {
         return next
     }
 }
+
+extension SyncState {
+    /// Gives each date deleted here after its first save started (and a legacy one not yet moved into the value) the same change as the schedule's.
+    mutating func mapLeavingSundays(_ change: (Service) -> Service) {
+        legacySundaysLeaving = legacySundaysLeaving?.mapValues(change)
+        guard let all = firstSaves else { return }
+        var next = all
+        for (id, save) in all {
+            if case .sunday(let service)? = save.leaving { next[id] = FirstSave(kind: save.kind, key: save.key, leaving: .sunday(change(service))) }
+        }
+        firstSaves = next
+    }
+}

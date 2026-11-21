@@ -97,7 +97,7 @@ private struct KeyedGroup {
             return s
         }
         services = services?.map(moved)
-        if let leaving = sync?.sundaysLeaving { sync?.sundaysLeaving = leaving.mapValues(moved) }
+        sync?.mapLeavingSundays(moved)
         if var t = team {
             t.blocked = Set(t.blocked.compactMap(block))
             for i in t.posts.indices where t.posts[i].authorKey == nil {
