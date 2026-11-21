@@ -8,10 +8,8 @@ struct GroupSync: Equatable {
     enum Phase: Equatable { case inStep, waiting, sending, reading }
 
     enum Event: Equatable {
-        /// A change was queued for the group.
-        case queued
-        /// A round began sending this group's waiting changes (or reading, when none wait).
-        case roundStarted(waiting: Bool)
+        /// A round began sending this group's waiting changes.
+        case roundStarted
         /// One change was taken by the server; `more` says whether others wait.
         case sent(more: Bool)
         /// The server refused one change for good; `more` says whether others wait.
@@ -20,6 +18,8 @@ struct GroupSync: Equatable {
         case offline(waiting: Bool)
         /// The group's changes were read; `waiting` says whether changes wait now.
         case pulled(waiting: Bool)
+        /// A parked group's waiting changes were sent in another group's round; `waiting` says whether changes wait now.
+        case flushed(waiting: Bool)
     }
 
     private(set) var phase: Phase = .inStep
@@ -31,12 +31,9 @@ struct GroupSync: Equatable {
 
     func after(_ event: Event) -> GroupSync {
         switch (phase, event) {
-        case (.inStep, .queued): GroupSync(phase: .waiting)
-        case (.sending, .queued), (.reading, .queued): self
-        case (_, .queued): self
-        case (_, .roundStarted(let waiting)): GroupSync(phase: waiting ? .sending : .reading)
+        case (_, .roundStarted): GroupSync(phase: .sending)
         case (_, .sent(let more)), (_, .refused(let more)): GroupSync(phase: more ? .sending : .reading)
-        case (_, .offline(let waiting)), (_, .pulled(let waiting)): GroupSync(phase: waiting ? .waiting : .inStep)
+        case (_, .offline(let waiting)), (_, .pulled(let waiting)), (_, .flushed(let waiting)): GroupSync(phase: waiting ? .waiting : .inStep)
         }
     }
 }

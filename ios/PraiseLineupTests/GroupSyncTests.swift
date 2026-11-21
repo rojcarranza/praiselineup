@@ -106,7 +106,31 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.groupsWithWaitingChanges.map { $0.uuidString }, [newLife])
     }
 
+    func testAnotherGroupsFailingChangeKeepsItsChangesAndNeverFailsTheOpenGroupsRound() async {
+        let (_, store, engine) = await praiseOpen()
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (500, #"{"error":"boom"}"#) }
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        await engine.syncNow()
+        XCTAssertEqual(engine.status.outcome, .idle, "the open group synced fully")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)], "the parked group keeps its change for the next round")
+    }
+
     // MARK: The round keeps its group
+
+    func testAChangeOnItsWayWhenAnotherGroupIsOpenedIsSentOnceAndFinishedInItsOwnGroup() async {
+        stubServer()
+        let (account, store, engine) = model()
+        await account.signInForTest(id: "roj", name: "Roj")
+        await engine.syncNow()
+        let other = UUID(uuidString: praise)!
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in store.open(group: other); return (204, "") }
+        store.enqueue(.removeSong(newLifeSong))
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(newLife)/songs/\(newLifeSong)" }.count, 1, "not sent a second time")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.count, 0)
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
+    }
 
     func testAnAnswerForTheGroupOpenedAtTheStartIsRecordedOnThatGroupOnly() async {
         stubServer()
@@ -162,11 +186,17 @@ final class GroupSyncTests: XCTestCase {
         json["songClientIDs"] = ["song-1": "key-1"]
         json["sundayClientIDs"] = ["sun-1": "key-2"]
         json["eventsTried"] = ["ev-1"]
+        let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Service(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
+        json["sundaysLeaving"] = ["sun-2": service]
+        json["sundayClientIDs"] = ["sun-1": "key-2", "sun-3": "key-3"]
+        json["sundaysLeaving"] = ["sun-3": service]
         var old = try JSONDecoder().decode(SyncState.self, from: JSONSerialization.data(withJSONObject: json))
         old.migrateLegacyFirstSaves()
         XCTAssertEqual(old.firstSaves?["song-1"]?.key, "key-1")
         XCTAssertEqual(old.firstSaves?["sun-1"]?.key, "key-2")
         XCTAssertEqual(old.firstSaves?["ev-1"]?.kind, .event)
+        XCTAssertEqual(old.firstSaves?["sun-3"]?.key, "key-3", "a date deleted after its first save keeps the key it was saved with")
+        XCTAssertEqual(old.firstSaves?["sun-3"]?.phase, .deletedHere)
         let again = try JSONDecoder().decode(SyncState.self, from: JSONEncoder().encode(old))
         XCTAssertEqual(again, old, "the new value round-trips")
     }
@@ -176,11 +206,11 @@ final class GroupSyncTests: XCTestCase {
     func testAGroupSyncMovesFollowTheRoundAndNeverSkipsTheReadAfterASend() {
         var g = GroupSync.resting(waiting: false)
         XCTAssertEqual(g.phase, .inStep)
-        g = g.after(.queued); XCTAssertEqual(g.phase, .waiting)
-        g = g.after(.roundStarted(waiting: true)); XCTAssertEqual(g.phase, .sending)
-        g = g.after(.queued); XCTAssertEqual(g.phase, .sending, "a change queued while sending is picked up by the same send")
+        g = g.after(.roundStarted); XCTAssertEqual(g.phase, .sending)
+        g = g.after(.sent(more: true)); XCTAssertEqual(g.phase, .sending, "a change that waits is the next one sent")
         g = g.after(.sent(more: false)); XCTAssertEqual(g.phase, .reading)
         g = g.after(.pulled(waiting: true)); XCTAssertEqual(g.phase, .waiting, "a change queued during the read waits for the next round")
+        g = g.after(.roundStarted); g = g.after(.sent(more: false)); g = g.after(.flushed(waiting: false)); XCTAssertEqual(g.phase, .inStep)
         XCTAssertEqual(GroupSync.resting(waiting: true).phase, .waiting)
     }
 }

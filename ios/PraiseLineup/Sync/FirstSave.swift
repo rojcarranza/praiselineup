@@ -77,7 +77,7 @@ extension SyncState {
             firstSave(.deletedHere(.event(event)), for: id)
         }
         for (id, service) in legacySundaysLeaving ?? [:] {
-            firstSave(.start(.sunday, key: legacySundayClientIDs?[id] ?? id), for: id)
+            firstSave(.start(.sunday, key: legacySundayClientIDs?[id] ?? UUID().uuidString), for: id)
             firstSave(.deletedHere(.sunday(service)), for: id)
         }
         legacySongClientIDs = nil; legacySundayClientIDs = nil; legacyEventsTried = nil; legacyEventsLeaving = nil; legacySundaysLeaving = nil

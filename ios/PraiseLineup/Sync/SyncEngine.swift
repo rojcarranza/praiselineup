@@ -106,7 +106,7 @@ final class SyncEngine {
         let own = GroupScope(store: store, id: round.group)
         do {
             // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
-            if store.openGroupBlocked {
+            if round.group == store.state.account?.church?.id, store.openGroupBlocked {
                 try await account.refreshGroupList()
                 if store.openGroupBlocked { status.after(.roundEnded(.idle)); return }
             }
@@ -118,15 +118,12 @@ final class SyncEngine {
             }
             try await pull(own, full: round.full)
             if round.full { lastFull = clock.now }
-            for id in store.groupsWithWaitingChanges where id != round.group {
-                // Another group the server has blocked keeps its changes held; that never marks the open group.
-                do { try await flush(GroupScope(store: store, id: id)) } catch let error as APIError where error.isGroupBlocked { continue }
-            }
+            try await flushOthers(besides: round.group)
             if !refusedInRound { store.clearRefusal() }
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
             if error.isUnauthorized { account.signOut(); status.after(.roundEnded(.idle)) }
-            else if error.isGroupBlocked { store.openGroupRefused(); status.after(.roundEnded(.idle)) }
+            else if error.isGroupBlocked { if round.group == store.state.account?.church?.id { store.openGroupRefused() }; status.after(.roundEnded(.idle)) }
             else if error.isUpdateRequired { status.after(.roundEnded(.updateRequired(error.minimumAppVersion))) }
             else { status.after(.roundEnded(error.isOffline ? .offline : .failed(error.message))) }
         } catch {
@@ -136,20 +133,32 @@ final class SyncEngine {
 
     // MARK: Sending
 
+    /// Sends every other group's waiting changes. What goes wrong there (offline, a server fault, a refusal, a block) ends only that group's
+    /// send, with its changes kept: it never changes how the round of the group the person is in ended. Only a sign-out or an update the app
+    /// needs stops the round, as it does anywhere.
+    private func flushOthers(besides group: UUID) async throws {
+        for id in store.groupsWithWaitingChanges where id != group {
+            do { try await flush(GroupScope(store: store, id: id), countsForRound: false) }
+            catch let error as APIError where error.isUnauthorized || error.isUpdateRequired { throw error }
+            catch { continue }
+            note(id, .flushed(waiting: GroupScope(store: store, id: id).on { !$0.outbox.isEmpty } ?? false))
+        }
+    }
+
     /// Sends the group's queue in order. Offline, a server fault or a "update the app" answer stops it with the rest kept; a refusal drops just that change. A blocked group's answer is no refusal of the change: the queue is held.
     /// Every step acts on this group's rows, wherever the group is by then.
-    private func flush(_ g: GroupScope) async throws {
+    private func flush(_ g: GroupScope, countsForRound: Bool = true) async throws {
         var attempts = 0
         func waiting() -> Bool { g.on { !$0.outbox.waiting.isEmpty } ?? false }
         while attempts < 500, let op = g.on({ $0.beginSending() }) ?? nil {
             attempts += 1
-            note(g.id, .roundStarted(waiting: true))
+            note(g.id, .roundStarted)
             do {
                 try await send(op, in: g)
                 g.on { $0.finishSending() }
                 note(g.id, .sent(more: waiting()))
             } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && !error.isGroupBlocked && (400..<500).contains(error.status ?? 0) {
-                refusedInRound = true
+                if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
                 note(g.id, .refused(more: waiting()))
             } catch {
@@ -438,12 +447,11 @@ final class SyncEngine {
         } catch let error as APIError where error.status == 404 {
             g.on { $0.finishRemovingSong(id) }
         } catch let error as APIError where error.isConflict {
-            guard let (song, version, body) = g.on({ s -> (Song, Int, SongBody)? in
+            guard let body = g.on({ s -> SongBody? in
                 guard var song = s.song(id), let version = s.state.sync?.songVersions[id] else { return nil }
                 song.archived = true
-                return (song, version, s.state.songBody(song, baseVersion: version))
+                return s.state.songBody(song, baseVersion: version)
             }) ?? nil else { g.on { $0.finishRemovingSong(id) }; return }
-            _ = (song, version)
             do {
                 let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
                 g.on { $0.applySaved(dto, replacing: id) }
@@ -461,7 +469,7 @@ final class SyncEngine {
             throw APIError(status: 403, message: String(localized: "Only a leader can change the group's songs."))
         }
         let bundled = SampleChurch.bundled.contains { $0.id == id } && !(g.on { $0.state.customSongs.contains { $0.id == id } } ?? false)
-        if ChurchState.isServerID(id), let (version, body) = g.on({ s in s.state.sync?.songVersions[id].map { ($0, s.state.songBody(song, baseVersion: $0)) } }) ?? nil {
+        if ChurchState.isServerID(id), let body = g.on({ s in s.state.sync?.songVersions[id].map { s.state.songBody(song, baseVersion: $0) } }) ?? nil {
             do {
                 let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
                 g.on { $0.applySaved(dto, replacing: id) }
@@ -469,7 +477,6 @@ final class SyncEngine {
                 guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data) else { throw error }
                 g.on { $0.recordConflict(mine: song, theirs: conflict.server) }
             }
-            _ = version
             return
         }
         guard var body = g.on({ $0.state.songBody(song, baseVersion: nil) }) else { return }

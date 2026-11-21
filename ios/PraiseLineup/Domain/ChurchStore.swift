@@ -173,7 +173,9 @@ final class ChurchStore {
 
     /// Changes the state and saves it; the extensions in other files write through here.
     func mutate(_ change: (inout ChurchState) -> Void) {
-        change(&state)
+        // While another group's rows stand in the open group's place nothing observes them: `inGroup` tells the screens once, afterwards.
+        if rowsSwapped { change(&_state) } else { change(&state) }
+        wrote = true
         settleGuides()
         save()
     }
@@ -198,11 +200,14 @@ final class ChurchStore {
     /// each sync round (PLS-567).
     func mutateQuietly(_ change: (inout ChurchState) -> Void) {
         change(&_state)
+        wrote = true
         save()
     }
 
     /// True while another group's rows stand where the open group's are (`inGroup`): nothing is written to disk until they are back.
     @ObservationIgnored private var rowsSwapped = false
+    /// Set by every write; `inGroup` saves and tells the screens only when its body wrote.
+    @ObservationIgnored private var wrote = false
 
     /// Runs `body` against the group `id`, wherever it is: the store itself while the group is open, and for a parked group its own rows
     /// and account fields standing in the open group's place for the length of this one call, never across an await, so nothing else
@@ -210,12 +215,14 @@ final class ChurchStore {
     @discardableResult
     func inGroup<T>(_ id: UUID, _ body: (ChurchStore) -> T) -> T? {
         if state.account?.church?.id == id { return body(self) }
-        guard state.visibleParked[id.uuidString] != nil, !rowsSwapped, state.exchangeOpenGroup(with: id) else { return nil }
+        guard state.visibleParked[id.uuidString] != nil, !rowsSwapped, _state.exchangeOpenGroup(with: id) else { return nil }
         rowsSwapped = true
+        wrote = false
         let answer = body(self)
-        state.exchangeOpenGroup(with: id)
+        _state.exchangeOpenGroup(with: id)
         rowsSwapped = false
-        save()
+        // A read leaves the rows and the file as they were; a write is saved once and announced once.
+        if wrote { withMutation(keyPath: \ChurchStore.state) {}; save() }
         return answer
     }
 

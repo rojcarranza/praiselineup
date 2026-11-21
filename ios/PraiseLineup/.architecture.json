@@ -858,15 +858,13 @@
       "about": "Where one group stands with the server as a sync round sees it. GroupSync.after is the one function every move goes through; a round keeps the group it started with, so it never moves another group's value.",
       "states": ["in step", "waiting", "sending", "reading"],
       "moves": [
-        { "from": "in step", "to": "waiting", "why": "a change is queued for the group", "by": "Domain" },
-        { "from": "in step", "to": "sending", "why": "a round starts and changes wait", "by": "Sync" },
-        { "from": "in step", "to": "reading", "why": "a round starts with nothing to send", "by": "Sync" },
-        { "from": "waiting", "to": "sending", "why": "a round starts sending the group's changes, the open group's or a parked group's", "by": "Sync" },
+        { "from": "in step", "to": "sending", "why": "a round starts sending the group's waiting changes, the open group's or a parked group's", "by": "Sync" },
+        { "from": "waiting", "to": "sending", "why": "a round starts sending the group's waiting changes", "by": "Sync" },
         { "from": "sending", "to": "sending", "why": "the server took or refused one change and more wait", "by": "Sync" },
         { "from": "sending", "to": "reading", "why": "the queue is empty: the group's changes are asked for", "by": "Sync" },
         { "from": "sending", "to": "waiting", "why": "the send stopped (offline or a server fault) with changes left", "by": "Sync" },
-        { "from": "reading", "to": "in step", "why": "the group's changes were read and nothing waits", "by": "Sync" },
-        { "from": "reading", "to": "waiting", "why": "the group's changes were read and a change was queued meanwhile", "by": "Sync" }
+        { "from": "reading", "to": "in step", "why": "the group's changes were read, or a parked group's were all sent, and nothing waits", "by": "Sync" },
+        { "from": "reading", "to": "waiting", "why": "the group's changes were read, or a parked group's sent, and a change was queued meanwhile", "by": "Sync" }
       ]
     },
     {

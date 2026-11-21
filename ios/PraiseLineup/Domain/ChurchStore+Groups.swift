@@ -203,12 +203,13 @@ extension ChurchState {
     }
 
     /// Moves the open group's rows into `parked`, leaving the fields for the next group to fill.
-    mutating func parkOpenGroup() {
+    mutating func parkOpenGroup(keepingSend: Bool = false) {
         guard let account, let church = account.church else { return }
         var group = ParkedGroup(church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode, owner: account.user.id)
         group.rows = takeRows()
-        // A change on its way does not leave with the group as if it were still on its way: it waits again.
-        group.rows.sync?.move(.offline)
+        // A change on its way does not leave with the group as if it were still on its way: it waits again. Opening another group while a
+        // round sends it (`keepingSend`) leaves it on its way: the round owns the group and finishes or refuses it there.
+        if !keepingSend { group.rows.sync?.move(.offline) }
         group.dates = parked?[church.id.uuidString]?.dates ?? []
         // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.
         if group.dates.isEmpty {
