@@ -47,6 +47,9 @@ struct PLChordChart: View {
                             footer
                         }
                     }
+                    // Each column is one group, so the words are read a column at a time: a word's element reaches over its chord's row,
+                    // and the rows of two columns that stand a little apart would otherwise be read mixed.
+                    .accessibilityElement(children: .contain)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
             }
