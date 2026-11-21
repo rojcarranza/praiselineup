@@ -131,9 +131,11 @@ final class InkUITests: UITestCase {
 
     /// Intent (issue #657): on an iPad with the sidebar open, the song page's dock sits inside the song column with even margins and both
     /// rounded ends whole, at the bottom and while Draw is on, upright and on its side. The column is the width of the song page's bar,
-    /// which holds Draw; the dock's capsule reaches 5 points past its first and last buttons (`SongScreen.dock`). Each place is checked
-    /// even when one before it failed, so a failure names every place. Fails before the fix: on an iPad Pro 11 upright, the Library beside
-    /// the song leaves it a column of 461 points, and the dock filled it from the Library's edge to the screen's.
+    /// which holds Draw; the dock's capsule reaches 5 points past its first and last buttons (`SongScreen.dock`). Each margin is at least
+    /// the design system's 12 points (`design-system/README.md`, the song dock's width), within a point of rounding, and wider where the
+    /// column is wider than the dock's widest. Each place is checked even when one before it failed, so a failure names every place.
+    /// Fails before the fix: on an iPad Pro 11 upright, the Library beside the song leaves it a column of 461 points, and the dock filled
+    /// it from the Library's edge to the screen's.
     func testTheDockSitsInsideTheSongColumnWithEvenMargins() {
         continueAfterFailure = true
         let pad = UIDevice.current.userInterfaceIdiom == .pad
@@ -155,8 +157,8 @@ final class InkUITests: UITestCase {
             let dock = first.frame.union(last.frame).insetBy(dx: -5, dy: -5)
             let left = dock.minX - column.minX, right = column.maxX - dock.maxX
             let seen = "dock \(dock), song column \(column), window \(window)"
-            XCTAssertGreaterThan(left, 0, "the dock's left end is not inside the song column \(place): \(seen)")
-            XCTAssertGreaterThan(right, 0, "the dock's right end is not inside the song column \(place): \(seen)")
+            XCTAssertGreaterThanOrEqual(left, 11, "the dock's left end is not 12 points inside the song column \(place): \(seen)")
+            XCTAssertGreaterThanOrEqual(right, 11, "the dock's right end is not 12 points inside the song column \(place): \(seen)")
             XCTAssertLessThanOrEqual(dock.maxX, window.maxX, "the screen's edge cuts off the dock's right end \(place): \(seen)")
             XCTAssertEqual(left, right, accuracy: 1, "the dock's margins are not even \(place): \(seen)")
         }
