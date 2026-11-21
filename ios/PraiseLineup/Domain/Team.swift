@@ -116,6 +116,21 @@ struct TeamState: Codable, Hashable {
     var removed: Set<String> = []
     /// Teammates this person blocked, by name.
     var blocked: Set<String> = []
+    /// Announcements this person closed on This Sunday, by post id: a new announcement with the same words still shows, and one closed
+    /// stays closed after a newer one is removed. `renamePost` carries an id like it carries `reported` and `removed`.
+    var closedAnnouncements: Set<String> = []
+}
+
+extension TeamState {
+    /// A feed saved before announcements were closed by id has no such set: it reads as empty.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        posts = try c.decode([Post].self, forKey: .posts)
+        reported = try c.decode(Set<String>.self, forKey: .reported)
+        removed = try c.decode(Set<String>.self, forKey: .removed)
+        blocked = try c.decode(Set<String>.self, forKey: .blocked)
+        closedAnnouncements = try c.decodeIfPresent(Set<String>.self, forKey: .closedAnnouncements) ?? []
+    }
 }
 
 /// The Sunday band's sample feed and invite code (PRD 7.5, design TeamScreen); the band itself is `SampleChurch.people`.
