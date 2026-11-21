@@ -14,6 +14,8 @@ class SyncTestCase: XCTestCase {
     let clock = ManualClock()
     let me = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6"
     let other = "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"
+    /// A member as the phone holds them on a date, a block or a post: by account (PLS-587).
+    func key(_ id: String) -> PersonKey { .account(UUID(uuidString: id)!) }
     let church = "E880D9ED-9385-4F35-9923-A58B20F4C554"
     let team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
     let song = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03"

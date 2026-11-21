@@ -27,7 +27,7 @@ struct TeamScreen: View {
             .toolbar { toolbar }
             .plSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
             .plSheet(isPresented: $requesting, detent: .large, takesTyping: true, followsKeyboard: true) { RequestSongSheet { requesting = false } }
-            .confirmationDialog("Post by \(menuPost?.author ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost) { post in
+            .confirmationDialog("Post by \(menuPost.map(store.authorName(of:)) ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost) { post in
                 PostMenu(post: post, confirming: $confirming)
             }
             .alert(item: $confirming) { $0.alert(store: store) }
@@ -154,7 +154,7 @@ private struct PostRow: View {
 
     var body: some View {
         VStack(spacing: PLSpace.s3) {
-            PLPostCard(kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: post.author, role: store.role(of: post.author), time: post.timeLabel(now: now),
+            PLPostCard(kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: store.authorName(of: post), authorID: post.by.account, role: store.role(of: post.by), time: post.timeLabel(now: now),
                        body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) })
                 .accessibilityIdentifier("post-\(post.id)")
             if post.deliveryState.refusal != nil { refused }
@@ -186,11 +186,11 @@ private struct PostMenu: View {
     @Binding var confirming: PostConfirm?
 
     var body: some View {
-        if post.author == store.me.name {
+        if store.isMine(post) {
             Button("Delete my post", role: .destructive) { confirming = .remove(post) }
         } else {
             Button("Report post") { confirming = .report(post) }
-            Button("Block \(post.author)", role: .destructive) { confirming = .block(post) }
+            Button("Block \(store.authorName(of: post))", role: .destructive) { confirming = .block(post) }
             if store.isLeader { Button("Remove post", role: .destructive) { confirming = .remove(post) } }
         }
     }
@@ -210,12 +210,12 @@ enum PostConfirm: Identifiable {
             return Alert(title: Text("Report this post?"), message: Text(message),
                          primaryButton: .destructive(Text("Report")) { store.report(post.id) }, secondaryButton: .cancel())
         case .remove(let post):
-            let mine = post.author == store.me.name
+            let mine = store.isMine(post)
             return Alert(title: Text(mine ? String(localized: "Delete this post?") : String(localized: "Remove this post?")), message: Text("It leaves the feed for everyone."),
                          primaryButton: .destructive(Text(mine ? String(localized: "Delete") : String(localized: "Remove"))) { store.remove(post.id) }, secondaryButton: .cancel())
         case .block(let post):
-            return Alert(title: Text("Block \(post.author)?"), message: Text("Their posts leave your feed. You can unblock them from Members."),
-                         primaryButton: .destructive(Text("Block")) { store.setBlocked(true, post.author) }, secondaryButton: .cancel())
+            return Alert(title: Text("Block \(store.authorName(of: post))?"), message: Text("Their posts leave your feed. You can unblock them from Members."),
+                         primaryButton: .destructive(Text("Block")) { store.setBlocked(true, post.by) }, secondaryButton: .cancel())
         }
     }
 }

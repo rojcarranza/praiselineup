@@ -25,24 +25,25 @@ struct Rota: Equatable {
         var markedAway: Bool { self == .away || self == .playingAway }
     }
 
-    private let assignments: [String: String]
-    private let cantMakeNames: Set<String>
-    private let awayNames: Set<String>
+    private let assignments: [String: PersonKey]
+    private let cantMakePeople: Set<PersonKey>
+    private let awayPeople: Set<PersonKey>
 
     /// `assignments` is part to person; `cantMake` the people who told the leader they cannot make it; `away` those who marked the day away.
-    init(assignments: [String: String], cantMake: [String], away: [String]) {
+    /// Each person is a member by account or a person without the app by name (`PersonKey`), so two members who share a name stand apart.
+    init(assignments: [String: PersonKey], cantMake: [PersonKey], away: [PersonKey]) {
         self.assignments = assignments
-        cantMakeNames = Set(cantMake)
-        awayNames = Set(away)
+        cantMakePeople = Set(cantMake)
+        awayPeople = Set(away)
     }
 
     /// Whether the person has a part on the date.
-    func hasPart(_ name: String) -> Bool { assignments.values.contains(name) }
+    func hasPart(_ person: PersonKey) -> Bool { assignments.values.contains(person) }
 
-    func standing(of name: String) -> Standing {
-        let part = hasPart(name)
-        if cantMakeNames.contains(name) { return part ? .playingCantMake : .cantMake }
-        if awayNames.contains(name) { return part ? .playingAway : .away }
+    func standing(of person: PersonKey) -> Standing {
+        let part = hasPart(person)
+        if cantMakePeople.contains(person) { return part ? .playingCantMake : .cantMake }
+        if awayPeople.contains(person) { return part ? .playingAway : .away }
         return part ? .playing : .free
     }
 
@@ -50,12 +51,16 @@ struct Rota: Equatable {
     func standing(ofPart part: String) -> Standing { assignments[part].map(standing(of:)) ?? .free }
 
     /// People with a part who said they can't make it: what the badge counts (answer badge_count, with-a-part).
-    var cantMakeWithPart: [String] { people(.playingCantMake) }
+    var cantMakeWithPart: [PersonKey] { people(.playingCantMake) }
 
     /// People with a part who marked the day away and did not say they can't make it.
-    var awayWithPart: [String] { people(.playingAway) }
+    var awayWithPart: [PersonKey] { people(.playingAway) }
 
-    private func people(_ standing: Standing) -> [String] { Set(assignments.values).filter { self.standing(of: $0) == standing }.sorted() }
+    /// Each person once, in the order of the names of their parts.
+    private func people(_ standing: Standing) -> [PersonKey] {
+        var listed: Set<PersonKey> = []
+        return assignments.sorted { $0.key < $1.key }.map(\.value).filter { self.standing(of: $0) == standing && listed.insert($0).inserted }
+    }
 }
 
 extension ChurchStore {
@@ -65,6 +70,6 @@ extension ChurchStore {
         let people = Set(service.assignments.values)
         return Rota(assignments: service.assignments,
                     cantMake: isLeader ? unavailable(service) : [],
-                    away: people.filter { isAway($0, on: service.date) }.sorted())
+                    away: Array(people.filter { isAway($0, on: service.date) }))
     }
 }

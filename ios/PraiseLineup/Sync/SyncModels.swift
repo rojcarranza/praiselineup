@@ -342,8 +342,8 @@ enum OutboxOp: Codable, Hashable {
     /// A date a leader removed: its server id, sent as a delete. Queued so a pull cannot bring the date back before it is sent.
     case removeService(String)
     case report(String)
-    /// A teammate blocked or unblocked, by name.
-    case block(String)
+    /// A teammate blocked or unblocked: a member by account; a name only in an outbox saved before PLS-587, which the store moves to the account.
+    case block(PersonKey)
     /// The drawings on a song, sent as song notes, one a layer (PLS-110).
     case ink(String)
     /// The typed notes on a song's lines, sent as song notes, one a note.

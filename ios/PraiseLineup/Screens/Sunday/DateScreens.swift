@@ -29,7 +29,7 @@ struct DateFormSheet: View {
     @State private var start: Date
     @State private var place: String
     @State private var minutes: [Int]
-    @State private var assignments: [String: String]
+    @State private var assignments: [String: PersonKey]
 
     init(editing: Service?, onClose: @escaping () -> Void, onPlanned: ((Service) -> Void)? = nil) {
         self.editing = editing
@@ -267,7 +267,7 @@ struct DatePageScreen: View {
             PLCard(padding: 8) {
                 VStack(spacing: 0) {
                     let rota = store.rota(for: service)
-                    ForEach(store.parts, id: \.self) { part in RoleRow(role: part, person: service.member(for: part), me: store.me.name, standing: rota.standing(ofPart: part)) }
+                    ForEach(store.parts, id: \.self) { part in RoleRow(role: part, person: service.member(for: part), standing: rota.standing(ofPart: part)) }
                 }
             }
         }

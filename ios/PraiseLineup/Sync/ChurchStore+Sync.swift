@@ -126,20 +126,25 @@ extension ChurchStore {
 
     // MARK: People and this Sunday
 
-    func userID(of name: String) -> UUID? { state.userID(of: name) }
+    /// The name a person reads for a key: a member's current name, or the name of a person without the app or of the sample band. nil for
+    /// a member no longer in the group.
+    func name(of person: PersonKey) -> String? { state.name(of: person) }
 
     /// The line under a teammate's name on the feed: their church role.
-    func role(of name: String) -> String? {
-        guard isSynced else { return SampleTeam.role(of: name) }
-        return state.account?.members.first { $0.displayName == name }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
+    func role(of person: PersonKey) -> String? {
+        switch person {
+        case .name(let name): isSynced ? nil : SampleTeam.role(of: name)
+        case .account(let id): state.account?.members.first { $0.userID == id }.map { plRoleText($0.role.detail(in: kind, part: $0.part)) }
+        }
     }
 
     /// Everyone the leader can put on a service: the church's members when there is a church, else the sample band.
-    /// Members come first, then the people who serve without the app.
-    var assignablePeople: [String] {
-        guard isSynced else { return SampleChurch.people.map(\.name) + SampleChurch.extraPeople }
-        let members = people.map(\.name)
-        return members + peopleWithoutApp.map(\.displayName).filter { !members.contains($0) }
+    /// Members come first, by account, then the people who serve without the app, by name.
+    var assignablePeople: [Member] {
+        guard isSynced else { return SampleChurch.people + SampleChurch.extraPeople.map { Member(name: $0, role: "") } }
+        let members = people
+        let names = Set(members.map(\.name))
+        return members + peopleWithoutApp.map(\.displayName).filter { !names.contains($0) }.map { Member(name: $0, role: "") }
     }
 
     /// People who serve without the app and have no member linked yet.
@@ -151,35 +156,35 @@ extension ChurchStore {
         let nameLower = name.lowercased()
         let excludingLower = excluding?.lowercased()
         return !name.isEmpty && name.count <= 80 && !assignablePeople.contains {
-            $0.lowercased() == nameLower && $0.lowercased() != excludingLower
+            $0.name.lowercased() == nameLower && $0.name.lowercased() != excludingLower
         }
     }
 
     func applyPerson(_ dto: PersonDTO, renamedFrom old: String? = nil) {
         mutate { state in
             state.applyPeople([dto])
-            if let old, old != dto.displayName { state.renameAssignments(from: old, to: dto.displayName) }
+            if let old, old != dto.displayName { state.renameAssignments(from: .name(old), to: .name(dto.displayName)) }
         }
     }
 
     func removePerson(_ person: PersonDTO) {
         mutate { state in
             state.sync?.people?.removeAll { $0.id == person.id }
-            state.clearAssignments(of: person.displayName)
+            state.clearAssignments(of: .name(person.displayName))
         }
     }
 
     /// A leader linked the person to a member: the member now holds every date the person did, and the person leaves the list.
-    func linked(_ dto: PersonDTO, toMember name: String, was old: String) {
+    func linked(_ dto: PersonDTO, toMember member: UUID, was old: String) {
         mutate { state in
             state.applyPeople([dto])
-            state.renameAssignments(from: old, to: name)
+            state.renameAssignments(from: .name(old), to: .account(member))
         }
     }
 
     /// A service's leader by first name; before there is a church a service with none set falls to the sample leader, and on the server it stays nil.
     func leaderFirstName(of service: Service) -> String? {
-        let name = service.member(for: ServiceRole.leader.rawValue) ?? (isSynced ? nil : SampleChurch.scriptNote.from)
+        let name = service.member(for: ServiceRole.leader.rawValue).flatMap(name(of:)) ?? (isSynced ? nil : SampleChurch.scriptNote.from)
         return name?.split(separator: " ").first.map(String.init)
     }
 
@@ -191,7 +196,7 @@ extension ChurchStore {
     /// The newest announcement on the feed, for This Sunday's banner; the sample one before there is a church.
     var announcement: (id: String, from: String, text: String)? {
         guard isSynced else { return (SampleChurch.announcementID, SampleChurch.announcement.from, SampleChurch.announcement.text) }
-        return feed().first { $0.kind == .announcement }.map { ($0.id, $0.author, $0.body) }
+        return feed().first { $0.kind == .announcement }.map { ($0.id, authorName(of: $0), $0.body) }
     }
 
     /// Closed means this post id: the same words posted again are a new announcement and show.
@@ -303,7 +308,7 @@ extension ChurchStore {
     /// Whether this person told the leader they cannot make the date.
     func cantMake(_ service: Service) -> Bool { state.cantMake(service.id) }
     /// For a leader: the members who told them they cannot make the date.
-    func unavailable(_ service: Service) -> [String] { state.unavailableNames(service.id) }
+    func unavailable(_ service: Service) -> [PersonKey] { state.unavailable(service.id) }
 
     /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
     func setCantMake(_ cantMake: Bool, for service: Service) {

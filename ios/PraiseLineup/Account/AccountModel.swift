@@ -649,7 +649,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             let dto: PersonDTO = try await self.client.value(.put, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)/link", body: LinkPersonBody(userID: member.userID))
-            self.store.linked(dto, toMember: member.displayName, was: person.displayName)
+            self.store.linked(dto, toMember: member.userID, was: person.displayName)
         }
     }
 

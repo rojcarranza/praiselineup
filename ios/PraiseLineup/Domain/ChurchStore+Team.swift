@@ -17,7 +17,7 @@ extension ChurchStore {
 
     var people: [Member] {
         guard let account = state.account, account.church != nil else { return LaunchState.current.int("team").map(SampleChurch.band(of:)) ?? SampleChurch.people }
-        return account.members.map { Member(name: $0.displayName, role: $0.role.detail(in: kind, part: $0.part)) }
+        return account.members.map { Member(name: $0.displayName, role: $0.role.detail(in: kind, part: $0.part), key: .account($0.userID)) }
     }
 
     // MARK: The account (piece 5)
@@ -36,13 +36,8 @@ extension ChurchStore {
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
             // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
-            let sameGroup = state.account.map { $0.church?.id == account.church?.id } ?? false
-            let was = sameGroup ? state.account?.members : account.church.flatMap { state.parked?[$0.id.uuidString]?.members }
             if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup() }
             if let new = account.church, state.account?.church?.id != new.id { state.unpark(new.id) }
-            // The member list brings a person under a new name since this phone last held the group's list, open or parked: their saved
-            // parts, posts and blocks follow (PLS-569).
-            if let was { state.rekey(ChurchState.renames(from: was, to: account.members)) }
             state.account = account
             state.move(.account(user: account.user.id, open: account.church?.id))
         }
@@ -105,7 +100,7 @@ extension ChurchStore {
 
     /// Delete my account: nothing of the church or the person stays on this device.
     func wipe() {
-        mutate { $0 = ChurchState(); $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }
+        mutate { $0 = ChurchState(); $0.membersByAccount = true; $0.team = TeamState(posts: SampleTeam.posts(now: .now)) }
     }
 
     // MARK: The feed
@@ -123,7 +118,7 @@ extension ChurchStore {
     func feed() -> [Post] {
         let t = team
         return t.posts
-            .filter { !t.removed.contains($0.id) && !t.reported.contains($0.id) && !t.blocked.contains($0.author) }
+            .filter { !t.removed.contains($0.id) && !t.reported.contains($0.id) && !t.blocked.contains($0.by) }
             .sorted { a, b in
                 if a.pinned != b.pinned { return a.pinned }
                 return a.createdAt > b.createdAt
@@ -149,10 +144,16 @@ extension ChurchStore {
 
     func post(_ id: String) -> Post? { team.posts.first { $0.id == id } }
 
+    /// Whether this person wrote the post: by account in a group on the server, so a teammate with the same name is someone else (PLS-587).
+    func isMine(_ post: Post) -> Bool { post.by == me.key }
+
+    /// The author's name as the member list has it now, so a rename shows at once; the name the post came with for anyone the list does not hold.
+    func authorName(of post: Post) -> String { post.authorKey.flatMap { state.name(of: $0) } ?? post.author }
+
     /// Posts as this person. Announcements are the leader's and are pinned.
     @discardableResult
     func post(_ kind: PostKind, body: String, at now: Date = .now, id: String = "post-\(UUID().uuidString.prefix(8))") -> Post {
-        let post = Post(id: id, kind: kind, author: me.name, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
+        let post = Post(id: id, kind: kind, author: me.name, authorKey: me.key, body: body.trimmingCharacters(in: .whitespacesAndNewlines),
                         createdAt: now, pinned: kind == .announcement)
         updateTeam { $0.posts.append(post) }
         enqueue(.post(post.id))
@@ -204,10 +205,10 @@ extension ChurchStore {
         return taken
     }
 
-    func isBlocked(_ name: String) -> Bool { team.blocked.contains(name) }
+    func isBlocked(_ person: PersonKey) -> Bool { team.blocked.contains(person) }
 
-    func setBlocked(_ blocked: Bool, _ name: String) {
-        updateTeam { if blocked { $0.blocked.insert(name) } else { $0.blocked.remove(name) } }
-        enqueue(.block(name))
+    func setBlocked(_ blocked: Bool, _ person: PersonKey) {
+        updateTeam { if blocked { $0.blocked.insert(person) } else { $0.blocked.remove(person) } }
+        enqueue(.block(person))
     }
 }

@@ -129,21 +129,22 @@ final class AwayDatesTests: SyncTestCase {
         SyncStub.routes["GET churches/\(church)/away"] = { _ in (200, #"[{"userID":"\#(self.other)","startsOn":"2036-11-07","endsOn":"2036-11-09"}]"#) }
         await engine.syncNow()
         let service = leader.services.first { $0.id == sunday }!
-        XCTAssertTrue(leader.isAway("Daniel Bakker", on: service.date))
-        XCTAssertEqual(leader.awayPeople(on: service.date), ["Daniel Bakker"], "the rota editor names him")
-        XCTAssertEqual(leader.rota(for: service).awayWithPart, ["Daniel Bakker"], "he holds Keys that day, so the date shows 1 away")
-        XCTAssertFalse(leader.isAway("Anna Probe", on: service.date))
+        let daniel = PersonKey.account(UUID(uuidString: other)!)
+        XCTAssertTrue(leader.isAway(daniel, on: service.date))
+        XCTAssertEqual(leader.awayPeople(on: service.date).map(\.name), ["Daniel Bakker"], "the rota editor names him")
+        XCTAssertEqual(leader.rota(for: service).awayWithPart, [daniel], "he holds Keys that day, so the date shows 1 away")
+        XCTAssertFalse(leader.isAway(leader.me.key, on: service.date))
 
         SyncStub.routes["GET churches/\(church)/away"] = { _ in (200, "[]") }
         await engine.syncNow()
-        XCTAssertEqual(leader.awayPeople(on: service.date), [], "taken back, he is no longer marked")
+        XCTAssertEqual(leader.awayPeople(on: service.date).map(\.name), [], "taken back, he is no longer marked")
 
         let memberDir = dir.appendingPathComponent("member", isDirectory: true)
         stubChurch(role: "member")
         let (member, _, memberEngine) = await device(at: memberDir)
         let calls = await requests { await memberEngine.syncNow() }
         XCTAssertFalse(calls.contains("GET churches/\(church)/away"))
-        XCTAssertEqual(member.awayPeople(on: service.date), [])
+        XCTAssertEqual(member.awayPeople(on: service.date).map(\.name), [])
     }
 
     func testSigningOutLeavesNoAwayDatesForTheNextPerson() async {

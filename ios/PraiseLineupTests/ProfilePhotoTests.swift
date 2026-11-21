@@ -336,12 +336,15 @@ final class ProfilePhotoTests: XCTestCase {
         await account.signInForTest(id: "roj", name: nil)
         await account.photos.downloaded()
         XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+        // The app blocks a member by their account (PLS-587), and the screens ask for a member's picture by account.
+        let ruthID = try XCTUnwrap(UUID(uuidString: ruth))
 
-        store.setBlocked(true, "Ruth Jansen")
+        store.setBlocked(true, .account(ruthID))
 
-        XCTAssertNil(account.photos.image(named: "Ruth Jansen"), "a blocked teammate shows initials at once, offline too")
-        store.setBlocked(false, "Ruth Jansen")
-        XCTAssertNotNil(account.photos.image(named: "Ruth Jansen"))
+        XCTAssertNil(account.photos.image(of: ruthID), "a blocked teammate shows initials at once, offline too")
+        XCTAssertNil(account.photos.image(named: "Ruth Jansen"))
+        store.setBlocked(false, .account(ruthID))
+        XCTAssertNotNil(account.photos.image(of: ruthID))
     }
 
     func testTwoMembersWithOneNameAndABlockedTeammateKeepInitials() async throws {

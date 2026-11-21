@@ -23,14 +23,18 @@ extension ChurchStore {
         let calendar = Calendar.current
         let sunday = calendar.nextDate(after: calendar.startOfDay(for: now), matching: DateComponents(hour: 10, weekday: 1), matchingPolicy: .nextTime) ?? now
         let parts = ["Leader", "Keys", "Guitar", "Bass", "Drums", "Vocals"]
-        let people = ["Anna Visser", "Daniel Bakker", "Sam Mulder", "Lotte Smit", "Ruth Jansen", "Bram de Wit"]
+        // The church's members by account, the rest as people without the app.
+        let members = state.account?.members ?? []
+        let people = ["Anna Visser", "Daniel Bakker", "Sam Mulder", "Lotte Smit", "Ruth Jansen", "Bram de Wit"].map { name in
+            members.first { $0.displayName == name }.map { PersonKey.account($0.userID) } ?? .name(name)
+        }
         var services: [Service] = []
         var lineups: [String: Lineup] = [:]
         var ready: [(date: String, song: String)] = []
         for w in -weeksBack..<weeksAhead {
             let date = calendar.date(byAdding: .day, value: 7 * w, to: sunday) ?? sunday
             let id = UUID(uuidString: String(format: "5E5E5E5E-0000-4000-8000-%012d", w + 1000))!.uuidString
-            var assignments: [String: String] = [:]
+            var assignments: [String: PersonKey] = [:]
             for (k, p) in parts.enumerated() { assignments[p] = people[(k + w + 600) % people.count] }
             services.append(Service(id: id, date: date, lineup: .published, assignments: assignments))
             let picks = (0..<5).map { k in church[(w + 1000 + 37 * k) * 31 % church.count] }
@@ -54,7 +58,7 @@ extension ChurchStore {
                     let date = calendar.date(byAdding: .day, value: 7 * d + 5, to: sunday) ?? sunday
                     let id = "gig-perf-\(d + 100)"
                     dates.append(GroupDate(id: id, groupID: parked.church.id, date: date, myPart: "Drums", kind: .gig, songs: 12, ready: 3))
-                    bandServices.append(Service(id: id, date: date, assignments: ["Drums": "Ruth Jansen"], kind: .gig, place: "The Rusty Anchor"))
+                    bandServices.append(Service(id: id, date: date, assignments: ["Drums": .account(state.account!.user.id)], kind: .gig, place: "The Rusty Anchor"))
                 }
                 parked.dates = dates
                 parked.services = bandServices

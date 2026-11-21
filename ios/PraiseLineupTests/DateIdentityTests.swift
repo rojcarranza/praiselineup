@@ -20,7 +20,7 @@ final class DateIdentityTests: SyncTestCase {
 
     func testAssignFromASheetOpenedBeforeTheServerIDKeepsEveryPick() async {
         let (store, local) = await renamedDate()
-        let picks = ["Keys": "Daniel Bakker", "Leader": "Anna Probe"]
+        let picks: [String: PersonKey] = ["Keys": key(other), "Leader": key(me)]
         store.assign(picks, to: local)
         XCTAssertEqual(store.service(sunday)?.assignments, picks, "the old id finds the date the server renamed")
         XCTAssertTrue(store.outbox.contains(.roles(sunday)), "the roles are queued under the id the date goes by now")
@@ -39,7 +39,7 @@ final class DateIdentityTests: SyncTestCase {
         let (store, local) = await renamedDate()
         store.removeService(local)
         XCTAssertFalse(store.changeDate(local) { $0.place = "Nowhere" })
-        store.assign(["Keys": "Daniel Bakker"], to: local)
+        store.assign(["Keys": key(other)], to: local)
         XCTAssertNil(store.service(sunday))
         XCTAssertFalse(store.outbox.contains(.roles(sunday)), "nothing is queued for a removed date")
     }
@@ -78,7 +78,7 @@ final class DateIdentityTests: SyncTestCase {
         await engine.syncNow()
         let past = Service(id: other, date: Date.now.addingTimeInterval(-86_400 * 9))
         store.mutate { $0.services = ($0.services ?? []) + [past] }
-        store.assign(["Keys": "Daniel Bakker"], to: sunday)
+        store.assign(["Keys": key(other)], to: sunday)
         XCTAssertEqual(store.lookup(other), .ended(past), "editing another date must not prune a date that has passed")
     }
 
@@ -95,8 +95,8 @@ final class DateIdentityTests: SyncTestCase {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
         let shown = store.thisSunday
-        store.assign(["Keys": "Daniel Bakker"], to: shown.id)
-        XCTAssertEqual(store.service(shown.id)?.assignments, ["Keys": "Daniel Bakker"], "the empty date is created by its first save")
+        store.assign(["Keys": key(other)], to: shown.id)
+        XCTAssertEqual(store.service(shown.id)?.assignments, ["Keys": key(other)], "the empty date is created by its first save")
         XCTAssertTrue(store.outbox.contains(.roles(shown.id)))
     }
 

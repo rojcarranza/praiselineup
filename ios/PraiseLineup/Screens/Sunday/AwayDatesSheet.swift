@@ -79,7 +79,7 @@ struct AwayLine: View {
     @Environment(ChurchStore.self) private var store
 
     var body: some View {
-        let names = store.isLeader ? store.awayPeople(on: date) : []
+        let names = store.isLeader ? store.awayPeople(on: date).map(\.name) : []
         if !names.isEmpty {
             let firsts = names.map { String($0.split(separator: " ").first ?? Substring($0)) }.formatted(.list(type: .and))
             HStack(alignment: .firstTextBaseline, spacing: PLSpace.s3) {

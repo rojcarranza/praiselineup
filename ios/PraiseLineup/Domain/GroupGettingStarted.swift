@@ -45,7 +45,7 @@ extension ChurchStore {
         switch step {
         case .invite: return (state.account?.members.count ?? people.count) >= 2
         case .addSongs: return state.customSongs.contains { $0.own != true && !$0.starter }
-        case .choosePlayers: return services.contains { $0.assignments.values.contains { !$0.isEmpty } }
+        case .choosePlayers: return services.contains { !$0.assignments.isEmpty }
         case .planDate: return !services.isEmpty
         case .buildSetlist: return services.contains { !state.lineup(for: $0.id).entries.isEmpty }
         case .publish: return services.contains { $0.lineup.teamSees }

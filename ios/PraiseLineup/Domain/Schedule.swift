@@ -1,10 +1,19 @@
 import Foundation
 
 /// A person on the team (PRD 7.5 sample data). `role` is the line under their name, "Leader · Acoustic guitar".
-struct Member: Hashable, Codable, Identifiable {
+struct Member: Hashable, Identifiable {
     var name: String
     var role: String
-    var id: String { name }
+    /// Who they are (PLS-587): a member of a group on the server by their account, since two can share a name; the sample band by name.
+    var key: PersonKey
+    var id: PersonKey { key }
+
+    init(name: String, role: String, key: PersonKey? = nil) {
+        self.name = name
+        self.role = role
+        self.key = key ?? .name(name)
+    }
+
     var firstName: String { String(name.split(separator: " ").first ?? Substring(name)) }
     var isLeader: Bool { role.hasPrefix("Leader") }
     /// "Leader" or "Member", as Settings and the iPad sidebar show it under the name (design SettingsScreen, IPadApp).
@@ -139,8 +148,8 @@ struct Service: Identifiable, Hashable, Codable {
     var id: String
     var date: Date
     var lineup: SetlistPhase = .none
-    /// Part name to member name.
-    var assignments: [String: String] = [:]
+    /// Part name to who plays it: a member's account, or the name of a person without the app (PLS-587).
+    var assignments: [String: PersonKey] = [:]
     var kind: DateKind = .service
     var place = ""
     /// A gig's sets in order. Empty means one set with no name: a service, or a rehearsal that plays straight through.
@@ -178,13 +187,13 @@ struct Service: Identifiable, Hashable, Codable {
     var time: String { Self.clock.string(from: date) }
     var monthName: String { Self.month.string(from: date) }
 
-    func member(for part: String) -> String? { assignments[part] }
+    func member(for part: String) -> PersonKey? { assignments[part] }
     /// Who leads the singing on this date: its Leader, or, where no one leads it (a band has no Leader role), its Vocals player.
-    var lead: String? { assignments[ServiceRole.leader.rawValue] ?? assignments[ServiceRole.vocals.rawValue] }
+    var lead: PersonKey? { assignments[ServiceRole.leader.rawValue] ?? assignments[ServiceRole.vocals.rawValue] }
     /// The parts this person plays on this date, in the group's order, then any part the group no longer lists.
-    func roles(of name: String, in parts: [String] = ServiceRole.allCases.map(\.rawValue)) -> [String] {
-        let listed = parts.filter { assignments[$0] == name }
-        return listed + assignments.filter { $0.value == name && !parts.contains($0.key) }.keys.sorted()
+    func roles(of person: PersonKey, in parts: [String] = ServiceRole.allCases.map(\.rawValue)) -> [String] {
+        let listed = parts.filter { assignments[$0] == person }
+        return listed + assignments.filter { $0.value == person && !parts.contains($0.key) }.keys.sorted()
     }
     func openRoles(in parts: [String]) -> Int { parts.filter { assignments[$0] == nil }.count }
     /// How many sets a lineup is divided into: at least one.
@@ -265,7 +274,7 @@ extension Service {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(String.self, forKey: .id), date: try c.decode(Date.self, forKey: .date),
                   lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
-                  assignments: try c.decodeIfPresent([String: String].self, forKey: .assignments) ?? [:],
+                  assignments: try c.decodeIfPresent([String: PersonKey].self, forKey: .assignments) ?? [:],
                   kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
                   sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
     }

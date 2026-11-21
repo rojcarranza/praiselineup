@@ -156,9 +156,13 @@ final class SyncEngine {
         case .roles(let id):
             let sid = ChurchState.isServerID(id) ? id : try await sendSunday(id)
             guard let service = store.state.services?.first(where: { $0.id == sid }) else { return }
-            let roles = service.assignments.compactMap { role, name -> RoleAssignmentDTO? in
-                if let user = store.userID(of: name) { return RoleAssignmentDTO(userID: user, roleName: role) }
-                return store.state.personID(of: name).map { RoleAssignmentDTO(personID: $0, roleName: role) }
+            let roles = service.assignments.compactMap { role, person -> RoleAssignmentDTO? in
+                switch person {
+                case .account(let user): store.state.name(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
+                case .name(let name):
+                    if let person = store.state.personID(of: name) { RoleAssignmentDTO(personID: person, roleName: role) }
+                    else { store.state.linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) } }
+                }
             }
             try await api.run(.put, "\(churchPath)/sundays/\(sid)/roles", body: RolesBody(roles: roles))
         case .publish(let id):
@@ -194,9 +198,9 @@ final class SyncEngine {
         case .resolveReport(let id):
             // A report the server no longer has needs no decision.
             do { try await api.run(.patch, "\(churchPath)/reports/\(id)", body: ResolveReportBody()) } catch let error as APIError where error.status == 404 { return }
-        case .block(let name):
-            guard let uid = store.userID(of: name) else { return }
-            try await api.run(store.isBlocked(name) ? .put : .delete, "blocks/\(uid.uuidString)")
+        case .block(let person):
+            guard let uid = person.account else { return }
+            try await api.run(store.isBlocked(person) ? .put : .delete, "blocks/\(uid.uuidString)")
         case .ink(let id): try await sendInk(id)
         case .lineNote(let id): try await sendLineNotes(id)
         case .removeSong(let id): try await sendRemoveSong(id)

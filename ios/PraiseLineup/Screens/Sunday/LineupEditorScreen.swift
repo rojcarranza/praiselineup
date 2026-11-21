@@ -97,7 +97,7 @@ struct LineupEditorScreen: View {
         .plSheet(item: $editing, detent: .large, takesTyping: true) { opened in
             let id = store.currentSongID(opened.songID)
             if let song = store.song(id) {
-                LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead, onClose: { editing = nil }) { saved in
+                LineupSongSheet(entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead.flatMap(store.name(of:)), onClose: { editing = nil }) { saved in
                     editing = nil
                     change { l in if let i = l.entries.firstIndex(where: { $0.songID == saved.songID }) { l.entries[i] = saved } }
                 }
@@ -216,7 +216,7 @@ struct LineupEditorScreen: View {
         let keyChanged = played.key != song.key
         let bpmChanged = played.bpm != song.bpm
         // The key the date's leader sings this song in, while the setlist has it in another (PLS-328): the sheet offers it in one tap.
-        let offer = song.singerKey(for: service.lead).flatMap { $0.key == played.key ? nil : $0 }
+        let offer = song.singerKey(for: service.lead.flatMap(store.name(of:))).flatMap { $0.key == played.key ? nil : $0 }
         let offerName = offer?.shortName(among: song.singerKeys) ?? ""
         // At the accessibility text sizes the buttons go under the song, which then has the row's width and shows its title and note whole (PREB-49).
         let large = typeSize.isAccessibilitySize
