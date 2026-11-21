@@ -1,0 +1,57 @@
+Deze build is voor de testers in de kerk. Hij bevat wat sinds 0.2.0 (1.1) stabiel is.
+
+Oefenen en geluid
+- Een band speelt de akkoorden van elk lied mee met de klik.
+- Liederen zonder ingevoerde beats krijgen beats die uit hun tekst worden geschat.
+- De klik in Tools speelt het lied op het scherm af, en Meespelen pauzeert wanneer je Tools verlaat.
+- Een knop Geluid in het paneel van de drummer brengt je naar de keuze voor de band.
+- Speel een meezingversie van een lied af uit je eigen Apple Music of Spotify.
+
+Podium en tekenen
+- Eén instelling bepaalt wie leidt en wie volgt.
+- Wanneer de leider een pagina omslaat, slaat de podiumweergave van elke teamgenoot ook om.
+- Ongedaan maken, Opnieuw en Wissen voor een tekening op een blad.
+- De pagina van de drummer scrolt voordat hij omslaat.
+- Passend op scherm blijft op een iPhone onder 18 pt.
+
+Akkoorden en bladen
+- Elke akkoordnaam toont een juist diagram, met de vingers en de frets duidelijk.
+- Namen van secties op een blad zijn gekleurde labels.
+- Opslaan voor team laat zien waar het naartoe schrijft.
+
+Liederen en bibliotheek
+- In een groep staan je eigen liederen onder Van mij.
+- Een nieuw lied in een bibliotheek met één groep is van jou.
+- Het tabblad Van mij verschijnt zodra je een eigen lied hebt.
+- De startnummers staan aan voor nieuwe spelers, en de acht oude zijn uit de lijsten gehaald.
+- Versies toont de opgeslagen versies op de server.
+- Een groep ziet nieuwe releases van de artiesten in haar liederen.
+- Eén keuzelijst dekt Spotify en Apple Music.
+
+Team, data en lineup
+- Wie kan, telt alleen mensen met een partij.
+- Eerder toont eerdere data.
+- Een badge Aangepast verschijnt zolang de wijziging van een gepubliceerde lineup wacht.
+- De laatst gebruikte datum van een lied staat erbij wanneer je een lineup plant.
+- Kerkevenementen en een link naar de agenda van de gemeente.
+- Vraag een lied aan vraagt de leiders om een lied dat je graag wilt.
+- Een kaart Aan de slag helpt een nieuwe groep op de startpagina.
+- Een bericht dat is geweigerd, blijft gemarkeerd als niet verstuurd, met Opnieuw proberen en Verwijder.
+
+Profiel en teamgenoten
+- Kies een profielfoto en zie de foto's van je teamgenoten.
+- Op de profielpagina wijzig je je naam.
+- Een foto van een teamgenoot blijft op het scherm staan terwijl een nieuwere laadt.
+
+Uiterlijk en taal
+- Drie lichte thema's, met Volt overdag als standaard.
+- Het app-icoon volgt het lichte thema.
+- Schermen noemen het apparaat waarop je werkt: "deze iPhone" op een iPhone en "deze iPad" op een iPad.
+
+Synchronisatie en accounts
+- Mijn versie gebruiken houdt de versie vast die je ziet.
+- Wijzigingen die de server weigert, blijven zichtbaar en worden geteld.
+- Het tempo van een team slaat alleen het teamtempo op.
+- Het eigen lied van een leider komt in de lineup van de groep als kopie van de groep.
+
+Probeer een hele zondag met deze build en vertel ons wat je in de weg zat.

@@ -1,0 +1,57 @@
+This build is for the church's testers. It has what is now stable since 0.2.0 (1.1).
+
+Practice and sound
+- A backing band plays each song's chords with the click.
+- Songs with no beats entered get beats guessed from their words.
+- The click in Tools plays the song on screen, and Play along pauses when you leave Tools.
+- A Sound button in the drummer's panel takes you to the Band sound choice.
+- Play a sing-along version of a song from your own Apple Music or Spotify.
+
+Stage mode and drawing
+- One setting says who leads and who follows.
+- When the leader turns a page, every teammate's stage view turns too.
+- Undo, redo and clear for a drawing on a chart.
+- The drummer's page scrolls before it turns.
+- Fit to screen stays under 18 pt on iPhone.
+
+Chords and charts
+- Every chord name shows an accurate diagram, with the fret and fingers clear.
+- Section names on a chart are coloured tags.
+- Save for team says where it writes.
+
+Songs and library
+- In a group, your own songs sit under Mine.
+- A new song in a Library with one group is your own.
+- The Mine tab appears once you have a song of your own.
+- Starter songs are on for new players, and the eight old ones are retired.
+- Versions lists the server's saved versions.
+- A group sees new releases from the artists in its songs.
+- One recording picker covers Spotify and Apple Music.
+
+Team, dates and lineup
+- Who can make it counts only people with a part.
+- Earlier lists past dates.
+- An Edited badge shows while a published setlist's edit waits.
+- A song's last-used date shows while you plan a setlist.
+- Church events and a link to the congregation calendar.
+- Request a song asks the leaders for a song you want.
+- A Getting started card helps a new group on its home page.
+- A refused post stays marked as not sent, with Try again and Delete.
+
+Profile and teammates
+- Choose a profile photo and see teammates' photos.
+- A profile page lets you edit your name.
+- A teammate's picture stays on screen while a newer one loads.
+
+Look and language
+- Three light themes, with Volt by day as the default.
+- The app icon follows the light theme.
+- Screens name the device you use: "this iPhone" or "this iPad", and "deze iPhone" or "deze iPad" in Dutch.
+
+Sync and accounts
+- Use mine keeps the version you are looking at.
+- Changes the server refuses stay visible and are counted.
+- A team's tempo saves only the team tempo.
+- A leader's own song goes into a group's setlist as the group's copy.
+
+Please try a full Sunday with it and tell us what got in your way.
