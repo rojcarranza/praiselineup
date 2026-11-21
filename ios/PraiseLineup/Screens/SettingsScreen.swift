@@ -116,7 +116,7 @@ struct SettingsScreen: View {
                 PLListGroup(header: "My part", footer: inChurch ? "Sets what song screens and stage mode show you. Song leader shows only in church groups." : "Sets what song screens and stage mode show you.") {
                     MyPartTiles(inChurch: inChurch)
                 }
-                PLListGroup(header: "Appearance", footer: "Stage mode stays dark unless you choose light.") {
+                PLListGroup(header: "Appearance", footer: "Stage mode looks the same as the app unless you choose dark or light for it.") {
                     PLSegmentedControl(options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true)
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
                     LightThemePicker(selection: $settings.lightTheme)

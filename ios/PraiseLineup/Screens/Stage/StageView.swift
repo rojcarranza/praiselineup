@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Stage mode (PRD 7.1 screen 9, design StageScreen): the lineup full screen from the store, so Wi-Fi never matters, dark
-/// unless this person chose light, the screen kept awake. Taps on the right 70% go forward and on the left 30% back, pedal
+/// Stage mode (PRD 7.1 screen 9, design StageScreen): the lineup full screen from the store, so Wi-Fi never matters, in the app's
+/// light or dark (and light theme) unless this person chose dark or light for the stage, the screen kept awake. Taps on the right 70% go forward and on the left 30% back, pedal
 /// keys do the same, and only holding "Hold to exit" leaves, so a bumped screen never does. Drummers get the locked tempo
 /// panel beside the lyrics (design decisions, PRE-9).
 struct StageView: View {
@@ -81,8 +81,10 @@ struct StageView: View {
     }
     private var maxColumns: Int { drums ? 1 : wide ? 3 : 2 }
 
+    @Environment(\.colorScheme) private var appScheme
+
     var body: some View {
-        let scheme = settings.stageAppearance.colorScheme
+        let scheme = settings.stageAppearance.colorScheme(appearance: settings.appearance)
         ZStack {
             PLColor.bgApp.ignoresSafeArea()
             if let song {
@@ -100,7 +102,7 @@ struct StageView: View {
         // squeezed the chart into the top of the screen.
         .ignoresSafeArea(.keyboard)
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing - $0.safeAreaInsets.leading }) { sideInsetGap = $0 }
-        .environment(\.colorScheme, scheme)
+        .environment(\.colorScheme, scheme ?? appScheme)
         .preferredColorScheme(scheme)
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
@@ -508,7 +510,7 @@ struct StageView: View {
 
     @ViewBuilder private var pageNumber: some View {
         if layout.pages.count > 1 {
-            Text("Page \(session.page + 1) of \(layout.pages.count)").plText(.footnote, color: PLColor.textTertiary)
+            Text("Page \(session.page + 1) of \(layout.pages.count)").plText(.footnote, color: PLColor.textSecondary)
         }
     }
 
@@ -517,8 +519,8 @@ struct StageView: View {
             // One plain tap opens the next song at its first page from any page of this one (the tap zones turn a page at a time).
             Button { session.go(to: session.index + 1) } label: {
                 VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
-                    Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(.overline, color: nextOpensSet == nil ? PLColor.textTertiary : PLColor.accent)
-                    (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PLColor.chord) + Text(" ›").foregroundStyle(PLColor.textTertiary))
+                    Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(.overline, color: nextOpensSet == nil ? PLColor.textSecondary : PLColor.accent)
+                    (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PLColor.chord) + Text(" ›").foregroundStyle(PLColor.textSecondary))
                         .font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PLColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
                 }
                 .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
