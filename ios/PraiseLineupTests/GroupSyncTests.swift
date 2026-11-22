@@ -91,6 +91,14 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.songs.map(\.title).filter { $0 == "Draw Me Close" }.count, 1)
     }
 
+    func testAChangeAboutAParkedGroupNeverOpenedIsKeptNotDropped() async {
+        let (_, store, _) = await praiseOpen()
+        store.inGroup(UUID(uuidString: newLife)!) { $0.mutate { $0.sync = nil } }
+        XCTAssertNil(store.state.visibleParked[newLife]?.sync)
+        store.enqueue(.ink(newLifeSong), forSong: newLifeSong)
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.ink(newLifeSong)])
+    }
+
     func testAChangeAboutTheOpenGroupsSongStaysInTheOpenGroupsOutbox() async {
         let (_, store, _) = await praiseOpen()
         store.enqueue(.prefs(praiseSong), forSong: praiseSong)
