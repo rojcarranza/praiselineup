@@ -26,7 +26,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
+# on that issue. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh schedules it with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
