@@ -293,12 +293,6 @@ final class ChurchStore {
     @discardableResult
     func add(_ song: Song) -> Bool {
         var song = song
-        // A song of a group that is not open is saved in that group, and goes to it: never as a new song of the open group or of another.
-        if let group = parkedGroup(holdingSong: song.id) {
-            let saved = inGroup(group) { $0.add(song) } ?? false
-            if saved { onOutboxChange?() }
-            return saved
-        }
         let isNew = !state.customSongs.contains { $0.id == song.id }
         // The chosen group opens first, so the limit check reads the group the song goes to.
         if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
