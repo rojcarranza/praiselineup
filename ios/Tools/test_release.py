@@ -249,6 +249,65 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(covered[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
         self.assertNotIn("override", self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
 
+    def fake_ssh(self, output, code=0):
+        """A stand-in `ssh` first on PATH: it records its arguments and prints what the other Mac's result files would."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        log = os.path.join(folder.name, "calls")
+        script = os.path.join(folder.name, "ssh")
+        with open(script, "w") as f:
+            f.write(f'#!/bin/sh\necho "$@" >> "{log}"\nprintf %s "$OUT"\nexit {code}\n')
+        os.chmod(script, 0o755)
+        old = {k: os.environ.get(k) for k in ("PATH", "OUT")}
+        os.environ["PATH"] = folder.name + os.pathsep + old["PATH"]
+        os.environ["OUT"] = output
+
+        def restore():
+            for k, v in old.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        self.addCleanup(restore)
+        return lambda: open(log).read() if os.path.exists(log) else ""
+
+    def test_a_passed_nightly_run_on_another_mac_covers_the_upload(self):
+        # SCR-615: the nightly moves to the MacBook Air, and upload on the MacBook Pro must accept its `result`.
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        calls, runner = self.fake_xcodebuild()
+        ssh_log = self.fake_ssh(f"failed {head}\npassed {head}\n")
+        self.upload(False, lambda v, b: True, runner, nightly_remotes=["thirdmate@thirdmate"])
+        self.assertIn(head[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+        self.assertIn("thirdmate@thirdmate", ssh_log())
+        self.assertIn("BatchMode=yes", ssh_log())
+
+    def test_another_macs_result_that_does_not_pass_this_commit_covers_nothing(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        other = "0" * 40  # not in this history
+        for output, code in ((f"failed {head}\n", 0), (f"passed {other}\n", 0), (f"passed {head[:8]}\n", 0),
+                             (f"passed --all {head}\n", 0), ("garbage\n", 0), ("", 255)):  # 255: ssh could not connect
+            self.fake_ssh(output, code)
+            self.assertIsNone(release.nightly_cover(self.root, self.nightly, ["thirdmate@thirdmate"]), output)
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError):
+            self.upload(False, lambda v, b: True, runner, nightly_remotes=["thirdmate@thirdmate"])
+        self.assertEqual((calls, self.repo.git("tag")), ([], ""))
+
+    def test_a_remote_that_is_not_a_plain_ssh_destination_is_never_run(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        ssh_log = self.fake_ssh(f"passed {head}\n")
+        for bad in ("-oProxyCommand=touch /tmp/x", "a b", "", "x;y"):
+            self.assertIsNone(release.nightly_cover(self.root, self.nightly, [bad]), bad)
+        self.assertEqual(ssh_log(), "")
+
+    def test_no_remotes_configured_runs_no_ssh(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        ssh_log = self.fake_ssh(f"passed {head}\n")
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly, []))
+        self.assertEqual(ssh_log(), "")
+
     def test_a_product_change_after_the_passed_run_is_not_covered(self):
         self.ready_repo(passed=False)
         self.pass_nightly()
