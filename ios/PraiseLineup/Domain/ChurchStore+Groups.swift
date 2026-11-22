@@ -286,14 +286,7 @@ extension ChurchStore {
     /// Queues a change about a song to the group the song belongs to: a tempo, drawing or note on a parked group's song waits in that
     /// group's outbox, and goes to that group's address, never the open group's.
     func enqueue(_ op: OutboxOp, forSong id: String) {
-        if let group = parkedGroup(holdingSong: id) {
-            inGroup(group) { store in
-                // A group the phone learned of from the list and never opened has no sync row yet: give it one, so the change waits there.
-                if store.state.sync == nil { store.mutate { $0.sync = SyncState(churchID: group) } }
-                store.enqueue(op)
-            }
-            onOutboxChange?()
-        } else { enqueue(op) }
+        if let group = parkedGroup(holdingSong: id) { inGroup(group) { $0.enqueue(op) }; onOutboxChange?() } else { enqueue(op) }
     }
 
     /// Every group this person is in: the open one and the parked ones, by name.
