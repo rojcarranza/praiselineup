@@ -34,7 +34,7 @@ All commands run from the repository root, on `main` (or on `release/X.Y` for a 
 
 - **Override.** `release.py upload --override "reason"` builds anyway, only after the captain types `override` at a second prompt (before the usual `Type yes`). The tag's message then reads `override by the captain, no passing nightly full run on <commit>: <reason>`; a covered build's message names the passed commit instead. Read it with `git tag -n1 vX.Y.Z-bU.A`.
 - **A fix branch** (`release/X.Y`) is tested by `nightly_ui_tests.sh --ref origin/release/X.Y`, which leaves the same `result`; without it the upload needs the override.
-- **Rhythm.** Releases and uploads can happen on any day, with no weekday limit. Before the upload, check `latest/summary.md` says `Nightly passed` for the commit being built, bring the release commit (version, change log, notes) in through the gate on top of that commit, then `release.py upload`. A fix whose commit has no passed nightly run yet uses the fix branch above or an override.
+- **Rhythm.** Releases and uploads can happen on any day, with no weekday limit. Before the upload, check `latest/summary.md` says `Nightly passed` for the commit you release from, bring the release commit (version, change log, notes) in through the gate on top of that commit, then `release.py upload`. A fix whose commit has no passed nightly run yet uses the fix branch above or an override.
 
 ## A fix to a released build (`release/X.Y`)
 
