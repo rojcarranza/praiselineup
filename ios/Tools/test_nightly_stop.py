@@ -360,6 +360,16 @@ class SkipsATestedVersion(ScratchCheckouts):
         self.scheduled()
         self.assertEqual(len(self.runs()), 2)
 
+    def test_a_ref_or_only_trial_of_a_tested_commit_never_skips(self):
+        self.put_result("passed", self.newest())
+        # A run folder is named by the second it started in, so each run's folder is renamed to keep the next one apart.
+        for n, args in enumerate((["--ref", "origin/main", "--only", "tsan"], ["--only", "tsan"]), start=1):
+            self.scheduled(*args)
+            self.assertEqual(len(self.runs()), n + 1, f"{args} skipped")
+            for name in self.runs():
+                if name != "2026-11-22-000000" and not name.startswith("kept-"):
+                    os.rename(os.path.join(self.home, "runs", name), os.path.join(self.home, "runs", f"kept-{n}"))
+
     def test_again_runs_the_tested_commit_anyway(self):
         self.put_result("passed", self.newest())
         self.scheduled("--again")
