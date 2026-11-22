@@ -50,7 +50,7 @@ RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
 RELEASE_BRANCH = re.compile(r"^release/(\d+\.\d+)$")
 NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
-# ssh destinations (space separated, such as "thirdmate@thirdmate") of other Macs whose nightly run may cover an upload: their `result` files
+# ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
 # are read over ssh, in the same folder as here. Unset, nothing is run.
 NIGHTLY_REMOTES = os.environ.get("PL_NIGHTLY_REMOTES", "").split()
 REMOTE_RUNS = '"$HOME/Library/Application Support/PraiseLineup/nightly/runs"'
@@ -337,12 +337,14 @@ def remote_passed_commits(destination):
         print(f"ignoring PL_NIGHTLY_REMOTES entry {destination!r}: not an ssh destination", file=sys.stderr)
         return []
     try:
-        done = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "--", destination,
+        done = subprocess.run(["ssh", "-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "--", destination,
                                f'for f in {REMOTE_RUNS}/*/result; do cat "$f"; done'],
                               capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         print(f"could not read the nightly results of {destination}: {e}", file=sys.stderr)
         return []
+    if done.returncode != 0:
+        print(f"reading the nightly results of {destination} failed (ssh exit {done.returncode}): {done.stderr.strip()}", file=sys.stderr)
     return [c for c in map(passed_commit, done.stdout.splitlines()) if c]
 
 
@@ -363,19 +365,20 @@ def nightly_cover(root, home, remotes=()):
 
 
 def cmd_upload(root, release, confirm, runner=run, archives=ARCHIVES, nightly_home=NIGHTLY_HOME, override=None,
-               confirm_override=None, nightly_remotes=None):
+               confirm_override=None, nightly_remotes=NIGHTLY_REMOTES):
     """Archive into Xcode's Archives folder, upload, and only after "Upload succeeded" tag and push.
     `confirm` is asked once, before anything is built."""
     version, build, tags = check_ready(root, release)
     head = git(root, "rev-parse", "HEAD").strip()
-    covered = nightly_cover(root, nightly_home, NIGHTLY_REMOTES if nightly_remotes is None else nightly_remotes)
+    covered = nightly_cover(root, nightly_home, nightly_remotes)
     tag_message = f"PraiseLineup {version} ({build}), uploaded"
     if covered:
         tag_message += f"; nightly full run passed on {covered[:8]}"
     else:
         if not override:
+            remotes_hint = f"; also read over ssh from {', '.join(nightly_remotes)}" if nightly_remotes else ""
             raise ReleaseError(f"no passing nightly full run covers {head[:8]}: nothing was built or uploaded. Build from a commit "
-                               f"the nightly run passed (read its result in {nightly_home}/latest/summary.md), or ask the captain "
+                               f"the nightly run passed (read its result in {nightly_home}/latest/summary.md{remotes_hint}), or ask the captain "
                                "to allow it and run upload --override \"reason\".")
         if confirm_override is None or not confirm_override(head[:8], override):
             raise ReleaseError("the override was not confirmed; nothing was built or uploaded")
