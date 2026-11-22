@@ -8,6 +8,8 @@ repositories with the Xcode project's real version lines and this project's real
 Run with: python3 ios/Tools/test_release.py
 """
 
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -221,6 +223,7 @@ class ReleaseTests(unittest.TestCase):
 
     def upload(self, release_too, confirm, runner, **kw):
         kw.setdefault("nightly_home", self.nightly)
+        kw.setdefault("nightly_remotes", [])  # never the environment's: a test must not ssh to a real Mac
         return release.cmd_upload(self.root, release_too, confirm, runner, archives=self.archives, **kw)
 
     def pass_nightly(self, commit=None, status="passed"):
@@ -248,6 +251,109 @@ class ReleaseTests(unittest.TestCase):
         self.upload(False, lambda v, b: True, runner)
         self.assertIn(covered[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
         self.assertNotIn("override", self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+
+    def fake_ssh(self, output, code=0, home=None, shell="sh"):
+        """A stand-in `ssh` first on PATH that records its arguments. With `home` it runs the remote command in `shell` with that
+        HOME, as the other Mac would; without, it prints `output` and exits `code`."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        log = os.path.join(folder.name, "calls")
+        script = os.path.join(folder.name, "ssh")
+        with open(script, "w") as f:
+            f.write(f'#!/bin/sh\necho "$@" >> "{log}"\n'
+                    'if [ -n "$FAKE_HOME" ]; then for last; do :; done; HOME=$FAKE_HOME exec $FAKE_SHELL -c "$last"; fi\n'
+                    f'printf %s "$OUT"\nprintf "no route" >&2\nexit {code}\n')
+        os.chmod(script, 0o755)
+        env = {"PATH": folder.name + os.pathsep + os.environ["PATH"], "OUT": output, "FAKE_SHELL": shell}
+        if home:
+            env["FAKE_HOME"] = home
+        old = {k: os.environ.get(k) for k in (*env, "FAKE_HOME")}
+        os.environ.pop("FAKE_HOME", None)
+        os.environ.update(env)
+
+        def restore():
+            for k, v in old.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        self.addCleanup(restore)
+        def calls_made():
+            if not os.path.exists(log):
+                return ""
+            with open(log) as f:
+                return f.read()
+        return calls_made
+
+    def other_mac_home(self, *results):
+        """A throwaway HOME laid out like the other Mac's, one run folder per result line."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runs = os.path.join(folder.name, "Library", "Application Support", "PraiseLineup", "nightly", "runs")
+        os.makedirs(runs)
+        for n, line in enumerate(results):
+            os.makedirs(os.path.join(runs, f"2026-12-01-02300{n}"))
+            with open(os.path.join(runs, f"2026-12-01-02300{n}", "result"), "w") as f:
+                f.write(line + "\n")
+        return folder.name
+
+    def test_the_command_the_other_mac_runs_reads_its_result_files_in_sh_and_zsh(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        for shell in ("sh", "/bin/zsh"):
+            self.fake_ssh("", home=self.other_mac_home(f"failed {'1' * 40}", f"passed {head}"), shell=shell)
+            self.assertEqual(release.remote_passed_commits("ci@build-mac"), [head], shell)
+            self.assertEqual(release.nightly_cover(self.root, self.nightly, ["ci@build-mac"]), head, shell)
+            self.fake_ssh("", home=self.other_mac_home(), shell=shell)  # no run yet: covers nothing, does not crash
+            self.assertEqual(release.remote_passed_commits("ci@build-mac"), [], shell)
+
+    def test_an_unreachable_mac_says_why_and_the_refusal_names_it(self):
+        self.ready_repo(passed=False)
+        self.fake_ssh("", 255)
+        calls, runner = self.fake_xcodebuild()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(release.ReleaseError) as raised:
+            self.upload(False, lambda v, b: True, runner, nightly_remotes=["ci@build-mac"])
+        self.assertIn("ssh exit 255", err.getvalue())
+        self.assertIn("no route", err.getvalue())
+        self.assertIn("ci@build-mac", str(raised.exception))
+
+    def test_a_passed_nightly_run_on_another_mac_covers_the_upload(self):
+        # The nightly may run on another Mac; upload must accept that Mac's `result`.
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        calls, runner = self.fake_xcodebuild()
+        ssh_log = self.fake_ssh(f"failed {head}\npassed {head}\n")
+        self.upload(False, lambda v, b: True, runner, nightly_remotes=["ci@build-mac"])
+        self.assertIn(head[:8], self.repo.git("tag", "-n1", "v0.2.0-b1.1"))
+        self.assertIn("ci@build-mac", ssh_log())
+        self.assertIn("BatchMode=yes", ssh_log())
+
+    def test_another_macs_result_that_does_not_pass_this_commit_covers_nothing(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        other = "0" * 40  # not in this history
+        for output, code in ((f"failed {head}\n", 0), (f"passed {other}\n", 0), (f"passed {head[:8]}\n", 0),
+                             (f"passed --all {head}\n", 0), ("garbage\n", 0), ("", 255)):  # 255: ssh could not connect
+            self.fake_ssh(output, code)
+            self.assertIsNone(release.nightly_cover(self.root, self.nightly, ["ci@build-mac"]), output)
+        calls, runner = self.fake_xcodebuild()
+        with self.assertRaises(release.ReleaseError):
+            self.upload(False, lambda v, b: True, runner, nightly_remotes=["ci@build-mac"])
+        self.assertEqual((calls, self.repo.git("tag")), ([], ""))
+
+    def test_a_remote_that_is_not_a_plain_ssh_destination_is_never_run(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        ssh_log = self.fake_ssh(f"passed {head}\n")
+        for bad in ("-oProxyCommand=touch /tmp/x", "a b", "", "x;y"):
+            self.assertIsNone(release.nightly_cover(self.root, self.nightly, [bad]), bad)
+        self.assertEqual(ssh_log(), "")
+
+    def test_no_remotes_configured_runs_no_ssh(self):
+        self.ready_repo(passed=False)
+        head = self.repo.git("rev-parse", "HEAD").strip()
+        ssh_log = self.fake_ssh(f"passed {head}\n")
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly))
+        self.assertIsNone(release.nightly_cover(self.root, self.nightly, []))
+        self.assertEqual(ssh_log(), "")
 
     def test_a_product_change_after_the_passed_run_is_not_covered(self):
         self.ready_repo(passed=False)
@@ -327,11 +433,15 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("git push origin refs/tags/v0.2.0-b1.1", str(raised.exception))
         self.assertEqual(self.repo.git("tag").strip(), "v0.2.0-b1.1")
 
+    def script_env(self):
+        """The environment for release.py run as its own process: this test's nightly folder, and no other Mac to ssh to."""
+        return {**os.environ, "PL_NIGHTLY_REMOTES": "", "PL_NIGHTLY_HOME": self.nightly}
+
     def test_upload_with_no_answer_or_no_xcodebuild_refuses_in_one_line(self):
         self.ready_repo()
         script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
         done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env=self.script_env())
         self.assertEqual(done.returncode, 1)
         self.assertNotIn("Traceback", done.stderr)
         self.assertIn("nothing was built", done.stderr)
@@ -344,11 +454,11 @@ class ReleaseTests(unittest.TestCase):
         script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
         for answer in ("no\n", ""):
             done = subprocess.run([sys.executable, script, "upload", "--yes"], cwd=self.root, input=answer,
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, env=self.script_env())
             self.assertNotEqual(done.returncode, 0, answer)
             self.assertEqual(self.repo.git("tag"), "", answer)
         done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, input="no\n",
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env=self.script_env())
         self.assertEqual(done.returncode, 1)
         self.assertNotIn("Traceback", done.stderr)
         self.assertEqual(self.repo.git("tag"), "")
