@@ -36,23 +36,6 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(element.isHittable, "\(element) is not reachable")
     }
 
-    /// Swipes the page until the whole element sits below the navigation bar. An element only partly scrolled into view under
-    /// the bar already counts as hittable, and a tap at its visible centre lands on the bar, so the field never takes the keys (issue #51).
-    /// The swipe goes by where the element is: above the bar's lower edge it is brought down, below it brought up. An element
-    /// scrolled off the top is not hittable either, so hittability alone cannot tell which way to swipe.
-    /// An element scrolled wholly out of view has no frame to go by: XCUITest gives it a null rectangle, whose infinite minY would
-    /// read as below the bar and send the page the wrong way. The chart editor this reveals heads the page, so it is looked for above.
-    private func revealBelowTheBar(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 6) {
-        let bar = app.navigationBars.firstMatch
-        XCTAssertTrue(bar.exists, "the page has no navigation bar to clear")
-        let clear = { element.isHittable && element.frame.minY >= bar.frame.maxY }
-        for _ in 0..<swipes where !clear() {
-            let frame = element.frame
-            if frame.isNull || frame.minY < bar.frame.maxY { app.swipeDown() } else { app.swipeUp() }
-        }
-        XCTAssertTrue(clear(), "\(element) is still under the navigation bar")
-    }
-
     private func back(_ app: XCUIApplication) {
         let back = app.buttons["BackButton"]
         if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
@@ -82,7 +65,7 @@ final class EditorUITests: UITestCase {
         reveal(copyright, in: app)
         copyright.tap()
         copyright.typeText("Public domain")
-        revealBelowTheBar(editor, in: app)
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
         editor.tap()
         editor.typeText(Self.amazingGrace)
         // The typed directives filled the title and the writers; the live preview shows the song.
@@ -126,7 +109,7 @@ final class EditorUITests: UITestCase {
         reveal(copyright, in: app)
         copyright.tap()
         copyright.typeText("Public domain")
-        revealBelowTheBar(editor, in: app)
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
         editor.tap()
         editor.typeText("{title: Amazing Grace}\n{lyricist: John Newton}\nVerse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG  C  D  repeat\n")
         XCTAssertTrue(element(app, "unreadable-lines").waitForExistence(timeout: 5), "the line the app could not read as chords was not listed")

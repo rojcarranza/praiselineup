@@ -182,8 +182,10 @@ final class LineupServerChurchUITests: UITestCase {
         let copyright = app.textFields["Public domain, or © and the publisher"]
         for _ in 0..<6 where !copyright.isHittable { editorScroller(app).swipeUp() }
         copyright.tap()
-        copyright.typeText("Public domain")
-        for _ in 0..<6 where !chart.isHittable { editorScroller(app).swipeDown() }
+        // The shared steps wait for the keys to come back after typing, so the swipes that follow move a page that is standing still,
+        // and bring the whole chart editor below the bar: a sliver of it under the bar counts as hittable, but a tap there misses it.
+        app.type("Public domain", into: copyright)
+        app.revealBelowTheBar(chart, bar: app.navigationBars["Song editor"], scroller: editorScroller(app))
         chart.tap()
         chart.typeText("{title: Evening Hymn}\n{lyricist: John Newton}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n{start_of_verse}\nA[G]bide with [G7]me\n{end_of_verse}\n")
     }

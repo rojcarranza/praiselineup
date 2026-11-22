@@ -88,7 +88,9 @@ final class SingerKeysUITests: UITestCase {
         // One tap sets this Sunday's key to Anna's; the library song keeps G.
         annas.tap()
         XCTAssertTrue(annas.isSelected, "Anna's key is not the chosen one")
-        XCTAssertTrue(editor.buttons["A"].isSelected, "the key grid does not show A chosen")
+        // The key grid is the one in the song's sheet: on an iPad the chart beside the setlist has chord buttons named A too.
+        let sheet = editor.scrollViews.containing(.any, identifier: "singer-key-Anna Visser").firstMatch
+        XCTAssertTrue(sheet.buttons["A"].isSelected, "the key grid does not show A chosen")
         shoot("after-setlist-sheet-chosen", editor)
         editor.buttons["Save for this Sunday"].tap()
         XCTAssertTrue(editor.staticTexts["Key A · was G"].waitForExistence(timeout: 5), "the row does not play the song in Anna's key")
