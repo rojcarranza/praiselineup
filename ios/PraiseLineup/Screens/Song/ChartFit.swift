@@ -6,6 +6,9 @@ struct ChartLayout: Equatable {
     var size: CGFloat
     /// pages[page][column] = the sections (split where a section was taller than a column).
     var pages: [[[ChartSectionModel]]]
+    /// How the chart draws each line of words at this size in these columns, where the fit can tell (`ChartFitter.drawsOnOneRow`): true on
+    /// one row as whole segments, false wrapped between words. The chart builds only that drawing; a line left out it measures itself.
+    var lineRows: [ChartLineModel: Bool] = [:]
     var columns: Int { pages.first?.count ?? 1 }
     var isPaged: Bool { pages.count > 1 }
     var fitsOnePage: Bool { pages.count <= 1 }
@@ -37,6 +40,13 @@ struct ChartFitter {
     /// `tail` is what must follow the last section in its last column (the Mark ready row); the credits are measured here.
     /// With `linesStayWhole` a third column is used only at a size where every chord line still fits one row of it (it would wrap a chord onto its own row otherwise).
     func layout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat? = nil, tail: CGFloat = 0, pageInset: CGFloat = 0, maxColumns: Int = 2, linesStayWhole: Bool = false, largest: CGFloat = ChartFitter.largestSize) -> ChartLayout {
+        var chosen = sizedLayout(in: area, smallest: smallest, columns: columns, fit: fit, fixedSize: fixedSize, tail: tail, pageInset: pageInset,
+                                 maxColumns: maxColumns, linesStayWhole: linesStayWhole, largest: largest)
+        chosen.lineRows = lineRows(size: chosen.size, width: columnWidth(chosen.size, count: chosen.columns, in: area))
+        return chosen
+    }
+
+    private func sizedLayout(in area: CGSize, smallest: CGFloat, columns: Int, fit: Bool, fixedSize: CGFloat?, tail: CGFloat, pageInset: CGFloat, maxColumns: Int, linesStayWhole: Bool, largest: CGFloat) -> ChartLayout {
         let cap = max(maxColumns, 1)
         let options = [min(max(columns, 1), cap)]
         if !fit || fixedSize != nil {
@@ -87,6 +97,27 @@ struct ChartFitter {
                 return BarRow(line, beatsPerBar: beatsPerBar) != nil || oneRowWidth(line, size: size, hasChords: hasChords) <= width
             }
         }
+    }
+
+    /// How the chart draws `line` in a column `width` wide: true on one row as whole segments, false wrapped between words, as ViewThatFits
+    /// would choose from SwiftUI's own measure; nil where this measure cannot tell. At the accessibility sizes it runs a little either side of
+    /// SwiftUI's text (testTheFitTellsHowTheChartDrawsEachLine), so a line that ends within 3% of the row's end is nil.
+    func drawsOnOneRow(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> Bool? {
+        let hasChords = !lyricsOnly && line.hasChords
+        if oneRowWidth(line, size: size, hasChords: hasChords) * 1.03 <= width { return true }
+        if oneRowWidth(line, size: size, hasChords: hasChords, rounded: false) / 1.03 > width { return false }
+        return nil
+    }
+
+    /// `drawsOnOneRow` for every line the chart draws as words: not a bar row, nor a line of a section drawn as a repeat.
+    private func lineRows(size: CGFloat, width: CGFloat) -> [ChartLineModel: Bool] {
+        var rows: [ChartLineModel: Bool] = [:]
+        for section in sections where section.repeatOf == nil {
+            for line in section.lines where BarRow(line, beatsPerBar: beatsPerBar) == nil {
+                rows[line] = drawsOnOneRow(line, size: size, width: width)
+            }
+        }
+        return rows
     }
 
     /// The largest size from `size` down that keeps every word narrower than its column, never below `smallest`. A size a person set
@@ -321,13 +352,14 @@ struct ChartFitter {
         return CGFloat(rows) * boxH + CGFloat(rows - 1) * size * BarGrid.gap + size * ChartSpacing.underChord
     }
 
-    /// The width of a line drawn on one row as whole segments, each with room for its chord, and its note after them.
-    private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool) -> CGFloat {
+    /// The width of a line drawn on one row as whole segments, each with room for its chord, and its note after them; with `rounded`, each
+    /// segment rounded up to a whole point.
+    private func oneRowWidth(_ line: ChartLineModel, size: CGFloat, hasChords: Bool, rounded: Bool = true) -> CGFloat {
         let noteWidth = showNotes ? line.note.map { textWidth($0, "Newsreader-MediumItalic", size * 0.72, .caption1) + 16 + size * 0.6 } : nil
         return line.segments.reduce(noteWidth ?? 0) { total, seg in
             var w = lyricWidth(seg.text, size: size, hasChords: hasChords)
             if hasChords, let c = seg.chord { w = max(w, chordWidth(c, size: size)) }
-            return total + w.rounded(.up)
+            return total + (rounded ? w.rounded(.up) : w)
         }
     }
 

@@ -13,6 +13,10 @@ struct PLChordChart: View {
     var columns = 1
     /// The sections of each column, from ChartFitter; nil splits `sections` evenly over `columns`.
     var columnsContent: [[ChartSectionModel]]?
+    /// How the fit draws each line at this size in these columns (ChartLayout.lineRows): true on one row, false wrapped between words. A line
+    /// it leaves out is measured here with ViewThatFits, which keeps both drawings of a line that wraps: on an iPhone's stage page of wrapped
+    /// lines that held 8 MB more than drawing each line one way.
+    var lineRows: [ChartLineModel: Bool] = [:]
     var credits: [String] = []
     /// Drawn under the credits in the last column (the Mark ready row), so it takes the room the shorter column has left.
     var footer: AnyView?
@@ -32,7 +36,7 @@ struct PLChordChart: View {
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: size * 2.2) {
+            PLChartColumnsLayout(spacing: size * 2.2) {
                 ForEach(Array(cols.enumerated()), id: \.offset) { index, col in
                     VStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: size * ChartSpacing.section) {
@@ -171,25 +175,36 @@ struct PLChordChart: View {
             wrappedLine(line, hasChords: hasChords, at: anchor)
                 .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
         } else {
-            ViewThatFits(in: .horizontal) {
-                // On one row each segment stays whole under its chord.
-                PLFlowLayout(alignment: .bottom, spacing: 0) {
-                    ForEach(Array(line.segments.enumerated()), id: \.offset) { index, seg in
-                        readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
-                                lyricText(seg.text, hasChords: hasChords)
-                            }
-                            .fixedSize()
-                        }
-                        .inkFrame(anchor.segment(index), reports: reportsInkFrames)
+            Group {
+                switch lineRows[line] {
+                case true?: oneRowLine(line, hasChords: hasChords, at: anchor)
+                case false?: wrappedLine(line, hasChords: hasChords, at: anchor)
+                case nil:
+                    ViewThatFits(in: .horizontal) {
+                        oneRowLine(line, hasChords: hasChords, at: anchor)
+                        // Too long for one row: the same line word by word, which can break between words.
+                        wrappedLine(line, hasChords: hasChords, at: anchor)
                     }
-                    if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
                 }
-                // Too long for one row: the same line word by word, which can break between words.
-                wrappedLine(line, hasChords: hasChords, at: anchor)
             }
             .padding(.bottom, size * (hasChords ? ChartSpacing.underChord : ChartSpacing.underLyric))
+        }
+    }
+
+    /// The line on one row, each segment whole under its chord.
+    private func oneRowLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
+        PLFlowLayout(alignment: .bottom, spacing: 0) {
+            ForEach(Array(line.segments.enumerated()), id: \.offset) { index, seg in
+                readAsText(chord: seg.chord, mark: seg.mark, text: seg.text, hasChords: hasChords, lit: lit == anchor.segment(index)) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if hasChords { chordView(seg.chord, mark: seg.mark, lit: lit == anchor.segment(index)) }
+                        lyricText(seg.text, hasChords: hasChords)
+                    }
+                    .fixedSize()
+                }
+                .inkFrame(anchor.segment(index), reports: reportsInkFrames)
+            }
+            if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
         }
     }
 
@@ -501,6 +516,36 @@ enum ChartColumns {
         let per = Int((Double(count) / Double(columns)).rounded(.up))
         return stride(from: 0, to: count, by: max(per, 1)).map { Array($0..<min($0 + per, count)) }
     }
+}
+
+/// The chart's columns side by side, tops level, each an equal share of the width: the width ChartFitter fits a column to. Each column is
+/// laid out at its share only. A row of flexible columns in an HStack is first measured at no width and at unlimited width, and at no width
+/// every line too long for one row lays out each word and chord a letter wide, which SwiftUI keeps: on an iPhone in stage mode a page of such
+/// lines held 8 MB more than the same page in one column.
+struct PLChartColumnsLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let width = proposal.width, width.isFinite else {
+            // No width to share: each column at its own width, as a row of them would be.
+            let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: nil, height: proposal.height)) }
+            return CGSize(width: sizes.reduce(0) { $0 + $1.width } + gaps(subviews.count), height: sizes.map(\.height).max() ?? 0)
+        }
+        let share = columnWidth(width, count: subviews.count)
+        return CGSize(width: width, height: subviews.map { $0.sizeThatFits(ProposedViewSize(width: share, height: proposal.height)).height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let share = columnWidth(bounds.width, count: subviews.count)
+        for (i, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: bounds.minX + CGFloat(i) * (share + spacing), y: bounds.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: share, height: proposal.height))
+        }
+    }
+
+    private func gaps(_ count: Int) -> CGFloat { spacing * CGFloat(max(count - 1, 0)) }
+
+    private func columnWidth(_ width: CGFloat, count: Int) -> CGFloat { max((width - gaps(count)) / CGFloat(max(count, 1)), 0) }
 }
 
 /// Wraps its children onto new lines, aligning each line to its bottom edge (so chords sit above their syllable).
