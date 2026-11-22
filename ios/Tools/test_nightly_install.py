@@ -38,6 +38,7 @@ class NightlyJob(unittest.TestCase):
             with open(os.path.join(home, "launchctl.txt")) as f:
                 loaded = f.read()
         self.assertEqual(job.get("ProcessType"), "Interactive")
+        self.assertEqual(job["EnvironmentVariables"]["PL_NIGHTLY_ISSUE"], "690", "the job must comment each result on the results issue")
         self.assertIn(f"bootstrap gui/{os.getuid()} {path}", loaded, "install did not load the job it wrote")
 
 

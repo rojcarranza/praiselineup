@@ -4,7 +4,8 @@
 # The agent runs ios/Tools/nightly_ui_tests.sh from this clone at HH:MM each night (default 02:30), as the signed-in user, so it can
 # post a notification. launchd runs a job missed in sleep when the Mac wakes; it does not wake the Mac, so for a Mac that sleeps at
 # night schedule a wake a few minutes before: sudo pmset repeat wakeorpoweron MTWRFSU 02:25:00 (the captain's step, nothing here runs it).
-# Set PL_NIGHTLY_ISSUE=<GitHub issue number> in the environment of `install` to also comment the result on that issue.
+# Each run's summary is commented on GitHub issue #690 ("Nightly full run results"), where the fleet picks up a failure to fix forward.
+# Set PL_NIGHTLY_ISSUE=<issue number> in the environment of `install` to use another issue.
 # The job runs as ProcessType Interactive, the class launchd gives apps. Without the key launchd throttles the job's CPU and I/O
 # when the Mac is busy: on a Mac at a load average of 650 to 960, a 30-second CPU benchmark started as the job was before did on
 # average a third of the work it did started as Interactive (1.7 to 6.5 times less in three runs), and the 19 November 2026 run
@@ -34,7 +35,7 @@ case ${1:-} in
   <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(escape_xml "$here/nightly_ui_tests.sh")</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    <key>PL_NIGHTLY_ISSUE</key><string>$(escape_xml "${PL_NIGHTLY_ISSUE:-}")</string>
+    <key>PL_NIGHTLY_ISSUE</key><string>$(escape_xml "${PL_NIGHTLY_ISSUE:-690}")</string>
   </dict>
   <key>ProcessType</key><string>Interactive</string>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>$((10#$hour))</integer><key>Minute</key><integer>$((10#$minute))</integer></dict>
