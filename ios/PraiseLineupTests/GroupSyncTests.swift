@@ -1,0 +1,246 @@
+import XCTest
+@testable import PraiseLineup
+
+/// Intent (PLS-418, from the PLS-492 plan): one sync round owns every group's sync rows. The round keeps the group it started with; a full round
+/// also sends every group's waiting changes; a change about a parked group's song waits in that group's own outbox; Versions asks the song's
+/// own group. And the first save of one thing is one value per local id (PLS-610) that still reads a store saved with the five old fields.
+@MainActor
+final class GroupSyncTests: XCTestCase {
+    private var dir: URL!
+    private let me = "9DA417F8-4019-42AF-B2B2-5CA463ED2D9A"
+    private let newLife = "A70D0099-4019-42AF-B2B2-5CA463ED2D9A"
+    private let praise = "FFEB3B19-4019-42AF-B2B2-5CA463ED2D9A"
+    private let team = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let praiseTeam = "7E0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let newLifeSong = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03"
+    private let praiseSong = "913C3D93-A2A2-43B3-A868-71696569F56C"
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-groupsync-\(UUID().uuidString)", isDirectory: true)
+        SyncStub.reset()
+    }
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+
+    private func churchJSON(_ id: String, _ name: String) -> String { #"{"name":"\#(name)","id":"\#(id)","role":"church_admin","country":"NL","kind":"church"}"# }
+    private func songJSON(_ id: String, _ title: String) -> String {
+        #"{"publisher":"","tempo":92,"timeSignature":"4\/4","id":"\#(id)","artist":"","stageNote":"","starter":false,"countIn":true,"key":"D","updatedAt":"2026-10-30T10:55:55Z","copyright":"","feel":"","version":1,"source":"public_domain","writers":"","chordpro":"[D]Line","title":"\#(title)","archived":false}"#
+    }
+    private func changes(_ songs: [String]) -> String {
+        #"{"notes":[],"serverTime":"2026-11-04T10:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(songs.joined(separator: ","))]}"#
+    }
+    private func members(_ team: String) -> String {
+        #"[{"teamIDs":["\#(team)"],"role":"church_admin","displayName":"Roj","userID":"\#(me)","part":"Keys"}]"#
+    }
+
+    private func stubServer() {
+        let user = #"{"ageConfirmed16":true,"displayName":"Roj","id":"\#(me)"}"#
+        SyncStub.routes = [
+            "POST auth/test": { _ in (200, #"{"user":\#(user),"token":"tok"}"#) },
+            "GET churches": { _ in (200, "[\(self.churchJSON(self.newLife, "New Life")),\(self.churchJSON(self.praise, "Praise Church"))]") },
+            "GET churches/\(newLife)/members": { _ in (200, self.members(self.team)) },
+            "GET churches/\(praise)/members": { _ in (200, self.members(self.praiseTeam)) },
+            "GET churches/\(newLife)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.team)"}]"#) },
+            "GET churches/\(praise)/teams": { _ in (200, #"[{"name":"Band","archived":false,"memberIDs":["\#(self.me)"],"id":"\#(self.praiseTeam)"}]"#) },
+            "GET churches/\(newLife)/invites": { _ in (200, "[]") },
+            "POST churches/\(newLife)/invites": { _ in (200, #"{"expiresAt":"2026-11-06T08:51:17Z","code":"RT4MWL","role":"member","usedCount":0,"teamID":"\#(self.team)"}"#) },
+            "GET churches/\(newLife)/changes": { _ in (200, self.changes([self.songJSON(self.newLifeSong, "Alleluia")])) },
+            "GET churches/\(praise)/changes": { _ in (200, self.changes([self.songJSON(self.praiseSong, "Draw Me Close")])) },
+            "GET churches/\(newLife)/sundays": { _ in (200, "[]") },
+            "GET churches/\(praise)/sundays": { _ in (200, "[]") },
+            "GET starter-songs": { _ in (200, "[]") },
+            "GET churches/\(newLife)/teams/\(team)/posts": { _ in (200, "[]") },
+            "GET churches/\(praise)/teams/\(praiseTeam)/posts": { _ in (200, "[]") },
+            "GET blocks": { _ in (200, "[]") },
+        ]
+    }
+
+    private func model() -> (AccountModel, ChurchStore, SyncEngine) {
+        let store = ChurchStore(directory: dir)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SyncStub.self]
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        return (account, store, SyncEngine(store: store, account: account))
+    }
+
+    /// Signed in with New Life read, then Praise Church opened: New Life is parked with its song.
+    private func praiseOpen() async -> (AccountModel, ChurchStore, SyncEngine) {
+        stubServer()
+        let (account, store, engine) = model()
+        await account.signInForTest(id: "roj", name: "Roj")
+        await engine.syncNow()
+        await account.open(group: UUID(uuidString: praise)!)
+        return (account, store, engine)
+    }
+
+    // MARK: A full round sends every group's waiting changes
+
+    func testAFullRoundAlsoSendsAParkedGroupsWaitingChangeToThatGroupsAddress() async {
+        let (_, store, engine) = await praiseOpen()
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (204, "") }
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
+        XCTAssertTrue(store.outbox.isEmpty, "it waits in New Life's outbox, not the open group's")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)])
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        let keys = SyncStub.log.map(\.key)
+        XCTAssertTrue(keys.contains("DELETE churches/\(newLife)/songs/\(newLifeSong)"), "\(keys)")
+        XCTAssertFalse(keys.contains { $0.hasPrefix("DELETE churches/\(praise)") })
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [])
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church", "the open group did not change")
+        XCTAssertEqual(store.songs.map(\.title).filter { $0 == "Draw Me Close" }.count, 1)
+    }
+
+    func testAChangeAboutTheOpenGroupsSongStaysInTheOpenGroupsOutbox() async {
+        let (_, store, _) = await praiseOpen()
+        store.enqueue(.prefs(praiseSong), forSong: praiseSong)
+        XCTAssertTrue(store.outbox.contains(.prefs(praiseSong)))
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [])
+    }
+
+    func testAChangeAboutAParkedGroupsSongWaitsInThatGroupsOutbox() async {
+        let (_, store, _) = await praiseOpen()
+        store.enqueue(.prefs(newLifeSong), forSong: newLifeSong)
+        XCTAssertFalse(store.outbox.contains(.prefs(newLifeSong)))
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.prefs(newLifeSong)])
+        XCTAssertEqual(store.groupsWithWaitingChanges.map { $0.uuidString }, [newLife])
+    }
+
+    func testAnotherGroupsFailingChangeKeepsItsChangesAndNeverFailsTheOpenGroupsRound() async {
+        let (_, store, engine) = await praiseOpen()
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (500, #"{"error":"boom"}"#) }
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        await engine.syncNow()
+        XCTAssertEqual(engine.status.outcome, .idle, "the open group synced fully")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)], "the parked group keeps its change for the next round")
+    }
+
+    func testABlockedParkedGroupsChangesAreNotRetriedEveryRound() async {
+        let (_, store, engine) = await praiseOpen()
+        let blocked = #"{"name":"New Life","id":"\#(newLife)","role":"church_admin","country":"NL","kind":"church","blocked":true}"#
+        SyncStub.routes["GET churches"] = { _ in (200, "[\(blocked),\(self.churchJSON(self.praise, "Praise Church"))]") }
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (204, "") }
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE churches/\(newLife)") }, "held until the server's list says it is open")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.removeSong(newLifeSong)])
+    }
+
+    func testAParkedGroupsBlockIsSentFromThatGroupsOwnBlockList() async {
+        let (_, store, engine) = await praiseOpen()
+        let uid = UUID()
+        SyncStub.routes["PUT blocks/\(uid.uuidString)"] = { _ in (204, "") }
+        SyncStub.routes["DELETE blocks/\(uid.uuidString)"] = { _ in (204, "") }
+        // New Life's list holds the person as blocked while Praise Church's, the open one, does not.
+        store.inGroup(UUID(uuidString: newLife)!) { $0.setBlocked(true, .account(uid)) }
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.block(.account(uid))])
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key.hasSuffix("blocks/\(uid.uuidString)") }.map(\.key), ["PUT blocks/\(uid.uuidString)"])
+    }
+
+    func testABlockedOpenGroupStillLetsAnotherGroupsChangesGo() async {
+        let (_, store, engine) = await praiseOpen()
+        let blocked = #"{"name":"Praise Church","id":"\#(praise)","role":"church_admin","country":"NL","kind":"church","blocked":true}"#
+        SyncStub.routes["GET churches"] = { _ in (200, "[\(self.churchJSON(self.newLife, "New Life")),\(blocked)]") }
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in (204, "") }
+        await engine.syncNow()
+        XCTAssertTrue(store.openGroupBlocked)
+        store.enqueue(.removeSong(newLifeSong), forSong: newLifeSong)
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertTrue(SyncStub.log.contains { $0.key == "DELETE churches/\(newLife)/songs/\(newLifeSong)" }, "the open group's block holds only its own changes")
+    }
+
+    // MARK: The round keeps its group
+
+    func testAChangeOnItsWayWhenAnotherGroupIsOpenedIsSentOnceAndFinishedInItsOwnGroup() async {
+        stubServer()
+        let (account, store, engine) = model()
+        await account.signInForTest(id: "roj", name: "Roj")
+        await engine.syncNow()
+        let other = UUID(uuidString: praise)!
+        SyncStub.routes["DELETE churches/\(newLife)/songs/\(newLifeSong)"] = { _ in store.open(group: other); return (204, "") }
+        store.enqueue(.removeSong(newLifeSong))
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(newLife)/songs/\(newLifeSong)" }.count, 1, "not sent a second time")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.count, 0)
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
+    }
+
+    func testAnAnswerForTheGroupOpenedAtTheStartIsRecordedOnThatGroupOnly() async {
+        stubServer()
+        let (account, store, engine) = model()
+        await account.signInForTest(id: "roj", name: "Roj")
+        let other = UUID(uuidString: praise)!
+        let original = SyncStub.routes["GET churches/\(newLife)/changes"]!
+        SyncStub.routes["GET churches/\(newLife)/changes"] = { body in store.open(group: other); return original(body) }
+        await engine.syncNow()
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
+        XCTAssertNotNil(store.state.visibleParked[newLife]?.sync?.since, "New Life's own row took its answer")
+        XCTAssertNotNil(store.state.visibleParked[newLife]?.sync?.lastSyncedAt)
+        XCTAssertNil(store.state.sync?.since, "Praise Church's row did not take New Life's")
+    }
+
+    // MARK: Versions
+
+    func testVersionsAreAskedOfTheSongsOwnGroup() async {
+        let (_, store, engine) = await praiseOpen()
+        SyncStub.routes["GET churches/\(newLife)/songs/\(newLifeSong)/revisions"] = { _ in (200, "[]") }
+        SyncStub.log.removeAll()
+        let versions = await engine.serverRevisions(of: newLifeSong)
+        XCTAssertEqual(versions, .list([]))
+        XCTAssertEqual(SyncStub.log.map(\.key), ["GET churches/\(newLife)/songs/\(newLifeSong)/revisions"])
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
+    }
+
+    // MARK: The first save is one value
+
+    func testAFirstSaveKeepsItsKeyThroughARepeatAndEndsWithTheAnswer() {
+        var v = FirstSave.after(.start(.song, key: "k1"), from: nil)
+        XCTAssertEqual(v?.key, "k1")
+        v = FirstSave.after(.start(.song, key: "k2"), from: v)
+        XCTAssertEqual(v?.key, "k1", "a repeat is the same save")
+        XCTAssertNil(FirstSave.after(.answered, from: v))
+        XCTAssertNil(FirstSave.after(.refused, from: v))
+    }
+
+    func testADeleteAfterTheFirstSaveStartedIsKeptButOneBeforeItIsNot() {
+        let service = Service(id: "s", date: .now)
+        XCTAssertNil(FirstSave.after(.deletedHere(.sunday(service)), from: nil))
+        let started = FirstSave.after(.start(.sunday, key: "k"), from: nil)
+        let left = FirstSave.after(.deletedHere(.sunday(service)), from: started)
+        XCTAssertEqual(left?.phase, .deletedHere)
+        XCTAssertEqual(started?.phase, .started)
+    }
+
+    func testAStoreSavedWithTheFiveOldFirstSaveFieldsStillReadsAndMovesToTheValue() throws {
+        var fresh = SyncState(churchID: UUID())
+        fresh.firstSave(.start(.song, key: "x"), for: "tmp")
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(fresh)) as! [String: Any]
+        json["firstSaves"] = nil
+        json["songClientIDs"] = ["song-1": "key-1"]
+        json["sundayClientIDs"] = ["sun-1": "key-2"]
+        json["eventsTried"] = ["ev-1"]
+        let service = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Service(id: "sun-2", date: Date(timeIntervalSince1970: 0))))
+        json["sundayClientIDs"] = ["sun-1": "key-2", "sun-3": "key-3"]
+        json["sundaysLeaving"] = ["sun-2": service, "sun-3": service]
+        let event = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ChurchEvent(id: "ev-2", title: "Picnic", startsAt: Date(timeIntervalSince1970: 0), endsAt: nil, place: "", note: "")))
+        json["eventsLeaving"] = ["ev-2": event]
+        var old = try JSONDecoder().decode(SyncState.self, from: JSONSerialization.data(withJSONObject: json))
+        old.migrateLegacyFirstSaves()
+        XCTAssertEqual(old.firstSaves?["song-1"]?.key, "key-1")
+        XCTAssertEqual(old.firstSaves?["sun-1"]?.key, "key-2")
+        XCTAssertEqual(old.firstSaves?["ev-1"]?.kind, .event)
+        XCTAssertEqual(old.firstSaves?["sun-3"]?.key, "key-3", "a date deleted after its first save keeps the key it was saved with")
+        XCTAssertEqual(old.firstSaves?["sun-3"]?.phase, .deletedHere)
+        XCTAssertEqual(old.firstSaves?["sun-2"]?.phase, .deletedHere, "a deleted date with no saved key still follows its save")
+        XCTAssertNotNil(old.firstSaves?["sun-2"]?.key)
+        XCTAssertEqual(old.firstSaves?["ev-2"]?.phase, .deletedHere)
+        XCTAssertEqual(old.firstSaves?["ev-2"]?.key, "ev-2", "an event's key is its local id")
+        let again = try JSONDecoder().decode(SyncState.self, from: JSONEncoder().encode(old))
+        XCTAssertEqual(again, old, "the new value round-trips")
+    }
+}

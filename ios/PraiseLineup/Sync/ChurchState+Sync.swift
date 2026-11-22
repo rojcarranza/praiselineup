@@ -100,8 +100,7 @@ extension ChurchState {
         renamed[old] = new
         sync?.renamedEvents = renamed
         if let i = sync?.events?.firstIndex(where: { $0.id == old }) { sync?.events?[i].id = new }
-        sync?.eventsLeaving?[old] = nil
-        sync?.eventsTried?.remove(old)
+        sync?.firstSave(.answered, for: old)
         sync?.move(.rename { op in
             switch op {
             case .event(old): .event(new)
@@ -187,7 +186,7 @@ extension ChurchState {
         let id = dto.id.uuidString
         if localID != id {
             renameSong(localID, to: id)
-            sync?.songClientIDs?[localID] = nil
+            sync?.firstSave(.answered, for: localID)
         }
         upsertSong(dto)
     }
@@ -437,8 +436,7 @@ extension ChurchState {
     }
 
     mutating func renameService(_ old: String, to new: String) {
-        sync?.sundaysLeaving?[old] = nil
-        sync?.sundayClientIDs?[old] = nil
+        sync?.firstSave(.answered, for: old)
         var renamed = sync?.renamedServices ?? [:]
         renamed[old] = new
         sync?.renamedServices = renamed

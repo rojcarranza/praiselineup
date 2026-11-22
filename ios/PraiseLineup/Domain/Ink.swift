@@ -233,7 +233,7 @@ extension ChurchStore {
 
     /// Ink on a song the server has goes to it as song notes; without a group, or on a song only this device knows, it stays here.
     private func queueInk(_ songID: String) {
-        if ChurchState.isServerID(songID) { enqueue(.ink(songID)) }
+        if ChurchState.isServerID(songID) { enqueue(.ink(songID), forSong: songID) }
     }
 
     /// The lineup song this song is on this Sunday, once the lineup has been saved on the server: what a note names so a leader can share it.

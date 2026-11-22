@@ -36,7 +36,7 @@ extension ChurchStore {
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
             // Another group (or none) opens: the open group's rows park, and the new group's come back if it was parked before.
-            if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup() }
+            if let old = state.account?.church, old.id != account.church?.id { state.parkOpenGroup(keepingSend: true) }
             if let new = account.church, state.account?.church?.id != new.id { state.unpark(new.id) }
             state.account = account
             state.move(.account(user: account.user.id, open: account.church?.id))

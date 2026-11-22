@@ -127,12 +127,12 @@ final class OutboxStoreTests: SyncTestCase {
         store.enqueue(.song("local-song"))
         XCTAssertEqual(store.beginSending(), .song("local-song"))
         store.refuseSending(because: "no")
-        XCTAssertNil(store.state.sync?.songClientIDs?["local-song"])
+        XCTAssertFalse(store.state.sync?.firstSaveStarted("local-song") ?? false)
         store.enqueue(.event("local-event"))
         XCTAssertEqual(store.beginSending(), .event("local-event"))
-        XCTAssertEqual(store.state.sync?.eventsTried, ["local-event"])
+        XCTAssertEqual(store.state.sync?.firstSaves?["local-event"]?.kind, .event)
         store.refuseSending(because: "no")
-        XCTAssertEqual(store.state.sync?.eventsTried ?? [], [])
+        XCTAssertFalse(store.state.sync?.firstSaveStarted("local-event") ?? false)
     }
 
     /// Review finding: changes that waited behind a removal must not go to the song the server no longer has.

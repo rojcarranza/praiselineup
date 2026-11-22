@@ -1,0 +1,93 @@
+import Foundation
+
+/// The first save of one new song, date or event, by its local id (PLS-610, folded into PLS-418). A first save may reach the server
+/// without the answer reaching the phone, so the phone remembers that it started: a send repeated after a timeout or a kill says it is the same
+/// save, and a delete made meanwhile follows the save to the server's id instead of being lost.
+///
+/// One value holds the state and `after(_:from:)` makes every move (docs/state-machines/build-plan.md, rules 1 and 2): `SyncState` keeps
+/// the values in a table only `SyncState.firstSave(_:for:)` writes.
+///
+/// States: waiting (no value yet: nothing was sent), `started`, `deletedHere` (deleted here after it started; the thing is kept so the delete
+/// can follow it). The two endings leave no value: the server answered, or refused it (a refused first save never reached the server, so a
+/// later delete only drops the thing here).
+struct FirstSave: Codable, Equatable {
+    enum Kind: String, Codable { case song, sunday, event }
+
+    /// What was deleted here after its first save started.
+    enum Leaving: Codable, Equatable {
+        case sunday(Service)
+        case event(ChurchEvent)
+    }
+
+    enum Phase: Equatable { case started, deletedHere }
+
+    enum Event {
+        /// The first save is about to go (or went again). A value that exists keeps its key.
+        case start(Kind, key: String)
+        /// The thing was deleted here while its first save is not answered: it is kept for the delete to follow it.
+        case deletedHere(Leaving)
+        /// The server answered the first save.
+        case answered
+        /// The server refused the first save, for good.
+        case refused
+    }
+
+    let kind: Kind
+    /// What the server is told to know the save by: a song's or a date's own key, an event's local id.
+    let key: String
+    /// Set exactly while the phase is `deletedHere`.
+    private(set) var leaving: Leaving?
+
+    var phase: Phase { leaving == nil ? .started : .deletedHere }
+
+    /// The value after `event`, or nil when the first save is over (or never started).
+    static func after(_ event: Event, from current: FirstSave?) -> FirstSave? {
+        switch event {
+        case .start(let kind, let key):
+            return current ?? FirstSave(kind: kind, key: key)
+        case .deletedHere(let leaving):
+            guard var current else { return nil }
+            current.leaving = leaving
+            return current
+        case .answered, .refused:
+            return nil
+        }
+    }
+}
+
+extension SyncState {
+    /// Whether the first save of this local id started and is not answered.
+    func firstSaveStarted(_ id: String) -> Bool { firstSaves?[id] != nil }
+
+    /// An event or a date deleted here after its first save started.
+    func leavingEvent(_ id: String) -> ChurchEvent? {
+        if case .event(let event)? = firstSaves?[id]?.leaving { event } else { nil }
+    }
+    func leavingSunday(_ id: String) -> Service? {
+        if case .sunday(let service)? = firstSaves?[id]?.leaving { service } else { nil }
+    }
+
+    /// A store saved before the first-save value held these five values apart. Each becomes a value; the old fields are then nil.
+    mutating func migrateLegacyFirstSaves() {
+        for (id, key) in legacySongClientIDs ?? [:] { firstSave(.start(.song, key: key), for: id) }
+        for (id, key) in legacySundayClientIDs ?? [:] { firstSave(.start(.sunday, key: key), for: id) }
+        for id in legacyEventsTried ?? [] { firstSave(.start(.event, key: id), for: id) }
+        for (id, event) in legacyEventsLeaving ?? [:] {
+            firstSave(.start(.event, key: id), for: id)
+            firstSave(.deletedHere(.event(event)), for: id)
+        }
+        for (id, service) in legacySundaysLeaving ?? [:] {
+            firstSave(.start(.sunday, key: legacySundayClientIDs?[id] ?? UUID().uuidString), for: id)
+            firstSave(.deletedHere(.sunday(service)), for: id)
+        }
+        legacySongClientIDs = nil; legacySundayClientIDs = nil; legacyEventsTried = nil; legacyEventsLeaving = nil; legacySundaysLeaving = nil
+    }
+}
+
+extension ChurchState {
+    /// Brings every sync row on the phone, the open group's and each parked group's, to the first-save value.
+    mutating func migrateLegacyFirstSaves() {
+        sync?.migrateLegacyFirstSaves()
+        for id in (parked ?? [:]).keys { parked?[id]?.rows.sync?.migrateLegacyFirstSaves() }
+    }
+}

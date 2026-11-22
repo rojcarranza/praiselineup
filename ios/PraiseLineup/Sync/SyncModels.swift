@@ -20,7 +20,7 @@ struct SongBody: Encodable {
     /// Set when a song a lineup uses is taken out of the library: the server hides it and the lineup keeps playing it.
     var archived: Bool?
     var baseVersion: Int?
-    /// A new song's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.songClientIDs`).
+    /// A new song's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.firstSaves`).
     var clientID: String?
 
     /// Whether the server's copy says what this body says. The server trims the words and fills in what a body leaves out.
@@ -108,7 +108,7 @@ struct SundayBody: Encodable {
     var kind: String?
     var place: String?
     var sets: [SetBody]?
-    /// A new Sunday's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.sundayClientIDs`).
+    /// A new Sunday's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.firstSaves`).
     var clientID: String?
 
     /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
@@ -477,12 +477,10 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
     /// (a phone updated from a version without events asks only for what changed since). Optional so a store saved earlier still reads; nil reads as not yet.
     var eventsRead: Bool?
-    /// The key each new song's first save goes with, by local id, until the server answers. A local id comes from the title, so it can
-    /// name another song later and cannot be the key itself. Optional so a store saved earlier still reads.
-    var songClientIDs: [String: String]?
-    /// The key each new Sunday's first save goes with, by local id, until the server answers. A local id comes from the date, so every
-    /// phone in the church has the same one and it cannot be the key itself. Optional so a store saved earlier still reads.
-    var sundayClientIDs: [String: String]?
+    /// Each new song's, date's or event's first save that started and is not answered, by local id: the key it goes with (a song's local id
+    /// comes from its title and a date's from its day, so neither can be the key itself) and, after a delete here, what is deleted. Written
+    /// only through `firstSave(_:for:)`. Optional so a store saved earlier still reads.
+    private(set) var firstSaves: [String: FirstSave]?
     /// The people without the app, as the server last said (linked ones stay, so their dates can still be named). Optional so a store saved earlier still reads.
     var people: [PersonDTO]?
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here. Optional so a store saved earlier still reads.
@@ -494,12 +492,39 @@ struct SyncState: Codable, Equatable {
     /// The events deleted here or by the server, so an event page that holds one of their ids says it was removed, where an id this phone has
     /// not pulled yet reads as still arriving. Optional so a store saved earlier still reads.
     var removedEvents: Set<String>?
-    /// Local event ids whose first save has been started, so it may have reached the server without the phone hearing. Optional so a store saved earlier still reads.
-    var eventsTried: Set<String>?
-    /// An event deleted here after its first save started, kept until that save is answered, so the delete can follow it to the server's id.
-    /// Optional so a store saved earlier still reads.
-    var eventsLeaving: [String: ChurchEvent]?
-    /// A date deleted here after its first save started, kept until that save is answered, so the delete can follow it to the server's id.
-    /// Optional so a store saved earlier still reads.
-    var sundaysLeaving: [String: Service]?
+
+    // The five values `firstSaves` replaced, read from a store saved before and moved into it at launch (`migrateLegacyFirstSaves`). Nothing writes them.
+    var legacySongClientIDs: [String: String]?
+    var legacySundayClientIDs: [String: String]?
+    var legacyEventsTried: Set<String>?
+    var legacyEventsLeaving: [String: ChurchEvent]?
+    var legacySundaysLeaving: [String: Service]?
+
+    private enum CodingKeys: String, CodingKey {
+        case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, adopted, lastRefusal
+        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, firstSaves, people, reports, events, renamedEvents, removedEvents
+        case legacySongClientIDs = "songClientIDs", legacySundayClientIDs = "sundayClientIDs", legacyEventsTried = "eventsTried"
+        case legacyEventsLeaving = "eventsLeaving", legacySundaysLeaving = "sundaysLeaving"
+    }
+}
+
+extension SyncState {
+    /// The one move of a first save. Answers the key a first save goes with after `.start`.
+    @discardableResult
+    mutating func firstSave(_ event: FirstSave.Event, for id: String) -> FirstSave? {
+        var all = firstSaves ?? [:]
+        let next = FirstSave.after(event, from: all[id])
+        all[id] = next
+        firstSaves = all.isEmpty ? nil : all
+        return next
+    }
+}
+
+extension SyncState {
+    /// Gives each date deleted here after its first save started the same change as the schedule's, through the first save's one move.
+    mutating func mapLeavingSundays(_ change: (Service) -> Service) {
+        for (id, save) in firstSaves ?? [:] {
+            if case .sunday(let service)? = save.leaving { firstSave(.deletedHere(.sunday(change(service))), for: id) }
+        }
+    }
 }

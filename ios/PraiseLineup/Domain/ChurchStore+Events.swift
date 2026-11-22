@@ -72,12 +72,11 @@ extension ChurchStore {
     func deleteChurchEvent(_ id: String) {
         guard canEditEvents else { return }
         let id = state.sync?.renamedEvents?[id] ?? id
-        let started = !ChurchEvent.isServerID(id) && (state.sync?.eventsTried?.contains(id) == true || outbox.sending == .event(id))
+        let started = !ChurchEvent.isServerID(id) && (state.sync?.firstSaveStarted(id) == true || outbox.sending == .event(id))
         mutate { state in
             if started, let event = state.sync?.events?.first(where: { $0.id == id }) {
-                var leaving = state.sync?.eventsLeaving ?? [:]
-                leaving[id] = event
-                state.sync?.eventsLeaving = leaving
+                state.sync?.firstSave(.start(.event, key: id), for: id)
+                state.sync?.firstSave(.deletedHere(.event(event)), for: id)
             }
             state.sync?.events?.removeAll { $0.id == id }
             state.noteRemoved(event: id)

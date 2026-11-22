@@ -60,9 +60,7 @@ extension ChurchStore {
         // A new event's first save may reach the server without the answer reaching the phone: remember it was started.
         if case .event(let id) = op, !ChurchEvent.isServerID(id) {
             mutate { state in
-                var tried = state.sync?.eventsTried ?? []
-                tried.insert(id)
-                state.sync?.eventsTried = tried
+                state.sync?.firstSave(.start(.event, key: id), for: id)
                 state.moveEvent(id, .sendStarted)
             }
         }
@@ -93,13 +91,13 @@ extension ChurchStore {
             // A song save that archives is a removal a setlist used.
             if song(id)?.archived == true { showAgain(id) }
             // A refused first save never reached the server: a later delete only drops the song here.
-            mutate { $0.sync?.songClientIDs?[id] = nil }
+            mutate { $0.sync?.firstSave(.refused, for: id) }
         case .sunday(let id)?:
-            mutate { $0.sync?.sundaysLeaving?[id] = nil; $0.sync?.sundayClientIDs?[id] = nil }
+            mutate { $0.sync?.firstSave(.refused, for: id) }
         case .event(let id)?:
             // An event deleted while its first save was on the way has nothing left to delete. One the server never took stays on its
             // leader's Schedule, marked, with Edit and Delete; one it has goes back to the server's copy with the pull.
-            mutate { $0.sync?.eventsLeaving?[id] = nil; $0.sync?.eventsTried?.remove(id); if !ChurchEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) } }
+            mutate { $0.sync?.firstSave(.refused, for: id); if !ChurchEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) } }
         default:
             break
         }
@@ -217,19 +215,15 @@ extension ChurchStore {
         onSongRenamed?(old, new)
     }
 
-    func songClientID(for localID: String) -> String { clientID(for: localID, in: \.songClientIDs) }
-    func sundayClientID(for localID: String) -> String { clientID(for: localID, in: \.sundayClientIDs) }
+    func songClientID(for localID: String) -> String { firstSaveKey(.song, for: localID) }
+    func sundayClientID(for localID: String) -> String { firstSaveKey(.sunday, for: localID) }
 
     /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
-    private func clientID(for localID: String, in keys: WritableKeyPath<SyncState, [String: String]?>) -> String {
-        if let key = state.sync?[keyPath: keys]?[localID] { return key }
+    private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String) -> String {
+        if let key = state.sync?.firstSaves?[localID]?.key { return key }
         let key = UUID().uuidString
-        mutate { state in
-            var all = state.sync?[keyPath: keys] ?? [:]
-            all[localID] = key
-            state.sync?[keyPath: keys] = all
-        }
-        return key
+        mutate { $0.sync?.firstSave(.start(kind, key: key), for: localID) }
+        return state.sync?.firstSaves?[localID]?.key ?? key
     }
 
     /// The song here is newer than the server's answer to its first save, so it goes as a change.
@@ -277,14 +271,13 @@ extension ChurchStore {
     func removeService(_ id: String) {
         let id = state.currentServiceID(id)
         // A first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
-        let started = !ChurchState.isServerID(id) && (outbox.sending == .sunday(id) || state.sync?.sundayClientIDs?[id] != nil)
+        let started = !ChurchState.isServerID(id) && (outbox.sending == .sunday(id) || state.sync?.firstSaveStarted(id) == true)
         mutate { state in
             // Before there is a church the schedule is the sample one, which is not stored until it changes.
             if state.services == nil && !state.isSynced { state.services = SampleChurch.schedule }
             if started, let service = state.services?.first(where: { $0.id == id }) {
-                var leaving = state.sync?.sundaysLeaving ?? [:]
-                leaving[id] = service
-                state.sync?.sundaysLeaving = leaving
+                state.sync?.firstSave(.start(.sunday, key: UUID().uuidString), for: id)
+                state.sync?.firstSave(.deletedHere(.sunday(service)), for: id)
             }
             state.removeService(id, keepingFirstSave: started)
         }

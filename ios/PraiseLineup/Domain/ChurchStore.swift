@@ -164,6 +164,8 @@ final class ChurchStore {
             state = ChurchState()
         }
         state.migrateLegacyReady()
+        // The first-save values come first, so the person-key migration finds a deleted date's copy in one place.
+        state.migrateLegacyFirstSaves()
         state.keyMembersByAccount()
         if state.team == nil { state.team = TeamState(posts: SampleTeam.posts(now: .now)) }
         state.migrateLegacyAnnouncement()
@@ -172,7 +174,9 @@ final class ChurchStore {
 
     /// Changes the state and saves it; the extensions in other files write through here.
     func mutate(_ change: (inout ChurchState) -> Void) {
-        change(&state)
+        // While another group's rows stand in the open group's place nothing observes them: `inGroup` tells the screens once, afterwards.
+        if rowsSwapped { change(&_state) } else { change(&state) }
+        wrote = true
         settleGuides()
         save()
     }
@@ -197,10 +201,35 @@ final class ChurchStore {
     /// each sync round (PLS-567).
     func mutateQuietly(_ change: (inout ChurchState) -> Void) {
         change(&_state)
+        wrote = true
         save()
     }
 
+    /// True while another group's rows stand where the open group's are (`inGroup`): nothing is written to disk until they are back.
+    @ObservationIgnored private var rowsSwapped = false
+    /// Set by every write; `inGroup` saves and tells the screens only when its body wrote.
+    @ObservationIgnored private var wrote = false
+
+    /// Runs `body` against the group `id`, wherever it is: the store itself while the group is open, and for a parked group its own rows
+    /// and account fields standing in the open group's place for the length of this one call, never across an await, so nothing else
+    /// sees them and a write lands in that group's rows. Answers nil when the group is not on this phone.
+    @discardableResult
+    func inGroup<T>(_ id: UUID, _ body: (ChurchStore) -> T) -> T? {
+        if state.account?.church?.id == id { return body(self) }
+        guard state.visibleParked[id.uuidString] != nil, !rowsSwapped, _state.exchangeOpenGroup(with: id) else { return nil }
+        rowsSwapped = true
+        wrote = false
+        let answer = body(self)
+        _state.exchangeOpenGroup(with: id)
+        rowsSwapped = false
+        // A read leaves the rows and the file as they were; a write is saved once and announced once.
+        if wrote { withMutation(keyPath: \ChurchStore.state) {}; save() }
+        return answer
+    }
+
     func save() {
+        // A write while another group's rows stand here is saved once, by `inGroup`, when they are back.
+        if rowsSwapped { wrote = true; return }
         guard let fileURL else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -287,7 +316,7 @@ final class ChurchStore {
         change(&p)
         state.prefs[id] = p
         save()
-        if ChurchState.isServerID(id) { enqueue(.prefs(id)) }
+        if ChurchState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
     }
 
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.

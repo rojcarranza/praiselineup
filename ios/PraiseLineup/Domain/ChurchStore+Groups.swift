@@ -203,12 +203,13 @@ extension ChurchState {
     }
 
     /// Moves the open group's rows into `parked`, leaving the fields for the next group to fill.
-    mutating func parkOpenGroup() {
+    mutating func parkOpenGroup(keepingSend: Bool = false) {
         guard let account, let church = account.church else { return }
         var group = ParkedGroup(church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode, owner: account.user.id)
         group.rows = takeRows()
-        // A change on its way does not leave with the group as if it were still on its way: it waits again.
-        group.rows.sync?.move(.offline)
+        // A change on its way does not leave with the group as if it were still on its way: it waits again. Opening another group while a
+        // round sends it (`keepingSend`) leaves it on its way: the round owns the group and finishes or refuses it there.
+        if !keepingSend { group.rows.sync?.move(.offline) }
         group.dates = parked?[church.id.uuidString]?.dates ?? []
         // A group parked before sync has listed its dates keeps the dates its schedule already held, so Lineup and Calendar know them.
         if group.dates.isEmpty {
@@ -221,6 +222,22 @@ extension ChurchState {
         var all = parked ?? [:]
         all[church.id.uuidString] = group
         parked = all
+    }
+
+    /// Swaps the open group with the parked group `id`, row for row and account field for account field, and nothing else: the session, the
+    /// person's own songs and the parked group's dates and owner stay where they are. Doing it twice puts everything back (the key `id` keeps naming the other group's slot; the caller never asks for the open group).
+    @discardableResult
+    mutating func exchangeOpenGroup(with id: UUID) -> Bool {
+        guard var other = parked?[id.uuidString], let account, let church = account.church else { return false }
+        let mine = (church: church, teamID: account.teamID, teamName: account.teamName, members: account.members, inviteCode: account.inviteCode)
+        let rows = takeRows()
+        putRows(other.rows)
+        self.account?.church = other.church; self.account?.teamID = other.teamID; self.account?.teamName = other.teamName
+        self.account?.members = other.members; self.account?.inviteCode = other.inviteCode
+        other.church = mine.church; other.teamID = mine.teamID; other.teamName = mine.teamName; other.members = mine.members; other.inviteCode = mine.inviteCode
+        other.rows = rows
+        parked?[id.uuidString] = other
+        return true
     }
 
     /// Brings a parked group's rows back as the open group's.
@@ -258,6 +275,18 @@ extension ChurchStore {
         let open = CalendarGroup(services: services, team: teamName, events: churchEvents, church: churchName,
                                  renamedKeys: CalendarGroup.keys(services: state.sync?.renamedServices, events: state.sync?.renamedEvents))
         return [open] + parkedGroups
+    }
+
+    /// The parked group that holds this group song, nil for a song of the open group, a person's own song or one no group holds.
+    func parkedGroup(holdingSong id: String) -> UUID? {
+        guard state.song(id) == nil else { return nil }
+        return state.visibleParked.values.first { $0.songs.contains { $0.id == id } }?.church.id
+    }
+
+    /// Queues a change about a song to the group the song belongs to: a tempo, drawing or note on a parked group's song waits in that
+    /// group's outbox, and goes to that group's address, never the open group's.
+    func enqueue(_ op: OutboxOp, forSong id: String) {
+        if let group = parkedGroup(holdingSong: id) { inGroup(group) { $0.enqueue(op) }; onOutboxChange?() } else { enqueue(op) }
     }
 
     /// Every group this person is in: the open one and the parked ones, by name.
@@ -710,5 +739,17 @@ extension ChurchStore {
             $0.account?.church?.role = .leader
             $0.lineups?["sun-past-3"] = Lineup(entries: [LineupEntry(songID: "own-wayfaring")])
         }
+    }
+}
+
+extension ChurchStore {
+    /// The groups, the open one and each parked one of this person, that hold changes waiting to be sent.
+    var groupsWithWaitingChanges: [UUID] {
+        var ids: [UUID] = []
+        if let open = state.account?.church?.id, state.sync?.outbox.isEmpty == false, !openGroupBlocked { ids.append(open) }
+        for (key, group) in state.visibleParked where group.sync?.outbox.isEmpty == false && !group.church.blocked {
+            if let id = UUID(uuidString: key) { ids.append(id) }
+        }
+        return ids
     }
 }

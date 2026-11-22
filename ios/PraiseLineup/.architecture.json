@@ -851,6 +851,18 @@
         { "from": "open", "to": "blocked", "why": "a route under the group answers with the groupBlocked refusal code", "by": "Sync" },
         { "from": "blocked", "to": "open", "why": "the server's list, read once a round while blocked, says the owner unblocked it", "by": "Sync" }
       ]
+    },
+    {
+      "name": "first save",
+      "in": "Sync",
+      "about": "Where the first save of one new song, date or event stands, by its local id. FirstSave.after is the one function every move goes through; SyncState.firstSaves is written only by SyncState.firstSave(_:for:).",
+      "states": ["waiting", "started", "deleted here"],
+      "moves": [
+        { "from": "waiting", "to": "started", "why": "the first save is about to go: its key is kept so a repeat is the same save", "by": "Sync" },
+        { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Domain" },
+        { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
+        { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
+      ]
     }
   ]
 }

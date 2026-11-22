@@ -222,6 +222,6 @@ extension ChurchStore {
 
     /// Notes on a song the server has go to it as song notes; without a group, or on a song only this device knows, they stay here.
     private func queueLineNotes(_ songID: String) {
-        if ChurchState.isServerID(songID) { enqueue(.lineNote(songID)) }
+        if ChurchState.isServerID(songID) { enqueue(.lineNote(songID), forSong: songID) }
     }
 }

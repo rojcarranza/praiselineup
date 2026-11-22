@@ -79,7 +79,7 @@ extension ChurchStore {
         // An edit or a first save of this song is on its way: it stays, and the removal is queued behind it.
         let onItsWay = outbox.sending == .song(id)
         // A new song's first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
-        let started = !ChurchState.isServerID(id) && (onItsWay || state.sync?.songClientIDs?[id] != nil)
+        let started = !ChurchState.isServerID(id) && (onItsWay || state.sync?.firstSaveStarted(id) == true)
         mutate { state in
             if used || !own {
                 // A group song stays on this device, hidden, until the server has answered: a 409 turns the delete into an archive.
