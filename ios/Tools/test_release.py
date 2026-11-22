@@ -275,7 +275,12 @@ class ReleaseTests(unittest.TestCase):
             for k, v in old.items():
                 os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
         self.addCleanup(restore)
-        return lambda: open(log).read() if os.path.exists(log) else ""
+        def calls_made():
+            if not os.path.exists(log):
+                return ""
+            with open(log) as f:
+                return f.read()
+        return calls_made
 
     def other_mac_home(self, *results):
         """A throwaway HOME laid out like the other Mac's, one run folder per result line."""
@@ -428,11 +433,15 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("git push origin refs/tags/v0.2.0-b1.1", str(raised.exception))
         self.assertEqual(self.repo.git("tag").strip(), "v0.2.0-b1.1")
 
+    def script_env(self):
+        """The environment for release.py run as its own process: this test's nightly folder, and no other Mac to ssh to."""
+        return {**os.environ, "PL_NIGHTLY_REMOTES": "", "PL_NIGHTLY_HOME": self.nightly}
+
     def test_upload_with_no_answer_or_no_xcodebuild_refuses_in_one_line(self):
         self.ready_repo()
         script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
         done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env=self.script_env())
         self.assertEqual(done.returncode, 1)
         self.assertNotIn("Traceback", done.stderr)
         self.assertIn("nothing was built", done.stderr)
@@ -445,11 +454,11 @@ class ReleaseTests(unittest.TestCase):
         script = os.path.join(os.path.dirname(os.path.abspath(release.__file__)), "release.py")
         for answer in ("no\n", ""):
             done = subprocess.run([sys.executable, script, "upload", "--yes"], cwd=self.root, input=answer,
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, env=self.script_env())
             self.assertNotEqual(done.returncode, 0, answer)
             self.assertEqual(self.repo.git("tag"), "", answer)
         done = subprocess.run([sys.executable, script, "upload"], cwd=self.root, input="no\n",
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env=self.script_env())
         self.assertEqual(done.returncode, 1)
         self.assertNotIn("Traceback", done.stderr)
         self.assertEqual(self.repo.git("tag"), "")
