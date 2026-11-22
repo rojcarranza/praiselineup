@@ -257,6 +257,31 @@ final class ChartFitTests: XCTestCase {
         }
     }
 
+    /// The chart builds only the drawing the fit says a line takes (ChartLayout.lineRows), so the fit's answer has to be what ViewThatFits
+    /// would choose from SwiftUI's own measure: one row where the one-row drawing fits the column, wrapped where it does not. Where the
+    /// fit's measure cannot tell, it gives no answer and the chart measures the line itself.
+    @MainActor func testTheFitTellsHowTheChartDrawsEachLine() {
+        for song in SampleChurch.songs {
+            for line in song.chart.sections.flatMap(\.lines) where BarRow(line, beatsPerBar: song.beatsPerBar) == nil {
+                for lyricsOnly in [false, true] {
+                    for typeSize in Self.typeSizes {
+                        let section = ChartSectionModel(lines: [line])
+                        let fitter = fitter([section], lyricsOnly: lyricsOnly, typeSize.uiKit)
+                        for size in [14, 22] as [CGFloat] {
+                            // The one-row drawing's own width: ViewThatFits takes it where the column is at least this wide.
+                            let oneRow = PLChordChart(sections: [section], lyricsOnly: lyricsOnly, size: size, lineRows: [line: true]).fixedSize()
+                                .environment(\.dynamicTypeSize, typeSize.swiftUI)
+                            let drawn = UIHostingController(rootView: oneRow).sizeThatFits(in: CGSize(width: 10_000, height: 10_000)).width
+                            let context = "\(song.id) \"\(line.lyrics)\" at \(size) pt \(typeSize.uiKit.rawValue), \(drawn) wide, lyrics only \(lyricsOnly)"
+                            XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn), false, "fits one row, but the fit wraps it: " + context)
+                            XCTAssertNotEqual(fitter.drawsOnOneRow(line, size: size, width: drawn.nextDown), true, "is wider than the column, but the fit keeps it on one row: " + context)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// A short chart in an iPad mini's song column at the largest text size has height to spare, so the fit used to grow the text until
     /// "Almighty!" was wider than the column. It stops at the largest size where the word fits.
     func testTheFitKeepsEveryWordNarrowerThanItsColumn() {

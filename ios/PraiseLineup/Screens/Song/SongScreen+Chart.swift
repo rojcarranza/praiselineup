@@ -113,7 +113,7 @@ extension SongScreen {
             ChartEditing(selected: e.selected, moving: e.moving?.anchor, onChord: { chordTapped($0) }, onWord: { wordTapped($0) })
         }
         return PLChordChart(sections: sections(song), display: display(song, prefs, nashville: numbers(prefs)), lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes,
-                            size: layout.size, columns: columns.count, columnsContent: columns, credits: credits ? song.credits : [],
+                            size: layout.size, columns: columns.count, columnsContent: columns, lineRows: layout.lineRows, credits: credits ? song.credits : [],
                             footer: credits && showsReady(song) ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,

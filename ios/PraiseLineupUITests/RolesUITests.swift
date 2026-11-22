@@ -36,7 +36,8 @@ final class RolesUITests: UITestCase {
         add.tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        field.tap(); field.typeText("Devotion")
+        // The shared typing step waits for the keys to come back, so the Add tap lands on a sheet that has stopped moving.
+        field.tap(); app.type("Devotion", into: field)
         shoot("sheet-adding")
         element(app, "add-role-confirm").tap()
         let devotion = element(app, "assign-Devotion")

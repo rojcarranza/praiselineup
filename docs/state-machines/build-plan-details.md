@@ -3320,7 +3320,7 @@ What to build:
 - Missed in it: The filter is @State in LibraryScreen.swift:14, so the iPad section switch at Shell.swift:141 resets it while iPhone keeps it. The chip labels are also test handles: EditorUITests taps Church.
 - Shape holds: A filter value checked against the current chips, as the tag chips do at LibraryScreen.swift:76, removes the faults. It belongs with PLS-493, which changes the same chips.
 - Break risk (finder): PLS-493 is open on the same chips and chipRows. Chip labels and spoken names come from these strings; UI tests and screenshots that tap chips by label must keep working.
-- Break risk (second reader): ios/PraiseLineupUITests/EditorUITests.swift:110 taps the Church chip by its label, so labels must stay. Approved pictures that show the chips must not change. No saved data.
+- Break risk (second reader): ios/PraiseLineupUITests/EditorUITests.swift:93 taps the Church chip by its label, so labels must stay. Approved pictures that show the chips must not change. No saved data.
 - Tests: SongTagsTests :69 pins the tag filter's guard; nothing pins the main chip. A unit test could move from one group to two and check the resolved chip.
 - For people: The Library never shows 0 songs because of a chip that is no longer on screen.
 - For developers: One chip type replaces strings that mix words and group ids; a unit test can change the groups and check the chip.
