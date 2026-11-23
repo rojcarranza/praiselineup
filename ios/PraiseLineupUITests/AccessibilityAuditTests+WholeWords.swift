@@ -379,4 +379,31 @@ extension AccessibilityAuditTests {
             app.terminate()
         }
     }
+
+    /// PLS-636: "At the largest accessibility text size in Dutch, the iPad sidebar's tab names and Settings' Stage mode row title wrap only between
+    /// words, on an iPhone 18 Pro and an iPad Pro 11-inch." Before, the iPad sidebar read "Biblioth / eek", "Gereeds / chap" and "Instellin / gen",
+    /// and the iPhone's Stage mode row "Podiummodu / s": each is one word wider than its line. Each label holds its word whatever the screen shows,
+    /// so the test reads pictures of them. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is kept with each in view.
+    func testDutchSidebarAndStageModeTitleKeepTheirWordsWhole() throws {
+        continueAfterFailure = true
+        let app = launch(route: "settings", extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let stageMode = app.staticTexts["Podiummodus"]
+        XCTAssertTrue(stageMode.waitForExistence(timeout: 10), "Settings did not open in Dutch")
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        func keep(_ name: String) throws {
+            if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("\(name)-AccessibilityXXXL-nl.png")) }
+        }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            try keep("sidebar")
+            let sidebar = app.collectionViews["Sidebar"]
+            for name in ["Zondag", "Bibliotheek", "Gereedschap", "Team", "Instellingen"] {
+                try assertShowsWhole([name], in: sidebar.staticTexts[name], of: app)
+            }
+        }
+        // A tap on the title, which does nothing, scrolls it into view; a drag from the page could land on a theme tile and pick it.
+        stageMode.tap()
+        try assertShowsWhole(["Podiummodus"], in: stageMode, of: app)
+        try keep("stage-mode-row")
+    }
 }
