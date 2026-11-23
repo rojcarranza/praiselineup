@@ -21,6 +21,7 @@ final class SharePanelModel {
 
     var state: ShareImport.State { machine.state }
     var target: ShareTarget { machine.target }
+    var alreadyHeld: Bool { machine.alreadyHeld }
 
     func send(_ event: ShareImport.Event) {
         for effect in machine.handle(event) {
@@ -41,8 +42,7 @@ final class SharePanelModel {
         case .success(let page):
             if let host = URL(string: page.url)?.host { site = host.replacingOccurrences(of: "www.", with: "") }
             guard let candidate = page.candidate(), candidate.isComplete, let song = candidate.song else { send(.failed(.noChords)); return }
-            let held = SongImport.isHeld(song, ids: Set(snapshot?.heldIDs ?? []), ccli: Set(snapshot?.heldCCLI ?? []))
-            send(.read(song, alreadyHeld: held))
+            send(.read(song, heldIn: snapshot?.libraries(holding: song) ?? []))
         }
     }
 }

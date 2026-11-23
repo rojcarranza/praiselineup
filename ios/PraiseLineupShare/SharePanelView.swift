@@ -20,7 +20,7 @@ struct SharePanelView: View {
             .padding(.top, PLSpace.s6).accessibilityIdentifier("share-reading")
         case .ready(let ready):
             song(ready)
-            if ready.alreadyHeld {
+            if model.alreadyHeld {
                 PLBanner(tone: .info, icon: "circle-alert", title: "Already in your library", message: "PraiseLineup already holds this song, so it is not saved again.")
                     .padding(.top, PLSpace.s6).accessibilityIdentifier("share-already-held")
             }
@@ -82,7 +82,7 @@ struct SharePanelView: View {
 
     @ViewBuilder private var footer: some View {
         switch model.state {
-        case .ready(let ready) where !ready.alreadyHeld:
+        case .ready where !model.alreadyHeld:
             PLButton(title: saveTitle, full: true) { model.send(.save) }.accessibilityIdentifier("share-save")
         case .ready, .unreadable:
             PLButton(title: "Done", variant: .secondary, full: true) { model.send(.cancel) }.accessibilityIdentifier("share-done")

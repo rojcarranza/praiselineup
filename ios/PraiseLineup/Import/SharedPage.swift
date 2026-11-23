@@ -63,10 +63,11 @@ struct SharedPage: Equatable {
     var source: (text: String, key: String?)? {
         if let sharedText { return Self.chordLineCount(sharedText) > 0 ? (sharedText, nil) : nil }
         if !selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return Self.chordLineCount(selection) > 0 ? (selection, nil) : nil }
-        let pool = blocks.map { ($0.text, $0.key) } + [(bodyText, nil as String?)]
-        let best = pool.map { (text: $0.0, key: $0.1, lines: Self.chordLineCount($0.0)) }.max { $0.lines < $1.lines }
-        guard let best, best.lines > 0 else { return nil }
-        return (best.text, best.key)
+        // The page's whole text holds every block and whatever else has a chord on it (a key picker, a list of chords used), so it never beats a
+        // block: it is read only when no block carries a chord.
+        let scored = blocks.map { (text: $0.text, key: $0.key, lines: Self.chordLineCount($0.text)) }
+        if let best = scored.max(by: { $0.lines < $1.lines }), best.lines > 0 { return (best.text, best.key) }
+        return Self.chordLineCount(bodyText) > 0 ? (bodyText, nil) : nil
     }
 
     // MARK: Title, artist and key

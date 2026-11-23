@@ -25,15 +25,15 @@ final class SharedSongsTests: XCTestCase {
 
     func testNothingIsHandedOverUntilSave() {
         var panel = ShareImport()
-        XCTAssertEqual(panel.handle(.read(song, alreadyHeld: false)), [])
+        XCTAssertEqual(panel.handle(.read(song, heldIn: [])), [])
         XCTAssertEqual(panel.handle(.pick(.mine)), [])
-        XCTAssertEqual(panel.state, .ready(.init(song: song, alreadyHeld: false)))
+        XCTAssertEqual(panel.state, .ready(.init(song: song, heldIn: [])))
     }
 
     func testSaveHandsTheSongToThePickedLibraryOnce() {
         let group = UUID()
         var panel = ShareImport()
-        panel.handle(.read(song, alreadyHeld: false))
+        panel.handle(.read(song, heldIn: []))
         panel.handle(.pick(.group(group)))
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         XCTAssertEqual(panel.handle(.save, now: now), [.hand(SharedSongFile(song: song, target: .group(group), savedAt: now)), .remember(.group(group)), .close])
@@ -44,9 +44,22 @@ final class SharedSongsTests: XCTestCase {
     /// The fault this rule answers: Save on a song the library holds would write over its chart and edits.
     func testASongTheLibraryHoldsIsNeverHandedOver() {
         var panel = ShareImport()
-        panel.handle(.read(song, alreadyHeld: true))
+        panel.handle(.read(song, heldIn: [.mine]))
         XCTAssertEqual(panel.handle(.save), [])
-        XCTAssertEqual(panel.state, .ready(.init(song: song, alreadyHeld: true)))
+        XCTAssertEqual(panel.state, .ready(.init(song: song, heldIn: [.mine])))
+    }
+
+    /// The fault: "held" was read for the library open in the app, so a song held by another group the person picked was saved over.
+    func testAHeldSongBlocksOnlyTheLibraryThatHoldsIt() {
+        let group = UUID()
+        var panel = ShareImport()
+        panel.handle(.read(song, heldIn: [.group(group)]))
+        XCTAssertFalse(panel.alreadyHeld, "their own songs do not hold it")
+        panel.handle(.pick(.group(group)))
+        XCTAssertTrue(panel.alreadyHeld)
+        XCTAssertEqual(panel.handle(.save), [])
+        panel.handle(.pick(.mine))
+        XCTAssertEqual(panel.handle(.save).count, 3)
     }
 
     func testAPageThatGaveNoSongSavesNothing() {
@@ -60,7 +73,7 @@ final class SharedSongsTests: XCTestCase {
     func testTheLastPickIsTickedOnlyWhileItIsOnOffer() {
         let group = UUID()
         let snapshot = AddToSnapshot(libraryName: "Mine", groups: [.init(id: group, name: "City Church", isBand: false, icon: "church", color: "green")],
-                                     asksWhere: true, heldIDs: [], heldCCLI: [])
+                                     asksWhere: true, held: [])
         XCTAssertEqual(snapshot.valid(.group(group)), .group(group))
         XCTAssertEqual(snapshot.valid(.group(UUID())), .mine, "a group the person no longer leads falls back to their own songs")
         XCTAssertEqual(snapshot.valid(nil), .mine)

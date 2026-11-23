@@ -28,9 +28,20 @@ struct AddToSnapshot: Codable, Equatable {
     var groups: [Group]
     /// Whether Add to shows at all: a person in one group, or none, has one library.
     var asksWhere: Bool
-    /// The ids and CCLI numbers of the songs already held, which the review counts as the same song.
-    var heldIDs: [String]
-    var heldCCLI: [String]
+    /// The songs each library already holds, by id and CCLI number, which the import review counts as the same song. A group's list is its own
+    /// songs, so the panel answers for the library picked, not for the one open in the app.
+    var held: [Held]
+
+    struct Held: Codable, Equatable {
+        var target: ShareTarget
+        var ids: [String]
+        var ccli: [String]
+    }
+
+    /// The libraries that already hold this song.
+    func libraries(holding song: Song) -> Set<ShareTarget> {
+        Set(held.filter { SongImport.isHeld(song, ids: Set($0.ids), ccli: Set($0.ccli)) }.map(\.target))
+    }
 
     static let fileName = "add-to.json"
 

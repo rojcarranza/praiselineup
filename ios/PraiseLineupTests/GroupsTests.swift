@@ -460,4 +460,29 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.state.parked?[churchID]?.sync?.songVersions[used], 3)
         XCTAssertFalse(store.librarySongs.contains { $0.song.id == used }, "no list offers an archived song")
     }
+
+    /// Intent (PLS-649, "Import a chord page shared from Safari or Chrome"): a song the picked group already holds is never saved over, whichever
+    /// group is open in the app, and the pickup shows nothing, so it leaves the open group open. The fault: "held" was read for the open
+    /// group, so a parked group's edited chart was replaced and a song the open group held never reached the group picked.
+    func testASharedSongForAParkedGroupIsCheckedAgainstThatGroupAndLeavesTheOpenGroupOpen() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate { $0.account?.church?.role = .leader; $0.parked?[churchID]?.church.role = .leader }
+        let newLife = UUID(uuidString: churchID)!
+        let wanderers = UUID(uuidString: bandID)!
+        XCTAssertEqual(store.state.account?.church?.id, wanderers, "the band is open and New Life is parked")
+        let folder = dir.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        let held = Song(id: "11111111-1111-1111-1111-111111111111", title: "Great Is Thy Faithfulness", artist: "Chisholm", key: "G", time: "4/4", bpm: 72, chordPro: "[G]A page's chart")
+        try ShareHandOff.write(SharedSongFile(song: held, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 1)), in: folder)
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 0, "New Life holds it already")
+        XCTAssertEqual(store.state.parked?[churchID]?.songs.first { $0.id == held.id }?.chordPro, "[D]Great is Thy [G]faithfulness", "its chart is not written over")
+
+        let fresh = Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")
+        try ShareHandOff.write(SharedSongFile(song: fresh, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 2)), in: folder)
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
+        XCTAssertEqual(store.state.account?.church?.id, wanderers, "the group the person had open stays open")
+        XCTAssertTrue(store.heldSongs(for: .group(newLife)).contains { $0.id == "cho-new" }, "the song is New Life's")
+        XCTAssertFalse(store.heldSongs(for: .group(wanderers)).contains { $0.id == "cho-new" }, "and not the open group's")
+    }
 }

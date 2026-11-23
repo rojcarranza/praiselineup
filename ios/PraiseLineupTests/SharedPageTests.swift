@@ -91,6 +91,17 @@ final class SharedPageTests: XCTestCase {
         XCTAssertEqual(details.titleAndArtist.artist, "John Newton", "a title that does not split takes the page's song details")
     }
 
+    /// The fault: the page's whole text holds every block plus any other chord line (a key picker, a list of chords used), so it outscored the block.
+    func testTheWholePageNeverBeatsABlockThatHasChords() {
+        var page = SharedPage()
+        page.blocks = [.init(text: "G   C\nOne\nD   G\nTwo", key: "D")]
+        page.bodyText = "Menu\nG A B\nChords used\nG   C\nOne\nD   G\nTwo\nC D"
+        XCTAssertEqual(page.source?.key, "D")
+        XCTAssertEqual(page.source?.text, "G   C\nOne\nD   G\nTwo")
+        page.blocks = [.init(text: "Only words", key: nil)]
+        XCTAssertEqual(page.source?.text, page.bodyText, "with no chord in a block the page's text is read")
+    }
+
     func testTheBlockWithTheMostChordLinesIsTheSong() {
         var page = SharedPage()
         page.blocks = [.init(text: "Monday to Friday\n9 to 5", key: nil),
