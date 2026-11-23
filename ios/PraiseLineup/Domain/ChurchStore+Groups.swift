@@ -530,15 +530,20 @@ struct LibrarySong: Identifiable {
 }
 
 extension ChurchStore {
-    /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
-    /// the group last saved them.
-    var librarySongs: [LibrarySong] {
+    /// The songs this phone lists, the open group's, this person's own and the starter songs, each with its owner (PRD screen 10).
+    var openLibrarySongs: [LibrarySong] {
         let open = state.account?.church?.name ?? ""
         let openID = state.account?.church?.id
-        var all = state.listedSongs.map { song -> LibrarySong in
+        return state.listedSongs.map { song -> LibrarySong in
             let mine = song.own == true, group = !mine && !song.starter
             return LibrarySong(song: song, owner: mine ? .mine : song.starter ? .starter : .group(open), groupID: group ? openID : nil)
         }
+    }
+
+    /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
+    /// the group last saved them.
+    var librarySongs: [LibrarySong] {
+        var all = openLibrarySongs
         for group in state.visibleParked.values.sorted(by: { $0.church.name < $1.church.name }) {
             all += group.songs.filter { $0.archived != true }.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
         }
