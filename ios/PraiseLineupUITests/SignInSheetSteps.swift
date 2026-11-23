@@ -8,4 +8,25 @@ extension XCUIApplication {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "the sign-in sheet offers sign-in-\(provider)", file: file, line: line)
         button.tap()
     }
+
+    /// On Join with a code, taps Sign in and chooses a provider. The code field takes the keyboard as the page slides in and the page's
+    /// buttons move up above it; a tap made before that lands where Sign in was and opens nothing, which a loaded Mac makes likely
+    /// (the nightly run, two iPhone tests, 2026-11-23). So this waits for the keyboard on the field first.
+    func signInFromInviteCode(_ provider: String = "apple", file: StaticString = #filePath, line: UInt = #line) {
+        let field = textFields["invite-code"]
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 20), .completed, "the invite code field has the keyboard", file: file, line: line)
+        let signIn = buttons["Sign in"]
+        XCTAssertTrue(signIn.waitForExistence(timeout: 10), "Join with a code offers Sign in", file: file, line: line)
+        // The page has moved when the button holds one place for two reads in a row.
+        var last = signIn.frame
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.15)
+            let now = signIn.frame
+            if now == last { break }
+            last = now
+        }
+        signIn.tap()
+        chooseSignIn(provider, file: file, line: line)
+    }
 }

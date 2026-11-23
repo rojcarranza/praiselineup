@@ -191,8 +191,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
         let signOut = app.buttons["sign-out"]
         app.reveal(signOut)
@@ -327,16 +326,14 @@ final class FirstRunUITests: UITestCase {
         // The leader's phone: Members lists both people, and the church goes to the member.
         let lead = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "team-members"])
         lead.buttons["I have an invite code"].tap()
-        lead.buttons["Sign in"].tap()
-        lead.chooseSignIn()
+        lead.signInFromInviteCode()
         XCTAssertTrue(lead.staticTexts["2 members"].waitForExistence(timeout: 20), "the leader sees both people from the server")
         XCTAssertTrue(lead.staticTexts["Daniel Bakker"].exists)
         shoot(lead, "members")
         lead.terminate()
         let again = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         again.buttons["I have an invite code"].tap()
-        again.buttons["Sign in"].tap()
-        again.chooseSignIn()
+        again.signInFromInviteCode()
         XCTAssertTrue(again.buttons["hand-over"].waitForExistence(timeout: 20), "the church admin can hand the church over")
         again.buttons["hand-over"].tap()
         again.buttons["Daniel Bakker, Member"].tap()
@@ -403,8 +400,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "the church admin can rename the church")
         XCTAssertTrue(profileRow(app, endsWith: "Praise Church · Leader"))
         app.swipeUp(); app.swipeUp(); app.swipeUp()
@@ -519,8 +515,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         func scriptNote(_ title: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
@@ -567,8 +562,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         shoot(app, "session-signed-in")
         pull(app)
@@ -621,8 +615,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
         pull(app)
         XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's Sundays arrive from the server")
@@ -704,8 +697,7 @@ final class FirstRunUITests: UITestCase {
         // The member marks today away from the Schedule.
         var app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
         pull(app)
         XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's date arrives from the server")
@@ -731,8 +723,7 @@ final class FirstRunUITests: UITestCase {
         // The leader opens the rota and sees him away on the date, on his part, in the editor and on his chip.
         app = launch(leadID, name: "Lea Leader")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
         pull(app)
         XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the leader's date arrives from the server")
@@ -882,8 +873,7 @@ final class FirstRunUITests: UITestCase {
 
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
-        app.buttons["Sign in"].tap()
-        app.chooseSignIn()
+        app.signInFromInviteCode()
         XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
         pull(app)
         XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40))
