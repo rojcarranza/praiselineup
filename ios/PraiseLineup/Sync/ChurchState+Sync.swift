@@ -14,8 +14,10 @@ extension ChurchState {
 
     /// A person's settings for a song are one on this phone in every group, while each group sends from its own queue: a starter song's
     /// settings changed in one group may still wait in that group's queue when another group's pull brings the server's older copy.
+    /// A blocked group's queue is not sent, so it does not hold back the server's newer copy that another phone saved; its waiting op sends
+    /// the phone's current settings once the group is unblocked.
     func hasPendingPrefs(_ id: String) -> Bool {
-        hasPending(.prefs(id)) || visibleParked.values.contains { $0.sync?.outbox.contains(.prefs(id)) == true }
+        hasPending(.prefs(id)) || visibleParked.values.contains { !$0.church.blocked && $0.sync?.outbox.contains(.prefs(id)) == true }
     }
 
     func hasPendingSunday(_ id: String) -> Bool {

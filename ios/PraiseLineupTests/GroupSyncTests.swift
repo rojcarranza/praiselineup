@@ -214,6 +214,32 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.count, 0)
     }
 
+    /// A blocked group's queue is not sent, so a change waiting there must not hold back the server's copy that another phone saved since.
+    func testStarterSongSettingsWaitingInABlockedGroupLetAnotherGroupsPullBringTheServersCopy() async throws {
+        let (_, store, engine) = await praiseOpen()
+        // The server's own answer for the person's row (the backend's saved prefs answer): capo 2.
+        let serverRow = try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "prefs-put", withExtension: "json")), encoding: .utf8)
+        let starter = try XCTUnwrap(APIClient.decode(PrefDTO.self, from: Data(serverRow.utf8))).songID.uuidString
+        SyncStub.offline = true
+        store.inGroup(UUID(uuidString: newLife)!) { $0.update(starter) { $0.capo = 5 } }
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.prefs(starter)], "it waits in New Life's queue")
+
+        SyncStub.offline = false
+        let blocked = #"{"name":"New Life","id":"\#(newLife)","role":"church_admin","country":"NL","kind":"church","blocked":true}"#
+        SyncStub.routes["GET churches"] = { _ in (200, "[\(blocked),\(self.churchJSON(self.praise, "Praise Church"))]") }
+        await engine.syncNow()
+        XCTAssertEqual(store.state.visibleParked[newLife]?.church.blocked, true)
+
+        SyncStub.routes["GET churches/\(praise)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-11-04T10:00:00Z","prefs":[\#(serverRow)],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(store.prefs(starter).capo, 2, "Praise Church's pull brought the server's copy")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("PUT churches/\(newLife)") }, "the blocked group's queue is not sent")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.prefs(starter)], "and keeps its change for when it is unblocked")
+    }
+
     // MARK: Versions
 
     func testVersionsAreAskedOfTheSongsOwnGroup() async {
