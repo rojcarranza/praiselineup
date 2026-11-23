@@ -134,9 +134,12 @@ struct DatePageScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(\.startStage) private var startStage
     @Environment(\.openDateSong) private var openDateSong
+    @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var editingParts = false
     @State private var assigning = false
+    /// The date a leader asked to remove, held for the one confirmation. Open on a coming and on a passed date alike.
+    @State private var confirmingRemove: Service?
     /// The setlist editor, pushed over the page in its own column: on iPad it keeps the chart's column beside the page.
     @State private var editingSetlist = false
     /// The song a tap on the setlist opened for practice, pushed over the page where no chart's column beside it takes it.
@@ -162,6 +165,10 @@ struct DatePageScreen: View {
                     if !isPast { SetlistPlaylistButton(serviceID: service.id) }
                     parts(service)
                     notes
+                    if store.isLeader {
+                        PLButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
+                            .accessibilityIdentifier("remove-service")
+                    }
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
             } else {
@@ -197,6 +204,10 @@ struct DatePageScreen: View {
             }
         }
         .plSheet(isPresented: $editingParts, detent: .large, takesTyping: true) { PartsListSheet(onClose: { editingParts = false }) }
+        .removeServiceDialog(service: $confirmingRemove) { service in
+            store.removeService(service.id)
+            dismiss()
+        }
     }
 
     private func setlist(_ service: Service) -> some View {
