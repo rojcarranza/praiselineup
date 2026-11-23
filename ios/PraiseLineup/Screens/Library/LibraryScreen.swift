@@ -28,8 +28,12 @@ struct LibraryScreen: View {
         return q.count <= 2 && KeyNames.normalized(q) == song.key
     }
 
-    /// With two or more groups the chips are All, Mine, each group by name and Starter; the rows carry whose song each is (PRD L).
+    /// With two or more groups the chips are All, Mine, each group by name and Starter (PRD L).
     private var several: Bool { store.hasSeveralGroups }
+
+    /// In a group, with one group too, each row carries whose song it is: the group's name, or the library's name for a song of this
+    /// person's own (PRD screen 10). Playing alone, every song is theirs, so no row needs it.
+    private var tagsOwners: Bool { several || store.account?.church != nil }
 
     /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524),
     /// in one group too: songs kept from playing alone, and a member's own new songs, stay apart from its Church or Band chip (PLS-493).
@@ -54,14 +58,14 @@ struct LibraryScreen: View {
                 }
             }
         }
-        return store.songs.filter { song in
+        return store.openLibrarySongs.filter { entry in
             switch filter {
-            case "Mine": song.own == true
-            case store.words.libraryChip: !song.starter && song.own != true
-            case "Starter" where store.showStarterSongs: song.starter
+            case "Mine": entry.song.own == true
+            case store.words.libraryChip: !entry.song.starter && entry.song.own != true
+            case "Starter" where store.showStarterSongs: entry.song.starter
             default: true
             }
-        }.map { LibrarySong(song: $0, owner: .mine) }
+        }
     }
 
     var body: some View {
@@ -148,8 +152,8 @@ struct LibraryScreen: View {
             return tagName.isEmpty ? entry.owner.tag : tagName
         } ?? (entry.owner == .mine ? store.libraryName : entry.owner.tag)
         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                  starter: song.starter, combined: song.combined, owner: several ? ownerName : nil, ownerLook: several ? entry.groupID.map(store.look(of:)) : nil,
-                  ownerSpoken: several ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
+                  starter: song.starter, combined: song.combined, owner: tagsOwners ? ownerName : nil, ownerLook: tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
+                  ownerSpoken: tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
             .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")

@@ -254,7 +254,7 @@ struct PLSongRow: View {
     var time: String?
     var starter = false
     var combined = false
-    /// Whose song this is when the Library holds several groups': "Mine" or a group's name.
+    /// Whose song this is when the person is in a group: the library's name, "Mine" by default, or a group's name.
     var owner: String?
     /// The owning group's look, when the owner is a group: its tag then shows the icon in the group's colour (PLS-89).
     var ownerLook: GroupLook?
