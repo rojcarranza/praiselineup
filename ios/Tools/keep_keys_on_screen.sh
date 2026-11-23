@@ -8,6 +8,10 @@
 # It also marks the keyboard's slide-to-type tip as shown. A simulator that never showed it covers the keys with "Speed up your typing" the first
 # time a test types, and shows the plain keys every time after, so a picture of a page with the keys up (the Join page in TeamToolsScreenshots)
 # changed with the simulator's history.
+#
+# As the harness attaches its hardware keyboard to type, iOS 27 turns automatic minimizing back on and takes the keys down, and now and then an animation of
+# the keys never reports stopping, so XCTest waits 60 seconds before and after every later step of the test (issue #728). So it also sets plKeepKeysOnScreen
+# in the simulator's global settings, and the app's debug build then keeps the keys up while the harness types (PraiseLineup/App/KeepKeysOnScreen.swift).
 set -e
 
 udid=$1
@@ -15,3 +19,4 @@ udid=$1
 xcrun simctl bootstatus "$udid" -b > /dev/null
 xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false
 xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+xcrun simctl spawn "$udid" defaults write -g plKeepKeysOnScreen -bool true

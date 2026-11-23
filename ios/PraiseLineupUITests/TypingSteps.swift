@@ -7,6 +7,8 @@ extension XCUIApplication {
     /// one taken as the keys rose again showed the keys over the note, before the page brought it above them. A tap in that time lands on a moving page: on an
     /// iPad a sheet in the middle of the screen slid down as the keys went and up as they came back, and a tap on its Use button missed it. The simulator logs
     /// "Hardware keyboard attached", then "setMinimized:1", and "setMinimized:0" as it detaches, though keep_keys_on_screen.sh has turned automatic minimizing off.
+    /// Since issue #728 the app's debug build keeps the keys up on a simulator that script set up (`App/KeepKeysOnScreen.swift`), and this still checks that the
+    /// field's end stands above them.
     /// A field that never comes above the keys fails here, as it fails the picture.
     func type(_ text: String, into field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         typeText(text)
