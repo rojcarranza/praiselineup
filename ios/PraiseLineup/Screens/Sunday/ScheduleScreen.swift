@@ -568,8 +568,12 @@ private struct RemoveServiceDialog: ViewModifier {
                 if let onRemove { onRemove(service) } else { store.removeService(service.id) }
             }
             Button("Keep it", role: .cancel) {}
-        } message: { _ in
-            Text("Its setlist and who plays are deleted for good. This can't be undone.")
+        } message: { service in
+            if case .ended = store.lookup(service.id) {
+                Text("Its setlist and who played are deleted for good. This can't be undone.")
+            } else {
+                Text("Its setlist and who plays are deleted for good. This can't be undone.")
+            }
         }
     }
 }

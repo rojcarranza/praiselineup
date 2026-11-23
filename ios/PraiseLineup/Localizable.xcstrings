@@ -2997,6 +2997,16 @@
         }
       }
     },
+    "Its setlist and who played are deleted for good. This can't be undone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De setlist en wie wat speelde worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt."
+          }
+        }
+      }
+    },
     "Its setlist and who plays are deleted for good. This can't be undone.": {
       "localizations": {
         "nl": {
