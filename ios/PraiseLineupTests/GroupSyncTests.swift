@@ -4,6 +4,7 @@ import XCTest
 /// Intent (PLS-418, from the PLS-492 plan): one sync round owns every group's sync rows. The round keeps the group it started with; a full round
 /// also sends every group's waiting changes; a change about a parked group's song waits in that group's own outbox; Versions asks the song's
 /// own group. And the first save of one thing is one value per local id (PLS-610) that still reads a store saved with the five old fields.
+/// A person's settings for a song are one on the phone in every group (PLS-634): another group's pull never overwrites a change still waiting.
 @MainActor
 final class GroupSyncTests: XCTestCase {
     private var dir: URL!
@@ -182,6 +183,61 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertNotNil(store.state.visibleParked[newLife]?.sync?.since, "New Life's own row took its answer")
         XCTAssertNotNil(store.state.visibleParked[newLife]?.sync?.lastSyncedAt)
         XCTAssertNil(store.state.sync?.since, "Praise Church's row did not take New Life's")
+    }
+
+    // MARK: A person's settings for a song are one on this phone in every group (PLS-634)
+
+    /// A starter song is in every group, and the server keeps one row of the person's settings for it, which every group's pull brings.
+    /// Changed while New Life was open and not sent yet, the change must outlast Praise Church's pull of the server's older copy and still go.
+    func testStarterSongSettingsWaitingInOneGroupOutlastAnotherGroupsPullAndAreSent() async throws {
+        let (_, store, engine) = await praiseOpen()
+        // The server's own answer for the person's row (the backend's saved prefs answer): capo 2.
+        let serverRow = try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "prefs-put", withExtension: "json")), encoding: .utf8)
+        let starter = try XCTUnwrap(APIClient.decode(PrefDTO.self, from: Data(serverRow.utf8))).songID.uuidString
+        store.open(group: UUID(uuidString: newLife)!)
+        SyncStub.offline = true
+        store.update(starter) { $0.capo = 5 }
+        store.open(group: UUID(uuidString: praise)!)
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.prefs(starter)], "it waits in New Life's queue")
+
+        SyncStub.offline = false
+        SyncStub.routes["GET churches/\(praise)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-11-04T10:00:00Z","prefs":[\#(serverRow)],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        }
+        SyncStub.routes["PUT churches/\(newLife)/songs/\(starter)/prefs"] = { _ in (200, serverRow) }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(store.prefs(starter).capo, 5, "Praise Church's pull kept the change made in New Life")
+        let put = try XCTUnwrap(SyncStub.log.first { $0.key == "PUT churches/\(newLife)/songs/\(starter)/prefs" }, "\(SyncStub.log.map(\.key))")
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: put.body) as? [String: Any])
+        XCTAssertEqual(sent["capo"] as? Int, 5, "and New Life's queue sent it")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.count, 0)
+    }
+
+    /// A blocked group's queue is not sent, so a change waiting there must not hold back the server's copy that another phone saved since.
+    func testStarterSongSettingsWaitingInABlockedGroupLetAnotherGroupsPullBringTheServersCopy() async throws {
+        let (_, store, engine) = await praiseOpen()
+        // The server's own answer for the person's row (the backend's saved prefs answer): capo 2.
+        let serverRow = try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "prefs-put", withExtension: "json")), encoding: .utf8)
+        let starter = try XCTUnwrap(APIClient.decode(PrefDTO.self, from: Data(serverRow.utf8))).songID.uuidString
+        SyncStub.offline = true
+        store.inGroup(UUID(uuidString: newLife)!) { $0.update(starter) { $0.capo = 5 } }
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.prefs(starter)], "it waits in New Life's queue")
+
+        SyncStub.offline = false
+        let blocked = #"{"name":"New Life","id":"\#(newLife)","role":"church_admin","country":"NL","kind":"church","blocked":true}"#
+        SyncStub.routes["GET churches"] = { _ in (200, "[\(blocked),\(self.churchJSON(self.praise, "Praise Church"))]") }
+        await engine.syncNow()
+        XCTAssertEqual(store.state.visibleParked[newLife]?.church.blocked, true)
+
+        SyncStub.routes["GET churches/\(praise)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-11-04T10:00:00Z","prefs":[\#(serverRow)],"sundays":[],"readyMarks":[],"songs":[]}"#)
+        }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(store.prefs(starter).capo, 2, "Praise Church's pull brought the server's copy")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("PUT churches/\(newLife)") }, "the blocked group's queue is not sent")
+        XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.waiting, [.prefs(starter)], "and keeps its change for when it is unblocked")
     }
 
     // MARK: Versions
