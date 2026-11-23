@@ -10,6 +10,44 @@
 		AA0000000000000000000201 /* PraiseLineupWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000204 /* PraiseLineupWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000301 /* PraiseLineupNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000304 /* PraiseLineupNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000101 /* SpotifyiOS in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000102 /* SpotifyiOS */; };
+		AA0000000000000000000401 /* PraiseLineupShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000404 /* PraiseLineupShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000700 /* BeatGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000500 /* BeatGuess.swift */; };
+		AA0000000000000000000701 /* Chord.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000501 /* Chord.swift */; };
+		AA0000000000000000000702 /* ChordPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000502 /* ChordPro.swift */; };
+		AA0000000000000000000703 /* ChordQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000503 /* ChordQuality.swift */; };
+		AA0000000000000000000704 /* ChordTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000504 /* ChordTimeline.swift */; };
+		AA0000000000000000000705 /* ChordsAboveWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000505 /* ChordsAboveWords.swift */; };
+		AA0000000000000000000706 /* PitchSpelling.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000506 /* PitchSpelling.swift */; };
+		AA0000000000000000000707 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000507 /* Song.swift */; };
+		AA0000000000000000000708 /* SongTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000508 /* SongTags.swift */; };
+		AA0000000000000000000709 /* ChordMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000509 /* ChordMarks.swift */; };
+		AA0000000000000000000710 /* CCLINumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000510 /* CCLINumber.swift */; };
+		AA0000000000000000000711 /* GroupLookTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000511 /* GroupLookTypes.swift */; };
+		AA0000000000000000000712 /* SongImportText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000512 /* SongImportText.swift */; };
+		AA0000000000000000000713 /* SharedPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000513 /* SharedPage.swift */; };
+		AA0000000000000000000714 /* SharedPageWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000514 /* SharedPageWebView.swift */; };
+		AA0000000000000000000715 /* ShareHandOff.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000515 /* ShareHandOff.swift */; };
+		AA0000000000000000000716 /* ShareImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000516 /* ShareImport.swift */; };
+		AA0000000000000000000717 /* DesignTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000517 /* DesignTokens.generated.swift */; };
+		AA0000000000000000000718 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000518 /* Theme.swift */; };
+		AA0000000000000000000719 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000519 /* Typography.swift */; };
+		AA0000000000000000000720 /* Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000520 /* Core.swift */; };
+		AA0000000000000000000721 /* Lists.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000521 /* Lists.swift */; };
+		AA0000000000000000000722 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000522 /* Navigation.swift */; };
+		AA0000000000000000000723 /* GroupMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000523 /* GroupMark.swift */; };
+		AA0000000000000000000724 /* ChordChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000524 /* ChordChart.swift */; };
+		AA0000000000000000000725 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000525 /* Feedback.swift */; };
+		AA0000000000000000000726 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000526 /* Ink.swift */; };
+		AA0000000000000000000727 /* Avatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000527 /* Avatar.swift */; };
+		AA0000000000000000000728 /* LineNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000528 /* LineNotes.swift */; };
+		AA0000000000000000001100 /* Figtree-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000900 /* Figtree-Regular.ttf */; };
+		AA0000000000000000001101 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000901 /* Figtree-Medium.ttf */; };
+		AA0000000000000000001102 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000902 /* Figtree-SemiBold.ttf */; };
+		AA0000000000000000001103 /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000903 /* Figtree-Bold.ttf */; };
+		AA0000000000000000001104 /* Newsreader-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000904 /* Newsreader-Medium.ttf */; };
+		AA0000000000000000001105 /* Newsreader-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000905 /* Newsreader-Italic.ttf */; };
+		AA0000000000000000001106 /* Newsreader-MediumItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000906 /* Newsreader-MediumItalic.ttf */; };
+		AA0000000000000000001107 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000907 /* JetBrainsMono-Medium.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,6 +79,13 @@
 			remoteGlobalIDString = AA0000000000000000000310;
 			remoteInfo = PraiseLineupNotifications;
 		};
+		AA0000000000000000000402 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000410;
+			remoteInfo = PraiseLineupShare;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -52,6 +97,7 @@
 			files = (
 				AA0000000000000000000201 /* PraiseLineupWidget.appex in Embed Foundation Extensions */,
 				AA0000000000000000000301 /* PraiseLineupNotifications.appex in Embed Foundation Extensions */,
+				AA0000000000000000000401 /* PraiseLineupShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -70,6 +116,46 @@
 		AA0000000000000000000304 /* PraiseLineupNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PraiseLineupNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000305 /* NotificationsInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = NotificationsInfo.plist; sourceTree = "<group>"; };
 		AA0000000000000000000306 /* PraiseLineupNotifications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PraiseLineupNotifications.entitlements; sourceTree = "<group>"; };
+		AA0000000000000000000404 /* PraiseLineupShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PraiseLineupShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000405 /* ShareInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ShareInfo.plist; sourceTree = "<group>"; };
+		AA0000000000000000000406 /* PraiseLineupShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PraiseLineupShare.entitlements; sourceTree = "<group>"; };
+		AA0000000000000000000500 /* BeatGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BeatGuess.swift; path = PraiseLineup/ChordKit/BeatGuess.swift; sourceTree = "<group>"; };
+		AA0000000000000000000501 /* Chord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Chord.swift; path = PraiseLineup/ChordKit/Chord.swift; sourceTree = "<group>"; };
+		AA0000000000000000000502 /* ChordPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordPro.swift; path = PraiseLineup/ChordKit/ChordPro.swift; sourceTree = "<group>"; };
+		AA0000000000000000000503 /* ChordQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordQuality.swift; path = PraiseLineup/ChordKit/ChordQuality.swift; sourceTree = "<group>"; };
+		AA0000000000000000000504 /* ChordTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordTimeline.swift; path = PraiseLineup/ChordKit/ChordTimeline.swift; sourceTree = "<group>"; };
+		AA0000000000000000000505 /* ChordsAboveWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordsAboveWords.swift; path = PraiseLineup/ChordKit/ChordsAboveWords.swift; sourceTree = "<group>"; };
+		AA0000000000000000000506 /* PitchSpelling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PitchSpelling.swift; path = PraiseLineup/ChordKit/PitchSpelling.swift; sourceTree = "<group>"; };
+		AA0000000000000000000507 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Song.swift; path = PraiseLineup/Domain/Song.swift; sourceTree = "<group>"; };
+		AA0000000000000000000508 /* SongTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongTags.swift; path = PraiseLineup/Domain/SongTags.swift; sourceTree = "<group>"; };
+		AA0000000000000000000509 /* ChordMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordMarks.swift; path = PraiseLineup/Domain/ChordMarks.swift; sourceTree = "<group>"; };
+		AA0000000000000000000510 /* CCLINumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CCLINumber.swift; path = PraiseLineup/Domain/CCLINumber.swift; sourceTree = "<group>"; };
+		AA0000000000000000000511 /* GroupLookTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GroupLookTypes.swift; path = PraiseLineup/Domain/GroupLookTypes.swift; sourceTree = "<group>"; };
+		AA0000000000000000000512 /* SongImportText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongImportText.swift; path = PraiseLineup/Import/SongImportText.swift; sourceTree = "<group>"; };
+		AA0000000000000000000513 /* SharedPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedPage.swift; path = PraiseLineup/Import/SharedPage.swift; sourceTree = "<group>"; };
+		AA0000000000000000000514 /* SharedPageWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedPageWebView.swift; path = PraiseLineup/Import/SharedPageWebView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000515 /* ShareHandOff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShareHandOff.swift; path = PraiseLineup/Import/ShareHandOff.swift; sourceTree = "<group>"; };
+		AA0000000000000000000516 /* ShareImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShareImport.swift; path = PraiseLineup/Import/ShareImport.swift; sourceTree = "<group>"; };
+		AA0000000000000000000517 /* DesignTokens.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignTokens.generated.swift; path = PraiseLineup/DesignSystem/Tokens/DesignTokens.generated.swift; sourceTree = "<group>"; };
+		AA0000000000000000000518 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = PraiseLineup/DesignSystem/Tokens/Theme.swift; sourceTree = "<group>"; };
+		AA0000000000000000000519 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Typography.swift; path = PraiseLineup/DesignSystem/Tokens/Typography.swift; sourceTree = "<group>"; };
+		AA0000000000000000000520 /* Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Core.swift; path = PraiseLineup/DesignSystem/Components/Core.swift; sourceTree = "<group>"; };
+		AA0000000000000000000521 /* Lists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Lists.swift; path = PraiseLineup/DesignSystem/Components/Lists.swift; sourceTree = "<group>"; };
+		AA0000000000000000000522 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Navigation.swift; path = PraiseLineup/DesignSystem/Components/Navigation.swift; sourceTree = "<group>"; };
+		AA0000000000000000000523 /* GroupMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GroupMark.swift; path = PraiseLineup/DesignSystem/Components/GroupMark.swift; sourceTree = "<group>"; };
+		AA0000000000000000000524 /* ChordChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordChart.swift; path = PraiseLineup/DesignSystem/Components/ChordChart.swift; sourceTree = "<group>"; };
+		AA0000000000000000000525 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Feedback.swift; path = PraiseLineup/DesignSystem/Components/Feedback.swift; sourceTree = "<group>"; };
+		AA0000000000000000000526 /* Ink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Ink.swift; path = PraiseLineup/Domain/Ink.swift; sourceTree = "<group>"; };
+		AA0000000000000000000527 /* Avatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Avatar.swift; path = PraiseLineup/DesignSystem/Components/Avatar.swift; sourceTree = "<group>"; };
+		AA0000000000000000000528 /* LineNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LineNotes.swift; path = PraiseLineup/Domain/LineNotes.swift; sourceTree = "<group>"; };
+		AA0000000000000000000900 /* Figtree-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-Regular.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-Regular.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000901 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-Medium.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-Medium.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000902 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-SemiBold.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-SemiBold.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000903 /* Figtree-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-Bold.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-Bold.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000904 /* Newsreader-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Newsreader-Medium.ttf; path = PraiseLineup/DesignSystem/Fonts/Newsreader-Medium.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000905 /* Newsreader-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Newsreader-Italic.ttf; path = PraiseLineup/DesignSystem/Fonts/Newsreader-Italic.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000906 /* Newsreader-MediumItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Newsreader-MediumItalic.ttf; path = PraiseLineup/DesignSystem/Fonts/Newsreader-MediumItalic.ttf; sourceTree = "<group>"; };
+		AA0000000000000000000907 /* JetBrainsMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = JetBrainsMono-Medium.ttf; path = PraiseLineup/DesignSystem/Fonts/JetBrainsMono-Medium.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -79,6 +165,7 @@
 		AA0000000000000000000207 /* PraiseLineupWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupWidget; sourceTree = "<group>"; };
 		AA0000000000000000000208 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		AA0000000000000000000307 /* PraiseLineupNotifications */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupNotifications; sourceTree = "<group>"; };
+		AA0000000000000000000407 /* PraiseLineupShare */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PraiseLineupShare; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +205,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000412 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -137,10 +231,14 @@
 				AA0000000000000000000206 /* PraiseLineupWidget.entitlements */,
 				AA0000000000000000000305 /* NotificationsInfo.plist */,
 				AA0000000000000000000306 /* PraiseLineupNotifications.entitlements */,
+				AA0000000000000000000405 /* ShareInfo.plist */,
+				AA0000000000000000000406 /* PraiseLineupShare.entitlements */,
+				AA0000000000000000000420 /* App files the share extension compiles */,
 				AA0000000000000000000104 /* Config */,
 				AA0000000000000000000006 /* PraiseLineup */,
 				AA0000000000000000000207 /* PraiseLineupWidget */,
 				AA0000000000000000000307 /* PraiseLineupNotifications */,
+				AA0000000000000000000407 /* PraiseLineupShare */,
 				AA0000000000000000000208 /* Shared */,
 				AA0000000000000000000007 /* PraiseLineupTests */,
 				AA0000000000000000000008 /* PraiseLineupUITests */,
@@ -156,8 +254,53 @@
 				AA0000000000000000000004 /* PraiseLineupUITests.xctest */,
 				AA0000000000000000000204 /* PraiseLineupWidget.appex */,
 				AA0000000000000000000304 /* PraiseLineupNotifications.appex */,
+				AA0000000000000000000404 /* PraiseLineupShare.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000420 /* App files the share extension compiles */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000500 /* BeatGuess.swift */,
+				AA0000000000000000000501 /* Chord.swift */,
+				AA0000000000000000000502 /* ChordPro.swift */,
+				AA0000000000000000000503 /* ChordQuality.swift */,
+				AA0000000000000000000504 /* ChordTimeline.swift */,
+				AA0000000000000000000505 /* ChordsAboveWords.swift */,
+				AA0000000000000000000506 /* PitchSpelling.swift */,
+				AA0000000000000000000507 /* Song.swift */,
+				AA0000000000000000000508 /* SongTags.swift */,
+				AA0000000000000000000509 /* ChordMarks.swift */,
+				AA0000000000000000000510 /* CCLINumber.swift */,
+				AA0000000000000000000511 /* GroupLookTypes.swift */,
+				AA0000000000000000000512 /* SongImportText.swift */,
+				AA0000000000000000000513 /* SharedPage.swift */,
+				AA0000000000000000000514 /* SharedPageWebView.swift */,
+				AA0000000000000000000515 /* ShareHandOff.swift */,
+				AA0000000000000000000516 /* ShareImport.swift */,
+				AA0000000000000000000517 /* DesignTokens.generated.swift */,
+				AA0000000000000000000518 /* Theme.swift */,
+				AA0000000000000000000519 /* Typography.swift */,
+				AA0000000000000000000520 /* Core.swift */,
+				AA0000000000000000000521 /* Lists.swift */,
+				AA0000000000000000000522 /* Navigation.swift */,
+				AA0000000000000000000523 /* GroupMark.swift */,
+				AA0000000000000000000524 /* ChordChart.swift */,
+				AA0000000000000000000525 /* Feedback.swift */,
+				AA0000000000000000000526 /* Ink.swift */,
+				AA0000000000000000000527 /* Avatar.swift */,
+				AA0000000000000000000528 /* LineNotes.swift */,
+				AA0000000000000000000900 /* Figtree-Regular.ttf */,
+				AA0000000000000000000901 /* Figtree-Medium.ttf */,
+				AA0000000000000000000902 /* Figtree-SemiBold.ttf */,
+				AA0000000000000000000903 /* Figtree-Bold.ttf */,
+				AA0000000000000000000904 /* Newsreader-Medium.ttf */,
+				AA0000000000000000000905 /* Newsreader-Italic.ttf */,
+				AA0000000000000000000906 /* Newsreader-MediumItalic.ttf */,
+				AA0000000000000000000907 /* JetBrainsMono-Medium.ttf */,
+			);
+			name = "App files the share extension compiles";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -177,6 +320,7 @@
 			dependencies = (
 				AA0000000000000000000217 /* PBXTargetDependency */,
 				AA0000000000000000000317 /* PBXTargetDependency */,
+				AA0000000000000000000417 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000000000000000000006 /* PraiseLineup */,
@@ -274,6 +418,27 @@
 			productReference = AA0000000000000000000304;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AA0000000000000000000410 /* PraiseLineupShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000414;
+			buildPhases = (
+				AA0000000000000000000411 /* Sources */,
+				AA0000000000000000000412 /* Frameworks */,
+				AA0000000000000000000413 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000407 /* PraiseLineupShare */,
+				AA0000000000000000000208 /* Shared */,
+			);
+			name = PraiseLineupShare;
+			productName = PraiseLineupShare;
+			productReference = AA0000000000000000000404;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -291,6 +456,9 @@
 						CreatedOnToolsVersion = 27.1;
 					};
 					AA0000000000000000000310 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					AA0000000000000000000410 = {
 						CreatedOnToolsVersion = 27.1;
 					};
 					AA0000000000000000000020 = {
@@ -324,6 +492,7 @@
 				AA0000000000000000000030 /* PraiseLineupUITests */,
 				AA0000000000000000000210 /* PraiseLineupWidget */,
 				AA0000000000000000000310 /* PraiseLineupNotifications */,
+				AA0000000000000000000410 /* PraiseLineupShare */,
 			);
 		};
 /* End PBXProject section */
@@ -361,6 +530,21 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000413 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000001100 /* Figtree-Regular.ttf in Resources */,
+				AA0000000000000000001101 /* Figtree-Medium.ttf in Resources */,
+				AA0000000000000000001102 /* Figtree-SemiBold.ttf in Resources */,
+				AA0000000000000000001103 /* Figtree-Bold.ttf in Resources */,
+				AA0000000000000000001104 /* Newsreader-Medium.ttf in Resources */,
+				AA0000000000000000001105 /* Newsreader-Italic.ttf in Resources */,
+				AA0000000000000000001106 /* Newsreader-MediumItalic.ttf in Resources */,
+				AA0000000000000000001107 /* JetBrainsMono-Medium.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -402,6 +586,42 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000000000000000000411 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000700 /* BeatGuess.swift in Sources */,
+				AA0000000000000000000701 /* Chord.swift in Sources */,
+				AA0000000000000000000702 /* ChordPro.swift in Sources */,
+				AA0000000000000000000703 /* ChordQuality.swift in Sources */,
+				AA0000000000000000000704 /* ChordTimeline.swift in Sources */,
+				AA0000000000000000000705 /* ChordsAboveWords.swift in Sources */,
+				AA0000000000000000000706 /* PitchSpelling.swift in Sources */,
+				AA0000000000000000000707 /* Song.swift in Sources */,
+				AA0000000000000000000708 /* SongTags.swift in Sources */,
+				AA0000000000000000000709 /* ChordMarks.swift in Sources */,
+				AA0000000000000000000710 /* CCLINumber.swift in Sources */,
+				AA0000000000000000000711 /* GroupLookTypes.swift in Sources */,
+				AA0000000000000000000712 /* SongImportText.swift in Sources */,
+				AA0000000000000000000713 /* SharedPage.swift in Sources */,
+				AA0000000000000000000714 /* SharedPageWebView.swift in Sources */,
+				AA0000000000000000000715 /* ShareHandOff.swift in Sources */,
+				AA0000000000000000000716 /* ShareImport.swift in Sources */,
+				AA0000000000000000000717 /* DesignTokens.generated.swift in Sources */,
+				AA0000000000000000000718 /* Theme.swift in Sources */,
+				AA0000000000000000000719 /* Typography.swift in Sources */,
+				AA0000000000000000000720 /* Core.swift in Sources */,
+				AA0000000000000000000721 /* Lists.swift in Sources */,
+				AA0000000000000000000722 /* Navigation.swift in Sources */,
+				AA0000000000000000000723 /* GroupMark.swift in Sources */,
+				AA0000000000000000000724 /* ChordChart.swift in Sources */,
+				AA0000000000000000000725 /* Feedback.swift in Sources */,
+				AA0000000000000000000726 /* Ink.swift in Sources */,
+				AA0000000000000000000727 /* Avatar.swift in Sources */,
+				AA0000000000000000000728 /* LineNotes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -424,6 +644,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000000000000000000310 /* PraiseLineupNotifications */;
 			targetProxy = AA0000000000000000000302 /* PBXContainerItemProxy */;
+		};
+		AA0000000000000000000417 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000410 /* PraiseLineupShare */;
+			targetProxy = AA0000000000000000000402 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -653,6 +878,48 @@
 			};
 			name = Release;
 		};
+		AA0000000000000000000415 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PL_SHARE_EXTENSION";
+				SWIFT_VERSION = 6.0;
+				INFOPLIST_FILE = ShareInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PraiseLineup;
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupShare.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000416 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.rojcarranza.praiselineup.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) PL_SHARE_EXTENSION";
+				SWIFT_VERSION = 6.0;
+				INFOPLIST_FILE = ShareInfo.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PraiseLineup;
+				CODE_SIGN_ENTITLEMENTS = PraiseLineupShare.entitlements;
+				DEVELOPMENT_TEAM = GS774V78F4;
+				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -706,6 +973,15 @@
 			buildConfigurations = (
 				AA0000000000000000000315 /* Debug */,
 				AA0000000000000000000316 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000414 /* Build configuration list for PBXNativeTarget "PraiseLineupShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000415 /* Debug */,
+				AA0000000000000000000416 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

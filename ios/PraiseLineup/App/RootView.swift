@@ -159,6 +159,9 @@ struct RootView: View {
         }
         .keepsWidgetCurrent()
         .keepsReminderSongsCurrent()
+        .keepsShareTargetsCurrent()
+        // Songs saved in the share panel are added on launch and each time the app comes back, with nothing shown.
+        .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { store.pickUpSharedSongs() } }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { send(.inviteLink(code)) } }
         // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
         .task(id: scenePhase) {
