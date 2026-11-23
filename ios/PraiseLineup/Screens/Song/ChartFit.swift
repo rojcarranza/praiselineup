@@ -33,6 +33,8 @@ struct ChartFitter {
     static let iphoneFitLimit: CGFloat = 18
     /// Analytic measuring is a point or two off SwiftUI's; this keeps the fitted chart inside the screen.
     static let slack: CGFloat = 0.97
+    /// A column under this share of its height is mostly empty: the section after it is split into it rather than moved whole.
+    static let mostlyEmpty: CGFloat = 1.0 / 3
     /// Auto takes one column where two would make each narrower than this many text sizes (PLS-585).
     static let minColumnSizes: CGFloat = 7
 
@@ -148,7 +150,7 @@ struct ChartFitter {
 
     // MARK: Packing
 
-    private func columnWidth(_ size: CGFloat, count: Int, in area: CGSize) -> CGFloat {
+    func columnWidth(_ size: CGFloat, count: Int, in area: CGSize) -> CGFloat {
         (area.width - CGFloat(count - 1) * size * 2.2) / CGFloat(count)
     }
 
@@ -221,7 +223,10 @@ struct ChartFitter {
             if used + needed <= height || overflow && columns.count == count - 1 {
                 column.append(s); used += needed; rest.removeFirst(); continue
             }
-            if !column.isEmpty, h <= height { close(); continue }
+            // A section that fits a column alone moves whole, unless that leaves this column under a third full: a short Intro or Chorus
+            // then stood alone and the next section took the whole next column. That section is split instead, as when taller than a column.
+            // Only into a column that has a next one on the same page: the last column's end is a page turn, and a section that fits a column never splits across one.
+            if !column.isEmpty, h <= height, used >= height * Self.mostlyEmpty || columns.count == count - 1 { close(); continue }
             // Taller than a column: take as many lines as fit, then continue in the next column.
             let room = height - used - (column.isEmpty ? 0 : gap)
             var head = s; head.lines = []

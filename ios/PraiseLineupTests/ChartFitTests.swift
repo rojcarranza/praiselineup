@@ -587,6 +587,49 @@ final class ChartFitTests: XCTestCase {
         }
     }
 
+    /// The captain's bug report (iPhone, Auto): "the intro is in the left column alone and it occupied the whole space on the left". A section
+    /// that fits a column alone but not under the one before it moved whole and left that column mostly empty. On the iPhone Pro Max,
+    /// "Risen and Conquering King" left its Chorus alone in a column 29% full; no column the page fills after may stay under a third full.
+    func testAShortSectionDoesNotLeaveItsColumnMostlyEmptyOnAnIPhone() {
+        let areas = [CGSize(width: 400, height: 597), CGSize(width: 362, height: 560), CGSize(width: 320, height: 420)]
+        let pageInset: CGFloat = 30
+        for song in Self.bundledSongs {
+            let fitter = ChartFitter(sections: song.chart.sections.anchoredToChart, display: .identity, lyricsOnly: false, showNotes: true, credits: song.credits,
+                                     traits: UITraitCollection(preferredContentSizeCategory: .large), beatsPerBar: song.beatsPerBar)
+            for area in areas {
+                let layout = fitter.layout(in: area, smallest: 14, columns: 0, fit: true, tail: 0, pageInset: pageInset, maxColumns: 3, linesStayWhole: true, largest: ChartFitter.iphoneFitLimit)
+                guard layout.pages.count > 1, let columnCount = layout.pages.first?.count, columnCount > 1 else { continue }
+                let width = fitter.columnWidth(layout.size, count: columnCount, in: CGSize(width: area.width, height: area.height - pageInset))
+                let gap = layout.size * ChartSpacing.section
+                let height = (area.height - pageInset) * ChartFitter.slack
+                for page in layout.pages {
+                    for (i, column) in page.enumerated() where i < page.count - 1 && !(page[i + 1].isEmpty) {
+                        let used = column.enumerated().reduce(CGFloat(0)) { $0 + ($1.offset > 0 ? gap : 0) + fitter.sectionHeight($1.element, size: layout.size, width: width) }
+                        XCTAssertGreaterThanOrEqual(used, height / 3, "\(song.title) at \(area): a column holds \(column.compactMap(\.label)) alone, \(Int(used)) of \(Int(height)) pt, and the next column starts \(page[i + 1].first?.label ?? "-")")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Review of the fix: the split goes only into a column with a next one on the same page. A page turn never cuts a section that fits a column,
+    /// so in one column a section is split only where it is taller than the column.
+    func testASectionThatFitsAColumnIsNeverSplitAcrossAPageTurn() {
+        let area = CGSize(width: 362, height: 420)
+        for song in Self.bundledSongs {
+            let fitter = ChartFitter(sections: song.chart.sections.anchoredToChart, display: .identity, lyricsOnly: false, showNotes: true, credits: song.credits,
+                                     traits: UITraitCollection(preferredContentSizeCategory: .large), beatsPerBar: song.beatsPerBar)
+            let width = fitter.columnWidth(14, count: 1, in: area)
+            let height = area.height * ChartFitter.slack
+            // The last page's column is shorter by the credits, and a section split there was split before this fix too.
+            let parts = fitter.pages(size: 14, count: 1, in: area, tail: 0).dropLast().flatMap { $0 }.flatMap { $0 }
+            for part in parts where part.continues != nil {
+                let whole = song.chart.sections.anchoredToChart.first { $0.label == part.continues }
+                XCTAssertGreaterThan(whole.map { fitter.sectionHeight($0, size: 14, width: width) } ?? .infinity, height, "\(song.title): \(part.continues ?? "") fits a column but was split across a page")
+            }
+        }
+    }
+
     /// PLS-585: a repeat's tag, sign and word stand on one row where the column holds them, and the word goes under the tag where it does not
     /// (an iPad's column at 48 pt), so the fit counts the taller row.
     func testARepeatRowWrapsUnderItsTagInANarrowColumn() {
