@@ -293,7 +293,7 @@ struct PLSongRow: View {
                     let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
                     titleLine {
                         PLWholeWords(title).plText(.headline)
-                        if starter { PLBadge(text: "Starter", tone: .starter, compact: true) }
+                        if starter { PLBadge(text: "Songbook", tone: .starter, icon: "file-music", compact: true) }
                         if combined { PLBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                         if let owner {
                             if let ownerLook { PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken) } else { PLBadge(text: owner, tone: .neutral, compact: true, verbatim: ownerVerbatim) }

@@ -25,7 +25,7 @@ struct PLIcon: View {
         // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
         "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "pen-tool": "pencil.tip", "lock": "lock", "lock-open": "lock.open",
-        "scroll-text": "scroll", "church": "building.columns", "sticky-note": "note.text",
+        "scroll-text": "scroll", "file-music": "music.pages", "church": "building.columns", "sticky-note": "note.text",
         "map-pin": "mappin.and.ellipse", "truck": "box.truck", "trash": "trash", "grip": "line.3.horizontal",
         // Stage mode's pad (PLS-329): a held sound.
         "audio-waveform": "waveform.path",
@@ -177,7 +177,7 @@ struct PLBadge: View {
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
 
     private var minHeight: CGFloat { compact ? 18 : 22 }
-    /// A capsule on one line. Its corners grow with the text and no further, so a badge that wraps at the largest text sizes keeps its words inside them (PREB-49). The one outlined badge is the one-word Starter, whose outline stays a capsule.
+    /// A capsule on one line. Its corners grow with the text and no further, so a badge that wraps at the largest text sizes keeps its words inside them (PREB-49). The one outlined badge is the one-word Songbook, whose outline stays a capsule.
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: minHeight / 2 * max(textScale, 1), style: .continuous) }
 
     /// The neutral and warning badges write in the text colour: the bundle's text-secondary on surface-sunken (4.2:1) and

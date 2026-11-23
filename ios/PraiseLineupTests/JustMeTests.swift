@@ -2,7 +2,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (PRD 6.2 I, piece 1 acceptance): "Adding a 31st song of your own offers Plus instead of saving; a song added to a group
-/// still saves", "Starter songs and group songs never count", "A Just me player keeps their songs when they later start or join a
+/// still saves", "Songbook and group songs never count", "A Just me player keeps their songs when they later start or join a
 /// group", and "Just me ... Its songs stay on the device".
 @MainActor
 final class JustMeTests: XCTestCase {

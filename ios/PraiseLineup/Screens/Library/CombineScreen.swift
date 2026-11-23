@@ -29,7 +29,7 @@ struct CombineScreen: View {
         ScrollView {
             if store.songs.count < 2 {
                 PLCard(variant: .tint) {
-                    Text("Combine songs needs two songs. Add a song in the Library, or turn on Starter songs in Settings.").plText(.body)
+                    Text("Combine songs needs two songs. Add a song in the Library, or turn on Songbook in Settings.").plText(.body)
                 }
                 .padding(.horizontal, PLLayout.screenMargin)
             } else if wide {

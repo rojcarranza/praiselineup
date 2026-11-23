@@ -261,7 +261,7 @@ final class ChurchStore {
     /// group the Church or Band tab that sits beside it (PLS-493).
     var libraryNamesTaken: [String] {
         let groupTab = isJustMe || hasSeveralGroups ? [] : [words.libraryChip]
-        return ["All", "Starter", plLocalizedString("All"), plLocalizedString("Starter")] + groupTab + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
+        return ["All", "Songbook", plLocalizedString("All"), plLocalizedString("Songbook")] + groupTab + groups.flatMap { [$0.church.name, tagName(of: $0.id)] }
     }
     /// Saves the name; the answer says why it was refused. Empty text goes back to "Mine".
     @discardableResult func setLibraryName(_ raw: String) -> LibraryName.Result {

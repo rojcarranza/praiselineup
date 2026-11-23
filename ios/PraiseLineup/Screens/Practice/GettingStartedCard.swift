@@ -42,7 +42,7 @@ struct GettingStartedCard: View {
                         .accessibilityIdentifier("guide-\(step.rawValue)")
                 }
                 if store.songs.isEmpty && !store.showStarterSongs {
-                    PLButton(title: "Turn on starter songs", variant: .tinted, full: true) { Task { await account.setStarterSongs(true) } }
+                    PLButton(title: "Turn on Songbook", variant: .tinted, full: true) { Task { await account.setStarterSongs(true) } }
                         .padding(.horizontal, PLSpace.s6).padding(.top, PLSpace.s3)
                         .accessibilityIdentifier("guide-starter-songs")
                 }
@@ -68,7 +68,7 @@ struct WhereThingsSheet: View {
                 PLListRow(icon: "library-big", title: "Library", subtitle: "Every song. Search, add your own and open a chart.", wholeWords: true)
                 PLListRow(icon: "audio-lines", title: "Tools", subtitle: "A metronome, a tuner and a player for your own audio.", wholeWords: true)
                 PLListRow(icon: "users", title: "Groups", subtitle: "Start a band or a church team, or join one with a code.", wholeWords: true)
-                PLListRow(icon: "settings", title: "Settings", subtitle: "Text size, My part and Starter songs. Tap your name at the top of Practice, or use the sidebar on iPad.", wholeWords: true)
+                PLListRow(icon: "settings", title: "Settings", subtitle: "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.", wholeWords: true)
             }
         } footer: {
             EmptyView()

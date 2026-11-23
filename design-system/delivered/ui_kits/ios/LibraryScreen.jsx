@@ -1,6 +1,6 @@
 (() => {
 const { NavBar, IconButton, SearchField, ListGroup, SongRow, ListRow, Sheet, Badge, GroupChips, GroupTag, FreeSongsMeter, Icon } = window.PraiseLineupDesignSystem_3c8864;
-const KIND = { mine: 'Mine', band: 'The Wanderers', church: 'Riverside', starter: 'Starter' };
+const KIND = { mine: 'Mine', band: 'The Wanderers', church: 'Riverside', starter: 'Songbook' };
 function LibraryScreen({ go }) {
   const M = PL.mode();
   const [q, setQ] = React.useState('');
@@ -21,7 +21,7 @@ function LibraryScreen({ go }) {
       <NavBar safeTop={54} title="Library" trailing={<IconButton icon="plus" label="Add song" variant="tinted" size={36} onClick={() => setAdd(true)} />}>
         <div style={{ padding: '0 16px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <SearchField value={q} onChange={setQ} placeholder="Title, artist or key" />
-          <GroupChips label="Show" options={['All'].concat(kinds.map(k => KIND[k]))} value={chip} onChange={setChip} />
+          <GroupChips label="Show" options={['All'].concat(kinds.map(k => k === 'starter' ? { value: KIND[k], label: KIND[k], icon: 'file-music' } : KIND[k]))} value={chip} onChange={setChip} />
         </div>
       </NavBar>
       <div style={{ paddingBottom: 120 }}>

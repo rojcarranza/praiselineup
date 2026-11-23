@@ -68,9 +68,9 @@ final class LibraryNameTests: XCTestCase {
     }
 
     func testANameAnotherTabHasIsRefusedIgnoringCaseAccentsAndWidth() {
-        let taken = ["All", "Starter", "New Life Church", "Café"]
+        let taken = ["All", "Songbook", "New Life Church", "Café"]
         XCTAssertEqual(problem("all", taken: taken), .taken)
-        XCTAssertEqual(problem("STARTER", taken: taken), .taken)
+        XCTAssertEqual(problem("SONGBOOK", taken: taken), .taken)
         XCTAssertEqual(problem("new life church", taken: taken), .taken)
         XCTAssertEqual(problem("Cafe", taken: taken), .taken)
         XCTAssertEqual(accepted("Lyrics", taken: taken), "Lyrics")
@@ -91,7 +91,7 @@ final class LibraryNameTests: XCTestCase {
         XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
         XCTAssertEqual(store.setLibraryName("  Lyrics "), .name("Lyrics"))
         XCTAssertEqual(store.libraryName, "Lyrics")
-        XCTAssertEqual(store.setLibraryName("Starter"), .problem(.taken))
+        XCTAssertEqual(store.setLibraryName("Songbook"), .problem(.taken))
         XCTAssertEqual(store.libraryName, "Lyrics", "a refused name changes nothing")
         store.setLibraryName("")
         XCTAssertEqual(store.libraryName, plLocalizedString("Mine"))
@@ -126,7 +126,7 @@ final class LibraryNameTests: XCTestCase {
     func testRenamingTheTabRetiresTheHintThatSaysHow() {
         let store = store()
         XCTAssertNotEqual(store.state.libraryNameHintSeen, true)
-        store.setLibraryName("Starter")
+        store.setLibraryName("Songbook")
         XCTAssertNotEqual(store.state.libraryNameHintSeen, true, "a refused name has not renamed the tab")
         store.setLibraryName("Lyrics")
         XCTAssertEqual(store.state.libraryNameHintSeen, true)

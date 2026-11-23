@@ -28,7 +28,7 @@ struct PracticeScreen: View {
                 freeSongs
                 if store.songs.isEmpty {
                     PLCard(variant: .tint) {
-                        Text("No songs yet. Tap Add song in the Library, or turn on Starter songs in Settings.").plText(.body)
+                        Text("No songs yet. Tap Add song in the Library, or turn on Songbook in Settings.").plText(.body)
                     }
                 } else {
                     PLListGroup(header: "Keep practising", inset: false) {

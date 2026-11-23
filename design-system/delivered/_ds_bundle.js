@@ -171,6 +171,10 @@ const iconData = {
     "vb": "0 0 24 24",
     "body": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M12 18v-6\"></path><path d=\"m9 15 3 3 3-3\"></path>"
   },
+  "file-music": {
+    "vb": "0 0 24 24",
+    "body": "<path d=\"M10.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10.4\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M8 20v-7l3 1.25\"></path><circle cx=\"6\" cy=\"20\" r=\"2\"></circle>"
+  },
   "flag": {
     "vb": "0 0 24 24",
     "body": "<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"></path><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"></line>"
@@ -1582,7 +1586,7 @@ function GroupTag({
     church: 'Church',
     band: 'Band',
     mine: 'Mine',
-    starter: 'Starter'
+    starter: 'Songbook'
   }[kind]);
 }
 Object.assign(__ds_scope, { GroupTag });
@@ -1949,11 +1953,12 @@ function SongRow({
     }
   }, title), starter && /*#__PURE__*/React.createElement(__ds_scope.Badge, {
     tone: "starter",
+    icon: "file-music",
     style: {
       height: 18,
       fontSize: 11
     }
-  }, "Starter")), /*#__PURE__*/React.createElement("span", {
+  }, "Songbook")), /*#__PURE__*/React.createElement("span", {
     style: {
       font: 'var(--type-subhead)',
       color: 'var(--text-secondary)',
@@ -4568,7 +4573,7 @@ try { (() => {
     mine: 'Mine',
     band: 'The Wanderers',
     church: 'Riverside',
-    starter: 'Starter'
+    starter: 'Songbook'
   };
   function LibraryScreen({
     go
@@ -7460,7 +7465,7 @@ window.PL = function () {
     bpm: 92,
     starter: true,
     ready: true,
-    credits: ['Words: Reginald Heber (1826) · Music: John B. Dykes (1861)', 'Public domain · Starter library', 'CCLI Licence 1234567'],
+    credits: ['Words: Reginald Heber (1826) · Music: John B. Dykes (1861)', 'Public domain · Songbook', 'CCLI Licence 1234567'],
     sections: [{
       label: 'Verse 1',
       lines: ['[D]Holy, holy, [Bm]holy! [G]Lord God Al[D]mighty!', 'Early in the [A]morning our [D]song shall rise to [A]Thee;', '[D]Holy, holy, [Bm]holy, [G]merciful and [D]mighty!', '[G]God in three [D]Persons, [A]blessèd Trini[D]ty!']
@@ -7479,7 +7484,7 @@ window.PL = function () {
     bpm: 90,
     starter: true,
     ready: true,
-    credits: ['Words: Robert Robinson (1758)', 'Public domain · Starter library'],
+    credits: ['Words: Robert Robinson (1758)', 'Public domain · Songbook'],
     sections: [{
       label: 'Verse 1',
       lines: ['[D]Come, Thou Fount of [G]every [D]blessing,', 'Tune my heart to [A]sing Thy [D]grace;', '[D]Streams of mercy, [G]never [D]ceasing,', 'Call for songs of [A]loudest [D]praise.']
@@ -7496,7 +7501,7 @@ window.PL = function () {
     bpm: 84,
     starter: true,
     ready: false,
-    credits: ['Words: Irish, tr. Mary E. Byrne (1905)', 'Public domain · Starter library'],
+    credits: ['Words: Irish, tr. Mary E. Byrne (1905)', 'Public domain · Songbook'],
     sections: [{
       label: 'Verse 1',
       lines: ['[D]Be Thou my [G]vision, O [D]Lord of my [A]heart;', '[D]Naught be all [G]else to me, [D]save that Thou [A]art.', '[Bm]Thou my best [G]thought, by [D]day or by [A]night,', '[G]Waking or [D]sleeping, Thy [A]presence my [D]light.']
@@ -7510,7 +7515,7 @@ window.PL = function () {
     bpm: 76,
     starter: true,
     ready: false,
-    credits: ['Words: Horatio G. Spafford (1873) · Music: Philip P. Bliss (1876)', 'Public domain · Starter library'],
+    credits: ['Words: Horatio G. Spafford (1873) · Music: Philip P. Bliss (1876)', 'Public domain · Songbook'],
     sections: [{
       label: 'Verse 1',
       lines: ['When [C]peace like a [F]river at[C]tendeth my way,', 'When [C]sorrows like [Am]sea billows [D7]roll;[G]', '[C]Whatever my [F]lot, Thou hast [C]taught me to [Am]say,', 'It is [C]well, it is [G7]well with my [C]soul.']
@@ -7536,7 +7541,7 @@ window.PL = function () {
     bpm: 72,
     starter: true,
     ready: false,
-    credits: ['Words: John Newton (1779)', 'Public domain · Starter library', 'CCLI Licence 1234567'],
+    credits: ['Words: John Newton (1779)', 'Public domain · Songbook', 'CCLI Licence 1234567'],
     sections: [{
       label: 'Verse 1',
       lines: ['A[G]mazing [G7]grace, how [C]sweet the [G]sound', 'That [G]saved a [Em]wretch like [D]me!', 'I [G]once was [G7]lost, but [C]now am [G]found;', 'Was [G]blind, but [D]now I [G]see.']

@@ -44,7 +44,7 @@ struct LibraryScreen: View {
         return ["All"] + mine + (store.isJustMe ? [] : [store.words.libraryChip]) + starter
     }
 
-    private func chipLabel(_ chip: String) -> String { chip == "Mine" ? store.libraryName : UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
+    private func chipLabel(_ chip: String) -> String { chip == "Mine" ? store.libraryName : chip == "Starter" ? "Songbook" : UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
 
     /// The songs the chip above them picks, before the search and the tags.
     private var chipRows: [LibrarySong] {
@@ -92,7 +92,7 @@ struct LibraryScreen: View {
                 PLSearchField(text: $query, placeholder: "Title, artist or key")
                 // With only All left there is nothing to pick between, so the tabs go.
                 if chips.count > 1 {
-                    PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
+                    PLSegmentedControl(options: chips.map { PLOption(value: $0, label: chipLabel($0), look: several ? UUID(uuidString: $0).map(store.look(of:)) : nil, icon: $0 == "Starter" ? "file-music" : nil, spoken: UUID(uuidString: $0).flatMap { id in store.groups.first { $0.id == id }?.church.name }, verbatim: $0 == "Mine", rename: $0 == "Mine" ? { showName = true } : nil) }, selection: $filter, compact: true, scrolls: true)
                     if chips.contains("Mine") && store.state.libraryNameHintSeen != true { nameHint }
                 }
                 let chipRows = self.chipRows

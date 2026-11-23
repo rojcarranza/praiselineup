@@ -144,7 +144,7 @@ Third-party code:
 | Spotify iOS SDK (`ios-sdk`) | Exact version 5.0.1, Swift Package Manager, pinned in the project and `Package.resolved` | App target, `Listen/SpotifyPlayback.swift` | Spotify's terms |
 | chords-db | MIT, from `@tombatossals/chords-db`; `ios/Tools/generate_chords.py` turns it into the bundled JSON and `ios/Tools/patch_chords.py` corrects and extends it from chords-db's master branch (commit `df06fa7`, October 2025) | `ChordDiagrams/` | MIT (`chords-db-LICENSE.txt`) |
 | Figtree, Newsreader, JetBrains Mono | Static TTF files | `DesignSystem/Fonts/` | SIL Open Font License (texts bundled) |
-| Starter songs | Public-domain hymns, checked folk songs and CC BY 3.0 worship songs | Bundled data | See [VISION.md](../VISION.md) |
+| Songbook (starter songs) | Public-domain hymns, checked folk songs and CC BY 3.0 worship songs | Bundled data | See [VISION.md](../VISION.md) |
 
 The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SPEC.md) section 1, principle 5).
 

@@ -313,7 +313,7 @@ final class AccessibilityAuditTests: UITestCase {
         let pages = [
             // `-plDesignSystem 1` lists the Design system row, at the foot of the page.
             Page(name: "settings", route: "settings", extra: ["-plDesignSystem", "1"], open: { row($0, "Smallest text size") },
-                 rows: ["Smallest text size", "Starter songs", "Stage Focus setup", "Add my services to Calendar", "Notifications",
+                 rows: ["Smallest text size", "Songbook", "Stage Focus setup", "Add my services to Calendar", "Notifications",
                         "Design system"], scrolls: true),
             Page(name: "add song", route: "library", extra: [], open: { app in
                 XCTAssertTrue(app.buttons["Add song"].waitForExistence(timeout: 10), "the Library did not open")

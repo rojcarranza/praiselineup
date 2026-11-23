@@ -10,26 +10,26 @@ window.PL = (function () {
   ];
   const songs = [
     { id: 'holy', title: 'Holy, Holy, Holy', artist: 'Reginald Heber', key: 'D', time: '4/4', bpm: 92, starter: true, ready: true,
-      credits: ['Words: Reginald Heber (1826) · Music: John B. Dykes (1861)', 'Public domain · Starter library', 'CCLI Licence 1234567'],
+      credits: ['Words: Reginald Heber (1826) · Music: John B. Dykes (1861)', 'Public domain · Songbook', 'CCLI Licence 1234567'],
       sections: [
         { label: 'Verse 1', lines: ['[D]Holy, holy, [Bm]holy! [G]Lord God Al[D]mighty!', 'Early in the [A]morning our [D]song shall rise to [A]Thee;', '[D]Holy, holy, [Bm]holy, [G]merciful and [D]mighty!', '[G]God in three [D]Persons, [A]blessèd Trini[D]ty!'] },
         { label: 'Verse 2', lines: ['[D]Holy, holy, [Bm]holy! [G]All the saints a[D]dore Thee,', 'Casting down their [A]golden crowns a[D]round the glassy [A]sea;'] },
         { repeat: 'Verse 1' } ] },
     { id: 'fount', title: 'Come Thou Fount', artist: 'Robert Robinson', key: 'D', time: '3/4', bpm: 90, starter: true, ready: true,
-      credits: ['Words: Robert Robinson (1758)', 'Public domain · Starter library'],
+      credits: ['Words: Robert Robinson (1758)', 'Public domain · Songbook'],
       sections: [{ label: 'Verse 1', lines: ['[D]Come, Thou Fount of [G]every [D]blessing,', 'Tune my heart to [A]sing Thy [D]grace;', '[D]Streams of mercy, [G]never [D]ceasing,', 'Call for songs of [A]loudest [D]praise.'] }, { label: 'Chorus', lines: ['[G]Teach me some me[D]lodious sonnet,', '[G]Sung by flaming [A]tongues a[D]bove.'] }] },
     { id: 'vision', title: 'Be Thou My Vision', artist: 'Traditional Irish', key: 'D', time: '3/4', bpm: 84, starter: true, ready: false,
-      credits: ['Words: Irish, tr. Mary E. Byrne (1905)', 'Public domain · Starter library'],
+      credits: ['Words: Irish, tr. Mary E. Byrne (1905)', 'Public domain · Songbook'],
       sections: [{ label: 'Verse 1', lines: ['[D]Be Thou my [G]vision, O [D]Lord of my [A]heart;', '[D]Naught be all [G]else to me, [D]save that Thou [A]art.', '[Bm]Thou my best [G]thought, by [D]day or by [A]night,', '[G]Waking or [D]sleeping, Thy [A]presence my [D]light.'] }] },
     { id: 'well', title: 'It Is Well with My Soul', artist: 'Horatio Spafford', key: 'C', time: '4/4', bpm: 76, starter: true, ready: false,
-      credits: ['Words: Horatio G. Spafford (1873) · Music: Philip P. Bliss (1876)', 'Public domain · Starter library'],
+      credits: ['Words: Horatio G. Spafford (1873) · Music: Philip P. Bliss (1876)', 'Public domain · Songbook'],
       sections: [
         { label: 'Verse 1', lines: ['When [C]peace like a [F]river at[C]tendeth my way,', 'When [C]sorrows like [Am]sea billows [D7]roll;[G]', '[C]Whatever my [F]lot, Thou hast [C]taught me to [Am]say,', 'It is [C]well, it is [G7]well with my [C]soul.'] },
         { label: 'Chorus', note: 'build', lines: ['It is [C]well [G]with my [C]soul,', 'It is [F]well, it is [G]well with my [C]soul.'] },
         { label: 'Verse 3', lines: [{ text: 'My [C]sin, oh, the [F]bliss of this [C]glorious thought!', note: 'softly here' }, 'My [C]sin, not in [Am]part but the [D7]whole,[G]'] },
         { repeat: 'Chorus' } ] },
     { id: 'grace', title: 'Amazing Grace', artist: 'John Newton', key: 'G', time: '3/4', bpm: 72, starter: true, ready: false,
-      credits: ['Words: John Newton (1779)', 'Public domain · Starter library', 'CCLI Licence 1234567'],
+      credits: ['Words: John Newton (1779)', 'Public domain · Songbook', 'CCLI Licence 1234567'],
       sections: [
         { label: 'Verse 1', lines: ['A[G]mazing [G7]grace, how [C]sweet the [G]sound', 'That [G]saved a [Em]wretch like [D]me!', 'I [G]once was [G7]lost, but [C]now am [G]found;', 'Was [G]blind, but [D]now I [G]see.'] },
         { label: 'Verse 2', lines: ['\'Twas [G]grace that [G7]taught my [C]heart to [G]fear,', 'And [G]grace my [Em]fears re[D]lieved;', 'How [G]precious [G7]did that [C]grace ap[G]pear', 'The [G]hour I [D]first be[G]lieved.'] },

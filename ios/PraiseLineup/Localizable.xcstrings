@@ -2070,12 +2070,12 @@
         }
       }
     },
-    "Combine songs needs two songs. Add a song in the Library, or turn on Starter songs in Settings.": {
+    "Combine songs needs two songs. Add a song in the Library, or turn on Songbook in Settings.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voor nummers combineren heb je twee nummers nodig. Voeg een nummer toe in de bibliotheek, of zet Startnummers aan in Instellingen."
+            "value": "Voor nummers combineren heb je twee nummers nodig. Voeg een nummer toe in de bibliotheek, of zet Songbook aan in Instellingen."
           }
         }
       }
@@ -3895,12 +3895,12 @@
         }
       }
     },
-    "No songs yet. Tap Add song in the Library, or turn on Starter songs in Settings.": {
+    "No songs yet. Tap Add song in the Library, or turn on Songbook in Settings.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nog geen nummers. Tik op Nummer toevoegen in de bibliotheek, of zet Startnummers aan in Instellingen."
+            "value": "Nog geen nummers. Tik op Nummer toevoegen in de bibliotheek, of zet Songbook aan in Instellingen."
           }
         }
       }
@@ -6313,24 +6313,13 @@
         }
       }
     },
-    "Starter": {
+    "Songbook": {
       "extractionState": "manual",
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starter"
-          }
-        }
-      }
-    },
-    "Starter songs": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Startnummers"
+            "value": "Songbook"
           }
         }
       }
@@ -14380,12 +14369,12 @@
         }
       }
     },
-    "Turn on starter songs": {
+    "Turn on Songbook": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zet startnummers aan"
+            "value": "Zet Songbook aan"
           }
         }
       }
@@ -14450,12 +14439,12 @@
         }
       }
     },
-    "Text size, My part and Starter songs. Tap your name at the top of Practice, or use the sidebar on iPad.": {
+    "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekstgrootte, Mijn partij en Startnummers. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
+            "value": "Tekstgrootte, Mijn partij en Songbook. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
           }
         }
       }
@@ -14920,12 +14909,12 @@
         }
       }
     },
-    "Text size, My part and Starter songs. Tap your name at the top of the page, or use the sidebar on iPad.": {
+    "Text size, My part and Songbook. Tap your name at the top of the page, or use the sidebar on iPad.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekstgrootte, Mijn partij en Startnummers. Tik bovenaan op je naam, of gebruik de zijbalk op iPad."
+            "value": "Tekstgrootte, Mijn partij en Songbook. Tik bovenaan op je naam, of gebruik de zijbalk op iPad."
           }
         }
       }

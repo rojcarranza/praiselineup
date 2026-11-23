@@ -147,7 +147,7 @@ struct CoreGallery: View {
                 PLBadge(text: "Neutral"); PLBadge(text: "Accent", tone: .accent); PLBadge(text: "Solid", tone: .solid)
             }
             HStack(spacing: PLSpace.s4) {
-                PLBadge(text: "Starter", tone: .starter); PLBadge(text: "Not team key", tone: .warning, icon: "info"); PLBadge(text: "Reported", tone: .danger)
+                PLBadge(text: "Songbook", tone: .starter, icon: "file-music"); PLBadge(text: "Not team key", tone: .warning, icon: "info"); PLBadge(text: "Reported", tone: .danger)
             }
             label("Card")
             PLCard { Text("Elevated card on linen.").plText(.body) }
