@@ -1,0 +1,75 @@
+# Closes the issues a change named when it merges through a batch pull request.
+#
+# The app that ships this project can merge several approved changes together
+# through one batch pull request. It then closes each change's own pull request
+# without merging it, with the note "This change merged as part of #N (link),
+# so this pull request is closed." The batch pull request does not carry the
+# `Closes #<n>` lines of the pull requests it merges, and GitHub closes an issue
+# only from the pull request that merges, so this job closes those issues when
+# the note appears.
+#
+# It adds no check to any pull request: an issue_comment run belongs to the
+# default branch, and every comment other than the app's note skips the job.
+name: Close issues of batched changes
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  close:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == github.repository_owner &&
+      startsWith(github.event.comment.body, 'This change merged as part of #')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Close the issues this pull request named
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          NOTE: ${{ github.event.comment.body }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          pattern='^This change merged as part of #([0-9]+)'
+          if [[ ! $NOTE =~ $pattern ]]; then
+            echo "The comment names no batch pull request."
+            exit 0
+          fi
+          batch=${BASH_REMATCH[1]}
+          merged=$(gh api "repos/$GH_REPO/pulls/$batch" --jq '"\(.merged) \(.base.ref)"')
+          if [[ $merged != "true $DEFAULT_BRANCH" ]]; then
+            echo "::warning::#$batch has not merged into $DEFAULT_BRANCH, so no issue is closed."
+            exit 0
+          fi
+          # The query's $owner, $name and $number are GraphQL variables, not shell ones.
+          # shellcheck disable=SC2016
+          issues=$(gh api graphql \
+            -f query='query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $number) {
+                  closingIssuesReferences(first: 50) {
+                    nodes { number state repository { nameWithOwner } }
+                  }
+                }
+              }
+            }' \
+            -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -F number="$PR" \
+            --jq ".data.repository.pullRequest.closingIssuesReferences.nodes[]
+              | select(.state == \"OPEN\" and .repository.nameWithOwner == \"$GH_REPO\")
+              | .number")
+          if [[ -z $issues ]]; then
+            echo "#$PR names no open issue."
+            exit 0
+          fi
+          for issue in $issues; do
+            gh issue close "$issue" --reason completed --comment "Fixed by #$batch, which merged the change from #$PR into $DEFAULT_BRANCH. A batch pull request does not carry the closing lines of the pull requests it merges, so the close-batched-issues workflow closed this issue."
+            echo "Closed #$issue."
+          done
