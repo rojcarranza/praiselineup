@@ -46,17 +46,20 @@ extension AccessibilityAuditTests {
     /// PREB-41: "At the largest system text size on an iPad, the shared segmented control and the song dock show their labels
     /// without breaking a word across lines." A control reports its own frame for its label, so a label that broke its word stands a
     /// line taller than the same control's shortest label, which fits on one line. Each list below starts with that shortest label.
+    /// A list given a control's identifier reads only that control's labels.
     func testPadSegmentsAndDockKeepEveryLabelOnOneLine() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the goal is the iPad's largest text size")
-        let pages: [(route: String, tap: String?, controls: [[String]])] = [
-            // My part is a grid of tiles, not a segmented control, so Settings is checked by Appearance, the first segmented control on it.
-            ("settings", nil, [["Light", "Automatic", "Dark"]]),
-            ("team", nil, [["Feed", "Schedule", "Members"]]),
-            ("tools", nil, [["Tuner", "Metronome", "Play along"]]),
+        let pages: [(route: String, tap: String?, controls: [(id: String?, labels: [String])])] = [
+            // Settings has two segmented controls, Appearance and Stage mode, and both offer Dark and Light. My part is a grid of tiles,
+            // not a segmented control; a song leader's tile adds one, which asks what the leader holds.
+            ("settings", nil, [("appearance", ["Dark", "Light", "Automatic"]), ("stage-appearance", ["Dark", "Light", "Same as app"])]),
+            ("settings", "my-part-song-leader", [("my-part-holds", ["Keys", "Voice", "Guitar", "Drums"])]),
+            ("team", nil, [(nil, ["Feed", "Schedule", "Members"])]),
+            ("tools", nil, [(nil, ["Tuner", "Metronome", "Play along"])]),
             // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
-            ("tools", "Free", [["Free", "2/4", "3/4", "4/4", "6/8"]]),
-            ("library", nil, [["All", "Church", "Starter"]]),
-            ("song-holy", nil, [["Click", "Lyrics", "Display"]]),
+            ("tools", "Free", [(nil, ["Free", "2/4", "3/4", "4/4", "6/8"])]),
+            ("library", nil, [(nil, ["All", "Church", "Starter"])]),
+            ("song-holy", nil, [(nil, ["Click", "Lyrics", "Display"])]),
         ]
         for page in pages {
             let app = launch(route: page.route, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
@@ -66,10 +69,14 @@ extension AccessibilityAuditTests {
                 app.buttons[tap].tap()
             }
             for control in page.controls {
-                let oneLine = app.buttons[control[0]].firstMatch
-                XCTAssertTrue(oneLine.waitForExistence(timeout: 10), "\(page.route) did not show \(control[0])")
-                for label in control.dropFirst() {
-                    XCTAssertEqual(app.buttons[label].firstMatch.frame.height, oneLine.frame.height, accuracy: 2, "\(label) broke across lines on \(page.route)")
+                func button(_ label: String) -> XCUIElement {
+                    guard let id = control.id else { return app.buttons[label].firstMatch }
+                    return app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", id, label)).firstMatch
+                }
+                let oneLine = button(control.labels[0])
+                XCTAssertTrue(oneLine.waitForExistence(timeout: 10), "\(page.route) did not show \(control.labels[0])")
+                for label in control.labels.dropFirst() {
+                    XCTAssertEqual(button(label).frame.height, oneLine.frame.height, accuracy: 2, "\(label) broke across lines on \(page.route)")
                 }
             }
         }
