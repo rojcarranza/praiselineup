@@ -53,4 +53,21 @@ final class DateHistoryTests: SyncTestCase {
         XCTAssertEqual(store.lookup(other), .gone)
         XCTAssertNil(store.state.services?.first { $0.id == "AAAAAAAA-6C53-4F1B-8A5B-3D6D6B0C5E11" })
     }
+
+    /// Intent (the captain's ask to clean up a mistaken passed date): a leader removes a passed date, it leaves Earlier at once, one delete goes
+    /// to the server, and the next pull does not bring it back.
+    func testRemovingAPastDateLeavesEarlierAndSendsOneDelete() async {
+        let (store, _, engine) = await signedIn(changes: empty)
+        SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (200, "[\(self.pastJSON(id: self.other))]") }
+        await engine.syncNow()
+        guard case .ended = store.lookup(other) else { return XCTFail("the past date is held") }
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(other)"] = { _ in (204, "") }
+        store.removeService(other)
+        XCTAssertEqual(store.lookup(other), .gone)
+        XCTAssertTrue(store.earlierDates().isEmpty, "it leaves Earlier at once")
+        await engine.syncNow()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(church)/sundays/\(other)" }.count, 1)
+        XCTAssertEqual(store.lookup(other), .gone, "and stays gone")
+    }
 }

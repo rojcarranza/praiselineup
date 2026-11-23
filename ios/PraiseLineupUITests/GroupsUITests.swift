@@ -78,6 +78,32 @@ final class GroupsUITests: UITestCase {
         shoot("earlier-date-page")
     }
 
+    /// Intent (the captain: "a way to delete the schedule for sun 15, as this is a mistake"): a leader opens a passed date from Earlier,
+    /// removes it after one confirmation, and it is gone from Earlier.
+    func testALeaderRemovesAPassedDateFromEarlier() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "sunday", "-plResetStore", "-plState", "groups=2,earlier=1,events=leader", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance", "Light", "-showStarterSongs", "1"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8))
+        app.swipeUp()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 3))
+        shoot("remove-before-earlier")
+        let id = rows.element(boundBy: 0).identifier
+        rows.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Passed"].waitForExistence(timeout: 5))
+        let remove = app.buttons["remove-service"]
+        if !remove.exists { app.swipeUp() }
+        XCTAssertTrue(remove.waitForExistence(timeout: 3), "a leader sees Remove on a passed date")
+        shoot("remove-button")
+        remove.tap()
+        XCTAssertTrue(app.buttons["Remove for good"].waitForExistence(timeout: 5))
+        app.buttons["Remove for good"].tap()
+        XCTAssertTrue(app.staticTexts["Earlier"].waitForExistence(timeout: 8), "the page closed back to the list")
+        XCTAssertTrue(app.buttons[id].waitForNonExistence(timeout: 5), "the removed date is still under Earlier")
+        shoot("remove-after-earlier")
+    }
+
     /// Intent (the captain: "to help me plan if that song I already used in a previous Sunday"): in the setlist editor and in Add from
     /// library, a song shows "Last used" with its date, amber when that was one of the 2 dates before this one and grey otherwise.
     func testSetlistEditorMarksWhenASongWasLastUsed() {
