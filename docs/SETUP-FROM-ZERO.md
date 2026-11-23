@@ -167,6 +167,15 @@ python3 ios/Tools/test_release.py
 
 Then push a branch through the gate, naming the issue its pull request closes: `git push -o no-mistakes.closes=<issue number> no-mistakes <branch>`, never straight to `origin`. The gate refuses a push that names no issue.
 
+## 15. Run the nightly full run on a Mac (optional)
+
+The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac with Xcode, the iOS simulator runtime, Docker with Postgres for the backend's tests, `gh` signed in to GitHub, a clone of the backend at `~/Dev/github.com/rojcarranza/praiselineup-backend` (or `PL_BACKEND_DIR`), and about 24 GB of memory for the two UI simulators it uses at once. Keep this clone clean and on `main`: the job fast-forwards it before each check and runs the scripts in it. Nothing in the full run reads Infisical.
+
+1. In the clone, run `sh ios/Tools/nightly_install.sh install`. It loads a launchd job that checks every 15 minutes and starts a run when `origin/main` has a commit with no result. `status` shows it, `uninstall` removes it.
+2. Keep the Mac awake (the job does not run while it sleeps) and signed in to its user account.
+3. Record the speed baseline on this Mac before relying on its speed stage: `sh ios/Tools/nightly_ui_tests.sh --here --save-speed-baseline` on a quiet Mac, then commit `ios/Tools/speed_baseline.json`.
+4. On the Mac you cut releases on, `release.py upload` reads this Mac's results over ssh: put its ssh destination in `~/Library/Application Support/PraiseLineup/nightly/remotes` (or `PL_NIGHTLY_REMOTES`), with an ssh key that logs in without a prompt (`docs/RELEASING.md`).
+
 ## When a step fails
 
 - **Xcode will not sign:** check that the Apple Account is signed in under Xcode > Settings > Apple Accounts, and that the App IDs and App Group exist (steps 2 and 9).

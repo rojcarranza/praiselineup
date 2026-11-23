@@ -15,6 +15,7 @@
 #   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
 #   5. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
 #   6. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
+#      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1), two in use at once: four did not fit a 24 GB Mac (issue #716).
 # The two UI stages take over an hour each, so they go last and side by side: a slow night cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
 # Stages 1, 2 and 6 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
@@ -26,7 +27,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh checks every 15 minutes with launchd.
+# on that issue. A run deletes its DerivedData folders when it ends; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh checks every 15 minutes with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
@@ -46,8 +47,30 @@ fi
 home_dir=${PL_NIGHTLY_HOME:-$HOME/Library/Application Support/PraiseLineup/nightly}
 limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
 ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower selection is for trying the script itself
+# Simulators a UI stage uses at once: one for each device by default, so an iPhone and an iPad side by side (two in all), which
+# a 24 GB Mac holds (ios/README.md). With more, the suites that share the run's local server run in a second pass of their own.
+ui_workers=${PL_NIGHTLY_UI_WORKERS:-1}
+case $ui_workers in ''|*[!0-9]*|0) echo "PL_NIGHTLY_UI_WORKERS must be a whole number of 1 or more" >&2; exit 2 ;; esac
 server_skips=""
-[ "$ui_selection" = PraiseLineupUITests ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests"
+[ "$ui_selection" = PraiseLineupUITests ] && [ "$ui_workers" -gt 1 ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests"
+# The scheduled job tests origin/main with the scripts of this clone, so the clone follows main: before each check, when it is a clean
+# clone on main and no run holds the lock, it is fast-forwarded to origin/main, and when that changed the tools the script starts again
+# from the new files. A trial (--here, --ref, --only) and a gate agent never move it.
+scheduled=1
+for a in "$@"; do case $a in --no-post|--again) ;; *) scheduled="" ;; esac; done
+if [ -n "$scheduled" ] && [ -z "${NO_MISTAKES_GATE:-}" ] && [ -z "${PL_NIGHTLY_UPDATED:-}" ]; then
+  if git -C "$repo" fetch --quiet origin main 2> /dev/null \
+    && [ "$(git -C "$repo" symbolic-ref --short -q HEAD)" = main ] \
+    && [ -z "$(git -C "$repo" status --porcelain 2> /dev/null)" ]; then
+    holder=$(cat "$home_dir/lock/pid" 2> /dev/null)
+    if ! { [ -n "$holder" ] && kill -0 "$holder" 2> /dev/null; }; then
+      before=$(git -C "$repo" rev-parse HEAD)
+      if git -C "$repo" merge --ff-only --quiet origin/main > /dev/null 2>&1 && ! git -C "$repo" diff --quiet "$before" HEAD -- ios/Tools; then
+        PL_NIGHTLY_UPDATED=1 exec /bin/sh "$0" "$@"
+      fi
+    fi
+  fi
+fi
 mode=main
 ref=origin/main
 only=""
@@ -88,6 +111,21 @@ if ! mkdir "$lock" 2> /dev/null; then
   rm -rf "$lock"; mkdir "$lock" || exit 1
 fi
 echo $$ > "$lock/pid"
+
+# Holding the lock, no other run is using any run folder. A run keeps 2.5 to 3.6 GB of derived data, which its own exit deletes (cleanup
+# below); a run that was killed without an exit leaves its derived data, so every earlier run's goes now, and a run older than
+# PL_NIGHTLY_KEEP_DAYS days (14) keeps only its result, which release.py upload reads, and its summary.
+for old in "$home_dir"/runs/*/; do
+  [ -d "$old" ] && rm -rf "$old"DerivedData "$old"DerivedDataRelease "$old"DerivedData-ipad
+done
+cutoff=$(date -v-"${PL_NIGHTLY_KEEP_DAYS:-14}"d +%Y%m%d 2> /dev/null)
+if [ -n "$cutoff" ]; then
+  for old in "$home_dir"/runs/*/; do
+    day=$(basename "$old" | cut -d- -f1-3 | tr -d -)
+    case $day in ''|*[!0-9]*) continue ;; esac
+    [ "$day" -lt "$cutoff" ] && find "$old" -mindepth 1 -maxdepth 1 ! -name result ! -name summary.md -exec rm -rf {} +
+  done
+fi
 
 stamp=$(date +%Y-%m-%d-%H%M%S)
 run="$home_dir/runs/$stamp"
@@ -147,6 +185,8 @@ cleanup() {
   finish
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
   stop_server
+  # The builds are not needed once the run has ended: the result bundles, logs and summary stay, the derived data goes (GBs a run).
+  rm -rf "$run/DerivedData" "$run/DerivedDataRelease" "$run/DerivedData-ipad"
   [ -n "$work" ] && git -C "$repo" worktree remove --force "$work" 2> /dev/null
   [ -n "$backend_work" ] && git -C "$backend_repo" worktree remove --force "$backend_work" 2> /dev/null
   rm -rf "$lock"
@@ -318,10 +358,16 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
     # deadline. On 20 November 2026 both were stopped at 9000 seconds, the iPhone's after 184 and the iPad's after 171 of 227
     # tests, and the run ended 3 hours 17 minutes after it started, with more than 2 hours 40 minutes of its 6 hours unused.
     rows="$run/lane-$1.tsv" dd=$3 limit=""
-    # Two passes. The first runs everything but the three suites that share this run's local server on two simulators at once
-    # (xcodebuild clones the lane's simulator for its second worker); the second runs those three one at a time on the lane's
+    # One worker, the default, runs every suite in one pass on the lane's own simulator. With more (PL_NIGHTLY_UI_WORKERS), two passes:
+    # the first runs everything but the three suites that share this run's local server on that many simulators at once
+    # (xcodebuild clones the lane's simulator for each further worker); the second runs those three one at a time on the lane's
     # own simulator, since they write to the one server. Only a whole-bundle selection has a second pass.
-    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
+    if [ "$ui_workers" -gt 1 ]; then
+      parallel="-parallel-testing-enabled YES -parallel-testing-worker-count $ui_workers"
+    else
+      parallel="-parallel-testing-enabled NO"
+    fi
+    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building $parallel \
       -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests" $server_skips
     record "$(lane_name "$1")" "$run/ui-$1.xcresult" "$run/ui-$1.log" 0
     if [ -n "$server_skips" ]; then
