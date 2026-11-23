@@ -1,0 +1,34 @@
+{
+  "addedChords" : [
+    {
+      "chord" : "A",
+      "lineIndex" : 0,
+      "offset" : 6,
+      "sectionIndex" : 0,
+      "word" : "holy,"
+    }
+  ],
+  "capo" : 1,
+  "chordMarks" : [
+    {
+      "action" : "swap",
+      "chord" : "D",
+      "lineIndex" : 0,
+      "sectionIndex" : 0,
+      "segmentIndex" : 0,
+      "swapTo" : "G",
+      "word" : "Holy"
+    }
+  ],
+  "columns" : "2",
+  "fitOn" : false,
+  "lyricsOnly" : false,
+  "practiceTempo" : 70,
+  "scrollSpeed" : 3,
+  "showDiagrams" : true,
+  "showNotes" : false,
+  "songID" : "holy",
+  "textSize" : 2,
+  "updatedAt" : "2026-01-01T00:00:00Z",
+  "viewKey" : "E"
+}

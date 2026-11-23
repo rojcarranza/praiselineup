@@ -87,6 +87,9 @@ struct ChurchState: Codable {
     var parked: [String: ParkedGroup]?
     /// This person's away dates (PLS-327), one list for every group they are in. Optional so a store saved before still reads.
     var myAway: MyAway?
+    /// The starter songs the app carries whose settings this person changed here and the server has not taken yet, so its older copy does not
+    /// overwrite them (`ChurchStore+StarterPrefs`). Optional so a store saved before still reads.
+    var starterPrefsUnsent: UnsentStarterPrefs?
     /// The roles of a group with no signed-in church (the sample team, Just me), as a leader last changed them; nil is the kind's own list.
     var localParts: [String]?
     /// What this person drew on each song's chart, by song id (PLS-107); on a group's songs it goes to the server as song notes (PLS-110).
@@ -311,12 +314,18 @@ final class ChurchStore {
 
     func prefs(_ id: String) -> SongPrefs { state.prefs[id] ?? SongPrefs() }
 
+    /// Changes this person's settings on a song. On a group's song they wait in the group's queue; on a starter song the app carries they
+    /// are marked unsent for the person, in every group, when a value the server keeps changed.
     func update(_ id: String, _ change: (inout SongPrefs) -> Void) {
         var p = prefs(id)
+        let before = state.prefBody(p)
         change(&p)
         state.prefs[id] = p
+        let starter = state.isSynced && state.isBundledStarter(id) && state.prefBody(p) != before
+        if starter { state.markStarterPrefsUnsent(id) }
         save()
         if ChurchState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
+        if starter { onOutboxChange?() }
     }
 
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.
