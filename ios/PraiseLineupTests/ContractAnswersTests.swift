@@ -81,6 +81,7 @@ final class ContractAnswersTests: XCTestCase {
         "song-conflict": { try $0.readOnly(SongConflictDTO.self, $1) },
         "prefs-put": { try $0.keptFields(PrefDTO.self, $1) },
         "prefs-get": { try $0.keptFields(PrefDTO.self, $1) },
+        "starter-prefs-put": { try $0.keptFields(StarterPrefDTO.self, $1) },
         "sunday-create": { try $0.keptFields(SundayDTO.self, $1) },
         "sunday-update": { try $0.keptFields(SundayDTO.self, $1) },
         "sunday-lineup": { try $0.keptFields(SundayDTO.self, $1) },
@@ -158,5 +159,6 @@ final class ContractAnswersTests: XCTestCase {
         XCTAssertFalse(changes.readyMarks.isEmpty)
         XCTAssertNotNil(changes.people)
         XCTAssertNotNil(changes.notes)
+        XCTAssertFalse(changes.starterPrefs?.isEmpty ?? true, "the person's settings on the starter songs the app carries")
     }
 }

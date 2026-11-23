@@ -513,4 +513,48 @@ final class SyncLiveTests: XCTestCase {
         _ = await member.account.deleteAccount()
         _ = await leader.account.deleteAccount()
     }
+
+    /// Intent (the captain's words): "A person's key, capo, chord marks and added chords on a starter song reach their other phones and
+    /// iPads, as they do on a group's own songs." The phone has one of the person's groups open and the iPad another, as two devices of a
+    /// person in two groups may; the settings go both ways through the real server.
+    func testStarterSongSettingsReachThePersonsIPadInTheirOtherGroupAndComeBack() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let phone = person("phone"), ipad = person("ipad")
+        await phone.account.signInForTest(id: "starter-prefs-\(run)", name: "Sam Singer")
+        let first = await phone.account.createChurch(name: "Starter settings check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(first, phone.account.failure ?? "")
+        await phone.engine.syncNow()
+        await ipad.account.signInForTest(id: "starter-prefs-\(run)", name: "Sam Singer")
+        let second = await ipad.account.createBand(name: "Starter settings band \(run)", part: "Vocals")
+        XCTAssertTrue(second, ipad.account.failure ?? "")
+        await ipad.engine.syncNow()
+        let phoneGroup = try XCTUnwrap(phone.store.state.account?.church?.id)
+        XCTAssertNotEqual(ipad.store.state.account?.church?.id, phoneGroup, "the iPad has the person's other group open")
+
+        let song = "holy"
+        XCTAssertTrue(SampleChurch.bundled.contains { $0.id == song }, "a starter song the app carries")
+        let mark = ChordMark(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", word: "Holy", kind: .play("G"))
+        let added = AddedChord(sectionIndex: 0, lineIndex: 0, offset: 6, chord: "A", word: "holy,")
+        phone.store.update(song) { $0.key = "E"; $0.capo = 1; $0.marks = [mark]; $0.addedChords = [added] }
+        await phone.engine.syncLight()
+        XCTAssertNil(phone.store.lastRefusal, "the server took the settings")
+        XCTAssertFalse(phone.store.state.hasUnsentStarterPrefs(song))
+
+        await ipad.engine.syncLight()
+        let there = ipad.store.prefs(song)
+        XCTAssertEqual(there.key, "E")
+        XCTAssertEqual(there.capo, 1)
+        XCTAssertEqual(there.marks, [mark])
+        XCTAssertEqual(there.addedChords, [added])
+
+        ipad.store.update(song) { $0.capo = 3 }
+        await ipad.engine.syncLight()
+        XCTAssertNil(ipad.store.lastRefusal)
+        await phone.engine.syncLight()
+        XCTAssertEqual(phone.store.prefs(song).capo, 3, "a change on the iPad comes back to the phone")
+        XCTAssertEqual(phone.store.prefs(song).marks, [mark], "with the marks it left as they were")
+
+        _ = await ipad.account.deleteAccount()
+    }
 }
