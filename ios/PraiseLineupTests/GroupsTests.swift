@@ -478,11 +478,13 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 0, "New Life holds it already")
         XCTAssertEqual(store.state.parked?[churchID]?.songs.first { $0.id == held.id }?.chordPro, "[D]Great is Thy [G]faithfulness", "its chart is not written over")
 
+        // The open group holds a song of the same title, so the same id, with its own chart: it is not New Life's and stays as it is.
+        store.mutate { $0.customSongs.append(Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "A", time: "4/4", bpm: 70, chordPro: "[A]The band's chart")) }
         let fresh = Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")
         try ShareHandOff.write(SharedSongFile(song: fresh, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 2)), in: folder)
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
         XCTAssertEqual(store.state.account?.church?.id, wanderers, "the group the person had open stays open")
-        XCTAssertTrue(store.heldSongs(for: .group(newLife)).contains { $0.id == "cho-new" }, "the song is New Life's")
-        XCTAssertFalse(store.heldSongs(for: .group(wanderers)).contains { $0.id == "cho-new" }, "and not the open group's")
+        XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-new" }?.chordPro, "[A]The band's chart", "the open group's own song is not written over")
+        XCTAssertEqual(store.state.parked?[churchID]?.songs.first { $0.id == "cho-new" }?.chordPro, "[D]Be Thou", "the song is New Life's")
     }
 }

@@ -131,12 +131,14 @@ struct SharedPage: Equatable {
         // Shared text is read as it comes: its own first line, or its directives, say what it is.
         guard sharedText == nil else { return SongImport.textCandidate(url: URL(fileURLWithPath: "Shared song"), kind: .chordPro, text: source.text, emptyProblem: "No text") }
         let (title, artist) = titleAndArtist
+        // What the block already says for itself stays: the page's own title, artist and key are written in only where the block has none.
+        let lines = source.text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        func declares(_ names: [String]) -> Bool { lines.contains { line in names.contains { line.hasPrefix("{\($0):") } } }
         var head: [String] = []
-        if !title.isEmpty { head.append("{title: \(Self.directiveValue(title))}") }
-        if !artist.isEmpty { head.append("{artist: \(Self.directiveValue(artist))}") }
-        if let key = Self.writtenKey(source.key) { head.append("{key: \(key)}") }
-        let hasDirectives = source.text.components(separatedBy: .newlines).contains { $0.trimmingCharacters(in: .whitespaces).hasPrefix("{") }
-        let text = head.isEmpty || hasDirectives ? source.text : head.joined(separator: "\n") + "\n\n" + source.text
+        if !title.isEmpty, !declares(["title", "t"]) { head.append("{title: \(Self.directiveValue(title))}") }
+        if !artist.isEmpty, !declares(["artist", "a"]) { head.append("{artist: \(Self.directiveValue(artist))}") }
+        if let key = Self.writtenKey(source.key), !declares(["key"]) { head.append("{key: \(key)}") }
+        let text = head.isEmpty ? source.text : head.joined(separator: "\n") + "\n\n" + source.text
         return SongImport.textCandidate(url: URL(fileURLWithPath: "Shared song"), kind: .chordPro, text: text, emptyProblem: "No text")
     }
 }

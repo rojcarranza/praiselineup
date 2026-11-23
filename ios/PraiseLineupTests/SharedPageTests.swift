@@ -102,6 +102,20 @@ final class SharedPageTests: XCTestCase {
         XCTAssertEqual(page.source?.text, page.bodyText, "with no chord in a block the page's text is read")
     }
 
+    /// The fault: any "{" line in the block dropped the page's title and artist, so the song was named "Shared song" and the next one found it held.
+    func testABlockWithSomeDirectivesStillTakesTheTitleAndArtistItLacks() throws {
+        var page = SharedPage()
+        page.title = "Way Maker - Leeland"
+        page.blocks = [.init(text: "{c: Verse 1}\n[G]You are here", key: nil)]
+        var song = try XCTUnwrap(page.candidate()?.song)
+        XCTAssertEqual(song.title, "Way Maker")
+        XCTAssertEqual(song.artist, "Leeland")
+        page.blocks = [.init(text: "{title: Own Title}\n{c: Verse 1}\n[G]You are here", key: nil)]
+        song = try XCTUnwrap(page.candidate()?.song)
+        XCTAssertEqual(song.title, "Own Title", "a title the block states is kept")
+        XCTAssertEqual(song.artist, "Leeland")
+    }
+
     func testTheBlockWithTheMostChordLinesIsTheSong() {
         var page = SharedPage()
         page.blocks = [.init(text: "Monday to Friday\n9 to 5", key: nil),
