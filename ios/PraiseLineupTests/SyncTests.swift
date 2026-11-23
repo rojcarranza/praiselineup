@@ -303,7 +303,7 @@ final class SyncTests: SyncTestCase {
             created += 1
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             XCTAssertEqual(json["source"] as? String, "public_domain")
-            XCTAssertEqual(json["copyright"] as? String, "Public domain · Starter library")
+            XCTAssertEqual(json["copyright"] as? String, "Public domain · Songbook")
             XCTAssertNil(json["archived"], "a retired starter song the lineup uses becomes a listed church song (PLS-445)")
             return (200, storedSong(from: body, id: "BBBBBBBB-0000-4000-8000-00000000000\(created)"))
         }

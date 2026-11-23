@@ -11,7 +11,7 @@ export function SongRow({ index, title, artist, keyName, tempo, time, starter, r
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, font: 'var(--type-headline)', color: 'var(--text-primary)' }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
-          {starter && <Badge tone="starter" style={{ height: 18, fontSize: 11 }}>Starter</Badge>}
+          {starter && <Badge tone="starter" icon="file-music" style={{ height: 18, fontSize: 11 }}>Songbook</Badge>}
         </span>
         <span style={{ font: 'var(--type-subhead)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[artist, time, tempo && tempo + ' BPM'].filter(Boolean).join(' · ')}</span>
       </div>

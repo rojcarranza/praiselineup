@@ -71,7 +71,7 @@ enum SampleChurch {
 
     static let songs: [Song] = [
         Song(id: "holy", title: "Holy, Holy, Holy", artist: "Reginald Heber", key: "D", time: "4/4", bpm: 92, starter: true,
-             credits: ["Words: Reginald Heber (1826) · Music: John B. Dykes (1861)", "Public domain · Starter library", ccliLicence],
+             credits: ["Words: Reginald Heber (1826) · Music: John B. Dykes (1861)", "Public domain · Songbook", ccliLicence],
              chordPro: """
              {start_of_verse: Verse 1}
              [D]Holy, holy, [Bm]holy! [G]Lord God Al[D]mighty!
@@ -91,7 +91,7 @@ enum SampleChurch {
              """,
              stageNote: "Keys pad intro, 4 bars. Full band from verse 2.", feel: "Straight 8ths · toms build into verse 2", subdivision: "8ths", countInBars: 1),
         Song(id: "fount", title: "Come Thou Fount", artist: "Robert Robinson", key: "D", time: "3/4", bpm: 90, starter: true,
-             credits: ["Words: Robert Robinson (1758)", "Public domain · Starter library"],
+             credits: ["Words: Robert Robinson (1758)", "Public domain · Songbook"],
              chordPro: """
              {start_of_verse: Verse 1}
              [D]Come, Thou Fount of [G]every [D]blessing,
@@ -108,7 +108,7 @@ enum SampleChurch {
              """,
              stageNote: "Ruth: brushes on verse 1, sticks from the chorus.", feel: "Brushes verse 1, sticks from the chorus", subdivision: "8ths", countInBars: 1),
         Song(id: "vision", title: "Be Thou My Vision", artist: "Traditional Irish", key: "D", time: "3/4", bpm: 84, starter: true,
-             credits: ["Words: Irish, tr. Mary E. Byrne (1905)", "Public domain · Starter library"],
+             credits: ["Words: Irish, tr. Mary E. Byrne (1905)", "Public domain · Songbook"],
              chordPro: """
              {start_of_verse: Verse 1}
              [D]Be Thou my [G]vision, O [D]Lord of my [A]heart;
@@ -120,7 +120,7 @@ enum SampleChurch {
              """,
              stageNote: "Pray after this song. Keys hold a pad into It Is Well.", feel: "Gentle 6-feel · rides on cymbals", subdivision: "Triplets", countInBars: 1),
         Song(id: "well", title: "It Is Well with My Soul", artist: "Horatio Spafford", key: "C", time: "4/4", bpm: 76, starter: true,
-             credits: ["Words: Horatio G. Spafford (1873) · Music: Philip P. Bliss (1876)", "Public domain · Starter library"],
+             credits: ["Words: Horatio G. Spafford (1873) · Music: Philip P. Bliss (1876)", "Public domain · Songbook"],
              chordPro: """
              {start_of_verse: Verse 1}
              When [C]peace like a [F]river at[C]tendeth my way,
@@ -145,7 +145,7 @@ enum SampleChurch {
              """,
              stageNote: "Last chorus a cappella. Watch Anna for the cut-off.", feel: "Half-time chorus · out on last chorus", subdivision: "8ths", countInBars: 2),
         Song(id: "grace", title: "Amazing Grace", artist: "John Newton", key: "G", time: "3/4", bpm: 72, starter: true,
-             credits: ["Words: John Newton (1779)", "Public domain · Starter library", ccliLicence],
+             credits: ["Words: John Newton (1779)", "Public domain · Songbook", ccliLicence],
              chordPro: """
              {start_of_verse: Verse 1}
              A[G]mazing [G7]grace, how [C]sweet the [G]sound
@@ -187,7 +187,7 @@ enum SampleChurch {
              stageNote: "Anna on capo 2. Slow and gentle.", feel: "Cross-stick waltz · drums out verse 3", subdivision: "8ths", countInBars: 1),
         // Traditional folk songs for Just me and bands (PRD 7.5). Each one's words passed the copyright check in PRD 8 (section 8, "Copyright check of the traditional songs").
         Song(id: "wayfaring", title: "Wayfaring Stranger", artist: "Traditional", key: "Em", time: "4/4", bpm: 72, starter: true,
-             credits: ["Traditional American folk song", "Public domain · Starter library"],
+             credits: ["Traditional American folk song", "Public domain · Songbook"],
              chordPro: """
              {start_of_verse: Verse 1}
              I'm a [Em]poor wayfaring [Am]stranger,
@@ -205,7 +205,7 @@ enum SampleChurch {
              """,
              stageNote: nil, feel: "Slow and steady, one strum to a beat", subdivision: "8ths", countInBars: 1),
         Song(id: "scarborough", title: "Scarborough Fair", artist: "Traditional", key: "Am", time: "3/4", bpm: 96, starter: true,
-             credits: ["Traditional English ballad", "Public domain · Starter library"],
+             credits: ["Traditional English ballad", "Public domain · Songbook"],
              chordPro: """
              {start_of_verse: Verse 1}
              Are you [Am]going to Scar[G]borough [Am]Fair?
@@ -216,7 +216,7 @@ enum SampleChurch {
              """,
              stageNote: nil, feel: "Gentle waltz, fingerpicked", subdivision: "8ths", countInBars: 1),
         Song(id: "river-pray", title: "Down to the River to Pray", artist: "Traditional", key: "D", time: "4/4", bpm: 80, starter: true,
-             credits: ["Traditional American spiritual", "Public domain · Starter library"],
+             credits: ["Traditional American spiritual", "Public domain · Songbook"],
              chordPro: """
              {start_of_verse: Verse 1}
              As I [D]went down in the [G]river to [D]pray,

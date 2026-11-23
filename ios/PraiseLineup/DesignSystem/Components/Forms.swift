@@ -40,6 +40,8 @@ struct PLOption<Value: Hashable>: Identifiable {
     let label: String
     /// A group's icon, drawn in its colour before the label (Library's group chips, PLS-89).
     var look: GroupLook?
+    /// An icon drawn in the app's accent before the label (the Songbook tab); a group's look takes its place.
+    var icon: String?
     /// What VoiceOver reads when the label is a short form: a church's full name.
     var spoken: String?
     /// The label is the person's own words, shown as typed and never translated.
@@ -71,6 +73,11 @@ struct PLSegmentedControl<Value: Hashable>: View {
         if let look = o.look {
             HStack(spacing: PLSpace.s2) {
                 PLGroupGlyph(icon: look.icon, size: 12, color: look.color.text)
+                words(o).font(font(weight))
+            }
+        } else if let icon = o.icon {
+            HStack(spacing: PLSpace.s2) {
+                PLIcon(name: icon, size: 12, color: PLColor.accent)
                 words(o).font(font(weight))
             }
         } else {

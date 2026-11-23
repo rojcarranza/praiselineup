@@ -232,7 +232,7 @@ final class GroupsUITests: UITestCase {
 
     func testLibraryHasAChipForEachGroupAndAddSongAsksWhereItGoes() {
         let app = launch("library")
-        for chip in ["All", "Mine", "New Life Church", "The Wanderers", "Starter"] {
+        for chip in ["All", "Mine", "New Life Church", "The Wanderers", "Songbook"] {
             XCTAssertTrue(app.buttons[chip].waitForExistence(timeout: 8), "chip \(chip)")
         }
         app.buttons["The Wanderers"].tap()

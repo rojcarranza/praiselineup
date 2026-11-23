@@ -72,7 +72,7 @@ final class StarterLibraryTests: XCTestCase {
 
     func testPublicDomainSongsCarryTheirCreditAndTheStarterLine() {
         for song in library where !song.isOpenLicence {
-            XCTAssertEqual(song.credits.first(where: { $0.hasPrefix("Public domain") }), "Public domain · Starter library", song.id)
+            XCTAssertEqual(song.credits.first(where: { $0.hasPrefix("Public domain") }), "Public domain · Songbook", song.id)
             XCTAssertFalse(song.credits.first?.contains("(d. ") ?? true, "\(song.id): credits carry no death dates")
         }
     }

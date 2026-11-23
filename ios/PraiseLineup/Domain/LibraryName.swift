@@ -12,7 +12,7 @@ enum LibraryName {
         case tooLong
         /// Nothing but punctuation.
         case noLetter
-        /// The same as All, Starter or a group's name.
+        /// The same as All, Songbook or a group's name.
         case taken
     }
 

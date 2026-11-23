@@ -117,7 +117,7 @@ struct GroupWhereThingsSheet: View {
                 PLListRow(icon: "audio-lines", title: "Tools", subtitle: "A metronome, a tuner and a player for your own audio.", wholeWords: true)
                 PLListRow(icon: "users", title: store.words.groupTab,
                           subtitle: band ? String(localized: "Notes, the schedule and the members of your band. Invite people here.") : String(localized: "The feed, the schedule and the members of your team. Invite people here."), wholeWords: true)
-                PLListRow(icon: "settings", title: "Settings", subtitle: "Text size, My part and Starter songs. Tap your name at the top of the page, or use the sidebar on iPad.", wholeWords: true)
+                PLListRow(icon: "settings", title: "Settings", subtitle: "Text size, My part and Songbook. Tap your name at the top of the page, or use the sidebar on iPad.", wholeWords: true)
             }
         } footer: {
             EmptyView()

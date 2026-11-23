@@ -196,4 +196,10 @@ final class StarterSongsTests: XCTestCase {
         store.starterSongsSent(true)
         XCTAssertFalse(store.starterSongsUnsent)
     }
+
+    /// Intent (PLS-699, the captain's words): the Songbook tab and its row badge wear a sheet music icon. The Library tab and the badge
+    /// both draw the "file-music" name, so it must reach a real symbol: an unknown name draws nothing.
+    func testTheSongbookIconIsASheetMusicSymbol() {
+        XCTAssertNotNil(UIImage(systemName: PLIcon.symbols["file-music"] ?? ""), "the symbol exists in the system's set")
+    }
 }

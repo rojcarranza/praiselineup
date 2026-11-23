@@ -158,8 +158,8 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("language-row")
                 }
                 PLListGroup(header: "Library", footer: String(localized: "\(SampleChurch.allStarters.count) songs come with the app. The switch follows your sign-in. A Sunday or setlist that already uses one still plays it.")) {
-                    PLListRow(icon: "music-2", tile: .dawn, title: "Starter songs") {
-                        PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Starter songs")
+                    PLListRow(icon: "file-music", tile: .dawn, title: "Songbook") {
+                        PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Songbook")
                     }
                     .accessibilityIdentifier("starter-songs")
                     // Wherever the Mine tab can show: in one group it shows only while the person has a song of their own (PLS-493).

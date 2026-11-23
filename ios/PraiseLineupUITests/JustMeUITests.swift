@@ -247,7 +247,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(library.navigationBars["Paste chords and lyrics"].waitForExistence(timeout: 5), "the 31st song opens the editor")
         XCTAssertFalse(library.otherElements["plus-sheet"].exists || library.staticTexts["PraiseLineup Plus"].exists, "and never Plus")
         let settings = launch(route: "settings", payments: false)
-        XCTAssertTrue(settings.staticTexts["Starter songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(settings.staticTexts["Songbook"].waitForExistence(timeout: 10))
         XCTAssertFalse(settings.descendants(matching: .any)["plus-row"].exists, "no Plus group in Settings")
     }
 
@@ -311,7 +311,7 @@ final class JustMeUITests: UITestCase {
     func testTheMineTabShowsOnceYouHaveASongAndCanBeRenamed() {
         let empty = launch(state: "justMe=1", route: "library", payments: false, starterSwitch: "0")
         XCTAssertTrue(empty.staticTexts["No songs here yet."].waitForExistence(timeout: 10))
-        XCTAssertFalse(empty.buttons["Mine"].exists || empty.buttons["All"].exists, "no song of your own and no Starter: nothing to pick between")
+        XCTAssertFalse(empty.buttons["Mine"].exists || empty.buttons["All"].exists, "no song of your own and no Songbook: nothing to pick between")
         empty.terminate()
 
         let app = launch(state: "justMe=1,own=2", route: "library", payments: false, starterSwitch: "0")

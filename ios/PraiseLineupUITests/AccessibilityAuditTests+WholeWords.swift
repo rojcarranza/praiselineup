@@ -58,7 +58,7 @@ extension AccessibilityAuditTests {
             ("tools", nil, [(nil, ["Tuner", "Metronome", "Play along"])]),
             // The free tempo's time signatures sit in a narrow control of their own, in the font of the Free option above them.
             ("tools", "Free", [(nil, ["Free", "2/4", "3/4", "4/4", "6/8"])]),
-            ("library", nil, [(nil, ["All", "Church", "Starter"])]),
+            ("library", nil, [(nil, ["All", "Church", "Songbook"])]),
             ("song-holy", nil, [(nil, ["Click", "Lyrics", "Display"])]),
         ]
         for page in pages {
@@ -94,7 +94,7 @@ extension AccessibilityAuditTests {
         let library = launch(route: "library", extra: largest)
         let songRow = library.buttons["song-mighty-fortress"]
         XCTAssertTrue(songRow.waitForExistence(timeout: 10), "the Library did not show A Mighty Fortress Is Our God")
-        try assertShowsWhole(["Mighty", "Fortress", "Starter", "Martin", "Luther"], in: songRow, of: library)
+        try assertShowsWhole(["Mighty", "Fortress", "Songbook", "Martin", "Luther"], in: songRow, of: library)
         library.terminate()
 
         let tools = launch(route: "tools", extra: largest)
