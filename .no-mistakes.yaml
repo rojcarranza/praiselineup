@@ -6,7 +6,7 @@ no_ci: true
 allow_repo_commands: false
 commands:
   # The test step first runs the guard tests (scripts/test-gate-guard.py), which
-  # take about a minute and check that gate agents cannot commit, push or stop
+  # take about three minutes and check that gate agents cannot commit, push or stop
   # processes another run started, that the gate's commits leave out the
   # build and test output an agent leaves in the run worktree, and that the
   # gate refuses a push that names no issue for its pull request to close. Then
