@@ -333,8 +333,8 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
   ) &
   lanes="$lanes $!:$1"
 }
-# Ends the UI stages still running and puts each one's row into stages.tsv in order: its own when it finished, otherwise one that
-# says what ended it ($1).
+# Ends the UI stages still running and puts each one's rows into stages.tsv in order: those of the passes it finished, then one
+# for the pass it cut short that says what ended it ($1).
 lane_rows() {
   for lane in $lanes; do
     lane_pid=${lane%%:*} key=${lane#*:}
@@ -342,10 +342,15 @@ lane_rows() {
       kill "$lane_pid" 2> /dev/null
       wait "$lane_pid" 2> /dev/null
     fi
+    lane_done=0
     if [ -s "$run/lane-$key.tsv" ]; then
       cat "$run/lane-$key.tsv" >> "$rows"
-    else
+      lane_done=$(wc -l < "$run/lane-$key.tsv" | tr -d ' ')
+    fi
+    if [ "$lane_done" -eq 0 ]; then
       printf '%s\tfailed\t0\t0\t0\t%s; see ui-%s.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
+    elif [ "$lane_done" -eq 1 ] && [ -n "$server_skips" ]; then
+      printf '%s, local server suites\tfailed\t0\t0\t0\t%s; see ui-%s-server.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
     fi
   done
   lanes=""

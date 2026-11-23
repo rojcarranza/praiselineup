@@ -472,7 +472,8 @@ exec "$(dirname "$0")/xcrun-devices" "$@"
 """
 # xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
 # build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
-# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set.
+# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set,
+# or for a local server pass PL_UI_SERVER_WORKS_FOR seconds when that is set.
 # Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
 STAGE_XCODEBUILD = """#!/bin/sh
 bundle=""; dd=""; prev=""
@@ -491,7 +492,9 @@ esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
 i=0
 while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
-j=0; while [ $j -lt "${PL_UI_WORKS_FOR:-0}" ]; do sleep 1; j=$((j+1)); done
+works=${PL_UI_WORKS_FOR:-0}
+case $stage in *-server) works=${PL_UI_SERVER_WORKS_FOR:-$works} ;; esac
+j=0; while [ $j -lt "$works" ]; do sleep 1; j=$((j+1)); done
 mkdir -p "$bundle"
 echo "$stage ended" >> "$PL_MARKS"
 echo '** TEST EXECUTE SUCCEEDED **'
@@ -551,6 +554,21 @@ class StoppedUIStages(UIStagesSideBySide):
         marks = self.marks_seen()
         self.assertIn("ui-iphone got TERM", marks)
         self.assertIn("ui-ipad got TERM", marks)
+        self.assert_nothing_left(proc)
+
+    def test_a_stop_in_the_local_server_pass_records_it_as_failed(self):
+        proc = self.start(dict(self.env, PL_UI_SERVER_WORKS_FOR="60"))
+        wait_for_mark(self, self.marks, "ui-iphone-server started", proc)
+        wait_for_mark(self, self.marks, "ui-ipad-server started", proc)
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as launchd stopping the job does
+        status, out = self.finish(proc, timeout=180)
+        self.assertNotEqual(status, 0)
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "failed"],
+                                                 [UI_ROWS[2], "passed"], [UI_ROWS[3], "failed"]], out)
+        self.assertEqual([rows[1][5], rows[3][5]], ["stopped by SIGTERM while it ran; see ui-iphone-server.log",
+                                                    "stopped by SIGTERM while it ran; see ui-ipad-server.log"])
+        self.assertEqual(summary_cli("overall", os.path.join(self.run_folder(), "stages.tsv")).strip(), "failed")
         self.assert_nothing_left(proc)
 
     def test_the_stages_stop_in_time_for_the_run_to_end_inside_its_total_limit(self):
