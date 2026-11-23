@@ -243,6 +243,41 @@ final class AppStatusTests: XCTestCase {
         XCTAssertEqual(try? JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT admin/churches/\(groupID)/block"])) as? [String: Bool], ["blocked": true])
     }
 
+    // Intent (PLS-310): only the owner fills the licensed catalog, and ends a song's licence or takes it out from Owner admin.
+    private let catalogSongID = "6B9E2F10-1C2D-4E3F-8A4B-5C6D7E8F9A01"
+    private var catalogSong: String {
+        #"{"id":"\#(catalogSongID)","starter":false,"title":"Probe Anthem","artist":"Probe Writers","writers":"A. Writer","copyright":"© 2024 Probe Music","publisher":"","ccliSongNumber":"1234567","chordpro":"{title: Probe Anthem}\n[G]Holy","key":"G","tempo":72,"timeSignature":"4\/4","stageNote":"","feel":"","countIn":true,"archived":false,"version":1,"licensor":"PraiseCharts","licenceReference":"INV-2026-01","licensedFrom":"2026-11-01T00:00:00Z"}"#
+    }
+
+    func testAServerWithoutTheCatalogLeavesTheSectionAwayWithoutAFailure() async {
+        let model = await admin()
+        await model.load()
+        XCTAssertNil(model.catalog)
+        XCTAssertNil(model.failure)
+    }
+
+    func testEndingALicenceSendsTheSongBackWithItsEndAndARefusedRemovalSaysWhy() async throws {
+        let model = await admin()
+        StubServer.routes["GET admin/catalog/songs"] = (200, "[\(catalogSong)]")
+        await model.load()
+        let song = try XCTUnwrap(model.catalog?.first)
+        XCTAssertEqual(song.licenceReference, "INV-2026-01")
+        let path = "admin/catalog/songs/\(catalogSongID)"
+        StubServer.routes["PUT \(path)"] = (200, catalogSong)
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
+        let ended = await model.endLicence(of: song, at: end)
+        XCTAssertTrue(ended)
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(StubServer.bodies["PUT \(path)"])) as? [String: Any])
+        XCTAssertEqual(sent["licensedUntil"] as? String, ISO8601DateFormatter().string(from: end), "the licence ends now")
+        XCTAssertEqual(sent["licensor"] as? String, "PraiseCharts", "and the rest of the song goes back as the server holds it")
+        XCTAssertEqual(sent["chordpro"] as? String, song.chordpro)
+        XCTAssertEqual(sent["copyright"] as? String, song.copyright)
+        StubServer.routes["DELETE \(path)"] = (409, #"{"error":true,"reason":"A setlist uses this song. End its licence instead."}"#)
+        let removed = await model.removeCatalogSong(song)
+        XCTAssertFalse(removed)
+        XCTAssertEqual(model.failure, "A setlist uses this song. End its licence instead.")
+    }
+
     func testSwitchKeysFollowTheServersRule() {
         XCTAssertTrue(OwnerAdminModel.isValidSwitchKey("backing-band.v2_x"))
         XCTAssertFalse(OwnerAdminModel.isValidSwitchKey(""))

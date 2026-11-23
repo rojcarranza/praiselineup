@@ -245,7 +245,9 @@ final class ChurchStore {
     var songs: [Song] { state.listedSongs }
 
     /// Finds any song by id, starter songs included, so a Sunday or setlist that uses one still plays it with the switch off. A parked group's songs too.
-    func song(_ id: String) -> Song? { state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } }.first }
+    func song(_ id: String) -> Song? {
+        state.song(id) ?? state.visibleParked.values.lazy.compactMap { $0.songs.first { $0.id == id } ?? $0.rows.sync?.catalog?.first { $0.id == id } }.first
+    }
 
     /// A song of a group that is not open: it lives in that group's saved rows, not in this one's and not among the person's own.
     func isParkedSong(_ id: String) -> Bool { state.song(id) == nil && song(id) != nil }

@@ -235,10 +235,14 @@ extension ChurchStore {
     /// A bundled hymn becomes a church song when a lineup first uses it (the server's starter library has no seed data yet).
     func markAdopted(_ bundledID: String) { mutate { $0.sync?.adopted.insert(bundledID) } }
 
+    /// A catalog song never stands in the starter library: a non-empty list here replaces the Songbook the app carries.
     func applyStarters(_ dtos: [SongDTO]) {
-        let songs = dtos.filter { $0.deletedAt == nil }.map { dto -> Song in var s = state.song(from: dto); s.starter = true; return s }
+        let songs = dtos.filter { $0.deletedAt == nil && ($0.licensor ?? "").isEmpty }.map { dto -> Song in var s = state.song(from: dto); s.starter = true; return s }
         mutate { $0.sync?.starters = songs }
     }
+
+    /// The licensed catalog the server offers the open church now; nil when it offers none (`ChurchState.applyCatalog`).
+    func applyCatalog(_ dtos: [SongDTO]?, now: Date = Date()) { mutate { $0.applyCatalog(dtos, now: now) } }
 
     func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
 

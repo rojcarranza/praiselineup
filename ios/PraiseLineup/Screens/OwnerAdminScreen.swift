@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Screen 23, for the owner's account only: counts, announcements, the maintenance message and minimum version, feature switches and blocked groups.
+/// Screen 23, for the owner's account only: counts, announcements, the maintenance message and minimum version, feature switches, the
+/// licensed catalog and blocked groups.
 struct OwnerAdminScreen: View {
     @Environment(AccountModel.self) private var account
     @Environment(ChurchStore.self) private var store
@@ -11,6 +12,8 @@ struct OwnerAdminScreen: View {
     @State private var editingSwitch: AdminSwitchDTO?
     @State private var addingSwitch = false
     @State private var blocking = false
+    @State private var addingCatalogSong = false
+    @State private var openCatalogSong: AdminCatalogSongDTO?
 
     var body: some View {
         ScrollView {
@@ -39,6 +42,7 @@ struct OwnerAdminScreen: View {
             announcementsGroup(admin)
             configGroup(admin)
             switchesGroup(admin)
+            if let catalog = admin.catalog { catalogGroup(catalog) }
             PLListGroup(header: "Blocked groups", footer: "A blocked group is refused on every route. The server tells you how many are blocked, never what is in them.") {
                 PLListRow(icon: "lock", tile: .red, title: "Block or unblock a group", accessory: .chevron, action: { blocking = true })
                     .accessibilityIdentifier("admin-block")
@@ -50,6 +54,8 @@ struct OwnerAdminScreen: View {
         .plSheet(isPresented: $addingSwitch, takesTyping: true) { NewSwitchSheet(admin: admin) { addingSwitch = false } }
         .plSheet(item: $editingSwitch, detent: .large, takesTyping: true) { item in SwitchSheet(admin: admin, key: item.key) { editingSwitch = nil } }
         .plSheet(isPresented: $blocking, detent: .large, takesTyping: true) { BlockSheet(admin: admin) { blocking = false } }
+        .plSheet(isPresented: $addingCatalogSong, detent: .large, takesTyping: true) { NewCatalogSongSheet(admin: admin) { addingCatalogSong = false } }
+        .plSheet(item: $openCatalogSong) { item in CatalogSongSheet(admin: admin, id: item.id) { openCatalogSong = nil } }
     }
 
     private func statsGroup(_ admin: OwnerAdminModel) -> some View {
@@ -117,6 +123,27 @@ struct OwnerAdminScreen: View {
             PLListRow(icon: "check", tile: .dawn, title: "New switch", accessory: .chevron, action: { addingSwitch = true })
                 .accessibilityIdentifier("admin-new-switch")
         }
+    }
+
+    /// Songs the owner licensed for every church (PLS-310). Churches see them only while the catalog's switch is on for them.
+    private func catalogGroup(_ catalog: [AdminCatalogSongDTO]) -> some View {
+        PLListGroup(header: "Licensed catalog", footer: "Songs you licensed for every church. A church sees them in Library while the \(SongLicence.switchKey) switch is on for it. A song leaves Library when its licence ends; a setlist that holds it keeps it.") {
+            ForEach(catalog) { song in
+                PLListRow(title: song.title, subtitle: Self.licence(song), accessory: .chevron, action: { openCatalogSong = song })
+                    .accessibilityIdentifier("admin-catalog-\(song.id.uuidString)")
+            }
+            PLListRow(icon: "plus", tile: .dawn, title: "Add a licensed song", accessory: .chevron, action: { addingCatalogSong = true })
+                .accessibilityIdentifier("admin-catalog-add")
+        }
+    }
+
+    /// Who a catalog song is licensed from and how long: "PraiseCharts · until 1 Jan 2027", or that its licence ended.
+    static func licence(_ song: AdminCatalogSongDTO, now: Date = Date()) -> String {
+        let from = song.licensor ?? ""
+        if let start = song.licensedFrom, start > now { return String(localized: "\(from) · from \(start.formatted(date: .abbreviated, time: .omitted))") }
+        guard let until = song.licensedUntil else { return String(localized: "\(from) · no end date") }
+        let day = until.formatted(date: .abbreviated, time: .omitted)
+        return until > now ? String(localized: "\(from) · until \(day)") : String(localized: "\(from) · ended \(day)")
     }
 
     private static func summary(_ item: AdminSwitchDTO) -> String {
@@ -337,6 +364,90 @@ private struct BlockSheet: View {
                     .disabled(typedGroup == nil || admin.busy)
                     if let stats = admin.stats { Text("\(stats.blockedChurches) blocked now").plText(.subhead, color: PLColor.textSecondary) }
                     AdminFailure(admin: admin)
+                }
+            }
+        }
+        .onAppear { admin.failure = nil }
+    }
+}
+
+/// Adds a licensed song: its chart pasted as ChordPro, who licensed it, the owner's own reference and when the licence ends.
+private struct NewCatalogSongSheet: View {
+    let admin: OwnerAdminModel
+    let done: () -> Void
+    @State private var chart = ""
+    @State private var licensor = ""
+    @State private var reference = ""
+    @State private var ends = false
+    @State private var until = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
+
+    private var draft: CatalogSongBody? { CatalogSongBody(chart: chart, licensor: licensor, licenceReference: reference, until: ends ? until : nil) }
+
+    /// What the pasted chart reads as, or what it still needs.
+    private var reading: String {
+        guard !chart.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return String(localized: "Paste the chart with its {title}, {artist}, {key} and {copyright} lines.") }
+        guard let song = draft else { return String(localized: "The chart needs a {title} line and chords.") }
+        let reads = [song.title, song.artist, String(localized: "key \(song.key)")].filter { !$0.isEmpty }.joined(separator: " · ")
+        let missing = song.missing
+        return missing.isEmpty ? String(localized: "Reads as \(reads).") : String(localized: "Reads as \(reads). Still needs \(missing.joined(separator: " and ")).")
+    }
+
+    var body: some View {
+        PLSheetContent(title: "Add a licensed song", onClose: done) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: PLSpace.s5) {
+                    PLTextField(label: "Chart", placeholder: "{title: Song title}", text: $chart, helper: "ChordPro, as Paste chords takes it.", mono: true, multiline: true, rows: 8)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityIdentifier("admin-catalog-chart")
+                    Text(reading).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("admin-catalog-reading")
+                    PLTextField(label: "Licensed from", placeholder: "PraiseCharts", text: $licensor, helper: "Churches see it under the chart.")
+                        .accessibilityIdentifier("admin-catalog-licensor")
+                    PLTextField(label: "Your reference", placeholder: "Agreement or invoice number", text: $reference, helper: "Only you see it.")
+                        .accessibilityIdentifier("admin-catalog-reference")
+                    VStack(alignment: .leading, spacing: PLSpace.s3) {
+                        Toggle("The licence ends", isOn: $ends).tint(PLColor.accent).accessibilityIdentifier("admin-catalog-ends")
+                        if ends { DatePicker("Ends", selection: $until, in: Date.now..., displayedComponents: .date).tint(PLColor.accent) }
+                    }
+                    .font(PLFont.sans(500, 16, relativeTo: .body))
+                    AdminFailure(admin: admin)
+                }
+            }
+        } footer: {
+            PLButton(title: "Add to catalog", size: .lg, full: true) {
+                guard let song = draft else { return }
+                Task { if await admin.addCatalogSong(song) { done() } }
+            }
+            .disabled(draft.map { !$0.missing.isEmpty } ?? true || admin.busy).accessibilityIdentifier("admin-catalog-save")
+        }
+        .onAppear { admin.failure = nil }
+    }
+}
+
+/// One catalog song: its licence, and the two ways it leaves the catalog.
+private struct CatalogSongSheet: View {
+    let admin: OwnerAdminModel
+    let id: UUID
+    let done: () -> Void
+
+    private var song: AdminCatalogSongDTO? { admin.catalog?.first { $0.id == id } }
+
+    var body: some View {
+        PLSheetContent(title: song?.title ?? "", onClose: done) {
+            if let song {
+                VStack(alignment: .leading, spacing: PLSpace.s5) {
+                    PLListGroup(inset: false) {
+                        PLListRow(title: "Licence", subtitle: OwnerAdminScreen.licence(song))
+                        if let reference = song.licenceReference, !reference.isEmpty { PLListRow(title: "Your reference", subtitle: reference) }
+                        PLListRow(title: "Copyright", subtitle: song.copyright)
+                    }
+                    Text("Ending the licence takes the song out of every church's Library now. A setlist that holds it keeps it.")
+                        .plText(.footnote, color: PLColor.textSecondary)
+                    AdminFailure(admin: admin)
+                    if song.isRunning(at: .now) {
+                        PLButton(title: "End licence now", variant: .secondary, full: true) { Task { await admin.endLicence(of: song) } }
+                            .disabled(admin.busy).accessibilityIdentifier("admin-catalog-end")
+                    }
+                    PLButton(title: "Remove from catalog", variant: .destructive, full: true) { Task { if await admin.removeCatalogSong(song) { done() } } }
+                        .disabled(admin.busy).accessibilityIdentifier("admin-catalog-remove")
                 }
             }
         }

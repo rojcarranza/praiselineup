@@ -10,7 +10,7 @@ struct LibraryScreen: View {
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
     @State private var query = ""
-    /// "All", "Mine", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
+    /// "All", "Mine", "Catalog", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
     @State private var filter = "All"
     /// The picked tag chips, by `SongTags.key`.
     @State private var pickedTags: Set<String> = []
@@ -37,14 +37,24 @@ struct LibraryScreen: View {
 
     /// The Starter chip exists only while Starter songs is on. The Mine chip exists only while the person has a song of their own (PLS-524),
     /// in one group too: songs kept from playing alone, and a member's own new songs, stay apart from its Church or Band chip (PLS-493).
+    /// The Catalog chip exists only while a church group lists songs of the licensed catalog (PLS-310), which keeps it away while its
+    /// switch is off.
     private var chips: [String] {
         let starter = store.showStarterSongs ? ["Starter"] : []
         let mine = store.hasOwnSongs ? ["Mine"] : []
-        if several { return ["All"] + mine + store.groups.map { $0.id.uuidString } + starter }
-        return ["All"] + mine + (store.isJustMe ? [] : [store.words.libraryChip]) + starter
+        let catalog = (several ? store.librarySongs : store.openLibrarySongs).contains { $0.owner == .catalog } ? ["Catalog"] : []
+        if several { return ["All"] + mine + store.groups.map { $0.id.uuidString } + catalog + starter }
+        return ["All"] + mine + (store.isJustMe ? [] : [store.words.libraryChip]) + catalog + starter
     }
 
-    private func chipLabel(_ chip: String) -> String { chip == "Mine" ? store.libraryName : chip == "Starter" ? "Songbook" : UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip }
+    private func chipLabel(_ chip: String) -> String {
+        switch chip {
+        case "Mine": store.libraryName
+        case "Starter": "Songbook"
+        case "Catalog": String(localized: "Catalog")
+        default: UUID(uuidString: chip).flatMap { id in store.groups.first { $0.id == id }.map { _ in store.tagName(of: id) } } ?? chip
+        }
+    }
 
     /// The songs the chip above them picks, before the search and the tags.
     private var chipRows: [LibrarySong] {
@@ -53,6 +63,7 @@ struct LibraryScreen: View {
                 switch filter {
                 case "All": true
                 case "Mine": entry.owner == .mine
+                case "Catalog": entry.owner == .catalog
                 case "Starter": entry.owner == .starter
                 default: entry.groupID?.uuidString == filter
                 }
@@ -61,7 +72,8 @@ struct LibraryScreen: View {
         return store.openLibrarySongs.filter { entry in
             switch filter {
             case "Mine": entry.song.own == true
-            case store.words.libraryChip: !entry.song.starter && entry.song.own != true
+            case "Catalog": entry.owner == .catalog
+            case store.words.libraryChip: !entry.song.starter && !entry.song.isCatalog && entry.song.own != true
             case "Starter" where store.showStarterSongs: entry.song.starter
             default: true
             }
