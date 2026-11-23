@@ -120,6 +120,7 @@ struct SettingsScreen: View {
                 }
                 PLListGroup(header: "Appearance", footer: "Stage mode looks the same as the app unless you choose dark or light for it.") {
                     PLSegmentedControl(options: PLAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.appearance, compact: true)
+                        .accessibilityIdentifier("appearance")
                         .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
                     LightThemePicker(selection: $settings.lightTheme)
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
@@ -130,6 +131,7 @@ struct SettingsScreen: View {
                             PLWholeWords(String(localized: "Stage mode")).plText(.body)
                         }
                         PLSegmentedControl(options: PLStageAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.stageAppearance, compact: true)
+                            .accessibilityIdentifier("stage-appearance")
                     }
                     .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s5)
                     PLListRow(icon: "type", title: "Smallest text size", subtitle: "Charts never shrink below this") {
