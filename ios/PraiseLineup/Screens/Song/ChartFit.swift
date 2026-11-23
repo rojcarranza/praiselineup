@@ -225,7 +225,8 @@ struct ChartFitter {
             }
             // A section that fits a column alone moves whole, unless that leaves this column under a third full: a short Intro or Chorus
             // then stood alone and the next section took the whole next column. That section is split instead, as when taller than a column.
-            if !column.isEmpty, h <= height, used >= height * Self.mostlyEmpty { close(); continue }
+            // Only into a column that has a next one on the same page: the last column's end is a page turn, and a section that fits a column never splits across one.
+            if !column.isEmpty, h <= height, used >= height * Self.mostlyEmpty || columns.count == count - 1 { close(); continue }
             // Taller than a column: take as many lines as fit, then continue in the next column.
             let room = height - used - (column.isEmpty ? 0 : gap)
             var head = s; head.lines = []

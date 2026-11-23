@@ -612,6 +612,24 @@ final class ChartFitTests: XCTestCase {
         }
     }
 
+    /// Review of the fix: the split goes only into a column with a next one on the same page. A page turn never cuts a section that fits a column,
+    /// so in one column a section is split only where it is taller than the column.
+    func testASectionThatFitsAColumnIsNeverSplitAcrossAPageTurn() {
+        let area = CGSize(width: 362, height: 420)
+        for song in Self.bundledSongs {
+            let fitter = ChartFitter(sections: song.chart.sections.anchoredToChart, display: .identity, lyricsOnly: false, showNotes: true, credits: song.credits,
+                                     traits: UITraitCollection(preferredContentSizeCategory: .large), beatsPerBar: song.beatsPerBar)
+            let width = fitter.columnWidth(14, count: 1, in: area)
+            let height = area.height * ChartFitter.slack
+            // The last page's column is shorter by the credits, and a section split there was split before this fix too.
+            let parts = fitter.pages(size: 14, count: 1, in: area, tail: 0).dropLast().flatMap { $0 }.flatMap { $0 }
+            for part in parts where part.continues != nil {
+                let whole = song.chart.sections.anchoredToChart.first { $0.label == part.continues }
+                XCTAssertGreaterThan(whole.map { fitter.sectionHeight($0, size: 14, width: width) } ?? .infinity, height, "\(song.title): \(part.continues ?? "") fits a column but was split across a page")
+            }
+        }
+    }
+
     /// PLS-585: a repeat's tag, sign and word stand on one row where the column holds them, and the word goes under the tag where it does not
     /// (an iPad's column at 48 pt), so the fit counts the taller row.
     func testARepeatRowWrapsUnderItsTagInANarrowColumn() {
