@@ -46,6 +46,8 @@ fi
 home_dir=${PL_NIGHTLY_HOME:-$HOME/Library/Application Support/PraiseLineup/nightly}
 limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
 ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower selection is for trying the script itself
+server_skips=""
+[ "$ui_selection" = PraiseLineupUITests ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests"
 mode=main
 ref=origin/main
 only=""
@@ -316,13 +318,23 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
     # deadline. On 20 November 2026 both were stopped at 9000 seconds, the iPhone's after 184 and the iPad's after 171 of 227
     # tests, and the run ended 3 hours 17 minutes after it started, with more than 2 hours 40 minutes of its 6 hours unused.
     rows="$run/lane-$1.tsv" dd=$3 limit=""
-    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests"
+    # Two passes. The first runs everything but the three suites that share this run's local server on two simulators at once
+    # (xcodebuild clones the lane's simulator for its second worker); the second runs those three one at a time on the lane's
+    # own simulator, since they write to the one server. Only a whole-bundle selection has a second pass.
+    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
+      -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests" $server_skips
     record "$(lane_name "$1")" "$run/ui-$1.xcresult" "$run/ui-$1.log" 0
+    if [ -n "$server_skips" ]; then
+      xcb "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" "$2" test-without-building -parallel-testing-enabled NO \
+        -only-testing:PraiseLineupUITests/FirstRunUITests -only-testing:PraiseLineupUITests/LineupServerChurchUITests \
+        -only-testing:PraiseLineupUITests/OwnerAdminUITests
+      record "$(lane_name "$1"), local server suites" "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" 0
+    fi
   ) &
   lanes="$lanes $!:$1"
 }
-# Ends the UI stages still running and puts each one's row into stages.tsv in order: its own when it finished, otherwise one that
-# says what ended it ($1).
+# Ends the UI stages still running and puts each one's rows into stages.tsv in order: those of the passes it finished, then one
+# for the pass it cut short that says what ended it ($1).
 lane_rows() {
   for lane in $lanes; do
     lane_pid=${lane%%:*} key=${lane#*:}
@@ -330,10 +342,15 @@ lane_rows() {
       kill "$lane_pid" 2> /dev/null
       wait "$lane_pid" 2> /dev/null
     fi
+    lane_done=0
     if [ -s "$run/lane-$key.tsv" ]; then
       cat "$run/lane-$key.tsv" >> "$rows"
-    else
+      lane_done=$(wc -l < "$run/lane-$key.tsv" | tr -d ' ')
+    fi
+    if [ "$lane_done" -eq 0 ]; then
       printf '%s\tfailed\t0\t0\t0\t%s; see ui-%s.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
+    elif [ "$lane_done" -eq 1 ] && [ -n "$server_skips" ]; then
+      printf '%s, local server suites\tfailed\t0\t0\t0\t%s; see ui-%s-server.log\n' "$(lane_name "$key")" "$1" "$key" >> "$rows"
     fi
   done
   lanes=""

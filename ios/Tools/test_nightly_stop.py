@@ -472,7 +472,8 @@ exec "$(dirname "$0")/xcrun-devices" "$@"
 """
 # xcodebuild by stage, read from -resultBundlePath: the build and the live sync tests pass at once and leave a result bundle, the
 # build its derived data too. A UI stage marks its start and waits until both UI stages have started, 20 seconds at most, so it
-# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set.
+# ends before the other starts only when the two run one after the other; then it works on for PL_UI_WORKS_FOR seconds, if set,
+# or for a local server pass PL_UI_SERVER_WORKS_FOR seconds when that is set.
 # Stopped, it writes "** BUILD INTERRUPTED **" last, as the real xcodebuild did on 19 November 2026.
 STAGE_XCODEBUILD = """#!/bin/sh
 bundle=""; dd=""; prev=""
@@ -491,12 +492,15 @@ esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
 i=0
 while [ $i -lt 200 ] && ! { grep -q "ui-iphone started" "$PL_MARKS" && grep -q "ui-ipad started" "$PL_MARKS"; }; do sleep 0.1; i=$((i+1)); done
-j=0; while [ $j -lt "${PL_UI_WORKS_FOR:-0}" ]; do sleep 1; j=$((j+1)); done
+works=${PL_UI_WORKS_FOR:-0}
+case $stage in *-server) works=${PL_UI_SERVER_WORKS_FOR:-$works} ;; esac
+j=0; while [ $j -lt "$works" ]; do sleep 1; j=$((j+1)); done
 mkdir -p "$bundle"
 echo "$stage ended" >> "$PL_MARKS"
 echo '** TEST EXECUTE SUCCEEDED **'
 """
-UI_ROWS = ["UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch"]
+UI_ROWS = ["UI suites, iPhone 18 Pro", "UI suites, iPhone 18 Pro, local server suites",
+           "UI suites, iPad Pro 11-inch", "UI suites, iPad Pro 11-inch, local server suites"]
 
 
 class UIStagesSideBySide(ScratchCheckouts):
@@ -522,7 +526,7 @@ class ShortStagesFirst(UIStagesSideBySide):
         status, out = self.finish(self.start(self.env))
         self.assertEqual([r[:2] for r in self.stages()],
                          [["Live sync tests, iPhone 18 Pro", "passed"], ["App unit tests, Thread Sanitizer", "passed"],
-                          ["Server tests, Thread Sanitizer", "passed"], [UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+                          ["Server tests, Thread Sanitizer", "passed"], *[[row, "passed"] for row in UI_ROWS]], out)
         self.assertEqual(status, 0, out)
         marks = self.marks_seen()
         first_ui = min(marks.index("ui-iphone started"), marks.index("ui-ipad started"))
@@ -543,12 +547,28 @@ class StoppedUIStages(UIStagesSideBySide):
         status, out = self.finish(proc, timeout=180)
         self.assertNotEqual(status, 0)
         rows = self.stages()
-        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
+        # A stop in the first pass leaves no row of the lane's own, so it is one row for each lane, not the four of a full night.
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[2], "failed"]], out)
         self.assertEqual([r[5] for r in rows], ["stopped by SIGTERM while it ran; see ui-iphone.log",
                                                 "stopped by SIGTERM while it ran; see ui-ipad.log"])
         marks = self.marks_seen()
         self.assertIn("ui-iphone got TERM", marks)
         self.assertIn("ui-ipad got TERM", marks)
+        self.assert_nothing_left(proc)
+
+    def test_a_stop_in_the_local_server_pass_records_it_as_failed(self):
+        proc = self.start(dict(self.env, PL_UI_SERVER_WORKS_FOR="60"))
+        wait_for_mark(self, self.marks, "ui-iphone-server started", proc)
+        wait_for_mark(self, self.marks, "ui-ipad-server started", proc)
+        os.kill(proc.pid, signal.SIGTERM)    # the script alone, as launchd stopping the job does
+        status, out = self.finish(proc, timeout=180)
+        self.assertNotEqual(status, 0)
+        rows = self.stages()
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "failed"],
+                                                 [UI_ROWS[2], "passed"], [UI_ROWS[3], "failed"]], out)
+        self.assertEqual([rows[1][5], rows[3][5]], ["stopped by SIGTERM while it ran; see ui-iphone-server.log",
+                                                    "stopped by SIGTERM while it ran; see ui-ipad-server.log"])
+        self.assertEqual(summary_cli("overall", os.path.join(self.run_folder(), "stages.tsv")).strip(), "failed")
         self.assert_nothing_left(proc)
 
     def test_the_stages_stop_in_time_for_the_run_to_end_inside_its_total_limit(self):
@@ -562,10 +582,14 @@ class StoppedUIStages(UIStagesSideBySide):
         status, out = self.finish(proc, timeout=total + 30)
         self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
         rows = self.stages()
-        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
+        self.assertEqual([r[:2] for r in rows], [[row, "failed"] for row in UI_ROWS], out)
         for r in rows:
             self.assertIn("the stage hit its time limit and was stopped", r[5])
+        # The first pass of each lane was stopped by the deadline; its second pass then had no time left to start.
+        for r in (rows[0], rows[2]):
             self.assertIn("the time that was left before the run's total limit", r[5])
+        for r in (rows[1], rows[3]):
+            self.assertIn("no time was left before the run's total limit", r[5])
         # The stage's log ends with the line that says why it stopped, after what the stopped xcodebuild wrote last.
         for key in ("iphone", "ipad"):
             with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
@@ -584,7 +608,7 @@ class UIStagesUntilTheDeadline(UIStagesSideBySide):
         proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT="10", PL_UI_WORKS_FOR="20"))
         status, out = self.finish(proc, timeout=120)
         rows = self.stages()
-        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertEqual([r[:2] for r in rows], [[row, "passed"] for row in UI_ROWS], out)
         for key in ("iphone", "ipad"):
             with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
                 self.assertNotIn("stopped after", f.read(), f"the {key} UI stage was stopped")
@@ -620,7 +644,7 @@ class UIStagesAfterTheJourney(UIStagesSideBySide):
     def test_the_ui_stages_run_without_the_journeys_settings(self):
         status, out = self.finish(self.start(self.env))
         rows = [r[:2] for r in self.stages()]
-        self.assertEqual(rows[-2:], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertEqual(rows[-4:], [[row, "passed"] for row in UI_ROWS], out)
         self.assertTrue(all(r[1] == "passed" for r in rows), out)
         marks = self.marks_seen()
         self.assertIn("E started", marks)
