@@ -319,6 +319,63 @@ class ScratchCheckouts(unittest.TestCase):
             return f.read().splitlines()
 
 
+class SkipsATestedVersion(ScratchCheckouts):
+    """Intent (PLS-675, part 1; the captain's words: "Approve, let's follow kun's advise"): the scheduled run of origin/main stops
+    early, writing no new result, when that commit already has a result file (passed or failed); --again runs it anyway."""
+    only = "tsan"
+
+    def scheduled(self, *args):
+        proc = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), *args], env=self.env,
+                              capture_output=True, text=True, timeout=60)
+        return proc.returncode, proc.stdout + proc.stderr
+
+    def put_result(self, word, commit):
+        folder = os.path.join(self.home, "runs", "2026-11-22-000000")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "result"), "w") as f:
+            f.write(f"{word} {commit}\n")
+
+    def newest(self):
+        return self.git(self.app, "rev-parse", "origin/main").strip()
+
+    def runs(self):
+        return sorted(os.listdir(os.path.join(self.home, "runs")))
+
+    def test_a_commit_with_a_failed_result_is_skipped_and_writes_nothing(self):
+        self.put_result("failed", self.newest())
+        status, out = self.scheduled()
+        self.assertEqual(status, 0, out)
+        self.assertIn("already has a nightly result", out)
+        self.assertEqual(self.runs(), ["2026-11-22-000000"])
+        self.assertEqual(self.marks_seen(), [], "a stage ran")
+
+    def test_a_commit_with_a_passed_result_is_skipped(self):
+        self.put_result("passed", self.newest())
+        status, out = self.scheduled()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.runs(), ["2026-11-22-000000"])
+
+    def test_a_newer_commit_than_the_result_runs(self):
+        self.put_result("passed", "0" * 40)
+        self.scheduled()
+        self.assertEqual(len(self.runs()), 2)
+
+    def test_a_ref_or_only_trial_of_a_tested_commit_never_skips(self):
+        self.put_result("passed", self.newest())
+        # A run folder is named by the second it started in, so each run's folder is renamed to keep the next one apart.
+        for n, args in enumerate((["--ref", "origin/main", "--only", "tsan"], ["--only", "tsan"]), start=1):
+            self.scheduled(*args)
+            self.assertEqual(len(self.runs()), n + 1, f"{args} skipped")
+            for name in self.runs():
+                if name != "2026-11-22-000000" and not name.startswith("kept-"):
+                    os.rename(os.path.join(self.home, "runs", name), os.path.join(self.home, "runs", f"kept-{n}"))
+
+    def test_again_runs_the_tested_commit_anyway(self):
+        self.put_result("passed", self.newest())
+        self.scheduled("--again")
+        self.assertEqual(len(self.runs()), 2)
+
+
 class PassingRunCleansUp(ScratchCheckouts):
     """A run of --only tsan where every stage passes."""
 

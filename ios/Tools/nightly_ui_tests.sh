@@ -1,5 +1,8 @@
 #!/bin/sh
-# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post]
+# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post] [--again]
+#
+# A full run of origin/main stops at once, writing nothing, when that commit already has a result file (passed or failed) in runs/*/result:
+# the version was tested. --again runs it anyway (a hand-run option; --here, --ref and --only trials never skip).
 #
 # Builds the app and its UI tests once while it starts a local server, then runs, each on its own clone of a simulator:
 #   1. the live sync tests (SyncLiveTests) on an iPhone clone,
@@ -23,7 +26,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue. Exit status is 0 only when every stage passed. ios/Tools/nightly_install.sh schedules it with launchd.
+# on that issue. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh schedules it with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
@@ -48,6 +51,7 @@ ref=origin/main
 only=""
 post=1
 save_baseline=
+again=
 while [ $# -gt 0 ]; do
   case $1 in
     --here) mode=here; shift ;;
@@ -55,10 +59,22 @@ while [ $# -gt 0 ]; do
     --only) only="$only $2"; shift 2 ;;
     --save-speed-baseline) save_baseline=1; only=" speed"; shift ;;
     --no-post) post=0; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post]" >&2; exit 2 ;;
+    --again) again=1; shift ;;
+    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed]... [--save-speed-baseline] [--no-post] [--again]" >&2; exit 2 ;;
   esac
 done
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+# A version that already has a result is not tested again, unless --again says so. This stops before the run's folder, lock or
+# simulators exist, so a skipped check writes no result and the scheduled job can start often.
+if [ $mode = main ] && [ -z "$only" ] && [ -z "$again" ]; then
+  git -C "$repo" fetch --quiet origin main 2> /dev/null
+  newest=$(git -C "$repo" rev-parse "$ref" 2> /dev/null)
+  if [ -n "$newest" ] && cat "$home_dir"/runs/*/result 2> /dev/null | grep -q " $newest\$"; then
+    echo "$ref ($newest) already has a nightly result; nothing to do (--again runs it anyway)" >&2
+    exit 0
+  fi
+fi
 
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
 stamp=$(date +%Y-%m-%d-%H%M%S)
