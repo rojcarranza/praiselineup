@@ -371,4 +371,26 @@ final class JustMeUITests: UITestCase {
         for _ in 0..<8 where !row.exists { settings.swipeUp() }
         XCTAssertTrue(row.exists, "Settings offers Your library in one church with a song of your own")
     }
+
+    /// Intent (PRD screen 10: "each row shows title, writer, time signature, tempo and key, and a tag naming whose song it is (the library's
+    /// name, or the group's name)"): in one church, as with two or more groups, the church's song carries the church's tag and each song of
+    /// the person's own carries Mine. The same set-up as the test above: Riverside Church is the only group, with one song of its own.
+    func testInOneChurchEachLibraryRowSaysWhoseSongItIs() throws {
+        let songFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try AccessibilityAuditTests.praiseToTheLord.write(to: songFile, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: songFile) }
+        let app = launch(state: "justMe=1,own=2,events=solo-leader", route: "library", extra: ["-plImport", songFile.path, "-plImportSave"],
+                         payments: false, starterSwitch: "0")
+        func row(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).containing(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        let churchSong = row("Praise to the Lord, the Almighty, the King of Creation")
+        XCTAssertTrue(churchSong.waitForExistence(timeout: 10), "the church's song is in the Library")
+        shoot(app, "one-church-row-tags")
+        // The tag shows the church's short name, Riverside, and VoiceOver reads its full name.
+        XCTAssertTrue(churchSong.descendants(matching: .any)["Riverside Church"].exists, "the church's song says it is the church's: \(churchSong.label)")
+        for title in ["My song 1", "My song 2"] {
+            XCTAssertTrue(row(title).staticTexts["Mine"].exists, "\(title) says it is yours: \(row(title).label)")
+        }
+    }
 }
