@@ -15,6 +15,8 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, ".claude", "hooks"))
+import gate_git  # noqa: E402
 HOOK = os.path.join(REPO, ".claude", "hooks", "gate-agent-guard.py")
 GIT_HOOKS = os.path.join(REPO, ".githooks")
 INSTALL = os.path.join(REPO, "scripts", "install-gate-guard.sh")
@@ -22,6 +24,8 @@ BRANCH = "fm/task-0a1b2c3d"
 GATE_ID = "aa9c07fa040a"
 RUN_ID = "01M6PZFKDDT9NRVQMKSDC4DF4Y"
 REFUSED_BY_HOOK = "Refused by .claude/hooks/gate-agent-guard.py"
+# The guard's refusal of a call it could not check, up to the reason it names.
+UNCHECKED = gate_git.REFUSAL.split("({what})")[0]
 # Stands in for the pre-receive hook no-mistakes writes into its gate (internal/git/hook.go in
 # no-mistakes): once its daemon admits the push, it runs hooks/pre-receive.no-mistakes-user, if there
 # is one, with the push's refs on stdin and its options in GIT_PUSH_OPTION_<i>.
@@ -47,6 +51,24 @@ def clean_env(scratch, marker):
     if marker:
         env["NO_MISTAKES_GATE"] = "1"  # what the gate stamps on every agent it starts
     return env
+
+
+# A stand-in for git that the hook alone runs, as git answers on a busy Mac: late, or only after the
+# guard's deadline. Once it has waited, the real git answers.
+STAND_IN_GIT = """#!%(python)s
+import os, sys, time
+time.sleep(%(delay)r)
+os.execv(%(git)r, [%(git)r] + sys.argv[1:])
+"""
+
+
+def stand_in_git(folder, delay):
+    """A folder holding a stand-in git that waits `delay` seconds, then runs the real git."""
+    os.makedirs(folder)
+    path = os.path.join(folder, "git")
+    write(path, STAND_IN_GIT % {"python": sys.executable, "delay": delay, "git": shutil.which("git")})
+    os.chmod(path, 0o755)
+    return folder
 
 
 def git(cwd, *args, env, check=True):
@@ -129,12 +151,22 @@ class HookCalls(Scratch):
         super().setUp()
         self.elsewhere = make_repo(os.path.join(self.scratch, "elsewhere"), self.env)
 
-    def hook(self, command, marker=True, cwd=None, tool="Bash", extra=None):
+    def hook(self, command, marker=True, cwd=None, tool="Bash", extra=None, git=None, deadline=None):
         cwd = cwd or self.run_dir
         event = {"tool_name": tool, "tool_input": {"command": command, **(extra or {})}, "cwd": cwd,
                  "hook_event_name": "PreToolUse"}
         return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
-                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
+                              text=True, env=self.hook_env(marker, git, deadline), cwd=cwd)
+
+    def hook_env(self, marker, git=None, deadline=None):
+        """The hook's environment; git is a folder whose stand-in git the hook runs instead of the real one,
+        and deadline shortens the guard's own (PL_GATE_GUARD_DEADLINE)."""
+        env = clean_env(self.scratch, marker)
+        if git:
+            env["PATH"] = git + os.pathsep + env.get("PATH", "")
+        if deadline:
+            env["PL_GATE_GUARD_DEADLINE"] = str(deadline)
+        return env
 
     def assertRefused(self, command, **kwargs):
         result = self.hook(command, **kwargs)
@@ -145,9 +177,9 @@ class HookCalls(Scratch):
         result = self.hook(command, **kwargs)
         self.assertEqual(result.returncode, 0, "refused: %r\n%s" % (command, result.stderr))
 
-    def file_tool(self, tool, tool_input, marker=True, cwd=None):
+    def file_tool(self, tool, tool_input, marker=True, cwd=None, git=None, deadline=None):
         """A Write/Edit/MultiEdit/NotebookEdit PreToolUse call, whose tool_input carries the path."""
         cwd = cwd or self.run_dir
         event = {"tool_name": tool, "tool_input": tool_input, "cwd": cwd, "hook_event_name": "PreToolUse"}
         return subprocess.run([sys.executable, HOOK], input=json.dumps(event), capture_output=True,
-                              text=True, env=clean_env(self.scratch, marker), cwd=cwd)
+                              text=True, env=self.hook_env(marker, git, deadline), cwd=cwd)

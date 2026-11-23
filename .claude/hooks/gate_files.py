@@ -36,6 +36,9 @@ gate's hooks folder) or the run worktree's config.worktree:
   - Claude's Write, Edit, MultiEdit or NotebookEdit tool pointed at such a path.
 Reading the hook files (cat, grep, sed -n, awk, running them) and writing anywhere else stay allowed,
 and outside the gate's repository -- a crewmate's own clone, a scratch repository -- nothing is refused.
+Which repository a folder is in comes from git (gate_git.py), with no time limit of its own. When git fails
+there, or answers what it cannot mean, the guard refuses the call: reading the failure as "not the gate's
+repository" let every one of these writes through on a busy Mac.
 
 gate-agent-guard.py imports this module and calls writes_protected() for each parsed Bash command,
 with the words a pipe may feed it, code_refusal() for a heredoc fed to an interpreter,
@@ -49,7 +52,8 @@ import glob
 import os
 import re
 import shlex
-import subprocess
+
+import gate_git
 
 # Claude Code's file-writing tools, whose PreToolUse call carries the target path, not a Bash command.
 FILE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -137,20 +141,21 @@ def command_name(word):
 
 
 def gate_targets(here):
-    """(hooks_dir, config_worktree) when `here` is in the gate's own repository, else (None, None)."""
+    """(hooks_dir, config_worktree) in the gate's own repository, else (None, None); gate_git.Unchecked when
+    git fails in a folder in a repository, or answers what it cannot mean."""
     key = here or ""
     if key in _targets_cache:
         return _targets_cache[key]
     hooks = cfgwt = None
-    try:
-        # No timeout of its own: a slow git under load would read as "not a gate repository" and let a hook
-        # write through. The hook's own limit in .claude/settings.json bounds the wait.
-        result = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir",
-                                 "--git-path", "hooks", "--git-path", "config.worktree"],
-                                cwd=here or None, capture_output=True, text=True)
-        lines = result.stdout.splitlines() if result.returncode == 0 else []
-    except (OSError, subprocess.SubprocessError):
-        lines = []
+    result = gate_git.lookup(["rev-parse", "--path-format=absolute", "--git-common-dir",
+                              "--git-path", "hooks", "--git-path", "config.worktree"], here)
+    lines = []
+    if result is not None and result.returncode == 0:
+        lines = result.stdout.splitlines()
+        if len(lines) != 3:
+            raise gate_git.failed(result, here)
+    elif result is not None and not gate_git.outside_repository(result):
+        raise gate_git.failed(result, here)
     if len(lines) == 3:
         common, hooks, cfgwt = (os.path.realpath(p) for p in lines)
         home = os.environ.get("NM_HOME") or os.path.join(os.path.expanduser("~"), ".no-mistakes")

@@ -52,6 +52,12 @@ an agent from writing those hook files to turn the guards off.
 A gate run is recognised by NO_MISTAKES_GATE, which the gate sets for every
 agent it starts, or by a working directory under the gate's worktrees folder.
 
+In a gate run a call the hook cannot check is refused, not allowed: when one of
+its git lookups fails (gate_git.Unchecked), or its checks are still running
+after DEADLINE seconds, before Claude Code's own limit in .claude/settings.json
+cancels the hook and lets the call through. Its git lookups have no time limit
+of their own: on a busy Mac a 5-second one gave up and let writes through.
+
 Claude Code sends the tool call as JSON on stdin. Exit code 2 refuses the call
 and shows stderr to the agent; exit code 0 allows it.
 """
@@ -60,6 +66,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 
@@ -67,6 +74,7 @@ sys.dont_write_bytecode = True  # no __pycache__ in the run worktree, which the 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_simulators  # noqa: E402
 import gate_files  # noqa: E402
+import gate_git  # noqa: E402
 import gate_github  # noqa: E402
 import gate_variables  # noqa: E402
 import gate_wrappers  # noqa: E402
@@ -164,20 +172,22 @@ def in_gate_run(event):
 
 
 def is_gate_repository(path):
-    """True in the gate's own repository, False elsewhere, None when the folder is unknown."""
+    """True in the gate's own repository, False elsewhere, None when the folder is unknown.
+
+    Raises gate_git.Unchecked when git fails in a folder that is in a repository: a failure read as
+    "elsewhere" let git update-ref and reflog edits from another worktree of the gate's repository through.
+    """
     if path is None:
         return None
-    try:
-        result = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                                cwd=path, capture_output=True, text=True, timeout=5)
-        common = result.stdout.strip() if result.returncode == 0 else ""
-    except (OSError, subprocess.SubprocessError):
-        common = ""  # the folder does not exist yet, so it is a new scratch folder
-    if common:
-        common = os.path.realpath(common)
+    result = gate_git.lookup(["rev-parse", "--path-format=absolute", "--git-common-dir"], path)
+    if result is not None and result.returncode == 0 and result.stdout.strip():
+        common = os.path.realpath(result.stdout.strip())
         home = os.environ.get("NM_HOME") or os.path.join(os.path.expanduser("~"), ".no-mistakes")
         return (re.search(r"/\.no-mistakes/repos/[^/]+\.git$", common) is not None or
                 common.startswith(os.path.realpath(os.path.join(home, "repos")) + os.sep))
+    if result is not None and not gate_git.outside_repository(result):
+        raise gate_git.failed(result, path)
+    # The folder does not exist yet, so it is a new scratch folder, or it is in no repository.
     real = os.path.realpath(path) + os.sep
     return "/.no-mistakes/worktrees/" in real or "/.no-mistakes/repos/" in real
 
@@ -188,12 +198,11 @@ def sequence_in_progress(path):
     args = ["git", "rev-parse"]
     for name in names:
         args += ["--git-path", name]
-    try:
-        result = subprocess.run(args, cwd=path, capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
+    result = gate_git.lookup(args[1:], path)
+    if result is None or gate_git.outside_repository(result):
         return False
     if result.returncode != 0:
-        return False
+        raise gate_git.failed(result, path)
     return any(os.path.exists(os.path.join(path, p)) for p in result.stdout.splitlines() if p)
 
 
@@ -544,11 +553,13 @@ def hooks_moved(settings, here):
     """True when git would not run the gate's hooks for this command. The run worktree's config points
     core.hooksPath at the gate's hooks folder; command-line config wins over it (-c, --config-env, an
     included file, GIT_CONFIG_* variables), so git itself is asked where it looks."""
+    # No time limit (gate_git.py says why). Any failure counts as the hooks moved, since one of the
+    # command's own settings may be what git fails on.
     try:
         result = subprocess.run(["git", *settings, "rev-parse", "--path-format=absolute", "--git-common-dir",
                                  "--git-path", "hooks"], cwd=here, env=dict(os.environ, **CALL["git_config"]),
-                                capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
+                                capture_output=True, text=True)
+    except (OSError, ValueError, subprocess.SubprocessError):
         return True
     paths = result.stdout.splitlines()
     return (result.returncode != 0 or len(paths) != 2 or
@@ -566,12 +577,14 @@ def git_config_variables(text):
 def git_alias(sub, here):
     if sub in GIT_BUILTINS or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_-]*$", sub):
         return None
-    try:
-        result = subprocess.run(["git", "config", "--get", "alias." + sub], cwd=here,
-                                capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
+    # git config --get answers 1 for a name it does not hold. Any other failure is no answer: read as "no
+    # alias", it would let an alias for git commit or git push through.
+    result = gate_git.lookup(["config", "--get", "alias." + sub], here)
+    if result is None or result.returncode == 1:
         return None
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode != 0:
+        raise gate_git.failed(result, here)
+    return result.stdout.strip()
 
 
 def config_file(rest):
@@ -657,7 +670,7 @@ def read(args):
     """A command's output, or "" when it cannot start.
 
     ps and lsof -b always finish, only slower on a busy Mac, so there is no time limit here:
-    whose process it is must not depend on how busy the Mac is (the hook has ten minutes).
+    whose process it is must not depend on how busy the Mac is (the guard has DEADLINE seconds).
     """
     try:
         return subprocess.run(args, capture_output=True, text=True).stdout
@@ -877,6 +890,23 @@ def refusal(text, cwd, depth=0, fed=()):
     return gate_variables.refusal(text, simple, docs, cwd, lambda variant: refusal(variant, cwd, depth + 1, fed), fed)
 
 
+# Claude Code cancels this hook at its "timeout" in .claude/settings.json, 600 seconds, and then lets the
+# tool call through. So the guard gives itself DEADLINE seconds: a check still waiting then, as a git lookup
+# can on a busy Mac, refuses the call instead. PL_GATE_GUARD_DEADLINE may make it shorter, never longer.
+DEADLINE = 540
+
+
+def deadline():
+    try:
+        return max(1, min(DEADLINE, int(os.environ.get("PL_GATE_GUARD_DEADLINE") or DEADLINE)))
+    except ValueError:
+        return DEADLINE
+
+
+def out_of_time(signum, frame):
+    raise gate_git.Unchecked("its checks were still running after %d seconds" % deadline())
+
+
 BACKGROUND_TOOLS = ("Monitor", "ScheduleWakeup", "CronCreate")
 BACKGROUND_REFUSAL = (
     "Refused by .claude/hooks/gate-agent-guard.py: nothing may keep running after your result in a gate run, so do not start background "
@@ -890,6 +920,20 @@ def main():
         return 0
     if not in_gate_run(event):
         return 0
+    signal.signal(signal.SIGALRM, out_of_time)
+    signal.alarm(deadline())
+    try:
+        try:
+            return check(event)
+        finally:
+            signal.alarm(0)  # so the deadline cannot pass again below, while the refusal is printed
+    except gate_git.Unchecked as unchecked:
+        print(gate_git.REFUSAL.format(what=unchecked), file=sys.stderr)
+        return 2
+
+
+def check(event):
+    """Exit code 2, with the refusal on stderr, for a gate agent's call this hook refuses; 0 otherwise."""
     tool_input = event.get("tool_input") or {}
     if event.get("tool_name") in BACKGROUND_TOOLS or (event.get("tool_name") == "Bash" and tool_input.get("run_in_background")):
         # no-mistakes fails a step when claude is still running work 10 s after its result.
