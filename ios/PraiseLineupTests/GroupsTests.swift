@@ -480,6 +480,12 @@ final class GroupsTests: XCTestCase {
 
         // The open group holds a song of the same title, so the same id, with its own chart: it is not New Life's and stays as it is.
         store.mutate { $0.customSongs.append(Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "A", time: "4/4", bpm: 70, chordPro: "[A]The band's chart")) }
+        // An archived song of their own is not listed, but a song saved to the group would still land on it: it counts as held too.
+        store.mutate { $0.customSongs.append({ var s = Song(id: "cho-archived", title: "Archived", artist: "", key: "C", time: "4/4", bpm: 80, chordPro: "[C]Mine"); s.own = true; s.archived = true; return s }()) }
+        let archived = Song(id: "cho-archived", title: "Archived", artist: "", key: "C", time: "4/4", bpm: 80, chordPro: "[C]A page")
+        try ShareHandOff.write(SharedSongFile(song: archived, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 1.5)), in: folder)
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 0, "their archived song is held, not written over")
+        XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-archived" }?.chordPro, "[C]Mine")
         let fresh = Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")
         try ShareHandOff.write(SharedSongFile(song: fresh, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 2)), in: folder)
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)

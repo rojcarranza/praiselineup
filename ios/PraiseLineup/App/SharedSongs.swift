@@ -34,7 +34,7 @@ extension ChurchStore {
     /// is not open its own songs on top of their own and the starter songs. It never opens a group.
     func heldSongs(for target: ShareTarget) -> [Song] {
         guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked?[id.uuidString] else { return songs + state.customSongs }
-        return parked.songs + songs.filter { $0.own == true || $0.starter }
+        return parked.songs + state.customSongs.filter { $0.own == true } + songs.filter(\.starter)
     }
 
     /// Adds the songs saved in the share panel, each to the library it picked, and deletes their files. It shows nothing: the song is in the Library.

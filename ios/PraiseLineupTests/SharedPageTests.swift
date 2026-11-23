@@ -84,6 +84,7 @@ final class SharedPageTests: XCTestCase {
         XCTAssertEqual(read("Way Maker Chords - Leeland | pnwchords.com"), ["Way Maker", "Leeland"])
         XCTAssertEqual(read("WAY MAKER CHORDS by Leeland @ Ultimate-Guitar.Com"), ["WAY MAKER", "Leeland"])
         XCTAssertEqual(read("Amazing Grace"), ["Amazing Grace", ""])
+        XCTAssertEqual(read("Saved by Grace"), ["Saved by Grace", ""], "a title that holds the word by is not split")
         var details = SharedPage()
         details.title = "Amazing Grace"
         details.schemaName = "Amazing Grace"

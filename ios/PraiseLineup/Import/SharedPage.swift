@@ -79,9 +79,14 @@ struct SharedPage: Equatable {
         if let at = heading.range(of: " @ ") { heading = String(heading[..<at.lowerBound]) }
         let host = URL(string: url)?.host?.replacingOccurrences(of: "www.", with: "").lowercased()
         var parts = [heading]
-        for separator in [" - ", " – ", " — ", " | ", " by "] where heading.contains(separator) {
+        for separator in [" - ", " – ", " — ", " | "] where heading.contains(separator) {
             parts = heading.components(separatedBy: separator)
             break
+        }
+        // "Way Maker Chords by Leeland" names the artist after "by"; "Saved by Grace" is a title that holds the word.
+        if parts.count == 1, let by = heading.range(of: " by ", options: .caseInsensitive),
+           ["chords", "lyrics", "chord chart", "chord sheet", "chords and lyrics", "chords & lyrics"].contains(where: { heading[..<by.lowerBound].lowercased().hasSuffix($0) }) {
+            parts = [String(heading[..<by.lowerBound]), String(heading[by.upperBound...])]
         }
         // "Song - Artist | site.com": the site's name hangs on the last part, so a bar ends the part too.
         parts = parts.flatMap { $0.components(separatedBy: " | ") }
