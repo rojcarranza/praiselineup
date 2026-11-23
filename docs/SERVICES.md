@@ -22,7 +22,8 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 | App | `com.rojcarranza.praiselineup` | `PRODUCT_BUNDLE_IDENTIFIER` |
 | Widget | `com.rojcarranza.praiselineup.widget` | the widget target |
 | Notification service | `com.rojcarranza.praiselineup.notifications` | the notifications target |
-| App Group | `group.com.rojcarranza.praiselineup` | the three entitlements files |
+| Share extension | `com.rojcarranza.praiselineup.share` | the share target (PLS-689). Automatic signing may register it; if a release upload refuses it, register it by hand (unverified) |
+| App Group | `group.com.rojcarranza.praiselineup` | the four extension and app entitlements files |
 | Associated domains | the test host (Debug) and the live host (Release) | `ios/PraiseLineup.entitlements` and `ios/PraiseLineup.Release.entitlements` |
 
 - **Capabilities the App ID needs:**
@@ -31,15 +32,15 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 |---|---|---|
 | Sign in with Apple | App | `com.apple.developer.applesignin` |
 | Push Notifications | App | `aps-environment` (see APNs below) |
-| App Groups | App, widget, notification extension | Shared files for the widget and reminders |
+| App Groups | App, widget, notification extension, share extension | Shared files for the widget, the reminders and songs saved in the share sheet |
 | Associated Domains | App | `applinks:` so invite links open the app |
 | MusicKit | App | Apple Music in Listen, setlist playlists and New releases. Ticked on the App ID in the portal; there is no entitlements key for it |
 | In-App Purchase | App | Plus, when it is switched on. Off in every shipped build |
 
 - **Set up from scratch:**
   1. Enrol in the Apple Developer Program and pay the membership. Note the team id.
-  2. Under Identifiers, register the App ID for the app and the two extension App IDs. Give each the bundle ids above.
-  3. Enable the capabilities in the table on the App IDs. Create the App Group and add it to the App and both extension IDs.
+  2. Under Identifiers, register the App ID for the app and the three extension App IDs. Give each the bundle ids above.
+  3. Enable the capabilities in the table on the App IDs. Create the App Group and add it to the App and all three extension IDs.
   4. Add the two associated domains to the App ID once the server's hosts exist (see the server section).
   5. Under Devices, register each iPhone or iPad, or let the install script add them (see [iphone-and-testflight.md](iphone-and-testflight.md)).
   6. In Xcode, sign in to the Apple Account that holds the membership (Xcode > Settings > Apple Accounts). Keep **Automatically manage signing** on.

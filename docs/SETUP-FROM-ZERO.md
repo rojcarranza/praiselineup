@@ -28,9 +28,9 @@ Plan on a day for the accounts, and longer for Apple's review of the first TestF
 If you are starting a new team, the bundle ids and the team id change in the project files too. Changing them is a code change, see [SERVICES.md](SERVICES.md), Apple Developer Program.
 
 1. In **Certificates, Identifiers & Profiles**, register the App ID `com.rojcarranza.praiselineup`.
-2. Register `com.rojcarranza.praiselineup.widget` and `com.rojcarranza.praiselineup.notifications` as App IDs of their own.
+2. Register `com.rojcarranza.praiselineup.widget`, `com.rojcarranza.praiselineup.notifications` and `com.rojcarranza.praiselineup.share` as App IDs of their own.
 3. Enable on the app's App ID: **Sign in with Apple**, **Push Notifications**, **App Groups**, **Associated Domains** and **MusicKit**.
-4. Create the App Group `group.com.rojcarranza.praiselineup` and add it to all three App IDs.
+4. Create the App Group `group.com.rojcarranza.praiselineup` and add it to all four App IDs.
 5. Add the associated domains once the server hosts exist (step 12): `test.praiselineup.com` and `praiselineup.com`.
 
 **(unverified)** The exact names of the portal's sections and buttons change with Apple's site.

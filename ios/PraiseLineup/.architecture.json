@@ -864,6 +864,17 @@
         { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
         { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
       ]
+    },
+    {
+      "name": "share panel",
+      "in": "Import",
+      "about": "What the share sheet panel shows for a chord page: reading it, the song ready to save, a page with no song, or saved. ShareImport.handle is the only place it moves, and Save hands a song over once and never for a song the library already holds.",
+      "states": ["reading", "ready", "unreadable", "saved"],
+      "moves": [
+        { "from": "reading", "to": "ready", "why": "the page gave a song", "by": "Import" },
+        { "from": "reading", "to": "unreadable", "why": "the page has no chords, or the link Chrome shared could not be loaded", "by": "Import" },
+        { "from": "ready", "to": "saved", "why": "the person taps Save on a song the library does not hold: the song is written to the app group", "by": "Import" }
+      ]
     }
   ]
 }

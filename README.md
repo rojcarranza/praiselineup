@@ -44,6 +44,7 @@ ios/                 the iOS app, its extensions, tests and build and release sc
   PraiseLineup/      the app target
   PraiseLineupWidget/          the This Sunday widget and Live Activity
   PraiseLineupNotifications/   the reminder notification extension
+  PraiseLineupShare/           the share extension that imports a chord page shared from Safari or Chrome
   PraiseLineupTests/           unit tests
   PraiseLineupUITests/         UI tests
   Tools/             build, install, test, release and secret-scan scripts

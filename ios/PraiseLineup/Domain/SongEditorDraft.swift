@@ -82,13 +82,7 @@ struct SongEditorDraft: Equatable {
         return lines.joined(separator: "\n")
     }
 
-    static func ccliNumber(in credits: [String]) -> String? {
-        credits.lazy.compactMap { line -> String? in
-            guard let range = line.range(of: "CCLI Song #") else { return nil }
-            let digits = line[range.upperBound...].prefix { $0.isNumber }
-            return digits.isEmpty ? nil : String(digits)
-        }.first
-    }
+    static func ccliNumber(in credits: [String]) -> String? { CCLINumber.find(in: credits) }
 
     // MARK: Beats per chord
 

@@ -159,8 +159,13 @@ extension View {
     /// Reports the top edge of the on-screen keyboard, or nil when none reaches the screen's bottom (hidden, or floating).
     func onKeyboardTop(_ perform: @escaping (CGFloat?) -> Void) -> some View {
         onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
-                  let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height else { return }
+            #if PL_SHARE_EXTENSION
+            // A share extension has no UIApplication: its one screen is the main one.
+            let screenHeight: CGFloat? = UIScreen.main.bounds.height
+            #else
+            let screenHeight = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height
+            #endif
+            guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let screen = screenHeight else { return }
             perform(end.minY < screen && end.maxY >= screen ? end.minY : nil)
         }
     }
