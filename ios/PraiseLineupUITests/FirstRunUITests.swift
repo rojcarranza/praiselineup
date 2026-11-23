@@ -741,6 +741,29 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "away-leader-editor")
     }
 
+    /// Intent (the captain's words): "A person's key, capo, chord marks and added chords on a starter song reach their other phones and
+    /// iPads, as they do on a group's own songs." Their other phone has sent its settings for Holy, Holy, Holy, a starter song the app
+    /// carries, as that phone's sync sends them (`PUT me/starter-prefs/holy`; `SyncLiveTests` sends them from the app). This phone, new to
+    /// the person, signs in and its chart shows them: key E with capo 2, so the shapes read as written in D, the D on "Holy" played as G,
+    /// and the A added over the second "holy,".
+    func testStarterSongSettingsFromThePersonsOtherPhoneShowOnTheirChart() {
+        let id = "ui-starter-\(UUID().uuidString.prefix(8))"
+        let anna = signInThroughAPI(id, name: "Anna Visser")
+        _ = makeChurch(for: anna)
+        defer { _ = api("DELETE", "me", token: anna.token) }
+        let mark: [String: Any] = ["sectionIndex": 0, "lineIndex": 0, "segmentIndex": 0, "chord": "D", "word": "Holy", "action": "swap", "swapTo": "G"]
+        let added: [String: Any] = ["sectionIndex": 0, "lineIndex": 0, "offset": 6, "chord": "A", "word": "holy,"]
+        let (saved, _) = api("PUT", "me/starter-prefs/holy", token: anna.token, body: ["viewKey": "E", "capo": 2, "chordMarks": [mark], "addedChords": [added]])
+        XCTAssertEqual(saved, 200, "the other phone's settings are on the server")
+
+        let app = launch(id, name: "Anna Visser", extra: ["-plRoute", "song-holy"])
+        app.buttons["I have an invite code"].tap()
+        app.signInFromInviteCode()
+        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 40), "the chart opens in the key the person chose on their other phone")
+        XCTAssertTrue(app.buttons["Capo, 2"].exists, "with their capo")
+        shoot(app, "starter-settings-other-phone")
+    }
+
     /// Intent (PLS-569, the captain's ask "introduce profile to edit their name"): a person who signed in with no name is asked for one before
     /// their church is made, Settings shows that name in a profile row, and Profile changes it on the server. The word filter holds a name back.
     func testAPersonWithNoNameIsAskedForItThenChangesItInProfile() {

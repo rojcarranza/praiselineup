@@ -64,7 +64,8 @@ struct RevisionDTO: Decodable, Hashable {
 /// Answer to a stale `baseVersion`: the server's copy.
 struct SongConflictDTO: Decodable { var server: SongDTO }
 
-struct PrefBody: Encodable {
+/// Equatable so a starter song's settings leave their unsent mark only when the server took what the phone holds now (`starterPrefSent`).
+struct PrefBody: Encodable, Equatable {
     var viewKey: String?
     var capo: Int?
     var lyricsOnly: Bool?
@@ -98,6 +99,42 @@ struct PrefDTO: Codable, Hashable {
     /// Missing from a server that does not keep the switch yet; the device's then stays as it is.
     var showDiagrams: Bool?
 }
+
+/// A person's settings for one of the starter songs the app carries itself (`PUT me/starter-prefs/{id}`, and `starterPrefs` in `/changes`).
+/// The server holds no row for those songs, so it names the song by the app's own id for it, such as `holy`. The settings are `PrefDTO`'s.
+struct StarterPrefDTO: Codable, Hashable {
+    var songID: String
+    var viewKey: String?
+    var capo: Int
+    var lyricsOnly: Bool
+    var textSize: Int?
+    var fitOn: Bool
+    var columns: String
+    var showNotes: Bool
+    var practiceTempo: Int?
+    var chordMarks: [ChordMark]?
+    var addedChords: [AddedChord]?
+    var showDiagrams: Bool?
+}
+
+/// The settings a person keeps on a song as the server sends them, the same for a group's song (`PrefDTO`) and for a starter song the app
+/// carries (`StarterPrefDTO`), so one function applies both.
+protocol SongPrefValues {
+    var viewKey: String? { get }
+    var capo: Int { get }
+    var lyricsOnly: Bool { get }
+    var textSize: Int? { get }
+    var fitOn: Bool { get }
+    var columns: String { get }
+    var showNotes: Bool { get }
+    var practiceTempo: Int? { get }
+    var chordMarks: [ChordMark]? { get }
+    var addedChords: [AddedChord]? { get }
+    var showDiagrams: Bool? { get }
+}
+
+extension PrefDTO: SongPrefValues {}
+extension StarterPrefDTO: SongPrefValues {}
 
 struct SundayBody: Encodable {
     var teamID: UUID?
@@ -272,6 +309,8 @@ struct ChangesDTO: Decodable {
     var serverTime: Date
     var songs: [SongDTO]
     var prefs: [PrefDTO]
+    /// This person's settings on the starter songs the app carries, the same in every group; a server from before them sends none.
+    var starterPrefs: [StarterPrefDTO]?
     var sundays: [SundayDTO]
     var readyMarks: [ReadyDTO]
     /// Own notes and the ones shared with this person's teams, drawings among them; tombstones for the ones gone.

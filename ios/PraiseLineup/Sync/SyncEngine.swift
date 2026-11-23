@@ -25,6 +25,8 @@ final class SyncEngine {
     private var scheduled: Task<Void, Never>?
     /// The server answered 404 to away dates: it does not have them yet, so only a full round asks it again.
     private var awayMissing = false
+    /// The same for the settings on the starter songs the app carries.
+    private var starterPrefsMissing = false
     /// Whether this round dropped a change the server refused, so its refusal line stays.
     private var refusedInRound = false
 
@@ -110,6 +112,7 @@ final class SyncEngine {
             }
             try await flush(own)
             try await sendAway(full: round.full)
+            try await sendStarterPrefs(full: round.full)
             if round.full {
                 await account.refreshMembers()
                 await account.refreshGroups()
@@ -392,6 +395,26 @@ final class SyncEngine {
             refusedInRound = true
             store.awayRefused(because: error.message)
             if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
+        }
+    }
+
+    /// Sends this person's settings on the starter songs the app carries that changed here: the server keeps one row per person and song
+    /// for all their groups, and each group's `/changes` brings it to their other devices. A server without them (404) keeps them unsent
+    /// until a full round finds them; a refusal drops that song's change, as it does a group song's.
+    private func sendStarterPrefs(full: Bool) async throws {
+        guard full || !starterPrefsMissing else { return }
+        for (id, body) in store.starterPrefsToSend() {
+            do {
+                let _: StarterPrefDTO = try await api.value(.put, "me/starter-prefs/\(id)", body: body)
+                starterPrefsMissing = false
+                store.starterPrefSent(id, body)
+            } catch let error as APIError where error.status == 404 {
+                starterPrefsMissing = true
+                return
+            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+                refusedInRound = true
+                store.starterPrefRefused(id, because: error.message)
+            }
         }
     }
 

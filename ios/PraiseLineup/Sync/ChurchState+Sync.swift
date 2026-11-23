@@ -228,7 +228,12 @@ extension ChurchState {
             customSongs[i].groupCopies?[group] = new
             customSongs[i].changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
         }
-        if let p = prefs.removeValue(forKey: old) { prefs[new] = p }
+        // A starter song the app carries that a group takes as its own song keeps its settings too, as the starter Just me and the person's
+        // other groups still show, so a change of them not yet sent still goes; any other song's settings move to its new id.
+        if let p = prefs[old] {
+            prefs[new] = p
+            if !SampleChurch.bundled.contains(where: { $0.id == old }) { prefs[old] = nil }
+        }
         if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
         readyEvent(.songRenamed(from: old, to: new))
         for (service, var lineup) in lineups ?? [:] {
@@ -329,8 +334,10 @@ extension ChurchState {
                  columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [], addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams ?? false)
     }
 
-    mutating func applyPref(_ dto: PrefDTO) {
-        let id = dto.songID.uuidString
+    mutating func applyPref(_ dto: PrefDTO) { applyPref(dto, to: dto.songID.uuidString) }
+
+    /// The server's copy of a person's settings on a song replaces this phone's; a value an older server leaves out stays as it is here.
+    mutating func applyPref(_ dto: some SongPrefValues, to id: String) {
         var p = prefs[id] ?? SongPrefs()
         p.key = dto.viewKey
         p.capo = dto.capo
@@ -517,6 +524,7 @@ extension ChurchState {
             }
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
+        for dto in c.starterPrefs ?? [] where !hasUnsentStarterPrefs(dto.songID) { applyPref(dto, to: dto.songID) }
         var all = services ?? []
         var lineupsNow = lineups ?? [:]
         for d in c.sundays {
