@@ -52,6 +52,7 @@ design-system/       the design system export from Claude Design
 docs/                the technical and product documents, linked above
 scripts/             the gate's guard hooks and their tests
 .githooks/           git hooks the no-mistakes gate uses
+.github/workflows/   the workflow that closes the issues of changes merged through a batch pull request
 ```
 
 ## Build and test
