@@ -1,7 +1,8 @@
 ---
-# Pilot for the PR-Agent review gate. Gates run locally; GitHub runs nothing
-# for this project. The review gate needs ~/.no-mistakes/review-gate from
-# dotfiles.
+# Pilot for the PR-Agent review gate. Gates run locally; GitHub runs no checks
+# for this project. Its one workflow, .github/workflows/close-batched-issues.yml,
+# only closes issues after a batch merge. The review gate needs
+# ~/.no-mistakes/review-gate from dotfiles.
 no_ci: true
 allow_repo_commands: false
 commands:

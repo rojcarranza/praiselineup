@@ -150,8 +150,8 @@ The server is a separate repository. Its services (Google Cloud Run, Neon Postgr
 ### GitHub
 
 - **Repository:** [github.com/rojcarranza/praiselineup](https://github.com/rojcarranza/praiselineup) (the iOS app, `origin`). The backend is [github.com/rojcarranza/praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend) (private).
-- **Used for:** the code, pull requests (each with an issue it closes), the review and checks the gate runs, and the install script's copy of `main`.
-- **Set up from scratch:** create the repositories, add your SSH key, and make sure the `gh` command-line tool is signed in if you use it.
+- **Used for:** the code, pull requests (each with an issue it closes), the review and checks the gate runs, and the install script's copy of `main`. GitHub Actions runs one workflow, `.github/workflows/close-batched-issues.yml`: when Infinitary merges changes through a batch pull request, it closes the issues each change's own pull request named. It runs no check on pull requests, and each run that closes something takes about one minute of the account's included Actions minutes, since the repository is private.
+- **Set up from scratch:** create the repositories, add your SSH key, and make sure the `gh` command-line tool is signed in if you use it. Leave GitHub Actions allowed in the repository's settings (the default) so the workflow runs; it asks for its own permission to close issues, so the default read-only workflow permission can stay.
 
 ### no-mistakes gate and review
 
