@@ -381,8 +381,8 @@ extension AccessibilityAuditTests {
         }
     }
 
-    /// PLS-636: "At the largest accessibility text size in Dutch, the iPad sidebar's tab names and Settings' Stage mode row title wrap only between
-    /// words, on an iPhone 18 Pro and an iPad Pro 11-inch." Before, the iPad sidebar read "Biblioth / eek", "Gereeds / chap" and "Instellin / gen",
+    /// Issue #705: at the largest accessibility text size in Dutch, the iPad sidebar's section names and Settings' Stage mode row title wrap only
+    /// between words, on an iPhone 18 Pro and an iPad Pro 11-inch. Before, the iPad sidebar read "Biblioth / eek", "Gereeds / chap" and "Instellin / gen",
     /// and the iPhone's Stage mode row "Podiummodu / s": each is one word wider than its line. Each label holds its word whatever the screen shows,
     /// so the test reads pictures of them, each the first of its two matches, as in the test above. The system names the sidebar in the phone's
     /// language, so the sidebar is the list that holds Instellingen. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is
