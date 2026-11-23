@@ -286,8 +286,7 @@ final class LineupServerChurchUITests: UITestCase {
 
         // Closed and opened again without the reset: the saved copy still has the rows.
         let again = launch(id, reset: false)
-        let signIn = again.buttons["Sign in"]
-        if again.buttons["I have an invite code"].waitForExistence(timeout: 6) { again.buttons["I have an invite code"].tap(); signIn.tap(); again.chooseSignIn() }
+        if again.buttons["I have an invite code"].waitForExistence(timeout: 6) { again.buttons["I have an invite code"].tap(); again.signInFromInviteCode() }
         wait(again.navigationBars["This Sunday"], 30, "the kept session opens on This Sunday")
         again.terminate()
         let editor = launch(id, reset: false, route: "lineup-editor")

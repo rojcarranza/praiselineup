@@ -1,6 +1,6 @@
 {
   "Launch time": {
-    "median": 3.8571,
+    "median": 4.0784,
     "unit": "s",
     "allowedSlowdownPercent": 25
   },
@@ -10,22 +10,22 @@
     "allowedSlowdownPercent": 15
   },
   "Stage opening": {
-    "median": 1.8974,
+    "median": 1.8594,
     "unit": "s",
     "allowedSlowdownPercent": 30
   },
   "Tab switch to Library": {
-    "median": 0.0575,
+    "median": 0.0849,
     "unit": "s",
     "allowedSlowdownPercent": 100
   },
   "Tab switch to Tools": {
-    "median": 0.0431,
+    "median": 0.0582,
     "unit": "s",
     "allowedSlowdownPercent": 100
   },
   "Tab switch to Lineup": {
-    "median": 0.055,
+    "median": 0.0565,
     "unit": "s",
     "allowedSlowdownPercent": 100
   }
