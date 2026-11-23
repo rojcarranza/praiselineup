@@ -496,7 +496,8 @@ mkdir -p "$bundle"
 echo "$stage ended" >> "$PL_MARKS"
 echo '** TEST EXECUTE SUCCEEDED **'
 """
-UI_ROWS = ["UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch"]
+UI_ROWS = ["UI suites, iPhone 18 Pro", "UI suites, iPhone 18 Pro, local server suites",
+           "UI suites, iPad Pro 11-inch", "UI suites, iPad Pro 11-inch, local server suites"]
 
 
 class UIStagesSideBySide(ScratchCheckouts):
@@ -522,7 +523,7 @@ class ShortStagesFirst(UIStagesSideBySide):
         status, out = self.finish(self.start(self.env))
         self.assertEqual([r[:2] for r in self.stages()],
                          [["Live sync tests, iPhone 18 Pro", "passed"], ["App unit tests, Thread Sanitizer", "passed"],
-                          ["Server tests, Thread Sanitizer", "passed"], [UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+                          ["Server tests, Thread Sanitizer", "passed"], *[[row, "passed"] for row in UI_ROWS]], out)
         self.assertEqual(status, 0, out)
         marks = self.marks_seen()
         first_ui = min(marks.index("ui-iphone started"), marks.index("ui-ipad started"))
@@ -543,7 +544,8 @@ class StoppedUIStages(UIStagesSideBySide):
         status, out = self.finish(proc, timeout=180)
         self.assertNotEqual(status, 0)
         rows = self.stages()
-        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
+        # A stop in the first pass leaves no row of the lane's own, so it is one row for each lane, not the four of a full night.
+        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[2], "failed"]], out)
         self.assertEqual([r[5] for r in rows], ["stopped by SIGTERM while it ran; see ui-iphone.log",
                                                 "stopped by SIGTERM while it ran; see ui-ipad.log"])
         marks = self.marks_seen()
@@ -562,10 +564,14 @@ class StoppedUIStages(UIStagesSideBySide):
         status, out = self.finish(proc, timeout=total + 30)
         self.assertLess(time.monotonic() - started, total, "the run did not end before its total limit")
         rows = self.stages()
-        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "failed"], [UI_ROWS[1], "failed"]], out)
+        self.assertEqual([r[:2] for r in rows], [[row, "failed"] for row in UI_ROWS], out)
         for r in rows:
             self.assertIn("the stage hit its time limit and was stopped", r[5])
+        # The first pass of each lane was stopped by the deadline; its second pass then had no time left to start.
+        for r in (rows[0], rows[2]):
             self.assertIn("the time that was left before the run's total limit", r[5])
+        for r in (rows[1], rows[3]):
+            self.assertIn("no time was left before the run's total limit", r[5])
         # The stage's log ends with the line that says why it stopped, after what the stopped xcodebuild wrote last.
         for key in ("iphone", "ipad"):
             with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
@@ -584,7 +590,7 @@ class UIStagesUntilTheDeadline(UIStagesSideBySide):
         proc = self.start(dict(self.env, PL_NIGHTLY_STAGE_LIMIT="10", PL_UI_WORKS_FOR="20"))
         status, out = self.finish(proc, timeout=120)
         rows = self.stages()
-        self.assertEqual([r[:2] for r in rows], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertEqual([r[:2] for r in rows], [[row, "passed"] for row in UI_ROWS], out)
         for key in ("iphone", "ipad"):
             with open(os.path.join(self.run_folder(), f"ui-{key}.log")) as f:
                 self.assertNotIn("stopped after", f.read(), f"the {key} UI stage was stopped")
@@ -620,7 +626,7 @@ class UIStagesAfterTheJourney(UIStagesSideBySide):
     def test_the_ui_stages_run_without_the_journeys_settings(self):
         status, out = self.finish(self.start(self.env))
         rows = [r[:2] for r in self.stages()]
-        self.assertEqual(rows[-2:], [[UI_ROWS[0], "passed"], [UI_ROWS[1], "passed"]], out)
+        self.assertEqual(rows[-4:], [[row, "passed"] for row in UI_ROWS], out)
         self.assertTrue(all(r[1] == "passed" for r in rows), out)
         marks = self.marks_seen()
         self.assertIn("E started", marks)
