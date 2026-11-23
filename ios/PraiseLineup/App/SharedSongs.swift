@@ -52,13 +52,15 @@ extension ChurchStore {
                 let target: AddTarget
                 if case .group(let id) = shareTarget { target = .group(id) } else { target = .mine }
                 let previous = addTarget
-                let openGroup = state.account?.church?.id
-                // The group goes first, so `add` finds out whether the song is new in the library it goes to, not in the one that was open.
-                if case .group(let id) = shareTarget, openGroup != id { open(group: id) }
-                let saved = add(file.song, to: target)
+                // A group that is not open takes the song through its own rows, so `add` finds out whether the song is new in the library it
+                // goes to, and the group the person has open stays open: the pickup shows nothing.
+                let saved: Bool
+                if case .group(let id) = shareTarget, state.account?.church?.id != id {
+                    saved = inGroup(id) { $0.add(file.song, to: target) } ?? false
+                } else {
+                    saved = add(file.song, to: target)
+                }
                 addTarget = previous
-                // Saving to a group that is not open opens it; the pickup shows nothing, so the group the person had open stays open.
-                if let openGroup, state.account?.church?.id != openGroup { open(group: openGroup) }
                 guard saved else { continue }
                 added += 1
             }
@@ -74,14 +76,18 @@ private struct SharedSongsKey: Hashable {
     var groups: [AddToSnapshot.Group]
     var asksWhere: Bool
     var heldIDs: [[String]]
+    /// The credits of those songs, since a CCLI number in them changes what the review counts as the same song.
+    var heldCredits: Int
 }
 
 private struct KeepsShareTargetsCurrent: ViewModifier {
     @Environment(ChurchStore.self) private var store
     func body(content: Content) -> some View {
         let groups = SharedSongsSnapshot.groups(of: store)
+        let targets = [ShareTarget.mine] + groups.map { ShareTarget.group($0.id) }
         let key = SharedSongsKey(libraryName: store.libraryName, groups: groups, asksWhere: store.hasSeveralGroups,
-                                 heldIDs: ([ShareTarget.mine] + groups.map { ShareTarget.group($0.id) }).map { store.heldSongs(for: $0).map(\.id) })
+                                 heldIDs: targets.map { store.heldSongs(for: $0).map(\.id) },
+                                 heldCredits: targets.reduce(into: Hasher()) { hasher, target in store.heldSongs(for: target).forEach { hasher.combine($0.credits) } }.finalize())
         content.task(id: key) { SharedSongsSnapshot.publish(SharedSongsSnapshot.make(from: store)) }
     }
 }

@@ -37,15 +37,9 @@ final class ShareFromSafariUITests: UITestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 15), "Safari shows its page menu once the page is open")
         menu.tap()
         let share = safari.buttons["Share"].firstMatch
-        if !share.waitForExistence(timeout: 5), let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
-            try? safari.debugDescription.write(toFile: dir + "/safari-tree.txt", atomically: true, encoding: .utf8)
-        }
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "the page menu offers Share")
         share.tap()
-        sleep(3)
         shoot("share-sheet")
-        if let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
-            try? safari.debugDescription.write(toFile: dir + "/share-sheet-tree.txt", atomically: true, encoding: .utf8)
-        }
         let entry = safari.cells["PraiseLineup"].firstMatch
         if !entry.waitForExistence(timeout: 10) {
             // A new share extension waits at the end of the row of apps until it is used.
