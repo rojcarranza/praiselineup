@@ -4,6 +4,42 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-24
+
+### Added
+
+- Share a chord page from Safari or Chrome straight to PraiseLineup; the song goes into the library you pick once you tap Save.
+- Settings on the starter songs now reach your other devices.
+- A leader can remove any date from its page, passed ones included.
+- The starter songs are called Songbook, with a sheet music icon on the Library tab, the row badge and in Settings.
+
+### Fixed
+
+- In a church or band with more than one group, each Library row says whose song it is.
+- Dutch sidebar names and the Stage mode title stay whole at the largest text sizes.
+- The click lights a chord only while Auto-scroll is on.
+- A chart section no longer splits into a column that is mostly empty.
+- A starter song's settings still waiting in another group's queue stay there during a pull.
+
+### In 0.2.1 but left out of its notes
+
+- Two columns by default on every chart.
+- Stage mode follows the app's light or dark look by default.
+- A blocked group keeps its rows and unsent changes, shows a notice, and may be left.
+- A date page opens its setlist songs.
+- A date page opens each song in that date's own version.
+- Members who share a display name are told apart.
+- The song dock stays in reach above the drawing tools while Draw is on.
+- On iPhone, the Sunday tab sits beside the drawing pen button.
+- On iPad, Stage mode fills the screen after a keyboard has been up.
+- Closing a first run opened from Settings returns you to Settings.
+- Sign out, Delete my account and Start over sit beside the row that asks for them.
+- Closed This Sunday announcements stay closed.
+- Every notification kind has a mute and a tap destination.
+- A sync round also sends other groups' waiting changes.
+
+The commit subjects left out here are test, nightly and gate work, which the project does not list.
+
 ## [0.2.1] - 2026-11-21
 
 ### Added
