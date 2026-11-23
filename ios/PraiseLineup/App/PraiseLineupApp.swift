@@ -23,6 +23,7 @@ struct PraiseLineupApp: App {
     private let diagnostics: DiagnosticsCollector?
 
     init() {
+        KeepKeysOnScreen.applyIfAsked()
         PLNavigationAppearance.apply()
         StageActivity.shared.endLeftovers()
         let settings = DisplaySettings()
