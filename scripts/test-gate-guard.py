@@ -48,8 +48,8 @@ import tempfile
 import unittest
 
 from gate_guard_scratch import (
-    HookCalls, Scratch, clean_env, git, write, make_repo, REPO, GIT_HOOKS, INSTALL,
-    BRANCH, GATE_ID, RUN_ID
+    HookCalls, Scratch, clean_env, git, write, make_repo, stand_in_git, REPO, GIT_HOOKS, INSTALL,
+    BRANCH, GATE_ID, RUN_ID, UNCHECKED
 )
 from test_gate_guard_files import GateFileWrites  # noqa: F401 for test discovery
 from test_gate_guard_head import RebasedRunWorktree, StackedOnTheChange  # noqa: F401 for test discovery
@@ -403,6 +403,33 @@ class ClaudeHook(HookCalls):
         self.assertRefused("git ship")
         self.assertRefused("git save")
         self.assertAllowed("git last")
+
+    def test_waits_for_a_slow_git_and_refuses_when_git_fails(self):
+        """Why: the guard's lookups of a git alias and of which repository a folder is in gave up after 5
+        seconds, and one that gave up or failed read as "no alias" and "not the gate's repository": when git
+        failed, git update-ref from another worktree of the gate's repository went through. A lookup that
+        gave up also refused the gate rebase resolver's git rebase --continue as a command with its hooks
+        turned off, so on a busy Mac the guard both let through and refused the wrong commands."""
+        git(self.run_dir, "config", "alias.save", "!git add -A && git commit -m wip", env=self.env)
+        peek = os.path.join(self.scratch, "peek")
+        git(self.run_dir, "worktree", "add", "-q", "--detach", peek, env=self.env)
+        head = git(self.run_dir, "rev-parse", "HEAD", env=self.env).stdout.strip()
+        update_ref = "git update-ref worktrees/%s/HEAD %s" % (RUN_ID, head)
+        # git answers after the 5 seconds the guard once gave it: the guard waits for each answer.
+        slow = stand_in_git(os.path.join(self.scratch, "slow-git"), delay=6)
+        with self.subTest(git="slow", command="git save"):
+            self.assertRefused("git save", git=slow)
+        with self.subTest(git="slow", command="git rebase --continue"):
+            self.assertAllowed("git add README.md && git rebase --continue", git=slow)
+        # git fails in the gate's repository, here on a config line it cannot read: the guard cannot tell
+        # what these do, so it refuses them and says why.
+        with open(os.path.join(self.gate, "config"), "a") as config:
+            config.write("[core\n")
+        for command, cwd in [("git save", self.run_dir), (update_ref, peek)]:
+            with self.subTest(git="failing", command=command, cwd=os.path.basename(cwd)):
+                result = self.hook(command, cwd=cwd)
+                self.assertEqual(result.returncode, 2, "allowed: %r" % command)
+                self.assertIn(UNCHECKED, result.stderr)
 
     def test_allows_the_gate_rebase_and_merge_resolvers_to_finish(self):
         # The gate's rebase prompt ends with git rebase --continue; its merge prompt with

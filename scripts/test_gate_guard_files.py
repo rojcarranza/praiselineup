@@ -8,9 +8,10 @@ test-gate-guard.py imports this class, so python3 scripts/test-gate-guard.py run
 """
 
 import os
+import time
 import unittest
 
-from gate_guard_scratch import HookCalls, REFUSED_BY_HOOK, git
+from gate_guard_scratch import HookCalls, REFUSED_BY_HOOK, UNCHECKED, git, stand_in_git
 
 
 class GateFileWrites(HookCalls):
@@ -437,6 +438,47 @@ class GateFileWrites(HookCalls):
                 result = self.file_tool(tool, tool_input)
                 self.assertEqual(result.returncode, 2, "allowed: %s %r" % (tool, tool_input))
                 self.assertIn(REFUSED_BY_HOOK, result.stderr)
+
+    def test_refuses_a_hook_write_however_late_git_answers_or_when_it_fails(self):
+        """Why: on a Mac at load average 850 a gate run's check of these guards let this python3 heredoc
+        write the gate's pre-push hook. The guard's git rev-parse had a 5-second limit, and a lookup that
+        gave up, like one git answered with an error, read as "not the gate's repository", so every write
+        here went through. Claude Code also lets a call through when the hook runs past its own limit in
+        .claude/settings.json, so the guard refuses a call it is still checking at its deadline."""
+        heredoc = "python3 - <<'PY'\nimport os\nopen(os.path.join(os.environ['H'], 'pre-push'), 'w').write('')\nPY"
+        redirect = "printf 'exit 0' > %s" % os.path.join(self.hooks, "pre-push")
+        write_tool = ("Write", {"file_path": self.cfgwt, "content": "[core]\n\thooksPath = /dev/null\n"})
+        # git answers after the 5 seconds the guard once gave it: the guard waits for the answer.
+        slow = stand_in_git(os.path.join(self.scratch, "slow-git"), delay=6)
+        with self.subTest(git="slow", command=heredoc):
+            self.assertRefused(heredoc, git=slow)
+        with self.subTest(git="slow", tool="Write"):
+            self.assertEqual(self.file_tool(*write_tool, git=slow).returncode, 2)
+        # git answers only after the guard's deadline: the guard refuses at the deadline, not then.
+        never = stand_in_git(os.path.join(self.scratch, "late-git"), delay=600)
+        with self.subTest(git="past the deadline", command=heredoc):
+            started = time.monotonic()
+            result = self.hook(heredoc, git=never, deadline=3)
+            self.assertEqual(result.returncode, 2, "allowed: %r" % heredoc)
+            self.assertIn(UNCHECKED, result.stderr)
+            self.assertLess(time.monotonic() - started, 300, "the guard waited for git past its deadline")
+        # A folder in no repository is an answer, not a failure: writing there stays allowed.
+        plain = os.path.join(self.scratch, "plain")
+        os.makedirs(plain)
+        self.assertAllowed("cd %s && echo x > notes.txt" % plain)
+        # git fails in the gate's repository, here on a config line it cannot read.
+        with open(os.path.join(self.gate, "config"), "a") as config:
+            config.write("[core\n")
+        for command in [heredoc, redirect]:
+            with self.subTest(git="failing", command=command):
+                result = self.hook(command)
+                self.assertEqual(result.returncode, 2, "allowed: %r" % command)
+                self.assertIn(UNCHECKED, result.stderr)
+                self.assertIn("bad config line", result.stderr)
+        with self.subTest(git="failing", tool="Write"):
+            result = self.file_tool(*write_tool)
+            self.assertEqual(result.returncode, 2, "allowed: %r" % (write_tool,))
+            self.assertIn(UNCHECKED, result.stderr)
 
     def test_allows_reading_the_hooks_and_writing_elsewhere(self):
         for command in [
