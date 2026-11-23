@@ -34,6 +34,13 @@ each ended the app's test process under the Thread Sanitizer, and the stage read
 every test of an ended process. So the stage writes its result bundle into the run folder and its row reads the bundle;
 test_nightly_summary.py owns how the bundle and the log are read.
 
+Intent (PLS-684, the captain's words: "Move the nightly run to rojs-air now", issue #716): the run fits a Mac with 24 GB of memory
+and keeps its folder small. Each UI stage uses one simulator by default (an iPhone's and an iPad's side by side, PL_NIGHTLY_UI_WORKERS
+more), so memory does not sit at the warning level for hours; the scheduled job fast-forwards its own clean clone of main before each
+check, when no run holds the lock, and starts again from the new files when the tools changed, so a Mac never runs an older script than
+main has; every run deletes its derived data when it ends and the next run deletes what a killed one left, and a run older than 14 days
+keeps only its result (which release.py upload reads) and its summary.
+
 Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
@@ -259,7 +266,7 @@ class ScratchCheckouts(unittest.TestCase):
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks,
                         PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1")
         for name in ("NO_MISTAKES_GATE", "PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
-                     "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR"):
+                     "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
         for n in ("nightly_ui_tests.sh", "nightly_summary.py", "make_gate_simulator.sh"):
@@ -376,6 +383,94 @@ class SkipsATestedVersion(ScratchCheckouts):
         self.assertEqual(len(self.runs()), 2)
 
 
+class FastForwardsItsClone(ScratchCheckouts):
+    """Intent (PLS-684, issue #716): the scheduled job runs the scripts of its own clone against the newest main, so a Mac whose clone
+    nobody updated ran the script of an older commit (one behind main on the first trial). Before each check the job fast-forwards
+    that clone, only when it is clean, on main and no run holds the lock; a trial and a gate agent never move it."""
+
+    only = "tsan"
+    scheduled = SkipsATestedVersion.scheduled
+    put_result = SkipsATestedVersion.put_result
+    runs = SkipsATestedVersion.runs
+
+    def advance_origin(self, files=None):
+        """A new commit on origin's main, made from a second clone so this run's clone stays where it was; returns its id."""
+        other = os.path.join(self.tmp.name, "other")
+        self.git(self.tmp.name, "clone", "--quiet", os.path.join(self.tmp.name, "app-origin.git"), other)
+        for path, change in (files or {"ios/NEW.txt": lambda old: "new\n"}).items():
+            full = os.path.join(other, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            old = open(full).read() if os.path.exists(full) else ""
+            write(full, change(old))
+        self.git(other, "add", "-A")
+        self.git(other, "commit", "--quiet", "-m", "a newer main")
+        self.git(other, "push", "--quiet", "origin", "main")
+        return self.git(other, "rev-parse", "HEAD").strip()
+
+    def head(self):
+        return self.git(self.app, "rev-parse", "HEAD").strip()
+
+    def check_after_new_commit(self, *args):
+        """The scheduled check with a newer main whose result is already there, so the check ends once it has looked."""
+        before = self.head()
+        newer = self.advance_origin()
+        self.put_result("passed", newer)
+        status, out = self.scheduled(*args)
+        self.assertEqual(status, 0, out)
+        return before, newer, out
+
+    def test_a_clean_clone_on_main_follows_origin(self):
+        before, newer, out = self.check_after_new_commit()
+        self.assertNotEqual(before, newer)
+        self.assertEqual(self.head(), newer, out)
+        self.assertEqual(self.runs(), ["2026-11-22-000000"], "the check wrote a run of its own")
+
+    def test_a_clone_with_work_in_it_stays_where_it_is(self):
+        write(os.path.join(self.app, "notes.txt"), "mine\n")
+        before, newer, out = self.check_after_new_commit()
+        self.assertEqual(self.head(), before, out)
+
+    def test_a_clone_on_another_branch_stays_where_it_is(self):
+        self.git(self.app, "checkout", "--quiet", "-b", "work")
+        before, newer, out = self.check_after_new_commit()
+        self.assertEqual(self.head(), before, out)
+
+    def test_a_clone_stays_while_a_run_holds_the_lock(self):
+        os.makedirs(os.path.join(self.home, "lock"))
+        write(os.path.join(self.home, "lock", "pid"), f"{os.getpid()}\n")    # this test's own process: alive
+        before, newer, out = self.check_after_new_commit()
+        self.assertEqual(self.head(), before, out)
+
+    def test_a_clone_follows_origin_when_the_lock_is_a_dead_runs(self):
+        os.makedirs(os.path.join(self.home, "lock"))
+        write(os.path.join(self.home, "lock", "pid"), "999999\n")
+        before, newer, out = self.check_after_new_commit()
+        self.assertEqual(self.head(), newer, out)
+
+    def test_a_trial_never_moves_the_clone(self):
+        before = self.head()
+        newer = self.advance_origin()
+        status, out = self.scheduled("--only", "tsan")
+        self.assertEqual(self.head(), before, out)
+
+    def test_a_check_that_could_not_fast_forward_still_runs(self):
+        self.advance_origin()
+        self.put_result("passed", self.head())    # origin cannot be read, so the newest main is the one last fetched
+        self.git(self.app, "remote", "set-url", "origin", "/nonexistent/origin.git")
+        status, out = self.scheduled()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.runs(), ["2026-11-22-000000"])
+
+    def test_when_the_tools_changed_the_check_starts_again_from_the_new_script_once(self):
+        marker = 'echo "the script of the newer main ran" >&2\n'
+        newer = self.advance_origin({"ios/Tools/nightly_ui_tests.sh": lambda old: old.replace("set -u\n", "set -u\n" + marker, 1)})
+        self.put_result("passed", newer)
+        status, out = self.scheduled()
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.head(), newer)
+        self.assertEqual(out.count("the script of the newer main ran"), 1, out)
+
+
 class PassingRunCleansUp(ScratchCheckouts):
     """A run of --only tsan where every stage passes."""
 
@@ -486,7 +581,7 @@ stage=$(basename "$bundle" .xcresult)
 echo "$stage started" >> "$PL_MARKS"
 case $stage in
   build) mkdir -p "$dd/Build/Products" "$bundle"; echo '** TEST BUILD SUCCEEDED **'; exit 0 ;;
-  ui-*) ;;
+  ui-*) echo "$stage args: $*" >> "$PL_MARKS" ;;
   *) mkdir -p "$bundle"; echo '** TEST EXECUTE SUCCEEDED **'; exit 0 ;;
 esac
 trap 'echo "$stage got TERM" >> "$PL_MARKS"; echo "** BUILD INTERRUPTED **"; exit 143' TERM
@@ -510,11 +605,109 @@ class UIStagesSideBySide(ScratchCheckouts):
     xcrun = XCRUN_BUNDLES
     app_files = {"ios/Tools/with_local_server.sh": LOCAL_SERVER}
 
+    def setUp(self):
+        super().setUp()
+        self.env["PL_NIGHTLY_UI_WORKERS"] = "2"    # the two-pass shape of more workers; UIStagesOneWorker runs the default
+
     def assert_nothing_left(self, proc):
         time.sleep(2)    # a stopped stand-in notes its TERM and ends within a second
         self.assertEqual(left_of_run(proc.pid), [], "a process of the run outlived it")
         with open(self.devices) as f:
             self.assertEqual(f.read(), DEVICE_BASE, "a clone of this run is still there")
+
+
+class UIStagesOneWorker(UIStagesSideBySide):
+    """Intent (PLS-684, issue #716): by default each UI stage is one simulator in one pass, so an iPhone and an iPad run side by side
+    and no more than two simulators are in use; on the 24 GB Mac four sat at the warning level of memory for hours."""
+
+    def setUp(self):
+        super().setUp()
+        del self.env["PL_NIGHTLY_UI_WORKERS"]
+
+    def ui_args(self, key):
+        return [m for m in self.marks_seen() if m.startswith(f"ui-{key} args: ")]
+
+    def test_each_ui_stage_is_one_serial_pass_and_the_two_run_side_by_side(self):
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual([r[:2] for r in self.stages()], [[UI_ROWS[0], "passed"], [UI_ROWS[2], "passed"]], out)
+        for key in ("iphone", "ipad"):
+            [args] = self.ui_args(key)
+            self.assertIn("-parallel-testing-enabled NO", args)
+            self.assertNotIn("-parallel-testing-worker-count", args)
+            self.assertNotIn("-skip-testing:PraiseLineupUITests/FirstRunUITests", args, "the server suites run in the one pass")
+            self.assertIn("-skip-testing:PraiseLineupUITests/PerformanceUITests", args, "the speed stage measures them on a quiet Mac")
+        marks = self.marks_seen()
+        self.assertLess(max(marks.index("ui-iphone started"), marks.index("ui-ipad started")),
+                        min(marks.index("ui-iphone ended"), marks.index("ui-ipad ended")), marks)
+        self.assertEqual(status, 0, out)
+
+    def test_more_workers_make_the_two_pass_shape(self):
+        status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_UI_WORKERS="3")))
+        self.assertEqual([r[:2] for r in self.stages()], [[row, "passed"] for row in UI_ROWS], out)
+        [args] = self.ui_args("iphone")
+        self.assertIn("-parallel-testing-enabled YES -parallel-testing-worker-count 3", args)
+        self.assertEqual(status, 0, out)
+
+    def test_a_worker_count_that_is_not_a_number_is_refused(self):
+        for bad in ("0", "two", "-1"):
+            status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_UI_WORKERS=bad)))
+            self.assertEqual(status, 2, (bad, out))
+            self.assertIn("PL_NIGHTLY_UI_WORKERS", out)
+
+
+class RunsKeepTheirFolderSmall(UIStagesSideBySide):
+    """Intent (PLS-684, issue #716): a run keeps 2.5 to 3.6 GB of derived data that nothing deleted, and the Mac that runs it each
+    night has 264 GB. A run deletes its derived data, the iPad's copy included, when it ends by any route; the next run deletes what
+    a killed one left; a run older than 14 days keeps only its result and summary, which release.py upload and the captain read."""
+
+    def setUp(self):
+        super().setUp()
+        del self.env["PL_NIGHTLY_UI_WORKERS"]
+
+    def make_run(self, name, *files):
+        folder = os.path.join(self.home, "runs", name)
+        for f in files:
+            os.makedirs(os.path.dirname(os.path.join(folder, f)), exist_ok=True)
+            write(os.path.join(folder, f), "x\n")
+        return folder
+
+    def test_a_passing_run_keeps_its_results_and_deletes_its_builds(self):
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual(status, 0, out)
+        kept = os.listdir(self.run_folder())
+        for name in ("ui-iphone.xcresult", "ui-ipad.xcresult", "summary.md", "stages.tsv", "ui-iphone.log"):
+            self.assertIn(name, kept)
+        self.assertEqual([n for n in kept if n.startswith("DerivedData")], [], "a build of the run is still there")
+
+    def test_a_stopped_run_deletes_its_builds_too(self):
+        proc = self.start(dict(self.env, PL_UI_WORKS_FOR="60"))
+        wait_for_mark(self, self.marks, "ui-iphone started", proc)
+        wait_for_mark(self, self.marks, "ui-ipad started", proc)
+        self.assertTrue(os.path.isdir(os.path.join(self.run_folder(), "DerivedData-ipad")))
+        os.kill(proc.pid, signal.SIGTERM)
+        self.finish(proc, timeout=180)
+        self.assertEqual([n for n in os.listdir(self.run_folder()) if n.startswith("DerivedData")], [])
+        self.assertIn("summary.md", os.listdir(self.run_folder()))
+
+    def test_the_next_run_deletes_the_builds_a_killed_run_left_and_old_runs_keep_two_files(self):
+        today = time.strftime("%Y-%m-%d")
+        old = self.make_run("2026-10-01-023000", "result", "summary.md", "run.log", "ui-iphone.xcresult/Info.plist", "DerivedData/Build/x",
+                            "stages.tsv")
+        killed = self.make_run(f"{today}-010000", "result", "summary.md", "run.log", "DerivedData/Build/x", "DerivedDataRelease/Build/x",
+                               "DerivedData-ipad/Build/x", "ui-iphone.xcresult/Info.plist")
+        self.only = "tsan"
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual(status, 0, out)
+        self.assertEqual(sorted(os.listdir(old)), ["result", "summary.md"], "an old run keeps only its result and summary")
+        self.assertEqual(sorted(os.listdir(killed)), ["result", "run.log", "summary.md", "ui-iphone.xcresult"],
+                         "a recent run keeps its results and logs but not its builds")
+
+    def test_the_days_an_old_run_keeps_its_files_can_be_set(self):
+        recent = self.make_run("2026-11-20-023000", "result", "summary.md", "run.log")
+        self.only = "tsan"
+        status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_KEEP_DAYS="100000")))
+        self.assertEqual(status, 0, out)
+        self.assertEqual(sorted(os.listdir(recent)), ["result", "run.log", "summary.md"])
 
 
 class ShortStagesFirst(UIStagesSideBySide):

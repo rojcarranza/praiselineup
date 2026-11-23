@@ -25,7 +25,7 @@ they refuse, and on `release/X.Y` they refuse a version outside X.Y.Z.
 Only `upload` pushes, and only tags (.githooks/pre-push lets a push to origin through when every ref is refs/tags/v*).
 `upload` builds only a commit the nightly full run passed (PLS-565 option B, piece 4): the nightly run writes `result` ("passed <commit>")
 in its folder, and the commit being uploaded must be that commit or sit on top of it with nothing but release files changed (the
-version, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated) lets the `result` of another Mac's nightly run, read over ssh, count too.
+version, CHANGELOG.md, docs/release-notes). Otherwise it refuses. `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else the file `remotes` in the nightly folder, lets the `result` of another Mac's nightly run, read over ssh, count too.
 `upload --override "reason"` builds anyway after a second
 typed "override" from the captain, and writes the reason into the tag's message.
 `upload` asks "Upload ... ? Type yes" first and uploads nothing without a typed yes.
@@ -51,8 +51,22 @@ BUILD_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-b(\d+\.\d+)$")
 RELEASE_BRANCH = re.compile(r"^release/(\d+\.\d+)$")
 NIGHTLY_HOME = os.environ.get("PL_NIGHTLY_HOME") or os.path.expanduser("~/Library/Application Support/PraiseLineup/nightly")
 # ssh destinations (space separated, such as "ci@build-mac") of other Macs whose nightly run may cover an upload: their `result` files
-# are read over ssh, in the same folder as here. Unset, nothing is run.
-NIGHTLY_REMOTES = os.environ.get("PL_NIGHTLY_REMOTES", "").split()
+# are read over ssh, in the same folder as here. They come from PL_NIGHTLY_REMOTES, which wins when set, else from the `remotes` file
+# in the nightly folder (so the Mac that cuts releases keeps them without an environment variable). Neither, nothing is run.
+def read_nightly_remotes(home, environ=None):
+    """The ssh destinations to read, from PL_NIGHTLY_REMOTES when it is set (even empty: no remote), else from the file `remotes` in
+    the nightly folder, one destination or more on a line, blank lines and `#` comments ignored. No file, nothing is read."""
+    environ = os.environ if environ is None else environ
+    if "PL_NIGHTLY_REMOTES" in environ:
+        return environ["PL_NIGHTLY_REMOTES"].split()
+    try:
+        with open(os.path.join(home, "remotes")) as f:
+            return [word for line in f for word in line.split("#", 1)[0].split()]
+    except OSError:
+        return []
+
+
+NIGHTLY_REMOTES = read_nightly_remotes(NIGHTLY_HOME)
 REMOTE_RUNS = '"$HOME/Library/Application Support/PraiseLineup/nightly/runs"'
 SSH_DESTINATION = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.@:-]*$")
 FULL_COMMIT = re.compile(r"^[0-9a-f]{40}$")

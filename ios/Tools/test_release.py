@@ -355,6 +355,23 @@ class ReleaseTests(unittest.TestCase):
         self.assertIsNone(release.nightly_cover(self.root, self.nightly, []))
         self.assertEqual(ssh_log(), "")
 
+    def test_the_remotes_file_names_the_macs_to_read_and_the_environment_wins(self):
+        # PLS-684: the Mac that cuts releases keeps the other Mac's address in the nightly folder, so no shell needs to export it.
+        with open(os.path.join(self.nightly, "remotes"), "w") as f:
+            f.write("# the Mac the nightly run is on\nci@build-mac\n\n  second@host  # trailing note\n")
+        self.assertEqual(release.read_nightly_remotes(self.nightly, {}), ["ci@build-mac", "second@host"])
+        self.assertEqual(release.read_nightly_remotes(self.nightly, {"PL_NIGHTLY_REMOTES": "env@mac"}), ["env@mac"])
+        self.assertEqual(release.read_nightly_remotes(self.nightly, {"PL_NIGHTLY_REMOTES": ""}), [], "an empty variable is a choice of none")
+        os.remove(os.path.join(self.nightly, "remotes"))
+        self.assertEqual(release.read_nightly_remotes(self.nightly, {}), [], "no file reads nothing")
+        # As release.py starts: its module reads the file in PL_NIGHTLY_HOME when PL_NIGHTLY_REMOTES is not set.
+        with open(os.path.join(self.nightly, "remotes"), "w") as f:
+            f.write("ci@build-mac\n")
+        env = {k: v for k, v in os.environ.items() if k != "PL_NIGHTLY_REMOTES"}
+        shown = subprocess.run([sys.executable, "-c", "import release; print(release.NIGHTLY_REMOTES)"], cwd=os.path.dirname(release.__file__),
+                               env=dict(env, PL_NIGHTLY_HOME=self.nightly), capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(shown, "['ci@build-mac']")
+
     def test_a_product_change_after_the_passed_run_is_not_covered(self):
         self.ready_repo(passed=False)
         self.pass_nightly()
