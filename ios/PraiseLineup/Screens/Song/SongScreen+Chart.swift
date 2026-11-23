@@ -117,7 +117,8 @@ extension SongScreen {
                             footer: credits && showsReady(song) ? AnyView(readyRow(song)) : nil,
                             onChordTap: edit == nil ? { sheet = .chord($0) } : nil,
                             onNoteTap: edit == nil && prefs.showNotes && !drawing ? { sheet = .note(section: $0, line: $1) } : nil, beatsPerBar: song.beatsPerBar, reportsInkFrames: true, editing: editing,
-                            lit: edit == nil ? lit : nil)
+                            // The chord sounding lights only with the song's Auto-scroll on, which starts off: its timing does not yet match how songs are played.
+                            lit: edit == nil && prefs.autoScroll ? lit : nil)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
