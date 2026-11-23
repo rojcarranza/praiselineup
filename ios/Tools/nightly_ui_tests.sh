@@ -26,7 +26,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh schedules it with launchd.
+# on that issue. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh checks every 15 minutes with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
@@ -77,21 +77,22 @@ if [ $mode = main ] && [ -z "$only" ] && [ -z "$again" ]; then
 fi
 
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
-stamp=$(date +%Y-%m-%d-%H%M%S)
-run="$home_dir/runs/$stamp"
-mkdir -p "$run" || exit 1
-rows="$run/stages.tsv"
-: > "$rows"
-log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$run/run.log" >&2; }
-
 # One nightly run at a time; a lock whose run has gone is taken over.
 lock="$home_dir/lock"
+mkdir -p "$home_dir" || exit 1
 if ! mkdir "$lock" 2> /dev/null; then
   old=$(cat "$lock/pid" 2> /dev/null)
   if [ -n "$old" ] && kill -0 "$old" 2> /dev/null; then echo "a nightly run is already going (process $old)" >&2; exit 3; fi
   rm -rf "$lock"; mkdir "$lock" || exit 1
 fi
 echo $$ > "$lock/pid"
+
+stamp=$(date +%Y-%m-%d-%H%M%S)
+run="$home_dir/runs/$stamp"
+mkdir -p "$run" || exit 1
+rows="$run/stages.tsv"
+: > "$rows"
+log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$run/run.log" >&2; }
 
 # Keep the Mac awake for the run, six hours at most (see gate_unit_tests.sh for why -s and -i).
 ( caffeinate -i -s -t 21600 -w $$ < /dev/null > /dev/null 2>&1 & )

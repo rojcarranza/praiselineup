@@ -30,7 +30,7 @@ class NightlyJob(unittest.TestCase):
             os.chmod(os.path.join(bins, "launchctl"), 0o755)
             env = dict(os.environ, HOME=home, PATH=bins + ":" + os.environ["PATH"])
             env.pop("PL_NIGHTLY_ISSUE", None)
-            subprocess.run(["/bin/sh", os.path.join(TOOLS, "nightly_install.sh"), "install", "02:30"], env=env, check=True,
+            subprocess.run(["/bin/sh", os.path.join(TOOLS, "nightly_install.sh"), "install"], env=env, check=True,
                            capture_output=True, text=True)
             path = os.path.join(home, "Library", "LaunchAgents", "com.rojcarranza.praiselineup.nightly.plist")
             with open(path, "rb") as f:
@@ -38,6 +38,8 @@ class NightlyJob(unittest.TestCase):
             with open(os.path.join(home, "launchctl.txt")) as f:
                 loaded = f.read()
         self.assertEqual(job.get("ProcessType"), "Interactive")
+        self.assertEqual(job.get("StartInterval"), 900, "the job must check every 15 minutes (PLS-675)")
+        self.assertNotIn("StartCalendarInterval", job, "a fixed time of night would not start a run on a new commit")
         self.assertEqual(job["EnvironmentVariables"]["PL_NIGHTLY_ISSUE"], "690", "the job must comment each result on the results issue")
         self.assertIn(f"bootstrap gui/{os.getuid()} {path}", loaded, "install did not load the job it wrote")
 
