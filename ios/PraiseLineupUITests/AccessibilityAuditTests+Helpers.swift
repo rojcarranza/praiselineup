@@ -50,8 +50,9 @@ extension AccessibilityAuditTests {
 
     /// Whether a picture's reading is this word. The reading can miss one letter (Heber as Hener, on This Sunday's first row), which
     /// keeps the word's length, while a word broken across lines reads shorter.
+    /// A badge's icon, drawn just before its word, reads as one more letter in front of it ("aSongbook"): that is the whole word too.
     static func reads(_ shown: String, as word: String) -> Bool {
-        shown.count == word.count && zip(shown, word).filter { $0 != $1 }.count <= 1
+        (shown.count == word.count && zip(shown, word).filter { $0 != $1 }.count <= 1) || (shown.count == word.count + 1 && shown.dropFirst() == word[...])
     }
 
     /// The lines of text a picture of the element shows.

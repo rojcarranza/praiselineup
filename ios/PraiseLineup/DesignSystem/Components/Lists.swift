@@ -290,13 +290,24 @@ struct PLSongRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     // At the accessibility text sizes the badges go under the title, so neither shares the width with the other (PREB-42).
                     // Fixed vertically because a badge's height gives way first, down to a line through its word.
-                    let titleLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
-                    titleLine {
-                        PLWholeWords(title).plText(.headline)
+                    let badges = Group {
                         if starter { PLBadge(text: "Songbook", tone: .starter, icon: "file-music", compact: true) }
                         if combined { PLBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                         if let owner {
                             if let ownerLook { PLGroupTag(look: ownerLook, name: owner, spoken: ownerSpoken) } else { PLBadge(text: owner, tone: .neutral, compact: true, verbatim: ownerVerbatim) }
+                        }
+                    }
+                    let stacked = VStackLayout(alignment: .leading, spacing: PLSpace.s3)
+                    // The Songbook badge is wider than a word: when it and the title do not fit on one line, it goes under the title instead of squeezing the title onto a second line.
+                    Group {
+                        if starter && !typeSize.isAccessibilitySize {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: PLSpace.s3) { PLWholeWords(title).plText(.headline).fixedSize(horizontal: true, vertical: false); badges }
+                                stacked { PLWholeWords(title).plText(.headline); badges }
+                            }
+                        } else {
+                            let titleLine = typeSize.isAccessibilitySize ? AnyLayout(stacked) : AnyLayout(HStackLayout(spacing: PLSpace.s3))
+                            titleLine { PLWholeWords(title).plText(.headline); badges }
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)

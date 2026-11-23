@@ -1,7 +1,7 @@
 import XCTest
 
 /// Intent (PLS-21, the captain's words): "have a way to feature toggle the starter ... toggle off by default". A fresh app lists no
-/// starter song and offers no Songbook filter; turning Starter songs on in Settings lists all of them, and off hides them again.
+/// starter song and offers no Songbook filter; turning Songbook on in Settings lists all of them, and off hides them again.
 /// PLS-445, the captain's words "lets remove the old starter song in our list": the list the switch shows is the starter library, without
 /// the eight first starter songs (Holy, Holy, Holy, Come Thou Fount, Be Thou My Vision and the rest). The Library builds a row only near
 /// the screen (PLS-567), so a missing row proves nothing: the header's song count, the 105 songs of StarterLibrary.json, shows the eight
@@ -16,7 +16,7 @@ final class StarterSongsUITests: UITestCase {
                                "-plServer", "http://127.0.0.1:9"]
         app.launch()
         let toggle = app.switches["Songbook"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "Settings has a Starter songs switch")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "Settings has a Songbook switch")
         XCTAssertEqual(toggle.value as? String, "0", "it starts off")
 
         func openLibrary() {

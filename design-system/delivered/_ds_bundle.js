@@ -1528,6 +1528,7 @@ function GroupChips({
   }, options.map(o => {
     const v = typeof o === 'string' ? o : o.value,
       l = typeof o === 'string' ? o : o.label,
+      ic = typeof o === 'string' ? null : o.icon,
       on = v === value;
     return /*#__PURE__*/React.createElement("button", {
       key: v,
@@ -1547,7 +1548,14 @@ function GroupChips({
         color: on ? 'var(--text-on-accent)' : 'var(--text-primary)',
         boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--border-strong)'
       }
-    }, l);
+    }, ic && /*#__PURE__*/React.createElement(__ds_scope.Icon, {
+      name: ic,
+      size: 12,
+      style: {
+        marginRight: 6,
+        verticalAlign: '-1px'
+      }
+    }), l);
   }));
 }
 Object.assign(__ds_scope, { GroupChips });
