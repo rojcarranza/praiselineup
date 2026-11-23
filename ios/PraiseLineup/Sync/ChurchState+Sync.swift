@@ -12,6 +12,12 @@ extension ChurchState {
 
     func hasPending(_ op: OutboxOp) -> Bool { queue.contains(op) }
 
+    /// A person's settings for a song are one on this phone in every group, while each group sends from its own queue: a starter song's
+    /// settings changed in one group may still wait in that group's queue when another group's pull brings the server's older copy.
+    func hasPendingPrefs(_ id: String) -> Bool {
+        hasPending(.prefs(id)) || visibleParked.values.contains { $0.sync?.outbox.contains(.prefs(id)) == true }
+    }
+
     func hasPendingSunday(_ id: String) -> Bool {
         queue.contains { op in
             switch op {
@@ -508,7 +514,7 @@ extension ChurchState {
                 upsertSong(dto)
             }
         }
-        for dto in c.prefs where !hasPending(.prefs(dto.songID.uuidString)) { applyPref(dto) }
+        for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
         var all = services ?? []
         var lineupsNow = lineups ?? [:]
         for d in c.sundays {
