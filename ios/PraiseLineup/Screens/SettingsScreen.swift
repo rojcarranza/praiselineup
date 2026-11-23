@@ -126,7 +126,8 @@ struct SettingsScreen: View {
                         HStack(spacing: PLSpace.s5) {
                             PLIcon(name: "presentation", size: 17, color: .white).frame(width: 30, height: 30)
                                 .background(PLColor.palette("night-600"), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            Text("Stage mode").plText(.body)
+                            // Whole words: in Dutch at the largest size "Podiummodus" is wider than the room beside the icon (issue #705).
+                            PLWholeWords(String(localized: "Stage mode")).plText(.body)
                         }
                         PLSegmentedControl(options: PLStageAppearance.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $settings.stageAppearance, compact: true)
                     }

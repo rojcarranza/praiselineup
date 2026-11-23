@@ -389,10 +389,12 @@ struct PadSidebar: View {
 
     /// From accessibility 3 the longer section names no longer fit beside the icon, whose slot in the system's label grows with the
     /// text, and the label breaks them across lines (PREB-39). There the icon sits above the name, as the name card's avatar does.
+    /// A name can still be wider than the sidebar, as Dutch's are from accessibility XL ("Biblioth / eek", issue #705), so it keeps its
+    /// words whole, and a word too wide scales down to fit.
     @ViewBuilder private func sectionLabel(_ s: AppSection) -> some View {
         // The name and icon follow the selection: white on the green row in light, near-black on lime in dark.
         let open = selected == .section(s)
-        let title = Text(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
+        let title = PLWholeWords(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         let icon = PLIcon(name: s.icon, size: 20, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PLSpace.s3) { icon; title }

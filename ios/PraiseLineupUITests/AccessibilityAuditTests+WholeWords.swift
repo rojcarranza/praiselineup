@@ -4,18 +4,19 @@ import XCTest
 extension AccessibilityAuditTests {
     /// PREB-39: "At the largest system text size the iPad sidebar shows Sunday, Library, Tools, Team and Settings without breaking
     /// a word across lines." A sidebar row reports its own frame for its text. At these three sizes, where words broke, a row holds
-    /// its icon above its name, so a row as tall as the icon and two lines of the page's body text has broken its word.
+    /// its icon above its name, so a row as tall as the icon and two lines of the page's body text has broken its word. At these sizes a name
+    /// and Stage mode are whole-word text, an element holding one text for each word, so a one-word name matches twice: the first is the whole.
     func testPadSidebarKeepsEverySectionNameOnOneLine() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "only the iPad has the sidebar")
         for category in ["AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"] {
             let app = launch(route: "settings", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(category)"])
             defer { app.terminate() }
-            let bodyLine = app.staticTexts["Stage mode"]
+            let bodyLine = app.staticTexts["Stage mode"].firstMatch
             XCTAssertTrue(bodyLine.waitForExistence(timeout: 10), "Settings did not open")
             let sidebar = app.collectionViews["Sidebar"]
             let iconHeight = sidebar.images["gearshape"].frame.height
             for title in ["Sunday", "Library", "Tools", "Team", "Settings"] {
-                let row = sidebar.staticTexts[title]
+                let row = sidebar.staticTexts[title].firstMatch
                 XCTAssertTrue(row.exists, "the sidebar does not show \(title) at \(category)")
                 XCTAssertLessThan(row.frame.height, iconHeight + bodyLine.frame.height * 2, "\(title) broke across lines at \(category)")
             }
@@ -378,5 +379,34 @@ extension AccessibilityAuditTests {
             }
             app.terminate()
         }
+    }
+
+    /// Issue #705: at the largest accessibility text size in Dutch, the iPad sidebar's section names and Settings' Stage mode row title wrap only
+    /// between words, on an iPhone 18 Pro and an iPad Pro 11-inch. Before, the iPad sidebar read "Biblioth / eek", "Gereeds / chap" and "Instellin / gen",
+    /// and the iPhone's Stage mode row "Podiummodu / s": each is one word wider than its line. Each label holds its word whatever the screen shows,
+    /// so the test reads pictures of them, each the first of its two matches, as in the test above. The system names the sidebar in the phone's
+    /// language, so the sidebar is the list that holds Instellingen. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), the screen is
+    /// kept with each in view.
+    func testDutchSidebarAndStageModeTitleKeepTheirWordsWhole() throws {
+        continueAfterFailure = true
+        let app = launch(route: "settings", extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        defer { app.terminate() }
+        let stageMode = app.staticTexts["Podiummodus"].firstMatch
+        XCTAssertTrue(stageMode.waitForExistence(timeout: 10), "Settings did not open in Dutch")
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        func keep(_ name: String) throws {
+            if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("\(name)-AccessibilityXXXL-nl.png")) }
+        }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            try keep("sidebar")
+            let sidebar = app.collectionViews.containing(.staticText, identifier: "Instellingen").firstMatch
+            for name in ["Zondag", "Bibliotheek", "Gereedschap", "Team", "Instellingen"] {
+                try assertShowsWhole([name], in: sidebar.staticTexts[name].firstMatch, of: app)
+            }
+        }
+        // A tap on the title, which does nothing, scrolls it into view; a drag from the page could land on a theme tile and pick it.
+        stageMode.tap()
+        try assertShowsWhole(["Podiummodus"], in: stageMode, of: app)
+        try keep("stage-mode-row")
     }
 }
