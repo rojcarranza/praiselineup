@@ -10,8 +10,8 @@
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
 #      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
-#      --save-speed-baseline runs only this stage and writes that file from the result (commit it); do it on a quiet Mac, after a change
-#      that moves a speed on purpose,
+#      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
+#      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
 #   5. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh), and
 #   6. every UI suite on an iPhone 18 Pro and, at the same time, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.

@@ -1,7 +1,7 @@
 """Compares the speed measurements of a nightly run with their saved baseline (nightly_ui_tests.sh, stage "Speed").
 
   speed_baseline.py check <xcresult> <baseline.json> <xcodebuild exit status>   prints one nightly row: name, status, passed, failed, skipped, detail
-  speed_baseline.py save <xcresult> <baseline.json>                              writes the baseline from this result
+  speed_baseline.py save <xcresult>... <baseline.json>                           writes the baseline from these results, one per run
 
 <xcresult> may name several result bundles, separated by commas: the nightly run measures the tab switches in a Release build of their own
 (PLS-567), so the speed numbers come from two bundles. Each measurement is read from whichever bundle holds it.
@@ -48,8 +48,16 @@ def measurements(paths):
     return found
 
 
-def save(result, baseline):
-    found = measurements(result)
+def save(results, baseline):
+    """Writes the baseline from the results of one or several runs: each measurement is the median of its runs' medians. A speed read on a quiet
+    Mac is lower than the nightly run reads on a Mac with other work going (launch time was 4.078 s on one quiet run and 5.3 to 5.7 s in three
+    trials), so the baseline comes from several runs under the Mac's ordinary load."""
+    runs = [measurements(r) for r in results]
+    found = {}
+    for _, _, n, _, _ in TRACKED:
+        seen = [run[n] for run in runs if n in run]
+        if seen:
+            found[n] = {"median": statistics.median(m["median"] for m in seen), "unit": seen[0]["unit"]}
     missing = [n for _, _, n, _, _ in TRACKED if n not in found]
     if missing:
         sys.exit("no measurement for: " + ", ".join(missing))
@@ -97,4 +105,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "check":
         print("\t".join(str(c) for c in check(*sys.argv[2:5])))
     elif sys.argv[1] == "save":
-        save(*sys.argv[2:4])
+        save(sys.argv[2:-1], sys.argv[-1])

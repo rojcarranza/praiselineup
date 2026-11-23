@@ -365,7 +365,7 @@ extension AccessibilityAuditTests {
             let tabBar = app.tabBars.firstMatch
             let bottom = tabBar.exists && tabBar.isHittable ? tabBar.frame.minY : app.frame.maxY
             // A slow drag from the page's edge brings a tile just under the top bar: a drag that starts on a tile could pick its theme.
-            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.985, dy: 0.5)), reach = app.frame.height * 0.4
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)), reach = app.frame.height * 0.4
             func show(_ tile: XCUIElement) {
                 for _ in 0..<8 where tile.frame.minY < top || tile.frame.maxY > bottom {
                     drag(from: edge, by: max(-reach, min(reach, top + 16 - tile.frame.minY)))
