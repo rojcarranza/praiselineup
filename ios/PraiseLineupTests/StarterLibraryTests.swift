@@ -32,6 +32,85 @@ final class StarterLibraryTests: XCTestCase {
         "pilato-restore", "pilato-shepherd", "pilato-precious", "pilato-tongues", "pilato-feet",
         "hopkins-here-i-am", "cornerstone-pilato", "where-you-lead", "place-my-trust"
     ]
+    /// Batch 1 of PLS-708's list of free songs (status A in 12 or more hymnals, both sources agreeing): 283 of its 290 songs. The other seven
+    /// stay out until their source is clear: a modern rewording, a 1958 translator, a page for a different text, two melodies that do not
+    /// match their words, one with no readable page, and a three-line doxology too short for a chart.
+    private let batch1: [String] = [
+        "come-ye-thankful-people-come", "jesus-shall-reign", "all-glory-laud-and-honor", "all-creatures-of-our-god-and-king",
+        "breathe-on-me-breath-of-god", "glorious-things-of-thee-are-spoken", "how-firm-a-foundation", "all-people-that-on-earth-do-dwell",
+        "jesus-calls-us", "praise-my-soul-the-king-of-heaven", "while-shepherds-watched-their-flocks", "eternal-father-strong-to-save",
+        "i-heard-the-voice-of-jesus-say", "in-christ-there-is-no-east-or-west", "as-with-gladness-men-of-old",
+        "break-thou-the-bread-of-life", "o-jesus-i-have-promised", "when-morning-gilds-the-skies", "at-the-name-of-jesus",
+        "in-the-cross-of-christ-i-glory", "beneath-the-cross-of-jesus", "blest-be-the-tie-that-binds",
+        "how-sweet-the-name-of-jesus-sounds", "jesus-the-very-thought-of-thee", "stand-up-stand-up-for-jesus", "the-strife-is-oer",
+        "at-the-cross", "once-in-royal-davids-city", "sing-praise-to-god-who-reigns-above", "spirit-of-god-descend-upon-my-heart",
+        "ye-servants-of-god", "all-things-bright-and-beautiful", "alleluia-sing-to-jesus", "i-love-to-tell-the-story",
+        "i-sing-the-mighty-power-of-god", "let-all-mortal-flesh-keep-silence", "lo-he-comes-with-clouds-descending",
+        "savior-like-a-shepherd-lead-us", "christ-is-made-the-sure-foundation", "of-the-fathers-love-begotten",
+        "theres-a-wideness-in-gods-mercy", "god-be-with-you-till-we-meet-again", "hail-to-the-lords-anointed", "onward-christian-soldiers",
+        "and-can-it-be-that-i-should-gain", "god-moves-in-a-mysterious-way", "infant-holy-infant-lowly", "rejoice-ye-pure-in-heart",
+        "the-god-of-abraham-praise", "the-king-of-love-my-shepherd-is", "all-praise-to-thee-my-god-this-night",
+        "christ-whose-glory-fills-the-skies", "he-leadeth-me", "jesus-christ-is-risen-today", "lead-on-o-king-eternal",
+        "ride-on-ride-on-in-majesty", "the-day-of-resurrection", "we-gather-together", "have-thine-own-way-lord",
+        "jesus-thou-joy-of-loving-hearts", "lord-speak-to-me", "praise-the-lord-ye-heavens-adore-him", "the-head-that-once-was-crowned",
+        "the-day-thou-gavest-lord-is-ended", "god-of-our-fathers", "jesus-keep-me-near-the-cross", "lo-how-a-rose-eer-blooming",
+        "my-song-is-love-unknown", "praise-him-praise-him", "come-christians-join-to-sing", "faith-of-our-fathers",
+        "go-to-dark-gethsemane", "i-am-thine-o-lord", "jesus-priceless-treasure", "more-love-to-thee-o-christ",
+        "o-master-let-me-walk-with-thee", "o-perfect-love", "stand-up-and-bless-the-lord", "there-is-a-balm-in-gilead",
+        "hail-the-day-that-sees-him-rise", "i-know-whom-i-have-believed", "o-how-i-love-jesus",
+        "o-love-how-deep-how-broad-how-high", "o-word-of-god-incarnate", "on-jordans-bank-the-baptists-cry", "ah-holy-jesus",
+        "here-o-my-lord-i-see-thee-face-to-face", "i-love-thy-kingdom-lord", "savior-again-to-thy-dear-name-we-raise",
+        "soldiers-of-christ-arise", "all-good-gifts-around-us", "all-the-way-my-savior-leads-me", "come-ye-sinners-poor-and-needy",
+        "come-ye-faithful-raise-the-strain", "lord-dismiss-us-with-your-blessing", "o-sons-and-daughters-let-us-sing",
+        "o-for-a-closer-walk-with-god", "open-my-eyes-that-i-may-see", "sweet-hour-of-prayer", "thou-didst-leave-thy-throne",
+        "take-up-your-cross-the-savior-said", "am-i-a-soldier-of-the-cross", "brightest-and-best-of-the-sons-of-the-morning",
+        "hosanna-loud-hosanna", "i-will-sing-of-my-redeemer", "jesus-saves", "o-zion-haste", "we-give-thee-but-thine-own",
+        "break-forth-o-beauteous-heavenly-light", "hark-the-glad-sound-the-saviour-comes", "like-a-river-glorious",
+        "may-the-mind-of-christ-my-savior", "wonderful-words-of-life", "alleluia-alleluia", "come-ye-disconsolate", "fight-the-good-fight",
+        "from-all-that-dwell-below-the-skies", "i-will-sing-the-wondrous-story", "jesus-is-all-the-world-to-me", "lord-jesus-think-on-me",
+        "near-to-the-heart-of-god", "o-happy-day", "pass-me-not-o-gentle-savior", "revive-us-again", "shall-we-gather-at-the-river",
+        "take-time-to-be-holy", "the-lord-bless-you-and-keep-you", "a-charge-to-keep-i-have", "bread-of-the-world-in-mercy-broken",
+        "day-by-day", "forth-in-thy-name-o-lord-i-go", "god-will-take-care-of-you", "i-know-that-my-redeemer-lives",
+        "let-us-with-a-gladsome-mind", "lift-up-your-heads-ye-mighty-gates", "lord-i-want-to-be-a-christian",
+        "my-faith-has-found-a-resting-place", "take-the-name-of-jesus-with-you", "hear-our-prayer-o-lord",
+        "must-jesus-bear-the-cross-alone", "sun-of-my-soul", "there-is-a-green-hill-far-away", "where-cross-the-crowded-ways-of-life",
+        "down-at-the-cross", "hail-thou-once-despised-jesus", "he-hideth-my-soul", "i-must-tell-jesus",
+        "look-ye-saints-the-sight-is-glorious", "more-about-jesus", "our-great-savior", "this-is-the-day-the-lord-has-made",
+        "awake-my-soul-and-with-the-sun", "blessed-jesus-at-your-word", "come-holy-ghost-our-souls-inspire",
+        "creator-of-the-stars-of-night", "ill-praise-my-maker-while-ive-breath", "in-heavenly-love-abiding", "jerusalem-the-golden",
+        "jesus-i-come", "love-came-down-at-christmas", "o-worship-the-lord-in-the-beauty-of-holiness", "only-trust-him",
+        "songs-of-thankfulness-and-praise", "sweet-by-and-by", "where-he-leads-me", "at-the-lambs-high-feast-we-sing", "higher-ground",
+        "holy-spirit-truth-divine", "i-am-his-and-he-is-mine", "no-not-one", "o-breath-of-life",
+        "o-praise-ye-the-lord-praise-him-in-the-height", "peace-perfect-peace", "rescue-the-perishing",
+        "there-shall-be-showers-of-blessing", "thou-art-the-way-by-thee-alone", "weve-a-story-to-tell-to-the-nations",
+        "when-all-thy-mercies-o-my-god", "a-child-of-the-king", "close-to-thee", "come-let-us-join-our-cheerful-songs",
+        "forty-days-and-forty-nights", "from-heaven-above-to-earth-i-come", "jesus-savior-pilot-me", "jesus-thy-blood-and-righteousness",
+        "now-the-day-is-over", "o-sing-a-song-of-bethlehem", "redeemed", "rise-up-o-men-of-god", "thou-whose-almighty-word",
+        "according-to-thy-gracious-word", "christ-for-the-world-we-sing", "fill-thou-my-life-o-lord-my-god",
+        "give-to-our-god-immortal-praise", "he-keeps-me-singing", "his-eye-is-on-the-sparrow", "i-am-trusting-thee-lord-jesus",
+        "jesus-is-calling", "jesus-i-my-cross-have-taken", "join-all-the-glorious-names", "lord-who-throughout-these-forty-days",
+        "my-god-how-wonderful-thou-art", "o-for-a-heart-to-praise-my-god", "see-amid-the-winters-snow", "tell-me-the-story-of-jesus",
+        "the-lily-of-the-valley", "christ-jesus-lay-in-deaths-strong-bands", "god-be-in-my-head", "holy-spirit-light-divine",
+        "i-gave-my-life-for-thee", "i-lay-my-sins-on-jesus", "jesus-loves-the-little-children", "lord-enthroned-in-heavenly-splendour",
+        "make-me-a-captive-lord", "something-for-thee", "tell-me-the-old-old-story", "the-spacious-firmament-on-high",
+        "as-pants-the-hart-for-cooling-streams", "christ-is-our-cornerstone", "christians-awake-salute-the-happy-morn",
+        "come-holy-spirit-dove-divine", "deck-thyself-my-soul-with-gladness", "face-to-face",
+        "father-we-praise-thee-now-the-night-is-over", "gentle-mary-laid-her-child", "god-himself-is-with-us", "he-who-would-valiant-be",
+        "ive-found-a-friend", "immortal-love-forever-full", "lord-im-coming-home", "o-that-will-be-glory",
+        "prayer-is-the-souls-sincere-desire", "rejoice-rejoice-believers", "sunshine-in-my-soul", "the-race-that-long-in-darkness-pined",
+        "thine-arm-o-lord-in-days-of-old", "thy-hand-o-god-has-guided", "trusting-jesus", "wake-awake-for-night-is-flying",
+        "whiter-than-snow", "who-is-he-in-yonder-stall", "ye-watchers-and-ye-holy-ones", "yield-not-to-temptation",
+        "a-shelter-in-the-time-of-storm", "all-my-heart-this-night-rejoices", "arise-my-soul-arise", "ask-ye-what-great-thing-i-know",
+        "christ-we-do-all-adore-thee", "come-holy-spirit-heavenly-dove", "does-jesus-care", "footsteps-of-jesus",
+        "gracious-spirit-holy-ghost", "hark-the-voice-of-jesus-calling", "hiding-in-thee", "holy-bible-book-divine", "jesus-loves-even-me",
+        "let-the-whole-creation-cry", "o-gladsome-light", "o-thou-who-camest-from-above", "praise-the-savior", "send-the-light",
+        "tell-me-the-stories-of-jesus", "we-have-an-anchor", "who-is-on-the-lords-side", "ye-holy-angels-bright",
+        "tis-good-lord-to-be-here", "a-hymn-of-glory-let-us-sing", "faith-is-the-victory", "give-to-the-winds-your-fears",
+        "i-greet-thee-who-my-sure-redeemer-art", "ill-live-for-him", "jesus-i-am-resting-resting", "king-of-glory-king-of-peace",
+        "new-every-morning-is-the-love", "o-christ-our-hope-our-hearts-desire", "once-to-every-man-and-nation", "praise-ye-the-triune-god",
+        "praise-to-the-holiest-in-the-height", "savior-of-the-nations-come", "sometimes-a-light-surprises", "steal-away-to-jesus",
+        "through-all-the-changing-scenes-of-life", "when-i-can-read-my-title-clear"
+    ]
     /// Held (three until 1 January 2027, Thine Be the Glory until its 1930 printing is confirmed) and not free: never bundled.
     private let leftOut: [String] = [
         "thine-glory", "hopefulness", "one-day", "lift-high",
@@ -46,8 +125,37 @@ final class StarterLibraryTests: XCTestCase {
 
     func testEveryApprovedSongIsBundledOnceAndNoOtherIsAdded() {
         XCTAssertEqual(approved.count, 109)
-        XCTAssertEqual(library.map(\.id).sorted(), approved.sorted())
+        XCTAssertEqual(batch1.count, 283)
+        XCTAssertEqual(Set(batch1).count, batch1.count, "no batch 1 id repeats")
+        XCTAssertEqual(library.map(\.id).sorted(), (approved + batch1).sorted())
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
+    }
+
+    /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
+    /// printing years, some after the composer died), and its chart opens on words.
+    func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
+        let added = library.filter { batch1.contains($0.id) }
+        XCTAssertEqual(added.count, batch1.count)
+        for song in added {
+            XCTAssertFalse(song.isOpenLicence, song.id)
+            let parts = song.credits[0].components(separatedBy: " · Music: ")
+            XCTAssertEqual(parts.count, 2, "\(song.id): credit names words and music")
+            XCTAssertTrue(parts[0].hasPrefix("Words: "), song.id)
+            let tune = parts.last ?? ""
+            XCTAssertTrue(tune.count >= 4 && !tune.contains("[") && !tune.hasSuffix(")"), "\(song.id): music credit \"\(tune)\" is a tune or composer, with no year")
+            let first = song.chart.sections.first?.lines.first
+            XCTAssertFalse((first?.lyrics ?? "").trimmingCharacters(in: .whitespaces).isEmpty, "\(song.id): the chart opens on words")
+        }
+    }
+
+    /// In compound time the tempo counts dotted quarters (`Meter.isCompound`), so a hymn sung at a walking pace sits near 60 there; a
+    /// quarter-note value such as 100 would play the click about 1.5 times too fast. In 2/2 and 3/2 the click plays one beat per numerator
+    /// unit, so the tempo counts half notes and the same value would play twice too fast. 75 is above every sensible hymn tempo in either.
+    /// Batch 1 only: 75 is a ceiling for hymns. A contemporary song in compound time, such as Where You Lead, is correctly marked above it (93 dotted quarters).
+    func testCompoundAndHalfNoteTimeSongsCountTheirTempoInTheirBeat() {
+        for song in library where batch1.contains(song.id) && (Meter(time: song.time).isCompound || Meter(time: song.time).denominator == 2) {
+            XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
+        }
     }
 
     func testTheHeldAndTheNotFreeSongsAreLeftOut() {
