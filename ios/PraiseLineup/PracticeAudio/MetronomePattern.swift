@@ -13,8 +13,8 @@ enum MetronomeSound: String, CaseIterable, Identifiable {
     }
 }
 
-/// A time signature as the metronome counts it. The tempo counts the beat you tap your foot to: the quarter note,
-/// except in compound time (6/8, 9/8, 12/8), where it is the dotted quarter, so 6/8 is two big beats a bar,
+/// A time signature as the metronome counts it. The tempo counts the note under the line, the beat you tap your foot to: the quarter note in 4/4, 3/4 and 2/4,
+/// the half note in 2/2 and 3/2, and the dotted quarter in compound time (6/8, 9/8, 12/8), so 6/8 is two big beats a bar,
 /// each split into three eighth notes.
 struct Meter: Equatable {
     var numerator: Int
