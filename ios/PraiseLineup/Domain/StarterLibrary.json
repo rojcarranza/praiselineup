@@ -1493,7 +1493,7 @@
   "artist": "Francis of Assisi; tr. William H. Draper",
   "key": "Eb",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Francis of Assisi, English by William H. Draper (1919) · Music: LASST UNS ERFREUEN",
    "Public domain · Songbook"
@@ -1532,7 +1532,7 @@
   "artist": "Traditional",
   "key": "Ab",
   "time": "2/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: traditional (1787) · Music: FOUNDATION",
    "Public domain · Songbook"
@@ -1818,7 +1818,7 @@
   "artist": "Johann J. Schütz; tr. Frances E. Cox",
   "key": "D",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Johann J. Schütz, English by Frances E. Cox (1864) · Music: MIT FREUDEN ZART",
    "Public domain · Songbook"
@@ -1909,7 +1909,7 @@
   "artist": "Gerard Moultrie",
   "key": "Dm",
   "time": "2/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Gerard Moultrie (1864) · Music: PICARDY",
    "Public domain · Songbook"
@@ -1922,7 +1922,7 @@
   "artist": "John Cennick; altered by Charles Wesley and Martin Madan",
   "key": "G",
   "time": "2/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: John Cennick, altered by Charles Wesley and Martin Madan (1758) · Music: REGENT SQUARE, Henry T. Smart",
    "Public domain · Songbook"
@@ -2169,7 +2169,7 @@
   "artist": "Henry Hart Milman",
   "key": "Bb",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Henry Hart Milman (1820) · Music: WINCHESTER NEW, William Henry Havergal and William Henry Monk",
    "Public domain · Songbook"
@@ -3027,7 +3027,7 @@
   "artist": "Philip Doddridge",
   "key": "F",
   "time": "3/2",
-  "bpm": 80,
+  "bpm": 40,
   "credits": [
    "Words: Philip Doddridge · Music: HAPPY DAY, Edward F. Rimbault",
    "Public domain · Songbook"
@@ -3365,7 +3365,7 @@
   "artist": "Thomas Kelly",
   "key": "F",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Thomas Kelly (1809) · Music: BRYN CALFARIA, William Owen",
    "Public domain · Songbook"
@@ -3404,7 +3404,7 @@
   "artist": "Isaac Watts",
   "key": "F",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Isaac Watts (1719) · Music: ARLINGTON, Thomas A. Arne and Ralph Harrison",
    "Public domain · Songbook"
@@ -3638,7 +3638,7 @@
   "artist": "George W. Robinson",
   "key": "D",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: George W. Robinson (1876) · Music: EVERLASTING LOVE, James Mountain",
    "Public domain · Songbook"
@@ -3794,7 +3794,7 @@
   "artist": "Isaac Watts",
   "key": "F",
   "time": "2/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Isaac Watts (1707) · Music: NATIVITY, Henry Lahee",
    "Public domain · Songbook"
@@ -4145,7 +4145,7 @@
   "artist": "Traditional",
   "key": "A",
   "time": "3/2",
-  "bpm": 80,
+  "bpm": 40,
   "credits": [
    "Words: traditional (1538) · Music: GOD BE IN MY HEAD, H. Walford Davies",
    "Public domain · Songbook"
@@ -4210,7 +4210,7 @@
   "artist": "George Hugh Bourne",
   "key": "Gm",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: George Hugh Bourne (1874) · Music: ST HELEN, George Clement Martin",
    "Public domain · Songbook"
@@ -4457,7 +4457,7 @@
   "artist": "James Montgomery",
   "key": "F",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: James Montgomery (1818) · Music: BEATITUDO, John B. Dykes",
    "Public domain · Songbook"
@@ -4587,7 +4587,7 @@
   "artist": "Athelstan Riley",
   "key": "Eb",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: Athelstan Riley (1906) · Music: LASST UNS ERFREUEN",
    "Public domain · Songbook"
@@ -4912,7 +4912,7 @@
   "artist": "The Venerable Bede; tr. Benjamin Webb",
   "key": "Eb",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: The Venerable Bede, English by Benjamin Webb (1854) · Music: LASST UNS ERFREUEN",
    "Public domain · Songbook"
@@ -5081,7 +5081,7 @@
   "artist": "William Cowper",
   "key": "G",
   "time": "3/2",
-  "bpm": 100,
+  "bpm": 50,
   "credits": [
    "Words: William Cowper (1779) · Music: OFFERTORIUM, Johann Michael Haydn",
    "Public domain · Songbook"
