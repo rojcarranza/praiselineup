@@ -291,6 +291,19 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(t.totalBeats, verse.end)
     }
 
+    func testALineWithNoChordOpeningASectionLeavesTheSectionBeforeItsOwnLength() throws {
+        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{start_of_verse: Verse 2}\nHoly holy holy\n{end_of_verse}\n{chorus: Chorus}"
+        let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
+        XCTAssertEqual(t.entries.prefix(2).map(\.end), [2, 6], "the chorus still ends on beat 6")
+        let verse = t.entries[2]
+        XCTAssertEqual(verse.chord, "G", "G keeps sounding through the verse")
+        XCTAssertEqual(verse.anchor, t.entries[1].anchor, "and stays lit")
+        XCTAssertEqual(verse.start, 6)
+        let repeated = t.played.filter { $0.start >= verse.end }
+        XCTAssertEqual(repeated.map(\.chord), ["C", "G"], "the repeated chorus plays both its chords")
+        XCTAssertEqual(repeated.map(\.beats), [2, 4])
+    }
+
     func testBarRowsHaveNothingToEnter() {
         var draft = SongEditorDraft()
         draft.text = "{start_of_verse}\n| [C] / / / | [G] / / / |\n[Am]plain\n{end_of_verse}"

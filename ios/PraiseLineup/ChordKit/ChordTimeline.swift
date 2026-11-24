@@ -78,11 +78,8 @@ struct ChordTimeline: Equatable {
                                 continue
                             } else if entered != nil, !entries.isEmpty {
                                 continue
-                            } else if let last = entries.last, last.replays == nil {
-                                entries[entries.count - 1].beats += held
-                            } else {
-                                entries.append(Entry(anchor: nil, start: start, beats: held))
                             }
+                            Self.hold(held, at: start, in: &entries, sectionFrom: firstEntry)
                             start += held
                         }
                     }
@@ -92,12 +89,8 @@ struct ChordTimeline: Equatable {
                 guard !chords.isEmpty else {
                     // A sung line with no chord is still played: the chord before it keeps sounding through it.
                     let held = BeatGuess.beats(ofChordlessLine: line, beatsPerBar: bar)
-                    if held > 0, let last = entries.last {
-                        if last.replays == nil {
-                            entries[entries.count - 1].beats += held
-                        } else {
-                            entries.append(Entry(anchor: nil, start: start, beats: held))
-                        }
+                    if held > 0, !entries.isEmpty {
+                        Self.hold(held, at: start, in: &entries, sectionFrom: firstEntry)
                         start += held
                     }
                     continue
@@ -114,6 +107,17 @@ struct ChordTimeline: Equatable {
             if let label = section.label, length[label] == nil, start > first { length[label] = start - first; starts[label] = first }
         }
         guard !entries.isEmpty else { return nil }
+    }
+
+    /// `beats` more of the chord sounding at `start`: the section's own last chord grows; a chord of an earlier section, which its repeats must
+    /// replay at its own length, sounds on in a new entry; after a repeat or before any chord, the stretch has no chord.
+    private static func hold(_ beats: Int, at start: Int, in entries: inout [Entry], sectionFrom firstEntry: Int) {
+        if entries.count > firstEntry, entries[entries.count - 1].replays == nil {
+            entries[entries.count - 1].beats += beats
+            return
+        }
+        let last = entries.last.flatMap { $0.replays == nil ? $0 : nil }
+        entries.append(Entry(anchor: last?.anchor, start: start, beats: beats, chord: last?.chord))
     }
 
     /// Every chord of the song in the order it is played: a repeated section plays its chords again, as many times as the repeat says.
