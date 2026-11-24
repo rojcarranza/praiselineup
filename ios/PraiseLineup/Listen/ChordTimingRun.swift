@@ -22,7 +22,9 @@ struct ChordTimingRun: Equatable {
 
     enum Event: Equatable {
         case start
-        /// The answer of the start with this number.
+        /// The lyrics of the start with this number came in; the run says whether they are still wanted.
+        case answered(start: Int)
+        /// The fit of the start with this number.
         case timed(start: Int, chords: Int, of: Int)
         case failed(start: Int, Problem)
         /// The chart is left, or the person closes the message.
@@ -33,6 +35,8 @@ struct ChordTimingRun: Equatable {
     enum Effect: Equatable {
         /// Fetch the lyrics and answer with this start's number.
         case fetch(start: Int)
+        /// Fit the chart to the lyrics that came in, then answer with `timed` or `failed`.
+        case fit
     }
 
     /// The feature switch (`AppStatusModel.isEnabled`): off until the owner turns it on, for their own group first.
@@ -52,6 +56,9 @@ struct ChordTimingRun: Equatable {
             starts += 1
             state = .fetching
             return .fetch(start: starts)
+        case .answered(let start):
+            guard state == .fetching, start == starts else { return nil }
+            return .fit
         case .timed(let start, let chords, let of):
             guard state == .fetching, start == starts else { return nil }
             state = .timed(chords: chords, of: of)

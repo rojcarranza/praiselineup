@@ -61,9 +61,18 @@ final class ChordTimingTests: XCTestCase {
         let words = try XCTUnwrap(TimedLyrics(lrc: "[00:10.00]one two three four\n[00:20.00]five")).words
         XCTAssertEqual(words.map(\.text), ["one", "two", "three", "four", "five"])
         XCTAssertEqual(words[0].start, 10, accuracy: 0.001)
-        // Five syllables in "one two three four" at no more than 0.42 s each: the rest of the 10 s gap is not singing.
+        // Four syllables in "one two three four" at no more than 0.42 s each (too few lines to tell this recording's pace): the rest of the 10 s gap is not singing.
         XCTAssertEqual(words[3].start, 10 + 0.42 * 4 * 3 / 4, accuracy: 0.001)
         XCTAssertEqual(words[4].start, 20, accuracy: 0.001)
+    }
+
+    /// A slow recording is sung over the time between its lines, not squeezed into 0.42 s a syllable: four lines of 11 syllables 8 s apart come
+    /// to 0.73 s a syllable, so a line's last word is sung late in its gap.
+    func testASlowRecordingsLinesAreSungOverTheirGaps() throws {
+        let lines = (0..<4).map { "[00:\(String(format: "%02d", $0 * 8)).00]la la la la la la la la la la la" }
+        let slow = try XCTUnwrap(TimedLyrics(lrc: lines.joined(separator: "\n")))
+        XCTAssertEqual(slow.secondsPerSyllable, 8.0 / 11, accuracy: 0.001)
+        XCTAssertEqual(slow.words[10].start, 8.0 * 10 / 11, accuracy: 0.001)
     }
 
     private func start(_ t: ChordTimeline, section: Int, line: Int, segment: Int = 0) -> Int? {
@@ -81,6 +90,40 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertEqual(start(t, section: 1, line: 0), 64)
         XCTAssertEqual(start(t, section: 1, line: 1), 72)
         XCTAssertEqual(start(t, section: 1, line: 2), 80)
+    }
+
+    /// The captain's complaint was chords off the bar lines: every chord the fit times starts on a bar line or half bar (an even beat in 4/4),
+    /// the ones in the middle of a line too.
+    func testEveryTimedChordStartsOnABarLineOrHalfBar() throws {
+        let t = try timeline(plan())
+        let starts = t.entries.compactMap { $0.chord == nil ? nil : $0.start }
+        XCTAssertEqual(starts.count, 22)
+        XCTAssertEqual(starts.filter { $0 % 2 != 0 }, [])
+    }
+
+    /// A chart whose tempo is a few beats off the recording's still lands on the recording's bar lines: 110 BPM against the recording's
+    /// 117 is within 10%, and the lines start where they do at the right tempo. A chart 15% off is refused, not fitted to the wrong grid.
+    func testAChartTempoWithin10PercentOfTheRecordingsIsSearched() throws {
+        let song = ChordPro.parse(Self.chart)
+        let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrc))
+        let off = try XCTUnwrap(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 110, lyrics: lyrics))
+        let t = try timeline(off)
+        XCTAssertEqual(start(t, section: 0, line: 2), 32)
+        XCTAssertEqual(start(t, section: 1, line: 2), 80)
+        XCTAssertEqual(off.tempo, 117, accuracy: 1.5)
+        XCTAssertNil(ChordTiming.plan(sections: song.sections, beatsPerBar: 4, tempo: 100, lyrics: lyrics))
+    }
+
+    /// Beats someone typed for a line win over the recording's: the line is left as it is and the others are timed around it.
+    func testALineWithTypedBeatsKeepsThem() throws {
+        let typed = Self.chart.replacingOccurrences(of: "[D]As Thou hast been [A]Thou for[D]ever will be", with: "[D]As Thou hast been [A]Thou for[D]ever will be\n{x_beats: 8 4 4}")
+        let plan = try plan(typed)
+        XCTAssertFalse(plan.lines.contains { $0.section == 0 && $0.line == 3 })
+        XCTAssertEqual(plan.timed, 19)
+        let t = try timeline(plan, of: typed)
+        XCTAssertEqual(start(t, section: 0, line: 3), 48)
+        XCTAssertEqual(start(t, section: 0, line: 3, segment: 1), 56, "its own beats still play")
+        XCTAssertEqual(start(t, section: 1, line: 0), 64)
     }
 
     /// "There is no shadow..." (17.3 s) with no chord plays as the guess for its words, and the beats before it shrink to leave the next line on beat 32.
@@ -116,11 +159,12 @@ final class ChordTimingTests: XCTestCase {
         XCTAssertNil(ChordTiming.plan(sections: ChordPro.parse(Self.chart).sections, beatsPerBar: 4, tempo: 0, lyrics: try XCTUnwrap(TimedLyrics(lrc: Self.lrc))))
     }
 
-    /// Lyrics that stop after the verse time the verse's chords and leave the chorus, which they never reach, as it was.
+    /// Lyrics that stop after the chorus's third line time the chords up to there and leave the lines they never reach as they were.
     func testLinesTheRecordingNeverReachesAreNotChanged() throws {
-        let verseOnly = try XCTUnwrap(TimedLyrics(lrc: Self.lrc.split(separator: "\n").prefix(4).joined(separator: "\n")))
+        let verseOnly = try XCTUnwrap(TimedLyrics(lrc: Self.lrc.split(separator: "\n").prefix(7).joined(separator: "\n")))
         let plan = try XCTUnwrap(ChordTiming.plan(sections: ChordPro.parse(Self.chart).sections, beatsPerBar: 4, tempo: 118, lyrics: verseOnly))
-        XCTAssertEqual(Set(plan.lines.map(\.section)), [0])
+        XCTAssertEqual(plan.lines.filter { $0.section == 1 && $0.line >= 3 }, [])
+        XCTAssertTrue(plan.lines.contains { $0.section == 1 && $0.line == 2 })
         XCTAssertLessThan(plan.timed, plan.chords)
     }
 }

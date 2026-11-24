@@ -49,18 +49,33 @@ struct TimedLyrics: Equatable {
         text.lowercased().split { !$0.isLetter && $0 != "'" && $0 != "\u{2019}" }.map { $0.filter(\.isLetter) }.filter { !$0.isEmpty }
     }
 
+    /// How long one sung syllable lasts in this recording: the middle of what each line's time to the next line comes to a syllable. A slow
+    /// hymn gives most of a second, a driving song a third; 0.42 s when too few lines to tell.
+    var secondsPerSyllable: Double {
+        var per: [Double] = []
+        for (i, line) in lines.enumerated() where i + 1 < lines.count {
+            let words = Self.words(in: line.text)
+            let syllables = words.map { max(BeatGuess.syllables(in: $0, endsWord: true), 1) }.reduce(0, +)
+            if syllables >= 3 { per.append((lines[i + 1].start - line.start) / Double(syllables)) }
+        }
+        guard per.count >= 3 else { return 0.42 }
+        per.sort()
+        return min(max(per[per.count / 2], 0.25), 0.9)
+    }
+
     /// Every sung word with a guessed start. A line only says when its first word starts, so the rest are spread over the time the line
-    /// is sung, in proportion to their syllables. A sung syllable seldom lasts longer than 0.42 s, so a line followed by a long gap is
-    /// not spread over the gap.
+    /// is sung, in proportion to their syllables. A line followed by a long gap (an instrumental) is not spread over the gap: it is sung
+    /// in the time its syllables take at this recording's pace.
     var words: [Word] {
         var out: [Word] = []
+        let pace = secondsPerSyllable
         for (i, line) in lines.enumerated() {
             let words = Self.words(in: line.text)
             guard !words.isEmpty else { continue }
             let weights = words.map { max(BeatGuess.syllables(in: $0, endsWord: true), 1) }
             let total = weights.reduce(0, +)
             let next = i + 1 < lines.count ? lines[i + 1].start : line.start + 4
-            let sung = min(next - line.start, Double(total) * 0.42)
+            let sung = min(next - line.start, Double(total) * pace)
             var before = 0
             for (word, weight) in zip(words, weights) {
                 out.append(Word(text: word, start: line.start + sung * Double(before) / Double(total)))

@@ -28,7 +28,7 @@ extension SongScreen {
     /// The recording Time from the recording reads the lyrics of: the one this device picked in Listen (the sing-along version does not count).
     func timingRecording(_ song: Song) -> LRCLib.Recording? {
         let picks = RememberedRecordings()
-        if let track = picks.track(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: nil) }
+        if let track = picks.track(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration) }
         if let track = picks.appleTrack(for: song.id, mode: .recording) { return LRCLib.Recording(title: track.title, artist: track.artist, duration: track.duration) }
         return nil
     }
@@ -46,12 +46,14 @@ extension SongScreen {
         Task {
             do {
                 let lyrics = try await LRCLib.lyrics(for: recording)
-                guard edit != nil else { return }
+                // The run says whether this answer is still wanted before the draft is touched: the chart may have been left and opened again.
+                guard case .fit = chordTiming.handle(.answered(start: start)), edit != nil else { return }
                 var result = ChartEditSession.TimingResult.refused
                 withEdit { result = $0.timeChords(from: lyrics) }
                 switch result {
                 case .timed(let chords, let of): chordTiming.handle(.timed(start: start, chords: chords, of: of))
-                case .noMatch, .refused: chordTiming.handle(.failed(start: start, .noMatch))
+                case .noMatch: chordTiming.handle(.failed(start: start, .noMatch))
+                case .refused: chordTiming.handle(.dismiss)
                 }
             } catch LRCLib.Failure.noTimedLyrics {
                 chordTiming.handle(.failed(start: start, .noTimedLyrics))
