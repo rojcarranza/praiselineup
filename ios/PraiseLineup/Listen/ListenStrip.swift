@@ -76,7 +76,8 @@ struct ListenStrip: View {
                     // The other version plays from the beginning: the two recordings do not line up.
                     Button(mode == .singAlong ? "With vocals" : "Sing along") { switchVersion() }.accessibilityIdentifier("strip-switch")
                     Button(mode == .singAlong ? "Change sing-along" : "Change recording") { onOpenListen(mode, true) }.accessibilityIdentifier("strip-change")
-                    if let original = song.originalKey, original != chartKey {
+                    // By the tonic: a minor song's recording key saved as "G" is the Gm its chart already plays in.
+                    if let original = song.originalKey, KeyNames.index(of: original) != KeyNames.index(of: chartKey) {
                         Button("Play in \(original)", action: onPlayInOriginal).accessibilityIdentifier("strip-play-original")
                     }
                     Button("Open in Spotify") { if let link = now.openLink { openURL(link) } }.accessibilityIdentifier("strip-open")

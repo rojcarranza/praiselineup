@@ -449,7 +449,7 @@ private struct LineupSongSheet: View {
         self.lead = lead
         self.onClose = onClose
         self.onSave = onSave
-        _key = State(initialValue: entry.key.map(KeyNames.normalized) ?? song.key)
+        _key = State(initialValue: entry.key.map { KeyNames.inMode($0, of: song.key) } ?? song.key)
         _bpm = State(initialValue: entry.bpm ?? song.bpm)
         _time = State(initialValue: entry.time ?? song.time)
         _note = State(initialValue: entry.note ?? "")
@@ -574,7 +574,7 @@ private struct LineupSongSheet: View {
     }
 
     private func singerChoice(_ sung: SingerKey, name: String, leads: Bool) -> some View {
-        let on = key == sung.key
+        let on = KeyNames.inMode(key, of: song.key) == sung.key
         let ink = on ? PLColor.textOnAccent : leads ? PLColor.accentSoftText : PLColor.textPrimary
         return Button { key = sung.key } label: {
             HStack(spacing: 6) {
@@ -597,7 +597,8 @@ private struct LineupSongSheet: View {
     private func saveButton(size: PLButtonSize = .md, full: Bool = false) -> some View {
         PLButton(title: "Save for this Sunday", size: size, full: full) {
             var saved = entry
-            saved.key = key == song.key ? nil : key
+            let played = KeyNames.inMode(key, of: song.key)
+            saved.key = played == song.key ? nil : played
             saved.bpm = bpm == song.bpm ? nil : bpm
             saved.time = time == song.time ? nil : time
             let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)

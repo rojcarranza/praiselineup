@@ -25,18 +25,18 @@ extension SongScreen {
         let close = { sheet = nil; withEdit { $0.send(.close) } }
         switch item {
         case .key:
-            KeySheet(song: song, key: Binding(get: { store.prefs(song.id).key ?? song.key }, set: { k in store.update(song.id) { $0.key = k == song.key ? nil : k } }),
+            KeySheet(song: song, key: Binding(get: { song.chartKey(store.prefs(song.id)) }, set: { k in store.update(song.id) { $0.choose(k, on: song) } }),
                      onTeamKey: store.isLeader ? teamKeyDate.map { date in { k in store.setLineupKey(k, for: song.id, on: date) } } : nil,
                      libraryKey: store.song(song.id)?.key,
                      onClose: close)
         case .capo:
-            CapoSheet(key: prefs.key ?? song.key, capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
+            CapoSheet(key: song.chartKey(prefs), capo: Binding(get: { store.prefs(song.id).capo }, set: { c in store.update(song.id) { $0.capo = c } }), onClose: close)
         case .display:
             // A leader opening a song from This Sunday can share this view's drawing on its lineup song, once the lineup is on the server.
-            DisplaySheet(songID: song.id, key: prefs.key ?? song.key, size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs),
+            DisplaySheet(songID: song.id, key: song.chartKey(prefs), size: Int(layout.size), largest: Int(largestSize), lyricsOnly: lyricsOnly(prefs),
                          shareLineupSongID: fromThisSunday && store.isLeader ? store.thisSundayLineupSongID(song.id) : nil, onClose: close)
         case .listen:
-            ListenSheet(song: song, chartKey: prefs.key ?? song.key, singerKeys: song.singerKeys.map(\.key), initialMode: listenOpening.mode, startsChanging: listenOpening.changing, onClose: close)
+            ListenSheet(song: song, chartKey: song.chartKey(prefs), singerKeys: song.singerKeys.map(\.key), initialMode: listenOpening.mode, startsChanging: listenOpening.changing, onClose: close)
         case .sound:
             soundSheet(song, prefs, drummer: settings.myPart == .drums, onClose: { close(); barTouch += 1 })
         case .chord(let name):

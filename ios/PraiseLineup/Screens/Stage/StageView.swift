@@ -150,7 +150,7 @@ struct StageView: View {
     }
 
     /// The key the stage shows for a song: this person's own key for it, else the song's.
-    private func shownKey(_ song: Song) -> String { store.prefs(song.id).key ?? song.key }
+    private func shownKey(_ song: Song) -> String { song.chartKey(store.prefs(song.id)) }
 
     // MARK: Layout
 
@@ -162,12 +162,12 @@ struct StageView: View {
 
     private func display(_ song: Song) -> ChordDisplay {
         let prefs = store.prefs(song.id)
-        return ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: prefs.nashville == true)
+        return ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: prefs.nashville == true)
     }
 
     private func inputs(_ song: Song) -> FitInputs {
         let prefs = store.prefs(song.id)
-        return FitInputs(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, size: stageSize, area: fitArea,
+        return FitInputs(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, size: stageSize, area: fitArea,
                          columns: maxColumns, chosenColumns: prefs.columns, lyricsOnly: part != .chords, typeSize: typeSize, nashville: prefs.nashville == true, marks: store.shownMarks(for: song), added: store.shownAddedChords(for: song))
     }
 
@@ -417,7 +417,7 @@ struct StageView: View {
         return PLChordChart(sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
                             size: layout.size, columns: max(page.count, 1), columnsContent: page, lineRows: layout.lineRows, credits: [], beatsPerBar: song.beatsPerBar, reportsInkFrames: true)
             // Drawings show here but cannot be drawn: touches and pedals turn the page.
-            .inkLayer(songID: song.id, key: store.prefs(song.id).key ?? song.key, capo: store.prefs(song.id).capo, lyricsOnly: part != .chords, unit: layout.size, draws: false, editable: false)
+            .inkLayer(songID: song.id, key: song.chartKey(store.prefs(song.id)), capo: store.prefs(song.id).capo, lyricsOnly: part != .chords, unit: layout.size, draws: false, editable: false)
     }
 
     private func chart(_ song: Song) -> some View {
@@ -521,7 +521,7 @@ struct StageView: View {
             Button { session.go(to: session.index + 1) } label: {
                 VStack(alignment: singerPageScrolls ? .leading : .trailing, spacing: 2) {
                     Text(nextOpensSet.map { String(localized: "After the break · \($0.setName)") } ?? String(localized: "Next")).plText(.overline, color: nextOpensSet == nil ? PLColor.textSecondary : PLColor.accent)
-                    (Text("\(next.title) · ") + Text(store.prefs(next.id).key ?? next.key).foregroundStyle(PLColor.chord) + Text(" ›").foregroundStyle(PLColor.textSecondary))
+                    (Text("\(next.title) · ") + Text(next.chartKey(store.prefs(next.id))).foregroundStyle(PLColor.chord) + Text(" ›").foregroundStyle(PLColor.textSecondary))
                         .font(PLFont.sans(600, 16, relativeTo: .body)).foregroundStyle(PLColor.textPrimary).lineLimit(singerPageScrolls ? nil : 1).minimumScaleFactor(0.8)
                 }
                 .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())

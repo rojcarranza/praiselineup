@@ -59,6 +59,23 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #782, the bug this fixes): a key chosen for We Three Kings (in E minor) before the Key sheet offered minor keys was saved as "G".
+    /// The chart played it in G minor while the Key button read G; the Key button, the chart and the Key sheet now name the same key, Gm.
+    func testAKeySavedAsAMajorNameOnASongInEMinorReadsAsTheMinorKeyItPlays() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-three-kings", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=G"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Key, Gm"].waitForExistence(timeout: 10), "the dock does not name the key the chart plays")
+        let segments = app.descendants(matching: .any)
+        XCTAssertTrue(segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord D7 ")).firstMatch.waitForExistence(timeout: 5), "the chart is not in G minor")
+
+        app.buttons["Key, Gm"].tap()
+        XCTAssertTrue(app.buttons["Em, chart key"].waitForExistence(timeout: 5), "the Key sheet does not offer the minor keys")
+        // The chart's chords are buttons named for their chord too; of the Gm buttons only the sheet's key can be chosen.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Gm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Gm chosen")
+        app.terminate()
+    }
+
     /// PLS-64 piece one, the captain's ask: a Listen button on the song page that opens the song in their own Spotify. The sheet offers
     /// Open in Spotify and keeps a pasted Spotify link for the song on the device. The Spotify app itself is not driven.
     func testListenSheetKeepsAPastedLink() throws {

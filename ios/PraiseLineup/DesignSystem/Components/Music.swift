@@ -291,6 +291,8 @@ struct PLKeyPicker: View {
                 step("plus", "½ step up") { value = keys[(i + 1) % 12] }
             }
             if let recording {
+                // By the tonic too: a minor song's recording key is often saved as a major name ("G"), and the chart already plays it as Gm.
+                let playsRecording = KeyNames.index(of: recording) == i
                 Button { value = recording } label: {
                     Text("Play in \(recording)").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.textOnAccent)
                         .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
@@ -298,8 +300,8 @@ struct PLKeyPicker: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle(scale: PLLayout.pressScale))
-                .disabled(value == recording)
-                .opacity(value == recording ? 0.5 : 1)
+                .disabled(playsRecording)
+                .opacity(playsRecording ? 0.5 : 1)
                 .accessibilityLabel("Play in \(recording), the original key")
                 .accessibilityIdentifier("key-play-in-original")
             }
