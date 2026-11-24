@@ -37,6 +37,8 @@ struct ChordTimeline: Equatable {
     }
 
     private(set) var entries: [Entry] = []
+    /// Where each section the chart draws once begins, in song beats, by its `origin`; a section with no chord or held line has none.
+    private(set) var sectionStarts: [Int: Int] = [:]
     /// The beats of the whole song.
     var totalBeats: Int { entries.last?.end ?? 0 }
 
@@ -103,7 +105,10 @@ struct ChordTimeline: Equatable {
                     start += held
                 }
             }
-            if entries.count > firstEntry { entries[firstEntry].opensSection = true }
+            if entries.count > firstEntry {
+                entries[firstEntry].opensSection = true
+                sectionStarts[section.origin] = entries[firstEntry].start
+            }
             if let label = section.label, length[label] == nil, start > first { length[label] = start - first; starts[label] = first }
         }
         guard !entries.isEmpty else { return nil }

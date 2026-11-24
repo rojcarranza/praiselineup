@@ -21,9 +21,10 @@ extension SongScreen {
     /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.
     func followClick() async {
         guard let timeline, clicking else { lit = nil; return }
+        catchUp = ChordCatchUp()
         var last: ChordTimeline.Entry?
         while !Task.isCancelled, clicking {
-            let entry = metronome.songBeat(for: clickOwner).flatMap { timeline.entry(atBeat: $0) }
+            let entry = metronome.songBeat(for: clickOwner).flatMap { timeline.entry(atBeat: catchUp.beat(atClickBeat: $0)) }
             if entry != last {
                 last = entry
                 lit = entry?.anchor
@@ -31,6 +32,12 @@ extension SongScreen {
             try? await Task.sleep(for: .milliseconds(30))
         }
         lit = nil
+    }
+
+    /// A tap on a section's name while the click plays: the light goes to that section at the next bar and counts on from there.
+    func catchUpLight(to section: Int, _ song: Song) {
+        guard let timeline, let beat = metronome.songBeat(for: clickOwner) else { return }
+        catchUp.tap(section: section, atClickBeat: beat, in: timeline, beatsPerBar: song.beatsPerBar)
     }
 
     /// The lit chord changed: the follow hears it, and answers whether the chart moves to it.

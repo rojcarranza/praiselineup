@@ -12,6 +12,7 @@
 		AA0000000000000000000101 /* SpotifyiOS in Frameworks */ = {isa = PBXBuildFile; productRef = AA0000000000000000000102 /* SpotifyiOS */; };
 		AA0000000000000000000401 /* PraiseLineupShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000404 /* PraiseLineupShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000000000000000000700 /* BeatGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000500 /* BeatGuess.swift */; };
+		AA0000000000000000009901 /* ChordCatchUp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000009902 /* ChordCatchUp.swift */; };
 		AA0000000000000000000701 /* Chord.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000501 /* Chord.swift */; };
 		AA0000000000000000000702 /* ChordPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000502 /* ChordPro.swift */; };
 		AA0000000000000000000703 /* ChordQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000503 /* ChordQuality.swift */; };
@@ -121,6 +122,7 @@
 		AA0000000000000000000405 /* ShareInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ShareInfo.plist; sourceTree = "<group>"; };
 		AA0000000000000000000406 /* PraiseLineupShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PraiseLineupShare.entitlements; sourceTree = "<group>"; };
 		AA0000000000000000000500 /* BeatGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BeatGuess.swift; path = PraiseLineup/ChordKit/BeatGuess.swift; sourceTree = "<group>"; };
+		AA0000000000000000009902 /* ChordCatchUp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordCatchUp.swift; path = PraiseLineup/ChordKit/ChordCatchUp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000501 /* Chord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Chord.swift; path = PraiseLineup/ChordKit/Chord.swift; sourceTree = "<group>"; };
 		AA0000000000000000000502 /* ChordPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordPro.swift; path = PraiseLineup/ChordKit/ChordPro.swift; sourceTree = "<group>"; };
 		AA0000000000000000000503 /* ChordQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChordQuality.swift; path = PraiseLineup/ChordKit/ChordQuality.swift; sourceTree = "<group>"; };
@@ -265,6 +267,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000500 /* BeatGuess.swift */,
+				AA0000000000000000009902 /* ChordCatchUp.swift */,
 				AA0000000000000000000501 /* Chord.swift */,
 				AA0000000000000000000502 /* ChordPro.swift */,
 				AA0000000000000000000503 /* ChordQuality.swift */,
@@ -594,6 +597,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000700 /* BeatGuess.swift in Sources */,
+				AA0000000000000000009901 /* ChordCatchUp.swift in Sources */,
 				AA0000000000000000000701 /* Chord.swift in Sources */,
 				AA0000000000000000000702 /* ChordPro.swift in Sources */,
 				AA0000000000000000000703 /* ChordQuality.swift in Sources */,

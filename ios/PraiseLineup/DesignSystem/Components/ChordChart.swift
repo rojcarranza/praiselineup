@@ -32,6 +32,8 @@ struct PLChordChart: View {
     var editing: ChartEditing?
     /// The chord sounding now while the click plays (ChordTimeline): drawn lit. A bar row's chord is told by its number in the row.
     var lit: InkAnchor?
+    /// While the light follows the click, a tap on a section's name (its `origin`) catches the light up to it instead of opening a note.
+    var onSectionTap: ((Int) -> Void)?
 
     var body: some View {
         let cols = columnsContent ?? ChartColumns.evenSplit(count: sections.count, columns: max(1, columns)).map { $0.map { sections[$0] } }
@@ -78,7 +80,8 @@ struct PLChordChart: View {
                 // The heading's words stand about a text size tall, so its tap also spans the column and the gaps over and under it, which
                 // no other target takes: the gap after the section above (none over a column's first section, whose room above belongs to
                 // the page) and the gap over its first line. The chart lays out as before.
-                .noteTap(onNoteTap, section: s.origin, line: LineNote.heading, label: "Add a note to \(s.label ?? String(localized: "this section"))",
+                .noteTap(onSectionTap.map { tap in { section, _ in tap(section) } } ?? onNoteTap, section: s.origin, line: LineNote.heading,
+                         label: onSectionTap != nil ? "Move the chord light to \(s.label ?? String(localized: "this section"))" : "Add a note to \(s.label ?? String(localized: "this section"))",
                          reach: NoteReach(above: first ? 0 : size * ChartSpacing.section, below: size * ChartSpacing.line))
             }
             if s.label == nil, let carried = s.continues {
