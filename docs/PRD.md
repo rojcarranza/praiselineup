@@ -416,7 +416,7 @@ Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (s
 - The Band purchase, once the Android app ships (section 9, Q18).
 - Android, on the same backend. A band needs every member in, so Band stays free until then (round 9). Skip can reuse the Swift app code; it is free and open source since January 2026 (source 21). 68% of Dutch mobile web traffic is Android (source 12).
 - Church-wide space beyond events: the wider congregation in the app. Church events and the congregation's calendar link are built (section 6.4a).
-- Licensed popular songs for every church (library layer 3, section 8).
+- Licensed popular songs for every church (library layer 3, section 8): built behind the `licensed-catalog` switch, which stays off until the owner has a licence deal. No licence for it exists yet: PraiseCharts' terms say its music "cannot be shared with other churches" and its API grants no redistribution, so the owner has to ask a song provider or publisher for terms. The shape is a guess until those terms say how songs may be stored, shown and reported.
 
 ### 6.4a Church events
 
@@ -634,7 +634,7 @@ The library has three layers, so no member ever pays per song (Inference, built 
 | 1. Songbook (the starter library) | Public-domain hymns with the owner's own chords; traditional folk songs whose words passed a copyright check (I); the owner's church's own songs; songs whose writers gave written permission | Every user | Nobody | v1 |
 | 2. Group library | Songs a church imports from its own SongSelect or PraiseCharts, or a group enters under its own licence or responsibility | That group only | The group, once, to its song provider | v1 for churches; bands with piece 3 |
 | Your own songs | Songs a person adds for themselves | That person only | Nobody; Plus lifts the 30-song limit | Piece 1 |
-| 3. Licensed catalog | Songs licensed from PraiseCharts or publishers | Every church | The owner | Later |
+| 3. Licensed catalog | Songs licensed from PraiseCharts or publishers | Every church, while the `licensed-catalog` switch is on for it; never a band | The owner | Built behind a switch that is off; waits on a licence deal |
 
 Rules the app enforces:
 
@@ -643,7 +643,8 @@ Rules the app enforces:
 3. No bulk or automated downloading from SongSelect or PraiseCharts, and no shared logins (source 25).
 4. A hymn is public domain only when its words, tune and arrangement all are. In the US that means published 1930 or earlier (source 27). In the EU it also means every writer of the words and the tune died more than 70 years ago (life plus 70): the bundled library applies both tests, so a hymn free in the US but protected in the EU (such as Great Is Thy Faithfulness) stays out. Songs under a Creative Commons licence (CC BY 3.0, C. Michael Pilato) are bundled only with the licence's credit line shown on the chart and the chart shareable as text.
 5. The same rule holds for a traditional folk song: many well-known versions have newer, copyrighted words or arrangements, so each one's words get a check before it joins the starter library (Inference).
-6. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
+6. Only the owner adds a song to the licensed catalog, from Owner admin, with who licensed it, a reference to the licence and when it ends. A church sees a catalog song in Library under Catalog, with who licensed it and until when under the chart; nobody in a group can change, delete or copy it. When its licence ends, or the switch goes off, it leaves Library, and a date that already plays it keeps it.
+7. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
 
 **Copyright check of the traditional songs.** The app bundles only the traditional songs below whose words passed this check. The three that passed left the starter library's list with the other first starter songs in PLS-445; the app keeps them for a Sunday or setlist that already uses one. The check reads the earliest printed words that sources give (sources 45 to 49) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the three passes before public release.
 

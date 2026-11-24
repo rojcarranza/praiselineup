@@ -8,7 +8,7 @@ struct NewReleasesButton: View {
     @State private var showing = false
 
     var body: some View {
-        let artists = ArtistReleases.artists(in: store.songs.filter { !$0.starter })
+        let artists = ArtistReleases.artists(in: store.songs.filter { !$0.starter && !$0.isCatalog })
         if !artists.isEmpty {
             PLButton(title: "New releases from your artists", variant: .secondary, icon: "music-2", full: true) { showing = true }
                 .accessibilityIdentifier("new-releases")

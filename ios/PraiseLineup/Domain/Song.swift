@@ -32,6 +32,8 @@ struct Song: Identifiable, Hashable, Codable {
     var groupCopies: [String: String]?
     /// Taken out of the library but still used by a setlist or lineup, which keeps playing it. Hidden from lists; never counts toward the 30 free songs.
     var archived: Bool?
+    /// On a song of the licensed catalog: who licensed it and until when (`SongLicence`). nil on every other song.
+    var licence: SongLicence?
 
     var beatsPerBar: Int { Int(time.split(separator: "/").first ?? "4") ?? 4 }
     var chart: ChordProSong { ChordPro.parse(chordPro) }

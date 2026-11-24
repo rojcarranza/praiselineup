@@ -29,6 +29,9 @@ final class SyncEngine {
     private var starterPrefsMissing = false
     /// Whether this round dropped a change the server refused, so its refusal line stays.
     private var refusedInRound = false
+    /// Whether the licensed catalog is switched on for a group (`SongLicence.switchKey`, read from `AppStatusModel`). Off until the app
+    /// wires it, so a phone never asks for the catalog while the owner has not turned it on.
+    var catalogSwitch: (UUID) -> Bool = { _ in false }
 
     init(store: ChurchStore, account: AccountModel, clock: any AppClock = SystemClock()) {
         self.store = store
@@ -418,6 +421,21 @@ final class SyncEngine {
         }
     }
 
+    /// The licensed catalog, on a full refresh of a church whose `licensed-catalog` switch is on (PLS-310). A band, a switch that is off and
+    /// a server without the route (404) all mean none is offered; offline or any other failure keeps what the phone holds.
+    private func pullCatalog(_ g: GroupScope) async {
+        guard g.on({ $0.kind == .church }) == true, catalogSwitch(g.id) else {
+            g.on { $0.applyCatalog(nil) }
+            return
+        }
+        do {
+            let songs: [SongDTO] = try await api.value(.get, "\(g.path)/catalog-songs")
+            g.on { $0.applyCatalog(songs) }
+        } catch let error as APIError where error.isNotFound {
+            g.on { $0.applyCatalog(nil) }
+        } catch {}
+    }
+
     /// Reads this person's away dates, so a change made on another phone shows here, and for a leader the group's members', for the
     /// rota (PLS-327). A server without away dates leaves both as they were.
     private func pullAway(_ g: GroupScope) async {
@@ -577,6 +595,7 @@ final class SyncEngine {
             let starters: [SongDTO] = try await api.value(.get, "starter-songs")
             g.on { $0.applyStarters(starters) }
         }
+        if full { await pullCatalog(g) }
         if full, let teamID = g.on({ $0.state.account?.teamID }) ?? nil {
             let posts: [PostDTO] = try await api.value(.get, "\(g.path)/teams/\(teamID.uuidString)/posts")
             let blocks: [BlockDTO]? = try? await api.value(.get, "blocks")

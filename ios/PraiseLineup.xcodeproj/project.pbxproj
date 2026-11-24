@@ -40,6 +40,7 @@
 		AA0000000000000000000726 /* Ink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000526 /* Ink.swift */; };
 		AA0000000000000000000727 /* Avatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000527 /* Avatar.swift */; };
 		AA0000000000000000000728 /* LineNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000528 /* LineNotes.swift */; };
+		AA0000000000000000000729 /* SongLicence.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000529 /* SongLicence.swift */; };
 		AA0000000000000000001100 /* Figtree-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000900 /* Figtree-Regular.ttf */; };
 		AA0000000000000000001101 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000901 /* Figtree-Medium.ttf */; };
 		AA0000000000000000001102 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000902 /* Figtree-SemiBold.ttf */; };
@@ -148,6 +149,7 @@
 		AA0000000000000000000526 /* Ink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Ink.swift; path = PraiseLineup/Domain/Ink.swift; sourceTree = "<group>"; };
 		AA0000000000000000000527 /* Avatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Avatar.swift; path = PraiseLineup/DesignSystem/Components/Avatar.swift; sourceTree = "<group>"; };
 		AA0000000000000000000528 /* LineNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LineNotes.swift; path = PraiseLineup/Domain/LineNotes.swift; sourceTree = "<group>"; };
+		AA0000000000000000000529 /* SongLicence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongLicence.swift; path = PraiseLineup/Domain/SongLicence.swift; sourceTree = "<group>"; };
 		AA0000000000000000000900 /* Figtree-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-Regular.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-Regular.ttf; sourceTree = "<group>"; };
 		AA0000000000000000000901 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-Medium.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-Medium.ttf; sourceTree = "<group>"; };
 		AA0000000000000000000902 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Figtree-SemiBold.ttf; path = PraiseLineup/DesignSystem/Fonts/Figtree-SemiBold.ttf; sourceTree = "<group>"; };
@@ -291,6 +293,7 @@
 				AA0000000000000000000526 /* Ink.swift */,
 				AA0000000000000000000527 /* Avatar.swift */,
 				AA0000000000000000000528 /* LineNotes.swift */,
+				AA0000000000000000000529 /* SongLicence.swift */,
 				AA0000000000000000000900 /* Figtree-Regular.ttf */,
 				AA0000000000000000000901 /* Figtree-Medium.ttf */,
 				AA0000000000000000000902 /* Figtree-SemiBold.ttf */,
@@ -619,6 +622,7 @@
 				AA0000000000000000000726 /* Ink.swift in Sources */,
 				AA0000000000000000000727 /* Avatar.swift in Sources */,
 				AA0000000000000000000728 /* LineNotes.swift in Sources */,
+				AA0000000000000000000729 /* SongLicence.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

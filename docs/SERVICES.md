@@ -191,4 +191,4 @@ Route names the app calls are the server's contract. The backend's `openapi.yaml
 - **Worship Lineup**, the church's older web app and its database. The app never reads or changes them ([VISION.md](../VISION.md), [TECH-SPEC.md](TECH-SPEC.md) section 15).
 - **Analytics SDKs, ad networks, crash SDKs.** Crash and hang data come from Apple's MetricKit.
 - **A generated API client or a package for the backend.** `APIClient` is written by hand over URLSession.
-- **Any music provider's catalogue download.** Songs come from the person's own files or from the church's own sheets.
+- **Any music provider's catalogue download.** Songs come from the person's own files, the church's own sheets or the owner's licensed catalog on the backend, which the owner fills by hand in Owner admin.

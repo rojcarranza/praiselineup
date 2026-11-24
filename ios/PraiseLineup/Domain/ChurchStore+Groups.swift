@@ -280,7 +280,7 @@ extension ChurchStore {
     /// The parked group that holds this group song, nil for a song of the open group, a person's own song or one no group holds.
     func parkedGroup(holdingSong id: String) -> UUID? {
         guard state.song(id) == nil else { return nil }
-        return state.visibleParked.values.first { $0.songs.contains { $0.id == id } }?.church.id
+        return state.visibleParked.values.first { $0.songs.contains { $0.id == id } || $0.rows.sync?.catalog?.contains { $0.id == id } == true }?.church.id
     }
 
     /// Queues a change about a song to the group the song belongs to: a tempo, drawing or note on a parked group's song waits in that
@@ -513,12 +513,19 @@ extension ChurchStore {
     }
 }
 
-/// Whose song a Library row is.
+/// Whose song a Library row is. A catalog song is the licensed catalog's (library layer 3), not the group's.
 enum LibraryOwner: Hashable {
-    case mine, starter
+    case mine, starter, catalog
     case group(String)
 
-    var tag: String? { switch self { case .mine: "Mine"; case .starter: nil; case .group(let name): name } }
+    var tag: String? {
+        switch self {
+        case .mine: "Mine"
+        case .starter: nil
+        case .catalog: String(localized: "Catalog")
+        case .group(let name): name
+        }
+    }
 }
 
 struct LibrarySong: Identifiable {
@@ -535,17 +542,24 @@ extension ChurchStore {
         let open = state.account?.church?.name ?? ""
         let openID = state.account?.church?.id
         return state.listedSongs.map { song -> LibrarySong in
-            let mine = song.own == true, group = !mine && !song.starter
-            return LibrarySong(song: song, owner: mine ? .mine : song.starter ? .starter : .group(open), groupID: group ? openID : nil)
+            let mine = song.own == true, group = !mine && !song.starter && !song.isCatalog
+            let owner: LibraryOwner = mine ? .mine : song.starter ? .starter : song.isCatalog ? .catalog : .group(open)
+            return LibrarySong(song: song, owner: owner, groupID: group ? openID : nil)
         }
     }
 
     /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
-    /// the group last saved them.
+    /// the group last saved them. The licensed catalog is one list for every church, so a catalog song shows once, from whichever church
+    /// group holds it first.
     var librarySongs: [LibrarySong] {
         var all = openLibrarySongs
+        var listed = Set(all.map(\.song.id))
+        let now = Date()
         for group in state.visibleParked.values.sorted(by: { $0.church.name < $1.church.name }) {
             all += group.songs.filter { $0.archived != true }.map { LibrarySong(song: $0, owner: .group(group.church.name), groupID: group.church.id) }
+            let catalog = (group.rows.sync?.catalog ?? []).filter { $0.archived != true && $0.licence?.isRunning(at: now) != false && !listed.contains($0.id) }
+            all += catalog.map { LibrarySong(song: $0, owner: .catalog, groupID: nil) }
+            listed.formUnion(catalog.map(\.id))
         }
         return all
     }

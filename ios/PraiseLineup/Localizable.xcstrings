@@ -16378,6 +16378,36 @@
           }
         }
       }
+    },
+    "Catalog": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalogus"
+          }
+        }
+      }
+    },
+    "Licensed from %@ for churches using PraiseLineup": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In licentie gegeven door %@ aan kerken die PraiseLineup gebruiken"
+          }
+        }
+      }
+    },
+    "Licensed from %@ for churches using PraiseLineup until %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In licentie gegeven door %1$@ aan kerken die PraiseLineup gebruiken, tot %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

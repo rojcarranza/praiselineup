@@ -78,6 +78,8 @@ final class ContractAnswersTests: XCTestCase {
         "song-get": { try $0.keptFields(SongDTO.self, $1) },
         "songs": { try $0.keptFields([SongDTO].self, $1) },
         "starter-songs": { try $0.keptFields([SongDTO].self, $1) },
+        "catalog-songs": { try $0.keptFields([SongDTO].self, $1) },
+        "admin-catalog-songs": { try $0.keptFields([AdminCatalogSongDTO].self, $1) },
         "song-conflict": { try $0.readOnly(SongConflictDTO.self, $1) },
         "prefs-put": { try $0.keptFields(PrefDTO.self, $1) },
         "prefs-get": { try $0.keptFields(PrefDTO.self, $1) },

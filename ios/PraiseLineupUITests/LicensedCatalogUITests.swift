@@ -1,0 +1,175 @@
+import XCTest
+
+/// Intent (PLS-310, the owner's choice "Build it now off, shape guessed before terms"): only the owner fills the licensed catalog, from
+/// Owner admin; once the `licensed-catalog` switch is on for a church, its Library lists the catalog under a Catalog chip, with who
+/// licensed each song and until when under the chart; when the owner ends a song's licence, the song leaves the church's Library.
+/// A real server named by PL_FIRSTRUN_SERVER (ios/Tools/with_local_server.sh) that was started with OWNER_APPLE_USER_ID set to
+/// test:PL_OWNER_ID (TEST_RUNNER_PL_OWNER_ID to xcodebuild); skipped without them. The test makes its own account, church, catalog songs
+/// and switch, and deletes them again. PL_SHOTS_DIR, when set, gets a picture of each state.
+final class LicensedCatalogUITests: UITestCase {
+    private var server: URL!
+    private var cleanup: [() -> Void] = []
+
+    override func tearDown() {
+        MainActor.assumeIsolated { cleanup.reversed().forEach { $0() } }
+        super.tearDown()
+    }
+
+    // MARK: The server, through its API
+
+    @discardableResult
+    private func api(_ method: String, _ path: String, token: String? = nil, body: [String: Any]? = nil) -> (Int, Any?) {
+        var request = URLRequest(url: URL(string: path, relativeTo: server)!, timeoutInterval: 20)
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body); request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var out: (Int, Any?) = (0, nil)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            out = ((response as? HTTPURLResponse)?.statusCode ?? 0, data.flatMap { try? JSONSerialization.jsonObject(with: $0) })
+            done.signal()
+        }.resume()
+        done.wait()
+        return out
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    // MARK: The app
+
+    private func openLibrary(_ app: XCUIApplication) {
+        for _ in 0..<4 where !app.tabBars.buttons["Library"].isHittable { app.navigationBars.buttons.firstMatch.tap() }
+        app.tabBars.buttons["Library"].tap()
+        for _ in 0..<4 where !app.navigationBars["Library"].waitForExistence(timeout: 2) { app.navigationBars.buttons.firstMatch.tap() }
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 10))
+    }
+
+    /// Pulls the Library down, which runs a full refresh, and waits for it to settle.
+    private func refreshLibrary(_ app: XCUIApplication) {
+        let list = app.scrollViews.firstMatch
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+    }
+
+    private func openOwnerAdmin(_ app: XCUIApplication, name: String) {
+        for _ in 0..<4 where !app.tabBars.buttons.firstMatch.isHittable { app.navigationBars.buttons.firstMatch.tap() }
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        // The Sunday tab keeps its pages, so Owner admin is still open there when the test comes back to it.
+        if app.navigationBars["Owner admin"].waitForExistence(timeout: 3) { return }
+        let settings = app.buttons["Settings, \(name)"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        settings.tap()
+        let row = app.buttons["owner-admin"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "the owner's Settings has the admin row")
+        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Owner admin"].waitForExistence(timeout: 10))
+    }
+
+    private func scroll(to element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<10 where !element.isHittable { app.swipeUp() }
+    }
+
+    func testTheOwnerFillsTheCatalogAChurchPlaysItAndEndingALicenceTakesItAway() throws {
+        let environment = ProcessInfo.processInfo.environment
+        let address = environment["PL_FIRSTRUN_SERVER"] ?? "", ownerID = environment["PL_OWNER_ID"] ?? ""
+        try XCTSkipIf(address.isEmpty || ownerID.isEmpty, "PL_FIRSTRUN_SERVER and PL_OWNER_ID are not set; run this through ios/Tools/with_local_server.sh with OWNER_APPLE_USER_ID")
+        server = try XCTUnwrap(URL(string: address))
+        let name = "Roj Owner"
+
+        // The owner's church, with one song of its own.
+        let session = api("POST", "auth/test", body: ["appleUserID": ownerID, "displayName": name]).1 as? [String: Any]
+        let owner = try XCTUnwrap(session?["token"] as? String)
+        api("PATCH", "me", token: owner, body: ["ageConfirmed16": true])
+        let church = try XCTUnwrap((api("POST", "churches", token: owner, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"]).1 as? [String: Any])?["id"] as? String)
+        cleanup.append { self.api("DELETE", "me", token: owner) }
+        api("POST", "churches/\(church)/songs", token: owner, body: [
+            "title": "Amazing Grace", "artist": "John Newton", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
+            "chordpro": "{title: Amazing Grace}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]mazing [G7]grace, how [C]sweet the [G]sound\n{end_of_verse}",
+        ])
+        // The switch, off for everyone and on for this church, as the owner turns a switched feature on for their own church first.
+        XCTAssertEqual(api("PUT", "admin/flags/licensed-catalog", token: owner, body: ["enabled": false]).0, 200)
+        cleanup.append { self.api("DELETE", "admin/flags/licensed-catalog", token: owner) }
+        XCTAssertEqual(api("PUT", "admin/flags/licensed-catalog/churches/\(church)", token: owner, body: ["enabled": true]).0, 200)
+        // One catalog song with a licence end, so its credit names the date.
+        let (added, song) = api("POST", "admin/catalog/songs", token: owner, body: [
+            "title": "River of Mercy", "artist": "Example Writers", "writers": "Example Writers", "copyright": "© 2025 Example Music Publishing",
+            "publisher": "Example Music Publishing", "key": "D", "tempo": 76, "timeSignature": "4/4",
+            "chordpro": "{title: River of Mercy}\n{key: D}\n\n{start_of_verse: Verse 1}\n[D]Mercy like a [G]river [D]running [A]deep\n{end_of_verse}",
+            "licensor": "Example Music Publishing", "licenceReference": "EMP-2025-114", "licensedUntil": "2027-11-01T12:00:00Z",
+        ])
+        XCTAssertEqual(added, 200, "the owner adds a catalog song")
+        let riverID = try XCTUnwrap((song as? [String: Any])?["id"] as? String)
+        cleanup.append { self.api("DELETE", "admin/catalog/songs/\(riverID)", token: owner) }
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-plResetStore", "-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", ownerID, "-plTestName", name,
+                               "-plServer", address, "-appearance", "Light"]
+        app.launch()
+        let invite = app.buttons["I have an invite code"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 15))
+        invite.tap()
+        app.buttons["Sign in"].tap()
+        app.buttons["sign-in-apple"].tap()
+
+        // The owner adds a second song from Owner admin, pasting its chart.
+        openOwnerAdmin(app, name: name)
+        let add = app.buttons["admin-catalog-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20), "Owner admin has the licensed catalog")
+        scroll(to: add, in: app)
+        XCTAssertTrue(app.staticTexts["River of Mercy"].exists, "and lists the song added before")
+        shoot(app, "owner-catalog")
+        add.tap()
+        let chart = app.textViews["admin-catalog-chart"].exists ? app.textViews["admin-catalog-chart"] : app.textFields["admin-catalog-chart"]
+        chart.tap()
+        chart.typeText("{title: Morning Light}\n{artist: Example Writers}\n{key: A}\n{copyright: © 2025 Example Music Publishing}\n\n[A]Morning light is [E]rising [D]over [A]me")
+        let licensor = app.textFields["admin-catalog-licensor"]
+        licensor.tap()
+        licensor.typeText("Example Music Publishing")
+        XCTAssertTrue(app.staticTexts["admin-catalog-reading"].label.hasPrefix("Reads as Morning Light"), "the sheet reads the pasted chart")
+        shoot(app, "owner-catalog-add")
+        app.buttons["admin-catalog-save"].tap()
+        XCTAssertTrue(app.staticTexts["Morning Light"].waitForExistence(timeout: 20), "the added song is listed")
+        for item in (api("GET", "admin/catalog/songs", token: owner).1 as? [[String: Any]]) ?? [] where item["title"] as? String == "Morning Light" {
+            if let id = item["id"] as? String { cleanup.append { self.api("DELETE", "admin/catalog/songs/\(id)", token: owner) } }
+        }
+
+        // The church's Library lists both under Catalog, each with its licence under the chart.
+        openLibrary(app)
+        refreshLibrary(app)
+        let chip = app.buttons["Catalog"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 30), "the church's Library has a Catalog chip")
+        shoot(app, "library-all")
+        chip.tap()
+        XCTAssertTrue(app.buttons["song-\(riverID.uppercased())"].waitForExistence(timeout: 10), "the Catalog chip lists the catalog songs")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Morning Light")).firstMatch.exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Amazing Grace")).firstMatch.exists, "and only those")
+        shoot(app, "library-catalog")
+        app.buttons["song-\(riverID.uppercased())"].tap()
+        let credit = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Licensed from Example Music Publishing for churches using PraiseLineup until")).firstMatch
+        XCTAssertTrue(credit.waitForExistence(timeout: 10), "the chart says who licensed it and until when")
+        scroll(to: credit, in: app)
+        shoot(app, "song-credit")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // The owner ends River of Mercy's licence: it leaves the church's Library.
+        openOwnerAdmin(app, name: name)
+        let row = app.buttons["admin-catalog-\(riverID.uppercased())"]
+        scroll(to: row, in: app)
+        row.tap()
+        app.buttons["admin-catalog-end"].tap()
+        XCTAssertTrue(app.buttons["admin-catalog-end"].waitForNonExistence(timeout: 20), "the licence ended")
+        XCTAssertTrue(app.staticTexts["No church sees the song in Library now. A setlist that holds it keeps it."].exists, "and the sheet says so")
+        shoot(app, "owner-catalog-ended")
+        app.buttons["Close"].firstMatch.tap()
+        openLibrary(app)
+        refreshLibrary(app)
+        let river = app.buttons["song-\(riverID.uppercased())"]
+        XCTAssertTrue(river.waitForNonExistence(timeout: 30), "the song whose licence ended leaves the Library")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Morning Light")).firstMatch.exists, "the running one stays")
+        shoot(app, "library-after-end")
+    }
+}

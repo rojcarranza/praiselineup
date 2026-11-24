@@ -198,6 +198,8 @@ final class OwnerAdminModel {
     private(set) var config = AdminConfigDTO()
     private(set) var switches: [AdminSwitchDTO] = []
     private(set) var stats: AdminStatsDTO?
+    /// The licensed catalog, ended licences included (PLS-310). nil while the server has no catalog route: the section then stays away.
+    private(set) var catalog: [AdminCatalogSongDTO]?
     /// The minimum `app-status` says the server applies, which can be its own stricter one rather than `config.minAppVersion`.
     private(set) var serverMinimum: String?
     /// Whether the page knows what the server holds. An empty `config` or nil `stats` means nothing until this says `.read`.
@@ -230,6 +232,14 @@ final class OwnerAdminModel {
         if let s: AppStatusDTO = await attempt("app-status") { serverMinimum = s.minimumAppVersion } else { serverMinimum = nil }
         if let f: [AdminSwitchDTO] = await attempt("admin/flags") { switches = f }
         if let s: AdminStatsDTO = await attempt("admin/stats") { stats = s; statsState = statsState.after(.answered) } else { statsState = statsState.after(.failed) }
+        await loadCatalog()
+    }
+
+    /// A server from before the catalog answers 404, which is no failure: the page then shows no catalog section.
+    private func loadCatalog() async {
+        do { catalog = try await api.value(.get, "admin/catalog/songs") }
+        catch let error as APIError where error.isNotFound { catalog = nil }
+        catch { failure = (error as? APIError)?.message ?? error.localizedDescription }
     }
 
     private func attempt<T: Decodable>(_ path: String) async -> T? {
@@ -291,6 +301,26 @@ final class OwnerAdminModel {
     @discardableResult
     func setBlocked(_ group: UUID, blocked: Bool) async -> Bool {
         await change { let _: GroupBlockDTO = try await self.api.value(.put, "admin/churches/\(group.uuidString)/block", body: GroupBlockBody(blocked: blocked)) }
+    }
+
+    /// Adds a song to the licensed catalog. Churches are offered it from now while the catalog's switch is on for them.
+    @discardableResult
+    func addCatalogSong(_ body: CatalogSongBody) async -> Bool {
+        await change { let _: AdminCatalogSongDTO = try await self.api.value(.post, "admin/catalog/songs", body: body) }
+    }
+
+    /// Ends a catalog song's licence at `now`: it leaves every church's Library, and a setlist that holds it keeps it.
+    @discardableResult
+    func endLicence(of song: AdminCatalogSongDTO, at now: Date = Date()) async -> Bool {
+        var body = CatalogSongBody(song)
+        body.licensedUntil = now
+        return await change { let _: AdminCatalogSongDTO = try await self.api.value(.put, "admin/catalog/songs/\(song.id.uuidString)", body: body) }
+    }
+
+    /// Takes a song out of the catalog. The server refuses while a setlist holds it; ending its licence is the way then.
+    @discardableResult
+    func removeCatalogSong(_ song: AdminCatalogSongDTO) async -> Bool {
+        await change { try await self.api.run(.delete, "admin/catalog/songs/\(song.id.uuidString)") }
     }
 
     /// A switch key the server accepts: 1 to 64 lowercase letters, digits and `_ . -`.

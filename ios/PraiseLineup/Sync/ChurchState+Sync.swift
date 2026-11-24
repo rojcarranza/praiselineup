@@ -120,12 +120,14 @@ extension ChurchState {
 
     // MARK: Songs
 
-    /// The library: the server's starter songs (or the songs the app carries until it has any), then the church's songs. A starter
-    /// saved here as a song of the church's (an edit made while signed out keeps its id) shows as that song, not the bundled one.
-    /// The eight retired starter songs are in it, archived, so a setlist or lineup that uses one plays it while no list shows it.
+    /// The library: the server's starter songs (or the songs the app carries until it has any), the licensed catalog this church is
+    /// offered, then the church's songs. A starter saved here as a song of the church's (an edit made while signed out keeps its id)
+    /// shows as that song, not the bundled one. The eight retired starter songs are in it, archived, so a setlist or lineup that uses one
+    /// plays it while no list shows it; a catalog song a held date plays after it left the catalog is in it the same way.
     var library: [Song] {
         var base: [Song]
         if let sync, !sync.starters.isEmpty { base = sync.starters } else { base = SampleChurch.bundled.filter { sync?.adopted.contains($0.id) != true } }
+        base += sync?.catalog ?? []
         let saved = Set(customSongs.map(\.id))
         base = base.filter { !saved.contains($0.id) }.map { song in
             var s = song
@@ -135,8 +137,13 @@ extension ChurchState {
         return base + customSongs
     }
 
-    /// What lists offer: the library without the starter songs while the Starter songs switch is off.
-    var listedSongs: [Song] { (showStarterSongs == true ? library : library.filter { !$0.starter }).filter { $0.archived != true } }
+    /// What lists offer: the library without the starter songs while the Starter songs switch is off, and without a catalog song whose
+    /// licence has ended since the catalog was last read.
+    var listedSongs: [Song] {
+        let now = Date()
+        return (showStarterSongs == true ? library : library.filter { !$0.starter })
+            .filter { $0.archived != true && $0.licence?.isRunning(at: now) != false }
+    }
 
     /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Lineup was
     /// rebuilding the whole array each time (PLS-567). A saved song hides the starter of its id, so it is looked up first.
@@ -145,6 +152,7 @@ extension ChurchState {
         var found: Song?
         if let sync, !sync.starters.isEmpty { found = sync.starters.first { $0.id == id } }
         else if sync?.adopted.contains(id) != true { found = SampleChurch.bundled.first { $0.id == id } }
+        if found == nil { found = sync?.catalog?.first { $0.id == id } }
         guard var song = found else { return nil }
         if let bpm = teamBpm[id] { song.bpm = bpm }
         return song
@@ -168,11 +176,33 @@ extension ChurchState {
     func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
         var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty }
         if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
+        let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil) }
+        if let licence { credits.append(licence.creditLine) }
         return Song(id: dto.id.uuidString, title: dto.title, artist: dto.artist.isEmpty ? dto.writers : dto.artist,
-                    key: KeyNames.normalized(dto.key), time: dto.timeSignature, bpm: dto.tempo ?? local?.bpm ?? 80, starter: dto.starter,
+                    key: KeyNames.normalized(dto.key), time: dto.timeSignature, bpm: dto.tempo ?? local?.bpm ?? 80, starter: dto.starter && licence == nil,
                     combined: local?.combined ?? false, credits: credits, chordPro: dto.chordpro,
                     stageNote: dto.stageNote.isEmpty ? nil : dto.stageNote, feel: dto.feel.isEmpty ? nil : dto.feel,
-                    subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0, archived: dto.archived ? true : nil)
+                    subdivision: local?.subdivision, countInBars: dto.countIn ? max(local?.countInBars ?? 1, 1) : 0, archived: dto.archived ? true : nil,
+                    licence: licence)
+    }
+
+    /// Takes the licensed catalog the server offers this church now. nil means none is offered: the switch is off for the group, the group
+    /// is a band, or the server has no catalog. A song whose licence ended, or that left the catalog, stays only while a date's lineup or
+    /// the Just me setlist plays it, archived so no list shows it and that setlist keeps playing it; every other one goes. The server may
+    /// send such a song with its ended licence, so a phone that never held it still plays a date that does.
+    mutating func applyCatalog(_ dtos: [SongDTO]?, now: Date) {
+        guard sync != nil else { return }
+        let sent = (dtos ?? []).filter { $0.deletedAt == nil && !($0.licensor ?? "").isEmpty }.map { song(from: $0) }
+        let sentIDs = Set(sent.map(\.id))
+        let held = (sync?.catalog ?? []).filter { !sentIDs.contains($0.id) }
+        let all = (sent + held).compactMap { song -> Song? in
+            if sentIDs.contains(song.id), song.licence?.isRunning(at: now) == true { return song }
+            guard isUsed(song.id) else { return nil }
+            var s = song
+            s.archived = true
+            return s
+        }
+        sync?.catalog = all.isEmpty ? nil : all
     }
 
     /// Whether a date's lineup or the Just me setlist plays this song.

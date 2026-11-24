@@ -1,0 +1,27 @@
+[
+  {
+    "archived" : false,
+    "artist" : "Probe Writers",
+    "ccliSongNumber" : "1234567",
+    "chordpro" : "{title: Probe Anthem}\n[G]Holy",
+    "copyright" : "© 2024 Probe Music",
+    "countIn" : true,
+    "feel" : "",
+    "id" : "00000000-0000-4000-8000-000000000017",
+    "key" : "G",
+    "licenceReference" : "INV-2026-01",
+    "licensedFrom" : "2026-01-01T00:00:00Z",
+    "licensedUntil" : "2026-01-01T00:00:00Z",
+    "licensor" : "PraiseCharts",
+    "publisher" : "",
+    "source" : "licensed_catalog",
+    "stageNote" : "",
+    "starter" : false,
+    "tempo" : 72,
+    "timeSignature" : "4/4",
+    "title" : "Probe Anthem",
+    "updatedAt" : "2026-01-01T00:00:00Z",
+    "version" : 1,
+    "writers" : "A. Writer"
+  }
+]
