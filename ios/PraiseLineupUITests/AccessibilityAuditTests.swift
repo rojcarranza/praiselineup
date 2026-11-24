@@ -265,6 +265,40 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (issue #759): a date's page, coming and passed, passes the audit's contrast check in light, and the audit every page passes in
+    /// light and dark and at accessibility XL. A leader's page is read, as it shows the most: Edit, Assign and Roles on the coming Sunday,
+    /// Remove on both. The headings over the parts card ("Who plays what", and Assign and Roles beside it) sit 6 points above the card, in
+    /// reach of its shadow when that is drawn without the design's spread (`plShadow(_:in:)`). The coming page's Edit pill sits in the
+    /// navigation bar, which holds its items to a size of its own, so the Dynamic Type check fires on it as on Combine's Save pill; that page
+    /// skips that check. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), each page the audit reads is photographed there.
+    func testADatePageComingAndPassedPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
+        for passed in [false, true] {
+            for (look, size) in [("Light", ""), ("Dark", ""), ("Light", "AccessibilityXL")] {
+                let app = launch(route: "sunday", extra: ["-plState", "groups=2,earlier=1,events=leader", "-appearance", look]
+                                 + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+                let page = passed ? "passed date page" : "coming date page"
+                let rows = passed ? app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'earlier-date-'"))
+                                  : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'"))
+                XCTAssertTrue(app.staticTexts["Coming up"].waitForExistence(timeout: 10), "Lineup did not open")
+                for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
+                XCTAssertTrue(rows.firstMatch.isHittable, "Lineup did not show a \(passed ? "passed" : "coming") New Life Sunday")
+                rows.firstMatch.tap()
+                XCTAssertTrue(app.buttons["remove-service"].waitForExistence(timeout: 5), "the \(page) did not open as a leader's")
+                XCTAssertEqual(app.buttons["edit-date"].exists, !passed, "only the coming date's page offers Edit")
+                let name = "\(page) in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+                if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent(name.replacingOccurrences(of: " ", with: "-") + ".png")) }
+                let types = passed ? Self.auditTypes("sunday") : Self.auditTypes("sunday").subtracting(.dynamicType)
+                try XCTContext.runActivity(named: "Audit the \(name)") { _ in
+                    let findings = try audit(app, route: name, types: types)
+                    XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+                }
+                app.terminate()
+            }
+        }
+    }
+
     /// Intent (PLS-489, the backing band): the song page's Sound sheet with the Band choice open, its style and its three switches showing,
     /// passes the audit every page passes, in light and dark, and at accessibility XL.
     func testTheBandChoiceInTheSoundSheetPassesTheAccessibilityAudit() throws {

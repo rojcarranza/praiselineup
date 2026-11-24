@@ -224,7 +224,7 @@ struct PLCard<Content: View>: View {
         let styled = inner
             .background {
                 switch variant {
-                case .elevated: shape.fill(PLColor.surfaceCard).plShadow(.card)
+                case .elevated: shape.fill(PLColor.surfaceCard).plShadow(.card, in: shape)
                 case .tint: shape.fill(PLColor.surfaceTint)
                 case .outline: shape.strokeBorder(PLColor.borderStrong, lineWidth: 1)
                 }

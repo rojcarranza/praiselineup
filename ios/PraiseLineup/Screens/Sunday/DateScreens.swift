@@ -188,8 +188,11 @@ struct DatePageScreen: View {
         .toolbar {
             if store.isLeader, service != nil, !isPast {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Edit") { editing = true }.accessibilityIdentifier("edit-date")
+                    PLButton(title: "Edit", variant: .secondary, size: .sm, icon: "pencil") { editing = true }
+                        .fixedSize().accessibilityIdentifier("edit-date")
                 }
+                // The leader's Edit pill, as on the Schedule's dates. In the bar's glass capsule the audit's contrast check reads its word on the glass's gradient and fails it.
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         // Each date's song opens as that date's lineup plays it.
