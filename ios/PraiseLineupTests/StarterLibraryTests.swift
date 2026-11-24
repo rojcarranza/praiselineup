@@ -172,6 +172,14 @@ final class StarterLibraryTests: XCTestCase {
         }
     }
 
+    /// In compound time the tempo counts dotted quarters (`Meter.isCompound`), so a hymn sung at a walking pace sits near 60 there; a
+    /// quarter-note value such as 100 would play the click about 1.5 times too fast. 75 is above every sensible hymn tempo in compound time.
+    func testCompoundTimeSongsCountTheirTempoInDottedQuarters() {
+        for song in library where Meter(time: song.time).isCompound {
+            XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
+        }
+    }
+
     func testTheHeldAndTheNotFreeSongsAreLeftOut() {
         let ids = Set(SampleChurch.bundled.map(\.id))
         for id in leftOut { XCTAssertFalse(ids.contains(id), "\(id) must not be bundled") }

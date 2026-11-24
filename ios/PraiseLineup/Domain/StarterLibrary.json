@@ -2140,12 +2140,12 @@
  {
   "id": "jesus-christ-is-risen-today",
   "title": "Jesus Christ Is Risen Today",
-  "artist": "Charles Wesley",
+  "artist": "Lyra Davidica; stanza by Charles Wesley",
   "key": "F",
   "time": "4/4",
   "bpm": 100,
   "credits": [
-   "Words: Charles Wesley (1708) · Music: EASTER HYMN",
+   "Words: Lyra Davidica (1708), stanza by Charles Wesley (1739) · Music: EASTER HYMN",
    "Public domain · Songbook"
   ],
   "chordPro": "{start_of_verse: Verse 1}\n[F]Jesus Christ is risen [C]today, Alle[F]luia!\n[F]Our triumphant holy [C]day, Alle[F]luia!\n[F]Who did once, upon the [C]cross, Alle[F]luia!\n[F]Suffer to redeem our [C]loss, Alle[F]luia!\n{end_of_verse}\n\n{start_of_verse: Verse 2}\n[F]Hymns of praise then let us [C]sing, Alle[F]luia!\n[F]Unto Christ, our heavenly [C]king, Alle[F]luia!\n[F]Who endured the cross and [C]grave, Alle[F]luia!\n[F]Sinners to redeem and [C]save, Alle[F]luia!\n{end_of_verse}\n\n{start_of_verse: Verse 3}\n[F]But the pains which He [C]endured, Alle[F]luia!\n[F]Our salvation hath [C]procured, Alle[F]luia!\n[F]Now above the sky He's [C]king, Alle[F]luia!\n[F]Where the angels ever [C]sing, Alle[F]luia!\n{end_of_verse}\n\n{start_of_verse: Verse 4}\n[F]Sing we to our God [C]above, Alle[F]luia!\n[F]Praise eternal as His [C]love, Alle[F]luia!\n[F]Praise Him, all you heavenly [C]host, Alle[F]luia!\n[F]Father, Son, and Holy [C]Ghost, Alle[F]luia!\n{end_of_verse}\n"
@@ -2338,7 +2338,7 @@
   "artist": "Fanny J. Crosby",
   "key": "Ab",
   "time": "6/8",
-  "bpm": 80,
+  "bpm": 53,
   "credits": [
    "Words: Fanny J. Crosby (1869) · Music: JOYFUL SONG, Chester G. Allen",
    "Public domain · Songbook"
@@ -2507,7 +2507,7 @@
   "artist": "Frederick Whitfield",
   "key": "Ab",
   "time": "6/8",
-  "bpm": 80,
+  "bpm": 53,
   "credits": [
    "Words: Frederick Whitfield (1855) · Music: OH, HOW I LOVE JESUS",
    "Public domain · Songbook"
@@ -2715,7 +2715,7 @@
   "artist": "Clara H. Scott",
   "key": "Ab",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Clara H. Scott (1896) · Music: OPEN MY EYES, Clara H. Scott",
    "Public domain · Songbook"
@@ -2728,7 +2728,7 @@
   "artist": "William W. Walford",
   "key": "Db",
   "time": "6/8",
-  "bpm": 82,
+  "bpm": 55,
   "credits": [
    "Words: William W. Walford (1845) · Music: SWEET HOUR, William B. Bradbury",
    "Public domain · Songbook"
@@ -2806,7 +2806,7 @@
   "artist": "Philip P. Bliss",
   "key": "Ab",
   "time": "9/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Philip P. Bliss (1876) · Music: MY REDEEMER, James McGranahan",
    "Public domain · Songbook"
@@ -2910,7 +2910,7 @@
   "artist": "Philip P. Bliss",
   "key": "F",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Philip P. Bliss (1874) · Music: WORDS OF LIFE, Philip P. Bliss",
    "Public domain · Songbook"
@@ -2988,7 +2988,7 @@
   "artist": "Will L. Thompson",
   "key": "Ab",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Will L. Thompson (1904) · Music: ELIZABETH, Will L. Thompson",
    "Public domain · Songbook"
@@ -3079,7 +3079,7 @@
   "artist": "William D. Longstaff",
   "key": "F",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: William D. Longstaff (1882) · Music: HOLINESS, George C. Stebbins",
    "Public domain · Songbook"
@@ -3157,7 +3157,7 @@
   "artist": "Civilla D. Martin",
   "key": "Bb",
   "time": "6/8",
-  "bpm": 95,
+  "bpm": 63,
   "credits": [
    "Words: Civilla D. Martin (1904) · Music: GOD CARES, W. Stillman Martin",
    "Public domain · Songbook"
@@ -3287,7 +3287,7 @@
   "artist": "Cecil Frances Alexander",
   "key": "Eb",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Cecil Frances Alexander (1848) · Music: HORSLEY, William Horsley",
    "Public domain · Songbook"
@@ -3339,7 +3339,7 @@
   "artist": "Fanny J. Crosby",
   "key": "D",
   "time": "6/8",
-  "bpm": 85,
+  "bpm": 57,
   "credits": [
    "Words: Fanny J. Crosby (1903) · Music: KIRKPATRICK, William J. Kirkpatrick",
    "Public domain · Songbook"
@@ -3352,7 +3352,7 @@
   "artist": "Elisha A. Hoffman",
   "key": "Eb",
   "time": "9/8",
-  "bpm": 80,
+  "bpm": 53,
   "credits": [
    "Words: Elisha A. Hoffman (1894) · Music: ORWIGSBURG, Elisha A. Hoffman",
    "Public domain · Songbook"
@@ -3378,7 +3378,7 @@
   "artist": "Eliza E. Hewitt",
   "key": "Ab",
   "time": "6/8",
-  "bpm": 98,
+  "bpm": 65,
   "credits": [
    "Words: Eliza E. Hewitt (1887) · Music: SWENEY, John R. Sweney",
    "Public domain · Songbook"
@@ -3716,7 +3716,7 @@
   "artist": "Daniel W. Whittle",
   "key": "Bb",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Daniel W. Whittle (1883) · Music: SHOWERS OF BLESSING, James McGranahan",
    "Public domain · Songbook"
@@ -3885,7 +3885,7 @@
   "artist": "Fanny J. Crosby",
   "key": "Ab",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Fanny J. Crosby (1882) · Music: REDEEMED, William J. Kirkpatrick",
    "Public domain · Songbook"
@@ -3989,7 +3989,7 @@
   "artist": "Civilla D. Martin",
   "key": "D",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Civilla D. Martin (1905) · Music: SPARROW, Charles H. Gabriel",
    "Public domain · Songbook"
@@ -4015,7 +4015,7 @@
   "artist": "Fanny J. Crosby",
   "key": "C",
   "time": "6/8",
-  "bpm": 90,
+  "bpm": 60,
   "credits": [
    "Words: Fanny J. Crosby (1883) · Music: CALLING TODAY, George C. Stebbins",
    "Public domain · Songbook"
@@ -4171,7 +4171,7 @@
   "artist": "Frances R. Havergal",
   "key": "C",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Frances R. Havergal (1859) · Music: KENOSIS, Philip P. Bliss",
    "Public domain · Songbook"
@@ -4535,7 +4535,7 @@
   "artist": "Edgar P. Stites",
   "key": "G",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Edgar P. Stites (1876) · Music: TRUSTING JESUS, Ira D. Sankey",
    "Public domain · Songbook"
@@ -4600,7 +4600,7 @@
   "artist": "Horatio R. Palmer",
   "key": "Bb",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Horatio R. Palmer (1868) · Music: YIELD NOT, Horatio R. Palmer",
    "Public domain · Songbook"
@@ -4691,7 +4691,7 @@
   "artist": "Frank E. Graeff",
   "key": "Db",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Frank E. Graeff (1901) · Music: MY SAVIOR CARES, J. Lincoln Hall",
    "Public domain · Songbook"
@@ -4769,7 +4769,7 @@
   "artist": "Philip P. Bliss",
   "key": "G",
   "time": "6/8",
-  "bpm": 100,
+  "bpm": 67,
   "credits": [
    "Words: Philip P. Bliss (1870) · Music: GLADNESS, Philip P. Bliss",
    "Public domain · Songbook"
@@ -4847,7 +4847,7 @@
   "artist": "William H. Parker",
   "key": "C",
   "time": "6/8",
-  "bpm": 95,
+  "bpm": 63,
   "credits": [
    "Words: William H. Parker (1885) · Music: STORIES OF JESUS, Frederic A. Challinor",
    "Public domain · Songbook"
@@ -4925,7 +4925,7 @@
   "artist": "John H. Yates",
   "key": "F",
   "time": "6/8",
-  "bpm": 80,
+  "bpm": 53,
   "credits": [
    "Words: John H. Yates (1891) · Music: SANKEY, Ira D. Sankey",
    "Public domain · Songbook"
