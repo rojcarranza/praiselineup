@@ -38,9 +38,6 @@ flowchart TD
 - The `lint` command fails a file over 1000 lines (`ios/Tools/lint_file_length.sh`) and fails a push that adds a key, token or password (`ios/Tools/secret_scan.py`). (Fact: `.no-mistakes.yaml`.)
 - The gate keeps test pictures off the pull request (`test.evidence` in `.no-mistakes.yaml`).
 - The gate's agents may not commit, push or stop other runs' processes. The guard hooks in `.githooks/` and `scripts/install-gate-guard.sh` enforce this on the gate's hooks folder. (Fact: `scripts/install-gate-guard.sh`, `.githooks/pre-commit`.)
-
-**Inference**
-
 - The gate, not a person, writes the pull request's description and opens the pull request. (Fact: `docs/SERVICES.md`, "no-mistakes gate and review", says the gate "pushes the branch to GitHub and opens its pull request".)
 
 ## 2. The linked-issue rule
@@ -173,7 +170,7 @@ flowchart TD
 - Tests run on a Linux build machine when it answers, and otherwise on the owner's Mac (`scripts/run-tests.sh`). (Fact: the script's header.)
 - `deploy-prod.sh` refuses unless the test server serves the same commit's image. It backs up the live database, deploys the new revision with no traffic, checks `/health` and that the test-only sign-in is absent, moves traffic, checks the live address, and rolls traffic back if that check fails. Then it tags the commit `live-YYYY-MM-DD-N` and pushes the tag. (Fact: `scripts/deploy-prod.sh`.)
 - The deploy changes what people use, so it runs only when the owner has said so. (Fact: `scripts/deploy-prod.sh` header.)
-- Live tags exist on `origin`: `live-2026-11-23-1` and `live-2026-11-23-2`. `docs/RELEASE.md` still says no live tag exists yet, which is out of date. (Fact: `git ls-remote --tags` on the backend.)
+- Live tags are on the backend's `origin`; `git ls-remote --tags origin 'live-*'` in the backend lists them. (Fact: `git ls-remote --tags` on the backend.)
 - The rule is server first: the server ships before the app, and database changes stay additive so the previous server revision still works. (Fact: `docs/RELEASE.md`, "Versions, change log and What's New" and "Server release and rollback".)
 
 **Inference**
@@ -191,7 +188,7 @@ flowchart TD
 | `vX.Y.Z` | `release.py upload --release` | The build that goes to the App Store | `docs/RELEASING.md` |
 | `live-YYYY-MM-DD-N` (backend) | `scripts/deploy-prod.sh` | A live server revision | backend `scripts/deploy-prod.sh` |
 
-Tags on `origin` at the time of writing: `v0.2.0-b1.1`, `v0.2.1-b2.1` and `v0.2.2-b3.1`. The clone checked here holds only the first two, so a fresh `git fetch --tags` is needed to see the third. (Fact: `git ls-remote --tags origin` and `git tag` in the app clone.)
+`git ls-remote --tags origin 'v*'` lists the app's release tags on GitHub, and `git fetch --tags` brings them into a clone.
 
 ## What GitHub runs
 
@@ -207,7 +204,6 @@ These are outside this repository, or were not read in full. They are inference 
 - **The batch and queue.** The task runner that forms batches, orders approved changes and decides when a batch is ready is not in this repository. Only the workflow's header describes its effect on GitHub.
 - **The gate's own steps and their order beyond the attestation.** Taken from one pull request's attestation, not from the gate's configuration.
 - **Whether rojs-air runs the nightly today**, and whether its `remotes` file is set. Not checked on that Mac.
-- **The live tag count**, read from `origin` at the time of writing. It changes with each deploy.
 - **Apple's processing times and review times.** Apple does not promise them (`docs/RELEASE.md`).
 
 ## Keeping this page current
