@@ -156,6 +156,14 @@ struct RememberedRecordings {
         mode == .recording ? track(for: songID) : singAlongTrack(for: songID)
     }
 
+    /// Keeps `length` with the Spotify recording pick of `uri` only while that is still the song's pick: a length read for a pick the person
+    /// has since replaced must not bring the old pick back.
+    func keepLength(_ length: TimeInterval, ofTrack uri: String, for songID: String) {
+        guard var now = track(for: songID), now.uri == uri else { return }
+        now.duration = length
+        setTrack(now, for: songID)
+    }
+
     func setTrack(_ track: SpotifyTrack?, for songID: String, mode: RecordingMode) {
         mode == .recording ? setTrack(track, for: songID) : setSingAlongTrack(track, for: songID)
     }

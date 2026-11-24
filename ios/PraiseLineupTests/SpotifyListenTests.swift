@@ -39,4 +39,18 @@ final class SpotifyListenTests: XCTestCase {
         recordings.set(nil, for: "song-a")
         XCTAssertNil(recordings.link(for: "song-a"))
     }
+
+    // Intent: a length read for a saved Spotify pick is kept with that pick only; a pick changed meanwhile is not replaced (review of PLS-706 part 2).
+    func testALengthIsKeptOnlyForThePickItWasReadFor() {
+        let recordings = RememberedRecordings(defaults: UserDefaults(suiteName: "pl-test-\(UUID().uuidString)")!)
+        recordings.setTrack(SpotifyTrack(uri: "spotify:track:new", title: "N", artist: "A"), for: "song-a")
+        recordings.keepLength(215, ofTrack: "spotify:track:old", for: "song-a")
+        XCTAssertEqual(recordings.track(for: "song-a")?.uri, "spotify:track:new")
+        XCTAssertNil(recordings.track(for: "song-a")?.duration)
+        recordings.keepLength(215, ofTrack: "spotify:track:new", for: "song-a")
+        XCTAssertEqual(recordings.track(for: "song-a")?.duration, 215)
+        recordings.setTrack(nil, for: "song-a")
+        recordings.keepLength(215, ofTrack: "spotify:track:new", for: "song-a")
+        XCTAssertNil(recordings.track(for: "song-a"))
+    }
 }

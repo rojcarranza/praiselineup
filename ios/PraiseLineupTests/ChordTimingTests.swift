@@ -102,8 +102,8 @@ final class ChordTimingTests: XCTestCase {
     }
 
     /// A chart whose tempo is a little off the recording's still lands on the recording's bar lines: 115 BPM against the recording's 117 is
-    /// within 2%, and the lines start where they do at the right tempo. A chart further off is refused, not fitted to another grid: lines
-    /// 8 s apart also fit 12 beats at 88 BPM, and a fit there would write each 4-bar line as 3 bars. A chart at 90 BPM cannot be refused: 88 is within 2% of it, and a song with 12-beat lines at 88 reads the same.
+    /// within 2%, and the lines start where they do at the right tempo. A chart further off is refused unless it is within 2% of another grid's tempo: lines
+    /// 8 s apart also fit 12 beats at 88 BPM, and a fit there would write each 4-bar line as 3 bars. A chart at 90 BPM is fitted there, not refused: 88 is within 2% of it, and a song with 12-beat lines at 88 reads the same.
     func testAChartTempoWithin2PercentOfTheRecordingsIsSearchedAndFurtherOffIsRefused() throws {
         let song = ChordPro.parse(Self.chart)
         let lyrics = try XCTUnwrap(TimedLyrics(lrc: Self.lrc))
