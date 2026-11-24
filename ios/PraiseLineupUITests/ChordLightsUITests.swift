@@ -59,6 +59,54 @@ final class ChordLightsUITests: UITestCase {
         app.terminate()
     }
 
+    /// PLS-706 part 4: the band went to another section than the chart's order says, so the person taps that section's name and the light
+    /// catches up to it at the next bar. Amazing Grace's chart plays Verse 1 for 36 beats (12 bars of 3/4) before Verse 2: at 36 bpm that is
+    /// a minute, so a chord lit inside Verse 2 within 15 s of the tap can only come from the catch-up.
+    func testTappingASectionNameMovesTheLightThere() {
+        let app = launch(state: "playing=1,practice=36,autoScroll=1")
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        XCTAssertTrue(lit(app).waitForExistence(timeout: 12), "no chord lit once the count-in ended")
+        let verse2 = app.staticTexts["Verse 2"].firstMatch
+        XCTAssertTrue(verse2.waitForExistence(timeout: 2), "Verse 2's name is not on the chart")
+        // On an iPhone the chart pages in two columns: Verse 1 on the left, Verse 2 beside it on the right.
+        XCTAssertLessThan(lit(app).frame.maxX, verse2.frame.minX, "the light did not start in Verse 1")
+        verse2.tap()
+        let deadline = Date().addingTimeInterval(15)
+        var inVerse2 = false
+        while Date() < deadline, !inVerse2 {
+            let light = lit(app), heading = app.staticTexts["Verse 2"].firstMatch
+            if light.exists, heading.exists {
+                inVerse2 = light.frame.minY > heading.frame.maxY && light.frame.minX >= heading.frame.minX - 8
+            }
+            if !inVerse2 { Thread.sleep(forTimeInterval: 0.5) }
+        }
+        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("caught-up-verse-2.png"))
+        }
+        XCTAssertTrue(inVerse2, "the light did not move to Verse 2 after its name was tapped")
+        // The tap moved only the light: the click still plays and no note sheet opened over the chart.
+        XCTAssertTrue(app.buttons["Stop click"].exists || app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Click'")).firstMatch.exists)
+        XCTAssertFalse(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'ote'")).firstMatch.exists, "a note sheet opened")
+        app.terminate()
+    }
+
+    /// With Auto-scroll off no chord lights, so a section's name keeps its note tap and the light stays out.
+    func testSectionNameTapWithAutoScrollOffMovesNoLight() {
+        let app = launch(state: "playing=1,practice=36")
+        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 10), "the click did not start")
+        let verse2 = app.staticTexts["Verse 2"].firstMatch
+        XCTAssertTrue(verse2.waitForExistence(timeout: 2))
+        verse2.tap()
+        let appeared = lit(app).waitForExistence(timeout: 8)
+        if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("section-tap-auto-scroll-off.png"))
+        }
+        XCTAssertFalse(appeared, "a chord lit after a section tap with Auto-scroll off")
+        app.terminate()
+    }
+
     /// The captain's ruling: with Auto-scroll off, as every song starts, no chord lights while the click plays; turning Auto-scroll on lights
     /// the chord sounding.
     func testNoChordLightsUntilAutoScrollIsOn() {
