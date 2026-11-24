@@ -1,10 +1,10 @@
 import Foundation
 
 extension ChurchStore {
-    /// What Library draws, built again only after a write to the store, so typing a search or picking a tag reads it instead of building it.
+    /// What Library draws, built again only after a write to the store or once a listed catalog song's licence ends, so typing a search or picking a tag reads it instead of building it.
     var library: LibraryModel {
         _ = state // a screen that reads this redraws when the state changes, as it did reading the songs
-        if let cache = libraryCache, cache.writes == libraryWrites { return cache.model }
+        if let cache = libraryCache, cache.writes == libraryWrites, cache.model.until.map({ $0 > Date() }) ?? true { return cache.model }
         let model = makeLibraryModel()
         libraryCache = (libraryWrites, model)
         return model

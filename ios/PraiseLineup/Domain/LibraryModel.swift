@@ -7,6 +7,8 @@ import Foundation
 final class LibraryModel {
     /// The tabs in order, as `LibraryScreen` shows them: "All", "Mine", a group's id, "Catalog", "Starter", or the church or band tab.
     let chips: [String]
+    /// When the first licence among the listed catalog songs ends: that song leaves Library then, so the model is built again.
+    let until: Date?
     private let all: [LibrarySong]
     private let rowsByChip: [String: [Int]]
     private var tagsByChip: [String: [String]] = [:]
@@ -17,6 +19,7 @@ final class LibraryModel {
     init(songs: [LibrarySong], chips: [String], holds: (String, LibrarySong) -> Bool) {
         all = songs
         self.chips = chips
+        until = songs.compactMap(\.song.licence?.until).min()
         var byChip: [String: [Int]] = [:]
         for chip in chips { byChip[chip] = songs.indices.filter { holds(chip, songs[$0]) } }
         rowsByChip = byChip
