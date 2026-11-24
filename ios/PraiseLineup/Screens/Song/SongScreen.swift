@@ -85,6 +85,8 @@ struct SongScreen: View {
     @State var timeline: ChordTimeline?
     /// The chord sounding now while the click plays: lit on the chart, which follows it.
     @State var lit: InkAnchor?
+    /// The light's catch-up after a tap on a section's name (PLS-706 part 4); cleared whenever the click starts over.
+    @State var catchUp = ChordCatchUp()
     /// While the click plays, its tempo bar (a drummer's full tempo panel) shows over the chart only until 3 s after the count-in or
     /// the last touch on it, so it does not take the song's room (PLS-31). Each touch counts up and starts the 3 s again.
     @State var barShown = false
@@ -407,6 +409,7 @@ struct SongScreen: View {
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in
             timeline = ChordTimeline(sections: song.chart.sections.anchoredToChart, beatsPerBar: song.beatsPerBar)
             lit = nil
+            catchUp = ChordCatchUp()
             follow.send(.song(hasTimeline: timeline != nil, drums: part == .drums))
         }
         .onChange(of: part) { _, new in follow.send(.song(hasTimeline: timeline != nil, drums: new == .drums)) }
