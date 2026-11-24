@@ -1,0 +1,32 @@
+Deze build voegt een ding toe om uit te proberen en herstelt wat testers sinds 0.2.1 (2.1) zagen. Hij noemt ook 14 wijzigingen die al in 0.2.1 zaten maar niet in de notities van die versie stonden.
+
+Nieuw
+- Deel een akkoordenpagina vanuit Safari of Chrome rechtstreeks naar PraiseLineup. Kies een bibliotheek, controleer het lied en tik op Bewaar. Er wordt niets bewaard voordat je op Bewaar tikt.
+- Instellingen van de startnummers komen nu ook op je andere apparaten.
+- Een leider kan elke datum van zijn pagina verwijderen, ook data die al voorbij zijn.
+- De startnummers heten Songbook, met een bladmuziekicoon op het tabblad Bibliotheek, op de badge van de rij en in Instellingen.
+
+Oplossingen
+- In een kerk of band met meer dan een groep zegt elke rij in de Bibliotheek van wie het lied is.
+- Nederlandse namen in de zijbalk en de titel van Podiummodus blijven heel bij de grootste tekstgroottes.
+- De klik licht alleen een akkoord op wanneer Auto-scroll aan staat.
+- Een blad splitst niet meer in een kolom die vrijwel leeg is.
+- Instellingen van een startnummer die in de wachtrij van een andere groep staan, blijven daar staan tijdens een synchronisatie.
+
+Ook in 0.2.1, maar niet genoemd in zijn notities
+- Twee kolommen standaard op elk blad.
+- Podiummodus volgt de lichte of donkere weergave van de app.
+- Een geblokkeerde groep houdt zijn rijen en niet verstuurde wijzigingen, toont een melding, en je kunt hem verlaten.
+- Een datumpagina opent de liederen van de lineup.
+- Een datumpagina opent elk lied in de versie van die datum.
+- Leden die dezelfde weergavenaam delen, worden uit elkaar gehouden.
+- Het liedpaneel blijft binnen bereik boven de tekengereedschappen wanneer Tekenen aan staat.
+- Op de iPhone staat het tabblad Zondag naast de knop van de tekenpen.
+- Op de iPad vult Podiummodus het scherm nadat een toetsenbord open is geweest.
+- Met het sluiten van de eerste start die je vanuit Instellingen opende, kom je terug in Instellingen.
+- Uitloggen, Mijn account verwijderen en Opnieuw beginnen staan naast de rij die erom vraagt.
+- Gesloten aankondigingen van Deze zondag blijven gesloten.
+- Elk soort melding heeft een demper en een tikbestemming.
+- Een synchronisatieronde stuurt ook de wachtende wijzigingen van andere groepen.
+
+Probeer een hele zondag met deze build en vertel ons wat je in de weg zat.
