@@ -108,6 +108,7 @@ final class StarterLibraryTests: XCTestCase {
         func text(_ id: String) throws -> String { try XCTUnwrap(library.first { $0.id == id }).chordPro.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression) }
         XCTAssertFalse(try text("jesus-paid").contains("paid my debt"), "the 2006 bridge")
         XCTAssertFalse(try text("keep-singing").contains("tyrants"), "Doris Plenn's verse")
+        XCTAssertFalse(try text("keep-singing").lowercased().contains("since love is lord"), "Doris Plenn's wording of verse 2")
         XCTAssertFalse(try text("fathers-world").contains("Crawford"), "the 1972 verse")
         XCTAssertFalse(try text("joyful").lowercased().contains("alleluia, alleluia"), "no added chorus")
         XCTAssertFalse(try text("when-i-survey").contains("Oh the wonderful cross"), "Tomlin's chorus")
