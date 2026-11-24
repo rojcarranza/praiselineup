@@ -131,9 +131,15 @@ final class StarterLibraryTests: XCTestCase {
         XCTAssertEqual(Set(SampleChurch.bundled.map(\.id)).count, SampleChurch.bundled.count, "no id repeats across the eight retired songs and the library")
     }
 
+<<<<<<< HEAD
     /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
     /// printing years, some after the composer died), and its chart opens on words.
     func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
+=======
+    /// PLS-708's spec: every batch 1 song is public domain, names its tune and its composer after "Music: " (no year: the list's years are
+    /// printing years, some after the composer died), and its chart opens on words.
+    func testEveryBatch1SongNamesItsTuneAndStartsWithItsWords() {
+>>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
         let added = library.filter { batch1.contains($0.id) }
         XCTAssertEqual(added.count, batch1.count)
         for song in added {
@@ -145,6 +151,7 @@ final class StarterLibraryTests: XCTestCase {
             XCTAssertTrue(tune.count >= 4 && !tune.contains("[") && !tune.hasSuffix(")"), "\(song.id): music credit \"\(tune)\" is a tune or composer, with no year")
             let first = song.chart.sections.first?.lines.first
             XCTAssertFalse((first?.lyrics ?? "").trimmingCharacters(in: .whitespaces).isEmpty, "\(song.id): the chart opens on words")
+<<<<<<< HEAD
         }
     }
 
@@ -154,6 +161,8 @@ final class StarterLibraryTests: XCTestCase {
     func testCompoundTimeSongsCountTheirTempoInDottedQuarters() {
         for song in library where batch1.contains(song.id) && Meter(time: song.time).isCompound {
             XCTAssertLessThanOrEqual(song.bpm, 75, "\(song.id): \(song.time) at \(song.bpm) BPM is set in quarter notes")
+=======
+>>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
         }
     }
 

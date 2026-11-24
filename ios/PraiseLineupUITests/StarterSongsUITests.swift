@@ -4,8 +4,13 @@ import XCTest
 /// starter song and offers no Songbook filter; turning Songbook on in Settings lists all of them, and off hides them again.
 /// PLS-445, the captain's words "lets remove the old starter song in our list": the list the switch shows is the starter library, without
 /// the eight first starter songs (Holy, Holy, Holy, Come Thou Fount, Be Thou My Vision and the rest). The Library builds a row only near
+<<<<<<< HEAD
 /// the screen (PLS-567), so a missing row proves nothing: the header's song count, the 392 songs of StarterLibrary.json, shows the eight
 /// are not listed (with them it would be 400).
+=======
+/// the screen (PLS-567), so a missing row proves nothing: the header's song count, the 388 songs of StarterLibrary.json, shows the eight
+/// are not listed (with them it would be 396).
+>>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
 final class StarterSongsUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
@@ -41,7 +46,11 @@ final class StarterSongsUITests: UITestCase {
         XCTAssertTrue(app.buttons["song-mighty-fortress"].waitForExistence(timeout: 10), "the starter library's first song is listed")
         XCTAssertTrue(app.staticTexts["392 songs"].exists, "the Library lists the starter library and not the eight old starter songs")
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
+<<<<<<< HEAD
         for _ in 0..<60 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
+=======
+        for _ in 0..<12 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
+>>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
         XCTAssertTrue(app.buttons["song-when-i-can-read-my-title-clear"].exists, "and so is its last")
         XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is back")
 
