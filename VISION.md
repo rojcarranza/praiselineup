@@ -26,7 +26,7 @@ Practice tools sit on the chart, not beside it: the click, the tuner, key, capo,
 ## Songs belong to whoever brought them
 
 A group's songs stay in that group and never move to the starter songs or to another group.
-The app ships no restrictively copyrighted songs; the starter songs are public-domain hymns, checked folk songs, and Creative Commons (CC BY 3.0) licensed worship songs.
+The app ships no restrictively copyrighted songs; the starter songs are public-domain hymns, checked folk songs, and Creative Commons (CC BY 3.0 or 4.0) licensed worship songs.
 The one exception is the licensed catalog: songs the owner licenses from their publisher or a song provider for every church, shown only to church groups and only while that licence runs, with who licensed them under each chart.
 A song keeps its title, writers, copyright line and CCLI number.
 Import reads sheets the person already holds, by PDF, photo or camera, and takes a whole library in one go.

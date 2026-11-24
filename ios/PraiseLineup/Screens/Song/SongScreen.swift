@@ -303,7 +303,7 @@ struct SongScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            // A song shared under an open licence (CC BY 3.0) can always be taken out as text; the licence forbids locking it away.
+            // A song shared under an open licence (CC BY 3.0 or 4.0) can always be taken out as text; the licence forbids locking it away.
             if edit == nil, !drawing, song.isOpenLicence {
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareLink(item: song.sharedText, subject: Text(song.title)) {

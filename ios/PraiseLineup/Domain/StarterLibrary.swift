@@ -1,8 +1,9 @@
 import Foundation
 
 /// The bigger starter library (PLS-347, from PLS-341's approved list): public-domain hymns, carols and spirituals, a few songs
-/// that are free in one version only, and C. Michael Pilato's CC BY 3.0 worship songs. The chords are written by us from the public
-/// melody; `StarterLibrary.json` holds the charts. It is the whole starter library: the eight first starter songs (`SampleChurch.songs`)
+/// that are free in one version only, C. Michael Pilato's CC BY 3.0 worship songs, and (PLS-724) Keith T Hopkins's CC BY 4.0 song and three
+/// modern songs their writers put in the public domain. The chords are written by us from the public melody, or for the modern songs taken
+/// from the writer's own chart or score; `StarterLibrary.json` holds the charts. It is the whole starter library: the eight first starter songs (`SampleChurch.songs`)
 /// left it in PLS-445.
 enum StarterLibrary {
     private struct Entry: Decodable {
@@ -23,7 +24,7 @@ enum StarterLibrary {
 }
 
 extension Song {
-    /// A song shared under an open licence (CC BY 3.0): its credits carry the licence link. The licence forbids locking the song
+    /// A song shared under an open Creative Commons licence (CC BY 3.0 or 4.0): its credits carry the licence link. The licence forbids locking the song
     /// away, so the chart can be shared as plain text (`sharedText`).
     var isOpenLicence: Bool { credits.contains { $0.contains("creativecommons.org/licenses/") } }
 
