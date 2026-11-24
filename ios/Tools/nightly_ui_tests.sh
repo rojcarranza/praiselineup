@@ -27,7 +27,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue. A run deletes its DerivedData folders when it ends; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh checks every 15 minutes with launchd.
+# on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders when it ends; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh checks every 15 minutes with launchd.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 21600).
@@ -151,6 +151,31 @@ stop_server() {
 }
 sims="$run/simulators"     # ids of the clones this run made, one a line; clone_of runs in a subshell, so a file keeps them
 : > "$sims"
+# notify <title> <subtitle> <message>: a macOS notification. The words go to AppleScript as arguments, never inside its source, so a
+# quote or backslash in gh's error or in a folder name cannot break it.
+notify() {
+  osascript -e 'on run argv' -e 'display notification (item 3 of argv) with title (item 1 of argv) subtitle (item 2 of argv)' \
+    -e 'end run' "$1" "$2" "$3" > /dev/null 2>&1 || true
+}
+# Comments the summary on the results issue. The fleet hears of a run only from that issue, so a comment that fails says why in the
+# run log, in a notification and in not-posted, which nightly_install.sh status shows: on 24 November 2026 the job could not find gh,
+# and the missing comment left only a line without its reason in the job's error log.
+post_summary() {
+  if command -v gh > /dev/null 2>&1; then
+    gh_err=$(gh issue comment "$PL_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" \
+      --body-file "$run/summary.md" 2>&1 > /dev/null)
+    gh_status=$?
+    [ $gh_status = 0 ] && { log "commented the summary on issue $PL_NIGHTLY_ISSUE"; return 0; }
+    # gh's error, often two lines (what failed, then what to try), as one line for the log, the notification and status.
+    not_posted=$(printf '%s\n' "$gh_err" | sed '/^[[:space:]]*$/d' | tr '\n' ' ' | sed 's/[[:space:]][[:space:]]*/ /g; s/ $//')
+    [ -n "$not_posted" ] || not_posted="gh exited with status $gh_status and said nothing"
+  else
+    not_posted="gh is not on PATH ($PATH)"
+  fi
+  printf 'could not comment the summary on issue %s: %s\n' "$PL_NIGHTLY_ISSUE" "$not_posted" > "$run/not-posted"
+  log "$(cat "$run/not-posted")"
+  notify "PraiseLineup nightly: summary not posted" "issue $PL_NIGHTLY_ISSUE, $commit" "$not_posted"
+}
 # Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a night always leaves a result.
 finish() {
   [ -e "$run/summary.md" ] && return 0
@@ -163,12 +188,8 @@ finish() {
   [ $mode != here ] && [ -z "$only" ] && [ -n "$full_commit" ] && echo "$overall $full_commit" > "$run/result"
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
-    title="PraiseLineup nightly: $overall"
-    osascript -e "display notification \"$(head -n 3 "$run/summary.md" | tail -n 1 | tr -d '"')\" with title \"$title\" subtitle \"$commit\"" 2> /dev/null || true
-    if [ -n "${PL_NIGHTLY_ISSUE:-}" ]; then
-      gh issue comment "$PL_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" --body-file "$run/summary.md" > /dev/null 2>&1 \
-        || log "could not comment on issue $PL_NIGHTLY_ISSUE"
-    fi
+    notify "PraiseLineup nightly: $overall" "$commit" "$(head -n 3 "$run/summary.md" | tail -n 1)"
+    [ -n "${PL_NIGHTLY_ISSUE:-}" ] && post_summary
   fi
 }
 cleanup() {
