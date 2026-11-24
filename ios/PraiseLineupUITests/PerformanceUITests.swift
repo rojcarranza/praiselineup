@@ -97,4 +97,31 @@ final class PerformanceUITests: UITestCase {
         }
         app.terminate()
     }
+
+    /// Intent (PLS-743): at 5,000 songs the first Library open and each letter typed into its search are as quick as at 400. The app marks
+    /// the first open (`TabSwitchTiming`, to when the tab's content is drawn) and each search (`LibraryTiming`); a new launch for each of five
+    /// rounds, so every open is a first one, the way a person opens Library after starting the app. Release build, with the tab switches.
+    private func libraryJourney(songs: Int) {
+        let app = app(route: "sunday", state: "groups=2,large=\(songs)")
+        let metrics = [XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "TabSwitch", name: "ToLibrary"),
+                       XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "Library", name: "Search")]
+        measure(metrics: metrics, options: options) {
+            app.launch()
+            let bar = app.tabBars.firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 60), "the tab bar did not show")
+            bar.buttons["Library"].tap()
+            let search = app.textFields["Title, artist or key"]
+            XCTAssertTrue(search.waitForExistence(timeout: 30), "Library did not show")
+            search.tap()
+            search.typeText("g")
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "the search did not answer")
+            // Leaves the letter's own work time to finish before the app goes.
+            Thread.sleep(forTimeInterval: 1.5)
+            app.terminate()
+        }
+    }
+
+    func testLibraryAt2000Songs() { libraryJourney(songs: 2000) }
+    func testLibraryAt5000Songs() { libraryJourney(songs: 5000) }
 }

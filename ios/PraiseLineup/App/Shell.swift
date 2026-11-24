@@ -16,6 +16,7 @@ struct PhoneShell: View {
         TabView(selection: $section.timed()) {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title(store), systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
+                    Group {
                     if s == .library {
                         NavigationStack(path: $libraryPath) {
                             LibraryScreen { route in gate.request { libraryPath.append(route) } }.equatable()
@@ -76,6 +77,9 @@ struct PhoneShell: View {
                     } else {
                         NavigationStack { PlaceholderScreen(section: s) }
                     }
+                    }
+                    // The tab's content is built and on its way to the screen: this is where the switch the speed test times ends.
+                    .onAppear { TabSwitchTiming.arrived(at: s) }
                 }
             }
         }

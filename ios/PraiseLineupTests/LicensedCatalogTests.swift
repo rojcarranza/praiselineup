@@ -83,6 +83,16 @@ final class LicensedCatalogTests: SyncTestCase {
         XCTAssertEqual(store.song(song)?.archived, true, "the date keeps the song, hidden from every list")
     }
 
+    func testLibraryLeavesOutASongOnceItsLicenceEndsWithNoEditBetween() async throws {
+        let (store, engine) = await signedInChurch(switchOn: true)
+        let end = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 2).rounded(.up))
+        answer(catalogSong(spare, title: "Probe Hymn", until: ISO8601DateFormatter().string(from: end)))
+        await engine.syncNow()
+        XCTAssertTrue(store.library.songs(in: "All").contains { $0.song.id == spare }, "Library lists the song while its licence runs")
+        try await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 0.5))
+        XCTAssertFalse(store.library.songs(in: "All").contains { $0.song.id == spare }, "once it ends Library leaves it out, though nothing was written")
+    }
+
     func testANewPhoneOfAChurchPlaysADateWhoseCatalogSongsLicenceHasEnded() async {
         let (store, engine) = await signedInChurch(switchOn: true)
         answer(catalogSong(song, title: "Probe Anthem", until: "2026-01-01T12:00:00Z"), catalogSong(spare, title: "Probe Hymn", until: "2026-01-01T12:00:00Z"))

@@ -9,7 +9,7 @@
 #   2. the five phases of TwoDeviceJourney (A to E) on two iPhone clones, a leader's and a member's; the local server has no
 #      APNs key, so once C has posted the announcement this script delivers the push C saved to the member's clone (xcrun simctl push),
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
-#      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
+#      iPhone clone, and the three tab switches in a large church on a Release build (PLS-567), and Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
 #      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
@@ -537,7 +537,8 @@ if [ $built -eq 0 ]; then
   if wanted speed; then
     log "speed on an iPhone 18 Pro"
     xcb "$run/speed.xcresult" "$run/speed.log" "$(new_sim speed "$phone_base" 'iPhone 18 Pro')" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
+      -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
+      -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
     speed_status=$status_of_last
     log "tab switches on an iPhone 18 Pro, Release build"
     debug_dd=$dd
@@ -546,7 +547,8 @@ if [ $built -eq 0 ]; then
     sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
     xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Release build-for-testing
     if [ $status_of_last -eq 0 ]; then
-      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches
+      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Release test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
+        -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs
     fi
     tabs_status=$status_of_last
     dd=$debug_dd

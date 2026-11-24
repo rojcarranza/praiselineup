@@ -194,6 +194,7 @@ final class ChurchStore {
         // While another group's rows stand in the open group's place nothing observes them: `inGroup` tells the screens once, afterwards.
         if rowsSwapped { change(&_state) } else { change(&state) }
         wrote = true
+        libraryWrites &+= 1
         settleGuides()
         save()
     }
@@ -212,6 +213,11 @@ final class ChurchStore {
             state.guide = g
         }
     }
+
+    /// Counts the writes that can change what Library lists; `library` is built again when it moves. `mutateQuietly` does not move it, so
+    /// it must never touch a song, a group or a setting a Library tab reads.
+    @ObservationIgnored var libraryWrites = 0
+    @ObservationIgnored var libraryCache: (writes: Int, model: LibraryModel)?
 
     /// Changes the state and saves it without telling the screens. For bookkeeping no screen draws, such as when the last sync ended: the state is
     /// one observed value, so a plain `mutate` redraws every screen that reads any of it, which froze the open screen for up to 1.6 s at the end of
@@ -240,7 +246,7 @@ final class ChurchStore {
         _state.exchangeOpenGroup(with: id)
         rowsSwapped = false
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
-        if wrote { withMutation(keyPath: \ChurchStore.state) {}; save() }
+        if wrote { libraryWrites &+= 1; withMutation(keyPath: \ChurchStore.state) {}; save() }
         return answer
     }
 
