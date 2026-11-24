@@ -5,7 +5,7 @@ extension SongScreen {
     /// The band for this song as this person plays it, or nil when it is off or the song has no chords in time. It plays in the person's key, whatever the capo.
     func bandArranger(_ song: Song, _ prefs: SongPrefs, drummer: Bool) -> BandArranger? {
         guard let band = prefs.band, band.on, let timeline else { return nil }
-        return BandArranger(played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key), meter: Meter(time: song.time),
+        return BandArranger(played: timeline.played, display: ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs)), meter: Meter(time: song.time),
                             style: bandStyle(song, prefs), bpm: prefs.practiceBpm ?? song.bpm, parts: band.parts(drummer: drummer))
     }
 
@@ -19,7 +19,7 @@ extension SongScreen {
     struct BandSource: Equatable { var writtenKey: String; var key: String; var timeline: ChordTimeline?; var style: BandStyle }
 
     func bandSource(_ song: Song, _ prefs: SongPrefs) -> BandSource {
-        BandSource(writtenKey: song.key, key: prefs.key ?? song.key, timeline: timeline, style: bandStyle(song, prefs))
+        BandSource(writtenKey: song.key, key: song.chartKey(prefs), timeline: timeline, style: bandStyle(song, prefs))
     }
 
     /// A band that plays on through a change of key, chords or style plays the new ones from the top of the next bar.

@@ -161,7 +161,7 @@ extension ChurchStore {
     func reconcileMarks(_ songID: String, name: ((String) -> String)? = nil) {
         guard let song = song(songID) else { return }
         let prefs = prefs(songID)
-        let name = name ?? ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: false).name(for:)
+        let name = name ?? ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: false).name(for:)
         let added = addedChords(songID)
         let keptAdded = AddedChords.reconcile(added, with: song.chart.sections)
         let marks = marks(songID)

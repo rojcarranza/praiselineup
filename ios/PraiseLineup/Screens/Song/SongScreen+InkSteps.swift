@@ -17,7 +17,7 @@ extension SongScreen {
     /// What Clear says it removes, and for a drawing shared with the team that it leaves their charts too.
     func clearMessage(_ song: Song, _ prefs: SongPrefs) -> String {
         let base = String(localized: "This removes everything you drew on \(song.title) in this key and view. Undo brings it back until you leave the song.")
-        let shared = store.ink(song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))?.shared == true
+        let shared = store.ink(song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))?.shared == true
         guard shared else { return base }
         return base + " " + String(localized: "It also leaves your \(store.words.group)'s charts.")
     }

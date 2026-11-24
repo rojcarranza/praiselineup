@@ -5,7 +5,7 @@ extension SongScreen {
 
     func dock(_ song: Song, _ prefs: SongPrefs) -> some View {
         let part = settings.myPart
-        let key = prefs.key ?? song.key
+        let key = song.chartKey(prefs)
         let lyricsOnly = lyricsOnly(prefs)
         return PLFitRow(whenTooWide: .shrink) {
             DockButton(label: "Key", value: key) { sheet = .key }

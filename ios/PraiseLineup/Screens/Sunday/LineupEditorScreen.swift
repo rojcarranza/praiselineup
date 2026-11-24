@@ -449,7 +449,7 @@ private struct LineupSongSheet: View {
         self.lead = lead
         self.onClose = onClose
         self.onSave = onSave
-        _key = State(initialValue: entry.key.map(KeyNames.normalized) ?? song.key)
+        _key = State(initialValue: entry.key.map { KeyNames.inMode($0, of: song.key) } ?? song.key)
         _bpm = State(initialValue: entry.bpm ?? song.bpm)
         _time = State(initialValue: entry.time ?? song.time)
         _note = State(initialValue: entry.note ?? "")

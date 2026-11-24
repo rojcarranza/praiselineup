@@ -6,7 +6,7 @@ extension SongScreen {
     /// The song's title and details, and the badges that change how it is played. Where the width allows, all on one row, so the chart
     /// gets the height; on a narrow screen the details and the badges go under the title.
     func header(_ song: Song, _ prefs: SongPrefs) -> some View {
-        let key = prefs.key ?? song.key
+        let key = song.chartKey(prefs)
         let notTeam = key != song.key
         let lyricsOnly = lyricsOnly(prefs)
         // Ink drawn in another key (or capo) is hidden here, so a badge takes the person back to it in one tap.
@@ -24,13 +24,15 @@ extension SongScreen {
                 .buttonStyle(PLPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
             }
             if let other {
+                // A drawing kept under a minor song's key saved as a major name ("G") was drawn on the chart in Gm, and is named so.
+                let drawnIn = KeyNames.inMode(other.key, of: song.key)
                 // The same key with another capo is the one other way a drawing can be out of view here.
-                let drawn: (badge: String, spoken: String) = other.key != key
-                    ? (String(localized: "Drawn in \(other.key) · back to \(other.key)"), String(localized: "Drawn in \(other.key). Back to \(other.key)."))
+                let drawn: (badge: String, spoken: String) = drawnIn != key
+                    ? (String(localized: "Drawn in \(drawnIn) · back to \(drawnIn)"), String(localized: "Drawn in \(drawnIn). Back to \(drawnIn)."))
                     : other.capo > 0
                     ? (String(localized: "Drawn at capo \(other.capo) · back to capo \(other.capo)"), String(localized: "Drawn at capo \(other.capo). Back to capo \(other.capo)."))
                     : (String(localized: "Drawn without capo · back to no capo"), String(localized: "Drawn without capo. Back to no capo."))
-                Button { store.update(song.id) { $0.key = other.key == song.key ? nil : other.key; $0.capo = other.capo } } label: {
+                Button { store.update(song.id) { $0.choose(other.key, on: song); $0.capo = other.capo } } label: {
                     PLBadge(text: drawn.badge, tone: .accent, icon: "pen-tool")
                 }
                 .buttonStyle(PLPressStyle()).accessibilityLabel(drawn.spoken).accessibilityIdentifier("song-ink-badge")
@@ -140,7 +142,7 @@ extension SongScreen {
             }
             .padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
+            .inkLayer(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing, editable: edit == nil,
                       shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { paletteFloats = $0 })
             .overlayPreferenceValue(InkFramesKey.self) { frames in
                 ChordFollower(frames: frames, target: lit) { followChord(at: $0) }
@@ -164,7 +166,7 @@ extension SongScreen {
                     }
                     .padding(.horizontal, margin)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .inkLayer(songID: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing && i == page, shown: inkShown(prefs),
+                    .inkLayer(songID: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), unit: layout.size, draws: drawing && i == page, shown: inkShown(prefs),
                               paletteFloats: { paletteFloats = $0 })
                     .tag(i)
                 }
