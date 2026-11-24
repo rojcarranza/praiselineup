@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Tests for how the nightly run comments its summary on the results issue.
 
+Intent (SCR-693, the captain's words: "yes, use gh-axi for all, don't ever use raw gh"): the post goes through gh-axi. gh-axi prints
+its errors on stdout, as `error:` and `code:` lines, and exits 1, where gh wrote them on stderr, so the reason is read from stdout; a
+Mac without gh-axi on the job's PATH says so; plain gh is never called.
+
 Intent (issue #756): the fleet hears of a nightly run only from its comment on the results issue (#690), so a comment that fails says
 why where people look: in the run log, in a notification and in `nightly_install.sh status`. The first run on a Mac with gh from
 nix-darwin could not find gh, and the missing comment left only "could not comment on issue 690", without its reason, in the job's
@@ -18,29 +22,35 @@ import unittest
 
 from test_nightly_stop import TOOLS, ScratchCheckouts, write
 
-# What gh 2.x prints when its sign-in no longer works.
-GH_REFUSES = """#!/bin/sh
-echo "gh $*" >> "$PL_MARKS"
-echo "HTTP 401: Bad credentials (https://api.github.com/graphql)" >&2
-echo "Try authenticating with:  gh auth login" >&2
+# What gh-axi 0.1.52 prints, on stdout and nothing on stderr, when gh's sign-in no longer works.
+GH_AXI_REFUSES = """#!/bin/sh
+echo "gh-axi $*" >> "$PL_MARKS"
+echo "error: HTTP 401: Bad credentials (https://api.github.com/graphql)"
+echo "code: UNAUTHENTICATED"
 exit 1
 """
-# Keeps the body it was given and prints the new comment's address, as gh does.
-GH_POSTS = """#!/bin/sh
-echo "gh $*" >> "$PL_MARKS"
+# Keeps the body it was given and prints the new comment's address.
+GH_AXI_POSTS = """#!/bin/sh
+echo "gh-axi $*" >> "$PL_MARKS"
 while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "$PL_MARKS.body"; shift; done
 echo "https://github.com/rojcarranza/praiselineup/issues/690#issuecomment-1"
+"""
+# Plain gh must never be run: any call to it is marked, and the tests assert there is none.
+GH_MUST_NOT_RUN = """#!/bin/sh
+echo "plain gh $*" >> "$PL_MARKS"
+exit 1
 """
 LAUNCHCTL_NOTHING_LOADED = "#!/bin/sh\nexit 113\n"
 
 
 class CommentsTheSummary(ScratchCheckouts):
-    def run_and_read(self, gh=None, path=None):
-        """Runs the trial with PL_NIGHTLY_ISSUE=690 and gh as the stand-in gh (None: no gh on path, or on the test's PATH), then
+    def run_and_read(self, axi=None, path=None):
+        """Runs the trial with PL_NIGHTLY_ISSUE=690 and axi as the stand-in gh-axi (None: none on path, or on the test's PATH), then
         returns the run log, the marks the stand-ins left and what nightly_install.sh status prints for the run."""
         bins = os.path.join(self.tmp.name, "bin")
-        if gh:
-            write(os.path.join(bins, "gh"), gh)
+        write(os.path.join(bins, "gh"), GH_MUST_NOT_RUN)
+        if axi:
+            write(os.path.join(bins, "gh-axi"), axi)
         env = dict(self.env, PL_NIGHTLY_ISSUE="690")
         if path:
             env["PATH"] = path
@@ -59,37 +69,40 @@ class CommentsTheSummary(ScratchCheckouts):
                                check=True, env=dict(env, HOME=home, PATH=bins + ":" + os.environ["PATH"])).stdout
         return log, "\n".join(self.marks_seen()), shown
 
-    def test_a_comment_gh_refuses_says_why_in_the_log_a_notification_and_status(self):
-        log, marks, shown = self.run_and_read(gh=GH_REFUSES)
-        why = "HTTP 401: Bad credentials (https://api.github.com/graphql) Try authenticating with: gh auth login"
-        self.assertIn("gh issue comment 690", marks)
+    def test_a_comment_gh_axi_refuses_says_why_in_the_log_a_notification_and_status(self):
+        log, marks, shown = self.run_and_read(axi=GH_AXI_REFUSES)
+        why = "error: HTTP 401: Bad credentials (https://api.github.com/graphql) code: UNAUTHENTICATED"
+        self.assertIn("gh-axi issue comment 690", marks)
         self.assertIn(f"could not comment the summary on issue 690: {why}", log)
         notes = [line for line in marks.splitlines() if line.startswith("notification:") and "summary not posted" in line]
         self.assertEqual(len(notes), 1, marks)
         self.assertIn(why, notes[0])
         self.assertIn(f"could not comment the summary on issue 690: {why}", shown)
+        self.assertNotIn("plain gh", marks)
 
-    def test_without_gh_on_path_the_reason_names_the_path(self):
+    def test_without_gh_axi_on_path_the_reason_names_the_path(self):
         bins = os.path.join(self.tmp.name, "bin")
         path = bins + ":/usr/bin:/bin:/usr/sbin:/sbin"
-        self.assertIsNone(shutil.which("gh", path=path), "this test needs a PATH without gh")
+        self.assertIsNone(shutil.which("gh-axi", path=path), "this test needs a PATH without gh-axi")
         log, marks, shown = self.run_and_read(path=path)
-        self.assertIn(f"could not comment the summary on issue 690: gh is not on PATH ({path})", log)
-        self.assertTrue(any(line.startswith("notification:") and "summary not posted" in line and "gh is not on PATH" in line
+        self.assertIn(f"could not comment the summary on issue 690: gh-axi is not on PATH ({path})", log)
+        self.assertTrue(any(line.startswith("notification:") and "summary not posted" in line and "gh-axi is not on PATH" in line
                             for line in marks.splitlines()), marks)
-        self.assertIn("gh is not on PATH", shown)
+        self.assertIn("gh-axi is not on PATH", shown)
+        self.assertNotIn("plain gh", marks, "with no gh-axi the post fell back to plain gh")
 
     def test_a_comment_that_works_carries_the_summary_and_status_stays_quiet(self):
-        log, marks, shown = self.run_and_read(gh=GH_POSTS)
+        log, marks, shown = self.run_and_read(axi=GH_AXI_POSTS)
         with open(os.path.join(self.run_folder(), "summary.md")) as f:
             summary = f.read()
         with open(self.marks + ".body") as f:
             self.assertEqual(f.read(), summary)
-        self.assertIn("gh issue comment 690", marks)
+        self.assertIn("gh-axi issue comment 690", marks)
         self.assertIn("commented the summary on issue 690", log)
         self.assertNotIn("could not comment", log)
         self.assertNotIn("summary not posted", marks)
         self.assertNotIn("could not comment", shown)
+        self.assertNotIn("plain gh", marks)
 
 
 if __name__ == "__main__":

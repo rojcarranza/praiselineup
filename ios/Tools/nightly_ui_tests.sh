@@ -152,7 +152,7 @@ stop_server() {
 sims="$run/simulators"     # ids of the clones this run made, one a line; clone_of runs in a subshell, so a file keeps them
 : > "$sims"
 # notify <title> <subtitle> <message>: a macOS notification. The words go to AppleScript as arguments, never inside its source, so a
-# quote or backslash in gh's error or in a folder name cannot break it.
+# quote or backslash in gh-axi's error or in a folder name cannot break it.
 notify() {
   osascript -e 'on run argv' -e 'display notification (item 3 of argv) with title (item 1 of argv) subtitle (item 2 of argv)' \
     -e 'end run' "$1" "$2" "$3" > /dev/null 2>&1 || true
@@ -160,17 +160,19 @@ notify() {
 # Comments the summary on the results issue. The fleet hears of a run only from that issue, so a comment that fails says why in the
 # run log, in a notification and in not-posted, which nightly_install.sh status shows: on 24 November 2026 the job could not find gh,
 # and the missing comment left only a line without its reason in the job's error log.
+# The comment goes through gh-axi, never plain gh (the project's rule). gh-axi prints its errors as `error:` and `code:` lines on
+# stdout, not stderr, and exits 1 (2 for a flag it refuses), so both streams are read.
 post_summary() {
-  if command -v gh > /dev/null 2>&1; then
-    gh_err=$(gh issue comment "$PL_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" \
-      --body-file "$run/summary.md" 2>&1 > /dev/null)
-    gh_status=$?
-    [ $gh_status = 0 ] && { log "commented the summary on issue $PL_NIGHTLY_ISSUE"; return 0; }
-    # gh's error, often two lines (what failed, then what to try), as one line for the log, the notification and status.
-    not_posted=$(printf '%s\n' "$gh_err" | sed '/^[[:space:]]*$/d' | tr '\n' ' ' | sed 's/[[:space:]][[:space:]]*/ /g; s/ $//')
-    [ -n "$not_posted" ] || not_posted="gh exited with status $gh_status and said nothing"
+  if command -v gh-axi > /dev/null 2>&1; then
+    axi_out=$(gh-axi issue comment "$PL_NIGHTLY_ISSUE" --repo "$(git -C "$repo" remote get-url origin | sed 's#.*github.com[:/]##; s#\.git$##')" \
+      --body-file "$run/summary.md" 2>&1)
+    axi_status=$?
+    [ $axi_status = 0 ] && { log "commented the summary on issue $PL_NIGHTLY_ISSUE"; return 0; }
+    # gh-axi's error lines (what failed, often a code, sometimes what to try) as one line for the log, the notification and status.
+    not_posted=$(printf '%s\n' "$axi_out" | sed '/^[[:space:]]*$/d' | tr '\n' ' ' | sed 's/[[:space:]][[:space:]]*/ /g; s/ $//')
+    [ -n "$not_posted" ] || not_posted="gh-axi exited with status $axi_status and said nothing"
   else
-    not_posted="gh is not on PATH ($PATH)"
+    not_posted="gh-axi is not on PATH ($PATH)"
   fi
   printf 'could not comment the summary on issue %s: %s\n' "$PL_NIGHTLY_ISSUE" "$not_posted" > "$run/not-posted"
   log "$(cat "$run/not-posted")"

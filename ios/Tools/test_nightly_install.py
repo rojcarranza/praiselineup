@@ -11,6 +11,9 @@ file. On a Mac with gh from nix-darwin, in /run/current-system/sw/bin, that PATH
 So the job's PATH ends with the folder the shell that runs `install` finds gh in, after the folders it had, so git, python3 and xcrun
 stay the ones the run used before.
 
+Intent (SCR-693, the captain's words: "yes, use gh-axi for all, don't ever use raw gh"): the post now goes through gh-axi, which runs gh
+underneath, so the job's PATH ends with the folders `install` finds gh-axi and gh in.
+
 The tests run the real `install` with a scratch HOME and a stand-in launchctl on PATH, so nothing is scheduled on this Mac, and read
 the job's file as launchd would. Run with: python3 ios/Tools/test_nightly_install.py
 """
@@ -61,19 +64,35 @@ class NightlyJob(unittest.TestCase):
         self.assertEqual(job["EnvironmentVariables"]["PL_NIGHTLY_ISSUE"], "690", "the job must comment each result on the results issue")
         self.assertIn(f"bootstrap gui/{os.getuid()} {path}", loaded, "install did not load the job it wrote")
 
-    def test_the_job_finds_gh_where_install_finds_it(self):
+    def test_the_job_finds_gh_axi_and_gh_where_install_finds_them(self):
         with tempfile.TemporaryDirectory() as home:
-            nix = os.path.join(home, "run", "current-system", "sw", "bin")    # where nix-darwin puts gh, beside its own git
+            nix = os.path.join(home, "run", "current-system", "sw", "bin")    # where nix-darwin puts gh and gh-axi, beside its own git
             os.makedirs(nix)
             stand_in(nix, "gh", "#!/bin/sh\nexit 0\n")
+            stand_in(nix, "gh-axi", "#!/bin/sh\nexit 0\n")
             nix_git = stand_in(nix, "git", "#!/bin/sh\nexit 0\n")
             job, _ = install(home, path_before=nix)
             job_path = job["EnvironmentVariables"]["PATH"]
             git_for_the_job = shutil.which("git", path=job_path)
-        self.assertEqual(job_path.split(":")[-1], nix, "the job's PATH does not end with the folder install found gh in")
+            axi_for_the_job = shutil.which("gh-axi", path=job_path)
+            gh_for_the_job = shutil.which("gh", path=job_path)
+        self.assertEqual(job_path.split(":")[-1], nix, "the job's PATH does not end with the folder install found gh-axi and gh in")
+        self.assertEqual(axi_for_the_job, os.path.join(nix, "gh-axi"))
+        self.assertEqual(gh_for_the_job, os.path.join(nix, "gh"), "gh-axi runs gh underneath, so gh must stay on the job's PATH")
         self.assertIsNotNone(git_for_the_job)
         self.assertNotEqual(git_for_the_job, nix_git, "gh's folder changed which git the run uses")
 
+    def test_gh_axi_and_gh_in_different_folders_both_reach_the_job_path(self):
+        with tempfile.TemporaryDirectory() as home:
+            axi_dir = os.path.join(home, "axi")
+            gh_dir = os.path.join(home, "ghdir")
+            os.makedirs(axi_dir)
+            os.makedirs(gh_dir)
+            stand_in(axi_dir, "gh-axi", "#!/bin/sh\nexit 0\n")
+            stand_in(gh_dir, "gh", "#!/bin/sh\nexit 0\n")
+            job, _ = install(home, path_before=axi_dir + ":" + gh_dir)
+            job_path = job["EnvironmentVariables"]["PATH"].split(":")
+        self.assertEqual(job_path[-2:], [axi_dir, gh_dir])
 
 if __name__ == "__main__":
     unittest.main()
