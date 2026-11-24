@@ -109,11 +109,11 @@ flowchart TD
 - The stages are listed in `docs/TECH-SPEC.md` section 16 ("Nightly full run" and the other rows): the live sync tests, the two-person journey, the speed stage, both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`. It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification. (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
 - A run older than 14 days keeps only `result` and `summary.md`. (Fact: `nightly_ui_tests.sh`.)
-- The nightly was moved to a second Mac in the work tracked as PLS-684 (issue #716). The repository does not name the Mac; `release.py` reads the other Macs' results from `PL_NIGHTLY_REMOTES` or the `remotes` file in the nightly folder (`docs/RELEASING.md`).
+- The nightly was moved to the Mac named rojs-air in the work tracked as PLS-684 (issue #716). The name comes from the owner's words recorded in `ios/Tools/test_nightly_stop.py`. `release.py` reads the other Macs' results from `PL_NIGHTLY_REMOTES` or the `remotes` file in the nightly folder (`docs/RELEASING.md`).
 
 **Inference**
 
-- Which Mac runs the nightly today was not checked here.
+- That the nightly runs on rojs-air today, and that rojs-air's `remotes` file is set, were not checked on that Mac.
 
 ## 5. Release commit and TestFlight upload
 
@@ -206,7 +206,7 @@ These are outside this repository, or were not read in full. They are inference 
 - **The review gate (PR-Agent).** `~/.no-mistakes/review-gate/review-gate.py` and its prompt come from the owner's dotfiles, not this repository. Its verdict rules were not read.
 - **The batch and queue.** The task runner that forms batches, orders approved changes and decides when a batch is ready is not in this repository. Only the workflow's header describes its effect on GitHub.
 - **The gate's own steps and their order beyond the attestation.** Taken from one pull request's attestation, not from the gate's configuration.
-- **Which Mac runs the nightly today**, and whether the second Mac's `remotes` file is set. Not checked.
+- **Whether rojs-air runs the nightly today**, and whether its `remotes` file is set. Not checked on that Mac.
 - **The live tag count**, read from `origin` at the time of writing. It changes with each deploy.
 - **Apple's processing times and review times.** Apple does not promise them (`docs/RELEASE.md`).
 
