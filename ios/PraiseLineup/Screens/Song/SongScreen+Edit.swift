@@ -44,10 +44,13 @@ extension SongScreen {
     func recordingLength(_ recording: LRCLib.Recording, of song: Song) async -> TimeInterval? {
         if let length = recording.duration { return length }
         let picks = RememberedRecordings()
-        guard var track = picks.track(for: song.id, mode: .recording), spotify.isConnected,
+        guard let track = picks.track(for: song.id, mode: .recording), spotify.isConnected,
               let token = try? await spotify.validAccessToken(), let length = try? await spotify.length(of: track, token: token) else { return nil }
-        track.duration = length
-        picks.setTrack(track, for: song.id, mode: .recording)
+        // The pick may have changed in Listen while Spotify answered: keep the length only for the pick it was read for.
+        if var now = picks.track(for: song.id, mode: .recording), now.uri == track.uri {
+            now.duration = length
+            picks.setTrack(now, for: song.id, mode: .recording)
+        }
         return length
     }
 

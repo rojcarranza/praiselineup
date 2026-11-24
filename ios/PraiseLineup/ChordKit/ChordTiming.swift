@@ -215,7 +215,7 @@ enum ChordTiming {
     /// The best fit of `seconds` (a second per entry; `judging` are the seconds the recording says exactly) to a grid of bars at the chart's `tempo`
     /// or one within 2% of it: another tempo has to put at least two more of the judged seconds on the grid, so the chart's own tempo wins unless
     /// the recording plainly plays another. The window stays small because lines about 8 s apart also fit a grid every 12% of tempo (12-beat
-    /// lines at 88 as well as 16-beat lines at 117), and the seconds cannot say which is the band's: a chart further off is refused.
+    /// lines at 88 as well as 16-beat lines at 117), and the seconds cannot say which is the band's: a chart within 2% of another grid's tempo is fitted to that grid, and one near none is refused.
     /// nil when under 75% of the judged seconds end up near the grid.
     static func fit(_ seconds: [Int: Double], judging: [Double], tempo: Double, bar: Int) -> Fit? {
         let own = grid(seconds, judging: judging, tempo: tempo, bar: bar)
