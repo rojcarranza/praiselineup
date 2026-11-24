@@ -157,7 +157,7 @@ struct RememberedRecordings {
     }
 
     /// Keeps `length` with the Spotify recording pick of `uri` only while that is still the song's pick: a length read for a pick the person
-    /// has since replaced must not bring the old pick back.
+    /// has since replaced must not be given to the new pick.
     func keepLength(_ length: TimeInterval, ofTrack uri: String, for songID: String) {
         guard var now = track(for: songID), now.uri == uri else { return }
         now.duration = length
