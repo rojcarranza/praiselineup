@@ -47,10 +47,14 @@ final class StarterSongsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["392 songs"].exists, "the Library lists the starter library and not the eight old starter songs")
         // The list builds a row as it scrolls near the screen (PLS-567), so the last song is found by scrolling to it.
 <<<<<<< HEAD
+<<<<<<< HEAD
         for _ in 0..<60 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
 =======
         for _ in 0..<12 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
 >>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
+=======
+        for _ in 0..<60 where !app.buttons["song-when-i-can-read-my-title-clear"].exists { app.swipeUp() }
+>>>>>>> ed9f6528 (fix(ios): reach the last Songbook song, drop impossible words years, say six passes)
         XCTAssertTrue(app.buttons["song-when-i-can-read-my-title-clear"].exists, "and so is its last")
         XCTAssertTrue(app.buttons["Songbook"].exists, "the Songbook filter is back")
 

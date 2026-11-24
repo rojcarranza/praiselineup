@@ -647,10 +647,14 @@ Rules the app enforces:
 7. Bands have no licence like CCLI. A band's songs stay in its private library, the app ships no copyrighted songs, and a published takedown address removes a reported song (Inference, risk 14).
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 **Copyright check of the traditional songs.** The app bundles only the traditional songs below whose words passed this check. The three earlier passes left the starter library's list with the other first starter songs in PLS-445; the app keeps them for a Sunday or setlist that already uses one. Three spirituals from PLS-708 batch 1 are bundled and sit in the last three rows. The check reads the earliest printed words that sources give (sources 45 to 49) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the six passes before public release.
 =======
 **Copyright check of the traditional songs.** The app bundles only the traditional songs below whose words passed this check. The three that passed left the starter library's list with the other first starter songs in PLS-445; the app keeps them for a Sunday or setlist that already uses one. Three spirituals from PLS-708 batch 1 are bundled and sit in the last three rows. The check reads the earliest printed words that sources give (sources 45 to 49) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the three passes before public release.
 >>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
+=======
+**Copyright check of the traditional songs.** The app bundles only the traditional songs below whose words passed this check. The three earlier passes left the starter library's list with the other first starter songs in PLS-445; the app keeps them for a Sunday or setlist that already uses one. Three spirituals from PLS-708 batch 1 are bundled and sit in the last three rows. The check reads the earliest printed words that sources give (sources 45 to 49) and asks whether the bundled text and chords depend on a copyrighted version. It used secondary sources (encyclopedia and hymn-database entries), not scans, so the owner or a copyright adviser should confirm the six passes before public release.
+>>>>>>> ed9f6528 (fix(ios): reach the last Songbook song, drop impossible words years, say six passes)
 
 | Song (bundled version) | Earliest printed words | Result |
 |---|---|---|

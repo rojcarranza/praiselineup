@@ -132,6 +132,7 @@ final class StarterLibraryTests: XCTestCase {
     }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
     /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
     /// printing years, some after the composer died), and its chart opens on words.
     func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
@@ -140,6 +141,11 @@ final class StarterLibraryTests: XCTestCase {
     /// printing years, some after the composer died), and its chart opens on words.
     func testEveryBatch1SongNamesItsTuneAndStartsWithItsWords() {
 >>>>>>> 4b242a29 (fix(ios): correct batch 1 credits, test claims and docs after review)
+=======
+    /// PLS-708's spec: every batch 1 song is public domain, names a tune or a composer after "Music: " (no year: the list's years are
+    /// printing years, some after the composer died), and its chart opens on words.
+    func testEveryBatch1SongNamesATuneOrComposerAndStartsWithItsWords() {
+>>>>>>> ed9f6528 (fix(ios): reach the last Songbook song, drop impossible words years, say six passes)
         let added = library.filter { batch1.contains($0.id) }
         XCTAssertEqual(added.count, batch1.count)
         for song in added {
