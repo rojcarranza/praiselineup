@@ -123,7 +123,7 @@ struct LibraryScreen: View {
 
     @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
         if let entry = openLibrary(in: entries) {
-            LibraryListView(entry: entry, onAdd: store.canAdd(to: entry) ? { addSong(to: entry) } : nil) { songRow($0, tileFrom: nil) }
+            LibraryListView(entry: entry) { songRow($0, tileFrom: nil) }
                 .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(.inline)
                 .id(entry.id)
         } else {

@@ -82,7 +82,13 @@ final class LibraryHomeTests: XCTestCase {
         var typed = SampleChurch.allStarters[0]
         typed.id = "typed-new"; typed.starter = false
         XCTAssertTrue(store.add(typed))
-        XCTAssertNotNil(store.state.customSongs.first { $0.id == "typed-new" }?.addedAt)
+        let added = try XCTUnwrap(store.state.customSongs.first { $0.id == "typed-new" }?.addedAt)
+
+        // An edit is saved as a song built without a date (Edit song, a restored revision); the song keeps the day it was added.
+        var edited = typed
+        edited.title = "Fixed typo"; edited.addedAt = nil
+        store.saveEdited(edited)
+        XCTAssertEqual(store.state.customSongs.first { $0.id == "typed-new" }?.addedAt, added, "an edit keeps the song's place in Recently added")
     }
 
     func testLibrariesAreListedGroupsThenMineThenTheSongbookAndTwoGroupsOpenOnTheHome() {

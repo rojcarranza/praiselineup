@@ -102,10 +102,12 @@ struct LibraryHomeView<Row: View>: View {
         .contextMenu { if entry.kind == .mine { Button("Rename", systemImage: "pencil", action: onRename) } }
     }
 
-    /// Recently opened: the charts opened last, newest first; the ones Library no longer lists are left out.
+    /// Recently opened: the charts opened last, newest first, each by the id it has now (a new group song takes the server's id once
+    /// saved); the ones Library no longer lists are left out.
     @ViewBuilder private var shelf: some View {
         let model = store.library
-        let songs = recent.ids.compactMap { model.song(id: $0) }
+        var seen = Set<String>()
+        let songs = recent.ids.map(store.currentSongID).filter { seen.insert($0).inserted }.compactMap { model.song(id: $0) }
         if !songs.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 plLocalized("Recently opened").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
@@ -150,7 +152,6 @@ struct LibraryHomeView<Row: View>: View {
 /// One library: its own search, A to Z or Recently added, the tag buttons and the songs, with a letter index on the right edge in A to Z.
 struct LibraryListView<Row: View>: View {
     let entry: LibraryEntry
-    var onAdd: (() -> Void)?
     @ViewBuilder var row: (LibrarySong) -> Row
 
     enum Order: Hashable { case alphabetical, recent }
