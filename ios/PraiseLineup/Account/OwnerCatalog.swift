@@ -75,11 +75,12 @@ struct CatalogSongBody: Encodable, Equatable {
         licensedUntil = until
     }
 
-    /// What the server needs before it takes the song: a licensor and a copyright line.
+    /// What the server needs before it takes the song: a licensor and a copyright line. English only, like the owner's admin page it
+    /// shows on (`ALLOWED_FILES` in ios/Tools/test_dutch_words.py).
     var missing: [String] {
         var gaps: [String] = []
-        if licensor.isEmpty { gaps.append(String(localized: "who it is licensed from")) }
-        if copyright.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { gaps.append(String(localized: "a {copyright} line in the chart")) }
+        if licensor.isEmpty { gaps.append("who it is licensed from") }
+        if copyright.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { gaps.append("a {copyright} line in the chart") }
         return gaps
     }
 }
