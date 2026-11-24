@@ -439,10 +439,12 @@ private struct CatalogSongSheet: View {
                         if let reference = song.licenceReference, !reference.isEmpty { PLListRow(title: "Your reference", subtitle: reference) }
                         PLListRow(title: "Copyright", subtitle: song.copyright)
                     }
-                    Text("Ending the licence takes the song out of every church's Library now. A setlist that holds it keeps it.")
+                    let running = song.isRunning(at: .now)
+                    Text(running ? "Ending the licence takes the song out of every church's Library now. A setlist that holds it keeps it."
+                         : "No church sees the song in Library now. A setlist that holds it keeps it.")
                         .plText(.footnote, color: PLColor.textSecondary)
                     AdminFailure(admin: admin)
-                    if song.isRunning(at: .now) {
+                    if running {
                         PLButton(title: "End licence now", variant: .secondary, full: true) { Task { await admin.endLicence(of: song) } }
                             .disabled(admin.busy).accessibilityIdentifier("admin-catalog-end")
                     }

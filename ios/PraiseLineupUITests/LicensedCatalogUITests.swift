@@ -162,6 +162,7 @@ final class LicensedCatalogUITests: UITestCase {
         row.tap()
         app.buttons["admin-catalog-end"].tap()
         XCTAssertTrue(app.buttons["admin-catalog-end"].waitForNonExistence(timeout: 20), "the licence ended")
+        XCTAssertTrue(app.staticTexts["No church sees the song in Library now. A setlist that holds it keeps it."].exists, "and the sheet says so")
         shoot(app, "owner-catalog-ended")
         app.buttons["Close"].firstMatch.tap()
         openLibrary(app)
