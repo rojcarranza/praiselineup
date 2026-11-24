@@ -60,7 +60,7 @@ struct LibraryScreen: View {
     private var homeOn: Bool { LibraryHome.isOn(status: appStatus, account: account, store: store) }
 
     var body: some View {
-        list.removeSongDialog($removing, store: store)
+        list(homeOn ? store.libraryEntries : nil).removeSongDialog($removing, store: store)
             // The tab that was picked can go when its last song does.
             .onChange(of: chips) { _, now in if !now.contains(filter) { filter = "All" } }
             .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }
@@ -77,9 +77,10 @@ struct LibraryScreen: View {
         .accessibilityIdentifier("library-name-hint")
     }
 
-    private var list: some View {
+    /// `entries` is the person's libraries while the libraries-first Library is on, nil for the classic one; read once per redraw.
+    private func list(_ entries: [LibraryEntry]?) -> some View {
         Group {
-            if homeOn { librariesFirst } else { classic }
+            if let entries { librariesFirst(entries) } else { classic }
         }
         .refreshable { await sync.syncNow() }
         .plScreenBackground(takesTyping: true)
@@ -93,7 +94,7 @@ struct LibraryScreen: View {
             guard idle, store.pendingAddSong else { return }
             openPendingAddSong()
         }
-        .toolbar { toolbar }
+        .toolbar { toolbar(entries) }
         .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
             // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
             let canAdd = { store.canAddNewSong }
@@ -107,24 +108,22 @@ struct LibraryScreen: View {
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
     }
 
-    /// Where Library is now: where it was left, else where it opens (a person in one group opens on that group, Just me on Mine).
-    private var place: LibraryPlace {
-        let at = nav.place ?? store.libraryStart
-        if case .library(let id) = at, !store.libraryEntries.contains(where: { $0.id == id }) { return store.libraryStart }
-        return at
+    /// The library open now, nil on the home: where Library was left, else where it opens (a person in one group opens on that group, Just me on Mine).
+    private func openLibrary(in entries: [LibraryEntry]) -> LibraryEntry? {
+        guard case .library(let id) = store.libraryPlace(nav.place, in: entries) else { return nil }
+        return entries.first { $0.id == id }
     }
 
-    private func songRow(_ entry: LibrarySong, tile: Bool) -> some View {
+    private func songRow(_ entry: LibrarySong, tileFrom entries: [LibraryEntry]?) -> some View {
         HStack(spacing: 0) {
             songRow(entry, ownerTag: false)
-            if tile, let library = store.libraryEntry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
+            if let library = entries?.entry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
         }
     }
 
-    @ViewBuilder private var librariesFirst: some View {
-        let entries = store.libraryEntries
-        if case .library(let id) = place, let entry = entries.first(where: { $0.id == id }) {
-            LibraryListView(entry: entry, onAdd: store.canAdd(to: entry) ? { addSong(to: entry) } : nil) { songRow($0, tile: false) }
+    @ViewBuilder private func librariesFirst(_ entries: [LibraryEntry]) -> some View {
+        if let entry = openLibrary(in: entries) {
+            LibraryListView(entry: entry, onAdd: store.canAdd(to: entry) ? { addSong(to: entry) } : nil) { songRow($0, tileFrom: nil) }
                 .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(.inline)
                 .id(entry.id)
         } else {
@@ -132,15 +131,14 @@ struct LibraryScreen: View {
                 LibraryHomeView(entries: entries, librariesInSidebar: librariesInSidebar, onOpenLibrary: { entry, carried in
                     nav.carriedQuery = carried
                     nav.place = .library(entry.id)
-                }, onRename: { showName = true }) { songRow($0, tile: true) }
+                }, onRename: { showName = true }) { songRow($0, tileFrom: entries) }
             }
             .navigationTitle("Library")
         }
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        let entries = homeOn ? store.libraryEntries : []
-        if homeOn, case .library(let id) = place, let entry = entries.first(where: { $0.id == id }) {
+    @ToolbarContentBuilder private func toolbar(_ entries: [LibraryEntry]?) -> some ToolbarContent {
+        if let entries, let entry = openLibrary(in: entries) {
             if !librariesInSidebar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { nav.place = .home } label: { Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
@@ -341,5 +339,7 @@ struct AddSongSheet: View {
 /// even while hidden (PLS-567). Both callers' closures only push on a path they hold a binding to, so two Libraries that agree on the open song
 /// are the same screen; what Library reads from the store still redraws it.
 extension LibraryScreen: Equatable {
-    nonisolated static func == (a: LibraryScreen, b: LibraryScreen) -> Bool { a.selection == b.selection }
+    nonisolated static func == (a: LibraryScreen, b: LibraryScreen) -> Bool {
+        a.selection == b.selection && a.librariesInSidebar == b.librariesInSidebar
+    }
 }

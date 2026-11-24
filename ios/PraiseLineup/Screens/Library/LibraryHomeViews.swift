@@ -56,8 +56,6 @@ struct LibraryHomeView<Row: View>: View {
     @Environment(RecentlyOpened.self) private var recent
     @State private var query = ""
 
-    private var several: Bool { store.hasSeveralGroups }
-
     var body: some View {
         VStack(spacing: PLSpace.s5) {
             PLSearchField(text: $query.timedSearch(), placeholder: "Search all libraries")
@@ -125,7 +123,7 @@ struct LibraryHomeView<Row: View>: View {
     /// A search reads every library's titles, writers and keys, each library under its own name with four songs, then "See all".
     @ViewBuilder private var results: some View {
         let model = store.library
-        let hits = entries.map { ($0, LibraryHome.alphabetical(model.rows(in: $0.id, query: query, picked: []))) }.filter { !$0.1.isEmpty }
+        let hits = entries.map { ($0, model.rows(in: $0.id, query: query, picked: [], alphabetical: true)) }.filter { !$0.1.isEmpty }
         if hits.isEmpty {
             Text("No songs match “\(query)”.").plText(.body, color: PLColor.textSecondary)
                 .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
@@ -177,9 +175,9 @@ struct LibraryListView<Row: View>: View {
         let model = store.library
         let tags = model.tags(in: entry.id)
         let picked = SongTagFilter.active(pickedTags, among: tags)
-        let rows = model.rows(in: entry.id, query: query, picked: picked)
         let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        let sorted = order == .alphabetical ? LibraryHome.alphabetical(rows) : LibraryHome.recentlyAdded(rows)
+        let sorted = order == .alphabetical ? model.rows(in: entry.id, query: query, picked: picked, alphabetical: true)
+            : LibraryHome.recentlyAdded(model.rows(in: entry.id, query: query, picked: picked))
         let sections = order == .alphabetical && !searching ? LibraryHome.sections(sorted) : []
         ScrollViewReader { proxy in
             ScrollView {

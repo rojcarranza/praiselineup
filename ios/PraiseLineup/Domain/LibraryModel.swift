@@ -11,7 +11,14 @@ final class LibraryModel {
     let until: Date?
     private let all: [LibrarySong]
     private let rowsByChip: [String: [Int]]
+    private let indexByID: [String: Int]
     private var tagsByChip: [String: [String]] = [:]
+    private var alphabeticalByChip: [String: [Int]] = [:]
+    private lazy var alphabeticalRank: [Int] = {
+        var rank = [Int](repeating: 0, count: all.count)
+        for (position, i) in LibraryHome.alphabeticalOrder(all).enumerated() { rank[i] = position }
+        return rank
+    }()
     private lazy var texts: [String] = all.map { Self.searchText(of: $0.song) }
     private lazy var tagKeys: [Set<String>] = all.map { Set($0.song.tags.map(SongTags.key)) }
 
@@ -23,13 +30,17 @@ final class LibraryModel {
         var byChip: [String: [Int]] = [:]
         for chip in chips { byChip[chip] = songs.indices.filter { holds(chip, songs[$0]) } }
         rowsByChip = byChip
+        indexByID = Dictionary(songs.indices.map { (songs[$0].song.id, $0) }) { first, _ in first }
     }
 
     /// How many songs the library lists in all.
     var count: Int { all.count }
 
     /// The song with this id, wherever it is listed; nil when Library does not list it (it was removed, or it is of a group this person left).
-    func song(id: String) -> LibrarySong? { all.first { $0.song.id == id } }
+    func song(id: String) -> LibrarySong? { indexByID[id].map { all[$0] } }
+
+    /// How many songs the tab holds, before a search and the tags.
+    func count(in chip: String) -> Int { rowsByChip[chip]?.count ?? 0 }
 
     /// The songs the tab holds, before a search and the tags.
     func songs(in chip: String) -> [LibrarySong] { (rowsByChip[chip] ?? []).map { all[$0] } }
@@ -42,9 +53,10 @@ final class LibraryModel {
         return tags
     }
 
-    /// The tab's songs that match the search and have every picked tag (picked by `SongTags.key`), in the tab's order.
-    func rows(in chip: String, query: String, picked: Set<String>) -> [LibrarySong] {
-        let indices = rowsByChip[chip] ?? []
+    /// The tab's songs that match the search and have every picked tag (picked by `SongTags.key`), in the tab's order, or A to Z
+    /// (`LibraryHome.alphabeticalOrder`), which is sorted once per build of the model and not once per redraw.
+    func rows(in chip: String, query: String, picked: Set<String>, alphabetical: Bool = false) -> [LibrarySong] {
+        let indices = alphabetical ? alphabeticalIndices(in: chip) : rowsByChip[chip] ?? []
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty || !picked.isEmpty else { return indices.map { all[$0] } }
         let needle = Self.fold(q)
@@ -52,6 +64,14 @@ final class LibraryModel {
         return indices.filter { i in
             (q.isEmpty || texts[i].contains(needle) || all[i].song.key == byKey) && (picked.isEmpty || picked.isSubset(of: tagKeys[i]))
         }.map { all[$0] }
+    }
+
+    private func alphabeticalIndices(in chip: String) -> [Int] {
+        if let known = alphabeticalByChip[chip] { return known }
+        let rank = alphabeticalRank
+        let sorted = (rowsByChip[chip] ?? []).sorted { rank[$0] < rank[$1] }
+        alphabeticalByChip[chip] = sorted
+        return sorted
     }
 
     private static func fold(_ text: String) -> String { text.folding(options: .caseInsensitive, locale: .current) }

@@ -30,13 +30,14 @@ enum LibraryHome {
         return String(base)
     }
 
-    /// A to Z: by title without leading quotes, then by writers, then by id, so the order never depends on how the store listed them.
-    static func alphabetical(_ songs: [LibrarySong]) -> [LibrarySong] {
-        func sortTitle(_ s: Song) -> String { String(s.title.drop { "’'\"“‘".contains($0) }) }
-        return songs.sorted { a, b in
-            let order = sortTitle(a.song).localizedStandardCompare(sortTitle(b.song))
+    /// The positions of `songs` A to Z: by title without leading quotes, then by writers, then by id, so the order never depends on how
+    /// the store listed them.
+    static func alphabeticalOrder(_ songs: [LibrarySong]) -> [Int] {
+        let titles = songs.map { String($0.song.title.drop { "’'\"“‘".contains($0) }) }
+        return songs.indices.sorted { a, b in
+            let order = titles[a].localizedStandardCompare(titles[b])
             if order != .orderedSame { return order == .orderedAscending }
-            return (a.song.artist, a.song.id) < (b.song.artist, b.song.id)
+            return (songs[a].song.artist, songs[a].song.id) < (songs[b].song.artist, songs[b].song.id)
         }
     }
 
@@ -94,35 +95,31 @@ extension ChurchStore {
             let id = UUID(uuidString: chip) ?? state.account?.church?.id
             guard let id, groupIDs.contains(id) || state.account?.church?.id == id else { continue }
             let name = groups.first { $0.church.id == id }?.church.name ?? churchName
-            entries.append(LibraryEntry(id: chip, kind: .group(id), name: name, count: model.songs(in: chip).count))
+            entries.append(LibraryEntry(id: chip, kind: .group(id), name: name, count: model.count(in: chip)))
         }
-        entries.append(LibraryEntry(id: "Mine", kind: .mine, name: libraryName, count: model.songs(in: "Mine").count))
+        entries.append(LibraryEntry(id: "Mine", kind: .mine, name: libraryName, count: model.count(in: "Mine")))
         if model.chips.contains("Catalog") {
-            entries.append(LibraryEntry(id: "Catalog", kind: .catalog, name: String(localized: "Catalog"), count: model.songs(in: "Catalog").count))
+            entries.append(LibraryEntry(id: "Catalog", kind: .catalog, name: String(localized: "Catalog"), count: model.count(in: "Catalog")))
         }
         if model.chips.contains("Starter") {
-            entries.append(LibraryEntry(id: "Starter", kind: .songbook, name: String(localized: "Songbook"), count: model.songs(in: "Starter").count))
+            entries.append(LibraryEntry(id: "Starter", kind: .songbook, name: String(localized: "Songbook"), count: model.count(in: "Starter")))
         }
         return entries
     }
 
-    /// The library a song is listed in, for the tile at the end of its row in a list that mixes libraries.
-    func libraryEntry(of song: LibrarySong) -> LibraryEntry? {
-        libraryEntries.first { entry in
-            switch (entry.kind, song.owner) {
-            case (.mine, .mine), (.catalog, .catalog), (.songbook, .starter): true
-            case (.group(let id), .group): song.groupID == id
-            default: false
-            }
-        }
-    }
-
     /// Where Library opens: straight on the group for a person in one group, on Mine for Just me, on the home otherwise.
-    var libraryStart: LibraryPlace {
-        let entries = libraryEntries
-        if hasSeveralGroups { return .home }
-        if let group = entries.first(where: { $0.groupID != nil }) { return .library(group.id) }
-        return .library("Mine")
+    var libraryStart: LibraryPlace { libraryPlace(nil, in: libraryEntries) }
+
+    /// Where Library is: where it was left while that library is still listed, else where it opens. Library's column and the iPad
+    /// sidebar both read it, so they agree on a library that went away.
+    func libraryPlace(_ remembered: LibraryPlace?, in entries: [LibraryEntry]) -> LibraryPlace {
+        switch remembered {
+        case .home?: return .home
+        case .library(let id)? where entries.contains(where: { $0.id == id }): return .library(id)
+        default:
+            if hasSeveralGroups { return .home }
+            return .library(entries.first { $0.groupID != nil }?.id ?? "Mine")
+        }
     }
 
     /// Whether the person may add songs to this library: Mine always, a group only for its leaders.
@@ -131,6 +128,19 @@ extension ChurchStore {
         case .mine: true
         case .group(let id): groupsToAddTo.contains { $0.church.id == id }
         case .catalog, .songbook: false
+        }
+    }
+}
+
+extension [LibraryEntry] {
+    /// The library a song is listed in, for the tile at the end of its row in a list that mixes libraries.
+    func entry(of song: LibrarySong) -> LibraryEntry? {
+        first { entry in
+            switch (entry.kind, song.owner) {
+            case (.mine, .mine), (.catalog, .catalog), (.songbook, .starter): true
+            case (.group(let id), .group): song.groupID == id
+            default: false
+            }
         }
     }
 }
@@ -166,10 +176,5 @@ final class RecentlyOpened {
         guard ids.first != id else { return }
         ids = LibraryHome.recording(id, in: ids)
         defaults.set(ids, forKey: Self.key)
-    }
-
-    func clear() {
-        ids = []
-        defaults.removeObject(forKey: Self.key)
     }
 }
