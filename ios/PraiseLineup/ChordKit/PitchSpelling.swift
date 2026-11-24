@@ -110,10 +110,19 @@ enum KeyNames {
         return Note.parse(design)!.note
     }
 
-    static func index(of key: String) -> Int { all.firstIndex(of: normalized(key)) ?? 0 }
+    static func isMinor(_ key: String) -> Bool { normalized(key).hasSuffix("m") }
 
-    /// The key `semitones` away (the picker's half steps and the capo's shape key).
-    static func shifted(_ key: String, by semitones: Int) -> String { name(pitchClass: index(of: key) + semitones) }
+    /// The 12 keys in the mode of `key`: the design's names, with an "m" on each when `key` is minor.
+    static func names(like key: String) -> [String] { isMinor(key) ? all.map { $0 + "m" } : all }
+
+    /// Where the key's tonic sits in `all`, so "Em" and "E" both give 4. Text that is not a key gives 0.
+    static func index(of key: String) -> Int {
+        guard let (note, _) = Note.parse(key.trimmingCharacters(in: .whitespaces)) else { return 0 }
+        return note.pitchClass
+    }
+
+    /// The key `semitones` away in the same mode (the picker's half steps and the capo's shape key): "Em" down 2 is "Dm".
+    static func shifted(_ key: String, by semitones: Int) -> String { names(like: key)[(((index(of: key) + semitones) % 12) + 12) % 12] }
 
     static func usesFlats(_ key: String) -> Bool { flatKeys.contains(normalized(key)) }
 }

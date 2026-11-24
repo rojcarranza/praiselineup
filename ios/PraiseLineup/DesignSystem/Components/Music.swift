@@ -237,15 +237,20 @@ struct PLKeyPicker: View {
     var original: String
     /// The key of the recording, when a leader has set it: one tap plays the chart in it.
     var recording: String?
-    static let keys = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// A chart in a minor key offers the 12 minor keys, so the key chosen here names the chords the chart shows.
+    private var keys: [String] { KeyNames.names(like: original) }
 
     /// Six keys to a row at every text size, each name on one line, scaled down if its share is too narrow (PREB-42). "Chart" sits inside the
     /// key's bottom edge; at the accessibility text sizes it would cover the name, so there it takes its own line and its row grows to match,
-    /// inset from the key's rounded sides and bottom so it scales down inside the key rather than running past its corners.
+    /// inset from the key's rounded sides and bottom so it scales down inside the key rather than running past its corners. The name is inset
+    /// from the key's sides too, so a minor key's name such as "Fm" scales down before it touches the key's edge; at the largest text size a name such
+    /// as "D♭m" needs 30% of its size to fit inside that inset whole.
     private func keyLabel(_ k: String, on: Bool, orig: Bool) -> some View {
-        let name = Text(k).font(PLFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.4)
+        let name = Text(k).font(PLFont.sans(700, 19, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.3)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.textPrimary)
+            .padding(.horizontal, 4)
         let origTag = Text("Chart").font(PLFont.sans(600, 9, relativeTo: .caption)).textCase(.uppercase).tracking(0.4).lineLimit(1).minimumScaleFactor(0.4)
             .foregroundStyle(on ? PLColor.textOnAccent : PLColor.accent)
         return Group {
@@ -263,11 +268,12 @@ struct PLKeyPicker: View {
     }
 
     var body: some View {
-        let i = Self.keys.firstIndex(of: value) ?? 0
+        let i = KeyNames.index(of: value)
         VStack(spacing: PLSpace.s5) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: PLSpace.s4), count: 6), spacing: PLSpace.s4) {
-                ForEach(Self.keys, id: \.self) { k in
-                    let on = k == value, orig = k == original
+                ForEach(keys, id: \.self) { k in
+                    // By the tonic: a minor song's key chosen before this picker offered minor keys was saved as "G", and the chart plays it as Gm.
+                    let on = KeyNames.index(of: k) == i, orig = k == original
                     Button { value = k } label: {
                         keyLabel(k, on: on, orig: orig)
                             .background(on ? PLColor.accentFill : PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -280,9 +286,9 @@ struct PLKeyPicker: View {
                 }
             }
             PLFitRow(spacing: PLSpace.s4) {
-                step("minus", "½ step down") { value = Self.keys[(i + 11) % 12] }
+                step("minus", "½ step down") { value = keys[(i + 11) % 12] }
                 step("rotate-ccw", "Chart", tint: true) { value = original }.disabled(value == original)
-                step("plus", "½ step up") { value = Self.keys[(i + 1) % 12] }
+                step("plus", "½ step up") { value = keys[(i + 1) % 12] }
             }
             if let recording {
                 Button { value = recording } label: {

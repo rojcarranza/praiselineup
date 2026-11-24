@@ -74,6 +74,23 @@ final class ChordKitTests: XCTestCase {
         XCTAssertEqual(ChordDisplay(writtenKey: "F", key: "F", capo: 1).name(for: "F"), "E")
     }
 
+    /// Intent (issue #766, the bug this fixes): a song in a minor key showed its chords moved to C minor (We Three Kings, written in Em, showed Cm, Gm, E♭, B♭ and G7),
+    /// because the key lookup found no minor key name and fell back to C. The expected chords are written by hand from the chart and the key.
+    func testSongsInMinorKeysShowTheirChordsAsWrittenAndMoveInMinorKeys() {
+        for song in StarterLibrary.songs {
+            XCTAssertTrue(ChordDisplay(writtenKey: song.key, key: song.key).transposition.isIdentity, "\(song.id) in \(song.key) moves with no key chosen")
+        }
+        let kings = StarterLibrary.songs.first { $0.id == "three-kings" }!
+        XCTAssertEqual(kings.key, "Em")
+        XCTAssertEqual(Set(kings.chart.chords), ["Em", "Bm", "G", "D", "B7"], "the chart's chords are not the ones this test expects")
+        let written = ["Em", "Bm", "G", "D", "B7"]
+        XCTAssertEqual(written.map(ChordDisplay(writtenKey: kings.key, key: kings.key).name(for:)), written)
+        XCTAssertEqual(written.map(ChordDisplay(writtenKey: "Em", key: "Fm").name(for:)), ["Fm", "Cm", "A♭", "E♭", "C7"])
+        // Capo 2 in E minor plays D minor shapes.
+        XCTAssertEqual(written.map(ChordDisplay(writtenKey: "Em", key: "Em", capo: 2).name(for:)), ["Dm", "Am", "F", "C", "A7"])
+        XCTAssertEqual(capoDescription(key: "Em", capo: 2), "Capo 2: play Dm shapes, sounds in Em")
+    }
+
     func testSlashChordsAndSpellingEdges() {
         XCTAssertEqual(ChordDisplay(writtenKey: "C", key: "D♭").name(for: "C/E"), "D♭/F")
         XCTAssertEqual(ChordDisplay(writtenKey: "G", key: "A").name(for: "D/F#"), "E/G♯")
