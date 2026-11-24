@@ -95,4 +95,27 @@ final class MinorKeyNamesTests: XCTestCase {
         XCTAssertEqual(store.inkLayers("three-kings").map(\.key), ["Gm"])
         XCTAssertEqual(store.inkLayers("three-kings").first?.noteID, "note-gm", "forgetting the note under G touched the layer under Gm")
     }
+
+    /// A leader shared the drawing kept under "G", then drew again under "Gm": the view still reads as shared, and folding the two keeps the
+    /// shared note teammates see rather than deleting it.
+    func testFoldingDrawingsKeptUnderBothNamesKeepsTheShare() {
+        let store = ChurchStore(directory: nil)
+        let first = drawing(0), second = drawing(20), third = drawing(40)
+        store.mutate { $0.ink = ["three-kings": [InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g",
+                                                          lineupSongID: "lineup-song-1", shared: true),
+                                                 InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm")]] }
+        let shown = store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)
+        XCTAssertEqual(shown?.shared, true, "the Share switch reads off while teammates still see the drawing")
+        XCTAssertEqual(shown?.groups, [first, second])
+
+        store.setInk([first, second, third], for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
+        let layers = store.inkLayers("three-kings")
+        let g = layers.first { $0.key == "G" }, gm = layers.first { $0.key == "Gm" }
+        XCTAssertEqual(g?.groups, [first, second, third], "the shared drawing was emptied, so its note is deleted for the team")
+        XCTAssertEqual(g?.noteID, "note-g")
+        XCTAssertEqual(g?.lineupSongID, "lineup-song-1")
+        XCTAssertEqual(g?.shared, true)
+        XCTAssertEqual(gm?.groups, [])
+        XCTAssertEqual(gm?.noteID, "note-gm")
+    }
 }

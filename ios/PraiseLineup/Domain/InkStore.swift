@@ -23,9 +23,11 @@ extension ChurchStore {
         return layer
     }
 
-    /// The layer a person's changes in a view go to: the one kept under the key given, else the first one in that view.
+    /// The layer a person's changes in a view go to: a shared one first, since the Share switch belongs to the view and folding must not
+    /// unshare it, then the one kept under the key given, else the first one in that view.
     private static func viewLayer(in layers: [InkLayer], key: String, capo: Int, lyricsOnly: Bool) -> Int? {
-        layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+        layers.firstIndex { $0.shared == true && $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+            ?? layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
             ?? layers.firstIndex { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
     }
 
