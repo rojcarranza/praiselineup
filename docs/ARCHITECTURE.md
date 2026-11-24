@@ -154,7 +154,7 @@ The app does not link ChordSheetJS or any other GPL code ([TECH-SPEC.md](TECH-SP
 - Targets build from `ios/PraiseLineup.xcodeproj`, scheme `PraiseLineup`. Team `GS774V78F4`, automatic signing, iOS and iPadOS 27.0 minimum, marketing version `0.2.1`, build `2.1` (`upload.attempt`; upload options in `ios/ExportOptions.plist` keep Xcode from changing it; set with `ios/Tools/release.py`, never by hand).
 - Entitlements on the App ID and the app: Sign in with Apple, Push Notifications (`aps-environment`), App Groups, Associated Domains, and MusicKit (ticked on the App ID in Apple's portal, not in an entitlements file). Details and set-up: [SERVICES.md](SERVICES.md).
 - Release steps: [RELEASE.md](RELEASE.md) and [RELEASING.md](RELEASING.md). Testing layers: [TECH-SPEC.md](TECH-SPEC.md) section 16.
-- Every change reaches `main` through the no-mistakes gate on the owner's Mac ([CLAUDE.md](../CLAUDE.md)). GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request.
+- Every change reaches `main` through the no-mistakes gate on the owner's Mac ([CLAUDE.md](../CLAUDE.md)). GitHub runs no checks; its one workflow, `.github/workflows/close-batched-issues.yml`, closes the issues of changes Infinitary merges through a batch pull request, calling `gh-axi` (pinned 0.1.52), never plain `gh`.
 
 ## Library, libraries first (PLS-765)
 

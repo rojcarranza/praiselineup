@@ -53,7 +53,7 @@ Plus (the in-app purchase) is **not** set up. Payment work is on hold, see [SERV
 ## 5. Install the command-line tools
 
 1. Install Git, Python 3 and the `infisical` command-line tool. **(unverified)** the install commands; use the official pages for each tool.
-2. Install the GitHub command-line tool `gh` if you use it, and sign in with `gh auth login`.
+2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`. Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
 3. Install the no-mistakes gate and its review gate from the owner's dotfiles (**unverified** here). It is the path every change takes to `main`, see [SERVICES.md](SERVICES.md), no-mistakes gate.
 
 ## 6. Get access to the secrets
