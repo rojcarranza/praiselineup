@@ -180,6 +180,29 @@ private struct PLShadowModifier: ViewModifier {
     }
 }
 
+/// A shadow cast by an opaque shape with each layer's spread, as CSS draws `box-shadow`. SwiftUI's shadow has no spread: drawn without it,
+/// the card's soft layer (`0 6px 20px -8px`) reaches 14 points above the card, onto a heading 6 points over it, and the audit's contrast
+/// check reads the heading on that gradient and fails it. A layer with spread is cast by a copy of the shape grown by its spread, behind
+/// the shape. The design's spreads are 0 or less, so that copy lies inside the shape, which hides it.
+private struct PLShapeShadowModifier<S: InsettableShape>: ViewModifier {
+    let shadow: PLShadow
+    let shape: S
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let layers = shadow.layers(dark: scheme == .dark)
+        let spread = layers.filter { $0.spread != 0 }
+        layers.filter { $0.spread == 0 }.reduce(AnyView(content)) { view, l in
+            AnyView(view.shadow(color: l.color.color, radius: l.blur / 2, x: l.x, y: l.y))
+        }
+        .background {
+            ForEach(spread.indices, id: \.self) { i in
+                let l = spread[i]
+                shape.inset(by: -l.spread).fill(.black).shadow(color: l.color.color, radius: l.blur / 2, x: l.x, y: l.y)
+            }
+        }
+    }
+}
+
 enum PLMotion {
     private static func seconds(_ name: String) -> Double { DesignTokens.durationsMs[name]! / 1000 }
     static var fast: Double { seconds("dur-fast") }
@@ -197,6 +220,8 @@ enum PLMotion {
 
 extension View {
     func plShadow(_ shadow: PLShadow) -> some View { modifier(PLShadowModifier(shadow: shadow)) }
+    /// The shadow as `shape`, an opaque fill this view draws, casts it, spread included.
+    func plShadow<S: InsettableShape>(_ shadow: PLShadow, in shape: S) -> some View { modifier(PLShapeShadowModifier(shadow: shadow, shape: shape)) }
 
     /// Liquid Glass for floating controls (tab bar, dock, metronome bar).
     func plGlass<S: Shape>(in shape: S) -> some View {
