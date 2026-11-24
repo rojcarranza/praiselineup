@@ -15,6 +15,7 @@ This repository is the **iOS app** (`ios/`). Its server is a separate repository
 | [docs/TECH-SPEC.md](docs/TECH-SPEC.md) | The full technical specification, section by section, with the as-built notes. |
 | [docs/iphone-and-testflight.md](docs/iphone-and-testflight.md) | Putting the app on your own iPhone or iPad, and sending it to testers with TestFlight. |
 | [docs/RELEASE.md](docs/RELEASE.md), [docs/RELEASING.md](docs/RELEASING.md) | The release runbook, and versions, the change log and What's New text. |
+| [docs/CI-CD.md](docs/CI-CD.md) | The CI and release workflow as it runs today, with diagrams: from a task branch through the gate and batched merges to the nightly run, the TestFlight upload and the server deploy. |
 | [docs/app-store/](docs/app-store/) | The App Store listing, the privacy label and the screenshots. |
 | [ios/README.md](ios/README.md) | Building and testing the iOS app, the test suites, and the simulators. |
 | [CLAUDE.md](CLAUDE.md) | Notes for the coding agent: build and test commands, the gate, and the simulators. |

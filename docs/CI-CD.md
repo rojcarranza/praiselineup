@@ -1,0 +1,212 @@
+# CI and release workflow, as it runs today
+
+This page draws the path a change takes from a task branch to a TestFlight build, and the server path that runs beside it. It describes what happens now, read from the repository's scripts, hooks, workflows and release notes, not an ideal.
+
+Every statement is marked:
+
+- **Fact**: the file or command named next to it says so. Paths are repository-relative.
+- **Inference**: the pieces fit together this way, but the code that does the step is outside this repository or was not checked here. Those steps are listed in [Not checked here](#not-checked-here).
+
+## Summary
+
+- **No hosted checks.** `.no-mistakes.yaml` sets `no_ci: true`, and GitHub runs no checks on pull requests here. The checks run on the owner's Mac, inside the no-mistakes gate, before the branch is pushed to GitHub. (Fact: `.no-mistakes.yaml`; `docs/TECH-SPEC.md` section 17.)
+- **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request. It runs on comments, not on pushes. (Fact: the workflow file.)
+- **Releases come from a Mac.** `ios/Tools/release.py` makes the release commit and uploads the build from the owner's Mac. There is no release CI. (Fact: `docs/RELEASE.md`, "What ships, and where".)
+- **A passed nightly run gates the upload.** The full UI run on `main` writes a `result` file, and `release.py upload` refuses to build a commit without a passed result, unless the owner types an override. (Fact: `docs/RELEASING.md`, "Build only from a passed nightly run".)
+- **The server has its own gate and deploy scripts.** They live in the backend repository and are described in section 6 below. (Fact: the backend's `.no-mistakes.yaml` and `scripts/`, read in the backend clone; the backend has no `.github` folder.)
+
+## 1. From a task branch through the gate
+
+```mermaid
+flowchart TD
+    task["Task branch inf/... or fm/...<br/>one change"] --> push["git push no-mistakes branch<br/>with -o no-mistakes.closes=N"]
+    push --> hook{"pre-receive: does the push<br/>name an issue?"}
+    hook -- "no" --> refused["Refused: open the issue first"]
+    hook -- "yes" --> steps["Gate steps on the owner's Mac<br/>intent, rebase, review, pr-agent-review,<br/>test, document, lint, push, pr, ci"]
+    steps --> branch["Gate pushes the branch to GitHub<br/>and opens the pull request"]
+    branch --> closes["Pull request carries<br/>Closes #N in its Issues section"]
+    closes --> ghnochecks["GitHub runs no checks<br/>no_ci: true"]
+    ghnochecks --> merge["Merged into main by the batch,<br/>squashed into one commit (section 3)"]
+```
+
+**Facts**
+
+- The gate is `no-mistakes`, a remote in each clone. `.githooks/pre-push` refuses any push that does not go to it, and refuses any branch push to `origin`. The one push `origin` accepts is a new `refs/tags/v*` tag (`.githooks/pre-push`).
+- The gate's steps, in the order they ran on a recent pull request, are: intent, rebase, review, `gate.review.pr-agent-review`, test, document, lint, push, pr, ci. The step list is the gate's attestation in the pull request body. (Fact: the body of a recent pull request.)
+- The `review` step is followed by the `pr-agent-review` gate, which runs `~/.no-mistakes/review-gate/review-gate.py` from the owner's dotfiles. (Fact: `.no-mistakes.yaml`, the `gates` block.)
+- The `test` command runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, and then `ios/Tools/gate_unit_tests.sh`, the unit tests on a gate simulator. (Fact: `.no-mistakes.yaml`.)
+- The `lint` command fails a file over 1000 lines (`ios/Tools/lint_file_length.sh`) and fails a push that adds a key, token or password (`ios/Tools/secret_scan.py`). (Fact: `.no-mistakes.yaml`.)
+- The gate keeps test pictures off the pull request (`test.evidence` in `.no-mistakes.yaml`).
+- The gate's agents may not commit or push: the git hooks in `.githooks/`, which `scripts/install-gate-guard.sh` copies into the gate's hooks folder, refuse both when `NO_MISTAKES_GATE` is set. (Fact: `scripts/install-gate-guard.sh`, `.githooks/pre-commit`, `.githooks/pre-push`.)
+- The gate's agents may not stop processes they did not start. The test step's instructions say so, and the Claude Code hook `.claude/hooks/gate-agent-guard.py` refuses `killall`, `pkill` and `kill` of another process, as well as commits and pushes. (Fact: `.no-mistakes.yaml` `test.instructions`, `.claude/hooks/gate-agent-guard.py`, `.claude/settings.json`.)
+- The gate, not a person, writes the pull request's description and opens the pull request. (Fact: `docs/SERVICES.md`, "no-mistakes gate and review", says the gate "pushes the branch to GitHub and opens its pull request".)
+
+## 2. The linked-issue rule
+
+```mermaid
+flowchart LR
+    issue["Open a GitHub issue<br/>that describes the problem"] --> flag["git push -o no-mistakes.closes=N"]
+    flag --> guard{".githooks/pre-receive<br/>copied to the gate by<br/>install-gate-guard.sh"}
+    guard -- "no option" --> no["Refused: names no issue"]
+    guard -- "option present" --> gate["Gate writes Closes #N<br/>in the Issues section"]
+    gate --> pr["Pull request closes the issue<br/>when it merges"]
+```
+
+**Facts**
+
+- A push that updates a branch and names no `no-mistakes.closes=<n>` option is refused before the gate takes it (`.githooks/pre-receive`). A push that only deletes a branch, or pushes a tag, is not checked.
+- The gate writes each issue as a plain `Closes #<n>` in the description's Issues section, and puts any other issue reference in code formatting, where GitHub links nothing (`.githooks/pre-receive`, its comment).
+- Recent pull requests show this: the body of the licensed-catalog pull request ends with `Closes #749` in its Issues section. (Fact: pull request body, read through the GitHub API.)
+
+## 3. Batched pull requests and the merge to main
+
+```mermaid
+sequenceDiagram
+    actor Owner as Owner
+    participant Q as Task runner (outside this repository)
+    participant GH as GitHub
+    participant WF as close-batched-issues.yml
+    Owner->>Q: merge click on an approved change
+    Q->>GH: one batch pull request for the approved changes
+    GH->>GH: batch merges into main, squashed
+    Q->>GH: each change's own pull request closed unmerged,<br/>comment "This change merged as part of #N"
+    GH->>WF: issue_comment created
+    WF->>GH: close the open issues the change's pull request named
+```
+
+**Facts**
+
+- `close-batched-issues.yml` runs only on a new comment on a pull request. It acts only when the comment's author is the repository owner and the comment starts with `This change merged as part of #`. It then checks that the batch pull request merged into the default branch, reads the change's `closingIssuesReferences`, and closes each open issue (the workflow's own comments and steps).
+- The workflow's header says the app that ships the project merges several approved changes through one batch pull request, closes each change's own pull request without merging it, and posts that note. (Fact: the workflow header.)
+- The batch pull request does not carry the `Closes #<n>` lines of the pull requests it merges, so the workflow closes those issues. (Fact: the workflow header.)
+- Pull requests are squashed into one commit on `main`. (Fact: `docs/RELEASING.md`, "Branches".)
+- Task branches are deleted when their pull request merges, because GitHub's "Automatically delete head branches" is on. (Fact: `docs/RELEASING.md`.)
+
+**Inference**
+
+- The batch is formed and merged by the task runner, which is not in this repository. The "one commit for each change" shape comes from the delivery rules the fleet works under, not from code here.
+- The batch's checks are not GitHub checks, because none run here. What decides a batch is passing is outside this repository (see [Not checked here](#not-checked-here)).
+
+## 4. Nightly full run on main
+
+```mermaid
+flowchart TD
+    timer["launchd job every 15 minutes<br/>on the nightly Mac, Interactive class"] --> check{"Newest origin/main already has a result,<br/>or a run holds the lock?"}
+    check -- "yes" --> idle["Stop: nothing to do"]
+    check -- "no" --> ff["Fast-forward a clean clone of main"]
+    ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, Thread Sanitizer stages,<br/>every UI suite on an iPhone and an iPad"]
+    stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
+    result --> notify["macOS notification, and a comment<br/>on issue 690 with the summary"]
+    result --> upload["release.py upload reads the result<br/>for the commit it builds"]
+```
+
+**Facts**
+
+- `ios/Tools/nightly_install.sh` installs a launchd agent that runs `nightly_ui_tests.sh` every 900 seconds, as an Interactive process. (Fact: the script.)
+- The script stops when the newest `origin/main` already has a result, or when a run holds the lock. A full run tests the newest `origin/main` once, and merges made during a run wait for the next one (the script's header).
+- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Nightly full run" and the other rows): the live sync tests, the two-person journey, the speed stage, both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
+- The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`. It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification. (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
+- A run older than 14 days keeps only `result` and `summary.md`. (Fact: `nightly_ui_tests.sh`.)
+- The nightly was moved to the Mac named rojs-air in the work tracked as PLS-684 (issue #716). The name comes from the owner's words recorded in `ios/Tools/test_nightly_stop.py`. `release.py` reads the other Macs' results from `PL_NIGHTLY_REMOTES` or the `remotes` file in the nightly folder (`docs/RELEASING.md`).
+
+**Inference**
+
+- That the nightly runs on rojs-air today, and that rojs-air's `remotes` file is set, were not checked on that Mac.
+
+## 5. Release commit and TestFlight upload
+
+```mermaid
+flowchart TD
+    bump["release.py bump X.Y.Z<br/>sets version and next upload number"] --> cl["release.py changelog<br/>drafts from feat, fix, perf and breaking commits"]
+    cl --> notes["Write docs/release-notes en.txt and nl.txt<br/>release.py notes-check"]
+    notes --> rc["Release commit chore(release): X.Y.Z (U.1)<br/>through the gate, merged to main"]
+    rc --> passed{"Passed nightly run for this commit,<br/>or for a release-only commit on top of one?"}
+    passed -- "no" --> over{"Owner types override<br/>with a reason?"}
+    over -- "no" --> refuse["upload refuses before building"]
+    over -- "yes" --> yes
+    passed -- "yes" --> yes["Owner types yes at the prompt"]
+    yes --> archive["Archive into Xcode Archives"]
+    archive --> send["Upload with ios/ExportOptions.plist"]
+    send --> tag["After Upload succeeded: tag vX.Y.Z-bU.A<br/>push only tags to origin"]
+    tag --> processing["Apple processing, then the notice<br/>that the build is ready"]
+    processing --> internal["Internal TestFlight group<br/>automatic distribution"]
+    internal --> external["External group after<br/>TestFlight App Review"]
+```
+
+**Facts**
+
+- The steps, in order, are `bump`, `changelog`, the notes files, the release commit through the gate, then `upload`. (Fact: `docs/RELEASING.md`, "Each release".)
+- `upload` refuses unless the notes, the change log section and a clean working copy are ready and no tag holds the build number. It asks `Type yes`, archives, uploads, and only after `Upload succeeded` tags the commit and pushes just those tags. (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
+- `upload` builds only a commit that a passed nightly run covers, or a commit on top of one with only release files changed since. The release files are the version in `project.pbxproj`, `CHANGELOG.md` and `docs/release-notes/`. Any product change after the passed commit, a failed run and a missing run all refuse. (Fact: `docs/RELEASING.md`.)
+- The override is typed at a second prompt, before `Type yes`, and the tag's message records it. (Fact: `docs/RELEASING.md`.)
+- `release.py` builds only from `main` or `release/*`. (Fact: `docs/RELEASING.md`.)
+- The internal group gets builds by automatic distribution. An external group needs a build added and an App Review, and the first build of a version gets a full review. A TestFlight build stops opening after 90 days. (Fact: `docs/RELEASE.md`, "TestFlight".)
+- The App Store step is separate and comes after TestFlight use. (Fact: `docs/RELEASE.md`, "App Store submission".)
+
+**Inference**
+
+- The commit that carries the release files goes through the gate like any change. The text says so (`docs/RELEASING.md`, step 4). The gate's pre-receive issue rule therefore applies to it too.
+
+## 6. Server deploy that gates a release
+
+```mermaid
+flowchart TD
+    bpr["Backend change through the same kind of gate<br/>praiselineup-backend"] --> cad["scripts/check-and-deploy.sh --check-only<br/>the gate's test command"]
+    cad --> full["scripts/check-and-deploy.sh<br/>tests, compat check, then deploy"]
+    full --> tests{"Every test passes?"}
+    tests -- "no" --> stop["Nothing built or deployed"]
+    tests -- "yes" --> build["Cloud Build image named by the commit"]
+    build --> bk["Backup job runs first"]
+    bk --> test["Deploy the test server, /health checked"]
+    test --> captain["Owner decides to go live"]
+    captain --> prod["scripts/deploy-prod.sh<br/>the test server must already serve the same image"]
+    prod --> live["Backup, deploy with no traffic,<br/>/health, test sign-in absent, traffic moved,<br/>live address checked"]
+    live --> tag["Tag live-YYYY-MM-DD-N and push the tag"]
+```
+
+**Facts (backend repository)**
+
+- The backend's `.no-mistakes.yaml` runs `scripts/check-and-deploy.sh --check-only` as its test command, and `scripts/secret_scan.py` as its lint. Its `pr-agent-review` gate is the same kind of review gate. The backend has no `.github` folder, so GitHub runs no workflow there. (Fact: backend `.no-mistakes.yaml`, backend tree.)
+- `check-and-deploy.sh` runs the gate guard tests, the test runner, the deploy tests, the name check, the compatibility check (`scripts/check-compat.py`, which fails a removed or retyped saved answer field, a removed route or a dropping migration since the newest `live-*` tag), and `tofu.sh check`. Only if every test passes does it build, back up, and deploy the test server, then check `/health`. (Fact: `scripts/check-and-deploy.sh`.)
+- Tests run on a Linux build machine when it answers, and otherwise on the owner's Mac (`scripts/run-tests.sh`). (Fact: the script's header.)
+- `deploy-prod.sh` refuses unless the test server serves the same commit's image. It backs up the live database, deploys the new revision with no traffic, checks `/health` and that the test-only sign-in is absent, moves traffic, checks the live address, and rolls traffic back if that check fails. Then it tags the commit `live-YYYY-MM-DD-N` and pushes the tag. (Fact: `scripts/deploy-prod.sh`.)
+- The deploy changes what people use, so it runs only when the owner has said so. (Fact: `scripts/deploy-prod.sh` header.)
+- Live tags are on the backend's `origin`; `git ls-remote --tags origin 'live-*'` in the backend lists them. (Fact: `git ls-remote --tags` on the backend.)
+- The rule is server first: the server ships before the app, and database changes stay additive so the previous server revision still works. (Fact: `docs/RELEASE.md`, "Versions, change log and What's New" and "Server release and rollback".)
+
+**Inference**
+
+- Nothing in the app's release command waits for the server deploy. The order is a written rule, which the owner follows by hand.
+
+## 7. Branches and tags
+
+| Name | Made by | Used for | Fact source |
+|---|---|---|---|
+| `main` | GitHub | The only long-lived branch; every change is squashed into it | `docs/RELEASING.md` |
+| `inf/...`, `fm/...` | Task runner or owner | One change, pushed through the gate, deleted on merge | `docs/RELEASING.md` |
+| `release/X.Y` | Owner on GitHub, at the newest `vX.Y.*` tag | A fix to a released build that cannot wait | `docs/RELEASING.md` |
+| `vX.Y.Z-bU.A` | `release.py upload`, after `Upload succeeded` | One TestFlight upload | `docs/RELEASING.md` |
+| `vX.Y.Z` | `release.py upload --release` | The build that goes to the App Store | `docs/RELEASING.md` |
+| `live-YYYY-MM-DD-N` (backend) | `scripts/deploy-prod.sh` | A live server revision | backend `scripts/deploy-prod.sh` |
+
+`git ls-remote --tags origin 'v*'` lists the app's release tags on GitHub, and `git fetch --tags` brings them into a clone.
+
+## What GitHub runs
+
+- **Pull requests:** nothing, because `no_ci: true`. (Fact: `.no-mistakes.yaml`.)
+- **Issues:** `close-batched-issues.yml`, on comments only. (Fact: the workflow.)
+- **Branches and tags:** the pre-push hook refuses every branch push to `origin`, and the release tag push is the one exception. (Fact: `.githooks/pre-push`.)
+
+## Not checked here
+
+These are outside this repository, or were not read in full. They are inference or unverified:
+
+- **The review gate (PR-Agent).** `~/.no-mistakes/review-gate/review-gate.py` and its prompt come from the owner's dotfiles, not this repository. Its verdict rules were not read.
+- **The batch and queue.** The task runner that forms batches, orders approved changes and decides when a batch is ready is not in this repository. Only the workflow's header describes its effect on GitHub.
+- **The gate's own steps and their order beyond the attestation.** Taken from one pull request's attestation, not from the gate's configuration.
+- **Whether rojs-air runs the nightly today**, and whether its `remotes` file is set. Not checked on that Mac.
+- **Apple's processing times and review times.** Apple does not promise them (`docs/RELEASE.md`).
+
+## Keeping this page current
+
+A change to a gate step, a workflow, a release script, a nightly stage or a deploy script updates this page in the same change, the same way `README.md` and `docs/RELEASE.md` are kept up to date (`CLAUDE.md`, "Keep the technical documentation current").
