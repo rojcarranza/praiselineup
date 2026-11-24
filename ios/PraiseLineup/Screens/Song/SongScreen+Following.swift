@@ -12,6 +12,7 @@ extension SongScreen {
     /// so the panel, the strip and the chord lights all read the song on screen.
     func restartClickIfPlaying(_ song: Song, _ prefs: SongPrefs) {
         guard clicking else { return }
+        catchUp = ChordCatchUp()
         metronome.stop()
         metronome.start(owner: clickOwner, bpm: prefs.practiceBpm ?? song.bpm, time: song.time, countInBars: 0, band: bandArranger(song, prefs, drummer: settings.myPart == .drums))
     }
@@ -21,7 +22,6 @@ extension SongScreen {
     /// Lights the chord the click is on, about 30 times a second, and clears it when the click stops or counts in. A change of chord is all the chart hears.
     func followClick() async {
         guard let timeline, clicking else { lit = nil; return }
-        catchUp = ChordCatchUp()
         var last: ChordTimeline.Entry?
         while !Task.isCancelled, clicking {
             let entry = metronome.songBeat(for: clickOwner).flatMap { timeline.entry(atBeat: catchUp.beat(atClickBeat: $0)) }
@@ -38,6 +38,8 @@ extension SongScreen {
     func catchUpLight(to section: Int, _ song: Song) {
         guard let timeline, let beat = metronome.songBeat(for: clickOwner) else { return }
         catchUp.tap(section: section, atClickBeat: beat, in: timeline, beatsPerBar: song.beatsPerBar)
+        // The chart's own tap gesture holds the follow for the same touch; a catch-up is the person asking the chart to come along, so it resumes after that.
+        Task { follow.send(.resume) }
     }
 
     /// The lit chord changed: the follow hears it, and answers whether the chart moves to it.
