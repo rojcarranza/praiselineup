@@ -15,7 +15,7 @@ enum BandStyle: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// The styles that fit a time signature, the first being the one the band starts with. 4/4 takes two; the rest have one.
+    /// The styles that fit a time signature, the first being the one the band starts with. Straight 8ths and Ballad fit every meter that is not compound and not in threes over quarter notes (4/4, 2/2, 3/2, 2/4); the rest have one.
     static func choices(for meter: Meter, bpm: Int) -> [BandStyle] {
         if meter.isCompound { return [.compound] }
         if meter.denominator == 4, meter.numerator % 3 == 0 { return [.waltz] }
