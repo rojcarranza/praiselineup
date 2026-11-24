@@ -122,12 +122,16 @@ class RunsTheWorkflowScript(unittest.TestCase):
 
 
 class InstallsThePinnedGhAxi(unittest.TestCase):
-    def test_the_install_step_pins_the_version_the_plan_chose_and_puts_it_on_path(self):
+    def test_the_install_step_pins_gh_axi_and_its_whole_dependency_tree_and_puts_it_on_path(self):
         script = script_of("Install gh-axi")
         with open(WORKFLOW) as f:
             text = f.read()
         self.assertRegex(text, r'GH_AXI_VERSION: "0\.1\.52"')
-        self.assertIn('npm install --prefix "$RUNNER_TEMP/gh-axi" "gh-axi@$GH_AXI_VERSION"', script)
+        self.assertRegex(text, r'AXI_SDK_VERSION: "0\.1\.10"')
+        self.assertRegex(text, r'TOON_VERSION: "2\.1\.0"')
+        self.assertIn("npm install --ignore-scripts", script)
+        for pinned in ('"gh-axi@$GH_AXI_VERSION"', '"axi-sdk-js@$AXI_SDK_VERSION"', '"@toon-format/toon@$TOON_VERSION"'):
+            self.assertIn(pinned, script)
         self.assertIn("$GITHUB_PATH", script)
 
     def test_no_step_calls_plain_gh(self):

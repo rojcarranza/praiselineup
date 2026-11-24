@@ -22,11 +22,12 @@ import unittest
 
 from test_nightly_stop import TOOLS, ScratchCheckouts, write
 
-# What gh-axi 0.1.52 prints, on stdout and nothing on stderr, when gh's sign-in no longer works.
+# A stand-in in the shape of gh-axi 0.1.52's error when gh has no sign-in: `error:` and `code:` lines on stdout, nothing on stderr,
+# exit 1 (the real error uses an em dash where this has a plain dash).
 GH_AXI_REFUSES = """#!/bin/sh
 echo "gh-axi $*" >> "$PL_MARKS"
-echo "error: HTTP 401: Bad credentials (https://api.github.com/graphql)"
-echo "code: UNAUTHENTICATED"
+echo 'error: GitHub auth required - run `gh auth login` first'
+echo "code: AUTH_REQUIRED"
 exit 1
 """
 # Keeps the body it was given and prints the new comment's address.
@@ -71,7 +72,7 @@ class CommentsTheSummary(ScratchCheckouts):
 
     def test_a_comment_gh_axi_refuses_says_why_in_the_log_a_notification_and_status(self):
         log, marks, shown = self.run_and_read(axi=GH_AXI_REFUSES)
-        why = "error: HTTP 401: Bad credentials (https://api.github.com/graphql) code: UNAUTHENTICATED"
+        why = "error: GitHub auth required - run `gh auth login` first code: AUTH_REQUIRED"
         self.assertIn("gh-axi issue comment 690", marks)
         self.assertIn(f"could not comment the summary on issue 690: {why}", log)
         notes = [line for line in marks.splitlines() if line.startswith("notification:") and "summary not posted" in line]

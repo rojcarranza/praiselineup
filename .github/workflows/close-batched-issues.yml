@@ -37,9 +37,13 @@ jobs:
       - name: Install gh-axi
         env:
           GH_AXI_VERSION: "0.1.52"
+          # gh-axi's whole dependency tree, pinned too: the job runs it with a token that can write issues.
+          AXI_SDK_VERSION: "0.1.10"
+          TOON_VERSION: "2.1.0"
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/gh-axi" "gh-axi@$GH_AXI_VERSION"
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/gh-axi" \
+            "gh-axi@$GH_AXI_VERSION" "axi-sdk-js@$AXI_SDK_VERSION" "@toon-format/toon@$TOON_VERSION"
           echo "$RUNNER_TEMP/gh-axi/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Close the issues this pull request named
         env:
