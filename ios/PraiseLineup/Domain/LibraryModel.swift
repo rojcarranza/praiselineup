@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Library draws, built once per edit of the store and not once per redraw (PLS-743): the rows each tab holds, the tabs, each tab's
+/// What Library draws, built once per edit of the store (and once a listed licence ends) and not once per redraw (PLS-743): the rows each tab holds, the tabs, each tab's
 /// tags and the text a search reads. A search then costs one pass over the rows' text; at 5,000 songs the old redraw rebuilt and parsed all
 /// of it for every letter typed (693 ms a letter, against 22 ms at 400 songs).
 @MainActor

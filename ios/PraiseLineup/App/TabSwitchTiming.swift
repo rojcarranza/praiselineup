@@ -2,8 +2,8 @@ import os
 import QuartzCore
 import SwiftUI
 
-/// Times a tap on the tab bar: from the moment the selection changes until the first frame drawn after it, which is when the new tab is on
-/// screen. The speed test (`PerformanceUITests.testTabSwitches`) reads these intervals with `XCTOSSignpostMetric`; the clock inside the app
+/// Times a tap on the tab bar: from the moment the selection changes until the frame that draws the new tab's content, which is when the new
+/// tab is on screen. The speed test (`PerformanceUITests.testTabSwitches`) reads these intervals with `XCTOSSignpostMetric`; the clock inside the app
 /// leaves out the time the test needs to read the screen. One signpost name per destination, so each switch is its own measurement.
 @MainActor enum TabSwitchTiming {
     static let subsystem = "com.rojcarranza.praiselineup.speed"
