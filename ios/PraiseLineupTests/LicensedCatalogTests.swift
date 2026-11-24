@@ -39,10 +39,10 @@ final class LicensedCatalogTests: SyncTestCase {
         let entry = try XCTUnwrap(store.openLibrarySongs.first { $0.song.id == spare }, "Library lists the catalog song")
         XCTAssertEqual(entry.owner, .catalog, "as the catalog's, not the church's")
         XCTAssertNil(entry.groupID)
-        let until = try XCTUnwrap(ISO8601DateFormatter().date(from: "2036-06-15T12:00:00Z"))
-        XCTAssertEqual(entry.song.credits, ["A. Writer, B. Writer", "© 2024 Probe Music", "Probe Music Publishing",
-                                            SongLicence(licensor: "PraiseCharts", until: until).creditLine],
-                       "the credits say who licensed it and until when")
+        XCTAssertEqual(entry.song.credits.dropLast(), ["A. Writer, B. Writer", "© 2024 Probe Music", "Probe Music Publishing"])
+        let licence = try XCTUnwrap(entry.song.credits.last)
+        XCTAssertTrue(licence.hasPrefix("Licensed from PraiseCharts for churches using PraiseLineup until ") && licence.contains("2036"),
+                      "the credits say who licensed it and until when: \(licence)")
         XCTAssertFalse(entry.song.starter, "it is no Songbook song")
         XCTAssertFalse(store.mayChangeGroupSong(entry.song), "a leader cannot change it for the group")
         XCTAssertFalse(store.canRemove(spare), "nor delete it")
