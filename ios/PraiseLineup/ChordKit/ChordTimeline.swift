@@ -5,7 +5,7 @@ import Foundation
 ///
 /// The beats come from what the song editor saved with the chart (`{x_beats: 4 2 2}` under a line, `ChartLineModel.beats`) and from bar rows
 /// ("| C / / / |", whose held beats are known; a bar with fewer chords than beats shares the bar between them, the last taking what is left). A chord line with neither
-/// is guessed from its words, a beat a syllable scaled to whole or half bars (`BeatGuess`); a sung line with no chord adds its length to the chord before it. A song with no chord has no timeline, so nothing lights for it.
+/// is guessed from its words, a beat a syllable scaled to whole or half bars (`BeatGuess`); a sung line with no chord adds its length to the chord before it, or after a repeat plays as a stretch with no chord. A song with no chord has no timeline, so nothing lights for it.
 struct ChordTimeline: Equatable {
     /// One chord, or one stretch of the song with no chord to light (a section that plays again).
     struct Entry: Equatable {
@@ -65,7 +65,7 @@ struct ChordTimeline: Equatable {
                 if let row = BarRow(line, beatsPerBar: bar) {
                     var chord = -1
                     // `{x_beats}` under a bar row gives each struck chord its own beats, whatever the bars say; holds after a chord add nothing.
-                    let entered = line.beats.flatMap { $0.count == row.bars.flatMap { $0 }.compactMap { $0 }.count ? $0 : nil }
+                    let entered = line.beats.flatMap { $0.count == line.timedChordCount ? $0 : nil }
                     for slots in row.bars {
                         let each = slots.count < bar ? bar / slots.count : 1
                         for (n, slot) in slots.enumerated() {
@@ -78,10 +78,10 @@ struct ChordTimeline: Equatable {
                                 continue
                             } else if entered != nil, !entries.isEmpty {
                                 continue
-                            } else if entries.isEmpty {
-                                entries.append(Entry(anchor: nil, start: start, beats: held))
-                            } else {
+                            } else if let last = entries.last, last.replays == nil {
                                 entries[entries.count - 1].beats += held
+                            } else {
+                                entries.append(Entry(anchor: nil, start: start, beats: held))
                             }
                             start += held
                         }
@@ -92,8 +92,12 @@ struct ChordTimeline: Equatable {
                 guard !chords.isEmpty else {
                     // A sung line with no chord is still played: the chord before it keeps sounding through it.
                     let held = BeatGuess.beats(ofChordlessLine: line, beatsPerBar: bar)
-                    if held > 0, !entries.isEmpty {
-                        entries[entries.count - 1].beats += held
+                    if held > 0, let last = entries.last {
+                        if last.replays == nil {
+                            entries[entries.count - 1].beats += held
+                        } else {
+                            entries.append(Entry(anchor: nil, start: start, beats: held))
+                        }
                         start += held
                     }
                     continue

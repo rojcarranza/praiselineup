@@ -23,9 +23,11 @@ struct ChartLineModel: Hashable {
     /// or when their number no longer matches the line's chords (a chord added or taken away since): the line then plays the guess from its words (`BeatGuess`).
     var beats: [Int]?
 
-    /// The chords a `{x_beats}` line counts: a bar row's bar lines and holds are not chords, so "| B / | Ema9 / |" has two.
+    /// The chords a `{x_beats}` line counts: a bar row's bar lines and holds are not chords, so "| B / | Ema9 / |" has two; on any other line
+    /// every bracketed chord counts, "[G]Holy [/]holy [D]Lord" three.
     var timedChordCount: Int {
-        segments.filter { seg in seg.chord.map { !BarRow.isBarMark($0) && !BarRow.isHold($0) } ?? false }.count
+        guard BarRow(self, beatsPerBar: 4) != nil else { return segments.filter { $0.chord != nil }.count }
+        return segments.filter { seg in seg.chord.map { !BarRow.isBarMark($0) && !BarRow.isHold($0) } ?? false }.count
     }
 
     var hasChords: Bool { !added.isEmpty || segments.contains { $0.chord != nil } }

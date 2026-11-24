@@ -269,6 +269,28 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertNil(timeline("{start_of_verse}\nWords first\n[C]then a chord\n{end_of_verse}", beatsPerBar: 4)?.entries.first.flatMap { $0.start == 0 ? nil : $0 }, "words before any chord add no time")
     }
 
+    func testBeatsUnderASungLineWithAHeldBeatCountEveryBracketedChord() throws {
+        let text = "{start_of_verse}\n[G]Holy [/]holy [D]Lord\n{x_beats: 4 2 2}\n{end_of_verse}"
+        XCTAssertEqual(ChordPro.parse(text).sections[0].lines[0].beats, [4, 2, 2], "a lyric line is not a bar row, so its hold is one of its three chords")
+        XCTAssertEqual(try XCTUnwrap(timeline(text, beatsPerBar: 4)).entries.map(\.beats), [4, 2, 2])
+        var draft = SongEditorDraft()
+        draft.text = text
+        XCTAssertEqual(draft.beatsLines.map(\.entered), [true])
+        draft.setBeats(section: 0, line: 0, chord: 0, to: 8)
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[8, 2, 2]], "the next entry sticks too")
+    }
+
+    func testALineWithNoChordAfterARepeatDoesNotPlayTheRepeatAgain() throws {
+        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{chorus: Chorus (2x)}\n{start_of_verse: Verse 3}\nHoly holy holy\n{end_of_verse}"
+        let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
+        XCTAssertEqual(t.entries[2].beats, 12, "the repeat plays the 6-beat chorus twice")
+        XCTAssertEqual(t.played.map(\.chord), ["C", "G", "C", "G", "C", "G", nil], "the chorus three times in all: once, then twice for the repeat")
+        let verse = try XCTUnwrap(t.entries.last)
+        XCTAssertNil(verse.anchor)
+        XCTAssertEqual(verse.start, 18)
+        XCTAssertEqual(t.totalBeats, verse.end)
+    }
+
     func testBarRowsHaveNothingToEnter() {
         var draft = SongEditorDraft()
         draft.text = "{start_of_verse}\n| [C] / / / | [G] / / / |\n[Am]plain\n{end_of_verse}"
