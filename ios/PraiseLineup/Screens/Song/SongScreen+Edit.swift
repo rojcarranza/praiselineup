@@ -226,8 +226,11 @@ extension SongScreen {
             }
             if chordTiming.isFetching {
                 Text("Looking up the timed lyrics").plText(.footnote, color: PLColor.textSecondary)
+                    .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             } else if let message = chordTiming.message {
+                // A pill of its own: the bar floats over the chart, so bare words would print over the chords under them.
                 Text(verbatim: message).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("time-from-recording-message")
+                    .padding(.horizontal, 12).padding(.vertical, 6).plGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
