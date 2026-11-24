@@ -35,6 +35,30 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #766, the bug this fixes): We Three Kings is written in E minor, and its chart showed every chord moved to C minor while the Key button read Em.
+    /// The chart, the Key button and the Key sheet name the same minor key, as written and after a half step up.
+    func testASongInEMinorShowsItsChordsAsWrittenAndItsKeyInMinor() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-plRoute", "song-three-kings", "-plResetStore", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Key, Em"].waitForExistence(timeout: 10), "the dock did not show the song's key")
+        let segments = app.descendants(matching: .any)
+        func chord(_ name: String) -> XCUIElement { segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch }
+        XCTAssertTrue(chord("B7").waitForExistence(timeout: 5), "the chart does not show its written B7")
+        XCTAssertFalse(chord("G7").exists, "the chart moved B7 to G7")
+
+        app.buttons["Key, Em"].tap()
+        let chartKey = app.buttons["Em, chart key"]
+        XCTAssertTrue(chartKey.waitForExistence(timeout: 5), "the Key sheet does not offer Em as the chart's key")
+        XCTAssertTrue(chartKey.isSelected, "the Key sheet does not show Em chosen")
+        app.buttons["½ step up"].tap()
+        XCTAssertTrue(app.buttons["Key, Fm"].waitForExistence(timeout: 5), "the half step did not reach the dock as Fm")
+        // The chart's chords are buttons named for their chord too; of the Fm buttons only the sheet's key can be chosen.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Fm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Fm chosen")
+        XCTAssertTrue(chord("C7").waitForExistence(timeout: 5), "the chart did not move B7 to C7")
+        app.terminate()
+    }
+
     /// PLS-64 piece one, the captain's ask: a Listen button on the song page that opens the song in their own Spotify. The sheet offers
     /// Open in Spotify and keeps a pasted Spotify link for the song on the device. The Spotify app itself is not driven.
     func testListenSheetKeepsAPastedLink() throws {
