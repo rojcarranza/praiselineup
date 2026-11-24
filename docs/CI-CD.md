@@ -37,7 +37,8 @@ flowchart TD
 - The `test` command runs the guard tests (`scripts/test-gate-guard.py`, `scripts/test-gate-simulator-guard.py`, `scripts/test-gate-evidence.py`), `ios/Tools/test_task_simulator.py`, `test_old_names.py`, `test_dutch_words.py`, `test_release.py`, and then `ios/Tools/gate_unit_tests.sh`, the unit tests on a gate simulator. (Fact: `.no-mistakes.yaml`.)
 - The `lint` command fails a file over 1000 lines (`ios/Tools/lint_file_length.sh`) and fails a push that adds a key, token or password (`ios/Tools/secret_scan.py`). (Fact: `.no-mistakes.yaml`.)
 - The gate keeps test pictures off the pull request (`test.evidence` in `.no-mistakes.yaml`).
-- The gate's agents may not commit, push or stop other runs' processes. The guard hooks in `.githooks/` and `scripts/install-gate-guard.sh` enforce this on the gate's hooks folder. (Fact: `scripts/install-gate-guard.sh`, `.githooks/pre-commit`.)
+- The gate's agents may not commit or push: the git hooks in `.githooks/`, which `scripts/install-gate-guard.sh` copies into the gate's hooks folder, refuse both when `NO_MISTAKES_GATE` is set. (Fact: `scripts/install-gate-guard.sh`, `.githooks/pre-commit`, `.githooks/pre-push`.)
+- The gate's agents may not stop processes they did not start. The test step's instructions say so, and the Claude Code hook `.claude/hooks/gate-agent-guard.py` refuses `killall`, `pkill` and `kill` of another process, as well as commits and pushes. (Fact: `.no-mistakes.yaml` `test.instructions`, `.claude/hooks/gate-agent-guard.py`, `.claude/settings.json`.)
 - The gate, not a person, writes the pull request's description and opens the pull request. (Fact: `docs/SERVICES.md`, "no-mistakes gate and review", says the gate "pushes the branch to GitHub and opens its pull request".)
 
 ## 2. The linked-issue rule
