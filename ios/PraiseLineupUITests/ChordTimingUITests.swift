@@ -7,10 +7,6 @@ import XCTest
 final class ChordTimingUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    /// Letters added to every title, new for each run: a chart this test timed and saved keeps its typed beats, and a later run on the same
-    /// simulator would find them and time nothing. A title with its own letters is also a new song id, so each chart has its own recording pick.
-    private static let suffix = String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
-
     private func chart(tempo: Int, title: String) -> String {
         """
         {title: \(title)}
@@ -44,7 +40,9 @@ final class ChordTimingUITests: UITestCase {
     private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
                         switchOn: Bool, live: Bool = true) throws -> XCUIApplication {
         if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
-        let title = base + " " + Self.suffix
+        // Letters added to the title, new for every launch (a repeated run in one process included): a chart this test timed and saved keeps its
+        // typed beats, so a later launch of the same song would find them and time nothing. A new title is also a new song id, so each chart has its own pick.
+        let title = base + " " + String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try chart(tempo: tempo, title: title).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
