@@ -257,10 +257,9 @@ extension AccessibilityAuditTests {
                 if !turned { XCTAssertTrue(captionInList.waitForNonExistence(timeout: 5), "at \(size) with the keys down the caption did not go back under the button") }
                 let shownWithKeysDown = try captionShown()
                 XCTAssertEqual(missing(from: shownWithKeysDown), [], "at \(size), \(way), with the keys down the caption did not show these words whole; the pictures read \(shownWithKeysDown)")
-                // Minimizing the keys also turns on the system's AutomaticMinimizationEnabled, which keep_keys_on_screen.sh turns off, so every later launch, in this
-                // test and the tests after it, gave the note no on-screen keys (#179). A key the harness presses brings the minimized keys back (the simulator logs
-                // "setMinimized:0"), and the launches after it raise their keys. Shift types nothing, and where the keys went down whole it reaches no field.
-                app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+                // Save is tapped with the keys still minimized, and no key is pressed first. Hiding the keys once turned on the system's AutomaticMinimizationEnabled, so
+                // later launches raised no keys (#179), and a Shift press brought them back. The debug build now keeps automatic minimizing off (App/KeepKeysOnScreen.swift),
+                // so later launches raise their keys without it; a key press only raised the keys again under the tap, which on a busy Mac typed into the note instead.
                 save.tap()
                 XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the sheet did not close")
                 row.tap()
