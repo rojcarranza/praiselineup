@@ -528,6 +528,21 @@ enum LibraryOwner: Hashable {
     }
 }
 
+extension Array where Element == LibrarySong {
+    /// Library's All list order: songs of the person's own and of their groups, then the licensed catalog, then the Songbook, so a
+    /// group's first song is never hundreds of rows down once the Songbook grows. Stable, so each part keeps its order.
+    func ownFirst() -> [LibrarySong] {
+        func rank(_ owner: LibraryOwner) -> Int {
+            switch owner {
+            case .mine, .group: 0
+            case .catalog: 1
+            case .starter: 2
+            }
+        }
+        return enumerated().sorted { (rank($0.element.owner), $0.offset) < (rank($1.element.owner), $1.offset) }.map(\.element)
+    }
+}
+
 struct LibrarySong: Identifiable {
     var song: Song
     var owner: LibraryOwner
@@ -545,7 +560,7 @@ extension ChurchStore {
             let mine = song.own == true, group = !mine && !song.starter && !song.isCatalog
             let owner: LibraryOwner = mine ? .mine : song.starter ? .starter : song.isCatalog ? .catalog : .group(open)
             return LibrarySong(song: song, owner: owner, groupID: group ? openID : nil)
-        }
+        }.ownFirst()
     }
 
     /// Every song this person can see, across all their groups, each with its owner (PRD screen 10). Songs of a group that is not open show as
@@ -561,7 +576,7 @@ extension ChurchStore {
             all += catalog.map { LibrarySong(song: $0, owner: .catalog, groupID: nil) }
             listed.formUnion(catalog.map(\.id))
         }
-        return all
+        return all.ownFirst()
     }
 
     /// The groups a new song can go to: the ones this person leads, since only a leader adds to a group's library.

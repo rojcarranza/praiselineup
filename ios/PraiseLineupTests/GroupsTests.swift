@@ -371,6 +371,10 @@ final class GroupsTests: XCTestCase {
         let owners = Dictionary(uniqueKeysWithValues: store.librarySongs.map { ($0.song.id, $0.owner) })
         XCTAssertEqual(owners["11111111-1111-1111-1111-111111111111"], .group("New Life Church"), "a parked group's songs are listed too")
         XCTAssertEqual(owners["mighty-fortress"], .starter)
+        let order = store.librarySongs.map(\.owner)
+        let firstStarter = try XCTUnwrap(order.firstIndex(of: .starter))
+        XCTAssertFalse(order[firstStarter...].contains { $0 != .starter }, "every group's and own song comes before the first Songbook song")
+        XCTAssertTrue(store.openLibrarySongs.drop { $0.owner != .starter }.allSatisfy { $0.owner == .starter }, "the open group's list is ordered the same way")
     }
 
     /// Intent (PLS-400, Sync round and the open group): a song edited in a parked group and not yet sent is not replaced by the server's
