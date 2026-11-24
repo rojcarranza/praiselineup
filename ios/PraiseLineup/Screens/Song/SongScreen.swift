@@ -160,7 +160,7 @@ struct SongScreen: View {
     var margin: CGFloat { wide ? 32 : 20 }
 
     private func inputs(_ song: Song, _ prefs: SongPrefs) -> FitInputs {
-        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true, nashville: numbers(prefs),
+        FitInputs(songID: song.id, chordPro: edit?.song.chordPro ?? song.chordPro, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs), showNotes: prefs.showNotes, diagrams: prefs.showDiagrams == true, nashville: numbers(prefs),
                   fit: prefs.fit, size: prefs.size, columns: prefs.columns, area: chartArea, headerHeight: headerHeight,
                   smallest: settings.smallestTextSize, typeSize: typeSize, wide: wide, marks: edit?.marks ?? store.shownMarks(for: song),
                   added: edit?.added ?? store.shownAddedChords(for: song), editing: edit != nil,
@@ -175,7 +175,7 @@ struct SongScreen: View {
     /// Spells the chords for the key this person plays in. Editing, the chart drawn is the team's song in its own key, whatever Sunday's lineup
     /// transposes it to, and the display still moves it to the person's key. The chart passes `nashville` to draw Nashville numbers when they are on.
     func display(_ song: Song, _ prefs: SongPrefs, nashville: Bool = false) -> ChordDisplay {
-        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: nashville)
+        ChordDisplay(writtenKey: edit?.song.key ?? song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: nashville)
     }
 
     /// Editing shows chord names, as marks and menus work on them; reading shows numbers when this song's Nashville numbers are on.
@@ -213,8 +213,8 @@ struct SongScreen: View {
             if let edit {
                 editBar(song, edit)
             } else {
-            ListenStrip(song: song, chartKey: prefs.key ?? song.key, onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
-                if let original = song.originalKey { store.update(song.id) { $0.key = original == song.key ? nil : original } }
+            ListenStrip(song: song, chartKey: song.chartKey(prefs), onOpenListen: { listenOpening = ($0, $1); sheet = .listen }, onPlayInOriginal: {
+                if let original = song.originalKey { store.update(song.id) { $0.choose(original, on: song) } }
             })
             if part == .drums && floats {
                 // While the click plays the chart fits above the strip, and the full panel opens over the chart in the strip's place.
@@ -328,7 +328,7 @@ struct SongScreen: View {
             }
             if drawing, edit == nil {
                 // Undo, Redo and Clear take back what was drawn; the other buttons wait until Done (PLS-461).
-                let key = prefs.key ?? song.key, only = lyricsOnly(prefs)
+                let key = song.chartKey(prefs), only = lyricsOnly(prefs)
                 inkStepButton("undo-2", label: "Undo drawing", id: "song-ink-undo", enabled: store.canUndoInk(song.id, key: key, capo: prefs.capo, lyricsOnly: only)) {
                     store.undoInk(for: song.id, key: key, capo: prefs.capo, lyricsOnly: only)
                 }
@@ -393,7 +393,7 @@ struct SongScreen: View {
         .alert("Clear your drawing?", isPresented: $clearingInk) {
             Button("Cancel", role: .cancel) {}
             Button("Clear drawing", role: .destructive) {
-                store.clearInk(for: song.id, key: prefs.key ?? song.key, capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))
+                store.clearInk(for: song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: lyricsOnly(prefs))
             }
         } message: { Text(clearMessage(song, prefs)) }
         // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.

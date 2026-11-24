@@ -31,6 +31,20 @@ struct SongPrefs: Codable, Hashable {
     var markNotice: String?
 }
 
+extension Song {
+    /// The key this person's chart of the song plays in, which the Key button, stage mode and the drawings name: their own key in the
+    /// song's mode, else the song's key.
+    func chartKey(_ prefs: SongPrefs) -> String { prefs.key.map { KeyNames.inMode($0, of: key) } ?? key }
+}
+
+extension SongPrefs {
+    /// Plays the song in `key`, named in the song's mode. The song's own key is kept as none, so the chart follows the team when it changes key.
+    mutating func choose(_ key: String, on song: Song) {
+        let chosen = KeyNames.inMode(key, of: song.key)
+        self.key = chosen == song.key ? nil : chosen
+    }
+}
+
 /// Everything the church keeps on this device: songs added here, each person's song settings, ready marks, team tempo changes,
 /// the schedule, the leader's lineups and who this person is. Optionals stay nil until set, so a file from an earlier build still reads.
 struct ChurchState: Codable {

@@ -16,10 +16,11 @@ extension ChurchStore {
     /// song's own. The song in the library keeps its master key and tempo (PRD 6.1 D acceptance).
     func lineupSong(_ entry: LineupEntry) -> Song? {
         guard var song = song(entry.songID) else { return nil }
-        if let key = entry.key, KeyNames.normalized(key) != song.key {
+        // A minor song's team key saved as a major name ("G") moves its chords to Gm, and the setlist, stage mode and its Key sheet name it so.
+        if let key = entry.key.map({ KeyNames.inMode($0, of: song.key) }), key != song.key {
             let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
             song.chordPro = ChordPro.write(ChordPro.transposed(song.chart, by: t))
-            song.key = KeyNames.normalized(key)
+            song.key = key
         }
         if let bpm = entry.bpm { song.bpm = bpm }
         if let time = entry.time { song.time = time }
@@ -73,8 +74,8 @@ extension ChurchStore {
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }), let library = song(songID) else { return }
-        let normalized = KeyNames.normalized(key)
-        current.entries[i].key = normalized == library.key ? nil : normalized
+        let played = KeyNames.inMode(key, of: library.key)
+        current.entries[i].key = played == library.key ? nil : played
         update(songID) { $0.key = nil }
         saveLineup(current, for: serviceID, tweak: true)
     }

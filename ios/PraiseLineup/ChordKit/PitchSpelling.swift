@@ -124,5 +124,14 @@ enum KeyNames {
     /// The key `semitones` away in the same mode (the picker's half steps and the capo's shape key): "Em" down 2 is "Dm".
     static func shifted(_ key: String, by semitones: Int) -> String { names(like: key)[(((index(of: key) + semitones) % 12) + 12) % 12] }
 
+    /// `key` as a chart written in `songKey` plays it: the chords move to the key's tonic and keep the song's mode, so "G" on a song in Em
+    /// plays as "Gm". Before the Key sheet offered minor keys, a key chosen for a minor song was saved as a major name, and such keys still come
+    /// from the person's other devices and a team's setlist, so a saved key is read through this rather than rewritten. Text that is not a key
+    /// comes back as it is.
+    static func inMode(_ key: String, of songKey: String) -> String {
+        guard Note.parse(key.trimmingCharacters(in: .whitespaces)) != nil else { return key }
+        return names(like: songKey)[index(of: key)]
+    }
+
     static func usesFlats(_ key: String) -> Bool { flatKeys.contains(normalized(key)) }
 }

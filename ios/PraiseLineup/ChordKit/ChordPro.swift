@@ -274,9 +274,7 @@ struct SingerKey: Hashable {
     }
 
     /// The same singer with the key's tonic in the mode of `songKey`: minor when the song is in a minor key, major otherwise.
-    func inMode(of songKey: String) -> SingerKey {
-        SingerKey(name: name, key: KeyNames.name(pitchClass: KeyNames.note(key).pitchClass) + (songKey.hasSuffix("m") ? "m" : ""))
-    }
+    func inMode(of songKey: String) -> SingerKey { SingerKey(name: name, key: KeyNames.inMode(key, of: songKey)) }
 
     /// Whether this key is the one saved for that person: names match whatever their case and spacing.
     func isFor(_ person: String) -> Bool {

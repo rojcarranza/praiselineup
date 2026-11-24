@@ -183,7 +183,7 @@ struct ChordDiagramStrip: View {
 extension CapoSound {
     /// What each shape of the chart a person sees sounds as, in their key with their capo.
     @MainActor init(_ song: Song, _ prefs: SongPrefs, _ sections: [ChartSectionModel]) {
-        self.init(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, written: ChordDiagramStrip.written(in: sections))
+        self.init(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, written: ChordDiagramStrip.written(in: sections))
     }
 }
 

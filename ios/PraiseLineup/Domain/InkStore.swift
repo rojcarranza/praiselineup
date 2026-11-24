@@ -13,13 +13,27 @@ extension InkLayer {
 }
 
 extension ChurchStore {
+    /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
+    /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show.
     func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
-        state.ink?[songID]?.first { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+        let layers = state.ink?[songID] ?? []
+        guard let kept = Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return nil }
+        var layer = layers[kept]
+        for i in layers.indices where i != kept && layers[i].shows(key: key, capo: capo, lyricsOnly: lyricsOnly) { layer.groups += layers[i].groups }
+        return layer
+    }
+
+    /// The layer a person's changes in a view go to: a shared one first, since the Share switch belongs to the view and folding must not
+    /// unshare it, then the one kept under the key given, else the first one in that view.
+    private static func viewLayer(in layers: [InkLayer], key: String, capo: Int, lyricsOnly: Bool) -> Int? {
+        layers.firstIndex { $0.shared == true && $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+            ?? layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+            ?? layers.firstIndex { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
     }
 
     /// Teammates' drawings a leader shared on this song, in this key, capo and view.
     func sharedInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> [InkLayer] {
-        (state.sharedInk?[songID] ?? []).filter { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
+        (state.sharedInk?[songID] ?? []).filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
     }
 
     /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
@@ -39,7 +53,7 @@ extension ChurchStore {
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
     func otherInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
         ((state.ink?[songID] ?? []) + (state.sharedInk?[songID] ?? []))
-            .first { !$0.groups.isEmpty && !$0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) && $0.lyricsOnly == lyricsOnly }
+            .first { !$0.groups.isEmpty && !$0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && $0.lyricsOnly == lyricsOnly }
     }
 
     /// This person's own layers on a song, as the outbox sends them.
@@ -47,14 +61,14 @@ extension ChurchStore {
 
     /// What was drawn in this view now. A layer erased to nothing stays until its note is deleted from the server, then leaves.
     func setInk(_ groups: [InkGroup], for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: !groups.isEmpty) { $0.groups = groups }
+        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: !groups.isEmpty, fold: true) { $0.groups = groups }
         queueInk(songID)
     }
 
     /// The leader's Share drawing switch for this view, on the lineup song the song is on this Sunday. A note that named no lineup song, or
     /// another one, is made again, since the server cannot change which one a note names.
     func setInkShared(_ shared: Bool, for songID: String, key: String, capo: Int, lyricsOnly: Bool, lineupSongID: String) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false) { layer in
+        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false, fold: true) { layer in
             layer.shared = shared
             if shared && layer.lineupSongID != lineupSongID {
                 layer.replacesNoteID = layer.noteID ?? layer.replacesNoteID
@@ -84,10 +98,21 @@ extension ChurchStore {
         updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false, settled: true) { $0.noteID = nil }
     }
 
-    private func updateInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, settled: Bool = false, _ change: (inout InkLayer) -> Void) {
+    /// `fold` is a person's own change to the view: the view's other layers fold into the one it goes to, and their erased notes leave the
+    /// server through the outbox. Without it, as for sync's callbacks, only the layer kept under exactly this key changes.
+    private func updateInk(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, settled: Bool = false, fold: Bool = false,
+                           _ change: (inout InkLayer) -> Void) {
         mutate { state in
             var layers = state.ink?[songID] ?? []
-            if let i = layers.firstIndex(where: { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }) {
+            let found = fold ? Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly)
+                : layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+            if let i = found {
+                if fold {
+                    for o in layers.indices where o != i && layers[o].shows(key: key, capo: capo, lyricsOnly: lyricsOnly) {
+                        layers[i].groups += layers[o].groups
+                        layers[o].groups = []
+                    }
+                }
                 change(&layers[i])
             } else if create {
                 var layer = InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly)
@@ -161,7 +186,7 @@ extension ChurchStore {
     func reconcileMarks(_ songID: String, name: ((String) -> String)? = nil) {
         guard let song = song(songID) else { return }
         let prefs = prefs(songID)
-        let name = name ?? ChordDisplay(writtenKey: song.key, key: prefs.key ?? song.key, capo: prefs.capo, nashville: false).name(for:)
+        let name = name ?? ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: false).name(for:)
         let added = addedChords(songID)
         let keptAdded = AddedChords.reconcile(added, with: song.chart.sections)
         let marks = marks(songID)
