@@ -43,9 +43,10 @@ struct InkLayer: Codable, Hashable {
     /// On a teammate's shared layer, who drew it. This person's own layers have none.
     var author: String?
 
+    func matches(key: String, capo: Int, lyricsOnly: Bool) -> Bool { self.key == key && self.capo == capo && self.lyricsOnly == lyricsOnly }
     /// The key's tonic names the view: a chart keeps its song's mode in every key, and a drawing on a minor song made in a key saved as a
     /// major name ("G", which the chart plays as Gm) belongs to the same view as one made in "Gm".
-    func matches(key: String, capo: Int, lyricsOnly: Bool) -> Bool {
+    func shows(key: String, capo: Int, lyricsOnly: Bool) -> Bool {
         KeyNames.index(of: self.key) == KeyNames.index(of: key) && self.capo == capo && self.lyricsOnly == lyricsOnly
     }
     func matches(_ other: InkLayer) -> Bool { matches(key: other.key, capo: other.capo, lyricsOnly: other.lyricsOnly) }

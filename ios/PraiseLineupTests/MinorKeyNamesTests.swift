@@ -73,4 +73,26 @@ final class MinorKeyNamesTests: XCTestCase {
         store.setSharedInk([InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-1", shared: true, author: "Anna Visser")], for: "three-kings")
         XCTAssertEqual(store.sharedInk("three-kings", key: "Gm", capo: 0, lyricsOnly: false).map(\.groups), [[first]])
     }
+
+    /// Earlier versions kept a drawing under "G" and another under "Gm" on the same chart apart: both show, and the person's next change
+    /// folds them into one layer whose old note the outbox then deletes.
+    func testDrawingsKeptUnderBothNamesOfOneKeyShowTogetherAndFoldIntoOne() {
+        let store = ChurchStore(directory: nil)
+        let first = drawing(0), second = drawing(20), third = drawing(40)
+        store.mutate { $0.ink = ["three-kings": [InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g"),
+                                                 InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm")]] }
+        XCTAssertEqual(store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)?.groups, [second, first], "one of the two drawings is hidden")
+        XCTAssertNil(store.otherInk("three-kings", key: "Gm", capo: 0, lyricsOnly: false))
+
+        store.setInk([second, first, third], for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
+        let layers = store.inkLayers("three-kings")
+        XCTAssertEqual(layers.first { $0.key == "Gm" }?.groups, [second, first, third])
+        XCTAssertEqual(layers.first { $0.key == "Gm" }?.noteID, "note-gm")
+        XCTAssertEqual(layers.first { $0.key == "G" }?.groups, [], "the drawing under G is not folded into the one under Gm")
+        XCTAssertEqual(layers.first { $0.key == "G" }?.noteID, "note-g", "the note under G is forgotten before the server deletes it")
+
+        store.forgetInkNote(for: "three-kings", key: "G", capo: 0, lyricsOnly: false)
+        XCTAssertEqual(store.inkLayers("three-kings").map(\.key), ["Gm"])
+        XCTAssertEqual(store.inkLayers("three-kings").first?.noteID, "note-gm", "forgetting the note under G touched the layer under Gm")
+    }
 }
