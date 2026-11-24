@@ -71,8 +71,11 @@ struct PraiseLineupApp: App {
         let account = AccountModel(store: store, storage: LaunchState.resetsStore ? MemorySessionStorage() : KeychainSessionStorage())
         _account = State(initialValue: account)
         SessionMirror.shared.set(account.isSignedIn)
-        _appStatus = State(initialValue: AppStatusModel(account: account))
+        let appStatus = AppStatusModel(account: account)
+        _appStatus = State(initialValue: appStatus)
         let sync = SyncEngine(store: store, account: account)
+        // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
+        sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }
         _sync = State(initialValue: sync)
         let fake = LaunchState.fakeStore
         _plus = State(initialValue: PlusModel(store: store, account: account, storefront: fake.map { FakeStorefront(mode: $0) } ?? StoreKitStorefront(), reportsToServer: fake == nil))

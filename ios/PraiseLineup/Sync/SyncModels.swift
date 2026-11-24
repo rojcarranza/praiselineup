@@ -51,6 +51,9 @@ struct SongDTO: Codable, Hashable {
     var archived: Bool
     var version: Int
     var deletedAt: Date?
+    /// Only on a song of the licensed catalog (`GET churches/{id}/catalog-songs`): who the owner licensed it from, and when the licence ends.
+    var licensor: String?
+    var licensedUntil: Date?
 }
 
 /// One saved version of a song (`GET churches/{id}/songs/{songID}/revisions`): the chart as the server kept it on that save.
@@ -497,6 +500,10 @@ struct SyncState: Codable, Equatable {
     private(set) var conflicts: [SongConflict] = []
     /// The server's starter library, once it has one; until then the five bundled hymns stand in.
     var starters: [Song] = []
+    /// The licensed catalog the server offers this church (`SongLicence`), kept for offline use, plus the catalog songs a held date still
+    /// plays after they left the catalog, archived so no list shows them. Empty or nil while the catalog is not offered here. Optional so a
+    /// store saved earlier still reads.
+    var catalog: [Song]?
     /// Bundled starter hymns that became church songs when a lineup first used them.
     var adopted: Set<String> = []
     /// The last thing the server refused, in words, for the sync line in Settings.
@@ -540,7 +547,7 @@ struct SyncState: Codable, Equatable {
     var legacySundaysLeaving: [String: Service]?
 
     private enum CodingKeys: String, CodingKey {
-        case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, adopted, lastRefusal
+        case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog, adopted, lastRefusal
         case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, firstSaves, people, reports, events, renamedEvents, removedEvents
         case legacySongClientIDs = "songClientIDs", legacySundayClientIDs = "sundayClientIDs", legacyEventsTried = "eventsTried"
         case legacyEventsLeaving = "eventsLeaving", legacySundaysLeaving = "sundaysLeaving"

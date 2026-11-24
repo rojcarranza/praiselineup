@@ -51,8 +51,9 @@ extension ChurchStore {
         }
     }
 
-    /// A leader changes a group's songs for everyone, except the starter songs, which stay as charted.
-    func mayChangeGroupSong(_ song: Song) -> Bool { isLeader && !song.starter && !isParkedSong(song.id) }
+    /// A leader changes a group's songs for everyone, except the starter songs, which stay as charted, and the licensed catalog's,
+    /// which stay as licensed.
+    func mayChangeGroupSong(_ song: Song) -> Bool { isLeader && !song.starter && !song.isCatalog && !isParkedSong(song.id) }
 
     /// Save for team, from a chart, the drummer's panel or Tools: writes where `tempoTarget` says, and does nothing when it offers nothing.
     func saveTeamTempo(_ bpm: Int, for songID: String, from place: TempoPlace) {

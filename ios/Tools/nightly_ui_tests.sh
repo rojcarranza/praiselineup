@@ -52,7 +52,7 @@ ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower sele
 ui_workers=${PL_NIGHTLY_UI_WORKERS:-1}
 case $ui_workers in ''|*[!0-9]*|0) echo "PL_NIGHTLY_UI_WORKERS must be a whole number of 1 or more" >&2; exit 2 ;; esac
 server_skips=""
-[ "$ui_selection" = PraiseLineupUITests ] && [ "$ui_workers" -gt 1 ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests"
+[ "$ui_selection" = PraiseLineupUITests ] && [ "$ui_workers" -gt 1 ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerChurchUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests -skip-testing:PraiseLineupUITests/LicensedCatalogUITests"
 # The scheduled job tests origin/main with the scripts of this clone, so the clone follows main: before each check, when it is a clean
 # clone on main and no run holds the lock, it is fast-forwarded to origin/main, and when that changed the tools the script starts again
 # from the new files. A trial (--here, --ref, --only) and a gate agent never move it.
@@ -359,8 +359,8 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
     # tests, and the run ended 3 hours 17 minutes after it started, with more than 2 hours 40 minutes of its 6 hours unused.
     rows="$run/lane-$1.tsv" dd=$3 limit=""
     # One worker, the default, runs every suite in one pass on the lane's own simulator. With more (PL_NIGHTLY_UI_WORKERS), two passes:
-    # the first runs everything but the three suites that share this run's local server on that many simulators at once
-    # (xcodebuild clones the lane's simulator for each further worker); the second runs those three one at a time on the lane's
+    # the first runs everything but the four suites that share this run's local server on that many simulators at once
+    # (xcodebuild clones the lane's simulator for each further worker); the second runs those four one at a time on the lane's
     # own simulator, since they write to the one server. Only a whole-bundle selection has a second pass.
     if [ "$ui_workers" -gt 1 ]; then
       parallel="-parallel-testing-enabled YES -parallel-testing-worker-count $ui_workers"
@@ -373,7 +373,7 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data
     if [ -n "$server_skips" ]; then
       xcb "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" "$2" test-without-building -parallel-testing-enabled NO \
         -only-testing:PraiseLineupUITests/FirstRunUITests -only-testing:PraiseLineupUITests/LineupServerChurchUITests \
-        -only-testing:PraiseLineupUITests/OwnerAdminUITests
+        -only-testing:PraiseLineupUITests/OwnerAdminUITests -only-testing:PraiseLineupUITests/LicensedCatalogUITests
       record "$(lane_name "$1"), local server suites" "$run/ui-$1-server.xcresult" "$run/ui-$1-server.log" 0
     fi
   ) &
