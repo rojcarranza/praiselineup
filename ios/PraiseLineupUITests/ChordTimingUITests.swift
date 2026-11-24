@@ -92,6 +92,15 @@ final class ChordTimingUITests: UITestCase {
         save.tap()
         XCTAssertTrue(app.buttons["song-edit"].waitForExistence(timeout: 10), "Save did not close Edit chart")
         shot(app, "saved")
+        // Time again on the chart just saved: every chord has beats, and the message does not blame the recording or the tempo.
+        app.buttons["song-edit"].tap()
+        app.buttons["For everyone"].tap()
+        app.buttons["time-from-recording"].tap()
+        let again = app.staticTexts["time-from-recording-message"]
+        XCTAssertTrue(again.waitForExistence(timeout: 30), "no answer to the second press")
+        shot(app, "timed-again")
+        XCTAssertTrue(again.label.contains("already has beats"), again.label)
+        XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
     }
 
     func testAChartFarFromTheRecordingsTempoIsRefusedWithAPlainMessage() throws {

@@ -300,6 +300,8 @@ struct ChartEditSession: Equatable {
         case timed(chords: Int, of: Int)
         /// The recording's words match too few of the chart's chords, or the song has no tempo, so the chart is as it was.
         case noMatch
+        /// Every chord already has beats (a chart timed and saved before, or typed), so there is nothing to time.
+        case alreadyTimed
         /// This side cannot change the team's chart.
         case refused
     }
@@ -309,7 +311,10 @@ struct ChartEditSession: Equatable {
     mutating func timeChords(from lyrics: TimedLyrics) -> TimingResult {
         guard allows(.timeChords) else { return .refused }
         let song = draft.song
-        guard let plan = ChordTiming.plan(sections: song.chart.sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics) else { return .noMatch }
+        var leftAsTyped = false
+        guard let plan = ChordTiming.plan(sections: song.chart.sections, beatsPerBar: song.beatsPerBar, tempo: Double(song.bpm), lyrics: lyrics, leftAsTyped: &leftAsTyped) else {
+            return leftAsTyped ? .alreadyTimed : .noMatch
+        }
         change { snap in
             for line in plan.lines { snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: line.section, line: line.line, to: line.beats) }
         }

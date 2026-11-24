@@ -42,6 +42,17 @@ final class ChordTimingSessionTests: XCTestCase {
         XCTAssertFalse(session.hasChanges)
     }
 
+    /// A leader presses Time again on a chart this timing saved: the answer says every chord has beats, not that the recording does not match.
+    func testAChartAlreadyTimedSaysSoInsteadOfNoMatch() throws {
+        var first = ChartEditSession(song: song, marks: [], scope: .all, mayChangeTeam: true)
+        guard case .timed = first.timeChords(from: lyrics) else { return XCTFail("the chart was not timed") }
+        var saved = song
+        saved.chordPro = first.song.chordPro
+        var again = ChartEditSession(song: saved, marks: [], scope: .all, mayChangeTeam: true)
+        XCTAssertEqual(again.timeChords(from: lyrics), .alreadyTimed)
+        XCTAssertFalse(again.hasChanges)
+    }
+
     func testARunMovesOnlyThroughItsEventsAndALateAnswerIsDropped() {
         var run = ChordTimingRun()
         XCTAssertEqual(run.handle(.start), .fetch(start: 1))

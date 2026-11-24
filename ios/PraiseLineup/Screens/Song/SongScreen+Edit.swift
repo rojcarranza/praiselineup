@@ -65,6 +65,7 @@ extension SongScreen {
                 switch result {
                 case .timed(let chords, let of): chordTiming.handle(.timed(start: start, chords: chords, of: of))
                 case .noMatch: chordTiming.handle(.failed(start: start, .noMatch))
+                case .alreadyTimed: chordTiming.handle(.failed(start: start, .alreadyTimed))
                 case .refused: chordTiming.handle(.dismiss)
                 }
             } catch LRCLib.Failure.noTimedLyrics {
