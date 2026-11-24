@@ -18,16 +18,35 @@ final class BeatGuessTests: XCTestCase {
     }
 
     func testALineFillsWholeBarsAndSplitsByTheSyllablesUnderEachChord() {
-        // 5 + 3 syllables fill two bars of 4: the beats follow the syllables.
-        XCTAssertEqual(guess("A[G]mazing grace, how [D]sweet the sound"), [5, 3])
-        // 3 syllables under G, 1 under D: 4 syllables is one bar, split in proportion.
-        XCTAssertEqual(guess("[G]Lord of all [D]hosts"), [3, 1])
+        // 5 + 3 syllables fill two bars of 4: the beats follow the syllables, to the nearest half bar (a 2-beat step).
+        XCTAssertEqual(guess("A[G]mazing grace, how [D]sweet the sound"), [4, 4])
+        // 3 syllables under G, 1 under D: 4 syllables is one bar, split in half bars.
+        XCTAssertEqual(guess("[G]Lord of all [D]hosts"), [2, 2])
         // 5 syllables fill two bars of 4.
         let five = guess("[G]Holy, holy, [D]holy, [C]Lord")
         XCTAssertEqual(five.reduce(0, +) % 4, 0)
         XCTAssertEqual(five.reduce(0, +), 8)
         // In 3/4 the same eight syllables fill three bars.
         XCTAssertEqual(guess("A[G]mazing grace, how [D]sweet the sound", bar: 3).reduce(0, +), 9)
+    }
+
+    func testEveryGuessedChordStartsOnABarLineOrHalfWayThroughOne() {
+        let lines = ["A[G]mazing [G7]grace, how [C]sweet the [G]sound", "[G]Lord of all [D]hosts", "[G]Holy, holy, [D]holy, [C]Lord",
+                     "[G]Praise [D]Him [C]now [Em]and [Am]always [F]more", "Sometimes you've gotta [B]dance"]
+        for bar in [4, 6, 2, 3] {
+            for text in lines {
+                let unit = bar >= 4 && bar % 2 == 0 ? bar / 2 : bar
+                let beats = guess(text, bar: bar)
+                XCTAssertTrue(beats.allSatisfy { $0 % unit == 0 }, "\(text) in \(bar): \(beats)")
+                XCTAssertEqual(beats.reduce(0, +) % bar, 0, "\(text) in \(bar): \(beats)")
+            }
+        }
+    }
+
+    func testASungLineWithNoChordPlaysItsSyllablesInWholeBars() {
+        XCTAssertEqual(BeatGuess.beats(ofChordlessLine: ChartLineModel("Worship with your hands in the air"), beatsPerBar: 4), 8)
+        XCTAssertEqual(BeatGuess.beats(ofChordlessLine: ChartLineModel("Ema9 x"), beatsPerBar: 4), 4)
+        XCTAssertEqual(BeatGuess.beats(ofChordlessLine: ChartLineModel("  "), beatsPerBar: 4), 0)
     }
 
     func testEveryChordGetsABeatAndALineWithoutWordsPlaysABarAChord() throws {
@@ -51,12 +70,12 @@ final class BeatGuessTests: XCTestCase {
         var draft = SongEditorDraft()
         draft.time = "4/4"
         draft.text = "{start_of_verse}\n[G]Lord of all [D]hosts\n{end_of_verse}"
-        XCTAssertEqual(draft.beatsLines.map(\.beats), [[3, 1]])
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[2, 2]])
         XCTAssertFalse(draft.beatsLines[0].entered, "a guess is not saved text until the person sets a chord")
-        draft.setBeats(section: 0, line: 0, chord: 1, to: 2)
-        XCTAssertEqual(draft.beatsLines[0].beats, [3, 2], "the other chord keeps the guess")
+        draft.setBeats(section: 0, line: 0, chord: 1, to: 6)
+        XCTAssertEqual(draft.beatsLines[0].beats, [2, 6], "the other chord keeps the guess")
         XCTAssertTrue(draft.beatsLines[0].entered)
         draft.clearBeats(section: 0, line: 0)
-        XCTAssertEqual(draft.beatsLines[0].beats, [3, 1], "clearing goes back to the guess")
+        XCTAssertEqual(draft.beatsLines[0].beats, [2, 2], "clearing goes back to the guess")
     }
 }

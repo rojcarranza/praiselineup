@@ -1,11 +1,12 @@
 import Foundation
 
 /// A guess at how many beats each chord of a chart line is played, for a song nobody has entered beats for (PRD 6.3): one beat for each syllable
-/// sung, the line scaled to whole bars. The song editor shows the guess so the person can correct it; once they enter beats, those win.
+/// sung, the line scaled to whole bars, each chord landing on a bar line or the middle of a bar. The song editor shows the guess so the person can correct it; once they enter beats, those win.
 enum BeatGuess {
     /// The beats of each chord of `line`, in the order the chords stand; empty when the line has no chord.
-    /// A line with no words (chords only) plays a bar a chord. Otherwise the line plays as many whole bars as its syllables fill (at least one
-    /// beat for every chord), and the beats split between the chords by the syllables under and after each, largest remainder first.
+    /// A line with no words (chords only) plays a bar a chord. Otherwise the line plays as many whole bars as its syllables fill (at least a
+    /// half bar for every chord), and the beats split between the chords by the syllables under and after each, largest remainder first, in
+    /// half bars (whole bars where the bar has an odd number of beats) so a chord starts on a bar line or half way through one.
     static func beats(for line: ChartLineModel, beatsPerBar: Int) -> [Int] {
         let bar = max(beatsPerBar, 1)
         let weights = syllables(under: line)
@@ -13,9 +14,21 @@ enum BeatGuess {
         guard weights.contains(where: { $0 > 0 }) else { return Array(repeating: bar, count: weights.count) }
         let weight = weights.map { max($0, 1) }
         let total = weight.reduce(0, +)
-        let bars = max((total + bar - 1) / bar, (weights.count + bar - 1) / bar)
-        return split(bars * bar, by: weight)
+        let unit = unitBeats(bar)
+        let perBar = bar / unit
+        let bars = max((total + bar - 1) / bar, (weights.count + perBar - 1) / perBar)
+        return split(bars * perBar, by: weight).map { $0 * unit }
     }
+
+    /// The beats a sung line with no chord plays: its syllables scaled to whole bars, at least one bar; 0 when it has no words.
+    static func beats(ofChordlessLine line: ChartLineModel, beatsPerBar: Int) -> Int {
+        let bar = max(beatsPerBar, 1)
+        let n = syllables(in: line.lyrics, endsWord: true)
+        return n == 0 ? 0 : (n + bar - 1) / bar * bar
+    }
+
+    /// The smallest stretch a chord is guessed to hold: half a bar, or a whole bar when it does not split in whole beats.
+    private static func unitBeats(_ bar: Int) -> Int { bar % 2 == 0 && bar >= 4 ? bar / 2 : bar }
 
     /// The syllables sung from each chord up to the next one; text before the first chord counts for the first.
     static func syllables(under line: ChartLineModel) -> [Int] {
@@ -55,7 +68,7 @@ enum BeatGuess {
         return total
     }
 
-    /// `total` split in whole numbers proportional to `weights`, each at least 1 and at most the longest a chord can be held.
+    /// `total` split in whole numbers proportional to `weights`, each at least 1.
     private static func split(_ total: Int, by weights: [Int]) -> [Int] {
         let sum = weights.reduce(0, +)
         var out = weights.map { max(1, $0 * total / sum) }
@@ -72,6 +85,6 @@ enum BeatGuess {
             if out[big] > 1 { out[big] -= 1 }
             i += 1
         }
-        return out.map { min($0, ChordPro.beatsRange.upperBound) }
+        return out
     }
 }

@@ -23,6 +23,13 @@ struct ChartLineModel: Hashable {
     /// or when their number no longer matches the line's chords (a chord added or taken away since): the line then plays the guess from its words (`BeatGuess`).
     var beats: [Int]?
 
+    /// The chords a `{x_beats}` line counts: a bar row's bar lines and holds are not chords, so "| B / | Ema9 / |" has two; on any other line
+    /// every bracketed chord counts, "[G]Holy [/]holy [D]Lord" three.
+    var timedChordCount: Int {
+        guard BarRow(self, beatsPerBar: 4) != nil else { return segments.filter { $0.chord != nil }.count }
+        return segments.filter { seg in seg.chord.map { !BarRow.isBarMark($0) && !BarRow.isHold($0) } ?? false }.count
+    }
+
     var hasChords: Bool { !added.isEmpty || segments.contains { $0.chord != nil } }
     var lyrics: String { segments.map(\.text).joined() }
     /// Back to ChordPro text: "A[G]mazing [G7]grace".
@@ -311,7 +318,8 @@ enum ChordPro {
     /// The beats of each chord of the chart line before it (`ChordTimeline`): `{x_beats: 4 2 2}`. ChordPro leaves `x_` directives to the app that
     /// wrote them, so other apps skip the line.
     static let beatsDirective = "x_beats"
-    static let beatsRange = 1...32
+    /// Up to 64 bars of 4 beats, so an intro the band holds for many bars fits in one chord's beats.
+    static let beatsRange = 1...256
 
     /// Reads "4 2 2" (spaces or commas) as beats; nil when any is not a whole number in `beatsRange`.
     static func parseBeats(_ argument: String?) -> [Int]? {
@@ -403,7 +411,7 @@ enum ChordPro {
                 }
                 if name == beatsDirective {
                     // The beats go to the line just above; the line keeps them only while they are one per chord.
-                    if let beats = parseBeats(arg), var last = current?.lines.last, last.segments.filter({ $0.chord != nil }).count == beats.count {
+                    if let beats = parseBeats(arg), var last = current?.lines.last, last.timedChordCount == beats.count {
                         last.beats = beats
                         current!.lines[current!.lines.count - 1] = last
                     }
@@ -555,21 +563,26 @@ struct BarRow: Hashable {
     private static func isCount(_ token: String) -> Bool { token.range(of: #"^\(?[xX]?\d+[xX]?\)?$"#, options: .regularExpression) != nil }
 
     /// The bars of `line`, or nil when it is not a bar row: it needs a bar line or a held beat, and nothing printed among them but a count.
-    /// A row with no bar lines is cut every `beatsPerBar` beats.
+    /// A row with no bar lines is cut every `beatsPerBar` beats, except a row held only with dashes ("B – Ema9 –"), which is one box a bar: a chord
+    /// or a dash each fills a bar. The slash ("C / / /") still holds one beat.
     init?(_ line: ChartLineModel, beatsPerBar: Int) {
-        enum Token { case chord(String), hold, bar }
+        enum Token { case chord(String), hold, dash, bar }
         var tokens: [Token] = []
         var extras: [String] = []
+        func hold(_ token: String) -> Token { token.allSatisfy { "-–".contains($0) } ? .dash : .hold }
         for seg in line.segments {
             if let chord = seg.chord {
-                if Self.isBarMark(chord) { tokens.append(.bar) } else if Self.isHold(chord) { tokens.append(.hold) } else { tokens.append(.chord(chord)) }
+                if Self.isBarMark(chord) { tokens.append(.bar) } else if Self.isHold(chord) { tokens.append(hold(chord)) } else { tokens.append(.chord(chord)) }
             }
             for word in seg.text.split(whereSeparator: \.isWhitespace).map(String.init) {
-                if Self.isBarMark(word) { tokens.append(.bar) } else if Self.isHold(word) { tokens.append(.hold) } else if Self.isCount(word) { extras.append(word) } else { return nil }
+                if Self.isBarMark(word) { tokens.append(.bar) } else if Self.isHold(word) { tokens.append(hold(word)) } else if Self.isCount(word) { extras.append(word) } else { return nil }
             }
         }
         let hasBar = tokens.contains { if case .bar = $0 { true } else { false } }
-        let hasHold = tokens.contains { if case .hold = $0 { true } else { false } }
+        let hasHold = tokens.contains { switch $0 { case .hold, .dash: true; default: false } }
+        let hasSlash = tokens.contains { if case .hold = $0 { true } else { false } }
+        let boxABar = !hasBar && !hasSlash
+        let bar = max(beatsPerBar, 1)
         let hasChord = tokens.contains { if case .chord = $0 { true } else { false } }
         guard hasBar || hasHold, hasChord || hasBar else { return nil }
         var bars: [[String?]] = [], current: [String?] = []
@@ -579,8 +592,12 @@ struct BarRow: Hashable {
             case .bar: close()
             case .chord(let c): current.append(c)
             case .hold: current.append(nil)
+            case .dash: current.append(nil)
             }
-            if !hasBar, current.count == max(beatsPerBar, 1) { close() }
+            if boxABar {
+                current += Array(repeating: nil, count: bar - 1)
+                close()
+            } else if !hasBar, current.count == bar { close() }
         }
         close()
         guard !bars.isEmpty else { return nil }
