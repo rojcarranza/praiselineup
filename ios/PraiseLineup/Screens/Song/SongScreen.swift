@@ -49,6 +49,7 @@ struct SongScreen: View {
     private var chordSheetIsTall: Bool { if case .chord = openSheet { true } else { false } }
     @State var currentID: String
     @Environment(RecordingSession.self) private var recording
+    @Environment(RecentlyOpened.self) private var recentlyOpened
     @State private var removing: Song?
     @Environment(\.dismiss) private var dismiss
     @Environment(LeaveGate.self) private var gate
@@ -403,7 +404,7 @@ struct SongScreen: View {
         .onChange(of: currentID) { _, id in page = 0; scroll.scrollTo(edge: .top); follow.send(.reset); recording.handle(.shown(songID: store.currentSongID(id))); restartClickIfPlaying(song, prefs) }
         // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
         .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: display(song, prefs).name(for:)) }
-        .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: fromThisSunday) }
+        .onAppear { recording.handle(.shown(songID: store.currentSongID(currentID))); applyLaunchState(song, prefs); store.noteSongOpened(inLineup: fromThisSunday); recentlyOpened.opened(store.currentSongID(currentID)) }
         .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) }; drawing = false; store.endInkSteps(); metronome.stop(for: clickOwner); store.clearMarkNotice(song.id) }
         .task(id: barTouch) { await hideBarLater() }
         .onChange(of: song.chordPro + "\(song.beatsPerBar)", initial: true) { _, _ in

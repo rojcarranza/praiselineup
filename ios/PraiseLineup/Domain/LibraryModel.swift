@@ -28,6 +28,9 @@ final class LibraryModel {
     /// How many songs the library lists in all.
     var count: Int { all.count }
 
+    /// The song with this id, wherever it is listed; nil when Library does not list it (it was removed, or it is of a group this person left).
+    func song(id: String) -> LibrarySong? { all.first { $0.song.id == id } }
+
     /// The songs the tab holds, before a search and the tags.
     func songs(in chip: String) -> [LibrarySong] { (rowsByChip[chip] ?? []).map { all[$0] } }
 

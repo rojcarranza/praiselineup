@@ -5,10 +5,15 @@ import SwiftUI
 struct LibraryScreen: View {
     /// The song open beside the list on iPad.
     var selection: String?
+    /// iPad: each library is a row of the sidebar, so this column holds the search and the shelf, and one library when the sidebar picked it.
+    var librariesInSidebar = false
     var onOpen: (LibraryRoute) -> Void
 
     @Environment(ChurchStore.self) private var store
     @Environment(SyncEngine.self) private var sync
+    @Environment(AppStatusModel.self) private var appStatus
+    @Environment(AccountModel.self) private var account
+    @Environment(LibraryNav.self) private var nav
     @State private var query = ""
     /// "All", "Mine", "Catalog", "Starter", or a group's id (names are not unique, so two groups with one name stay two chips).
     @State private var filter = "All"
@@ -51,6 +56,9 @@ struct LibraryScreen: View {
         }
     }
 
+    /// The libraries-first Library (PLS-765), while its switch is on.
+    private var homeOn: Bool { LibraryHome.isOn(status: appStatus, account: account, store: store) }
+
     var body: some View {
         list.removeSongDialog($removing, store: store)
             // The tab that was picked can go when its last song does.
@@ -70,6 +78,97 @@ struct LibraryScreen: View {
     }
 
     private var list: some View {
+        Group {
+            if homeOn { librariesFirst } else { classic }
+        }
+        .refreshable { await sync.syncNow() }
+        .plScreenBackground(takesTyping: true)
+        // A Getting started step asked for Add song.
+        .onChange(of: store.pendingAddSong, initial: true) { _, asked in
+            // While an import reads or its review is held or open, the step waits: Add song would take a pick the run refuses.
+            guard asked, imports.run.isIdle else { return }
+            openPendingAddSong()
+        }
+        .onChange(of: imports.run.isIdle) { _, idle in
+            guard idle, store.pendingAddSong else { return }
+            openPendingAddSong()
+        }
+        .toolbar { toolbar }
+        .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
+            // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
+            let canAdd = { store.canAddNewSong }
+            let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
+            AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
+                         onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
+                         onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
+                         onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
+                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
+        }
+        .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
+    }
+
+    /// Where Library is now: where it was left, else where it opens (a person in one group opens on that group, Just me on Mine).
+    private var place: LibraryPlace {
+        let at = nav.place ?? store.libraryStart
+        if case .library(let id) = at, !store.libraryEntries.contains(where: { $0.id == id }) { return store.libraryStart }
+        return at
+    }
+
+    private func songRow(_ entry: LibrarySong, tile: Bool) -> some View {
+        HStack(spacing: 0) {
+            songRow(entry, ownerTag: false)
+            if tile, let library = store.libraryEntry(of: entry) { LibraryTile(entry: library, size: 24).padding(.trailing, PLSpace.s5) }
+        }
+    }
+
+    @ViewBuilder private var librariesFirst: some View {
+        let entries = store.libraryEntries
+        if case .library(let id) = place, let entry = entries.first(where: { $0.id == id }) {
+            LibraryListView(entry: entry, onAdd: store.canAdd(to: entry) ? { addSong(to: entry) } : nil) { songRow($0, tile: false) }
+                .navigationTitle(Text(verbatim: entry.name)).navigationBarTitleDisplayMode(.inline)
+                .id(entry.id)
+        } else {
+            ScrollView {
+                LibraryHomeView(entries: entries, librariesInSidebar: librariesInSidebar, onOpenLibrary: { entry, carried in
+                    nav.carriedQuery = carried
+                    nav.place = .library(entry.id)
+                }, onRename: { showName = true }) { songRow($0, tile: true) }
+            }
+            .navigationTitle("Library")
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        let entries = homeOn ? store.libraryEntries : []
+        if homeOn, case .library(let id) = place, let entry = entries.first(where: { $0.id == id }) {
+            if !librariesInSidebar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { nav.place = .home } label: { Label("Library", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
+                        .accessibilityIdentifier("library-back")
+                }
+            }
+            if store.canAdd(to: entry) { addItem { addSong(to: entry) } }
+        } else {
+            addItem { store.addTarget = .mine; showAdd = true }
+        }
+    }
+
+    @ToolbarContentBuilder private func addItem(_ action: @escaping () -> Void) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            PLIconButton(icon: "plus", variant: .tinted, size: 36, label: "Add song", action: action)
+                // One import at a time: the plus waits while files are read and while their review is held or open.
+                .disabled(!imports.run.isIdle)
+        }
+        .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
+    }
+
+    /// The plus inside a library picks that library first.
+    private func addSong(to entry: LibraryEntry) {
+        store.addTarget = entry.groupID.map { .group($0) } ?? .mine
+        showAdd = true
+    }
+
+    private var classic: some View {
         ScrollView {
             VStack(spacing: PLSpace.s5) {
                 PLSearchField(text: $query.timedSearch(), placeholder: "Title, artist or key")
@@ -94,50 +193,19 @@ struct LibraryScreen: View {
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s8)
         }
-        .refreshable { await sync.syncNow() }
-        .plScreenBackground(takesTyping: true)
         .navigationTitle("Library")
-        // A Getting started step asked for Add song.
-        .onChange(of: store.pendingAddSong, initial: true) { _, asked in
-            // While an import reads or its review is held or open, the step waits: Add song would take a pick the run refuses.
-            guard asked, imports.run.isIdle else { return }
-            openPendingAddSong()
-        }
-        .onChange(of: imports.run.isIdle) { _, idle in
-            guard idle, store.pendingAddSong else { return }
-            openPendingAddSong()
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                PLIconButton(icon: "plus", variant: .tinted, size: 36, label: "Add song") { store.addTarget = .mine; showAdd = true }
-                    // One import at a time: the plus waits while files are read and while their review is held or open.
-                    .disabled(!imports.run.isIdle)
-            }
-            .sharedBackgroundVisibility(.hidden) // the design's plain tinted circle, not a circle inside the bar's glass
-        }
-        .plSheet(isPresented: $showAdd, detent: store.isJustMe || store.hasSeveralGroups ? .large : .auto) {
-            // At 30 of 30 free songs a Just me player gets the Plus offer instead of a new song (PRD I).
-            let canAdd = { store.canAddNewSong }
-            let add: (@escaping () -> Void) -> () -> Void = { go in { showAdd = false; if canAdd() { go() } else { showPlus = true } } }
-            AddSongSheet(onPaste: add { onOpen(.pasteChords) }, onType: add { onOpen(.songEditor(nil)) },
-                         onImport: { urls in showAdd = false; if canAdd() { importFiles(urls) } else { showPlus = true } },
-                         onPhotos: { items in showAdd = false; if canAdd() { importPhotos(items) } else { showPlus = true } },
-                         onScan: { pages in showAdd = false; if canAdd() { importScan(pages) } else { showPlus = true } },
-                         onCombine: add { onOpen(.combine) }, onClose: { showAdd = false }, freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
-        }
-        .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
     }
 
     /// One song's row. The tint keeps the grey artist line at AA; on the sunken grey it fell to 4.2:1.
-    @ViewBuilder private func songRow(_ entry: LibrarySong) -> some View {
+    @ViewBuilder private func songRow(_ entry: LibrarySong, ownerTag: Bool = true) -> some View {
         let song = entry.song
         let ownerName = entry.groupID.map {
             let tagName = store.tagName(of: $0)
             return tagName.isEmpty ? entry.owner.tag : tagName
         } ?? (entry.owner == .mine ? store.libraryName : entry.owner.tag)
         PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                  starter: song.starter, combined: song.combined, owner: tagsOwners ? ownerName : nil, ownerLook: tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
-                  ownerSpoken: tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
+                  starter: ownerTag && song.starter, combined: song.combined, owner: ownerTag && tagsOwners ? ownerName : nil, ownerLook: ownerTag && tagsOwners ? entry.groupID.map(store.look(of:)) : nil,
+                  ownerSpoken: ownerTag && tagsOwners ? entry.groupID.flatMap { id in store.groups.first { $0.id == id }?.church.name } : nil, ownerVerbatim: entry.owner == .mine,
                   ready: store.isReady(song.id) ? true : nil) { onOpen(.song(song.id)) }
             .background(selection == song.id ? PLColor.surfaceTint : .clear)
             .accessibilityIdentifier("song-\(song.id)")

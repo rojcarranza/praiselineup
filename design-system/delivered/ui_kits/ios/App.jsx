@@ -33,7 +33,7 @@ function PraiseApp({ route, setRoute, viewAs = 'Leader', announce = true, schedu
     case 'song': body = <SongScreen key={route.arg} songId={route.arg} back={back} ready={st.ready} setReady={st.setReady} />; break;
     case 'merge': body = <MergeScreen back={() => setRoute({ screen: 'library' })} onSaved={id => setRoute({ screen: 'song', arg: id, from: 'library' })} />; break;
     case 'stage': body = <StageScreen exit={back} />; break;
-    case 'library': body = <LibraryScreen go={go} />; break;
+    case 'library': body = <LibraryScreen key={'library' + (route.arg || '')} go={go} arg={route.arg} />; break;
     case 'tools': body = <ToolsScreen />; break;
     case 'team': {
       const M = window.PL.mode();
