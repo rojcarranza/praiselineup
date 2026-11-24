@@ -39,11 +39,11 @@ final class ChordTimelineTests: XCTestCase {
         let t = try XCTUnwrap(timeline(amazing))
         XCTAssertEqual(t.entries.prefix(7).map(\.beats), [3, 3, 6, 3, 3, 6, 3])
         XCTAssertEqual(t.entries.prefix(7).map(\.start), [0, 3, 6, 12, 15, 18, 24])
-        // The chorus: guessed from its words (two syllables in a bar of 3), then "Chorus (2x)" plays it twice with no chord to light.
-        XCTAssertEqual(t.entries[7].beats, 2); XCTAssertEqual(t.entries[8].beats, 1)
+        // The chorus: guessed from its words (a bar of 3 has no half, so each of its two chords gets a bar), then "Chorus (2x)" plays it twice with no chord to light.
+        XCTAssertEqual(t.entries[7].beats, 3); XCTAssertEqual(t.entries[8].beats, 3)
         XCTAssertNil(t.entries[9].anchor)
-        XCTAssertEqual(t.entries[9].beats, 6)
-        XCTAssertEqual(t.totalBeats, 27 + 3 + 6)
+        XCTAssertEqual(t.entries[9].beats, 12)
+        XCTAssertEqual(t.totalBeats, 27 + 6 + 12)
     }
 
     func testAChorusWrittenOutAgainFoldsOntoTheFirstWhoseBeatsItKeeps() throws {
@@ -190,12 +190,12 @@ final class ChordTimelineTests: XCTestCase {
         var draft = SongEditorDraft()
         draft.time = "3/4"
         draft.text = "{start_of_verse: Verse 1}\nA[G]mazing [G7]grace\n{comment: softly}\n[C]Next\n{end_of_verse}"
-        XCTAssertEqual(draft.beatsLines.map(\.beats), [[4, 2], [3]], "the guess from the words, in whole bars")
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[3, 3], [3]], "the guess from the words, in whole bars (3/4 has no half bar)")
         XCTAssertFalse(draft.beatsLines[0].entered)
         draft.setBeats(section: 0, line: 0, chord: 1, to: 6)
-        XCTAssertEqual(draft.beatsLines[0].beats, [4, 6])
+        XCTAssertEqual(draft.beatsLines[0].beats, [3, 6])
         XCTAssertTrue(draft.beatsLines[0].entered)
-        XCTAssertEqual(draft.text.components(separatedBy: "\n")[2], "{x_beats: 4 6}", "right under its line, above the comment")
+        XCTAssertEqual(draft.text.components(separatedBy: "\n")[2], "{x_beats: 3 6}", "right under its line, above the comment")
         XCTAssertEqual(draft.chart.sections[0].lines[0].note, "softly")
         draft.setBeats(section: 0, line: 0, chord: 0, to: 2)
         XCTAssertEqual(draft.text.components(separatedBy: "\n").filter { $0.hasPrefix("{x_beats") }, ["{x_beats: 2 6}"])
@@ -218,6 +218,90 @@ final class ChordTimelineTests: XCTestCase {
         XCTAssertEqual(ChordPro.settingBeats(in: set, section: 0, line: 1, to: [4]), "[G]one [D]two\r\n{x_beats: 2 2}\r\n[C]three\r\n{x_beats: 4}\r\n")
         XCTAssertEqual(ChordPro.settingBeats(in: set, section: 0, line: 0, to: nil), text)
         XCTAssertEqual(ChordPro.settingBeats(in: "[G]one", section: 0, line: 0, to: [4]), "[G]one\n{x_beats: 4}", "a chart without a line break gets one")
+    }
+
+    // MARK: Timing the chart can hold (PLS-706 part 1)
+
+    /// Praise You Anywhere as typed from the screenshot of the captain's chart: a dash row with no bar lines, and a lyric line with no chord.
+    private let praise = """
+    {start_of_verse: Intro}
+    [B] – [Ema9] –
+    {end_of_verse}
+    {start_of_verse: Verse 2}
+    Sometimes you've gotta [B]shout it
+    From the mountain, louder in the valley
+    {end_of_verse}
+    """
+
+    func testARowOfDashesWithNoBarLinesIsOneBoxABar() throws {
+        let t = try XCTUnwrap(timeline(praise, beatsPerBar: 4))
+        XCTAssertEqual(t.entries.prefix(2).map(\.beats), [8, 8], "B and its dash, Ema9 and its dash: two bars each")
+        XCTAssertEqual(t.entries.prefix(2).map(\.start), [0, 8])
+        XCTAssertEqual(BarRow(ChartLineModel("[C] / / /"), beatsPerBar: 4)?.bars, [["C", nil, nil, nil]], "slashes still hold a beat")
+        XCTAssertEqual(BarRow(ChartLineModel("[B] – [Ema9] –"), beatsPerBar: 4)?.bars.map { BarRow.cells(of: $0) }, [["B"], [nil], ["Ema9"], [nil]])
+    }
+
+    func testBeatsUnderABarRowGiveEachStruckChordItsOwnLength() throws {
+        let intro = "{start_of_verse: Intro}\n[B] – [Ema9] –\n{x_beats: 16 12}\n{end_of_verse}"
+        XCTAssertEqual(ChordPro.parse(intro).sections[0].lines[0].beats, [16, 12])
+        let t = try XCTUnwrap(timeline(intro, beatsPerBar: 4))
+        XCTAssertEqual(t.entries.map(\.beats), [16, 12])
+        XCTAssertEqual(t.totalBeats, 28, "a 7-bar intro")
+        let bars = try XCTUnwrap(timeline("{start_of_verse}\n| [C] / / / | [D] / / / |\n{x_beats: 6 2}\n{end_of_verse}", beatsPerBar: 4))
+        XCTAssertEqual(bars.entries.map(\.beats), [6, 2])
+        XCTAssertEqual(ChordPro.parse(ChordPro.write(ChordPro.parse(intro))).sections[0].lines[0].beats, [16, 12], "round trip")
+        XCTAssertNil(ChordPro.parse("{start_of_verse}\n| [C] / / / | [D] / / / |\n{x_beats: 6}\n{end_of_verse}").sections[0].lines[0].beats, "one number for two chords")
+    }
+
+    func testBeatsReachBeyondThirtyTwo() {
+        XCTAssertEqual(ChordPro.parseBeats("64 256"), [64, 256])
+        XCTAssertNil(ChordPro.parseBeats("257"))
+        XCTAssertNil(ChordPro.parseBeats("0"))
+    }
+
+    func testALineWithNoChordKeepsTheChordBeforeItSounding() throws {
+        let t = try XCTUnwrap(timeline(praise, beatsPerBar: 4))
+        // Intro 16 beats; the first line is 9 syllables (three bars) and the chordless one 10 (three bars): the chord holds both.
+        let shout = try XCTUnwrap(t.entries.last)
+        XCTAssertEqual(shout.chord, "B")
+        XCTAssertEqual(shout.beats, 12 + 12, "its own line plus the chordless line, whose length is not lost")
+        XCTAssertEqual(t.totalBeats, 16 + 24)
+        XCTAssertNil(timeline("{start_of_verse}\nWords first\n[C]then a chord\n{end_of_verse}", beatsPerBar: 4)?.entries.first.flatMap { $0.start == 0 ? nil : $0 }, "words before any chord add no time")
+    }
+
+    func testBeatsUnderASungLineWithAHeldBeatCountEveryBracketedChord() throws {
+        let text = "{start_of_verse}\n[G]Holy [/]holy [D]Lord\n{x_beats: 4 2 2}\n{end_of_verse}"
+        XCTAssertEqual(ChordPro.parse(text).sections[0].lines[0].beats, [4, 2, 2], "a lyric line is not a bar row, so its hold is one of its three chords")
+        XCTAssertEqual(try XCTUnwrap(timeline(text, beatsPerBar: 4)).entries.map(\.beats), [4, 2, 2])
+        var draft = SongEditorDraft()
+        draft.text = text
+        XCTAssertEqual(draft.beatsLines.map(\.entered), [true])
+        draft.setBeats(section: 0, line: 0, chord: 0, to: 8)
+        XCTAssertEqual(draft.beatsLines.map(\.beats), [[8, 2, 2]], "the next entry sticks too")
+    }
+
+    func testALineWithNoChordAfterARepeatDoesNotPlayTheRepeatAgain() throws {
+        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{chorus: Chorus (2x)}\n{start_of_verse: Verse 3}\nHoly holy holy\n{end_of_verse}"
+        let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
+        XCTAssertEqual(t.entries[2].beats, 12, "the repeat plays the 6-beat chorus twice")
+        XCTAssertEqual(t.played.map(\.chord), ["C", "G", "C", "G", "C", "G", nil], "the chorus three times in all: once, then twice for the repeat")
+        let verse = try XCTUnwrap(t.entries.last)
+        XCTAssertNil(verse.anchor)
+        XCTAssertEqual(verse.start, 18)
+        XCTAssertEqual(t.totalBeats, verse.end)
+    }
+
+    func testALineWithNoChordOpeningASectionLeavesTheSectionBeforeItsOwnLength() throws {
+        let text = "{start_of_chorus: Chorus}\n[C]Praise [G]Him\n{x_beats: 2 4}\n{end_of_chorus}\n{start_of_verse: Verse 2}\nHoly holy holy\n{end_of_verse}\n{chorus: Chorus}"
+        let t = try XCTUnwrap(timeline(text, beatsPerBar: 4))
+        XCTAssertEqual(t.entries.prefix(2).map(\.end), [2, 6], "the chorus still ends on beat 6")
+        let verse = t.entries[2]
+        XCTAssertEqual(verse.chord, "G", "G keeps sounding through the verse")
+        XCTAssertEqual(verse.anchor, t.entries[1].anchor, "and stays lit")
+        XCTAssertEqual(verse.start, 6)
+        let repeated = t.played.filter { $0.start >= verse.end }
+        XCTAssertEqual(repeated.map(\.chord), ["C", "G"], "the repeated chorus plays both its chords")
+        XCTAssertEqual(repeated.map(\.beats), [2, 4])
     }
 
     func testBarRowsHaveNothingToEnter() {
