@@ -1,17 +1,15 @@
 import XCTest
 
 /// Intent (PLS-706 part 2): time each chord from the Listen recording's timed lyrics, behind the `chord-timing` switch, saving to the team's
-/// chart only through Edit chart's For everyone and Save. Drives an imported chart of a real song against the real lrclib.net, so it runs on
-/// request: set TEST_RUNNER_PL_LIVE_LRCLIB=1, and write each chart's recording pick into the simulator's defaults first (the test cannot write the
-/// app's defaults): `xcrun simctl spawn <udid> defaults write com.rojcarranza.praiselineup spotifyTrack.cho-<title in lower-case letters> -data <hex of the
-/// SpotifyTrack JSON>`, for the titles "Praise You Anywhere Timed", "... Far", "... Off" and "... Nothing" (each ending in the letters of PL_LIVE_SUFFIX; the Nothing pick is titled with a song LRCLIB does not have) (a chart at 100 BPM against the recording's 108). Skipped without it, which is not a pass.
+/// chart only through Edit chart's For everyone and Save. Drives an imported chart of a real song against the real lrclib.net, so the tests that
+/// reach it run on request: set TEST_RUNNER_PL_LIVE_LRCLIB=1 and nothing else (the recording pick of each chart is passed as a launch argument).
+/// A skip is not a pass. The switch-off test needs no network and runs in every UI run.
 final class ChordTimingUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    /// Each test's chart has a title of its own, so it is a new song in the store; the recording pick for each is written under its id.
-    /// Letters added to every title (PL_LIVE_SUFFIX), so a run makes songs the store has not seen: a chart this test timed and saved keeps its typed
-    /// beats, and a later run on the same simulator would find them and time nothing.
-    private static let suffix = ProcessInfo.processInfo.environment["PL_LIVE_SUFFIX"] ?? ""
+    /// Letters added to every title, new for each run: a chart this test timed and saved keeps its typed beats, and a later run on the same
+    /// simulator would find them and time nothing. A title with its own letters is also a new song id, so each chart has its own recording pick.
+    private static let suffix = String((0..<6).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
 
     private func chart(tempo: Int, title: String) -> String {
         """
@@ -41,14 +39,22 @@ final class ChordTimingUITests: UITestCase {
         """
     }
 
-    private func launch(tempo: Int, title base: String, switchOn: Bool) throws -> XCUIApplication {
-        let title = Self.suffix.isEmpty ? base : base + " " + Self.suffix
-        try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request")
+    /// `recording` is the pick written into the app's defaults for this chart (a Spotify pick saved with a length); `live` marks a test that
+    /// reaches lrclib.net.
+    private func launch(tempo: Int, title base: String, recording: (title: String, artist: String, seconds: Int) = ("Praise You Anywhere", "Brandon Lake", 216),
+                        switchOn: Bool, live: Bool = true) throws -> XCUIApplication {
+        if live { try XCTSkipIf(ProcessInfo.processInfo.environment["PL_LIVE_LRCLIB"] != "1", "PL_LIVE_LRCLIB is not set; this journey reaches lrclib.net and only runs on request") }
+        let title = base + " " + Self.suffix
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
         try chart(tempo: tempo, title: title).write(to: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let songID = "cho-" + title.lowercased().filter(\.isLetter)
+        let pick = #"{"uri":"spotify:track:placeholder","title":"\#(recording.title)","artist":"\#(recording.artist)","duration":\#(recording.seconds)}"#
+        // A launch argument's value is read as a property list, where <hex> is data: the app finds the pick as it finds one saved from Listen.
+        let hex = Data(pick.utf8).map { String(format: "%02x", $0) }.joined()
         let app = XCUIApplication()
-        app.launchArguments = ["-plRoute", "song-cho-" + title.lowercased().filter(\.isLetter), "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+        app.launchArguments = ["-plRoute", "song-" + songID, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light",
+                               "-spotifyTrack." + songID, "<\(hex)>",
                                "-plImport", file.path, "-plImportSave"] + (switchOn ? ["-plSwitchesOn", "chord-timing"] : [])
         app.launch()
         return app
@@ -91,6 +97,7 @@ final class ChordTimingUITests: UITestCase {
     }
 
     func testAChartFarFromTheRecordingsTempoIsRefusedWithAPlainMessage() throws {
+        // 100 BPM against the recording's 108.
         let app = try launch(tempo: 100, title: "Praise You Anywhere Far", switchOn: true)
         openForEveryone(app)
         app.buttons["time-from-recording"].tap()
@@ -102,7 +109,7 @@ final class ChordTimingUITests: UITestCase {
     }
 
     func testTheButtonIsAbsentWhileTheSwitchIsOff() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Off", switchOn: false)
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Off", switchOn: false, live: false)
         openForEveryone(app)
         XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
         shot(app, "switch-off")
@@ -110,12 +117,13 @@ final class ChordTimingUITests: UITestCase {
     }
 
     func testASongTheServiceHasNoTimedLyricsForSaysSoAndKeepsTheChart() throws {
-        let app = try launch(tempo: 109, title: "Praise You Anywhere Nothing", switchOn: true)
+        let app = try launch(tempo: 109, title: "Praise You Anywhere Nothing", recording: ("Zzqx Unsung Hymn", "Nobody", 200), switchOn: true)
         openForEveryone(app)
         app.buttons["time-from-recording"].tap()
         let message = app.staticTexts["time-from-recording-message"]
         XCTAssertTrue(message.waitForExistence(timeout: 30), "no answer from the recording lookup")
         shot(app, "no-lyrics")
+        XCTAssertTrue(message.label.contains("No timed lyrics were found"), message.label)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
     }
 }
